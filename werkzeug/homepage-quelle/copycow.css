@@ -33,12 +33,9 @@ section{padding-inline:var(--rand)}
 .schiene nav a{text-decoration:none;padding:6px 0}
 .schiene nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
 
-/* Eine Breite für alle Bereiche einer Seite: Gerät (--dw) + Tafel daneben. Das Gerät soll in die Fensterhöhe passen */
-main{--dw:970px}
-main:has(.start-b){--dw:clamp(690px,calc((100svh - 418px)*1.477),970px)}
-main:has(.einzel){--dw:clamp(690px,calc((100svh - 250px)*1.4),970px)}
-main:has([data-geraet=graze].stand):has(.einzel){--dw:clamp(690px,calc((100svh - 240px)*1.24),970px)}
-@media(max-width:1080px){main:has(.stand){--dw:900px}}
+/* Eine Breite für alle Seiten: Gerät (--dw) + 350 px Tafel daneben = 1320 px, auf kleineren Fenstern entsprechend weniger */
+main{--dw:min(970px,calc(100vw - 350px - 2*var(--rand)))}
+@media(max-width:1080px){main{--dw:900px}}
 
 /* Bühne */
 .buehne{padding-block:26px 90px;max-width:calc(var(--dw) + 350px + 2*var(--rand));margin-inline:auto}
