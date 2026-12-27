@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 (2026-12-27)
+
+- Die Kuh ist viel ruhiger: Sie schlendert in eigenem Tempo über die Kurve, statt mit jedem Durchlauf durchs Bild zu rennen, und dreht am Rand um
+
 ## 1.7.0 (2026-12-27)
 
 - Eine Kuh läuft über die Kurve: Kalb bei hohen, Bulle bei tiefen Tönen. Sie torkelt mit DRIFT, wird mit DRY WET durchsichtig, bleibt bei FREEZE stehen, frisst in den Pausen von EVERY und schläft beim Tape-Stop

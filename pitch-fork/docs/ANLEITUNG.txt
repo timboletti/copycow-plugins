@@ -1,11 +1,11 @@
-COPYCOW PITCH-FORK 1.7.0
+COPYCOW PITCH-FORK 1.7.1
 Pitch happens
 
 Rhythmischer Pitch-Effekt: Eine Kurve bewegt die Tonhöhe im Takt.
 VST3 und AU für macOS, Apple-Chips und Intel.
 
 INSTALLIEREN
-"CC PITCH-FORK 1.7.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
+"CC PITCH-FORK 1.7.1 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
 scannen lassen. Blockiert macOS den Installer: Systemeinstellungen, Datenschutz &
 Sicherheit, ganz unten "Trotzdem öffnen" (je nach Version "Dennoch öffnen").
 
@@ -32,15 +32,16 @@ SINE, TRI, SAW, SQUARE, RANDOM, STEP   Fertige Kurvenformen
 UNDO, REDO     Rückgängig und wiederholen
 
 DIE KUH
-Sie läuft an der Abspielposition über die Kurve und zeigt, was gerade passiert.
-Hoher Ton      Sie wird zum Kalb
-Tiefer Ton     Sie wird zum Bullen
+Sie schlendert in Ruhe über die Kurve, egal wie schnell der Effekt läuft, und dreht am
+Rand um. Steht der Song, bleibt auch sie stehen.
+Berg           Hohe Stelle der Kurve, sie wird zum Kalb
+Tal            Tiefe Stelle der Kurve, sie wird zum Bullen
 RANDOMIZE      Eine Heugabel wirft Heu durchs Display
 FREEZE         Sie bleibt stehen
 DRIFT          Sie torkelt
 DRY WET        Je weniger, desto durchsichtiger
-EVERY          In den Pausen senkt sie den Kopf und frisst
-Tape-Stop      Sie legt sich hin und schläft
+EVERY          In längeren Pausen senkt sie den Kopf und frisst
+Tape-Stop      Bei langsamem Stop legt sie sich hin und schläft
 Beim Bearbeiten der Kurve wird sie durchsichtig. Klicks gehen durch sie hindurch.
 
 PITCH

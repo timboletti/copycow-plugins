@@ -182,10 +182,11 @@ int main (int argc, char** argv)
                 Image sheet (Image::ARGB, 1120, 226 * 4, true); Graphics sg (sheet); sg.fillAll (colours::display); int n = 0;
                 for (auto& q : poses)
                 {
-                    Cow c; for (int i = 0; i < 60; ++i) { if (q.hay && i == 42) c.throwHay(); const float x = 62 + (float) i * 4, y = 114 - jlimit (-1.0f, 1.0f, q.st / 12) * 100; c.tick ({ { x, y }, q.st, q.drift, q.mix, q.frozen, q.resting, q.tape }, r); }
+                    Cow c; for (int i = 0; i < 160; ++i) { if (q.hay && i == 130) c.throwHay(); c.tick ({ 114 - jlimit (-1.0f, 1.0f, q.st / 12) * 100, q.st, q.st, q.drift, q.mix, true, q.frozen, q.resting, q.tape }, { 62, 14, 480, 200 }); }
                     expect (c.kind() == q.kind && c.asleep() == q.tape, String ("Kuh: ") + q.name); Graphics::ScopedSaveState save (sg); sg.addTransform (AffineTransform::translation (n % 2 ? 560.0f : 0.0f, (float) (n / 2 * 226))); ++n; sg.reduceClipRegion (0, 0, 560, 226); sg.setColour (colours::zero); sg.fillRect (0, 114, 560, 1); c.paint (sg, 1); c.paintHay (sg, { 62, 14, 480, 200 });
                 }
-                Cow c; const Cow::State still { { 300, 60 }, 5, 0, 1, true, false, false }; for (int i = 0; i < 60; ++i) c.tick (still, r); expect (! c.busy(), "Kuh ruht, wenn die Kurve steht");
+                Cow c; const Cow::State still { 60, 5, 5, 0, 1, false, false, false, false }; for (int i = 0; i < 120; ++i) c.tick (still, r); expect (! c.busy(), "Kuh ruht, wenn die Kurve steht");
+                float lo = 1, hi = 0, fastest = 0; for (int i = 0; i < 2400; ++i) { const float a = c.across(); c.tick ({ 60, i % 8 < 4 ? 12.0f : -12.0f, 0, 0, 1, true, false, false, false }, r); lo = jmin (lo, c.across()); hi = jmax (hi, c.across()); fastest = jmax (fastest, std::abs (c.across() - a)); } expect (lo > 0 && hi < 1 && hi > .9f && fastest * 40 < .06f && c.kind() == Cow::Kind::cow, "Kuh geht ruhig hin und her und flackert nicht");
                 const File f = zoo.getChildFile ("alle.png"); f.deleteFile(); FileOutputStream o (f); PNGImageFormat().writeImageToStream (sheet, o);
             }
             // Bilder fuer docs/screenshots: SIZE 100 % in 2-facher Aufloesung

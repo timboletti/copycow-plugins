@@ -24,8 +24,8 @@ void CurveEditor::updatePlayhead()
     const bool awake = cow.busy() || fading || mix != shownMix || dr != shownDrift || fr != shownFreeze || tp != shownTape;
     if (! awake && ph == shownPhase && l == shownL && r == shownR && ra == shownRange && mu == shownMutate && se == shownSeed && de == shownDepth && ac == shownActive) return;
     if (ra != shownRange || mu != shownMutate || se != shownSeed || de != shownDepth) still.repaint();
-    shownPhase = ph; shownL = l; shownR = r; shownRange = ra; shownMutate = mu; shownSeed = se; shownDepth = de; shownActive = ac; shownMix = mix; shownDrift = dr; shownFreeze = fr; shownTape = tp;
-    const auto area = plot(); cow.tick ({ { px (jlimit (0.0f, 1.0f, ph)), jlimit (area.getY(), area.getBottom(), py (ra == 0 ? 0.0f : jlimit (-1.0f, 1.0f, l / ra))) }, l, dr * .01f, mix * .01f, fr, ! ac, tp }, area);
+    const float before = shownPhase; shownPhase = ph; shownL = l; shownR = r; shownRange = ra; shownMutate = mu; shownSeed = se; shownDepth = de; shownActive = ac; shownMix = mix; shownDrift = dr; shownFreeze = fr; shownTape = tp;
+    const float here = valueAt (cow.across()) * de * .01f; const auto area = plot(); cow.tick ({ py (valueAt (cow.across())), here * ra, l, dr * .01f, mix * .01f, ph != before, fr, ! ac, tp }, area);
     moving.repaint();
 }
 
