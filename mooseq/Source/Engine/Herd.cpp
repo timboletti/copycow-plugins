@@ -38,12 +38,30 @@ namespace
         }
     }
 
-    Food swapped (float x, Food from) noexcept
+    /** WILD: something on top, something else, or nothing at all. */
+    Foods swapped (float x, float how, Foods from) noexcept
     {
-        static constexpr Food pot[] = { marble, marble, chili, apple, apple, salt, turnip, pumpkin, hay, empty };
+        static constexpr Food pot[] = { marble, marble, chili, chili, apple, apple, salt, turnip, pumpkin, trough };
         const auto f = pot[std::min (9, (int) (x * 10.0f))];
-        return f == from ? marble : f;
+        if (from != 0 && how < 0.15f)
+            return 0;
+        return from != 0 && how < 0.55f && ! has (from, f) ? with (from, f) : bit (has (from, f) ? marble : f);
     }
+}
+
+/** MARBLES. Every place has draws that stay from round to round as long as MEMORY remembers them.
+    Worked out backwards from the round, so that the same place in the song sounds the same. */
+struct Draw { float alter, distance, kind, accent; };
+static Draw rolled (const ArpSettings& s, int64_t round, int index, float memory) noexcept
+{
+    int64_t since = round;
+    if (memory > 0.995f)
+        since = 0;
+    else
+        for (int back = 0; back < 48 && since > 0 && randomValue (s.seed, (uint32_t) since, (uint32_t) index, 9) < memory; ++back)
+            --since;
+    const auto draw = [&] (uint32_t purpose) { return randomValue (s.seed, (uint32_t) since, (uint32_t) index, purpose); };
+    return { draw (10), draw (11), draw (12), draw (13) };
 }
 
 Loop loopOf (const ArpSettings& s) noexcept
@@ -52,7 +70,7 @@ Loop loopOf (const ArpSettings& s) noexcept
     l.length = 0;
     for (int i = 0; i < numSteps; ++i)
     {
-        const bool full = s.belt[(size_t) i] != empty;
+        const bool full = s.belt[(size_t) i] != 0;
         if (s.skip && ! full)
             continue;
         l.index[(size_t) l.length] = (uint8_t) i;
@@ -101,21 +119,37 @@ void serve (const ArpSettings& s, const Loop& l, const Herd& herd, const Treats&
 {
     const auto n = effective (s, l, number);
     const int at = wrap (number, l.length);
+    r.number = number;
     r.index = l.index[(size_t) at];
-    r.food = (Food) s.belt[(size_t) r.index];
-    r.swapped = r.stuck = false;
+    r.foods = s.belt[(size_t) r.index];
+    r.swapped = r.stuck = r.marble = false;
     r.say = nothing;
     r.mouths = 0;
     r.octave = r.count = 0;
 
     const float wild = std::clamp ((float) s.wild + by.offset[targetWild], 0.0f, 1.0f);
-    if (dice (s, n, 1) < wild * 0.55f * (r.food == empty ? 0.6f : 1.0f))
+    if (dice (s, n, 1) < wild * 0.55f * (r.foods == 0 ? 0.6f : 1.0f))
     {
-        const auto was = r.food;
-        r.food = swapped (dice (s, n, 2), was);
-        r.swapped = r.food != was;
+        const auto was = r.foods;
+        r.foods = swapped (dice (s, n, 2), dice (s, n, 14), was);
+        r.swapped = r.foods != was;
     }
-    if (herd.size <= 0 || r.food == empty)
+    const auto round = floorDiv (n, l.length);
+    const float marbles = std::clamp ((float) s.marbles + by.offset[targetMarbles], 0.0f, 1.0f);
+    Draw draw {};
+    if (marbles > 0.0f)
+    {
+        draw = rolled (s, round, r.index, std::clamp ((float) s.memory + by.offset[targetMemory], 0.0f, 1.0f));
+        r.marble = draw.alter < marbles;
+        if (r.marble && r.foods == 0)
+        {
+            if (draw.kind > 0.6f)  r.marble = false;     // some holes stay holes, or the groove is gone
+            else                   r.foods = bit (hay);
+        }
+        else if (r.marble && draw.kind < 0.2f * marbles)
+            r.foods = 0;                                 // knocked off the belt
+    }
+    if (herd.size <= 0 || r.foods == 0)
         return;
     if (dice (s, n, 3) >= 1.0f + by.offset[targetChance])
         return;
@@ -128,25 +162,41 @@ void serve (const ArpSettings& s, const Loop& l, const Herd& herd, const Treats&
     // --- whose turn
     std::array<uint8_t, maxCows> ranks {};
     const int size = lineUp (s, herd.size, ranks);
-    int64_t turn = floorDiv (n, l.length) * l.notes + l.before[(size_t) at];
+    // Without RESTART the way through the herd goes on across the rounds
+    int64_t turn = l.before[(size_t) at] + (s.restart ? 0 : round * l.notes);
     if (s.stoned)
     {
-        const auto group = floorDiv (turn, 4);
-        if (dice (s, group, 5) < 0.16f + 0.3f * wild)
+        const int group = l.before[(size_t) at] / 4;
+        if (dice (s, round * 8 + group, 5) < 0.16f + 0.3f * wild)
         {
-            turn = group * 4;            // hangs on one cow for a while
+            turn -= l.before[(size_t) at] % 4;   // hangs on one cow for a while
             r.stuck = true;
         }
     }
     turn += std::lround (by.offset[targetNote] * 4.0f);
 
     const int climb = std::clamp (s.climb, 1, 4);
-    const bool all = s.order == choir;
-    int place = s.order == diceOrder ? std::min (size * climb - 1, (int) (dice (s, turn, 6) * (float) (size * climb)))
-              : all ? size * walk (thereAndBack, turn, climb)
+    const bool all = s.order == choir || has (r.foods, trough);
+    if (all)
+        r.marble = false;                // nowhere to roll when everybody eats
+    int place = s.order == diceOrder ? std::min (size * climb - 1, (int) (dice (s, r.stuck ? n - l.before[(size_t) at] % 4 : n, 6) * (float) (size * climb)))
+              : s.order == choir ? size * walk (thereAndBack, turn, climb)
                     : walk (s.order, turn, size * climb);
     int octave = place / size;
     place %= size;
+    if (r.marble && ! all)
+    {
+        // Few marbles: the cow next door. Lots of them: anywhere
+        const int span = size * std::max (2, climb), from = place + size * octave, reach = 1 + (int) (marbles * (float) (span - 1));
+        const int low = std::max (0, from - reach), high = std::min (span - 1, from + reach);
+        int to = low + std::min (high - low - 1, (int) (draw.distance * (float) (high - low)));
+        if (high > low)
+        {
+            to += to >= from ? 1 : 0;        // never the note that was there
+            octave = to / size;
+            place = to % size;
+        }
+    }
     if (s.order == asPlayed)
         for (int i = 0; i < size; ++i)
             if (ranks[(size_t) i] == herd.pressed[(size_t) place]) { place = i; break; }
@@ -182,10 +232,10 @@ void serve (const ArpSettings& s, const Loop& l, const Herd& herd, const Treats&
     for (int i = all ? 0 : place; i < (all ? size : place + 1); ++i)
     {
         int cow = ranks[(size_t) i], up = octave;
-        const auto food = treats[(size_t) cow] != empty ? treats[(size_t) cow] : r.food;
+        const Foods foods = r.foods | treats[(size_t) cow];
         float velocity = r.index % 4 == 0 ? 0.74f : r.index % 2 == 0 ? 0.64f : 0.58f;
         if (all)                  velocity *= 0.85f;
-        if (food == marble && ! all)
+        if (has (foods, marble) && ! all)
         {
             cow = ranks[(size_t) std::min (size - 1, (int) (dice (s, n, 11) * (float) size))];
             up = std::min (std::max (2, climb) - 1, (int) (dice (s, n, 12) * (float) std::max (2, climb)));
@@ -196,19 +246,22 @@ void serve (const ArpSettings& s, const Loop& l, const Herd& herd, const Treats&
             r.say = r.say == nothing ? zzz : r.say;
             continue;                    // her turn is a rest
         }
-        if (food == apple)   ++up;
-        if (food == pumpkin) --up;
-        if (food == salt)    velocity = 1.0f;
+        if (has (foods, marble) && all)
+            up += (int) (dice (s, n * maxCows + cow, 12) * 2.0f);
+        if (has (foods, apple))   ++up;
+        if (has (foods, pumpkin)) --up;
+        if (r.marble)             velocity = std::clamp (velocity + (draw.accent - 0.5f) * 0.6f * marbles, 0.2f, 1.0f);
+        if (has (foods, salt))    velocity = 1.0f;
         const int pitch = herd.note[(size_t) cow] + 12 * up;
-        double length = food == turnip ? std::max (1.9, gate) : gate;
+        double length = has (foods, turnip) ? std::max (1.9, gate) : gate;
         if (s.stoned)
             length *= 1.3;
 
         r.mouths |= (uint8_t) (1u << cow);
         r.octave = up;
-        if (food == chili)
-            for (int k = 0; k < 3; ++k)
-                bite (k / 3.0, std::max (0.05, std::min (1.0, gate) / 3.0), cow, pitch, velocity * (1.12f - 0.2f * (float) k), false);
+        if (has (foods, chili))
+            for (int k = 0; k < 3; ++k)      // with TURNIP the last bite is the long one
+                bite (k / 3.0, k == 2 && has (foods, turnip) ? length - 0.6 : std::max (0.05, std::min (1.0, gate) / 3.0), cow, pitch, velocity * (1.12f - 0.2f * (float) k), false);
         else
             bite (0, length, cow, pitch, velocity, false);
 

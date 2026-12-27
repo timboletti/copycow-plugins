@@ -3,6 +3,7 @@
 #include "Herd.h"
 #include "NoteOutput.h"
 #include "Shaker.h"
+#include <cmath>
 
 namespace copycow
 {
@@ -29,18 +30,20 @@ public:
     int currentStep() const noexcept            { return playhead; }
     /** The herd as it is right now, the built-in chord of JAM included. */
     Herd herd (const ArpSettings&) const noexcept;
-    /** GATE, SWING, WILD as modulated right now, and all modulators. */
-    std::array<float, 3> modulated (const ArpSettings&) const noexcept;
+    /** GATE, SWING, WILD, MARBLES, MEMORY as modulated right now, and all modulators. */
+    std::array<float, 5> modulated (const ArpSettings&) const noexcept;
     const Shake& shakeNow() const noexcept      { return shake; }
+    /** Number of the step that was entered last. */
+    int64_t stepNumber() const noexcept         { return (int64_t) std::llround (enteredNumber); }
     /** Start of the round KEEP should repeat: the last one that was heard for the most part. */
     int64_t roundToKeep (const ArpSettings&) const noexcept;
 
-    /** Hands a cow a treat: for two bars all her notes sound like it. */
-    void treat (int cow, Food f) noexcept       { treats[(size_t) cow] = f; treatEnds[(size_t) cow] = clock + 8.0; }
+    /** Hands a cow a treat for two bars, on top of the ones she has. EMPTY takes them away. */
+    void treat (int cow, Food f) noexcept       { treats[(size_t) cow] = f == empty ? Foods (0) : with (treats[(size_t) cow], f); treatEnds[(size_t) cow] = clock + 8.0; }
     const Treats& currentTreats() const noexcept { return treats; }
 
     /** Steps of this block, for the display. */
-    struct Shown { int sample; Serving serving; };
+    struct Shown { int sample; Serving serving; std::array<float, numTargets> offset; };
     int numShown() const noexcept               { return shownCount; }
     const Shown& shown (int i) const noexcept   { return shownSteps[(size_t) i]; }
 

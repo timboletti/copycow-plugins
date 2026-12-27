@@ -43,10 +43,24 @@ inline constexpr int numSteps = 16;
 inline constexpr int maxCows = 6;
 
 /** What lies on the belt decides how a note sounds. Saved as numbers: only ever append. */
-enum Food : uint8_t { empty, hay, apple, pumpkin, turnip, chili, salt, marble, numFoods };
-inline constexpr std::array<const char*, numFoods> foodNames { "EMPTY", "HAY", "APPLE", "PUMPKIN", "TURNIP", "CHILI", "SALT", "MARBLE" };
-inline constexpr std::array<const char*, numFoods> foodHints { "REST", "PLAIN NOTE", "OCTAVE UP", "OCTAVE DOWN", "LONG NOTE", "THREE FAST BITES", "LOUD", "SURPRISE FROM YOUR CHORD" };
-using Belt = std::array<uint8_t, numSteps>;
+enum Food : uint8_t { empty, hay, apple, pumpkin, turnip, chili, salt, marble, trough, numFoods };
+inline constexpr std::array<const char*, numFoods> foodNames { "EMPTY", "HAY", "APPLE", "PUMPKIN", "TURNIP", "CHILI", "SALT", "MARBLE", "TROUGH" };
+inline constexpr std::array<const char*, numFoods> foodHints { "REST", "PLAIN NOTE", "OCTAVE UP", "OCTAVE DOWN", "LONG NOTE", "THREE FAST BITES", "LOUD", "SURPRISE FROM YOUR CHORD", "ALL COWS AT ONCE" };
+/** Several foods can share a place: one bit each, 0 is an empty place. */
+using Foods = uint8_t;
+constexpr Foods bit (Food f) noexcept               { return f == empty ? Foods (0) : Foods (1u << (f - 1)); }
+constexpr bool has (Foods all, Food f) noexcept     { return (all & bit (f)) != 0; }
+/** HAY only fills a place that has nothing else, APPLE and PUMPKIN replace each other. */
+constexpr Foods with (Foods all, Food f) noexcept
+{
+    if (f == empty)   return 0;
+    if (f == hay)     return bit (hay);
+    if (f == apple)   all &= Foods (~bit (pumpkin));
+    if (f == pumpkin) all &= Foods (~bit (apple));
+    return Foods ((all & ~bit (hay)) | bit (f));
+}
+constexpr Foods without (Foods all, Food f) noexcept { return Foods (all & ~bit (f)); }
+using Belt = std::array<Foods, numSteps>;
 
 /** Whose turn it is. Runs over the herd as it stands, then CLIMB takes it up by octaves. */
 enum Order { onward, backward, thereAndBack, outIn, inOut, leader, asPlayed, diceOrder, choir, numOrders };
@@ -64,6 +78,8 @@ struct ArpSettings
     double gate = 0.5;         // 0..1 of a step
     double swing = 0.0;        // 0..1, delays every second step by up to half a step
     double wild = 0.0;         // 0..1, swaps food and makes the moods stronger
+    double marbles = 0.0;      // 0..1, share of the notes the marbles knock somewhere else
+    double memory = 0.7;       // 0..1, how much of the last round comes back
     int order = onward, climb = 1;
     bool drunk = false, stoned = false, spaced = false;
     bool hold = false;
@@ -71,8 +87,9 @@ struct ArpSettings
     bool jam = false;          // without any key the herd plays a chord of its own
     bool keep = false;         // plays the round starting at keepFrom again and again
     int64_t keepFrom = 0;
+    bool restart = true;       // every round begins with the first cow
     uint32_t seed = 1;
-    Belt belt { hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay };
+    Belt belt { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
     std::array<uint8_t, maxCows> line { 0, 1, 2, 3, 4, 5 };   // who stands where: rank by pitch, left to right
     uint8_t asleep = 0;        // one bit per rank
     Mods mods;                 // MILK-SHAKE

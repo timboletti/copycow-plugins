@@ -202,8 +202,8 @@ static Mods shaken (std::mt19937& r)
 
 static void use (ArpSettings& s, const presets::Preset& p)
 {
-    s.belt = p.belt; s.order = p.order; s.climb = p.climb; s.gate = p.gate * 0.01; s.swing = p.swing * 0.01; s.wild = p.wild * 0.01;
-    s.drunk = p.drunk; s.stoned = p.stoned; s.spaced = p.spaced; s.skip = p.skip; s.seed = p.seed; s.stepLength = divisions[(size_t) p.rate].quarters;
+    s.belt = p.belt; s.order = p.order; s.climb = p.climb; s.gate = p.gate * 0.01; s.swing = p.swing * 0.01; s.wild = p.wild * 0.01; s.marbles = p.marbles * 0.01; s.memory = p.memory * 0.01;
+    s.drunk = p.drunk; s.stoned = p.stoned; s.spaced = p.spaced; s.skip = p.skip; s.restart = p.restart; s.seed = p.seed; s.stepLength = divisions[(size_t) p.rate].quarters;
 }
 
 static void fuzz()
@@ -224,8 +224,8 @@ static void fuzz()
                 case 4: h.ppq = (int) (r() % 6400) / 100.0 - 4; break;
                 case 5: h.looping = r() & 1; h.loopStart = r() % 16; h.loopEnd = h.loopStart + (1 + r() % 64) / 16.0; h.splitsAtLoop = r() & 1; break;
                 case 6: h.bypass = r() % 3 == 0; break;
-                case 7: { const auto step = h.s.stepLength; use (h.s, presets::random (r())); h.s.stepLength = step; h.s.wild = (r() % 101) / 100.0; h.s.swing = (r() % 101) / 100.0; h.s.hold = r() % 3 == 0; h.s.jam = r() % 5 == 0;
-                          h.s.keep = r() % 4 == 0; h.s.keepFrom = (int) (r() % 200) - 50; h.s.asleep = r() % 3 ? 0 : (uint8_t) (r() % 64); std::shuffle (h.s.line.begin(), h.s.line.end(), r);
+                case 7: { const auto step = h.s.stepLength; use (h.s, presets::random (r())); h.s.stepLength = step; h.s.wild = (r() % 101) / 100.0; h.s.marbles = r() % 2 ? 0 : (r() % 101) / 100.0; h.s.memory = (r() % 101) / 100.0; h.s.swing = (r() % 101) / 100.0; h.s.hold = r() % 3 == 0; h.s.jam = r() % 5 == 0;
+                          h.s.keep = r() % 4 == 0; h.s.keepFrom = (int) (r() % 200) - 50; h.s.restart = r() & 1; h.s.asleep = r() % 3 ? 0 : (uint8_t) (r() % 64); std::shuffle (h.s.line.begin(), h.s.line.end(), r);
                           if (r() % 2) h.s.mods = shaken (r); else h.s.mods = {}; if (r() % 3 == 0) h.e.treat ((int) (r() % 6), (Food) (r() % numFoods)); break; }
                 case 8: if (r() % 4 == 0) h.e.panic(); break;
                 case 9: h.in.push_back ({ h.t + (long long) (r() % 500), pedal (r() & 1 ? 127 : 0) }); break;
@@ -239,7 +239,7 @@ static void fuzz()
         h.bypass = false; h.s.hold = h.s.jam = false; h.s.mods = {};
         h.in.push_back ({ h.t, pedal (0) });
         for (int c = 1; c <= 3; ++c) for (int n = 40; n < 80; ++n) h.in.push_back ({ h.t, off (n, c) });
-        h.runRandom ((long long) (h.sr * 60 / h.bpm * 7), r);
+        h.runRandom ((long long) (h.sr * 60 / h.bpm * 30), r);       // a turnip at 1/1 dotted is long
         CHECK (h.numSounding() == 0);
         if (h.numSounding()) std::printf ("  seed %u\n", seed);
     }
@@ -248,13 +248,13 @@ static void fuzz()
 static std::vector<int> notesOf (Host& h, long long samples, int size = 256)
 { const auto n = h.ons().size(); h.run (samples, size); auto o = h.ons(); std::vector<int> v; for (auto i = n; i < o.size(); ++i) v.push_back (o[i].note); return v; }
 
-static Belt all (Food f) { Belt b; b.fill (f); return b; }
+static Belt all (Food f) { Belt b; b.fill (bit (f)); return b; }
 static const std::vector<In> triad { { 0, on (60) }, { 0, on (64) }, { 0, on (67) } };
 
 static void foods()
 {
     std::puts ("foods: empty, hay, apple, pumpkin, turnip, chili, salt, marble, treats");
-    const auto eat = [] (Food f) { Host h; h.s.belt = all (empty); h.s.belt[0] = f; h.in = triad; h.run (24000, 333); return h.out; };
+    const auto eat = [] (Food f) { Host h; h.s.belt = all (empty); h.s.belt[0] = bit (f); h.in = triad; h.run (24000, 333); return h.out; };
     CHECK (eat (empty).empty());
     auto o = eat (hay);     CHECK (o.size() == 2 && o[0].note == 60 && o[0].vel == 94 && o[1].t == 3000);
     o = eat (apple);        CHECK (o.size() == 2 && o[0].note == 72);
@@ -264,16 +264,30 @@ static void foods()
     o = eat (chili);        CHECK (o.size() == 6 && o[2].t == 2000 && o[4].t == 4000 && o[2].on && o[4].on && o[4].note == 60 && o[4].vel < o[0].vel);
     { Host h; h.s.belt = all (marble); h.in = triad; h.run (960000, 512); std::set<int> seen; for (auto& e : h.ons()) seen.insert (e.note); CHECK ((seen == std::set<int> { 60, 64, 67, 72, 76, 79 })); }
 
+    // Several at once
+    const auto both = [] (std::initializer_list<Food> foods, int order = onward) { Host h; h.s.order = order; h.s.belt = all (empty); for (auto f : foods) h.s.belt[0] = with (h.s.belt[0], f); h.in = triad; h.run (24000, 333); return h.out; };
+    o = both ({ apple, salt });          CHECK (o.size() == 2 && o[0].note == 72 && o[0].vel == 127);
+    o = both ({ chili, apple, salt });   CHECK (o.size() == 6 && o[0].note == 72 && o[2].t == 2000);
+    o = both ({ chili, turnip });        CHECK (o.size() == 6 && o[4].t == 4000 && o[5].t > 11000);
+    o = both ({ trough });               CHECK (o.size() == 6 && o[0].t == 0 && o[1].t == 0 && o[2].t == 0 && o[0].on && o[2].on && o[2].note == 67);
+    o = both ({ trough, apple, turnip }); CHECK (o.size() == 6 && o[0].note == 72 && o[3].t == 11400);
+    CHECK (with (with (0, apple), pumpkin) == bit (pumpkin) && with (with (0, hay), chili) == bit (chili) && with (bit (chili), hay) == bit (hay) && with (255, empty) == 0);
+
     // Rests don't use up a turn, so the melody goes on
     { Host h; h.s.belt = presets::beltOf ("h.hh..h........."); h.in = triad; h.run (96000, 100); auto n = h.ons(); CHECK (n.size() == 4 && n[0].note == 60 && n[1].note == 64 && n[2].note == 67 && n[3].note == 60); }
+    // Two treats add up
+    { Host h; h.in = { { 0, on (60) } }; h.block (10); h.e.treat (0, chili); h.e.treat (0, apple); h.run (24000, 512); int high = 0; for (auto& e : h.ons()) if (e.t > 0) { high += e.note == 72; CHECK (e.note == 72); } CHECK (high == 10); }
     // A treat: two bars of chili for the middle cow
-    { Host h; h.in = triad; h.block (10); h.e.treat (1, chili); h.run (96000 * 3, 512); std::map<int, int> n; for (auto& e : h.ons()) if (e.t >= 6000) ++n[e.note]; CHECK (n[60] == 15 || n[60] == 16); CHECK (n[64] > 16 && n[64] < 48); }
+    { Host h; h.s.restart = false; h.in = triad; h.block (10); h.e.treat (1, chili); h.run (96000 * 3, 512); std::map<int, int> n; for (auto& e : h.ons()) if (e.t >= 6000) ++n[e.note]; CHECK (n[60] == 15 || n[60] == 16); CHECK (n[64] > 16 && n[64] < 48); }
 }
 
 static void herdTest()
 {
+    // RESTART: every round the same, first cow on the one. Off: the way goes on
+    { Host h; h.in = triad; h.run (96000 * 3, 512); const auto o = h.ons(); CHECK (o.size() == 48); for (size_t i = 0; i < o.size(); ++i) CHECK (o[i].note == (std::array<int, 3> { 60, 64, 67 })[i % 16 % 3]); }
+    { Host h; h.s.restart = false; h.in = triad; h.run (96000 * 3, 512); const auto o = h.ons(); for (size_t i = 0; i < o.size(); ++i) CHECK (o[i].note == (std::array<int, 3> { 60, 64, 67 })[i % 3]); }
     std::puts ("herd: ways, climbing, standing elsewhere, sleeping, SKIP MUTED, JAM");
-    const auto play = [] (int order, int climb, auto change) { Host h; h.s.order = order; h.s.climb = climb; change (h.s); h.in = { { 0, on (67) }, { 1, on (60) }, { 2, on (64) } }; h.playing = true; h.ppq = 0;
+    const auto play = [] (int order, int climb, auto change) { Host h; h.s.restart = false; h.s.order = order; h.s.climb = climb; change (h.s); h.in = { { 0, on (67) }, { 1, on (60) }, { 2, on (64) } }; h.playing = true; h.ppq = 0;
         std::vector<int> v; h.run (96000, 300); h.out.clear(); h.run (96000 * 2, 300); for (auto& e : h.ons()) v.push_back (e.note); return v; };
     const auto same = [] (ArpSettings&) {};
     // From step 16 on: 16 % 6 = 4 and so on
@@ -288,7 +302,7 @@ static void herdTest()
 
     for (int size : { 64, 1000 })
     {
-        Host h; h.s.belt = presets::beltOf ("hah.hhh.hhh.hhhh"); h.s.skip = true; h.in = triad; h.run (96000 * 13, size);
+        Host h; h.s.belt = presets::beltOf ("hah.hhh.hhh.hhhh"); h.s.skip = true; h.s.restart = false; h.in = triad; h.run (96000 * 13, size);
         const auto o = h.ons(); CHECK (o.size() == 16 * 13);
         for (size_t i = 0; i < o.size(); ++i) CHECK (o[i].t == (long long) i * 6000 && o[i].note == (std::array<int, 3> { 60, 64, 67 })[i % 3] + (i % 13 == 1 ? 12 : 0));
         h.s.belt = all (empty); const auto n = h.ons().size(); h.run (48000, size); CHECK (h.ons().size() == n);
@@ -390,6 +404,23 @@ static void moods()
         }
 }
 
+static void marbleTest()
+{
+    std::puts ("MARBLES: only chord notes, more knob more marbles, MEMORY from new every round to frozen, same at every block size");
+    const long long bar = 96000;
+    const auto bars = [&] (double amount, double memory, int n, int size = 512, uint32_t seed = 9) { Host h; h.in = triad; h.s.marbles = amount; h.s.memory = memory; h.s.seed = seed; h.run (bar * n, size);
+        std::vector<std::vector<int>> v ((size_t) n); for (auto& e : h.ons()) { const int k = e.note % 12; CHECK (k == 0 || k == 4 || k == 7); CHECK (e.t % 6000 == 0); v[(size_t) (e.t / bar)].push_back (e.note * 100 + (int) (e.t % bar / 6000)); } return v; };
+    const auto plain = bars (0, 0.5, 6);
+    for (auto& b : plain) CHECK (b == plain[0]);
+    { auto v = bars (0.6, 1.0, 12); CHECK (v[0] != plain[0]); for (auto& b : v) CHECK (b == v[0]); }
+    { auto v = bars (0.6, 0.0, 20); std::set<std::vector<int>> seen (v.begin(), v.end()); CHECK (seen.size() == 20); }
+    { auto v = bars (0.6, 0.8, 60); int same = 0, total = 0; for (size_t i = 1; i < v.size(); ++i) for (int x : v[i]) { ++total; same += std::count (v[i - 1].begin(), v[i - 1].end(), x) > 0; } CHECK (same > total * 0.75 && same < total * 0.97); }
+    int last = 0;
+    for (double amount : { 0.1, 0.3, 0.6, 1.0 }) { auto v = bars (amount, 0.0, 30); int moved = 0; for (auto& b : v) for (int x : b) moved += std::count (plain[0].begin(), plain[0].end(), x) == 0; CHECK (moved > last); last = moved; }
+    CHECK (last > 30 * 12);
+    CHECK (bars (0.7, 0.5, 8, 64) == bars (0.7, 0.5, 8, 3000));
+}
+
 static void presetTest()
 {
     std::puts ("420 presets, 5000 times RANDOM");
@@ -401,13 +432,13 @@ static void presetTest()
         std::vector<int> tune; for (auto& e : h.ons()) { tune.push_back (e.note * 1000 + e.vel); tune.push_back ((int) (e.t / 500)); }
         CHECK (h.ons().size() >= 4); tunes.insert (tune);
         if (h.ons().size() < 4) std::printf ("  %d %s: %zu notes\n", i, p.name.c_str(), h.ons().size());
-        if (p.skip) { int n = 0; for (auto f : p.belt) n += f != empty; CHECK (n != 8 && n != 16 && n != 4); }
+        if (p.skip) { int n = 0; for (auto f : p.belt) n += f != 0; CHECK (n != 8 && n != 16 && n != 4); }
     }
     CHECK (names.size() == presets::total); CHECK (tunes.size() == presets::total);
     std::set<Belt> belts;
     for (uint32_t i = 0; i < 5000; ++i)
     {
-        const auto p = presets::random (i); int n = 0; for (auto f : p.belt) { n += f != empty; CHECK (f < numFoods); }
+        const auto p = presets::random (i); int n = 0; for (auto f : p.belt) { n += f != 0; CHECK (! (has (f, apple) && has (f, pumpkin)) && ! (has (f, hay) && f != bit (hay))); }
         CHECK (n >= 3 && p.climb >= 1 && p.climb <= 4 && p.gate > 0 && p.gate <= 100 && p.order < numOrders); belts.insert (p.belt);
     }
     CHECK (belts.size() > 4400);
@@ -422,7 +453,7 @@ static void shakes()
         auto& s = h.s.mods.slot[2]; s.shape = shape; s.target = target; s.depth = depth; s.sync = sync; s.rate = sync ? 3.0f / 15 : 0.45f; return h; };
     const auto print = [] (Host& h) { std::vector<std::array<long long, 3>> v; for (auto& e : h.out) v.push_back ({ e.t, e.on ? 1 : 0, e.note * 1000 + e.vel }); return v; };
 
-    auto plain = make (Sine, targetVelocity, 0); plain.s.wild = 0.3; plain.run (192000, 512);
+    auto plain = make (Sine, targetVelocity, 0); plain.s.wild = 0.3; plain.s.marbles = 0.4; plain.run (192000, 512);
     for (int shape = 0; shape < kNumShapes; ++shape)
         for (int target = 0; target < numTargets; ++target)
         {
@@ -430,12 +461,12 @@ static void shakes()
                         for (int size : { 512, 1, 77, 3000 })
             {
                 if (size == 1 && (shape + target) % 5) continue;
-                auto h = make (shape, target, target == targetChance ? -1.0f : 0.8f); h.s.wild = 0.3; h.run (192000, size);
+                auto h = make (shape, target, target == targetChance ? -1.0f : 0.8f); h.s.wild = 0.3; h.s.marbles = 0.4; h.run (192000, size);
                 if (first.empty()) first = print (h);
                 const auto now = print (h);     // rounding may move an event by one sample
                 CHECK (now.size() == first.size() && std::equal (now.begin(), now.end(), first.begin(), [] (auto& a, auto& b) { return std::llabs (a[0] - b[0]) <= 1 && a[1] == b[1] && a[2] == b[2]; }));
             }
-            CHECK (first != print (plain));
+            if (target != targetMemory) CHECK (first != print (plain));   // too few rounds to tell
         }
     auto saw = make (SawUp, targetVelocity, 1); saw.run (96000, 256); const auto o = saw.ons();
     CHECK (o.size() == 16 && o.front().vel < 60 && o.back().vel > 115);
@@ -472,7 +503,7 @@ static void longRun()
 
 int main()
 {
-    gridAndOrder(); allDivisions(); transport(); loops(); liveInput(); bypassAndPanic(); foods(); herdTest(); swingTest(); holdTest(); moods(); presetTest(); shakes(); fuzz(); longRun();
+    gridAndOrder(); allDivisions(); transport(); loops(); liveInput(); bypassAndPanic(); foods(); herdTest(); swingTest(); holdTest(); moods(); marbleTest(); presetTest(); shakes(); fuzz(); longRun();
     std::printf ("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

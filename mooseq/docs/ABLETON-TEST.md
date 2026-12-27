@@ -13,6 +13,8 @@ Einrichten wie in [ANLEITUNG.txt](ANLEITUNG.txt), dann:
 | 7 | Kühe umstellen, eine schlafen schicken | Reihenfolge ändert sich, Lücke |
 | 8 | WILD hoch, dann KEEP | die Runde wiederholt sich genau |
 | 9 | RANDOM, dann UNDO | alles wie vorher |
+| 9a | Drei Tasten halten, RESTART an | jede Runde beginnt mit derselben Kuh auf der Eins |
+| 9b | MARBLES hoch, MEMORY 0 und 100 | jede Runde neu, dann immer gleich |
 | 10 | SOUND auf MIDI, Synth auf Spur 2 | nur der Synth klingt |
 | 11 | DRAG MIDI in einen Clip-Slot | Clip mit vier Takten |
 | 12 | Fenster mit SIZE ändern, LOOKS 1 bis 3, MOD aufklappen | Fenster passt sich an |

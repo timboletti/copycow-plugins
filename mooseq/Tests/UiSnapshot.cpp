@@ -60,7 +60,7 @@ static int screenshots (const juce::String& folder)
     const auto mood = [&] (float drunk, float stoned, float spaced, float wild) { p.setValue ("drunk", drunk); p.setValue ("stoned", stoned); p.setValue ("spaced", spaced); p.setValue ("wild", wild); };
 
     run.chord ({ 45, 57, 64, 72 });
-    p.loadPreset (3 * presets::perBank + 11); run (423);
+    p.loadPreset (3 * presets::perBank + 11); p.setValue ("marbles", 30); run (423);
     bool ok = save (editor, folder + "/metall.png");
     press ("Wood");    p.toggleSleep (1); p.treat (3, chili); mood (1, 0, 0, 30); run (330); ok = save (editor, folder + "/holz.png") && ok;
     press ("Cowhide"); p.toggleSleep (1); mood (0, 1, 0, 40); run.chord ({ 76, 81 }); run (900); ok = save (editor, folder + "/fell.png") && ok;
@@ -103,22 +103,22 @@ int main (int argc, char** argv)
     const auto button = [&] (const char* title) { return dynamic_cast<juce::Button*> (find (title)); };
     const auto slot = [] (int i) { return H::slotCentre (i); };
     const auto cow = [&] (int place) { return juce::Point<float> (H::cowX (place, p.view.cows), 120); };
-    const auto belt = [&] { std::vector<int> v; for (int i = 0; i < numSteps; ++i) v.push_back (p.food (i)); return v; };
+    const auto belt = [&] { std::vector<int> v; for (int i = 0; i < numSteps; ++i) v.push_back (p.foods (i)); return v; };
 
     // --- every control is there, clickable where it is drawn, and does its job
     struct Place { const char* title; int x, y; };
     bool all = true;
-    for (auto& w : { Place { "Arp", 112, 518 }, { "Rate", 232, 518 }, { "Skip Muted", 352, 518 }, { "Climb", 112, 612 }, { "Gate", 232, 612 }, { "Swing", 352, 612 }, { "Wild", 548, 548 }, { "Drunk", 668, 518 }, { "Stoned", 758, 518 }, { "Spaced Out", 854, 518 },
-                     { "Keep", 734, 614 }, { "Random", 838, 614 }, { "Mod", 900, 701 }, { "Smaller", 108, 701 }, { "Larger", 140, 701 }, { "Metal", 483, 701 }, { "Wood", 515, 701 }, { "Cowhide", 547, 701 } })
+    for (auto& w : { Place { "Arp", 112, 602 }, { "Rate", 232, 602 }, { "Skip Muted", 352, 602 }, { "Climb", 112, 696 }, { "Gate", 232, 696 }, { "Swing", 352, 696 }, { "Wild", 512, 628 }, { "Marbles", 628, 600 }, { "Memory", 628, 696 }, { "Drunk", 718, 602 }, { "Stoned", 798, 602 }, { "Spaced Out", 884, 602 },
+                     { "Keep", 752, 698 }, { "Random", 852, 698 }, { "Mod", 900, 785 }, { "Smaller", 108, 785 }, { "Larger", 140, 785 }, { "Metal", 483, 785 }, { "Wood", 515, 785 }, { "Cowhide", 547, 785 } })
         if (find (w.title) == nullptr || panel.getComponentAt (w.x, w.y) != find (w.title)) { all = false; std::printf ("      %s\n", w.title); }
-    check (all, "all 18 controls are clickable where they are drawn");
+    check (all, "all 20 controls are clickable where they are drawn");
     if (! all) return 1;
-    for (auto [title, id, v] : { std::tuple { "Arp", "order", 3.0 }, { "Rate", "rate", 10.0 }, { "Climb", "climb", 3.0 }, { "Gate", "gate", 80.0 }, { "Swing", "swing", 12.0 }, { "Wild", "wild", 45.0 } })
+    for (auto [title, id, v] : { std::tuple { "Arp", "order", 3.0 }, { "Rate", "rate", 10.0 }, { "Climb", "climb", 3.0 }, { "Gate", "gate", 80.0 }, { "Swing", "swing", 12.0 }, { "Wild", "wild", 45.0 }, { "Marbles", "marbles", 55.0 }, { "Memory", "memory", 20.0 } })
     {
         dynamic_cast<juce::Slider*> (find (title))->setValue (v, juce::sendNotificationSync);
         all = all && std::abs (value (id) - (float) v) < 0.06f;
     }
-    check (all, "six knobs set six parameters");
+    check (all, "eight knobs set eight parameters");
     for (auto [title, id] : { std::pair { "Skip Muted", "skip" }, { "Drunk", "drunk" }, { "Stoned", "stoned" }, { "Spaced Out", "spaced" }, { "Keep", "keep" } })
     {
         const bool was = value (id) > 0.5f;
@@ -139,18 +139,38 @@ int main (int argc, char** argv)
 
     // --- belt and buckets
     click (screen, H::bucketCentre (chili)); check (screen.brush() == chili, "choose CHILI");
-    click (screen, slot (2)); check (p.food (2) == chili, "a click lays it on the belt");
-    click (screen, slot (2)); check (p.food (2) == empty, "a second click takes it away");
-    drag (screen, slot (4), slot (9)); { bool row = true; for (int i = 4; i <= 9; ++i) row = row && p.food (i) == chili; check (row && p.food (10) == hay, "a fast drag leaves no gaps"); }
-    drag (screen, H::bucketCentre (salt), slot (12)); check (p.food (12) == salt, "drag from the bucket onto the belt");
-    drag (screen, H::bucketCentre (apple), cow (1)); run (2); check (p.view.treats[1] == (int) apple, "drag from the bucket onto a cow: a treat");
+    click (screen, slot (2)); check (p.foods (2) == bit (chili), "a click lays it on the belt");
+    click (screen, slot (2)); check (p.foods (2) == empty, "a second click takes it away");
+    drag (screen, slot (4), slot (9)); { bool row = true; for (int i = 4; i <= 9; ++i) row = row && has (p.foods (i), chili); check (row && p.foods (10) == bit (hay), "a fast drag leaves no gaps"); }
+    drag (screen, H::bucketCentre (salt), slot (12)); check (has (p.foods (12), salt), "drag from the bucket onto the belt");
+    drag (screen, H::bucketCentre (apple), cow (1)); run (2); check (has ((Foods) p.view.treats[1].load(), apple), "drag from the bucket onto a cow: a treat");
     run.notes.clear(); run (300); check (std::count (run.notes.begin(), run.notes.end(), 72) > 0, "and she sings an octave higher"); save (editor, name + "_treat.png");
     run (300); check (p.view.treats[1] == 0, "after two bars it is over");
     const auto before = belt();
-    button ("Random")->onClick(); check (belt() != before && p.presetName().containsChar (' '), "RANDOM: new food, new name");
+    set ("swing", 7); set ("drunk", 1); button ("Random")->onClick(); check (std::abs (value ("swing") - 7) < 0.1f && value ("drunk") > 0.5f && juce::roundToInt (value ("rate")) == 13, "RANDOM leaves timing and moods alone"); set ("drunk", 0); set ("swing", 0); check (belt() != before && p.presetName().containsChar (' '), "RANDOM: new food, new name");
     std::printf ("      %s\n", p.presetName().toRawUTF8());
     run (20); save (editor, name + "_falling.png");
     click (screen, H::chip (H::undoChip).getCentre().toFloat()); check (belt() == before, "UNDO brings the old belt back");
+
+    // --- several foods on one place
+    p.loadPreset (0);
+    for (auto f : { apple, chili, salt }) { click (screen, H::bucketCentre (f)); click (screen, slot (4)); }
+    check (p.foods (4) == (bit (apple) | bit (chili) | bit (salt)), "three foods share a place, hay makes room");
+    click (screen, slot (4)); check (p.foods (4) == (bit (apple) | bit (chili)), "a second click takes only that one away");
+    click (screen, H::bucketCentre (empty)); click (screen, slot (4)); check (p.foods (4) == 0, "EMPTY clears the place");
+    click (screen, H::bucketCentre (trough)); click (screen, slot (0)); click (screen, slot (8));
+    set ("order", 0); set ("climb", 1); run (375 * 2);
+
+    // --- the roll shows what sounds
+    {
+        run.notes.clear(); while (transport.ppq < std::ceil (transport.ppq / 4) * 4 - 0.022) run (1);
+        run (3); run.notes.clear(); const auto shownNotes = screen.notes(); run (184);   // the rest of the bar
+        std::multiset<int> drawn, heard (run.notes.begin(), run.notes.end()); for (auto& n : shownNotes) if (! n.ghost && n.x > 0.5f) drawn.insert (n.pitch);
+        check (! drawn.empty() && drawn == heard, "the roll shows the notes that sound");
+        set ("marbles", 60); run (400); bool balls = false, ghosts = false; for (auto& n : screen.notes()) { balls = balls || n.marble; ghosts = ghosts || n.ghost; }
+        check (balls && ghosts, "MARBLES: balls roll, and leave an outline where the note was"); save (editor, name + "_marbles.png"); set ("marbles", 0);
+        click (screen, H::chip (H::restartChip).getCentre().toFloat()); check (value ("restart") < 0.5f, "RESTART off"); click (screen, H::chip (H::restartChip).getCentre().toFloat());
+    }
 
     // --- cows
     check (p.herdLine() == std::vector<int> { 0, 1, 2 }, "the herd stands from low to high");
@@ -180,7 +200,7 @@ int main (int argc, char** argv)
       if (ok) for (auto* e : *m.getTrack (0)) { if (e->message.isNoteOn()) { ++ons; const int k = e->message.getNoteNumber() % 12; chord = chord && (k == 0 || k == 7); } last = e->message.getTimeStamp(); }
       check (ok && ons > 20 && chord && std::abs (last - 16 * 960) < 1, "DRAG MIDI: four bars with the last chord"); }
     button ("Keep")->setToggleState (false, juce::sendNotificationSync);
-    for (auto [id, on] : { std::pair { "drunk", 0 }, { "stoned", 0 }, { "spaced", 0 }, { "wild", 0 } }) set (id, (float) on);
+    for (auto [id, on] : { std::pair { "drunk", 0 }, { "stoned", 0 }, { "spaced", 0 }, { "wild", 0 }, { "marbles", 0 } }) set (id, (float) on);
 
     // --- MILK-SHAKE
     {
@@ -224,27 +244,27 @@ int main (int argc, char** argv)
         drawer.refresh (true); save (drawer, name + "_off.png");
         auto& map = editor.deviceMap; auto& map2 = editor.drawerMap;
         click (shake, keyAt (2, 55));
-        check (editor.mappedModulator() == 2 && map.isVisible() && map2.isVisible() && panel.getComponentAt (232, 612) == &map, "MAP lies over the device");
+        check (editor.mappedModulator() == 2 && map.isVisible() && map2.isVisible() && panel.getComponentAt (232, 696) == &map, "MAP lies over the device");
         check (drawer.getComponentAt (MilkshakeDrawer::rateCentre (3)) == &map2 && drawer.getComponentAt (MilkshakeDrawer::rateCentre (5)) != &map2 && drawer.getComponentAt (300, 200) == &shake, "in the drawer it only takes RATE and DEPTH of the next one");
-        map.mouseMove (mouse (map, { 352, 612 }, { 352, 612 }, false)); save (editor, name + "_map.png");
-        click (map, { 352, 612 });
+        map.mouseMove (mouse (map, { 352, 696 }, { 352, 696 }, false)); save (editor, name + "_map.png");
+        click (map, { 352, 696 });
         check (modulator (2).target == targetSwing && p.readMods().on[2] && editor.mappedModulator() < 0 && ! map.isVisible(), "click on SWING: main target, switched on, done");
 
-        const std::tuple<int, float, float> places[] = { { targetNote, 440, 230 }, { targetVelocity, 300, 355 }, { targetGate, 232, 612 }, { targetSwing, 352, 612 }, { targetChance, 300, 410 }, { targetWild, 548, 548 }, { targetOctave, 112, 612 } };
+        const std::tuple<int, float, float> places[] = { { targetNote, 440, 230 }, { targetVelocity, 300, 440 }, { targetGate, 232, 696 }, { targetSwing, 352, 696 }, { targetChance, 300, 495 }, { targetWild, 512, 628 }, { targetOctave, 112, 696 }, { targetMarbles, 628, 600 }, { targetMemory, 628, 696 } };
         bool every = true;
         for (auto [t, x, y] : places) { editor.startMapping (4); click (map, { x, y }); every = every && modulator (4).target == t; }
         editor.startMapping (7); click (map2, MilkshakeDrawer::rateCentre (0).toFloat()); every = every && modulator (7).target == numTargets;
         editor.startMapping (7); click (map2, MilkshakeDrawer::depthCentre (0).toFloat()); every = every && modulator (7).target == numTargets + 1;
-        check (every && std::abs (modulator (4).depth - 0.4f) < 0.001f, "MAP reaches all nine targets, starting at +40 %");
+        check (every && std::abs (modulator (4).depth - 0.4f) < 0.001f, "MAP reaches all eleven targets, starting at +40 %");
 
         editor.startMapping (4);
         const auto shift = [&] (juce::Point<float> at) { auto e = mouse (map, at, at, false); map.mouseDown ({ e.source, at, juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier, 0, 0, 0, 0, 0, &map, &map, e.eventTime, at, e.eventTime, 1, false }); };
-        shift ({ 232, 612 });
-        check (modulator (4).target == targetOctave && std::abs (modulator (4).extra[targetGate] - 0.4f) < 0.001f && editor.mappedModulator() == 4, "with SHIFT: one more target, MAP stays on");
-        click (map, { 232, 612 });
+        shift ({ 232, 696 });
+        check (modulator (4).target == targetMemory && std::abs (modulator (4).extra[targetGate] - 0.4f) < 0.001f && editor.mappedModulator() == 4, "with SHIFT: one more target, MAP stays on");
+        click (map, { 232, 696 });
         check (modulator (4).target == targetGate && juce::exactlyEqual (modulator (4).extra[targetGate], 0.0f), "an extra target that becomes the main one counts once");
         editor.startMapping (1); map.keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); const bool esc = editor.mappedModulator() < 0;
-        editor.startMapping (1); click (map, { 600, 700 }); check (esc && editor.mappedModulator() < 0, "Esc or a click elsewhere ends it");
+        editor.startMapping (1); click (map, { 600, 785 }); check (esc && editor.mappedModulator() < 0, "Esc or a click elsewhere ends it");
         click (shake, keyAt (1, 55)); click (shake, keyAt (1, 55)); check (editor.mappedModulator() < 0, "a second click on MAP, too");
         p.applyMods (keep);
 
@@ -294,20 +314,20 @@ int main (int argc, char** argv)
     // --- looks and size
     button ("Wood")->onClick(); check (p.look == 2 && panel.currentLook() == 2, "LOOKS 2"); save (editor, name + "_wood.png");
     button ("Cowhide")->onClick(); save (editor, name + "_hide.png");
-    button ("Larger")->onClick(); check (editor.getWidth() == 1104 && editor.getHeight() == 840, "SIZE +");
+    button ("Larger")->onClick(); check (editor.getWidth() == 1104 && editor.getHeight() == 936, "SIZE +");
     for (int i = 0; i < 20; ++i)
         button ("Smaller")->onClick();
-    check (editor.getWidth() == 480 && editor.getHeight() == 365, "SIZE - stops at 50 %");
-    button ("Size 90 %")->onClick(); check (editor.getWidth() == 864 && editor.getHeight() == 657, "click on SIZE: 90 %");
+    check (editor.getWidth() == 480 && editor.getHeight() == 407, "SIZE - stops at 50 %");
+    button ("Size 90 %")->onClick(); check (editor.getWidth() == 864 && editor.getHeight() == 733, "click on SIZE: 90 %");
     button ("Metal")->onClick();
 
     // --- saving and loading, also from before 1.0
-    p.moveCow (0, 3); p.toggleSleep (2); p.setFood (5, marble); set ("keep", 1); run (3);
+    p.moveCow (0, 3); p.toggleSleep (2); p.setFoods (5, bit (marble) | bit (chili)); set ("keep", 1); run (3);
     juce::MemoryBlock saved; p.getStateInformation (saved);
     {
         MooseqProcessor q; q.setStateInformation (saved.getData(), (int) saved.getSize());
         bool same = q.presetName() == p.presetName() && q.isAsleep (2) && ! q.jam && q.presetIndex() == p.presetIndex();
-        for (int i = 0; i < numSteps; ++i) same = same && q.food (i) == p.food (i);
+        for (int i = 0; i < numSteps; ++i) same = same && q.foods (i) == p.foods (i);
         Transport t2; t2.ppq = transport.ppq; q.setPlayHead (&t2); q.setRateAndBufferSizeDetails (48000, 512); q.prepareToPlay (48000, 512);
         Player other { q, t2 }; other.chord ({ 48, 60, 67, 72, 76, 79 }); run.notes.clear(); run (375 * 2); other (375 * 2);
         std::vector<int> a (run.notes.end() - 20, run.notes.end()), b (other.notes.end() - 20, other.notes.end());

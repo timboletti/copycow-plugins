@@ -111,11 +111,11 @@ int main (int argc, char** argv)
         check (o.size() >= 6, "chord in, " + juce::String ((int) o.size()) + " arp notes out");
         // What the first preset serves, worked out here once more
         using namespace copycow;
-        const auto preset = presets::make (presets::perBank + 2);
+        const auto preset = presets::make (3);
         std::vector<std::pair<int, int>> want;       // sample, pitch
         for (int step = 0, turn = 0; step < 8; ++step)
-            if (const auto food = preset.belt[(size_t) step]; food != empty)
-                want.push_back ({ step * 6000, (std::array<int, 3> { 60, 64, 67 })[(size_t) (turn++ % 3)] + (food == apple ? 12 : 0) });
+            if (const auto foods = preset.belt[(size_t) step]; foods != 0)
+                want.push_back ({ step * 6000, (std::array<int, 6> { 60, 64, 67, 72, 76, 79 })[(size_t) (turn++ % (3 * preset.climb))] + (has (foods, apple) ? 12 : 0) });
         bool right = o.size() >= want.size();
         for (size_t i = 0; right && i < want.size(); ++i)
             right = std::abs (o[i].time - want[i].first) <= 1 && o[i].message.getNoteNumber() == want[i].second;
@@ -147,7 +147,7 @@ int main (int argc, char** argv)
     }
     {
         bool all = true;
-        for (auto* n : { "Rate", "Gate", "Swing", "Wild", "Climb", "Drunk", "Stoned", "Spaced Out", "Keep", "Sound", "Hold", "Bypass", "Arp", "Skip Muted", "Mod 1 Depth", "Mod 8 to Next Depth", "Mod 8 On", "Mod 8 Range" }) all = all && find (n) != nullptr;
+        for (auto* n : { "Rate", "Gate", "Swing", "Wild", "Climb", "Marbles", "Memory", "Restart", "Drunk", "Stoned", "Spaced Out", "Keep", "Sound", "Hold", "Bypass", "Arp", "Skip Muted", "Mod 1 Depth", "Mod 8 to Next Depth", "Mod 8 On", "Mod 8 Range" }) all = all && find (n) != nullptr;
         check (all, "all parameters are visible to the host");
         if (all)
         {

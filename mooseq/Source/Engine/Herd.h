@@ -25,17 +25,19 @@ struct Bite { double at = 0, length = 0.5; int cow = 0, pitch = 60, velocity = 1
 struct Serving
 {
     static constexpr int most = 40;
+    int64_t number = 0;                  // of the step, counted from the start of the song
     int index = 0;                       // place on the belt
-    Food food = empty;                   // what is eaten, after WILD
+    Foods foods = 0;                     // what is eaten, after WILD
     bool swapped = false, stuck = false;
+    bool marble = false;                 // knocked by a marble
     int say = nothing, octave = 0;
     uint8_t mouths = 0;                  // who eats, one bit per rank
     int count = 0;
     std::array<Bite, most> bites;
 };
 
-/** Treats handed to single cows by hand. empty: none */
-using Treats = std::array<Food, maxCows>;
+/** Treats handed to single cows by hand. They come on top of what is on the belt. */
+using Treats = std::array<Foods, maxCows>;
 
 struct Loop
 {

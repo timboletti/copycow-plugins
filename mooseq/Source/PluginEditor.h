@@ -21,7 +21,7 @@ private:
 class DevicePanel final : public juce::Component
 {
 public:
-    static constexpr int width = 960, height = 730, numLooks = 3;
+    static constexpr int width = 960, height = 814, numLooks = 3;
 
     explicit DevicePanel (MooseqProcessor&);
     void paint (juce::Graphics&) override;
@@ -43,11 +43,11 @@ private:
     int look = 1;
     HotSpot badge { "MOOSEQ " JucePlugin_VersionString };
 
-    DeviceKnob arp, rate, climb, gate, swing, wild;
+    DeviceKnob arp, rate, climb, gate, swing, wild, marbles, memory;
     DeviceButton skip, drunk, stoned, spaced, keep, random;
 
     using State = juce::AudioProcessorValueTreeState;
-    std::array<std::unique_ptr<State::SliderAttachment>, 6> knobAttachments;
+    std::array<std::unique_ptr<State::SliderAttachment>, 8> knobAttachments;
     std::array<std::unique_ptr<State::ButtonAttachment>, 5> switchAttachments;
     bool ready = false;                     // from here on knobs tell the display what they do
 };

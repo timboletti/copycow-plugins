@@ -4,9 +4,9 @@
 namespace copycow
 {
 /** What the modulators can move. Saved with automation: the order is final. */
-enum Target { targetNote, targetVelocity, targetGate, targetSwing, targetChance, targetWild, targetOctave, numTargets };
+enum Target { targetNote, targetVelocity, targetGate, targetSwing, targetChance, targetWild, targetOctave, targetMarbles, targetMemory, numTargets };
 inline constexpr std::array<const char*, numTargets + 2> targetNames
-    { "NOTE", "VELOCITY", "GATE", "SWING", "CHANCE", "WILD", "OCTAVE", "NEXT RATE", "NEXT DEPTH" };
+    { "NOTE", "VELOCITY", "GATE", "SWING", "CHANCE", "WILD", "OCTAVE", "MARBLES", "MEMORY", "NEXT RATE", "NEXT DEPTH" };
 
 /** All modulators at one step. */
 struct Shake

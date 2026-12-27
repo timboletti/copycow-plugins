@@ -24,7 +24,7 @@ Steps sitzen auf der Songposition des Hosts (Schritt n des Songs = Platz n mod 1
 
 ## Zufall
 
-Alles Zufällige folgt aus Startwert und Schrittnummer, dieselbe Songstelle klingt immer gleich. Wer dran ist, ergibt sich aus der Zahl der vollen Plätze seit Songanfang; leere Plätze verbrauchen niemanden. KEEP bildet die Schrittnummer auf die festgehaltene Runde ab, damit wiederholt sich alles samt Launen.
+Alles Zufällige folgt aus Startwert und Schrittnummer, dieselbe Songstelle klingt immer gleich. Wer dran ist, ergibt sich aus der Zahl der vollen Plätze seit Rundenanfang (ohne RESTART: seit Songanfang); leere Plätze verbrauchen niemanden. MEMORY sucht rückwärts die Runde, in der ein Platz zuletzt gewürfelt wurde, statt sich etwas zu merken. Das Notenraster im Display rechnet mit denselben Funktionen. KEEP bildet die Schrittnummer auf die festgehaltene Runde ab, damit wiederholt sich alles samt Launen.
 
 DRUNK verschiebt Schritte auch nach vorn, auf ganzen Vierteln aber nur nach hinten. Sonst ginge am Anfang einer Songschleife die erste Note verloren.
 

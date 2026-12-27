@@ -8,18 +8,25 @@
 /** What the audio thread reports to the UI. Written there, only read here. */
 struct LiveView
 {
-    struct Step { int index = 0, food = 0, say = 0, mouths = 0, octave = 0; bool swapped = false, stuck = false; float seconds = 0.125f; };
+    struct Step
+    {
+        int64_t number = 0;                                          // counted from the start of the song
+        int index = 0, foods = 0, say = 0, mouths = 0, octave = 0;
+        bool swapped = false, marble = false;
+        float seconds = 0.125f;
+        std::array<float, copycow::numTargets> offset {};            // what MILK-SHAKE added
+    };
     std::array<Step, 64> steps;                                      // through the fifo: every step that was played
     juce::AbstractFifo fifo { 64 };
 
     std::atomic<uint32_t> blocks { 0 };
     std::atomic<int> playhead { -1 };
     std::atomic<int> cows { 0 };                                     // size of the herd
-    std::array<std::atomic<int>, copycow::maxCows> notes {};
+    std::array<std::atomic<int>, copycow::maxCows> notes {}, pressed {};
     std::array<std::atomic<int>, copycow::maxCows> treats {};
     std::atomic<bool> ownChord { false };                            // JAM's
     std::atomic<bool> shaking { false };                             // MILK-SHAKE does something
-    std::array<std::atomic<float>, 3> now {};                        // GATE, SWING, WILD as modulated
+    std::array<std::atomic<float>, 5> now {};                        // GATE, SWING, WILD, MARBLES, MEMORY as modulated
     std::array<std::atomic<float>, milkshake::kMods> out {}, phase {};
 };
 
@@ -61,8 +68,10 @@ public:
     bool canUndo() const                                { return ! history.empty(); }
     int presetIndex() const                             { return preset; }
     juce::String presetName() const                     { return name + (dirty ? " *" : ""); }
-    void setFood (int place, copycow::Food);
-    copycow::Food food (int place) const                { return (copycow::Food) belt[(size_t) place].load(); }
+    void setFoods (int place, copycow::Foods);
+    copycow::Foods foods (int place) const              { return belt[(size_t) place].load(); }
+    /** All settings as the engine reads them. Any thread. */
+    copycow::ArpSettings readSettings() const;
     /** Who stands where, for the cows that are there: ranks by pitch from left to right. */
     std::vector<int> herdLine() const;
     /** Puts the cow at one place to another; the ones between close up. */
@@ -109,11 +118,10 @@ private:
     copycow::HostBlock readHost (int numSamples);
     void tellHostAboutChange();
 
-    copycow::ArpSettings readSettings() const;
     void apply (const copycow::presets::Preset&, bool withRate);
     void changed()                                      { dirty = true; tellHostAboutChange(); }
 
-    struct Raw { std::atomic<float> *rate, *gate, *swing, *wild, *hold, *skip, *order, *climb, *drunk, *stoned, *spaced, *keep, *sound; } raw {};
+    struct Raw { std::atomic<float> *rate, *gate, *swing, *wild, *marbles, *memory, *restart, *hold, *skip, *order, *climb, *drunk, *stoned, *spaced, *keep, *sound; } raw {};
     juce::AudioParameterBool* bypass;
 
     // Belt and herd: no parameters, but saved. Written by the message thread

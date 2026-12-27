@@ -1,4 +1,4 @@
-COPYCOW MOOSEQ 1.0.0
+COPYCOW MOOSEQ 1.1.0
 Feed the pattern
 
 MOOSEQ ist ein Arpeggiator mit einer Kuhherde. Jede Taste, die du haeltst, stellt eine Kuh
@@ -7,7 +7,7 @@ Heraus kommen immer nur Toene aus deinem Akkord.
 
 
 INSTALLIEREN
-"CC MOOSEQ 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOOSEQ 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -34,10 +34,19 @@ Ziehen     Stellt die Kuh woanders hin und aendert damit die Reihenfolge.
 Klicken    Sie schlaeft ein, ihre Toene fallen aus. Noch ein Klick weckt sie.
 
 
+DAS NOTENRASTER
+Unter der Herde stehen die Noten dieser Runde, jede in der Farbe ihrer Kuh und genau ueber
+ihrem Futter. Hoch heisst hoher Ton, die Laenge siehst du auch. Blass sind die Echos von
+SPACED OUT. Gelbe Kugeln sind Noten, die eine Murmel weggestossen hat, der leere Rahmen
+zeigt, wo sie vorher lagen.
+
+
 DAS FUTTERBAND
-16 Plaetze, einer je Schritt.
-Klicken    Legt das gewaehlte Futter hin. Liegt es dort schon, wird der Platz leer.
-Ziehen     Legt es auf mehrere Plaetze.
+16 Plaetze, einer je Schritt. Auf einem Platz kann mehreres gleichzeitig liegen, z. B.
+APPLE und CHILI: dreimal schnell, eine Oktave hoeher.
+Klicken    Legt das gewaehlte Futter dazu. Liegt es dort schon, kommt es weg.
+Ziehen     Macht dasselbe auf mehreren Plaetzen.
+HAY ersetzt alles andere. APPLE und PUMPKIN loesen sich ab.
 
 
 DIE EIMER
@@ -48,13 +57,15 @@ TURNIP     Lange Note, fast zwei Schritte.
 CHILI      Drei schnelle Wiederholungen.
 SALT       Laut.
 MARBLE     Ueberraschung: irgendein Ton deines Akkords, irgendeine Oktave.
-EMPTY      Pause.
-Klicken waehlt das Futter. Zieh es direkt auf eine Kuh, und sie singt zwei Takte lang so,
-egal was auf dem Band liegt. EMPTY auf eine Kuh beendet das vorher.
+TROUGH     Alle Kuehe singen zusammen.
+X          Macht den Platz leer, also eine Pause.
+Klicken waehlt das Futter. Zieh es direkt auf eine Kuh, und sie bekommt es zwei Takte lang
+zu allem dazu, was auf dem Band liegt. Mehrere Leckerli gehen auch. X auf eine Kuh nimmt
+sie ihr wieder weg.
 
 
 ALLE REGLER BEDIENEN
-Hoch und runter ziehen. Doppelklick stellt zurueck. Der Wert steht oben rechts im Display.
+Hoch und runter ziehen. Doppelklick stellt zurueck. Der Wert steht oben im Display.
 
 
 LINKE PLATTE: DER ARP
@@ -70,8 +81,14 @@ SWING       Verzoegert jeden zweiten Schritt.
 
 
 RECHTE PLATTE: DER WAHNSINN
-WILD        Tauscht unterwegs Futter aus (gelber Rahmen) und macht die drei Launen
-            staerker. Ganz links und ohne Laune spielt MOOSEQ genau das, was da liegt.
+WILD        Tauscht unterwegs Futter aus oder legt etwas dazu (gelber Rahmen) und macht
+            die drei Launen staerker.
+MARBLES     Wie viele Noten die Murmeln wegstossen. Wenig: zum Nachbarton. Viel: irgendwo
+            in deinem Akkord. Manche Noten fallen weg, manche Pausen werden gefuellt.
+            Das Timing bleibt gerade.
+MEMORY      Wie viel davon in der naechsten Runde wiederkommt. 100 % = immer gleich,
+            0 % = jede Runde neu.
+Stehen WILD und MARBLES links und alle Launen aus, spielt MOOSEQ genau das, was da liegt.
 DRUNK, STONED, SPACED OUT     Hebel unten = an. Alle drei lassen sich mischen.
   DRUNK       Torkelt vor und hinter den Beat, ab und zu singt die falsche Kuh.
   STONED      Kommt zu spaet, vergisst Noten und bleibt auf einem Ton haengen.
@@ -79,10 +96,11 @@ DRUNK, STONED, SPACED OUT     Hebel unten = an. Alle drei lassen sich mischen.
               her. Es sind MIDI-Noten, kein Audio-Effekt.
 KEEP        Haelt die Runde fest, die du gerade gehoert hast, samt allem Unfug. Noch ein
             Klick laesst sie wieder laufen. Den Akkord kannst du dabei wechseln.
-RANDOM      Kippt einen neuen Eimer aufs Band, mit neuem Namen. RATE bleibt stehen.
+RANDOM      Kippt einen neuen Eimer aufs Band und stellt ARP und CLIMB neu. RATE, SWING,
+            WILD, MARBLES und die Launen bleiben, wie sie sind.
 
-Dieselbe Stelle im Song klingt immer gleich, auch mit WILD und den Launen, beim Abspielen
-und beim Export. Nur das Futter, das du von Hand auf eine Kuh ziehst, ist live.
+Dieselbe Stelle im Song klingt immer gleich, auch mit WILD, MARBLES und den Launen,
+beim Abspielen und beim Export. Nur das Futter, das du von Hand auf eine Kuh ziehst, ist live.
 
 
 OBEN IM DISPLAY
@@ -92,7 +110,8 @@ HOLD        Der Akkord singt weiter, bis du einen neuen spielst.
 JAM         Ohne Tasten singt die Herde einen eigenen Akkord.
 SOUND       Eingebauter Klang und MIDI. MIDI: nur Noten.
 DRAG MIDI   In einen Clip-Slot ziehen: vier Takte.
-Rechts      Die Toene deines Akkords.
+RESTART     An: Jede Runde beginnt wieder mit der ersten Kuh. Aus: Die Reihenfolge laeuft
+            ueber die Takte weiter, bei drei Kuehen klingt dann jede Runde anders.
 
 
 UNTEN AM RAND
@@ -113,8 +132,8 @@ SHAPE      Form: SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM, WANDER, FOLLO
            drueckst), DICE (wuerfelt fuer jeden Schritt).
 TIMING     SYNC laeuft im Takt, FREE frei.
 TARGET     Ziel: NOTE (welche Kuh dran ist), VELOCITY, GATE, SWING, CHANCE (Noten
-           weglassen), WILD, OCTAVE, dazu NEXT RATE und NEXT DEPTH fuer den naechsten
-           Modulator.
+           weglassen), WILD, OCTAVE, MARBLES, MEMORY, dazu NEXT RATE und NEXT DEPTH fuer
+           den naechsten Modulator.
 ON         Schaltet einen Modulator aus und an. Hat er noch keine Wirkung, startet der
            erste Klick mit +40 %.
 MAP        Danach auf einen Regler mit Ring klicken: schon ist er das Ziel. CLIMB steht

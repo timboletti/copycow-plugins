@@ -69,10 +69,10 @@ double ArpEngine::swingOf (double number, const ArpSettings& s) noexcept
     return p.swing + mood;
 }
 
-std::array<float, 3> ArpEngine::modulated (const ArpSettings& s) const noexcept
+std::array<float, 5> ArpEngine::modulated (const ArpSettings& s) const noexcept
 {
     const auto now = [&] (double knob, Target t) { return (float) std::clamp (knob + (shaking ? shake.offset[(size_t) t] : 0.0f), 0.0, 1.0); };
-    return { now (s.gate, targetGate), now (s.swing, targetSwing), now (s.wild, targetWild) };
+    return { now (s.gate, targetGate), now (s.swing, targetSwing), now (s.wild, targetWild), now (s.marbles, targetMarbles), now (s.memory, targetMemory) };
 }
 
 int64_t ArpEngine::roundToKeep (const ArpSettings& s) const noexcept
@@ -235,6 +235,7 @@ void ArpEngine::playStep (int sample, double clockOfStep, double number, const A
     auto& r = shownSteps[(size_t) std::min (shownCount, (int) shownSteps.size() - 1)];
     shownCount = std::min (shownCount + 1, (int) shownSteps.size());
     r.sample = sample;
+    r.offset = shaking ? shake.offset : std::array<float, numTargets> {};
     serve (s, loop, herd (s), treats, shaking ? shake : Shake {}, std::llround (number), r.serving);
 
     // At least one sample long, measured from the moment the note really starts.
@@ -329,7 +330,7 @@ void ArpEngine::process (const HostBlock& b, const ArpSettings& s, const MidiIn*
     loop = loopOf (s);
     for (size_t i = 0; i < treats.size(); ++i)
         if (clock >= treatEnds[i])
-            treats[i] = empty;
+            treats[i] = 0;
     if (freeRunning && held.size() == 0)
     {
         freeRunning = false;

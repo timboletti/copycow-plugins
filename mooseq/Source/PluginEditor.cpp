@@ -60,7 +60,7 @@ void ModSwitch::paintButton (juce::Graphics& g, bool, bool)
 
 DevicePanel::DevicePanel (MooseqProcessor& p)
     : screen (p), processor (p), housing (picture (1)),
-      arp ("Arp", 38.0f), rate ("Rate", 38.0f), climb ("Climb", 27.0f), gate ("Gate", 27.0f), swing ("Swing", 27.0f), wild ("Wild", 54.0f),
+      arp ("Arp", 38.0f), rate ("Rate", 38.0f), climb ("Climb", 27.0f), gate ("Gate", 27.0f), swing ("Swing", 27.0f), wild ("Wild", 50.0f), marbles ("Marbles", 36.0f), memory ("Memory", 27.0f),
       skip ("Skip Muted", MOOSEQ_IMAGE (skip_on), { -28.0f, -28.0f, 56.0f, 56.0f }),
       drunk ("Drunk", MOOSEQ_IMAGE (drunk_on), { -34.0f, -46.0f, 68.0f, 88.0f }),
       stoned ("Stoned", MOOSEQ_IMAGE (stoned_on), { -34.0f, -46.0f, 68.0f, 88.0f }),
@@ -74,6 +74,8 @@ DevicePanel::DevicePanel (MooseqProcessor& p)
     rate.setTooltip ("How fast they eat");
     climb.setTooltip ("Octaves to climb");
     wild.setTooltip ("Swaps the food and makes the moods stronger");
+    marbles.setTooltip ("How many notes the marbles knock somewhere else");
+    memory.setTooltip ("How much of the last round comes back. 100 %: always the same");
     skip.setTooltip ("Leaves out empty places: odd loops");
     drunk.setTooltip ("Staggers around the beat, and the wrong cow sings");
     stoned.setTooltip ("Late, forgetful, hangs on one note");
@@ -83,7 +85,7 @@ DevicePanel::DevicePanel (MooseqProcessor& p)
     random.onClick = [this] { processor.randomise(); screen.closeList(); };
 
     struct KnobSpec { const char* id; const char* title; DeviceKnob* knob; };
-    const KnobSpec knobs[] = { { "order", "ARP", &arp }, { "rate", "RATE", &rate }, { "climb", "CLIMB", &climb }, { "gate", "GATE", &gate }, { "swing", "SWING", &swing }, { "wild", "WILD", &wild } };
+    const KnobSpec knobs[] = { { "order", "ARP", &arp }, { "rate", "RATE", &rate }, { "climb", "CLIMB", &climb }, { "gate", "GATE", &gate }, { "swing", "SWING", &swing }, { "wild", "WILD", &wild }, { "marbles", "MARBLES", &marbles }, { "memory", "MEMORY", &memory } };
     for (size_t i = 0; i < knobAttachments.size(); ++i)
     {
         const auto k = knobs[i];
@@ -114,7 +116,7 @@ DevicePanel::DevicePanel (MooseqProcessor& p)
     badge.setMouseCursor (juce::MouseCursor::NormalCursor);
 
     addAndMakeVisible (screen);
-    for (auto* c : std::initializer_list<juce::Component*> { &arp, &rate, &climb, &gate, &swing, &wild, &skip, &drunk, &stoned, &spaced, &mod, &badge, &keep, &random, &smaller, &larger, &normal })
+    for (auto* c : std::initializer_list<juce::Component*> { &arp, &rate, &climb, &gate, &swing, &wild, &marbles, &memory, &skip, &drunk, &stoned, &spaced, &mod, &badge, &keep, &random, &smaller, &larger, &normal })
         addAndMakeVisible (c);
     for (auto& l : looks)
         addAndMakeVisible (l);
@@ -130,26 +132,28 @@ void DevicePanel::resized()
 
     // Same coordinates as design/layout_mooseq.json
     screen.setBounds (40, 130, HerdScreen::width, HerdScreen::height);
-    arp.setBounds (centred (112, 518, 44));
-    rate.setBounds (centred (232, 518, 44));
-    skip.setBounds (centred (352, 518, 50));
-    climb.setBounds (centred (112, 612, 33));
-    gate.setBounds (centred (232, 612, 33));
-    swing.setBounds (centred (352, 612, 33));
-    wild.setBounds (centred (548, 548, 60));
-    drunk.setBounds (centred (668, 518, 60));
-    stoned.setBounds (centred (758, 518, 60));
-    spaced.setBounds (centred (854, 518, 60));
-    keep.setBounds (centred (734, 614, 60));
-    random.setBounds (centred (838, 614, 60));
+    arp.setBounds (centred (112, 602, 44));
+    rate.setBounds (centred (232, 602, 44));
+    skip.setBounds (centred (352, 602, 50));
+    climb.setBounds (centred (112, 696, 33));
+    gate.setBounds (centred (232, 696, 33));
+    swing.setBounds (centred (352, 696, 33));
+    wild.setBounds (centred (512, 628, 56));
+    marbles.setBounds (centred (628, 600, 42));
+    memory.setBounds (centred (628, 696, 33));
+    drunk.setBounds (centred (718, 602, 60));
+    stoned.setBounds (centred (798, 602, 60));
+    spaced.setBounds (centred (884, 602, 60));
+    keep.setBounds (centred (752, 698, 60));
+    random.setBounds (centred (852, 698, 60));
 
     badge.setBounds (690, 26, 230, 66);
-    mod.setBounds (872, 668, 56, 66);
-    normal.setBounds (44, 684, 48, 34);
-    smaller.setBounds (centred (108, 701, 16));
-    larger.setBounds (centred (140, 701, 16));
+    mod.setBounds (872, 752, 56, 66);
+    normal.setBounds (44, 768, 48, 34);
+    smaller.setBounds (centred (108, 785, 16));
+    larger.setBounds (centred (140, 785, 16));
     for (int i = 0; i < numLooks; ++i)
-        looks[(size_t) i].setBounds (centred (483 + 32 * i, 701, 16));
+        looks[(size_t) i].setBounds (centred (483 + 32 * i, 785, 16));
 }
 
 void DevicePanel::paint (juce::Graphics& g)
@@ -177,14 +181,14 @@ void DevicePanel::refresh (bool jump)
 
     const auto& view = processor.view;
     const bool shaking = view.shaking && view.playhead >= 0;
-    DeviceKnob* const moved[] = { &gate, &swing, &wild };
+    DeviceKnob* const moved[] = { &gate, &swing, &wild, &marbles, &memory };
     for (size_t i = 0; i < std::size (moved); ++i)
         moved[i]->showModulated (shaking ? view.now[i].load() : -1.0f);
 }
 
 //==============================================================================
 MooseqEditor::MooseqEditor (MooseqProcessor& p) : AudioProcessorEditor (p), panel (p), drawer (p),
-      deviceMap (p, { 40, 130, 880, 300 }, { 40, 130, 880, 33 }), drawerMap (p, {}, {}), processor (p)
+      deviceMap (p, { 40, 130, 880, 384 }, { 40, 130, 880, 33 }), drawerMap (p, {}, {}), processor (p)
 {
     setOpaque (true);
     addAndMakeVisible (panel);
@@ -256,9 +260,9 @@ void MooseqEditor::startMapping (int m)
     { return MapOverlay::Spot { target, { 40 + x, 130 + y, w, height }, false, 2 }; };
 
     using namespace copycow;
-    deviceMap.show (m, { knob (targetGate, { 232, 612 }, 27, 9), knob (targetSwing, { 352, 612 }, 27, 9), knob (targetWild, { 548, 548 }, 54, 9),
-                         knob (targetOctave, { 112, 612 }, 27, 9),        // CLIMB moves octaves as well
-                         view (targetNote, 6, 40, 868, 150), view (targetVelocity, 28, 200, 824, 54), view (targetChance, 24, 262, 832, 34) });
+    deviceMap.show (m, { knob (targetGate, { 232, 696 }, 27, 9), knob (targetSwing, { 352, 696 }, 27, 9), knob (targetWild, { 512, 628 }, 50, 9), knob (targetMarbles, { 628, 600 }, 36, 9), knob (targetMemory, { 628, 696 }, 27, 9),
+                         knob (targetOctave, { 112, 696 }, 27, 9),        // CLIMB moves octaves as well
+                         view (targetNote, 6, 40, 868, 150), view (targetVelocity, 28, 286, 824, 54), view (targetChance, 24, 346, 832, 34) });
     const int next = (m + 1) % milkshake::kMods;
     drawerMap.show (m, { knob (numTargets, MilkshakeDrawer::rateCentre (next), MilkshakeDrawer::rateRadius, 3),
                          knob (numTargets + 1, MilkshakeDrawer::depthCentre (next), MilkshakeDrawer::depthRadius, 3) });

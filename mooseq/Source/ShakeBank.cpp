@@ -47,7 +47,7 @@ const std::vector<ShakeBank::Named>& ShakeBank::factory()
         { "TIPSY MILKMAID", shaken ({ make (Wander, bar, targetSwing, .9f), make (Wander, half, targetVelocity, .5f), make (Dice, quarter, targetGate, .3f) }) },
         { "CREAMY GATES",   shaken ({ make (SawUp, bar, targetGate, .9f), make (Triangle, bars4, targetVelocity, .3f) }) },
         { "LOST CALVES",    shaken ({ make (Triangle, bars4, targetChance, -.9f), make (Dice, quarter, targetVelocity, .4f) }) },
-        { "WILD BERRY",     shaken ({ make (SawUp, bars8, targetWild, .9f), make (Sine, bars4, targetOctave, -.6f) }) },
+        { "WILD BERRY",     shaken ({ make (SawUp, bars8, targetWild, .9f), make (Sine, bars4, targetMarbles, .7f) }) },
         { "HARD PRESSED",   shaken ({ with (make (Follow, bars4, targetGate, .6f), targetVelocity, .3f), make (Hit, bar, targetNote, .4f) }) },
         { "FULL SHAKER",    shaken ({ make (Sine, bars8, numTargets, .4f), make (Wander, bar, targetNote, .4f), make (Random, quarter, targetGate, .5f), make (Dice, quarter, targetVelocity, .4f), make (Wander, bars2, targetSwing, .6f) }) } };
     return list;

@@ -20,7 +20,10 @@ HerdScreen::HerdScreen (MooseqProcessor& p) : processor (p)
     setTitle ("Herd");
     setOpaque (true);
     for (int i = 0; i < numSteps; ++i)
-        shown[(size_t) i] = p.food (i);
+    {
+        shown[(size_t) i] = p.foods (i);
+        swapped[(size_t) i] = -1;
+    }
     for (int i = 0; i < maxCows; ++i)
         cows[(size_t) i].x = cowX (i, 4);
 }
@@ -31,9 +34,15 @@ float HerdScreen::cowX (int place, int size)
     return 440.0f + gap * ((float) place - (float) (size - 1) / 2);
 }
 
+juce::Rectangle<float> HerdScreen::bucket (int food)
+{
+    return food == empty ? juce::Rectangle<float> (bucketLeft + 8 * bucketWidth + 2, bucketTop, 44, 34)
+                         : juce::Rectangle<float> (bucketLeft + (float) (food - 1) * bucketWidth + 2, bucketTop, bucketWidth - 4, 34);
+}
+
 juce::Rectangle<int> HerdScreen::chip (int c)
 {
-    const int x[] = { 262, 468, 526, 576, 642 }, w[] = { 54, 54, 46, 62, 94 };
+    const int x[] = { 262, 474, 532, 582, 648, 778 }, w[] = { 54, 54, 46, 62, 94, 90 };
     return { x[c], 6, w[c], 23 };
 }
 
@@ -57,11 +66,13 @@ juce::Point<float> HerdScreen::mouthOf (int rank) const { return { cows[(size_t)
 void HerdScreen::play (const LiveView::Step& s)
 {
     const auto place = (size_t) s.index;
-    const auto f = (Food) s.food;
+    const auto f = (Foods) s.foods;
+    number = s.number;
+    shaken[place].offset = s.offset;
     lastStep = s.seconds;
     current = s.index;
     flash[place] = 1;
-    swapped[place] = s.swapped ? f : numFoods;
+    swapped[place] = s.swapped ? f : -1;
 
     int first = -1;
     for (int rank = 0; rank < maxCows; ++rank)
@@ -80,8 +91,7 @@ void HerdScreen::play (const LiveView::Step& s)
         // Too fast to follow: then she only lights up
         if (s.seconds > 0.09f && flights.size() < 24)
             flights.push_back ({ f, slotCentre (s.index), rank, 0, juce::jmin (0.16f, s.seconds * 0.8f) });
-        const auto food = processor.view.treats[(size_t) rank].load() != empty ? (Food) processor.view.treats[(size_t) rank].load() : f;
-        if (food == chili)
+        if (has (f | (Foods) processor.view.treats[(size_t) rank].load(), chili))
             for (int i = 0; i < 5 && puffs.size() < 90; ++i)
             {
                 const auto m = mouthOf (rank);
@@ -140,23 +150,25 @@ void HerdScreen::tick (float dt)
     for (int i = 0; i < numSteps; ++i)
     {
         const auto n = (size_t) i;
-        const auto f = processor.food (i);
+        const auto f = processor.foods (i);
         if (f != shown[n])
         {
             shown[n] = f;
-            swapped[n] = numFoods;
+            swapped[n] = -1;
             eaten[n] = 0;
-            drop[n] = drag == Drag::none ? 0.5f + 0.022f * (float) i : 0.3f;
+            drop[n] = drag == Drag::none ? 0.5f + 0.022f * (float) i : 0.2f;
         }
         drop[n] = juce::jmax (0.0f, drop[n] - dt);
         eaten[n] = juce::jmax (0.0f, eaten[n] - dt / juce::jlimit (0.25f, 0.8f, lastStep * 4));
         flash[n] = juce::jmax (0.0f, flash[n] - dt / juce::jlimit (0.1f, 0.6f, lastStep * 1.6f));
-        if (flash[n] <= 0) swapped[n] = numFoods;
+        if (flash[n] <= 0) swapped[n] = -1;
     }
     for (auto& f : flights) f.life += dt / f.time;
     flights.erase (std::remove_if (flights.begin(), flights.end(), [] (auto& f) { return f.life >= 1; }), flights.end());
     for (auto& p : puffs) { p.life -= dt * 2.2f; p.vy -= 60 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     puffs.erase (std::remove_if (puffs.begin(), puffs.end(), [] (auto& p) { return p.life <= 0; }), puffs.end());
+
+    updateRoll();
 
     const auto on = [this] (const char* id) { return processor.value (id) > 0.5f ? 1.0f : 0.0f; };
     moodDrunk  = toward (moodDrunk, on ("drunk"), dt, 5);
@@ -187,12 +199,13 @@ void HerdScreen::paint (juce::Graphics& g)
         for (int rank : order)
             if (cows[(size_t) rank].there > 0.02f)
                 paintCow (g, rank);
+        paintRoll (g);
         paintBelt (g);
         for (auto& f : flights)
         {
             const auto to = mouthOf (f.cow);
             const float x = f.from.x + (to.x - f.from.x) * f.life, y = f.from.y + (to.y - f.from.y) * f.life - std::sin (f.life * pi) * 34;
-            drawFood (g, f.food, { x, y }, 24.0f - 9.0f * f.life);
+            drawFoods (g, f.foods, { x, y }, 26.0f - 9.0f * f.life);
         }
         for (auto& p : puffs)
         {
@@ -213,15 +226,13 @@ void HerdScreen::paint (juce::Graphics& g)
             ScreenText::draw (g, "THE HERD IS YOUR CHORD", width / 2.0f, 92, 30, yellow, ScreenText::centre);
             ScreenText::draw (g, "HOLD SOME KEYS, EVERY NOTE BRINGS A COW", width / 2.0f, 120, 22, mint, ScreenText::centre);
         }
-        cached (g, bucketLayer, juce::String ((int) chosen), { 0, 258, width, 42 }, [this] (auto& layer) { paintBuckets (layer); });
+        cached (g, bucketLayer, juce::String ((int) chosen), { 0, 342, width, 42 }, [this] (auto& layer) { paintBuckets (layer); });
         if (drag == Drag::bucket && moved)
             drawFood (g, chosen, hand, 40);
         juce::String state;
-        for (const char* id : { "hold", "sound", "drunk", "stoned", "spaced" })
+        for (const char* id : { "hold", "sound", "drunk", "stoned", "spaced", "restart" })
             state << (processor.value (id) > 0.5f ? 1 : 0);
-        for (int rank = 0; rank < processor.view.cows; ++rank)
-            state << " " << processor.view.notes[(size_t) rank].load();
-        state << (processor.jam ? "j" : "") << (processor.canUndo() ? "u" : "") << (processor.view.ownChord ? "o" : "") << processor.presetName();
+        state << (processor.jam ? "j" : "") << (processor.canUndo() ? "u" : "") << processor.presetName();
         if (messageLife > 0)
             state << "|" << messageWhat << "|" << messageValue;
         cached (g, barLayer, state, { 0, 0, width, 33 }, [this] (auto& layer) { paintBar (layer); });
@@ -276,24 +287,23 @@ void HerdScreen::paintBar (juce::Graphics& g) const
     tag (jamChip, "JAM", processor.jam, processor.jam ? juce::Colours::white : pale);
     tag (soundChip, sound ? "SOUND" : "MIDI", sound, sound ? juce::Colours::white : rose);
     tag (clipChip, "DRAG MIDI", false, mint);
-
-    static const char* const names[] = { "SOBER", "DRUNK", "STONED", "CROSSFADED", "SPACED OUT", "LOST IN SPACE", "HIGH ORBIT", "TOTALLY GONE" };
-    static const juce::uint32 colours[] = { 0xffa79ae0, 0xffff9d3d, 0xff8dff6a, 0xffffe45c, 0xffb79bff, 0xffff6ba6, 0xff7dffe6, 0xffff3d8b };
-    const int mood = (processor.value ("drunk") > 0.5f ? 1 : 0) | (processor.value ("stoned") > 0.5f ? 2 : 0) | (processor.value ("spaced") > 0.5f ? 4 : 0);
-    ScreenText::draw (g, names[mood], 392, 17, 22, juce::Colour (colours[mood]), ScreenText::centre);
+    const bool restart = processor.value ("restart") > 0.5f;
+    tag (restartChip, "RESTART", restart, restart ? juce::Colours::white : pale);
 
     if (messageLife > 0)
     {
-        const float x = ScreenText::width (messageValue, 21);
-        ScreenText::draw (g, messageValue, width - 12, 17, 21, mint, ScreenText::right);
-        if (x + ScreenText::width (messageWhat, 21) < 122)
-            ScreenText::draw (g, messageWhat, width - 20 - x, 17, 21, rose, ScreenText::right);
+        const float x = ScreenText::width (messageValue, 20), what = ScreenText::width (messageWhat, 20);
+        const bool both = messageWhat.isNotEmpty() && x + what < 132;
+        const float left = 395 - (x + (both ? what + 8 : 0)) / 2;
+        if (both)
+            ScreenText::draw (g, messageWhat, left, 17, 20, rose);
+        ScreenText::draw (g, messageValue, left + (both ? what + 8 : 0), 17, 20, mint);
         return;
     }
-    juce::String chord;
-    for (int rank = 0; rank < processor.view.cows; ++rank)
-        chord << juce::MidiMessage::getMidiNoteName (processor.view.notes[(size_t) rank], true, false, 3) << " ";
-    ScreenText::draw (g, chord.trimEnd(), width - 12, 17, 20, processor.view.ownChord ? pale : mint, ScreenText::right);
+    static const char* const names[] = { "SOBER", "DRUNK", "STONED", "CROSSFADED", "SPACED OUT", "LOST IN SPACE", "HIGH ORBIT", "TOTALLY GONE" };
+    static const juce::uint32 colours[] = { 0xffa79ae0, 0xffff9d3d, 0xff8dff6a, 0xffffe45c, 0xffb79bff, 0xffff6ba6, 0xff7dffe6, 0xffff3d8b };
+    const int mood = (processor.value ("drunk") > 0.5f ? 1 : 0) | (processor.value ("stoned") > 0.5f ? 2 : 0) | (processor.value ("spaced") > 0.5f ? 4 : 0);
+    ScreenText::draw (g, names[mood], 395, 17, 22, juce::Colour (colours[mood]), ScreenText::centre);
 }
 
 void HerdScreen::paintSky (juce::Graphics& g) const
@@ -405,7 +415,180 @@ void HerdScreen::drawFood (juce::Graphics& g, Food food, juce::Point<float> at, 
             fill (0xffffffff); g.fillEllipse (-8, -10, 6, 4);
             break;
         }
+        case trough:
+        {
+            juce::Path p; p.startNewSubPath (-19, -5); p.lineTo (19, -5); p.lineTo (14, 11); p.lineTo (-14, 11); p.closeSubPath();
+            fill (0xffffd45a); for (float x : { -11.0f, 0.0f, 11.0f }) g.fillEllipse (x - 7, -13, 14, 14);
+            fill (0xffb36a35); g.fillPath (p);
+            fill (0xffe39a5a); g.fillRoundedRectangle (-21, -8, 42, 5, 2);
+            fill (0xff7a4420); line ({ -11, 11, -14, 17 }, 3); line ({ 11, 11, 14, 17 }, 3);
+            break;
+        }
         case empty: case numFoods: break;
+    }
+}
+
+void HerdScreen::drawFoods (juce::Graphics& g, Foods foods, juce::Point<float> at, float size, float alpha)
+{
+    std::array<Food, 8> all {};
+    int n = 0;
+    for (int f = hay; f < numFoods; ++f)
+        if (has (foods, (Food) f))
+            all[(size_t) n++] = (Food) f;
+    static constexpr float two[][2] = { { -.36f, -.10f }, { .36f, .14f } }, three[][2] = { { -.42f, .22f }, { .42f, .22f }, { 0, -.26f } }, four[][2] = { { -.38f, -.26f }, { .38f, -.26f }, { -.38f, .27f }, { .38f, .27f } };
+    if (n == 1)
+        drawFood (g, all[0], at, size, alpha);
+    else if (n == 2)
+        for (int i = 0; i < 2; ++i) drawFood (g, all[(size_t) i], at + juce::Point<float> (two[i][0], two[i][1]) * size, size * 0.74f, alpha);
+    else if (n == 3)
+        for (int i = 0; i < 3; ++i) drawFood (g, all[(size_t) i], at + juce::Point<float> (three[i][0], three[i][1]) * size, size * 0.6f, alpha);
+    else if (n == 4)
+        for (int i = 0; i < 4; ++i) drawFood (g, all[(size_t) i], at + juce::Point<float> (four[i][0], four[i][1]) * size, size * 0.54f, alpha);
+    else
+        for (int i = 0; i < n; ++i) drawFood (g, all[(size_t) i], at + juce::Point<float> ((float) (i % 4) * 0.36f - 0.54f, i < 4 ? -0.24f : 0.26f) * size, size * 0.42f, alpha);
+}
+
+/** The round as it will sound, worked out by the same functions as the music. Steps that were
+    already played show what MILK-SHAKE really made of them. */
+void HerdScreen::updateRoll()
+{
+    roll.clear();
+    const auto& view = processor.view;
+    Herd herd;
+    herd.size = view.cows;
+    for (size_t i = 0; i < herd.note.size(); ++i)
+    {
+        herd.note[i] = (uint8_t) view.notes[i].load();
+        herd.velocity[i] = 100;
+        herd.pressed[i] = (uint8_t) view.pressed[i].load();
+    }
+    if (herd.size == 0)
+        return;
+    Treats treats {};
+    for (size_t i = 0; i < treats.size(); ++i)
+        treats[i] = (Foods) view.treats[i].load();
+
+    const auto s = processor.readSettings();
+    auto clean = s;
+    clean.wild = clean.marbles = 0;
+    clean.drunk = clean.stoned = clean.spaced = false;
+    const auto loop = loopOf (s);
+    if (current < 0)
+        number = 0;
+    const auto place = number % loop.length;
+    const auto start = number - (place < 0 ? place + loop.length : place);
+
+    Serving serving;
+    for (int i = 0; i < loop.length; ++i)
+    {
+        const auto n = start + i;
+        serve (s, loop, herd, treats, n <= number && current >= 0 ? shaken[(size_t) loop.index[(size_t) i]] : Shake {}, n, serving);
+        const float x = (float) serving.index + (float) moodShift (s, loop, n) + (i % 2 ? 0.5f * (float) s.swing : 0.0f);
+        const bool marble = serving.marble;
+        for (int k = 0; k < serving.count; ++k)
+        {
+            const auto& b = serving.bites[(size_t) k];
+            roll.push_back ({ x + (float) b.at, (float) b.length, b.pitch, b.cow, (float) b.velocity / 127.0f, b.echo, marble, false });
+        }
+        if (marble)
+        {
+            serve (clean, loop, herd, treats, Shake {}, n, serving);
+            for (int k = 0; k < juce::jmin (1, serving.count); ++k)
+                roll.push_back ({ x, 0.6f, serving.bites[(size_t) k].pitch, serving.bites[(size_t) k].cow, 1, false, false, true });
+        }
+    }
+
+    float low = 127, high = 0;
+    for (auto& n : roll)
+    {
+        low = juce::jmin (low, (float) n.pitch);
+        high = juce::jmax (high, (float) n.pitch);
+    }
+    if (low > high)
+        return;
+    const float middle = (low + high) / 2, half = juce::jmax (7.0f, (high - low) / 2 + 1);
+    lowest  = toward (lowest, middle - half, 1.0f / 30, 8);
+    highest = toward (highest, middle + half, 1.0f / 30, 8);
+}
+
+void HerdScreen::paintRoll (juce::Graphics& g) const
+{
+    const float right = beltLeft + slotWidth * numSteps, top = rollTop + 4, bottom = rollBottom - 4;
+    g.setColour (juce::Colour (0xff0b0822));
+    g.fillRect (0.0f, rollTop - 2, (float) width, beltTop - rollTop);
+    for (int i = 0; i < numSteps; ++i)
+    {
+        g.setColour (i % 4 == 0 ? juce::Colour (0xff1b1444) : juce::Colour (0xff130e32));
+        g.fillRect (beltLeft + slotWidth * (float) i + 1, rollTop, slotWidth - 2, rollBottom - rollTop);
+    }
+    if (current >= 0)
+    {
+        g.setColour (pink.withAlpha (0.20f + 0.25f * flash[(size_t) current]));
+        g.fillRect (beltLeft + slotWidth * (float) current + 1, rollTop, slotWidth - 2, rollBottom - rollTop);
+    }
+
+    const auto y = [&] (float pitch) { return bottom - (pitch - lowest) / juce::jmax (1.0f, highest - lowest) * (bottom - top); };
+    juce::Graphics::ScopedSaveState state (g);
+    g.reduceClipRegion (0, (int) rollTop - 2, width, (int) (rollBottom - rollTop) + 4);
+
+    // A line for every note of the chord, in every octave; names where there is room
+    float last = 1000;
+    for (int p = (int) lowest; p <= (int) highest + 1; ++p)
+        for (int rank = 0; rank < processor.view.cows; ++rank)
+            if (processor.view.notes[(size_t) rank].load() % 12 == p % 12)
+            {
+                const float row = y ((float) p);
+                if (row < rollTop || row > rollBottom)
+                    break;
+                g.setColour (grid.withAlpha (0.55f));
+                g.fillRect (beltLeft, row - 0.5f, right - beltLeft, 1.0f);
+                if (last - row > 12)
+                {
+                    ScreenText::draw (g, noteName (p), beltLeft - 5, row, 14, pale.withAlpha (0.9f), ScreenText::right);
+                    last = row;
+                }
+                break;
+            }
+
+    const float now = current < 0 ? -1.0f : (float) current;
+    for (auto& n : roll)
+    {
+        const float x = beltLeft + slotWidth * n.x + 2, w = juce::jmax (4.0f, slotWidth * n.length - 3), h = 7, row = y ((float) n.pitch);
+        const juce::Rectangle<float> bar (x, row - h / 2, w, h);
+        const auto coat = coats[(size_t) n.cow];
+        if (n.ghost)
+        {
+            g.setColour (pale.withAlpha (0.7f));
+            g.drawRoundedRectangle (bar, 2, 1);
+            continue;
+        }
+        const bool lit = now >= 0 && n.x >= now - 0.3f && n.x < now + 0.9f && ! n.echo;
+        if (n.marble && ! n.echo)
+        {
+            // A ball that rolls away from where the note was
+            for (auto& ghost : roll)
+                if (ghost.ghost && std::abs (ghost.x - n.x) < 0.01f)
+                {
+                    g.setColour (yellow.withAlpha (0.55f));
+                    g.fillRect (x + 5, juce::jmin (row, y ((float) ghost.pitch)), 1.5f, std::abs (row - y ((float) ghost.pitch)));
+                }
+            g.setColour (yellow.withAlpha (0.35f));
+            g.fillRoundedRectangle (bar.withHeight (3).withY (row - 1.5f), 1.5f);
+            g.setColour (yellow.withAlpha (0.25f));
+            g.fillEllipse (juce::Rectangle<float> (18, 18).withCentre ({ x + 6, row }));
+            g.setColour (lit ? juce::Colours::white : yellow);
+            g.fillEllipse (juce::Rectangle<float> (11, 11).withCentre ({ x + 6, row }));
+            g.setColour (juce::Colours::white);
+            g.fillEllipse (juce::Rectangle<float> (3, 3).withCentre ({ x + 4, row - 2 }));
+            continue;
+        }
+        if (lit)
+        {
+            g.setColour (coat.withAlpha (0.35f));
+            g.fillRoundedRectangle (bar.expanded (3), 4);
+        }
+        g.setColour (lit ? coat.interpolatedWith (juce::Colours::white, 0.6f) : coat.withAlpha (n.echo ? 0.12f + 0.4f * n.velocity : 0.45f + 0.55f * n.velocity));
+        g.fillRoundedRectangle (bar, 2);
     }
 }
 
@@ -451,9 +634,9 @@ void HerdScreen::paintBelt (juce::Graphics& g) const
             g.setColour (mint);
             g.drawRoundedRectangle (cell, 5, 2);
         }
-        const bool changed = swapped[n] != numFoods;
-        const auto food = changed ? swapped[n] : shown[n];
-        if (food == empty)
+        const bool changed = swapped[n] >= 0;
+        const auto food = changed ? (Foods) swapped[n] : shown[n];
+        if (food == 0)
         {
             g.setColour (grid.withAlpha (skipping ? 0.25f : 0.9f));
             g.fillRoundedRectangle (juce::Rectangle<float> (10, 3).withCentre ({ c.x, c.y + 1 }), 1.5f);
@@ -464,7 +647,7 @@ void HerdScreen::paintBelt (juce::Graphics& g) const
         const float fall = drop[n] <= 0 ? 0.0f : t < 0.55f ? -90.0f * (1.0f - (t / 0.55f) * (t / 0.55f)) : -14.0f * std::sin ((t - 0.55f) / 0.45f * pi);
         const float back1 = juce::jlimit (0.0f, 1.0f, 1.0f - eaten[n] * 1.25f);
         if (drop[n] < 0.42f)
-            drawFood (g, food, { c.x, c.y + fall }, 32.0f * juce::jmax (0.35f, back1), drop[n] > 0 || eaten[n] <= 0 ? 1.0f : 0.25f + 0.75f * back1);
+            drawFoods (g, food, { c.x, c.y + fall }, 32.0f * juce::jmax (0.35f, back1), drop[n] > 0 || eaten[n] <= 0 ? 1.0f : 0.25f + 0.75f * back1);
         if (changed)
         {
             g.setColour (yellow.withAlpha (flash[n]));
@@ -478,7 +661,7 @@ void HerdScreen::paintBuckets (juce::Graphics& g) const
     for (int i = 0; i < numFoods; ++i)
     {
         const auto food = (Food) ((i + 1) % numFoods);
-        const juce::Rectangle<float> r { bucketLeft + bucketWidth * (float) i + 2, bucketTop, bucketWidth - 4, 34 };
+        const auto r = bucket (food);
         const bool on = food == chosen;
         g.setColour (on ? key : juce::Colour (0xff161038));
         g.fillRoundedRectangle (r, 5);
@@ -487,13 +670,15 @@ void HerdScreen::paintBuckets (juce::Graphics& g) const
         if (food == empty)
         {
             g.setColour (rose);
-            const auto c = r.getTopLeft() + juce::Point<float> (18, 17);
+            const auto c = r.getCentre();
             g.drawLine (c.x - 6, c.y - 6, c.x + 6, c.y + 6, 2.4f);
             g.drawLine (c.x - 6, c.y + 6, c.x + 6, c.y - 6, 2.4f);
         }
         else
-            drawFood (g, food, r.getTopLeft() + juce::Point<float> (19, 17), 28);
-        ScreenText::draw (g, foodNames[(size_t) food], r.getX() + 37, r.getCentreY(), 20, on ? juce::Colours::white : pale);
+        {
+            drawFood (g, food, r.getTopLeft() + juce::Point<float> (16, 17), 25);
+            ScreenText::draw (g, foodNames[(size_t) food], r.getX() + 31, r.getCentreY(), 19, on ? juce::Colours::white : pale);
+        }
     }
 }
 
@@ -504,7 +689,7 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
     const bool asleep = processor.isAsleep (rank);
     const auto coat = coats[rank], skin = plum;
     const float z = c.size, y = headY (rank), phase = (float) rank * 1.7f;
-    const auto treat = (Food) processor.view.treats[(size_t) rank].load();
+    const auto treat = (Foods) processor.view.treats[(size_t) rank].load();
     const bool bull = z > 0.95f, calf = z < 0.83f;
     const float w = 2.4f / z;
 
@@ -533,6 +718,7 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
         g.reduceClipRegion (p);
         g.setColour (coat.withAlpha (0.28f));
         g.fillEllipse (-56, 24, 34, 40); g.fillEllipse (22, 34, 40, 34);
+        ScreenText::draw (g, noteName (c.note), 0, (184.0f - 116.0f) / z, 19 / z, coat, ScreenText::centre);
     }
 
     const float sway = moodDrunk * std::sin (time * 1.4f + phase) * 0.17f + (asleep ? 0.06f * std::sin (time * 0.9f + phase) : 0.025f * std::sin (time * 1.1f + phase)) + moodSpaced * 0.08f * std::sin (time * 0.7f + phase);
@@ -564,7 +750,7 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
     // Head
     juce::Path head;
     head.startNewSubPath (0, -34); head.cubicTo (22, -35, 30, -22, 28, -4); head.cubicTo (27, 14, 24, 26, 22, 34); head.lineTo (-22, 34); head.cubicTo (-24, 26, -27, 14, -28, -4); head.cubicTo (-30, -22, -22, -35, 0, -34); head.closeSubPath();
-    g.setColour (treat == chili ? skin.interpolatedWith (juce::Colour (0xffd0202a), 0.6f + 0.2f * std::sin (time * 9)) : skin.interpolatedWith (coat, 0.22f * c.glow));
+    g.setColour (has (treat, chili) ? skin.interpolatedWith (juce::Colour (0xffd0202a), 0.6f + 0.2f * std::sin (time * 9)) : skin.interpolatedWith (coat, 0.22f * c.glow));
     g.fillPath (head);
     {
         juce::Graphics::ScopedSaveState patch (g);
@@ -597,7 +783,7 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
     }
 
     // Eyes look at the food that is next, or at the one in your hand
-    const auto look = drag == Drag::bucket && moved ? hand : juce::Point<float> (current >= 0 ? slotCentre (current).x : c.x + 40 * std::sin (time * 0.4f + phase), 222.0f);
+    const auto look = drag == Drag::bucket && moved ? hand : juce::Point<float> (current >= 0 ? slotCentre (current).x : c.x + 40 * std::sin (time * 0.4f + phase), slotCentre (0).y);
     const auto towards = look - juce::Point<float> (c.x, y);
     const float far = juce::jmax (1.0f, towards.getDistanceFromOrigin()), ex = calf ? 6.8f : 5.6f, blink = std::fmod (time * 0.6f + phase * 0.77f, 3.4f) < 0.1f ? 1.0f : 0.0f;
     for (float d : { -1.0f, 1.0f })
@@ -609,7 +795,7 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
             g.setColour (cream); g.strokePath (lid, penOf (2.2f / z));
             continue;
         }
-        const float big = ex + 1.2f * moodSpaced + (treat == chili ? 1.5f : 0.0f);
+        const float big = ex + 1.2f * moodSpaced + (has (treat, chili) ? 1.5f : 0.0f);
         oval (x, yy, big, big * 1.1f, juce::Colours::white.interpolatedWith (juce::Colour (0xffff8a9a), moodStoned * 0.8f), false);
         const float pupil = 2.7f - 1.2f * moodSpaced + 0.5f * moodDrunk, reach = big - pupil - 0.6f;
         const float px = x + towards.x / far * reach * (1 - moodDrunk) - d * moodDrunk * reach * 0.9f, py = yy + towards.y / far * reach * (1 - 0.6f * moodDrunk) + moodDrunk * d * 1.6f;
@@ -636,8 +822,8 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
         g.endTransparencyLayer();
 
     // What she got, how high she sings, how deep she sleeps
-    if (treat != empty)
-        drawFood (g, treat, { 0, -62 + 3 * std::sin (time * 3) }, 24);
+    if (treat != 0)
+        drawFoods (g, treat, { 0, -62 + 3 * std::sin (time * 3) }, 24);
     else if (c.badge > 0)
         ScreenText::draw (g, (c.octave > 0 ? "+" : "") + juce::String (c.octave), 0, -58 - 6 * (1 - c.badge), 22, yellow.withAlpha (juce::jmin (1.0f, c.badge * 2)), ScreenText::centre);
     if (asleep)
@@ -691,8 +877,10 @@ int HerdScreen::slotAt (juce::Point<float> p) const
 }
 int HerdScreen::bucketAt (juce::Point<float> p) const
 {
-    const int i = (int) std::floor ((p.x - bucketLeft) / bucketWidth);
-    return p.y >= bucketTop - 2 && i >= 0 && i < numFoods ? (i + 1) % numFoods : -1;
+    for (int f = 0; f < numFoods; ++f)
+        if (bucket (f).expanded (2).contains (p))
+            return f;
+    return -1;
 }
 
 void HerdScreen::mouseMove (const juce::MouseEvent& e)
@@ -705,8 +893,9 @@ void HerdScreen::mouseMove (const juce::MouseEvent& e)
     else if (chip (jamChip).contains (e.getPosition()))   tip = "Without keys the herd plays a chord of its own";
     else if (chip (soundChip).contains (e.getPosition())) tip = "SOUND: the built-in sound and MIDI. MIDI: notes only";
     else if (chip (clipChip).contains (e.getPosition()))  tip = "Drag four bars into a clip slot";
+    else if (chip (restartChip).contains (e.getPosition())) tip = "Every round begins with the first cow. Off: the melody goes on across the bars";
     else if (cowAt (p) >= 0)                  tip = "Drag: other order. Click: sleep or wake up";
-    else if (slotAt (p) >= 0)                 tip = "Click or drag to lay " + juce::String (foodNames[(size_t) chosen]);
+    else if (slotAt (p) >= 0)                 tip = chosen == empty ? juce::String ("Click or drag to clear") : "Click or drag to add " + juce::String (foodNames[(size_t) chosen]);
     else if (const int b = bucketAt (p); b >= 0) tip = juce::String (foodHints[(size_t) b]) + ". Drag it onto a cow for a treat";
     setTooltip (tip);
     setMouseCursor (cowAt (p) >= 0 && ! listOpen ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::PointingHandCursor);
@@ -727,6 +916,12 @@ void HerdScreen::clickList (juce::Point<float> p)
     const int column = ((int) p.x - listLeft) / listWidth, row = ((int) p.y - listTop) / listRow;
     if (column < listColumns && row >= 0 && row < presets::perBank / listColumns)
         processor.loadPreset (bank * presets::perBank + row * listColumns + column);
+}
+
+void HerdScreen::lay (int place)
+{
+    const auto now = processor.foods (place);
+    processor.setFoods (place, adding ? with (now, chosen) : without (now, chosen));
 }
 
 void HerdScreen::mouseDown (const juce::MouseEvent& e)
@@ -752,7 +947,7 @@ void HerdScreen::mouseDown (const juce::MouseEvent& e)
         else if (chip (clipChip).contains (pixel))    { drag = Drag::clip; message ("", "INTO A SLOT"); }
         else if (chip (jamChip).contains (pixel))     { processor.jam = ! processor.jam; message ("JAM", processor.jam ? "ON" : "OFF"); }
         else
-            for (auto [c, id, title] : { std::tuple { holdChip, "hold", "HOLD" }, { soundChip, "sound", "SOUND" } })
+            for (auto [c, id, title] : { std::tuple { holdChip, "hold", "HOLD" }, { soundChip, "sound", "SOUND" }, { restartChip, "restart", "RESTART" } })
                 if (chip (c).contains (pixel))
                 {
                     const bool on = processor.value (id) < 0.5f;
@@ -772,8 +967,8 @@ void HerdScreen::mouseDown (const juce::MouseEvent& e)
     {
         processor.remember();
         drag = Drag::paint;
-        painting = processor.food (s) == chosen ? empty : chosen;
-        processor.setFood (s, painting);
+        adding = chosen == empty || ! has (processor.foods (s), chosen);
+        lay (s);
         lastSlot = s;
     }
     else if (const int c = cowAt (p); c >= 0)
@@ -802,7 +997,7 @@ void HerdScreen::mouseDrag (const juce::MouseEvent& e)
         for (int i = lastSlot; i != s;)                  // a fast hand leaves no gaps
         {
             i += s > i ? 1 : -1;
-            processor.setFood (i, painting);
+            lay (i);
         }
         lastSlot = s;
     }
@@ -833,7 +1028,7 @@ void HerdScreen::mouseUp (const juce::MouseEvent& e)
         if (const int s = slotAt (hand); s >= 0)
         {
             processor.remember();
-            processor.setFood (s, chosen);
+            processor.setFoods (s, with (processor.foods (s), chosen));
         }
         else if (const int c = cowAt (hand); c >= 0)
         {

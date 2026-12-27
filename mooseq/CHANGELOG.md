@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 (2026-12-27)
+### New
+- Note display: the round as notes, right above the belt and in the colours of the cows
+- Several foods on one place, for example apple and chili. Treats for a cow add up, too
+- TROUGH: a new food that makes all cows sing at once
+- MARBLES: knocks notes to other places in your chord, and MEMORY decides how much of it comes back in the next round. Both can be modulated in MILK-SHAKE
+- RESTART: every round begins with the first cow again. Switch it off to let the melody run on across the bars
+### Changed
+- RANDOM no longer touches SWING, WILD or the moods, so your timing stays
+- A new instance starts with a straight preset
+- Projects made with 1.0 sound different where the melody ran on across the bars. Switch RESTART off to get that back
+
 ## 1.0.0 (2026-12-27)
 ### New
 - A herd instead of a grid: every key you hold brings a cow, low notes are bulls, high notes are calves

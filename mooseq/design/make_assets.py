@@ -16,8 +16,8 @@ import cairosvg
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 pack, renders, out = map(Path, sys.argv[1:4])
-S, W, H = 2, 1920, 1460
-F = 701                      # middle of the footer
+S, W, H = 2, 1920, 1628
+F = 785                      # middle of the footer
 INK, LABEL, CREAM = '#111111', '#14110f', '#f6ecd0'
 load = lambda name: Image.open(renders / name).convert('RGBA').resize((W, H), Image.LANCZOS)
 hand = lambda size: ImageFont.truetype(str(pack / 'BILLE-Tim-Regular-clean.ttf'), size * S)
@@ -47,8 +47,8 @@ def lettering(im):
     im.alpha_composite(logo, (718 * S, 36 * S))
     d = ImageDraw.Draw(im)
     label(d, 40, 84, 'FEED THE PATTERN', 27, 'l', INK)
-    for x, y, text, size in ((112, 571, 'ARP', 25), (232, 571, 'RATE', 25), (352, 571, 'SKIP MUTED', 20), (112, 654, 'CLIMB', 22), (232, 654, 'GATE', 22), (352, 654, 'SWING', 22),
-                             (548, 629, 'WILD', 28), (668, 571, 'DRUNK', 22), (757, 571, 'STONED', 21), (858, 571, 'SPACED OUT', 18), (734, 657, 'KEEP', 22), (838, 657, 'RANDOM', 22)):
+    for x, y, text, size in ((112, 655, 'ARP', 25), (232, 655, 'RATE', 25), (352, 655, 'SKIP MUTED', 20), (112, 738, 'CLIMB', 22), (232, 738, 'GATE', 22), (352, 738, 'SWING', 22),
+                             (512, 705, 'WILD', 28), (628, 655, 'MARBLES', 22), (628, 738, 'MEMORY', 22), (718, 655, 'DRUNK', 19), (798, 655, 'STONED', 19), (884, 655, 'SPACED OUT', 17), (752, 741, 'KEEP', 22), (852, 741, 'RANDOM', 22)):
         label(d, x, y, text, size)
     label(d, 868, F, 'MOD', 22, 'r', INK)
     label(d, 88, F, 'SIZE', 22, 'r', INK)
@@ -98,17 +98,17 @@ for look in ('metall', 'holz', 'fell'):
     base.convert('RGB').save(out / f'device_{look}.jpg', quality=93, subsampling=0)
 
 on = load('full_metall_b.png')
-lit('skip_on.png', 352, 518, 34, 50, (34, 95))
-lit('keep_on.png', 734, 614, 40, 60, (40, 95))
-lit('random_on.png', 838, 614, 40, 60, (40, 95))
+lit('skip_on.png', 352, 602, 34, 50, (34, 95))
+lit('keep_on.png', 752, 698, 40, 60, (40, 95))
+lit('random_on.png', 852, 698, 40, 60, (40, 95))
 
 # The switches need a narrow cut-out so that they don't cover their lettering.
-for name, x in (('drunk', 668), ('stoned', 758), ('spaced', 854)):
+for name, x in (('drunk', 718), ('stoned', 798), ('spaced', 884)):
     lever = on.copy()
     mask = Image.new('L', (W, H), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([(x - 34) * S, 473 * S, (x + 34) * S, 561 * S], 12 * S, fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle([(x - 34) * S, 557 * S, (x + 34) * S, 645 * S], 12 * S, fill=255)
     lever.putalpha(mask.filter(ImageFilter.GaussianBlur(1.5 * S)))
-    lever.crop([(x - 60) * S, 458 * S, (x + 60) * S, 578 * S]).save(out / f'{name}_on.png')
+    lever.crop([(x - 60) * S, 542 * S, (x + 60) * S, 662 * S]).save(out / f'{name}_on.png')
 
 if len(sys.argv) > 4:        # "device": leave the drawer as it is
     sys.exit()
