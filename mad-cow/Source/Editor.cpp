@@ -19,34 +19,53 @@ struct MadEditor::Chain : Screen
         const auto s = proc.liveSettings(); header (g, 862, live ? "IN  > > >  OUT" : "TEST TONE  > > >"); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
         for (int i = 0; i < kSlots; ++i)
         {
-            const float x0 = left (i), x1 = right (i), w = x1 - x0; const auto& p = s.pedal[i]; const bool held = grab == i; g.setColour (held ? Colour (0xff2b1f5c) : Colour (0xff120e30)); g.fillRect (x0, 36.0f, w, 82.0f); g.setColour (Colour (0xff3b2f78)); g.drawLine (x0, 77.5f, x1, 77.5f); if (held) { g.setColour (yellow); g.drawRect (x0, 36.0f, w, 82.0f, 2.0f); }
+            const float x0 = left (i), x1 = right (i), w = x1 - x0; const auto& p = s.pedal[i]; const bool held = grab == i; g.setColour (held ? Colour (0xff2b1f5c) : Colour (0xff120e30)); g.fillRect (x0, 36.0f, w, 82.0f); g.setColour (Colour (0xff3b2f78)); g.drawLine (x0, 77.5f, x1 - 62, 77.5f); if (held) { g.setColour (yellow); g.drawRect (x0, 36.0f, w, 82.0f, 2.0f); }
             const auto& t = e.tap[i + 1]; float peak = 0.05f; for (int k = 0; k < window; k += 2) peak = jmax (peak, std::abs (t.get (start + k))); zoom[i] += (0.9f / peak - zoom[i]) * (0.9f / peak < zoom[i] ? 0.6f : 0.25f);
-            Path q; const int n = (int) w; for (int k = 0; k <= n; ++k) { const int a = start + k * window / n, b = start + (k + 1) * window / n; float v = 0; for (int z = a; z < b; ++z) if (std::abs (t.get (z)) > std::abs (v)) v = t.get (z); const float y = 77 - jlimit (-1.0f, 1.0f, v * zoom[i]) * 38; if (k) q.lineTo (x0 + (float) k, y); else q.startNewSubPath (x0, y); }
+            const float ww = w - 62; Path q; const int n = (int) ww; for (int k = 0; k <= n; ++k) { const int a = start + k * window / n, b = start + (k + 1) * window / n; float v = 0; for (int z = a; z < b; ++z) if (std::abs (t.get (z)) > std::abs (v)) v = t.get (z); const float y = 77 - jlimit (-1.0f, 1.0f, v * zoom[i]) * 38; if (k) q.lineTo (x0 + (float) k, y); else q.startNewSubPath (x0, y); }
             { Graphics::ScopedSaveState save (g); g.reduceClipRegion (Rectangle<float> (x0, 36, w, 82).toNearestInt()); if (p.on) { g.setColour (teal.withAlpha (0.2f)); g.strokePath (q, PathStrokeType (6, PathStrokeType::curved)); g.setColour (mint); g.strokePath (q, PathStrokeType (2, PathStrokeType::curved)); } else { const float d[] = { 4, 4 }; Path dashed; PathStrokeType (1.4f).createDashedStroke (dashed, q, d, 2); g.setColour (Colour (0xff6a58c4)); g.fillPath (dashed); } }
+            petCow (g, { x0, 36, w, 82 }, p, mad::strength (p.amount, s.mad), time + (float) i * 1.7f);
             g.setColour (p.on ? pink : plum); g.fillRect (x0, 122.0f, w - 31, 29.0f); text (g, mad::kTypeNames[p.type], x0 + (w - 31) / 2, 144, p.on ? dark : Colour (0xffd9d0ff), 23, 1);
             const bool lk = proc.locked[i]; const float kx = x1 - 27; g.setColour (lk ? yellow : night); g.fillRect (kx, 122.0f, 27.0f, 29.0f); g.setColour (lk ? dark : pale); g.fillRect (kx + 7, 136.0f, 13.0f, 9.0f); Path bow; bow.startNewSubPath (kx + 9.5f, 137); bow.lineTo (kx + 9.5f, 134); bow.addCentredArc (kx + 13.5f, 134, 4, 4, 0, -MathConstants<float>::halfPi, lk ? MathConstants<float>::halfPi : 0.7f); if (lk) bow.lineTo (kx + 17.5f, 137); g.strokePath (bow, PathStrokeType (2));
         }
-        cow (g, s);
     }
-    // Die Kuh laeuft durch die Kette und wird von jedem Pedal verformt
-    void drawCow (Graphics& g, float w, float t)
+    // Jedes Pedal hat seine eigene kleine Kuh. a = wie stark der Effekt gerade wirkt, 0 = ganz entspannt. Pedal aus = sie schlaeft
+    void drawCow (Graphics& g, int type, bool awake, float a, float t)
     {
-        auto L = [&] (std::initializer_list<Point<float>> p, Colour c = yellow, float s = 2) { Path q; bool first = true; for (auto& a : p) { if (first) q.startNewSubPath (a); else q.lineTo (a); first = false; } g.setColour (c); g.strokePath (q, PathStrokeType (s, PathStrokeType::curved, PathStrokeType::rounded)); };
-        Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (std::sin (t * 13) * 0.1f * w).translated (0, -std::abs (std::sin (t * 9)) * 2));
-        int i = 0; for (float k : { -12.0f, -7.0f, 7.0f, 12.0f }) L ({ { k, -10 }, { k + std::sin (t * 9 + (float) i++ * 1.6f) * 4, 0 } }); L ({ { -17, -22 }, { -23, -17 }, { -22 + std::sin (t * 8) * 3, -11 } });
-        g.setColour (dark); g.fillRoundedRectangle (-17, -27, 34, 18, 8); g.setColour (yellow); g.drawRoundedRectangle (-17, -27, 34, 18, 8, 2); g.fillEllipse (-11, -26, 10, 8); g.fillEllipse (1, -17.4f, 10, 6.8f); L ({ { 17, -36 }, { 15, -42 } }); L ({ { 27, -36 }, { 30, -42 } }); g.setColour (dark); g.fillRoundedRectangle (14, -37, 17, 16, 5); g.setColour (yellow); g.drawRoundedRectangle (14, -37, 17, 16, 5, 2);
-        const float e = 2.6f + w * 2.4f; for (int k = 0; k < 2; ++k) { const float cx = k ? 27.0f : 19.0f; g.setColour (Colours::white); g.fillEllipse (cx - e, -31 - e, 2 * e, 2 * e); Path sp; for (int q = 0; q < 14; ++q) { const float a = (float) q * 0.75f + t * (k ? -8.0f : 8.0f), r = (float) q / 14 * e; const Point<float> z (cx + std::cos (a) * r, -31 + std::sin (a) * r); if (q) sp.lineTo (z); else sp.startNewSubPath (z); } g.setColour (pink); g.strokePath (sp, PathStrokeType (1.3f)); }
-        if (w > 0.45f) L ({ { 28, -23 }, { 31, -17 + std::sin (t * 11) * 2 } }, rose, 3);
+        const Colour line = awake ? yellow : Colour (0xff6a58c4), fill = awake ? yellow : Colour (0xff3b2f78); const float wild = awake ? a : 0;
+        auto L = [&] (std::initializer_list<Point<float>> p, Colour c, float s = 2) { Path q; bool first = true; for (auto& k : p) { if (first) q.startNewSubPath (k); else q.lineTo (k); first = false; } g.setColour (c); g.strokePath (q, PathStrokeType (s, PathStrokeType::curved, PathStrokeType::rounded)); };
+        const float breath = std::sin (t * (awake ? 3.0f : 1.4f)) * 0.8f; const bool zap = type == mad::Zap && wild > 0.05f, moo = type == mad::Moo && wild > 0.05f;
+        const float legs[] = { -12, -7, 7, 12 }; for (int i = 0; i < 4; ++i) L ({ { legs[i], -10 }, { legs[i] + (zap ? std::sin (t * 40 + (float) i) * 2 * wild : 0), 0 } }, line);
+        L ({ { -17, -22 }, { -23, -17 }, { -22 + std::sin (t * (awake ? 4.0f : 1.0f)) * 2.5f, zap ? -26.0f : -11.0f } }, line);
+        g.setColour (dark); g.fillRoundedRectangle (-17, -27 - breath, 34, 18 + breath, 8); g.setColour (line); g.drawRoundedRectangle (-17, -27 - breath, 34, 18 + breath, 8, 2); g.setColour (fill); g.fillEllipse (-11, -26, 10, 8); g.fillEllipse (1, -17.4f, 10, 6.8f);
+        if (zap) for (int i = 0; i < 6; ++i) { const float x = -13 + (float) i * 5; L ({ { x, -29 }, { x + std::sin (t * 30 + (float) i * 2) * 2, -32 - 5 * wild } }, line, 1.4f); }   // Fell steht zu Berge
+        const float hy = awake ? 0.0f : 7.0f; Graphics::ScopedSaveState head (g); g.addTransform (AffineTransform::rotation (moo ? -0.22f * wild * (0.6f + 0.4f * std::sin (t * 5)) : 0, 18, -26).translated (0, hy));
+        L ({ { 17, -36 }, { 15, -42 } }, line); L ({ { 27, -36 }, { 30, -42 } }, line); g.setColour (dark); g.fillRoundedRectangle (14, -37, 17, 16, 5); g.setColour (line); g.drawRoundedRectangle (14, -37, 17, 16, 5, 2);
+        if (type == mad::Ring) { const float sw = std::sin (t * (2 + 14 * wild)) * (1 + 4 * wild); g.setColour (awake ? pink : line); g.fillEllipse (13 + sw, -19, 8, 8); g.setColour (dark); g.fillEllipse (16 + sw, -14, 2.4f, 2.4f); }   // Glocke
+        if (! awake) { L ({ { 17, -30 }, { 21, -30 } }, line, 1.6f); L ({ { 25, -30 }, { 29, -30 } }, line, 1.6f); return; }
+        const float e = 2.3f + wild * 2.4f; for (int k = 0; k < 2; ++k)
+        {
+            const float cx = k ? 27.0f : 19.0f; g.setColour (Colours::white); g.fillEllipse (cx - e, -31 - e, 2 * e, 2 * e);
+            if (wild < 0.25f) { g.setColour (dark); g.fillEllipse (cx - 0.6f, -32, 2.2f, 2.2f); }
+            else { Path sp; for (int q = 0; q < 14; ++q) { const float n = (float) q * 0.75f + t * (k ? -8.0f : 8.0f), r = (float) q / 14 * e; const Point<float> z (cx + std::cos (n) * r, -31 + std::sin (n) * r); if (q) sp.lineTo (z); else sp.startNewSubPath (z); } g.setColour (pink); g.strokePath (sp, PathStrokeType (1.3f)); }
+        }
+        if (moo) { const float o = 2 + 3.5f * wild * (0.6f + 0.4f * std::sin (t * 5)); g.setColour (pink); g.fillEllipse (28 - o * 0.7f, -23 - o * 0.5f, 1.4f * o, 1.6f * o); g.setColour (line); g.drawEllipse (28 - o * 0.7f, -23 - o * 0.5f, 1.4f * o, 1.6f * o, 1.4f); }
+        else if (wild > 0.6f) L ({ { 28, -23 }, { 31, -17 + std::sin (t * 11) * 2 } }, rose, 3);
     }
-    void cow (Graphics& g, const mad::Settings& s)
+    void petCow (Graphics& g, Rectangle<float> cell, const mad::Pedal& p, float a, float t)
     {
-        const float x = std::fmod (time * 62, 960.0f) - 40; const auto& p = s.pedal[slotAt (x)]; const float a = p.on ? mad::strength (p.amount, s.mad) : 0, w = jlimit (0.0f, 1.0f, s.mad * 0.6f + a * 0.6f);
-        Graphics::ScopedSaveState save (g); g.reduceClipRegion (6, 34, 868, 84);
-        auto at = [&] (float dx, float alpha, float sx = 1, float sy = 1) { Graphics::ScopedSaveState k (g); g.addTransform (AffineTransform::scale (sx, sy).translated (x + dx, 116)); if (alpha < 1) g.beginTransparencyLayer (alpha); drawCow (g, w, time); if (alpha < 1) g.endTransparencyLayer(); };
-        if (p.on && p.type == mad::Smear) for (int k = 4; k > 0; --k) at (-(float) k * 8 * a, 0.18f); if (p.on && p.type == mad::Zap) for (int k = 3; k > 0; --k) at (-(float) k * 24 * (1.1f - p.character), 0.4f - (float) k * 0.09f);
-        if (p.on && p.type == mad::Crush && a > 0.02f) { const float z = 1 + a * 4; Image im (Image::ARGB, jmax (8, (int) (84 / z)), jmax (6, (int) (54 / z)), true); { Graphics q (im); q.addTransform (AffineTransform::translation (42, 50).scaled (1 / z)); drawCow (q, w, time); } g.setImageResamplingQuality (Graphics::lowResamplingQuality); g.drawImage (im, Rectangle<float> (x - 42, 66, 84, 54)); }
-        else if (p.on && p.type == mad::Ring) at (0, 1, 1 + std::sin (time * 24) * 0.3f * a, 1 - std::sin (time * 24) * 0.3f * a); else at (0, 1);
-        if (p.on && p.type == mad::Moo) { const String t = "M" + String::repeatedString ("O", 2 + roundToInt (a * 5)); const float tw = widthOf (pixel (22), t), bx = x > 730 ? x - 34 - tw : x + 38; g.setColour (yellow); g.fillRect (bx, 74.0f, tw + 10, 20.0f); text (g, t, bx + 5, 90, dark, 22); }
+        const float x = cell.getRight() - 35, ground = cell.getBottom() - 4; const bool awake = p.on; Graphics::ScopedSaveState save (g); g.reduceClipRegion (cell.toNearestInt());
+        auto at = [&] (float dx, float alpha, float sx = 1, float sy = 1) { Graphics::ScopedSaveState k (g); g.addTransform (AffineTransform::scale (sx, sy).translated (x + dx, ground)); if (alpha < 1) g.beginTransparencyLayer (alpha); drawCow (g, p.type, awake, a, t); if (alpha < 1) g.endTransparencyLayer(); };
+        if (! awake) { at (0, 1); for (int k = 0; k < 2; ++k) { const float age = std::fmod (t * 0.35f + (float) k * 0.5f, 1.0f); text (g, "z", x + 26 + age * 5, ground - 34 - age * 26, pale.withAlpha (1 - age), 15 + age * 5); } return; }
+        switch (p.type)
+        {
+            case mad::Ring: { const float w = std::sin (t * (6 + 24 * a)) * 0.15f * a; at (0, 1, 1 + w, 1 - w); break; }
+            case mad::Smear: for (int k = 5; k > 0; --k) at (-(float) k * 9 * a * (0.8f + 0.2f * std::sin (t * 3)), 0.17f); at (0, 1, 1 + 0.12f * a, 1); break;
+            case mad::Crush: if (a < 0.04f) { at (0, 1); break; } { const float z = 1 + a * 4.2f; Image im (Image::ARGB, jmax (8, (int) (84 / z)), jmax (6, (int) (60 / z)), true); { Graphics q (im); q.addTransform (AffineTransform::translation (42, 56).scaled (1 / z)); drawCow (q, p.type, true, a, std::floor (t * 6) / 6); } g.setImageResamplingQuality (Graphics::lowResamplingQuality); g.setOpacity (1); g.drawImage (im, Rectangle<float> (x - 42, ground - 56, 84, 60)); } break;
+            case mad::Zap: for (int k = 2; k > 0; --k) if (a > 0.05f) at (-(float) k * (22 - 12 * p.character), 0.42f - (float) k * 0.13f); at (std::sin (t * 45) * 1.6f * a, 1);
+                if (a > 0.05f) for (int k = 0; k < 2; ++k) { const int f = (int) (t * 12) + k * 7; const float bx = x - 24 + (float) ((f * 37) % 50), by = ground - 62; Path b; b.startNewSubPath (bx, by); b.lineTo (bx - 4, by + 8); b.lineTo (bx + 3, by + 8); b.lineTo (bx - 2, by + 18 * (0.5f + 0.5f * a)); g.setColour (mint.withAlpha (0.35f + 0.65f * a)); g.strokePath (b, PathStrokeType (1.8f)); } break;
+            default: at (0, 1); break;
+        }
+        if (p.type == mad::Moo && a > 0.05f) { const String m = "M" + String::repeatedString ("O", 1 + roundToInt (a * 4)); const float w = widthOf (pixel (18), m) + 8, bx = cell.getRight() - w - 3; g.setColour (yellow); g.fillRect (bx, cell.getY() + 3, w, 16.0f); text (g, m, bx + 4, cell.getY() + 16, dark, 18); }
     }
     void clickMain (const MouseEvent& e) override
     {
