@@ -42,7 +42,7 @@ struct Glide { double v = 0, c = 1; void set (double seconds, double sr) { c = 1
 
 //==============================================================================
 // Ein Magen. Drei Raeume sind ein Netz aus 8 oder 16 Leitungen (Hadamard-Rueckkopplung, Allpass in jeder Leitung),
-// der Netzmagen besteht aus acht Federn mit eigenem Umlauf.
+// der Netzmagen besteht aus acht Federn, die sich einstellbar stark koppeln.
 class Tank
 {
 public:
@@ -50,8 +50,8 @@ public:
     void prepare (double sampleRate)
     {
         sr = sampleRate; for (int i = 0; i < 16; ++i) line[i].prepare ((int) (0.4 * sr)); for (int c = 0; c < 2; ++c) { pre[c].prepare ((int) (0.1 * sr)); early[c].prepare ((int) (0.25 * sr)); }
-        for (int r = 0; r < kRooms; ++r) { for (int i = 0; i < 16; ++i) loop[r][i].prepare (spec (r).loop[i] * 0.001 * sr); for (int c = 0; c < 2; ++c) for (int i = 0; i < 4; ++i) diff[r][c][i].prepare (spec (r).diff[i] * (c ? 1.083 : 1.0) * 0.001 * sr); }
-        for (int s = 0; s < 8; ++s) for (int i = 0; i < 4; ++i) coil[s][i].prepare (std::array<double, 4> { 3.1, 4.7, 6.9, 9.7 }[(size_t) i] * (1 + 0.047 * s) * 0.001 * sr);
+        for (int r = 0; r < kRooms; ++r) { for (int i = 0; i < 16; ++i) loop[r][i].prepare (spec (r).loop[i] * 0.001 * sr); for (int c = 0; c < 2; ++c) for (int i = 0; i < 6; ++i) diff[r][c][i].prepare (spec (r).diff[i] * (c ? 1.083 : 1.0) * 0.001 * sr); }
+        for (int s = 0; s < 8; ++s) for (int i = 0; i < 4; ++i) coil[s][i].prepare (std::array<double, 4> { 3.1, 4.7, 6.9, 9.7 }[(size_t) i] * (1 + 0.047 * s) * spec (Reticulum).coil * 0.001 * sr);
         start (0);
     }
     void start (int newRoom)                                                             // leer beginnen
@@ -59,7 +59,7 @@ public:
         room = newRoom; for (auto& l : line) l.clear(); for (auto& c : pre) c.clear(); for (auto& c : early) c.clear(); for (auto& l : loop[room]) l.r.clear(); for (auto& c : diff[room]) for (auto& a : c) a.r.clear(); if (room == Reticulum) for (auto& c : coil) for (auto& a : c) a.r.clear();
         lp.fill (0); lo.fill (0); fresh = true; held = false; sweep = pull = 0; quant = 0; for (int c = 0; c < 2; ++c) { cut[c] = cow::Svf(); top[c] = cow::Svf(); in1[c] = in2[c] = cow::Lowpass1(); } for (int i = 0; i < 16; ++i) { cosine[i] = std::cos (i * 2.4); sine[i] = std::sin (i * 2.4); swingI[i] = 0; }
     }
-    static int lines (int r) { return r == Abomasum ? 8 : r == Reticulum ? 8 : 16; }
+    static int lines (int r) { return (int) spec (r).lines; }
 
     // Einmal je Teilstueck
     void update (const Settings& s, int n)
@@ -69,14 +69,17 @@ public:
         for (int i = 0; i < N; ++i)
         {
             const double want = juce::jmin (0.38 * sr, q.time[i] * 0.001 * sr * size); if (! s.hold) { length[i] = want; if (fresh) len[i] = want; } else if (! held) length[i] = std::round (len[i]);
-            const double total = (len[i] + (room == Reticulum ? 0.0244 * (1 + 0.047 * i) * sr : loop[room][i].n)) / sr, g = std::pow (10.0, -3 * total / rt), h = std::pow (10.0, -3 * total * (1 / (rt * hiRatio) - 1 / rt)), b = std::pow (10.0, -3 * total * (1 / (rt * q.bass) - 1 / rt)); loss += 1 - g * g;
+            const double total = (len[i] + (room == Reticulum ? 0.0244 * q.coil * (1 + 0.047 * i) * sr : loop[room][i].n)) / sr, g = std::pow (10.0, -3 * total / rt), h = std::pow (10.0, -3 * total * (1 / (rt * hiRatio) - 1 / rt)), b = std::pow (10.0, -3 * total * (1 / (rt * q.bass) - 1 / rt)); loss += 1 - g * g;
             gain[i] += ((s.hold ? 1 : g) - gain[i]) * ease; high[i] += ((s.hold ? 1 : h) - high[i]) * ease; bass[i] += ((s.hold ? 1 : juce::jmin (b, 0.9999 / g)) - bass[i]) * ease; if (s.hold && std::abs (gain[i] - 1) < 1.0e-4) gain[i] = high[i] = bass[i] = 1;
             const double rate = q.rate * (0.6 + 0.8 * std::fmod (i * 0.618, 1.0)) * 2 * cow::pi / sr; turnC[i] = std::cos (rate); turnS[i] = std::sin (rate);
         }
         depth = s.hold ? 0 : juce::jmin (size * 6.0, 1.0) * q.depth * (0.12 + 0.88 * gas * gas) * 0.001 * sr; if (fresh) swing = depth;
         const double k = std::sqrt (juce::jmax (1.0e-5, loss / N)); feed += ((s.hold ? 0 : q.trim * std::pow (k, 0.82)) - feed) * (s.hold ? 1 - std::exp (-n / (0.006 * sr)) : ease);
-        diffusion = (float) (0.22 + 0.52 * std::pow (gas, 0.7)); inner = (float) (0.15 + 0.45 * std::pow (gas, 0.7)); preLen = juce::jmax (1, (int) (q.pre * std::sqrt (size) * 0.001 * sr)); earlyGain = (float) q.early; for (int i = 0; i < 8; ++i) tap[i] = juce::jmax (1, (int) (q.earlyTime[i] * juce::jmin (1.5, size) * 0.001 * sr));
-        const double cutHz = q.cut; cutC.set (cutHz, sr, 0.707); topC.set (juce::jlimit (900.0, 0.45 * sr, q.top * std::pow (2.0, (mood - 0.5) * 2.4)), sr, 0.65); held = s.hold; fresh = false; inC = cow::Shelf::coef (9500, sr);
+        diffusion = (float) (0.22 + 0.52 * std::pow (gas, 0.7)); inner = (float) (0.15 + 0.45 * std::pow (gas, 0.7)); 
+        // Kein Allpass darf laenger nachklingen als der Hall selbst, sonst klingelt er bei kurzem DIGEST heraus
+        if (! s.hold) { const double lim = 0.4 * rt * sr; auto cap = [lim] (float g, double n) { return juce::jmin (g, (float) std::pow (10.0, -3 * n / lim)); }; for (int i = 0; i < 6; ++i) diffG[i] = cap (diffusion, diff[room][1][i].n); for (int i = 0; i < 16; ++i) loopG[i] = cap (inner, loop[room][i].n); for (int i = 0; i < 4; ++i) coilG[i] = cap (0.35f + 0.6f * inner, coil[7][i].n); }
+        preLen = juce::jmax (1, (int) (q.pre * std::sqrt (size) * 0.001 * sr)); earlyGain = (float) q.early; for (int i = 0; i < 8; ++i) tap[i] = juce::jmax (1, (int) (q.earlyTime[i] * juce::jmin (1.5, size) * 0.001 * sr));
+        turnA = (float) std::cos (q.twist * cow::pi / 180); turnB = (float) std::sin (q.twist * cow::pi / 180); const double cutHz = q.cut; cutC.set (cutHz, sr, 0.707); topC.set (juce::jlimit (900.0, 0.45 * sr, q.top * std::pow (2.0, (mood - 0.5) * 2.4)), sr, 0.65); held = s.hold; fresh = false; inC = cow::Shelf::coef (9500, sr);
     }
     void hit() { sweep = 1; }
 
@@ -89,9 +92,10 @@ public:
             {
                 x[c] = (float) in2[c].tick (in1[c].tick (x[c], inC), inC); quant = juce::jmax ((double) std::abs (x[c]), quant * 0.9995); const float step = (float) (quant / 220 + 1.0e-7); x[c] = step * std::floor (x[c] / step + 0.5f);
             }
-            early[c].put (x[c]); pre[c].put (x[c]); x[c] = pre[c].at (preLen); if (room != Reticulum) for (auto& a : diff[room][c]) x[c] = a.tick (x[c], diffusion);
+            pre[c].put (x[c]); x[c] = pre[c].at (preLen); if (room != Reticulum) for (int i = 0; i < 6; ++i) if (auto& a = diff[room][c][i]; a.n > 1) x[c] = a.tick (x[c], diffG[i]);
+            early[c].put (x[c]);   // fruehe Echos aus dem schon verwischten Signal, sie fuellen die Luecke bis zur ersten Leitung
         }
-        float y[2]; const float direct = (float) (spec (room).direct * (1 - (double) (gain[0] * gain[0]) * 0.3)) * 0.5f; if (room == Reticulum) springs (x, y); else if (room == Abomasum) net<8> (x, y); else net<16> (x, y);
+        float y[2]; const float direct = (float) (spec (room).direct * (1 - (double) (gain[0] * gain[0]) * 0.3)) * 0.5f; if (room == Reticulum) springs (x, y); else if (lines (room) == 8) net<8> (x, y); else net<16> (x, y);
         y[0] += x[0] * direct; y[1] += x[1] * direct;   // der verwischte Anfang, bis das Netz dicht ist
         if (earlyGain > 0) for (int c = 0; c < 2; ++c) { float e = 0; static const float a[8] = { 1, -0.86f, 0.77f, 0.66f, -0.6f, 0.52f, -0.44f, 0.38f }; for (int i = 0; i < 8; ++i) e += a[i] * early[(c + i) & 1].at (juce::jmax (1, tap[i] + (c ? 1 : -1) * (tap[i] >> 5))); y[c] += e * earlyGain; }
         for (int c = 0; c < 2; ++c) { double a, b, h, t; cut[c].tick (y[c], cutC, a, b, h); top[c].tick (h, topC, t, a, b); y[c] = (float) t; }
@@ -100,17 +104,18 @@ public:
     void fadeIn (double seconds) { fadeTo = 1; fadeStep = 1 / (seconds * sr); } void fadeOut (double seconds) { fadeTo = 0; fadeStep = -1 / (seconds * sr); }
 
 private:
-    struct Spec { double time[16], loop[16], diff[4], pre, early, earlyTime[8], damp, hiLow, hiHigh, bass, rate, depth, cut, top, trim, direct; };
+    // lines: 8 oder 16 Leitungen. twist: Kopplung der Leitungen, 0 = jede fuer sich, 45 Grad = voll gemischt. pull: so weit zieht ein Anschlag die Federn auseinander, ms. coil: Laenge der Allpaesse in der Feder
+    struct Spec { double time[16], loop[16], diff[6], pre, early, earlyTime[8], damp, hiLow, hiHigh, bass, rate, depth, cut, top, trim, direct, lines, twist, pull, coil; };
     static const Spec& spec (int r)
     {
         static const Spec s[kRooms] = {
-         { { 61.3, 68.9, 74.7, 83.1, 89.9, 97.3, 104.9, 113.7, 121.1, 130.3, 139.7, 149.9, 161.3, 173.9, 187.1, 201.7 }, { 11.3, 12.7, 13.9, 15.1, 16.7, 17.9, 19.3, 20.9, 12.1, 13.3, 14.7, 16.1, 17.3, 18.7, 20.3, 22.1 }, { 5.3, 12.7, 27.1, 49.9 },
-           22, 0.05, { 19, 31, 43, 59, 71, 89, 107, 127 }, 4200, 0.10, 0.75, 1.25, 0.21, 2.6, 38, 11000, 1.75, 0.5 },
-         { { 33.1, 38.3, 42.9, 47.7, 52.3, 36.1, 40.7, 57.1 }, { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, { 1, 1, 1, 1 }, 3, 0, { 1, 1, 1, 1, 1, 1, 1, 1 }, 3400, 0.22, 0.8, 0.55, 5.1, 0.34, 150, 5200, 1.0, 0 },
-         { { 23.3, 26.9, 30.1, 33.7, 37.3, 40.9, 44.3, 47.9, 51.7, 55.3, 59.1, 62.9, 67.3, 71.9, 76.7, 81.1 }, { 5.3, 5.9, 6.7, 7.3, 7.9, 8.9, 9.7, 10.3, 6.1, 7.1, 8.3, 9.1, 10.9, 11.5, 12.1, 13.1 }, { 1.9, 3.7, 6.1, 9.7 },
-           1, 0, { 1, 1, 1, 1, 1, 1, 1, 1 }, 9000, 0.16, 0.9, 0.85, 0.57, 0.85, 95, 15000, 2.05, 0.7 },
-         { { 37.1, 43.3, 49.7, 56.9, 64.1, 73.3, 83.9, 96.7 }, { 5.3, 6.1, 7.3, 8.3, 9.1, 10.1, 11.3, 12.1, 1, 1, 1, 1, 1, 1, 1, 1 }, { 4.7, 7.9, 12.1, 18.7 },
-           17, 0.30, { 11, 19, 27, 38, 47, 58, 69, 83 }, 5200, 0.14, 0.7, 1.15, 0.83, 1.5, 55, 7400, 1.15, 0.25 } };
+         { { 61.3, 68.9, 74.7, 83.1, 89.9, 97.3, 104.9, 113.7, 121.1, 130.3, 139.7, 149.9, 161.3, 173.9, 187.1, 201.7 }, { 11.3, 12.7, 13.9, 15.1, 16.7, 17.9, 19.3, 20.9, 12.1, 13.3, 14.7, 16.1, 17.3, 18.7, 20.3, 22.1 }, { 5.3, 12.7, 27.1, 49.9, 0, 0 },
+           22, 0.05, { 19, 31, 43, 59, 71, 89, 107, 127 }, 4200, 0.10, 0.75, 1.25, 0.21, 2.6, 38, 11000, 1.75, 0.5, 16, 45, 0, 1 },
+         { { 33.1, 38.3, 42.9, 47.7, 52.3, 36.1, 40.7, 57.1 }, { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, { 0, 0, 0, 0, 0, 0 }, 3, 0, { 1, 1, 1, 1, 1, 1, 1, 1 }, 3400, 0.22, 0.8, 0.55, 5.1, 0.34, 150, 5200, 1.0, 0, 8, 0, 5.2, 1 },
+         { { 23.3, 26.9, 30.1, 33.7, 37.3, 40.9, 44.3, 47.9, 51.7, 55.3, 59.1, 62.9, 67.3, 71.9, 76.7, 81.1 }, { 5.3, 5.9, 6.7, 7.3, 7.9, 8.9, 9.7, 10.3, 6.1, 7.1, 8.3, 9.1, 10.9, 11.5, 12.1, 13.1 }, { 1.9, 3.7, 6.1, 9.7, 0, 0 },
+           1, 0, { 1, 1, 1, 1, 1, 1, 1, 1 }, 9000, 0.16, 0.9, 0.85, 0.57, 0.85, 95, 15000, 2.05, 0.7, 16, 45, 0, 1 },
+         { { 37.1, 43.3, 49.7, 56.9, 64.1, 73.3, 83.9, 96.7 }, { 5.3, 6.1, 7.3, 8.3, 9.1, 10.1, 11.3, 12.1, 1, 1, 1, 1, 1, 1, 1, 1 }, { 4.7, 7.9, 12.1, 18.7, 0, 0 },
+           17, 0.30, { 11, 19, 27, 38, 47, 58, 69, 83 }, 5200, 0.14, 0.7, 1.15, 0.83, 1.5, 55, 7400, 1.15, 0.25, 8, 45, 0, 1 } };
         return s[r];
     }
     double move (int i) { swingI[i] += (swing - swingI[i]) * 0.0006; const double c = cosine[i] * turnC[i] - sine[i] * turnS[i], s = cosine[i] * turnS[i] + sine[i] * turnC[i], e = 1.5 - 0.5 * (c * c + s * s); cosine[i] = c * e; sine[i] = s * e; return s; }
@@ -120,32 +125,34 @@ private:
         if (held) { if (std::abs (length[i] - len[i]) < 0.01) len[i] = length[i]; swingI[i] *= 0.9992; if (swingI[i] < 0.004) swingI[i] = 0; }
         return juce::jmax (3.0, len[i] + swingI[i] * (1 + m) + extra);
     }
+    // Drehungen statt fester Matrix: verlustfrei bei jedem Winkel
+    template <int N> void couple (float* v) const { for (int h = 1; h < N; h <<= 1) for (int i = 0; i < N; i += h * 2) for (int j = i; j < i + h; ++j) { const float a = v[j], b = v[j + h]; v[j] = a * turnA + b * turnB; v[j + h] = a * turnB - b * turnA; } }
     template <int N> void net (const float* x, float* y)
     {
         float v[N]; y[0] = y[1] = 0; swing = depth; glide = 1 / (0.11 * sr); const float in = N == 8 ? 0.5f : 0.3536f, out = N == 8 ? 0.3536f : 0.25f;
         for (int i = 0; i < N; ++i)
         {
             float a = line[i].cubic (reach (i, 0)); static const int pl[16] = { 1, 1, -1, 1, -1, -1, 1, -1, 1, -1, -1, 1, 1, 1, -1, -1 }, pr[16] = { 1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1, -1, 1, 1, -1 }; y[0] += a * (float) pl[i]; y[1] += a * (float) pr[i];
-            lp[i] += (a - lp[i]) * shelf; a = lp[i] + (float) high[i] * (a - lp[i]); lo[i] += (a - lo[i]) * low; a += ((float) bass[i] - 1) * lo[i]; v[i] = loop[room][i].tick (a * (float) gain[i], inner);
+            lp[i] += (a - lp[i]) * shelf; a = lp[i] + (float) high[i] * (a - lp[i]); lo[i] += (a - lo[i]) * low; a += ((float) bass[i] - 1) * lo[i]; v[i] = loop[room][i].tick (a * (float) gain[i], loopG[i]);
         }
-        for (int h = 1; h < N; h <<= 1) for (int i = 0; i < N; i += h * 2) for (int j = i; j < i + h; ++j) { const float a = v[j], b = v[j + h]; v[j] = a + b; v[j + h] = a - b; }
-        const float norm = N == 8 ? 0.35355339f : 0.25f; for (int i = 0; i < N; ++i) line[i].put (v[i] * norm + x[i & 1] * ((i >> 1) & 1 ? -in : in)); y[0] *= out; y[1] *= out;
+        couple<N> (v); for (int i = 0; i < N; ++i) line[i].put (v[i] + x[i & 1] * ((i >> 1) & 1 ? -in : in)); y[0] *= out; y[1] *= out;
     }
     // Feder: kurzer Umlauf mit vier Allpaessen. Ein Anschlag zieht sie auseinander, dadurch das Boing
     void springs (const float* x, float* y)
     {
-        y[0] = y[1] = 0; swing = depth; glide = 1 / (0.05 * sr); sweep *= sweepC(); pull += ((held ? 0 : sweep * 0.0052 * sr) - pull) * 0.006 * 48000 / sr;
+        float v[8]; y[0] = y[1] = 0; swing = depth; glide = 1 / (0.05 * sr); sweep *= sweepC(); pull += ((held ? 0 : sweep * spec (room).pull * 0.001 * sr) - pull) * 0.006 * 48000 / sr;
         for (int i = 0; i < 8; ++i)
         {
             float a = line[i].cubic (reach (i, pull * (1 + 0.13 * i))); const int c = i & 1; y[c] += a * (i & 4 ? -0.44f : 0.44f); y[1 - c] += a * (i & 2 ? -0.11f : 0.11f);
             lp[i] += (a - lp[i]) * shelf; a = lp[i] + (float) high[i] * (a - lp[i]); lo[i] += (a - lo[i]) * low; a += ((float) bass[i] - 1) * lo[i]; a *= (float) gain[i];
-            const float k = 0.35f + 0.6f * inner; for (auto& p : coil[i]) a = p.tick (a, i & 2 ? -k : k); line[i].put (a + (x[c] * 0.8f + x[1 - c] * 0.2f) * (i & 2 ? -0.7f : 0.7f));
+            for (int k = 0; k < 4; ++k) a = coil[i][k].tick (a, i & 2 ? -coilG[k] : coilG[k]); v[i] = a;
         }
+        couple<8> (v); for (int i = 0; i < 8; ++i) line[i].put (v[i] + (x[i & 1] * 0.8f + x[1 - (i & 1)] * 0.2f) * (i & 2 ? -0.7f : 0.7f));
     }
     double pull = 0; double sweepC() const { return 1 - 1 / (0.055 * sr); }
     double sr = 44100, len[16] {}, length[16] {}, gain[16] {}, high[16] {}, bass[16] {}, cosine[16] {}, sine[16] {}, turnC[16] {}, turnS[16] {}, swingI[16] {}, depth = 0, swing = 0, glide = 0.001, feed = 0, sweep = 0, quant = 0, inC = 0.5; 
-    float shelf = 0.5f, low = 0.02f, diffusion = 0.5f, inner = 0.4f, earlyGain = 0; int preLen = 1, tap[8] {}; bool fresh = true, held = false;
-    Ring line[16], pre[2], early[2]; Allpass loop[kRooms][16], diff[kRooms][2][4], coil[8][4]; std::array<float, 16> lp {}, lo {}; cow::Svf cut[2], top[2]; cow::Coef cutC, topC; cow::Lowpass1 in1[2], in2[2];
+    float shelf = 0.5f, low = 0.02f, diffusion = 0.5f, inner = 0.4f, diffG[6] {}, loopG[16] {}, coilG[4] {}, earlyGain = 0, turnA = 0.7071f, turnB = 0.7071f; int preLen = 1, tap[8] {}; bool fresh = true, held = false;
+    Ring line[16], pre[2], early[2]; Allpass loop[kRooms][16], diff[kRooms][2][6], coil[8][4]; std::array<float, 16> lp {}, lo {}; cow::Svf cut[2], top[2]; cow::Coef cutC, topC; cow::Lowpass1 in1[2], in2[2];
 };
 
 //==============================================================================
