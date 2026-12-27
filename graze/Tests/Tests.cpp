@@ -35,6 +35,23 @@ int main (int argc, char** argv)
 {
     std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; GrazeProcessor p; Host h; int open = 0;
 
+    // Bilder fuer docs/screenshots: GrazeTests --bilder <Ordner>
+    if (argc > 2 && String (argv[1]) == "--bilder")
+    {
+        const File dir = File::getCurrentWorkingDirectory().getChildFile (String (argv[2])); dir.createDirectory(); p.sizePercent = 100; h.bpm = 120;
+        auto picture = [&] (const String& name, int look, bool drawer)
+        {
+            p.loadPreset (graze::kBankStart[4] + 5); p.setParam ("drunk", 1); p.setParam ("range", 0.35f); p.setParam ("x", 0.42f); p.setParam ("y", 0.6f); p.look = look; p.modOpen = drawer;
+            if (drawer) for (int i = 0; i < 5; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.35f : 0.5f);
+            if (drawer) p.setParam (GrazeProcessor::cellId (0, 8), 0.3f);
+            p.dirty = false; p.setPlayHead (&h); p.prepareToPlay (44100, 512); h.play = true; AudioBuffer<float> b (2, 512); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); double q = 0;
+            for (int i = 0; i < 100; ++i) { for (int k = 0; k < 3; ++k) { MidiBuffer m; h.ppq = q; p.processBlock (b, m); q += 512 / 44100.0 * 2; } MessageManager::getInstance()->runDispatchLoopUntil (34); }
+            const auto img = e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f); const auto f = dir.getChildFile (name); f.deleteFile(); FileOutputStream out (f); PNGImageFormat().writeImageToStream (img, out);
+            std::cout << name << " " << img.getWidth() << " x " << img.getHeight() << "\n";
+        };
+        picture ("metall.png", 1, false); picture ("holz.png", 2, false); picture ("fell.png", 3, false); picture ("milkshake.png", 1, true); return 0;
+    }
+
     // 1. Alle 420 Presets spielen dasselbe wie im Mockup
     StringArray want; want.addLines (File (TEST_DIR).getChildFile ("expected.txt").loadFileAsString()); int wrong = 0;
     for (int i = 0; i < graze::kNumPresets; ++i)

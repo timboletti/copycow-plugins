@@ -1,45 +1,169 @@
 COPYCOW GRAZE 1.4.0
 Let the beat wander
 
+GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber eine Weide mit sechs Grooves, und
+je nachdem wo sie steht, mischt sich der Beat. Er kommt als MIDI heraus und auf Wunsch
+auch ueber eingebaute Drumsounds.
+
+
 INSTALLIEREN
 "CC GRAZE 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
+
 SOFORT HOEREN
 CC GRAZE auf eine MIDI-Spur ziehen und Play druecken. SOUND im Display ist an.
+GRAZE spielt nur, wenn der Song laeuft, und haengt fest am Songtakt.
+
 
 DEIN DRUM RACK SPIELEN
 1. GRAZE bleibt auf Spur A. Im Display auf SOUND klicken, bis dort MIDI steht.
 2. Drum Rack auf MIDI-Spur B laden.
 3. Auf Spur B unter "MIDI From" Spur A waehlen, darunter CC GRAZE.
 4. Monitor auf Spur B auf In stellen, Play druecken.
-Kick C1, Snare D1, Hats F#1, Perc C#1, Bell D#2. Zum Aendern links im Display
-auf die kleine Note unter dem Spurnamen klicken.
+Ab Werk: Kick C1, Snare D1, Hats F#1, Perc C#1, Bell D#2.
 
-PATTERN ALS CLIP
-DRAG MIDI im Display in einen Clip-Slot ziehen. Es kommen 4 Takte.
 
-BEDIENUNG
-Spur an/aus: LED neben dem Regler oder Spurname im Display anklicken.
-WANDER laesst die Kuh laufen. RANGE = wie weit, SPEED = wie schnell, DRUNK = wie
-wackelig, LOOP = nach so vielen Takten ist sie wieder zu Hause.
-Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
-SHIFT: Zeile einer Spur nach links oder rechts ziehen, das Pattern rutscht mit. Der
-Versatz steht unter dem Spurnamen, < und > aendern ihn, Doppelklick stellt auf 0.
-Schritt anklicken: fest an, fest aus, wieder automatisch.
-Presetname anklicken: Liste mit 420 Presets.
-FILL gilt, solange du drueckst, und laesst sich automatisieren.
+ALLE REGLER BEDIENEN
+Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stellt
+zurueck. Der Wert steht beim Drehen im Display.
+
+
+OBERE PLATTE: DIE FUENF SPUREN
+KICK, SNARE, HATS, PERC, BELL
+  Wie viel die Spur spielt. Links nichts, rechts fast jeder Schritt.
+  Im EUCLID-Modus: wie viele Schlaege gleichmaessig verteilt werden, z. B. 5/16.
+LED neben jedem Regler
+  Klick schaltet die Spur aus und an. Glimmt = an, hell = Schlag, dunkel = aus.
+  Bleibt beim Presetwechsel so, wie du es gestellt hast.
+RANDOM
+  Wuerfelt Ort der Kuh und Regler neu und vergibt einen Namen.
+  STEPS, EUCLID, WANDER und die Modulation bleiben, wie sie sind.
+FILL
+  Solange du drueckst, wird der Beat dichter. Laesst sich automatisieren.
+ON
+  Schaltet GRAZE aus und an.
+
+
+PLATTE UNTEN LINKS: DAS PATTERN
+CHAOS
+  Veraendert das Pattern in jedem Durchlauf zufaellig. Dieselbe Stelle im Song klingt
+  trotzdem immer gleich.
+SWING
+  Verschiebt jedes zweite 16tel nach hinten, 50 bis 75 %.
+STEPS
+  Laenge des Patterns, 5 bis 16 Schritte. Unter 16 entstehen krumme Takte.
+HUMAN
+  Kleine Ungenauigkeiten in Timing und Lautstaerke.
+EUCLID
+  Hebel unten = an. Statt der Grooves werden die Schlaege jeder Spur moeglichst
+  gleichmaessig verteilt. Siehe unten.
+
+
+PLATTE UNTEN RECHTS: WANDER
+WANDER
+  Die Kuh laeuft von selbst los, der Beat wandert mit. Der Taster leuchtet und
+  pulsiert, solange sie laeuft.
+DRUNK
+  Wie wackelig sie geht. Auf 0 spaziert sie ruhig.
+RANGE
+  Wie weit sie sich von ihrem Platz entfernt. Auf 0 bleibt sie stehen.
+SPEED
+  Wie schnell sie laeuft.
+LOOP
+  OFF, 1, 2, 4, 8 oder 16 Takte. Nach dieser Zeit ist sie wieder zu Hause, und die
+  Wanderung beginnt von vorn.
+
+
+DISPLAY: DIE WEIDE
+Kuh ziehen
+  Mischt die Grooves stufenlos.
+  Links gerade (STRAIGHT), rechts gebrochen (BROKEN).
+  Oben sparsam (SPARSE), unten dicht (BUSY).
+  Oben: TECHNO, DUB, HIPHOP. Unten: HOUSE, CUMBIA, BREAKS.
+Gestrichelter Kreis und Linie
+  Nur bei WANDER: der Auslauf der Kuh und ihr Weg in den naechsten vier Takten.
+Im EUCLID-Modus
+  Fuenf Ringe, einer je Spur.
+  Kuh nach rechts (ROTATED): Die Spuren verdrehen sich gegeneinander, die Kick bleibt.
+  Kuh nach unten (SHORTER): HATS, PERC und BELL werden kuerzer und laufen gegeneinander.
+
+
+DISPLAY: DAS PATTERN
+Schritt kurz anklicken
+  Fest an, fest aus, wieder automatisch. Feste Schritte haben einen gelben Rahmen.
+Zeile nach links oder rechts ziehen
+  SHIFT: verschiebt die Spur um bis zu 8 Schritte. Feste Schritte bleiben stehen.
+<0> unter dem Spurnamen
+  Zeigt den Versatz. < und > aendern ihn um einen Schritt, Doppelklick stellt auf 0.
+Spurname anklicken
+  Spur aus und an, wie die LED.
+Note unter dem Spurnamen anklicken, z. B. C1
+  Waehlt, welche MIDI-Note die Spur spielt.
+SOUND / MIDI
+  SOUND: eingebaute Drumsounds und MIDI. MIDI: nur MIDI.
+DRAG MIDI
+  In einen Clip-Slot ziehen: 4 Takte als MIDI-Clip, mit Modulation und Wanderung.
+  Bei Zufallsformen in MILK-SHAKE kann der Clip etwas anders ausfallen als gehoert.
+
+
+420 PRESETS
+Presetname anklicken oeffnet die Liste, < und > blaettern. Ein * am Namen heisst, du
+hast etwas veraendert. Je 50 fuer TECHNO, DUB, HIPHOP, HOUSE, CUMBIA und BREAKS, 70 fuer
+BETWEEN (zwischen zwei Grooves), 50 fuer EUCLID.
+Das erste Wort sagt, wie es klingt:
+  NAKED reduziert, STEADY ausgewogen, ROLLING treibend, SHAKY viele Hats, RINGING viel
+  Bell, WOODEN perkussiv, LAZY viel Swing, LIMPING krumme Takte, TIPSY Kuh laeuft
+  betrunken, STUFFED randvoll.
+Ein Preset setzt SHIFT, feste Schritte und die Modulation zurueck. Spuren an/aus, Noten
+und SOUND bleiben.
+
+
+FUSSZEILE
+SIZE - und +
+  Fenstergroesse von 50 bis 150 %. Klick auf das Wort SIZE: 90 %.
+LOOKS 1 2 3
+  Metall, Holz, Kuhfell.
+MOD
+  Hebel unten = MILK-SHAKE ist offen.
+COPYCOW-Logo
+  Maus darueber zeigt die Versionsnummer.
+
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. Acht Modulatoren bewegen KICK, SNARE,
-HATS, PERC, BELL, CHAOS, SWING, COW X und COW Y von selbst.
-DEPTH aufdrehen schaltet einen Modulator ein. SHAPE, TIMING und TARGET im Display
-anklicken. GRID zeigt alles als Tabelle, dort kann ein Modulator mehrere Ziele haben.
-HIT und DICE reagieren auf jede Kick. FOLLOW folgt der Lautstaerke der Schlaege.
-ON schaltet einen Modulator aus und wieder ein. MAP anklicken und dann einen Regler:
-schon ist er das Ziel, mit Umschalt kommen weitere dazu, Esc bricht ab.
-CLEAR schaltet alles aus. Ein neues Preset ebenfalls, RANDOM am Hauptgeraet nicht.
+Acht Modulatoren bewegen Regler von selbst. Ein tuerkiser Bogen am Regler zeigt, wie
+weit er gerade ausschlaegt.
+Ziele: KICK, SNARE, HATS, PERC, BELL, CHAOS, SWING, COW X, COW Y, dazu NEXT RATE und
+NEXT DEPTH (Tempo und Staerke des naechsten Modulators).
+
+DEPTH
+  Staerke von -100 bis +100 %, Mitte = aus.
+RATE
+  Tempo. Bei SYNC von 8 BARS bis 1/32, bei FREE von 0,02 bis 40 Hz.
+  Bei HIT und FOLLOW: wie schnell es abklingt.
+SHAPE (im Display anklicken)
+  SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE: gleichmaessige Bewegungen.
+  RANDOM springt auf Zufallswerte, WANDER gleitet zwischen ihnen.
+  FOLLOW folgt der Lautstaerke der Schlaege.
+  HIT schlaegt bei jeder Kick aus und klingt ab, DICE wuerfelt bei jeder Kick neu.
+TIMING
+  Klick wechselt zwischen SYNC (am Songtakt) und FREE.
+TARGET
+  Klick waehlt das Ziel aus einer Liste.
+ON
+  Schaltet den Modulator aus und an, die Einstellung bleibt.
+MAP
+  Anklicken und dann einen Regler oder die Weide: schon ist es das Ziel. Mit Umschalt
+  kommen weitere dazu, Esc bricht ab.
+GRID
+  Tabelle mit allen Modulatoren und Zielen. Feld anklicken fuegt ein Ziel hinzu, ziehen
+  aendert die Staerke, Doppelklick stellt auf 0. BACK fuehrt zurueck.
+RANDOM
+  Wuerfelt zwei bis fuenf Modulatoren.
+CLEAR
+  Stellt alle Staerken auf 0.
+
 
 LIZENZEN
 JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
