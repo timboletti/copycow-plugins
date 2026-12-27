@@ -83,7 +83,7 @@ def unterteil(hier=''):
 <section class="milch"><div class="platte schraub"><div class="mt">{H('MILK-SHAKE')}<p>At the bottom right there is a small switch marked MOD. In most of the real plugins it opens a drawer with eight modulators, and suddenly the knobs turn by themselves.</p><p>Click MAP, then click a knob, and it is hooked up to the shake. In the online demos the switch just makes everything move.</p><p>Want it for every knob in Ableton Live? <a href="milk-bar.html">MILK-BAR</a> is MILK-SHAKE as a Max for Live device.</p></div>
 <img src="img/milkshake.webp" alt="The MILK-SHAKE drawer with eight modulators, a display and knobs" width="1920" height="768" loading="lazy"></div></section>
 <section class="einbau" id="install"><div class="platte schraub">{H('IN THE BARN IN THREE STEPS')}
-<ol><li><b>Download and open the installer</b><p>It puts the plugin in the right place on your Mac.</p></li>
+<ol><li><b>Download and open the installer</b><p>Google Drive says it cannot scan the file, as it does with every installer. Click “Download anyway”. The installer puts the plugin in the right place on your Mac.</p></li>
 <li><b>If macOS blocks it</b><p>The plugins have no paid Apple certificate, so your Mac complains the first time. Go to System Settings, Privacy &amp; Security, scroll down and click “Open Anyway”.</p></li>
 <li><b>Rescan in Ableton</b><p>Settings, Plug-Ins, Rescan. Look under COPYCOW. The names start with CC, for example CC PITCH-FORK. OCHS and MILK-BAR need no installer, just drag the file onto a MIDI track.</p></li></ol></div></section>
 <section class="fragen" id="questions"><div class="schirm"><h2 class="pixel">Questions from the barn</h2>
