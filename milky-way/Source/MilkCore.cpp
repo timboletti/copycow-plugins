@@ -1,0 +1,207 @@
+#include "MilkCore.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <new>
+#include "elements/dsp/fx/reverb.h"
+#include "elements/dsp/ominous_voice.h"
+#include "elements/dsp/voice.h"
+#include "stmlib/utils/random.h"
+
+namespace elements { extern const float chords[11][5]; }
+
+namespace milky {
+namespace {
+constexpr float dt = (float) (kBlock / kCoreRate), pi2 = 6.2831853f;
+float lerp (float a, float b, float k) { return a + (b - a) * k; }
+float clamp (float v, float a = 0, float b = 1) { return std::min (b, std::max (a, v)); }
+float toward (float seconds) { return 1 - std::exp (-dt / std::max (1.0e-4f, seconds)); }   // Anteil je Block
+
+// Gefensterter Sinc, 256 Zwischenstellungen, dazwischen linear. Zwei Kanaele
+struct Resampler
+{
+    static constexpr int taps = 32, phases = 256;
+    std::array<float, taps * (phases + 1)> table {}; std::array<std::array<float, 64>, 2> ring {}; unsigned at = 0; double pos = 0, step = 1;
+    void prepare (double host)
+    {
+        step = kCoreRate / host; for (auto& r : ring) r.fill (0); at = 0; pos = 0; const double cut = 0.46 * std::min (1.0, host / kCoreRate) * 2, pi = 3.14159265358979;
+        for (int p = 0; p <= phases; ++p)
+        {
+            double sum = 0; float* row = &table[(size_t) (p * taps)];
+            for (int k = 0; k < taps; ++k) { const double x = k - (taps / 2 - 1) - (double) p / phases, w = x / (taps / 2), win = std::abs (w) >= 1 ? 0 : 0.42 + 0.5 * std::cos (pi * w) + 0.08 * std::cos (2 * pi * w), s = std::abs (x) < 1.0e-9 ? cut : std::sin (pi * cut * x) / (pi * x); row[k] = (float) (s * win); sum += row[k]; }
+            for (int k = 0; k < taps; ++k) row[k] = (float) (row[k] / sum);
+        }
+    }
+    template <typename Source> void next (Source&& source, float& l, float& r)
+    {
+        while (pos >= 1) { source (ring[0][at & 63], ring[1][at & 63]); ++at; pos -= 1; }
+        const double q = pos * phases; const int i = (int) q; const float f = (float) (q - i), *a = &table[(size_t) (i * taps)], *b = a + taps; l = r = 0;
+        for (int k = 0; k < taps; ++k) { const float c = a[k] + (b[k] - a[k]) * f; const auto j = (at - (unsigned) taps + (unsigned) k) & 63; l += ring[0][j] * c; r += ring[1][j] * c; }
+        pos += step;
+    }
+};
+struct Band   // Bandpass mit Spitze 1
+{
+    float a = 0, b = 0, g = 0, k = 1, h = 1; void set (float hz, float q) { g = std::tan (3.14159265f * hz / (float) kCoreRate); k = 1 / q; h = 1 / (1 + g * (g + k)); }
+    float operator() (float x) { const float v3 = x - b, v1 = h * (a + g * v3), v2 = b + g * v1; a = 2 * v1 - a; b = 2 * v2 - b; return v1 * k; }
+};
+struct Stimme
+{
+    elements::Voice body[2]; elements::OminousVoice omen[2]; float lastGain = 0, lastBull = 0;
+    int note = -1, index = 0, wantNote = -1, mode = Body, quiet = 0; float velocity = 0.8f, wantVelocity = 0, env = 0, amp = 0, fade = 1, age = 0, power = 0, makeup = 1; double sub = 0; std::array<float, 8> phase {};
+    bool twin = false, twinStruck = false; bool gate = false, down = false, latched = false, active = false, restart = false; int stamp = 0;
+};
+}
+
+struct MilkCore::Impl
+{
+    // Nullen von Anfang an, denn der Originalcode setzt nicht jedes Feld. So klingt jeder Start gleich
+    static void* operator new (size_t n) { void* p = nullptr; if (posix_memalign (&p, 64, n) != 0) throw std::bad_alloc(); std::memset (p, 0, n); return p; }
+    static void operator delete (void* p) { std::free (p); }
+
+    Stimme v[kVoices]; elements::Reverb reverb; uint16_t memory[32768]; Resampler resampler; Controls c; std::array<float, kParams> now {};
+    float l[kBlock], r[kBlock]; int readyAt = kBlock, counter = 0; double clock = 0; float bendTo = 0, bendNow = 0, wheelTo = 0, wheelNow = 0, mooPhase = 0, sayT = -1, say = 0; bool pedal = false, wasHold = false, wasSay = false, first = true; int solo = -1;
+    Band form[2][3]; float dcIn[2] {}, dcOut[2] {}, hp[2] {}, dry = 1, wet = 0; Shown* shown = nullptr;
+
+    void init()
+    {
+        stmlib::Random::Seed (0x21); reverb.Init (memory); std::memset (memory, 0, sizeof (memory));
+        for (int i = 0; i < kVoices; ++i) { auto& s = v[i]; s.index = i; s.note = -1; s.active = s.gate = s.down = s.latched = s.restart = false; for (size_t k = 0; k < 8; ++k) s.phase[k] = std::fmod ((float) (i * 8 + (int) k) * 2.399963f, pi2); }
+        readyAt = kBlock; clock = 0; mooPhase = 0; sayT = -1; say = 0; first = true; pedal = wasHold = wasSay = false; bendTo = bendNow = wheelTo = wheelNow = 0; solo = -1; for (int k = 0; k < 2; ++k) { dcIn[k] = dcOut[k] = hp[k] = 0; for (auto& b : form[k]) b.a = b.b = 0; }
+    }
+
+    //==============================================================================
+    void begin (Stimme& s, int note, float velocity)
+    {
+        const bool ringing = s.active && s.note == note && ! s.restart && s.mode == c.mode;
+        if (! ringing) { for (auto& b : s.body) b.Init(); for (auto& o : s.omen) o.Init(); s.env = 0; s.sub = 0; s.power = 0; s.makeup = 1; }
+        s.twin = s.twinStruck = now[Herd] > 0.004f || c.v[Herd] > 0.004f; s.note = note; s.velocity = velocity; s.mode = c.mode; s.active = true; s.restart = false; s.gate = true; s.fade = 1; s.amp = 1; s.age = 0; s.quiet = 0; s.stamp = ++counter; s.wantNote = -1;
+    }
+    bool anyGate() const { for (auto& s : v) if (s.active && s.gate) return true; return false; }
+    void noteOn (int note, float velocity)
+    {
+        for (auto& s : v) if (s.active && s.gate && s.note == note && ! s.restart) { if (s.latched && ! s.down) { s.latched = false; s.gate = false; return; } s.gate = false; }   // HOLD: nochmal antippen laesst los
+        if (! anyGate() && sayT < 0) mooPhase = 0;                    // neue Phrase beginnt mit geschlossenem Maul
+        Stimme* best = nullptr; for (auto& s : v) if (s.active && s.note == note && ! s.restart) best = &s;
+        if (best) { best->gate = false; retrigger = retrigger | 1u << best->index; best->wantVelocity = velocity; best->down = true; best->latched = false; ++best->stamp; return; }
+        for (auto& s : v) if (! s.active) { best = &s; break; }
+        if (! best) for (auto& s : v) if (! s.gate && (! best || s.amp < best->amp)) best = &s;
+        if (! best) { best = &v[0]; for (auto& s : v) if (s.stamp < best->stamp) best = &s; }
+        if (best->active) { best->restart = true; best->wantNote = note; best->wantVelocity = velocity; best->note = note; best->gate = true; best->stamp = ++counter; } else begin (*best, note, velocity);
+        best->down = true; best->latched = false;
+    }
+    void noteOff (int note)
+    {
+        for (auto& s : v) if (s.active && s.note == note && s.down) { s.down = false; if (c.hold || pedal) s.latched = true; else if (retrigger >> s.index & 1) lateOff |= 1u << s.index; else s.gate = false; }
+    }
+    void letGo() { for (auto& s : v) if (s.latched && ! s.down) { s.latched = false; s.gate = false; } }
+    unsigned retrigger = 0, lateOff = 0;
+
+    //==============================================================================
+    void fill (const Controls& next)
+    {
+        c = next; for (size_t k = 0; k < kParams; ++k) now[k] = first ? c.v[k] : now[k] + (c.v[k] - now[k]) * (k == Tune ? 1.0f : 0.06f); first = false;
+        if (wasHold && ! c.hold && ! pedal) letGo(); wasHold = c.hold; bendNow += (bendTo - bendNow) * 0.1f; wheelNow += (wheelTo - wheelNow) * 0.05f; clock += dt;
+        // SAY MOO: ein Muh auf Knopfdruck. Spielt gerade niemand, springt eine Kuh ein
+        if (c.say && ! wasSay) { sayT = 0; if (! anyGate()) { solo = 45; noteOn (solo, 0.8f); for (auto& s : v) if (s.note == solo) s.down = false; } } wasSay = c.say;
+        float sayBend = 0; if (sayT >= 0) { sayT += dt / 2.0f; if (sayT > 0.72f && solo >= 0) { for (auto& s : v) if (s.active && s.note == solo && ! s.down && ! s.latched) s.gate = false; solo = -1; } if (sayT >= 1) { sayT = -1; mooPhase = 0; } else sayBend = -2.5f * std::exp (-sayT * 9) - 3.0f * clamp ((sayT - 0.55f) / 0.45f); }
+        say += ((sayT >= 0 && sayT < 0.9f ? 1.0f : 0.0f) - say) * toward (0.06f);
+        mooPhase += dt * 0.95f; if (mooPhase > pi2) mooPhase -= pi2; const float open = sayT >= 0 ? std::pow (std::max (0.0f, std::sin (3.14159265f * clamp (sayT * 1.1f))), 0.7f) : 0.5f - 0.5f * std::cos (mooPhase);
+        const float moo = std::max (clamp (now[Moo] + wheelNow), say), tune = (now[Tune] - 0.5f) * 48;
+
+        std::fill (l, l + kBlock, 0.0f); std::fill (r, r + kBlock, 0.0f); int sounding = 0;
+        for (auto& s : v)
+        {
+            if (! s.active) { publish (s, 0); continue; }
+            if (s.mode != c.mode && ! s.restart) { s.restart = true; s.wantNote = s.gate ? s.note : -1; s.wantVelocity = s.velocity; }
+            if (s.restart && s.fade <= 0) { if (s.wantNote < 0) { s.active = s.restart = false; publish (s, 0); continue; } const bool g = s.gate, d = s.down, la = s.latched; const int st = s.stamp; begin (s, s.wantNote, s.wantVelocity); s.gate = g; s.down = d; s.latched = la; s.stamp = st; }
+            ++sounding; voice (s, moo, open, tune, sayBend);
+        }
+        if (retrigger) for (auto& s : v) if (retrigger >> s.index & 1) { s.gate = ! (lateOff >> s.index & 1); s.velocity = s.wantVelocity; s.amp = 1; s.fade = 1; s.age = 0; s.twinStruck = s.twin; ++counter; s.quiet = 0; if (lateOff >> s.index & 1) s.gate = false; }
+        retrigger = lateOff = 0;
+
+        // Muhen: Formantfilter von M ueber OO nach AH
+        const float hz[3] = { lerp (230, 560, open), lerp (620, 1050, open), lerp (2100, 2500, open) }, q[3] = { 3.8f, 4.4f, 5.0f }, a[3] = { 1.5f, lerp (0.25f, 1.2f, open), 0.4f }; for (auto& f : form) for (int k = 0; k < 3; ++k) f[k].set (hz[k], q[k]);
+        const float dryTo = 1 - 0.75f * moo, wetTo = moo * lerp (0.6f, 1.15f, open) * 0.85f; float* ch[2] = { l, r };
+        for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i)
+        {
+            const float f = (float) (i + 1) / kBlock, x = ch[k][i], d = std::tanh (x * 2.2f + 0.25f) - 0.2449187f; hp[k] += (d - hp[k]) * 0.009f; const float e = d - hp[k];
+            ch[k][i] = x * lerp (dry, dryTo, f) + (form[k][0] (e) * a[0] + form[k][1] (e) * a[1] + form[k][2] (e) * a[2]) * lerp (wet, wetTo, f);
+        }
+        dry = dryTo; wet = wetTo;
+
+        const float sp = now[Space]; reverb.set_diffusion (0.65f); reverb.set_lp (0.72f + 0.2f * now[Light]); reverb.set_input_gain (0.22f); reverb.set_time (0.40f + 0.57f * std::sqrt (sp)); reverb.set_amount (sp * 0.72f); reverb.Process (l, r, kBlock);
+        const float out = now[Level] * now[Level] * 1.5f * (c.on ? 1.0f : 0.0f);
+        for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i)
+        {
+            float x = ch[k][i]; dcOut[k] = x - dcIn[k] + 0.997f * dcOut[k]; dcIn[k] = x; x = dcOut[k] * (last + (out - last) * (float) (i + 1) / kBlock); const float m = std::abs (x); if (m > 0.7f) x = std::copysign (0.7f + 0.29f * std::tanh ((m - 0.7f) / 0.29f), x); ch[k][i] = std::isfinite (x) ? x : 0.0f;
+        }
+        last = out; if (! std::isfinite (dcOut[0] + dcOut[1])) init();
+        if (shown) { shown->open.store (open, std::memory_order_relaxed); shown->saying.store (say, std::memory_order_relaxed); shown->moo.store (moo, std::memory_order_relaxed); } readyAt = 0; ignore (sounding);
+    }
+    float last = 0; static void ignore (int) {}
+    void publish (Stimme& s, float e) { if (! shown) return; const auto i = (size_t) s.index; shown->note[i].store (s.note, std::memory_order_relaxed); shown->start[i].store (s.stamp, std::memory_order_relaxed); shown->gate[i].store (s.gate && s.active, std::memory_order_relaxed); shown->env[i].store (e, std::memory_order_relaxed); }
+
+    void voice (Stimme& s, float moo, float open, float tune, float sayBend)
+    {
+        const float attack = 0.004f + 7 * now[Attack] * now[Attack], release = 0.06f + 12 * now[Release] * now[Release], stray = now[Stray], herd = now[Herd], light = now[Light], tx = now[Texture], t = (float) clock; s.age += dt;
+        s.env = s.gate ? std::min (1.0f, s.env + (1.25f - s.env) * toward (attack / 1.6f)) : s.env * (1 - toward (release / 3)); if (! s.gate) s.amp *= 1 - toward (release / 2.6f + 0.08f);
+        if (s.restart) s.fade = std::max (0.0f, s.fade - dt / 0.012f);
+        auto wander = [&] (int k, float speed) { return 0.6f * std::sin (t * speed + s.phase[(size_t) k]) + 0.4f * std::sin (t * speed * 1.618f + s.phase[(size_t) (k + 1) & 7]); };
+        const float mooBend = moo * (s.gate ? -2.3f * std::exp (-s.age / (0.22f + 0.25f * std::min (2.0f, attack))) + 0.2f * std::sin (t * 1.9f + s.phase[2]) : -2.0f * (1 - std::min (1.0f, s.amp * 1.3f)));
+        const float pitch = clamp ((float) s.note + tune + bendNow + mooBend + sayBend + stray * 0.10f * wander (0, 0.9f), 0, 120);
+
+        elements::Patch p {}; p.exciter_envelope_shape = 1; p.envelope = s.env;
+        p.exciter_bow_level = now[Bow] * (1 + stray * 0.4f * wander (3, 0.5f)); p.exciter_blow_level = now[Blow] * (1 + stray * 0.4f * wander (4, 0.6f)); p.exciter_strike_level = now[Strike] * 0.8f;   // darueber mischt das Original den rohen Schlag dazu
+        p.exciter_bow_timbre = 0.3f + 0.6f * light; p.exciter_blow_meta = tx; p.exciter_blow_timbre = 0.22f + 0.5f * light; p.exciter_strike_meta = tx; p.exciter_strike_timbre = 0.25f + 0.55f * light; p.exciter_signature = (float) s.index / kVoices;
+        p.resonator_geometry = clamp (now[Shape] + (c.mode == Chord ? 0 : stray * 0.02f * wander (5, 0.4f)), 0, 0.999f); p.resonator_brightness = clamp (light + stray * 0.18f * wander (6, 0.7f), 0, 0.999f); p.resonator_damping = lerp (0.93f, 0.12f, now[Damp]);
+        p.resonator_position = clamp (0.03f + 0.94f * now[Spot] + stray * 0.22f * wander (1, 0.45f), 0.01f, 0.99f); p.resonator_modulation_offset = 0.05f + 0.1f * (float) (s.index & 3) / 3;
+        const float silence[kBlock] = {}; float raw[kBlock], center[kBlock], sides[kBlock], L[kBlock] = {}, R[kBlock] = {};
+        // HERD: zwei leicht verstimmte Resonatoren, links und rechts
+        const float near = 1 - 0.85f * herd, second = clamp (herd * 4), norm = 1 / std::sqrt (1 + second * second * 0.8f), cents = 0.02f * herd + 0.10f * herd * herd;
+        if (herd > 0.004f && ! s.twin) { s.twin = true; s.twinStruck = false; for (int k = 1; k < 2; ++k) { s.body[k].Init(); s.omen[k].Init(); } }   // mitten im Ton dazugedreht: kein neuer Anschlag
+        const float blowed = p.exciter_blow_level, bowed = p.exciter_bow_level, struck = p.exciter_strike_level;
+        for (int k = 0; k < (s.twin ? 2 : 1); ++k)
+        {
+            p.exciter_blow_level = blowed; p.exciter_bow_level = bowed; p.exciter_strike_level = k && ! s.twinStruck ? 0.0f : struck; const float m = pitch + (k ? cents : -cents), hz = 440 * std::pow (2.0f, (m - 69) / 12); p.resonator_modulation_frequency = (0.35f + 0.09f * (float) ((s.index * 2 + k) % 7)) / (float) kCoreRate;
+            if (s.mode == Omen) { p.exciter_blow_level = clamp (now[Bow] * 0.4f + now[Blow]); p.exciter_strike_level = now[Strike]; p.exciter_bow_level = 0.5f + (float) k * 0.004f; p.exciter_blow_meta = 0.15f + 0.5f * tx; p.exciter_strike_meta = 0.1f + 0.7f * tx; p.exciter_blow_timbre = 0.1f + 0.5f * now[Bow]; p.exciter_strike_timbre = 0.1f + 0.45f * tx; p.resonator_brightness = 0.05f + 0.55f * light; p.resonator_damping = 0.15f + 0.4f * light; s.omen[k].Process (p, m, 0.3f, s.gate, silence, silence, raw, center, sides, kBlock); }
+            else { s.body[k].set_resonator_model (s.mode == Body ? elements::RESONATOR_MODEL_MODAL : s.mode == Wire ? elements::RESONATOR_MODEL_STRING : elements::RESONATOR_MODEL_STRINGS); s.body[k].Process (p, hz / (float) kCoreRate, 0.35f + 0.6f * s.velocity, s.gate, silence, silence, raw, center, sides, kBlock); }
+            const float a = (k ? near * second : 1.0f) * norm, b = (k ? second : near) * norm, spread = 0.55f;
+            for (int i = 0; i < kBlock; ++i) { const float x = center[i], y = sides[i] * spread; L[i] += (x + y) * a; R[i] += (x - y) * b; }
+        }
+        // Pegelausgleich: Resonatoren sind je nach Ton und Material sehr verschieden laut
+        float e = 0; for (int i = 0; i < kBlock; ++i) e += L[i] * L[i] + R[i] * R[i]; e /= 2 * kBlock; if (! std::isfinite (e) || e > 1.0e6f) { for (auto& b : s.body) b.Init(); for (auto& o : s.omen) o.Init(); s.power = 0; publish (s, 0); return; }
+        s.power += (e - s.power) * toward (e > s.power ? 0.05f : 0.5f); const float want = clamp (std::pow (0.11f / std::max (1.0e-5f, std::sqrt (s.power)), 0.8f), 0.05f, 10.0f), was = s.makeup;
+        if (s.gate && s.power > 1.0e-7f) s.makeup *= std::pow (want / s.makeup, toward (want < s.makeup ? 0.03f : 0.6f)); if (! std::isfinite (s.makeup)) s.makeup = 1;
+        float top = 1.0e-6f; for (int i = 0; i < kBlock; ++i) top = std::max (top, std::max (std::abs (L[i]), std::abs (R[i]))); s.makeup = std::min (s.makeup, 0.75f / top);   // Anschlag nicht lauter als der Ton
+        const float g = (0.45f + 0.55f * s.velocity) * s.amp * s.fade * 0.75f, g0 = std::min (was, 0.75f / top) * gBefore (s, g), g1 = s.makeup * g; s.lastGain = g;
+        const double inc = 440 * std::pow (2.0, (pitch - 69) / 12) / kCoreRate * (pitch + 0 > 47 ? 0.5 : 1.0); const float bull = now[Bull] * 0.30f * s.env * (0.45f + 0.55f * s.velocity) * s.fade * (s.gate ? 1.0f : s.amp);
+        for (int i = 0; i < kBlock; ++i) { const float f = (float) (i + 1) / kBlock, a = lerp (g0, g1, f); s.sub += inc; if (s.sub >= 1) s.sub -= 1; const float w = std::sin (pi2 * (float) s.sub), b = (w + 0.18f * std::sin (2 * pi2 * (float) s.sub)) * lerp (s.lastBull, bull, f); l[i] += L[i] * a + b; r[i] += R[i] * a + b; }
+        s.lastBull = bull;
+        const float seen = std::max (s.env, now[Strike] > 0.1f && s.mode != Omen ? std::min (1.0f, s.age * 6) : 0.0f); publish (s, (s.gate ? seen : std::min (seen, s.amp)) * s.fade);
+        if (! s.gate && ! s.restart && (s.amp < 0.0008f)) { s.active = false; s.lastBull = s.lastGain = 0; publish (s, 0); } ignore ((int) open);
+    }
+    static float gBefore (Stimme& s, float g) { return s.age <= dt * 1.5f ? g : s.lastGain; }
+};
+
+MilkCore::MilkCore() : impl (new Impl) { impl->init(); impl->shown = &shown; }
+MilkCore::~MilkCore() = default;
+void MilkCore::prepare (double rate) { impl.reset (new Impl); impl->init(); impl->shown = &shown; impl->resampler.prepare (rate); for (size_t i = 0; i < kVoices; ++i) { shown.env[i] = 0; shown.gate[i] = false; } }
+int MilkCore::latency (double rate) { return (int) std::lround (Resampler::taps / 2 * rate / kCoreRate); }
+void MilkCore::noteOn (int n, float v) { impl->noteOn (n, v); }
+void MilkCore::noteOff (int n) { impl->noteOff (n); }
+void MilkCore::allNotesOff (bool quick) { for (auto& s : impl->v) { s.gate = s.down = s.latched = false; if (quick && s.active) { s.restart = true; s.wantNote = -1; } } impl->retrigger = 0; }
+void MilkCore::pedal (bool d) { impl->pedal = d; if (! d && ! impl->c.hold) impl->letGo(); }
+void MilkCore::bend (float s) { impl->bendTo = s; }
+void MilkCore::wheel (float a) { impl->wheelTo = a; }
+int MilkCore::started() const { return impl->counter; }
+int MilkCore::chordIndex (float shape) { return std::min (10, std::max (0, (int) (std::min (0.999f, shape) * 10 + 0.5f))); }
+float MilkCore::chordNote (float shape, int i) { return elements::chords[chordIndex (shape)][i]; }
+void MilkCore::render (float* left, float* right, int n, Source& source)
+{
+    auto& k = *impl; auto one = [&] (float& a, float& b) { if (k.readyAt >= kBlock) k.fill (source.next()); a = k.l[k.readyAt]; b = k.r[k.readyAt]; ++k.readyAt; };
+    for (int i = 0; i < n; ++i) k.resampler.next (one, left[i], right[i]);
+}
+
+} // namespace milky

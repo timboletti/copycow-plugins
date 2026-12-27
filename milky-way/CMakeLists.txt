@@ -1,0 +1,48 @@
+cmake_minimum_required(VERSION 3.22)
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
+set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
+project(MILKYWAY VERSION 1.0.0 LANGUAGES C CXX)
+if(APPLE)
+  enable_language(OBJC OBJCXX)
+endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(JUCE_PATH "" CACHE PATH "Vorhandenes JUCE 8.0.10, sonst wird es geladen")
+if(JUCE_PATH)
+  add_subdirectory(${JUCE_PATH} JUCE EXCLUDE_FROM_ALL)
+else()
+  include(FetchContent)
+  FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE GIT_TAG 8.0.10 GIT_SHALLOW ON)
+  FetchContent_MakeAvailable(JUCE)
+endif()
+# Klangkern: Elements von Emilie Gillet (MIT). TEST schaltet dort nur die Mikrocontroller-Befehle ab
+file(GLOB_RECURSE ELEMENTS ThirdParty/*.cc)
+add_library(ElementsCore STATIC ${ELEMENTS} Source/MilkCore.cpp)
+target_include_directories(ElementsCore PRIVATE Source ThirdParty)
+target_compile_definitions(ElementsCore PRIVATE TEST)
+target_compile_options(ElementsCore PRIVATE -w -O2 $<$<CXX_COMPILER_ID:GNU>:-fno-lifetime-dse>)
+set(QUELLEN Source/Processor.cpp Source/Editor.cpp Source/CowUi.cpp)
+juce_add_plugin(MILKYWAY
+  PRODUCT_NAME "CC MILKY-WAY" COMPANY_NAME "COPYCOW" BUNDLE_ID "com.copycow.milkyway"
+  PLUGIN_MANUFACTURER_CODE Cpcw PLUGIN_CODE Mlky FORMATS VST3
+  IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE
+  VST3_CATEGORIES Instrument Synth COPY_PLUGIN_AFTER_BUILD FALSE)
+juce_add_binary_data(CowAssets SOURCES
+  Assets/metall.jpg Assets/holz.jpg Assets/fell.jpg Assets/an.jpg Assets/ms_metall.jpg Assets/ms_holz.jpg Assets/ms_fell.jpg Assets/ms_an.jpg
+  Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/titel.svg Assets/minis.svg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png)
+target_sources(MILKYWAY PRIVATE ${QUELLEN})
+set(SCHALTER JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+if(UNIX AND NOT APPLE)   # nur zum Pruefen unter Linux
+  list(APPEND SCHALTER JUCE_ALSA=0 JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0)
+endif()
+target_compile_definitions(MILKYWAY PUBLIC ${SCHALTER} JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
+target_link_libraries(MILKYWAY PRIVATE CowAssets ElementsCore juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
+option(COW_TESTS "Tests bauen" OFF)
+if(COW_TESTS)
+  juce_add_console_app(CowTests)
+  target_sources(CowTests PRIVATE Tests/Tests.cpp ${QUELLEN})
+  target_include_directories(CowTests PRIVATE Source)
+  target_compile_definitions(CowTests PRIVATE ${SCHALTER} JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="CC MILKY-WAY" JucePlugin_VersionString="${PROJECT_VERSION}")
+  target_link_libraries(CowTests PRIVATE CowAssets ElementsCore juce::juce_audio_utils)
+endif()

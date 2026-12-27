@@ -1,0 +1,39 @@
+// Der Klang: acht Stimmen aus dem Original-Code von Mutable Instruments Elements (Emilie Gillet, MIT),
+// dazu MOO, STRAY, HERD und BULL. Laeuft wie das Modul mit 32 kHz in Bloecken zu 16, danach Umrechnung auf den Host.
+#pragma once
+#include <array>
+#include <atomic>
+#include <cstdint>
+#include <memory>
+
+namespace milky {
+
+enum Param { Bow, Blow, Strike, Texture, Attack, Release, Shape, Light, Damp, Spot, Moo, Stray, Herd, Bull, Space, Level, Tune, kParams };
+enum Mode { Body, Wire, Chord, Omen, kModes };
+constexpr int kVoices = 8, kBlock = 16; constexpr double kCoreRate = 32000;
+
+struct Controls { std::array<float, kParams> v {}; int mode = Body; bool hold = false, say = false, on = true; };   // Tune: 0..1 = -24..+24 Halbtoene
+
+// Was das Display zeigt
+struct Shown { std::array<std::atomic<int>, kVoices> note {}, start {}; std::array<std::atomic<bool>, kVoices> gate {}; std::array<std::atomic<float>, kVoices> env {}; std::atomic<float> open { 0 }, saying { 0 }, moo { 0 }; };
+
+class MilkCore
+{
+public:
+    // Vor jedem Block gefragt: die Regler samt Modulation
+    struct Source { virtual ~Source() = default; virtual Controls next() = 0; };
+    MilkCore(); ~MilkCore();
+    void prepare (double hostRate);
+    static int latency (double hostRate);
+    void noteOn (int note, float velocity); void noteOff (int note); void allNotesOff (bool quick);
+    void pedal (bool down); void bend (float semitones); void wheel (float amount);
+    void render (float* left, float* right, int n, Source&);
+    int started() const;                        // zaehlt die gespielten Noten, fuer HIT und DICE
+    static float chordNote (float shape, int i); // Halbtoene der fuenf Saiten im Modus CHORD
+    static int chordIndex (float shape);
+    Shown shown;
+private:
+    struct Impl; std::unique_ptr<Impl> impl;
+};
+
+} // namespace milky
