@@ -2,9 +2,11 @@
 
 ## 1.11.0 (2026-12-28)
 
-- QUALITY auf High Quality rechnet DRIVE jetzt mit 4-fachem Oversampling: deutlich weniger Aliasing, saubere Höhen. Viel DRIVE klingt dort dunkler als bisher
-- High Quality hat dafür 70 Samples mehr Latenz (rund 1,5 ms), wird dem Host gemeldet und ausgeglichen
-- Low Latency und Balanced klingen bitgenau wie vorher
+### Changed
+
+- QUALITY on High Quality now runs DRIVE with 4x oversampling: far less aliasing and cleaner highs. Heavy DRIVE sounds darker there than before
+- High Quality adds 70 samples of latency (about 1.5 ms), reported to the host and compensated
+- Low Latency and Balanced sound bit-identical to 1.10.1
 
 ## 1.10.1 (2026-12-27)
 
