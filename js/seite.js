@@ -37,7 +37,7 @@
   function waehle(id) {
     if (g) g.weg(); R.style.setProperty('--lack', C.geraete[id].lack); g = C.aktiv = C.geraete[id].ohne ? new Bild(id) : new C.Geraet(stand, id, look);
     document.getElementById('i-titel').textContent = C.geraete[id].ohne ? 'PICTURE OF THE REAL PLUGIN' : 'ONLINE DEMO VERSION - PLUGIN DIFFERS'; document.querySelectorAll('[data-zettel]').forEach(function (z) { z.hidden = true; });
-    satz(id); document.querySelectorAll('[data-manual]').forEach(function (m) { m.hidden = m.dataset.manual !== id; }); document.getElementById('i-man').textContent = C.geraete[id].name; var k = document.getElementById('i-kurz'); if (k) { k.querySelector('b').textContent = C.geraete[id].art; k.querySelector('span').textContent = C.geraete[id].kurz; document.getElementById('i-mehr').href = id + '.html'; knopf(document.querySelector('.info .laden'), id); }
+    satz(id); document.querySelectorAll('[data-manual]').forEach(function (m) { m.hidden = m.dataset.manual !== id; }); document.getElementById('i-man').textContent = C.geraete[id].name; document.querySelectorAll('[data-name]').forEach(function (m) { m.textContent = C.geraete[id].name; }); var k = document.getElementById('i-kurz'); if (k) { k.querySelector('b').textContent = C.geraete[id].art; k.querySelector('span').textContent = C.geraete[id].kurz; document.getElementById('i-mehr').href = id + '.html'; knopf(document.querySelector('.info .laden'), id); }
     document.querySelectorAll('[data-waehle]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.waehle === id); });
   }
   document.querySelectorAll('[data-spende]').forEach(function (a) { if (window.COPYCOW_SPENDE) { a.href = window.COPYCOW_SPENDE; a.hidden = false; } });
@@ -45,7 +45,7 @@
   document.querySelectorAll('[data-laden]').forEach(function (a) { knopf(a, a.dataset.laden); a.addEventListener('click', function () { var z = a.nextElementSibling; if (a.hasAttribute('href') && window.COPYCOW_SPENDE && z) z.hidden = false; }); });
   document.querySelectorAll('[data-waehle]').forEach(function (b) { b.addEventListener('click', function () { var an = g && g.on; waehle(b.dataset.waehle); if (an && !g.m.direkt) g.schalte(true); }); });
   document.querySelectorAll('[data-look][type=button]').forEach(function (b) { b.addEventListener('click', function () { C.look(b.dataset.look); stand.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
-  var man = document.querySelector('#manual details'); document.querySelectorAll('a[href="#manual"]').forEach(function (a) { a.addEventListener('click', function () { man.open = true; }); });
+  document.querySelectorAll('a[href="#manual"],a[href="#changes"]').forEach(function (a) { a.addEventListener('click', function () { document.querySelector(a.getAttribute('href') + ' details').open = true; }); });
   if (stand) waehle(stand.dataset.geraet);
   C.look(look, true);   // beim Laden nichts speichern, erst wenn jemand einen Look wählt
   addEventListener('pagehide', function () { if (g) g.schalte(false); });

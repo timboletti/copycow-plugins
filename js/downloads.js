@@ -1,23 +1,23 @@
 /* HIER DIE DOWNLOADS EINTRAGEN
    Die Installer liegen in Google Drive im Ordner COPYCOW PLUGINS. Wird eine Datei dort
    überschrieben, bleibt der Link gleich. Nie löschen und neu anlegen, sonst ändert er sich.
-   version: leer = am Knopf steht "Latest version"
+   version: steht am Knopf und wird von homepage.py mit geändert
    Ist datei leer, steht am Knopf "Coming soon". */
 window.COPYCOW_SPENDE = 'https://ko-fi.com/timboletti';   // Ko-fi-Link, leer = kein Spendenknopf
 
 window.COPYCOW_DOWNLOADS = {
-  'electric-cowbell': { version: '', datei: 'https://drive.google.com/uc?export=download&id=13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK' },
-  'nose-ring': { version: '', datei: 'https://drive.google.com/uc?export=download&id=1GAim0q6OMUTBJ9CXJWUkofqdfprinto9' },
-  'tri-moo': { version: '', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO' },
-  'graze': { version: '', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY' },
-  'mooseq': { version: '', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
-  'hay-wire': { version: '', datei: 'https://drive.google.com/uc?export=download&id=1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR' },
-  'ochs': { version: '', datei: 'https://drive.google.com/uc?export=download&id=1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll' },
-  'pitch-fork': { version: '', datei: 'https://drive.google.com/uc?export=download&id=13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd' },
-  'filter-farm': { version: '', datei: 'https://drive.google.com/uc?export=download&id=15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4' },
-  'mouh-saic': { version: '', datei: 'https://drive.google.com/uc?export=download&id=1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh' },
-  'pump-house': { version: '', datei: 'https://drive.google.com/uc?export=download&id=194vS9pJqzHKOhIA40590x6J2jiJIkcHu' },
-  'mouhve-over': { version: '', datei: 'https://drive.google.com/uc?export=download&id=1h3ZBL49_NovLhqVOySzqSUfkhLE8GwZ2' },
-  'fat-cow': { version: '', datei: 'https://drive.google.com/uc?export=download&id=1tfBPWYyrzQqk8PQQ8JGg1I6oAgJO-lhu' },
-  'mad-cow': { version: '', datei: 'https://drive.google.com/uc?export=download&id=15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1' }
+  'electric-cowbell': { version: '2.2.1', datei: 'https://drive.google.com/uc?export=download&id=13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK' },
+  'nose-ring': { version: '1.10.1', datei: 'https://drive.google.com/uc?export=download&id=1GAim0q6OMUTBJ9CXJWUkofqdfprinto9' },
+  'tri-moo': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO' },
+  'graze': { version: '2.0.0', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY' },
+  'mooseq': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
+  'hay-wire': { version: '1.0.1', datei: 'https://drive.google.com/uc?export=download&id=1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR' },
+  'ochs': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll' },
+  'pitch-fork': { version: '1.10.1', datei: 'https://drive.google.com/uc?export=download&id=13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd' },
+  'filter-farm': { version: '1.8.0', datei: 'https://drive.google.com/uc?export=download&id=15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4' },
+  'mouh-saic': { version: '1.7.2', datei: 'https://drive.google.com/uc?export=download&id=1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh' },
+  'pump-house': { version: '0.7.1', datei: 'https://drive.google.com/uc?export=download&id=194vS9pJqzHKOhIA40590x6J2jiJIkcHu' },
+  'mouhve-over': { version: '0.7.3', datei: 'https://drive.google.com/uc?export=download&id=1h3ZBL49_NovLhqVOySzqSUfkhLE8GwZ2' },
+  'fat-cow': { version: '1.1.3', datei: 'https://drive.google.com/uc?export=download&id=1tfBPWYyrzQqk8PQQ8JGg1I6oAgJO-lhu' },
+  'mad-cow': { version: '1.2.4', datei: 'https://drive.google.com/uc?export=download&id=15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1' }
 };

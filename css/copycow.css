@@ -59,7 +59,7 @@ section{padding-inline:var(--rand)}
 
 /* Startseite: Schild und Gerät links, Tafel rechts daneben */
 .start-b .stall{align-items:start}
-.start-b,.start-b+.klappe{--dw:clamp(620px,calc((100svh - 418px)*1.477),970px)}
+.start-b,.start-b~.klappe{--dw:clamp(620px,calc((100svh - 418px)*1.477),970px)}
 .start-b .wahl{padding:42px 28px 40px}
 @media(min-width:1081px){.buehne.start-b h1{font-size:calc(var(--dw)*.066)}.buehne.start-b .schild .hand{font-size:calc(var(--dw)*.0315);white-space:nowrap}}
 .start-b .tiere{margin-bottom:14px}.start-b .tiere button{font-size:22px;padding:2px 0}
@@ -91,7 +91,7 @@ section{padding-inline:var(--rand)}
 .dev-m svg{height:calc(11*var(--u));fill:#f6ecd0;max-width:calc(11*var(--u))}
 .dev-mod{pointer-events:none}
 
-body:has([data-geraet=graze]) .einzel,body:has([data-geraet=graze]) .einzel+.klappe{--dw:clamp(620px,calc((100svh - 240px)*1.24),970px)}
+body:has([data-geraet=graze]) .einzel,body:has([data-geraet=graze]) .einzel~.klappe{--dw:clamp(620px,calc((100svh - 240px)*1.24),970px)}
 @media(max-width:1080px){body:has([data-geraet=graze]) .einzel{--dw:900px}}
 
 /* Leiste unter dem Gerät: Spielzeug-Hinweis und kleines Bild vom echten Plugin */
@@ -183,7 +183,7 @@ dt{font-weight:600}dd{margin:0}
 .fuss nav{display:grid;gap:4px}
 
 @media(max-width:1080px){
- .buehne,.einzel,.start-b,.klappe,.start-b+.klappe,.einzel+.klappe{--dw:900px}
+ .buehne,.einzel,.start-b,.klappe,.start-b+.klappe,.einzel~.klappe{--dw:900px}
  .stall{grid-template-columns:minmax(0,1fr)}
  .wahl .tiere{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:20px}
  .drei.vier{grid-template-columns:repeat(2,minmax(0,1fr))}.gruppe,.gruppe.zwei{padding:42px 30px 34px;gap:20px}.weide{grid-template-columns:minmax(0,1fr)}
@@ -210,7 +210,6 @@ dt{font-weight:600}dd{margin:0}
 .heu p{max-width:44ch}
 .zettel{padding:16px 22px;font-weight:600;width:fit-content;transform:rotate(-1.2deg);animation:zettel .3s ease-out}
 @keyframes zettel{from{opacity:0;transform:translateY(-12px) rotate(2deg)}}
-.neues section{padding:0}.neues h3{font-weight:400;font-size:28px;margin-bottom:6px}.neues h3 i{font:600 20px Text}.neues ul{margin:2px 0 14px;padding-left:1.2em;max-width:76ch}
 
 /* Geräte ohne Demo */
 .echtbild{position:relative;width:100%;margin-inline:auto;filter:drop-shadow(3px 5px 4px #0009) drop-shadow(18px 30px 34px #000a)}
@@ -221,3 +220,13 @@ dt{font-weight:600}dd{margin:0}
 @media(max-width:720px){.gruppe.vierer{grid-template-columns:minmax(0,1fr)}.heu .platte{flex-direction:column;align-items:flex-start;padding:46px 30px 36px}.heu .laden b{font-size:20px}}
 .tier.hier .leder{box-shadow:0 0 0 4px #c41208,2px 3px 4px #0007,8px 14px 28px #0007}
 .recht h3{font-weight:400;font-size:27px;line-height:1.2;margin:26px 0 4px}
+
+/* Change History */
+.verlauf{list-style:none;padding:0;max-width:92ch}
+.verlauf>li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 26px;padding:16px 0;border-top:1px solid #0004}
+.nr b{display:block;font-weight:600;font-size:22px;line-height:1.2}.nr span{font-size:15px}
+.verlauf dl>div{grid-template-columns:86px minmax(0,1fr);gap:14px;padding:0 0 6px;border:0}
+.verlauf dd p+p{margin-top:4px}
+@media(max-width:720px){.verlauf>li{grid-template-columns:minmax(0,1fr)}.nr{display:flex;gap:12px;align-items:baseline}.verlauf dl>div{grid-template-columns:74px minmax(0,1fr);gap:10px}}
+.wahl .links{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0}
+@media(max-width:720px){#changes summary .hv{font-size:21px}}
