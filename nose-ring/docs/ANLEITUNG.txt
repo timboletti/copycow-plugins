@@ -194,5 +194,5 @@ LIZENZEN
 Der Resonator beruht auf dem quelloffenen Code von Emilie Gillet fuer Mutable Instruments
 Rings (MIT-Lizenz). Eigenstaendige Bearbeitung, nicht von Mutable Instruments gemacht
 oder empfohlen. VST3-Schnittstelle (MIT-Lizenz), stb (gemeinfrei/MIT), VT323 (SIL Open
-Font License), Heavitas nur als Grafik. Volltexte: CREDITS.txt im Plugin.
+Font License). Volltexte: CREDITS.txt im Plugin.
 VST ist eine Marke der Steinberg Media Technologies GmbH.

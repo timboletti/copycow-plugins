@@ -64,5 +64,4 @@ Presets in 14 Kategorien. Eigene ueber "Save as...". Sie liegen im Benutzerordne
 unter Library/Audio/Presets/COPYCOW.
 
 LIZENZEN
-JUCE 9 (juce.com, AGPLv3 oder JUCE-Lizenz), VT323 (SIL Open Font License),
-Heavitas von Deepak Singh Dogra nur als Grafik.
+JUCE 9 (juce.com, AGPLv3 oder JUCE-Lizenz), VT323 (SIL Open Font License).

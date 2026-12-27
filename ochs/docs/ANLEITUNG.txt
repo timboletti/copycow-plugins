@@ -48,5 +48,5 @@ LOOKS   1 Metall, 2 Holz, 3 Kuhfell mit Leder.
 Beides wird im Projekt und in Presets gespeichert.
 
 LIZENZEN
-VT323 (SIL Open Font License), Heavitas nur als Grafik.
+VT323 (SIL Open Font License).
 Kein Code von Instruo oder DivKid.

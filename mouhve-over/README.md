@@ -20,6 +20,6 @@ Früher SPACE DUCK und MOOVE OVER. Im Code heißt es weiter SpaceDuck. Parameter
 
 ## Lizenzen
 
-JUCE 9 steht wahlweise unter AGPLv3 oder der JUCE-Lizenz. Vor einer Veröffentlichung oder einem Verkauf die Bedingungen auf juce.com prüfen. Display-Schrift: VT323, SIL Open Font License (`Resources/VT323-OFL.txt`). Titel, Beschriftung und Logo sind Bilder. Titelschrift: Heavitas von Deepak Singh Dogra, kostenlos nur für private Nutzung. Vor Verkauf oder Veröffentlichung eine Lizenz für Software und Produktnamen beim Autor klären. Die Schriftdatei liegt nicht bei.
+JUCE 9 steht wahlweise unter AGPLv3 oder der JUCE-Lizenz. Vor einer Veröffentlichung oder einem Verkauf die Bedingungen auf juce.com prüfen. Display-Schrift: VT323, SIL Open Font License (`Resources/VT323-OFL.txt`). Titel, Beschriftung und Logo sind Bilder.
 
 Nur lokal signiert, nicht von Apple notarisiert.

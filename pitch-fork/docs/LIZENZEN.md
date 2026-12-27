@@ -8,7 +8,6 @@ Stand Dezember 2026, keine Rechtsberatung.
 | VST3 SDK (in JUCE) | MIT | frei nutzbar |
 | Signalsmith Stretch und Linear | MIT, © Geraint Luff / Signalsmith Audio Ltd. | Lizenztext unten muss mitgeliefert werden |
 | VT323 | SIL Open Font License 1.1 | im Plugin enthalten, Text in `Resources/VT323-OFL.txt` |
-| Heavitas | © 2015 Deepak Singh Dogra | nur als Bild im Titel, Schriftdatei nicht enthalten. Kostenlos nur privat. Vor Verkauf oder Veröffentlichung als Produkt Lizenz für Software/Logo beim Autor holen: ds_dogra@yahoo.com |
 | BILLE-Tim, Copycow-Logo | von Tim | nur als Bild enthalten, Schriftdatei wird nicht mitgeliefert |
 | Rubber Band 4 | GPL oder kommerziell ab 590 GBP | nur im Vergleichstest unter `research`, **nicht im Plugin** |
 

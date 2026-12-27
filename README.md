@@ -7,7 +7,7 @@ Neuer Effekt: Ordner anlegen, darin `scripts/build_mac.sh`. Mit `--no-install` m
 bauen, testen und nach `dist/` schreiben: `<NAME> <VERSION> Installer.pkg`.
 
 Das Projekt ist oeffentlich, Bauen kostet deshalb nichts. Vor dem Hochladen pruefen:
-keine Passwoerter, keine privaten Daten, keine Schriftdatei von Heavitas (nur als Bild).
+keine Passwoerter, keine privaten Daten, keine fremden Schriftdateien.
 Tims eigene Handschrift-Font darf mit hinein.
 
 ## Regel fuer Tims Mac

@@ -22,4 +22,4 @@ The plugin used to be called MOOSAIC, then MOOOH-SAIC. Plugin code, bundle ID, p
 
 ## Licences
 
-Beads and stmlib: MIT. JUCE 8: AGPLv3 or JUCE licence. VT323: SIL Open Font License (`Resources/OFL-vt323.txt`). BILLE-Tim: own typeface. Heavitas is included as artwork only.
+Beads and stmlib: MIT. JUCE 8: AGPLv3 or JUCE licence. VT323: SIL Open Font License (`Resources/OFL-vt323.txt`). BILLE-Tim: own typeface.

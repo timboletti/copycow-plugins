@@ -1,4 +1,4 @@
-# Turns the title into an outline (Resources/title.svg). The Heavitas font file itself is not shipped.
+# Turns the title into an outline (Resources/title.svg).
 import sys
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen

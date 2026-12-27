@@ -67,6 +67,6 @@ The plugin is not signed with an Apple developer certificate. On other people's 
 - Channels have no separate outputs yet; use two instances for separate processing.
 
 ## Licences
-JUCE is available under AGPLv3 or a commercial licence. Check which one fits before you distribute the plugin. Fonts: VT323 (SIL Open Font License), BILLE-Tim (Tim's own). The title is an outline set in Heavitas; the font itself is not included. The panel is rendered with `design/render_zap.py`.
+JUCE is available under AGPLv3 or a commercial licence. Check which one fits before you distribute the plugin. Fonts: VT323 (SIL Open Font License), BILLE-Tim (Tim's own). The panel is rendered with `design/render_zap.py`.
 
 More: `docs/HARDWARE_RESEARCH.md`, `docs/ARCHITECTURE.md`, `docs/PARAMETERS.md`.

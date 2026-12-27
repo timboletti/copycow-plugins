@@ -98,7 +98,7 @@ In the DAW and as a file the plugin is called `CC FILTER-FARM` (since 1.5.2; bef
 
 The footer has SIZE (window size), LOOKS (1 painted metal, 2 wood, 3 cowhide with leather) and MOD (opens MILK-SHAKE). Look and window size are saved with the project, never in presets, and are not host parameters. Looks switch at once. New instances start with the last look. A missing or unknown look means metal.
 
-All housings are 3D renders. `Design/layout.json` and `Design/drawer.json` hold the positions, `Design/render_device.py` renders them, and `Design/make_assets.py` turns the renders into the pictures in `Design/assets`. Positions in `Source/UI/PluginEditor.cpp` and `Source/UI/Drawer.cpp` must match the layout files. The title is set in Heavitas and stored as an outline (`Design/make_title.py`), so the font file is not included.
+All housings are 3D renders. `Design/layout.json` and `Design/drawer.json` hold the positions, `Design/render_device.py` renders them, and `Design/make_assets.py` turns the renders into the pictures in `Design/assets`. Positions in `Source/UI/PluginEditor.cpp` and `Source/UI/Drawer.cpp` must match the layout files. The title is stored as an outline (`Design/make_title.py`).
 
 ## Licence note
 

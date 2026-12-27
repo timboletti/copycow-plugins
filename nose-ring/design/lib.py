@@ -1,6 +1,6 @@
 import cairosvg,io,math
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-import os; HEAVITAS=os.environ.get('HEAVITAS','Heavitas.ttf')   # Schriftdatei liegt nicht im Projekt
+import os; HEAVITAS=os.environ.get('HEAVITAS','Heavitas.ttf')
 WH=(255,255,255); BK=(17,17,17); INK=(0x14,0x11,0x0f); GL=(0xf6,0xec,0xd0)
 TX={'metall':WH,'holz':WH,'fell':BK}; F=705
 def svg(f,w,col=None):

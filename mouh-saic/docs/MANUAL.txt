@@ -132,4 +132,4 @@ that nothing gets lost.
 LICENCES
 Sound engine: open source code from Mutable Instruments Beads (Emilie Gillet, MIT
 licence). Not a product of Mutable Instruments.
-JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas as artwork only.
+JUCE 8 (juce.com), VT323 (SIL Open Font License).

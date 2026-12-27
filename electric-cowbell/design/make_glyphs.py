@@ -1,4 +1,4 @@
-# Heavitas outlines for the foot line buttons -> Source/ui/Glyphs.h (the font file itself is not shipped)
+# Heavitas outlines for the foot line buttons -> Source/ui/Glyphs.h
 import sys
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen

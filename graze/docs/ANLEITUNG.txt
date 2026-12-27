@@ -169,5 +169,5 @@ CLEAR
 
 
 LIZENZEN
-JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
+JUCE 8 (juce.com), VT323 (SIL Open Font License).
 Patterns und Code sind eigenstaendig, kein Code von Mutable Instruments.

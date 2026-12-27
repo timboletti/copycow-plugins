@@ -136,4 +136,4 @@ UNDO gilt fuer die Muster, nicht fuer Regler und MILK-SHAKE.
 Fenstergroesse und Look werden im Projekt gespeichert, nicht in Presets.
 
 LIZENZEN
-JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
+JUCE 8 (juce.com), VT323 (SIL Open Font License).

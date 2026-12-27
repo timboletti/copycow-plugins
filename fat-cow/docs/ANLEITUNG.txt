@@ -31,4 +31,4 @@ HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 
 LIZENZEN
-JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
+JUCE 8 (juce.com), VT323 (SIL Open Font License).

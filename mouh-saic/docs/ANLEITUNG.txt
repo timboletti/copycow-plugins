@@ -136,4 +136,4 @@ damit nichts verloren geht.
 LIZENZEN
 Klang-Engine: Open-Source-Code von Mutable Instruments Beads (Emilie Gillet,
 MIT-Lizenz). Kein Produkt von Mutable Instruments.
-JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
+JUCE 8 (juce.com), VT323 (SIL Open Font License).

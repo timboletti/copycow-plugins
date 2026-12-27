@@ -17,5 +17,5 @@ Quelle des Looks: COPYCOW-Designkit. Nur nötig, wenn sich Regler, Farbe, Titel 
 - Fußzeile: SIZE und LOOKS samt Zeichen auf den Tastern sind Teil der Bilder, der gewählte Look ist schon rot. `Heavitas.ttf` muss dafür neben `bake.py` liegen
 - `band` in `layouts.py`: Bei `b` wird nur der Streifen mit LEDs, Tastern und Schaltern gerechnet
 - Positionen und Reglergrößen in `layouts.py` müssen zu den Editoren in `Source/` passen. Groß 54, mittel 40, klein 29
-- Titel: Heavitas als fertige Pfade (`titel_time.svg`). Die Schriftdatei liegt aus Lizenzgründen nicht bei
+- Titel: fertige Pfade (`titel_time.svg`)
 - Rechenzeit: knapp 5 Minuten je Bild auf 2 Kernen

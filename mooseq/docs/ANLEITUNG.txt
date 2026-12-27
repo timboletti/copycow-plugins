@@ -100,5 +100,5 @@ MIDI-Kanal 1; Pitchbend, Aftertouch und CCs gehen nicht durch. Es gibt nur VST3,
 Ableton von AU-Plugins kein MIDI annimmt.
 
 LIZENZEN
-JUCE 9 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
+JUCE 9 (juce.com), VT323 (SIL Open Font License).
 Die Murmeln sind von Mutable Instruments Marbles inspiriert, der Code ist eigenstaendig.
