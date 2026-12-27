@@ -21,6 +21,8 @@ Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt w
   Datei. Sie holt den Quellcode von hier, baut in einem Zwischenordner, installiert, legt den Installer
   in den Ordner und loescht danach alles andere, auch sich selbst.
   Liegt ein aktueller Installer da, gehoert sie nicht dazu.
+  Auf dem Mac heisst sie `<NAME> <VERSION> bauen.command`, z. B. `PITCH-FORK 1.9.0 bauen.command`, damit
+  klar ist, was gebaut wird. Beim Hinlegen den veralteten Installer und eine aeltere Bau-Datei loeschen.
 
 `werkzeug/Alle Installer packen.command` macht aus den installierten Plugins alle Einzel-Installer und die Suite,
 ohne neu zu bauen, und legt sie in den Homepage-Ordner. Hintergruende und Texte stehen in

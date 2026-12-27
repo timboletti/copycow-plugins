@@ -25,6 +25,8 @@ tar xzf "$T/q.tar.gz" -C "$T" "copycow-plugins-main/$P" 2>/dev/null; rm -f "$T/q
 D="$T/copycow-plugins-main/$P"
 [ -x "$D/scripts/build_mac.sh" ] || { echo "Auf GitHub gibt es zu \"$NAME\" nichts zu bauen. Heisst der Ordner genau wie das Plugin?"; exit 1; }
 
+VERSION="$(tr '\n' ' ' < "$D/CMakeLists.txt" | sed -n 's/.*[Pp][Rr][Oo][Jj][Ee][Cc][Tt] *([^)]*VERSION  *\([0-9][0-9.]*\).*/\1/p')"
+echo; echo "=== $NAME $VERSION ==="
 echo "Bauen und pruefen. Das dauert einige Minuten, der Mac darf dabei benutzt werden."
 if ! "$D/scripts/build_mac.sh" --no-install 2>&1 | tee "$T/log.txt"; then
   cp "$T/log.txt" "$LOG"
