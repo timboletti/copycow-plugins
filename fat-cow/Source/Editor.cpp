@@ -46,21 +46,47 @@ struct FatEditor::Scope : Screen
             if (b < 2) { const float f = b ? s.splitHigh : s.splitLow; const String t = f < 1000 ? String (roundToInt (f)) : String (f / 1000, 1) + "K"; const float w = widthOf (pixel (18), t) + 10, x = box.getRight() + 1.5f; g.setColour (hoverSplit == b ? purple : night); g.fillRect (x - w / 2, 95.0f, w, 20.0f); g.setColour (violet); g.drawRect (x - w / 2, 95.0f, w, 20.0f, 1.0f); text (g, t, x, 110, mint, 18, 1); }
         }
         for (int i = 0; i < 5; ++i) { const float x = left + 110 * (float) i; const bool on = s.band[chosen].type == i; g.setColour (on ? pink : night); g.fillRect (x, 181.0f, 106.0f, 28.0f); text (g, fat::kTypeNames[i], x + 53, 202, on ? dark : mint, 23, 1); }
-        g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 586, 198, 866, 198 }, dash, 2, 1.2f); paintCow (g, 712, 197, fatShown, time);
+        g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 586, 198, 866, 198 }, dash, 2, 1.2f); paintCow (g, 712, 197, fatShown, time, s.band[chosen].cow);
     }
-    void paintCow (Graphics& g, float x, float ground, float f, float t)
+    // Drei Tiere fuer drei Haerten: Kalb, Kuh und Bulle. f = FAT, alle drei werden damit dicker
+    void paintCow (Graphics& g, float x, float ground, float f, float t, int kind)
     {
-        const float shake = f > 0.85f ? std::sin (t * 60) * (f - 0.85f) * 9 : 0, breath = std::sin (t * 2.2f) * 1.5f, rx = 42 + f * 46 + breath, ry = 24 + f * 40 + breath * 0.7f, leg = 24 - f * 11, cy = ground - leg - ry; x += shake;
-        auto stroke = [&] (const Path& p, Colour c = mint, float w = 3) { g.setColour (c.withAlpha (0.2f)); g.strokePath (p, PathStrokeType (w + 6, PathStrokeType::curved, PathStrokeType::rounded)); g.setColour (c); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded)); };
+        const bool calf = kind == 0, bull = kind == 2; Graphics::ScopedSaveState whole (g); if (calf) g.addTransform (AffineTransform::scale (0.8f, 0.8f, x, ground));
+        const float shake = f > 0.85f ? std::sin (t * 60) * (f - 0.85f) * 9 : 0, breath = std::sin (t * (bull ? 3.4f : 2.2f)) * 1.5f, rx = (calf ? 34 : 42) + f * (calf ? 50 : 44) + breath, ry = 24 + f * 40 + breath * 0.7f, leg = (calf ? 30 : bull ? 21 : 24) - f * 11, cy = ground - leg - ry; x += shake;
+        const Colour line = bull ? Colour (0xffffa94d) : mint, skin = bull ? Colour (0xff4a1633) : plum; const float hop = calf ? std::abs (std::sin (t * 4)) * 3 * (1 - f) : 0;
+        auto stroke = [&] (const Path& p, Colour c, float w = 3) { g.setColour (c.withAlpha (0.2f)); g.strokePath (p, PathStrokeType (w + 6, PathStrokeType::curved, PathStrokeType::rounded)); g.setColour (c); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded)); };
         auto dot = [&] (float cx, float cy2, float a, float b, Colour c) { g.setColour (c); g.fillEllipse (cx - a, cy2 - b, 2 * a, 2 * b); };
-        const float at[] = { -0.6f, -0.36f, 0.3f, 0.54f }; for (int i = 0; i < 4; ++i) { const float w = std::sin (t * 3 + (float) i * 2) * 1.5f, x0 = x + rx * at[i], y0 = cy + ry * std::sqrt (1 - at[i] * at[i]) - 3; Path p; p.startNewSubPath (x0 - 4, y0); p.lineTo (x0 - 4 + w, ground); p.lineTo (x0 + 4 + w, ground); p.lineTo (x0 + 4, y0); stroke (p); }
-        { const float s = std::sin (t * 4) * 9; Path p; p.startNewSubPath (x - rx + 3, cy - ry * 0.3f); p.quadraticTo (x - rx - 18, cy - ry * 0.4f, x - rx - 14 + s * 0.4f, cy + 16); stroke (p); dot (x - rx - 14 + s * 0.4f, cy + 19, 4, 4, mint); }
-        dot (x - rx * 0.12f, cy + ry - 1, 11 + f * 7, 7 + f * 4, rose); Path body; body.addEllipse (x - rx, cy - ry, 2 * rx, 2 * ry); g.setColour (plum); g.fillPath (body);
-        { Graphics::ScopedSaveState save (g); g.reduceClipRegion (body); const float m[4][4] = { { -0.55f, -0.5f, 0.38f, 0.42f }, { 0.12f, 0.1f, 0.3f, 0.36f }, { 0.3f, -0.85f, 0.34f, 0.34f }, { -0.35f, 0.75f, 0.3f, 0.3f } }; for (auto& q : m) dot (x + q[0] * rx, cy + q[1] * ry, q[2] * rx, q[3] * ry, pink); } stroke (body);
-        if (f > 0.8f) for (int i = 0; i < 6; ++i) { const float a = -2.5f + (float) i * 0.37f, q = 6 + (f - 0.8f) * 45; g.setColour (yellow); g.drawLine (x + std::cos (a) * (rx + 6), cy + std::sin (a) * (ry + 6), x + std::cos (a) * (rx + q), cy + std::sin (a) * (ry + q), 2); }
-        const float hx = x + rx * 0.9f + 10, hy = cy - ry * 0.42f + std::sin (t * 2.2f) * 2; Path horns; horns.startNewSubPath (hx - 6, hy - 14); horns.lineTo (hx - 11, hy - 25); horns.startNewSubPath (hx + 8, hy - 14); horns.lineTo (hx + 14, hy - 25); horns.startNewSubPath (hx - 11, hy - 9); horns.lineTo (hx - 23, hy - 6); horns.lineTo (hx - 12, hy - 1); stroke (horns);
-        Path headShape; headShape.addRoundedRectangle (hx - 13, hy - 15, 29, 29, 9); g.setColour (plum); g.fillPath (headShape); stroke (headShape); Path nose; nose.addEllipse (hx - 8, hy + 5, 30, 18); g.setColour (rose); g.fillPath (nose); stroke (nose, mint, 2.4f); dot (hx + 2, hy + 13, 2, 2, dark); dot (hx + 12, hy + 13, 2, 2, dark);
-        const float eye = f > 0.7f ? 5.5f : 3.6f; const bool blink = std::fmod (t, 4.3f) < 0.12f; for (float ex : { hx - 3, hx + 8 }) { dot (ex, hy - 4, eye, blink ? 0.8f : eye, yellow); if (! blink) dot (ex + 1, hy - 4, 1.8f, 1.8f, dark); }
+        g.addTransform (AffineTransform::translation (0, -hop));
+        const float at[] = { -0.6f, -0.36f, 0.3f, 0.54f }, lw = bull ? 6.0f : 4.0f; for (int i = 0; i < 4; ++i)
+        {   // der Bulle scharrt mit dem Vorderhuf
+            const float w = bull && i == 3 ? -jmax (0.0f, std::sin (t * 5)) * 9 : std::sin (t * 3 + (float) i * 2) * 1.5f, lift = bull && i == 3 ? jmax (0.0f, std::cos (t * 5)) * 4 : 0, x0 = x + rx * at[i], y0 = cy + ry * std::sqrt (1 - at[i] * at[i]) - 3; Path p; p.startNewSubPath (x0 - lw, y0); p.lineTo (x0 - lw + w, ground - lift); p.lineTo (x0 + lw + w, ground - lift); p.lineTo (x0 + lw, y0); stroke (p, line);
+        }
+        { const float s = std::sin (t * (calf ? 9.0f : 4.0f)) * 9, tl = calf ? 6.0f : 16.0f; Path p; p.startNewSubPath (x - rx + 3, cy - ry * 0.3f); p.quadraticTo (x - rx - 18, cy - ry * 0.4f, x - rx - 14 + s * 0.4f, cy + tl); stroke (p, line); dot (x - rx - 14 + s * 0.4f, cy + tl + 3, 4, 4, line); }
+        if (kind == 1) dot (x - rx * 0.12f, cy + ry - 1, 11 + f * 7, 7 + f * 4, rose);
+        Path body; if (bull) { body.startNewSubPath (x - rx, cy); body.cubicTo (x - rx, cy - ry * 0.9f, x - rx * 0.4f, cy - ry * 0.95f, x, cy - ry * 1.05f); body.cubicTo (x + rx * 0.35f, cy - ry * 1.5f, x + rx * 1.02f, cy - ry * 1.15f, x + rx, cy); body.cubicTo (x + rx, cy + ry * 1.1f, x + rx * 0.3f, cy + ry, x, cy + ry * 0.97f); body.cubicTo (x - rx * 0.6f, cy + ry * 0.95f, x - rx, cy + ry * 0.7f, x - rx, cy); body.closeSubPath(); } else body.addEllipse (x - rx, cy - ry, 2 * rx, 2 * ry);
+        g.setColour (skin); g.fillPath (body);
+        {
+            Graphics::ScopedSaveState save (g); g.reduceClipRegion (body);
+            if (bull) { const float m[2][4] = { { 0.62f, -0.75f, 0.5f, 0.6f }, { -0.8f, 0.5f, 0.35f, 0.5f } }; for (auto& q : m) dot (x + q[0] * rx, cy + q[1] * ry, q[2] * rx, q[3] * ry, Colour (0xff8a1f3f)); }
+            else { const float m[4][4] = { { -0.55f, -0.5f, 0.38f, 0.42f }, { 0.12f, 0.1f, 0.3f, 0.36f }, { 0.3f, -0.85f, 0.34f, 0.34f }, { -0.35f, 0.75f, 0.3f, 0.3f } }; for (int i = 0; i < (calf ? 2 : 4); ++i) dot (x + m[i][0] * rx, cy + m[i][1] * ry, m[i][2] * rx, m[i][3] * ry, calf ? rose : pink); }
+        }
+        stroke (body, line);
+        if (f > 0.8f) for (int i = 0; i < 6; ++i) { const float a = -2.5f + (float) i * 0.3f, q = 6 + (f - 0.8f) * 45, tall = ry * (bull ? 1.3f : 1.0f); g.setColour (yellow); g.drawLine (x + std::cos (a) * (rx + 6), cy + std::sin (a) * (tall + 6), x + std::cos (a) * (rx + q), cy + std::sin (a) * (tall + q), 2); }
+
+        // Kopf, gezeichnet um den Nullpunkt
+        const float hx = x + rx * 0.9f + (bull ? 8 : 10), hy = cy - ry * (bull ? 0.25f : 0.42f) + std::sin (t * (bull ? 5.0f : 2.2f)) * (bull ? 3 : 2) - (calf ? 6 : 0); const bool blink = std::fmod (t, 4.3f) < 0.12f; g.addTransform (AffineTransform::scale (calf ? 1.3f : bull ? 1.12f : 1.0f).translated (hx, hy));
+        Path ears; ears.startNewSubPath (-11, -9); ears.lineTo (-23, calf ? -1.0f : -6.0f); ears.lineTo (-12, calf ? 4.0f : -1.0f); stroke (ears, line);
+        if (calf) { Path tuft; tuft.startNewSubPath (-4, -15); tuft.lineTo (-6, -21); tuft.startNewSubPath (1, -15); tuft.lineTo (1, -23); tuft.startNewSubPath (6, -15); tuft.lineTo (9, -20); stroke (tuft, line, 2.2f); g.setColour (yellow); g.fillRoundedRectangle (-23, 0, 8, 9, 2); }   // Ohrmarke
+        else if (bull) { Path horn; horn.startNewSubPath (-7, -13); horn.cubicTo (-22, -14, -25, -26, -17, -35); horn.startNewSubPath (10, -13); horn.cubicTo (25, -14, 29, -26, 22, -35); stroke (horn, cream, 4.5f); }
+        else { Path horn; horn.startNewSubPath (-6, -14); horn.lineTo (-11, -25); horn.startNewSubPath (8, -14); horn.lineTo (14, -25); stroke (horn, line); }
+        Path headShape; headShape.addRoundedRectangle (-13, -15, 29, 29, 9); g.setColour (skin); g.fillPath (headShape); stroke (headShape, line); Path nose; nose.addEllipse (calf ? -5.0f : -8.0f, calf ? 6.0f : 5.0f, calf ? 24.0f : 30.0f, calf ? 14.0f : 18.0f); g.setColour (bull ? Colour (0xffc4506a) : rose); g.fillPath (nose); stroke (nose, line, 2.4f); dot (2, 13, 2, 2, dark); dot (12, 13, 2, 2, dark);
+        const float eye = calf ? 5.0f + f : f > 0.7f ? 5.5f : 3.6f;
+        for (float ex : { -4.0f, 8.0f }) { dot (ex, -4, eye, blink ? 0.8f : eye, bull ? Colour (0xffff5a4a) : calf ? Colours::white : yellow); if (! blink) { dot (ex + 1, -4, calf ? 3.0f : 1.8f, calf ? 3.0f : 1.8f, dark); if (calf) dot (ex + 2.2f, -5.4f, 1.1f, 1.1f, Colours::white); } }
+        if (bull)
+        {
+            Path brow; brow.startNewSubPath (-11, -12); brow.lineTo (0, -6.5f); brow.startNewSubPath (15, -12); brow.lineTo (4, -6.5f); stroke (brow, line, 3); Path ring; ring.addCentredArc (7, 20, 5, 5.5f, 0, -2.4f, 2.4f, true); ring.applyTransform (AffineTransform::rotation (MathConstants<float>::pi, 7, 20)); stroke (ring, yellow, 2.4f);
+            for (int k = 0; k < 2; ++k) { const float age = std::fmod (t * 0.9f + (float) k * 0.5f, 1.0f); g.setColour (Colours::white.withAlpha ((1 - age) * (0.25f + 0.45f * f))); const float r = 2 + age * 7; g.fillEllipse (22 + age * 18 - r, 13 - age * 9 - r, 2 * r, 2 * r); }   // Dampf aus den Nuestern
+        }
     }
     int splitAt (Point<float> p) const { if (browser || proc.value ("multi") < 0.5f || p.y < 38 || p.y > 172) return -1; for (int b = 0; b < 2; ++b) if (std::abs (p.x - (left + 183 * (float) (b + 1) - 1.5f)) < 16 && p.y > 88 && p.y < 122) return b; return -1; }
     void clickMain (const MouseEvent& e) override
@@ -102,7 +128,7 @@ void FatEditor::paintPanel (Graphics& g)
     const int cow = roundToInt (proc.value (FatProcessor::bandId ("cow", fatProc.shownBand())));
     for (int i = 0; i < 3; ++i) { handText (g, fat::kCowNames[i], 296, 432 + 58 * (float) i, 25, 0, ink); if (i == cow) light (g, { 250, 414 + 58 * (float) i, 36, 36 }, 1, true, 9); }
     for (int i = 0; i < 5; ++i) light (g, { 723 + 36 * (float) i, 392, 20, 20 }, led[i], true, 9);
-    if (proc.value ("auto") > 0.5f) light (g, { 728, 412, 68, 96 }, 1, false, 0); if (proc.value ("multi") > 0.5f) light (g, { 838, 412, 68, 96 }, 1, false, 0);
+    if (proc.value ("auto") > 0.5f) { light (g, { 728, 412, 68, 96 }, 1, false, 0); light (g, { 702, 451, 18, 18 }, 1, true, 8); } if (proc.value ("multi") > 0.5f) light (g, { 838, 412, 68, 96 }, 1, false, 0);
     if (flash > 0) light (g, { 728, 546, 68, 68 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 838, 546, 68, 68 }, 1, true, 12);
     handText (g, "AUTO GAIN", 762, 523, 20, 1, ink); handText (g, "3 BANDS", 872, 523, 20, 1, ink); handText (g, "RANDOM", 762, 634, 25, 1, ink); handText (g, "ON", 872, 634, 25, 1, ink);
 }
