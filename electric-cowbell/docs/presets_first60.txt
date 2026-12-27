@@ -1,0 +1,61 @@
+# name|category|ext|c1|c2      (values in panel units)
+Dusseldorf Tom|Classic Syncussion|0|mode=A tune=5 decay=6.8 width=2.5 sweep_dir=Down sweep_range=2.2 sweep_speed=5.2|mode=A tune=3.8 decay=7.2 width=2.5 sweep_dir=Down sweep_range=2.2 sweep_speed=5
+Disco Pew|Classic Syncussion|0|mode=A tune=8.8 decay=7.4 width=5 sweep_dir=Down sweep_range=8 sweep_speed=4.2|mode=A tune=7.6 decay=7.4 width=5 sweep_dir=Down sweep_range=7 sweep_speed=4
+Vibraphone Pair|Classic Syncussion|0|mode=C tune=6.4 decay=8 width=3|mode=C tune=7.4 decay=8 width=3
+Pad Sensitive|Classic Syncussion|0|mode=D tune=3 decay=7 width=3|mode=D tune=5 decay=6.8 width=3
+Thin Metal|Classic Syncussion|0|mode=E tune=6 decay=6.6 width=4|mode=E tune=7.2 decay=6 width=4
+White Splash|Classic Syncussion|0|mode=F tune=6.5 decay=7 width=6|mode=F tune=8.5 decay=5.2 width=7
+Hold That Thought|Classic Syncussion|0|mode=A tune=6 decay=6.2 width=4 sh=On lfo_speed=4.3|mode=B tune=5.4 decay=6.2 width=4 sh=On lfo_speed=5.1
+Two-Tone Siren|Classic Syncussion|0|mode=A tune=6.6 decay=9.4 width=4 lfo_wave=Square lfo_speed=4.6 lfo_depth=5|mode=A tune=5.8 decay=9.4 width=4 lfo_wave=Triangle lfo_speed=4.2 lfo_depth=6
+Snare by Halves|Classic Syncussion|0|mode=A tune=5 decay=5 width=3 sweep_dir=Down sweep_range=1.6 sweep_speed=7.5|mode=F tune=7.2 decay=5.8 width=6
+Rising Doubt|Classic Syncussion|0|mode=A tune=3.6 decay=8 width=4 sweep_dir=Up sweep_range=6 sweep_speed=3.6|mode=B tune=3 decay=8 width=4 sweep_dir=Up sweep_range=5 sweep_speed=3.4
+Round Bottom|Classic Kicks|0|mode=A tune=3.9 decay=7.6 width=1.5 sweep_dir=Down sweep_range=3.2 sweep_speed=6.6|mode=F tune=6 decay=3.2 width=4 output=4
+Tight Eighties|Classic Kicks|0|mode=A tune=4.4 decay=6.2 width=3 sweep_dir=Down sweep_range=3.6 sweep_speed=7.4|mode=A tune=5.2 decay=5.4 width=3 sweep_dir=Down sweep_range=2.4 sweep_speed=7
+Velvet Hammer|Classic Kicks|0|mode=A tune=3.2 decay=8 width=1 sweep_dir=Down sweep_range=2.4 sweep_speed=6|mode=A tune=4.4 decay=6.6 width=2 sweep_dir=Down sweep_range=1.6 sweep_speed=6
+Hit Harder|Classic Kicks|0|mode=D tune=0.7 decay=7 width=1.5|mode=D tune=1.8 decay=6.6 width=2
+Barn Door|Classic Kicks|1|mode=A tune=3.8 decay=7.4 width=3 sweep_dir=Down sweep_range=3 sweep_speed=6.8 penv_amt=24 penv_time=9 phase=Reset sat=0.35 clip=0.3|mode=F tune=5 decay=3.6 width=5 flt_type=High-pass flt_cut=1800 output=5
+Long Rail|Classic Kicks|1|mode=A tune=3.4 decay=8.8 width=1.5 sweep_dir=Down sweep_range=2.8 sweep_speed=6.4 phase=Reset sat=0.4 curve=0.3|mode=A tune=4.6 decay=6 width=4 sweep_dir=Down sweep_range=2 sweep_speed=7 phase=Reset
+Electro Tom Low|Electro Toms|0|mode=A tune=3.6 decay=7.4 width=3.5 sweep_dir=Down sweep_range=1.8 sweep_speed=4.8|mode=A tune=4.4 decay=7.2 width=3.5 sweep_dir=Down sweep_range=1.8 sweep_speed=4.8
+Electro Tom High|Electro Toms|0|mode=A tune=5.4 decay=6.8 width=3.5 sweep_dir=Down sweep_range=2 sweep_speed=5|mode=A tune=6.2 decay=6.6 width=3.5 sweep_dir=Down sweep_range=2 sweep_speed=5
+Rubber Conga|Electro Toms|0|mode=A tune=5.6 decay=5.2 width=2 sweep_dir=Up sweep_range=0.6 sweep_speed=7|mode=A tune=6.4 decay=4.8 width=2 sweep_dir=Up sweep_range=0.6 sweep_speed=7
+Hexagon Dreams|Electro Toms|1|mode=A tune=4.6 decay=7.2 width=4 sweep_dir=Down sweep_range=2.6 sweep_speed=5.6 noise=0.22 osc1_wave=Sine sat=0.2 spread=0.25|mode=A tune=3.6 decay=7.6 width=4 sweep_dir=Down sweep_range=2.6 sweep_speed=5.4 noise=0.22 osc1_wave=Sine sat=0.2 spread=0.25
+Double Skin|Electro Toms|1|mode=C tune=3.8 decay=6.8 width=2.5 sweep_dir=Down sweep_range=1.4 sweep_speed=5.8 osc2_detune=-9 osc_mix=-0.3 sat=0.25|mode=C tune=4.8 decay=6.4 width=2.5 sweep_dir=Down sweep_range=1.4 sweep_speed=5.8 osc2_detune=-9 osc_mix=-0.3 sat=0.25
+Gated Holiday|Electro Toms|1|mode=A tune=4.4 decay=5.4 width=4 sweep_dir=Down sweep_range=1.6 sweep_speed=5 hold=120 curve=0.6 noise=0.15 spread=0.5|mode=A tune=5.4 decay=5.2 width=4 sweep_dir=Down sweep_range=1.6 sweep_speed=5 hold=120 curve=0.6 noise=0.15 spread=0.5
+Pasture Bongo|Electro Toms|0|mode=C tune=5 decay=4.6 width=1.5 sweep_dir=Down sweep_range=0.6 sweep_speed=7|mode=C tune=6 decay=4.3 width=1.5 sweep_dir=Down sweep_range=0.6 sweep_speed=7
+Under the Floor|Deep Percussion|0|mode=A tune=1.8 decay=8.2 width=2 sweep_dir=Down sweep_range=0.8 sweep_speed=5|mode=C tune=2 decay=7 width=1
+Woodland Knock|Deep Percussion|0|mode=C tune=4.2 decay=4.4 width=1|mode=A tune=5.8 decay=4 width=2
+Slow Pulse|Deep Percussion|0|mode=A tune=2.4 decay=9 width=2.5 lfo_wave=Triangle lfo_speed=5 lfo_depth=2.4|mode=A tune=3.4 decay=8.4 width=2.5 lfo_wave=Triangle lfo_speed=5.4 lfo_depth=2.4
+Cellar Tabla|Deep Percussion|0|mode=B tune=2.4 decay=6.4 width=1.2 sweep_dir=Up sweep_range=1.2 sweep_speed=5.4|mode=A tune=5.2 decay=5.2 width=2 sweep_dir=Up sweep_range=0.8 sweep_speed=6
+Warm Stable|Deep Percussion|1|mode=A tune=2.8 decay=7.6 width=2 osc1_wave=Sine drift=0.4 sat=0.3 sweep_dir=Down sweep_range=1 sweep_speed=5.6|mode=F tune=3 decay=5.4 width=3 flt_type=Band-pass flt_cut=420 flt_res=0.5 spread=0.4
+Dub Bucket|Deep Percussion|1|mode=A tune=3.4 decay=8 width=2 sweep_dir=Up sweep_range=0.8 sweep_speed=4 flt_type=Low-pass flt_cut=380 flt_res=0.7 flt_env=1.5 drift=0.3|mode=C tune=4.6 decay=6 width=2 flt_type=Band-pass flt_cut=700 flt_res=0.6 spread=0.4
+Zap No. 1|Laser|0|mode=A tune=10 decay=6.8 width=6 sweep_dir=Down sweep_range=10 sweep_speed=5.2|mode=A tune=9 decay=7 width=6 sweep_dir=Down sweep_range=9 sweep_speed=4.8
+Backwards Ray|Laser|0|mode=A tune=2.6 decay=7.6 width=8 sweep_dir=Up sweep_range=10 sweep_speed=4.2|mode=A tune=3.6 decay=7.6 width=8 sweep_dir=Up sweep_range=10 sweep_speed=3.8
+Dirty Blaster|Laser|0|mode=B tune=9 decay=7 width=7 sweep_dir=Down sweep_range=8.5 sweep_speed=4.8|mode=E tune=8 decay=7 width=5 sweep_dir=Down sweep_range=8 sweep_speed=4.6
+Stutter Beam|Laser|0|mode=A tune=9 decay=8 width=6 sweep_dir=Down sweep_range=8 sweep_speed=3.2 lfo_wave=Square lfo_speed=8.4 lfo_depth=4.6|mode=A tune=8 decay=8 width=6 sweep_dir=Down sweep_range=7 sweep_speed=3.2 lfo_wave=Triangle lfo_speed=9 lfo_depth=4.6
+Arcade Cow|Laser|1|mode=A tune=8.6 decay=7.4 width=7 osc1_wave=Square sweep_dir=Down sweep_range=7.4 sweep_speed=4.4 flt_type=Low-pass flt_cut=5200 flt_res=0.55 spread=0.3|mode=A tune=3.4 decay=6.8 width=7 osc1_wave=Square sweep_dir=Up sweep_range=6 sweep_speed=5
+Twin Photon|Laser|1|mode=C tune=8.4 decay=7.6 width=6 sweep_dir=Down sweep_range=8 sweep_speed=4 osc2_detune=5 spread=0.6 drift=0.2|mode=C tune=7.6 decay=7.6 width=6 sweep_dir=Up sweep_range=5 sweep_speed=4 osc2_detune=-5 spread=0.6 drift=0.2
+UFO Over Bochum|Sci-Fi|0|mode=B tune=6.4 decay=9.6 width=5 lfo_wave=Triangle lfo_speed=5.6 lfo_depth=7|mode=A tune=7.6 decay=9.6 width=4 lfo_wave=Triangle lfo_speed=6.2 lfo_depth=6
+Robot Vocabulary|Sci-Fi|0|mode=B tune=5.8 decay=5.6 width=5 sh=On lfo_speed=6.3 lfo_wave=Square lfo_depth=4|mode=B tune=6.8 decay=5.2 width=5 sh=On lfo_speed=7.1 lfo_wave=Square lfo_depth=5
+Computer Says Moo|Sci-Fi|1|mode=A tune=6.6 decay=8.4 width=5 sh=On sh_mode=LFO sh_amt=1.6 lfo_speed=7.6 osc1_wave=Square flt_type=Low-pass flt_cut=3200 flt_res=0.5 spread=0.4|mode=A tune=4.6 decay=8.4 width=5 sh=On sh_mode=LFO sh_amt=1.2 lfo_speed=7 flt_type=Band-pass flt_cut=1200 flt_res=0.6 spread=0.4
+Airlock|Sci-Fi|1|mode=F tune=8 decay=8.8 width=5 sweep_dir=Down sweep_range=7 sweep_speed=2.8 flt_type=Band-pass flt_cut=2600 flt_res=0.75 flt_env=-2.5 spread=0.8 attack=25|mode=A tune=2.6 decay=8.4 width=3 sweep_dir=Down sweep_range=2 sweep_speed=3 sat=0.3
+Orbit Decay|Sci-Fi|1|mode=B tune=5.6 decay=9.2 width=5 sweep_dir=Down sweep_range=4 sweep_speed=2 lfo2_wave=Sine lfo2_rate=7 lfo2_depth=0.6 lfo2_dest=Pan spread=0.5|mode=C tune=6.8 decay=9 width=4 lfo2_wave=Sine lfo2_rate=5 lfo2_depth=0.4 lfo2_dest=Cutoff flt_type=Low-pass flt_cut=1800 flt_res=0.7
+Bent Bell|FM Percussion|0|mode=B tune=6.8 decay=7.6 width=4|mode=B tune=7.8 decay=7.4 width=4
+Wire Loop|FM Percussion|0|mode=B tune=5.2 decay=6.2 width=6 sweep_dir=Down sweep_range=2 sweep_speed=6|mode=B tune=4.2 decay=6.6 width=6 sweep_dir=Down sweep_range=2 sweep_speed=5.6
+Glass Udder|FM Percussion|1|mode=B tune=7 decay=7.4 width=6 osc1_wave=Sine osc2_wave=Sine osc2_detune=5 fm=0.3 phase=Reset spread=0.4|mode=B tune=6 decay=7.6 width=6 osc1_wave=Sine osc2_wave=Sine osc2_detune=12.3 fm=0.2 phase=Reset spread=0.4
+Chatter Block|FM Percussion|1|mode=B tune=6 decay=4.6 width=6 fm=0.45 osc2_wave=Sine penv_amt=14 penv_time=12 phase=Reset|mode=B tune=7 decay=4.2 width=6 fm=0.45 osc2_wave=Sine penv_amt=14 penv_time=10 phase=Reset
+Growl Tom|FM Percussion|1|mode=B tune=2.6 decay=7 width=4 fm=0.5 sweep_dir=Down sweep_range=1.4 sweep_speed=5.4 sat=0.3|mode=B tune=3.6 decay=6.8 width=4 fm=0.5 sweep_dir=Down sweep_range=1.4 sweep_speed=5.4 sat=0.3
+Milk Bottle|Metallic|0|mode=C tune=8 decay=6.8 width=4|mode=C tune=8.9 decay=6.4 width=4
+Fence Post|Metallic|0|mode=E tune=5 decay=5.4 width=2.5|mode=E tune=6.2 decay=5 width=2.5
+Cowbell, Obviously|Metallic|1|mode=C tune=7.2 decay=6.2 width=3 osc1_wave=Square osc2_wave=Square osc2_detune=-10.6 osc_mix=0 flt_type=Band-pass flt_cut=2000 flt_res=0.45 curve=-0.3|mode=C tune=7.8 decay=5.6 width=3 osc1_wave=Square osc2_wave=Square osc2_detune=-10.6 flt_type=Band-pass flt_cut=2600 flt_res=0.45 curve=-0.3
+Closed Tin Hat|Metallic|1|mode=E tune=9 decay=3.6 width=8 noise=0.3 flt_type=High-pass flt_cut=6500 flt_res=0.3|mode=E tune=9 decay=6.4 width=8 noise=0.3 flt_type=High-pass flt_cut=6000 flt_res=0.3
+Ring Gate|Metallic|1|mode=B tune=6.4 decay=7.4 width=7 lfo2_wave=Sine lfo2_rate=160 lfo2_depth=0.8 lfo2_dest=Level fm=0.2 spread=0.3|mode=C tune=7.2 decay=7 width=7 lfo2_wave=Sine lfo2_rate=120 lfo2_depth=0.8 lfo2_dest=Level spread=0.3
+Press Shop|Industrial|1|mode=E tune=3 decay=6.2 width=6 sweep_dir=Down sweep_range=2 sweep_speed=6.6 sat=0.7 clip=0.5 flt_type=Low-pass flt_cut=3400 flt_drive=0.6 flt_res=0.4|mode=F tune=5 decay=5.6 width=7 sat=0.6 flt_type=Band-pass flt_cut=1100 flt_res=0.7 flt_drive=0.5
+Zeche Kick|Industrial|1|mode=A tune=4 decay=7.4 width=6 sweep_dir=Down sweep_range=3.2 sweep_speed=6.8 osc1_wave=Fold sat=0.9 clip=0.7 phase=Reset flt_type=Low-pass flt_cut=2600 flt_res=0.3 flt_drive=0.6|mode=B tune=3 decay=5.4 width=7 sat=0.8 fm=0.6 clip=0.5
+Broken Conveyor|Industrial|0|mode=B tune=3.4 decay=7.6 width=8 lfo_wave=Square lfo_speed=9 lfo_depth=6|mode=E tune=3 decay=7 width=6 lfo_wave=Square lfo_speed=9.6 lfo_depth=5
+Rust Burst|Industrial|1|mode=F tune=4.4 decay=6 width=9 sat=0.8 clip=0.6 lfo2_wave=Square lfo2_rate=42 lfo2_depth=0.9 lfo2_dest=Level|mode=E tune=4 decay=6 width=8 sat=0.8 fm=0.5 flt_type=Band-pass flt_cut=900 flt_res=0.8
+Steam Valve|Industrial|0|mode=F tune=8 decay=7.4 width=5 sweep_dir=Down sweep_range=6 sweep_speed=4.4|mode=F tune=4 decay=6.8 width=8 lfo_wave=Square lfo_speed=9.6 lfo_depth=8
+Copy of a Copy|Experimental|1|mode=C tune=5.6 decay=8.6 width=6 osc1_wave=Fold osc2_wave=Saw osc2_detune=7 lfo2_wave=Random lfo2_rate=14 lfo2_depth=0.5 lfo2_dest=Pitch spread=0.7 drift=0.6|mode=B tune=4.6 decay=8.6 width=6 fm=0.7 lfo2_wave=Random lfo2_rate=11 lfo2_depth=0.7 lfo2_dest=FM spread=0.7 drift=0.6
+Reverse Milking|Experimental|1|mode=B tune=4.6 decay=6 width=7 attack=180 hold=40 curve=0.8 sweep_dir=Up sweep_range=4 sweep_speed=3.8 spread=0.5|mode=F tune=5 decay=5.6 width=7 attack=200 curve=0.8 sweep_dir=Up sweep_range=5 sweep_speed=3.6 spread=0.6
+Four Stomachs|Experimental|1|mode=D tune=2 decay=7.8 width=5 fm=0.5 lfo2_wave=Triangle lfo2_rate=17 lfo2_depth=0.5 lfo2_dest=Cutoff flt_type=Band-pass flt_cut=600 flt_res=0.85 flt_env=2|mode=D tune=3.4 decay=8 width=5 fm=0.4 lfo2_wave=Triangle lfo2_rate=13 lfo2_depth=0.5 lfo2_dest=Cutoff flt_type=Band-pass flt_cut=900 flt_res=0.85 flt_env=2
+Loose Contact|Experimental|0|mode=E tune=5 decay=8.6 width=5 sh=On lfo_speed=8.8 lfo_wave=Square lfo_depth=8|mode=B tune=7 decay=8.2 width=7 sh=On lfo_speed=9.4 lfo_wave=Triangle lfo_depth=9
+Hiccup Machine|Experimental|1|mode=A tune=5 decay=7.8 width=5 sh=On sh_mode=LFO sh_amt=2.4 lfo_speed=8.6 penv_amt=-30 penv_time=60 sat=0.4 spread=0.4|mode=A tune=6 decay=7.6 width=5 sh=On sh_mode=LFO sh_amt=2.4 lfo_speed=8.2 penv_amt=30 penv_time=60 sat=0.4 spread=0.4

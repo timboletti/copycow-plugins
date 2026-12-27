@@ -1,0 +1,49 @@
+// The COPYCOW look: assets, colours, handwriting, screen font.
+#pragma once
+#include <juce_gui_basics/juce_gui_basics.h>
+namespace theme
+{
+const juce::Colour ink { 0xff111111 }, label { 0xff14110f }, pointer { 0xfff6ecd0 }, lockRed { 0xffc41018 };
+const juce::Colour screenBg { 0xff08061a }, grid { 0xff3b2f78 }, zero { 0xff7a5cff }, curve { 0xff7dffe6 }, curveGlow { 0xff2df5d0 };
+const juce::Colour barDark { 0xff33205f }, bar { 0xff5b2f9c }, hot { 0xffff3d8b }, dot { 0xffffe45c }, name { 0xffff6ba6 };
+
+struct Assets
+{
+    Assets();
+    enum Picture { Panel, DrawerOff, DrawerOn };
+    const juce::Image& casing (Picture, int look); // 0 metal, 1 wood, 2 fur and leather; decoded when first shown
+    juce::Image parts; juce::Typeface::Ptr hand, screen; std::unique_ptr<juce::Drawable> badge, badgeEdge, title, channel[2], milkTitle;
+private:
+    juce::Image pictures[3][3];
+};
+Assets& assets();
+juce::Font screenFont (float size);
+float textWidth (const juce::Font&, const juce::String&);
+// Tim's handwriting has no punctuation: a slash is drawn as a stroke
+void handText (juce::Graphics&, const juce::String&, float x, float y, float size, juce::Colour, juce::Justification = juce::Justification::centred);
+float handWidth (const juce::String&, float size);
+void drawPart (juce::Graphics&, const int (&atlas)[4], juce::Rectangle<float> dest, float alpha = 1.0f);
+struct Fade { int from = 0, to = 0; float mix = 1; int look() const { return mix > 0.5f ? to : from; } }; // from one look to the other
+void drawCasing (juce::Graphics&, Assets::Picture, const Fade&, juce::Rectangle<float>);
+void inkText (juce::Graphics&, const juce::String&, float rightX, float y, float size); // handwriting, right-aligned, centred on what is visible
+void padlock (juce::Graphics&, float x, float y, juce::Colour);
+
+struct Look : juce::LookAndFeel_V4 // everything that lives on the screen, plus menus and dialogs
+{
+    Look();
+    juce::Font getPopupMenuFont() override { return screenFont (20); }
+    juce::Font getComboBoxFont (juce::ComboBox&) override { return screenFont (17); }
+    juce::Font getAlertWindowTitleFont() override { return screenFont (26); }
+    juce::Font getAlertWindowMessageFont() override { return screenFont (20); }
+    juce::Font getAlertWindowFont() override { return screenFont (20); }
+    juce::Font getTextButtonFont (juce::TextButton&, int) override { return screenFont (17); }
+    juce::Font getLabelFont (juce::Label& l) override { return l.getFont(); }
+    void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
+    void drawButtonText (juce::Graphics&, juce::TextButton&, bool, bool) override;
+    void drawComboBox (juce::Graphics&, int, int, bool, int, int, int, int, juce::ComboBox&) override;
+    void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
+    void drawLinearSlider (juce::Graphics&, int, int, int, int, float, float, float, juce::Slider::SliderStyle, juce::Slider&) override;
+    void drawTooltip (juce::Graphics&, const juce::String&, int, int) override;
+    juce::Rectangle<int> getTooltipBounds (const juce::String&, juce::Point<int>, juce::Rectangle<int>) override;
+};
+}

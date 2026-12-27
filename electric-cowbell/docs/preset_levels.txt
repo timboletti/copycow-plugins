@@ -1,0 +1,420 @@
+Dusseldorf Tom|5.5|5.5
+Disco Pew|5.5|5.4
+Vibraphone Pair|5.8|5.8
+Pad Sensitive|5.8|5.9
+Thin Metal|6.1|6.2
+White Splash|8.1|8.7
+Hold That Thought|5.6|5.6
+Two-Tone Siren|5.3|5.3
+Snare by Halves|6.0|8.5
+Rising Doubt|5.3|5.4
+Handbag Disco|5.4|5.3
+Strobe Shoes|5.5|5.9
+Sequin Rain|5.5|5.5
+Roller Rink|5.4|5.9
+Afro Pick|5.6|5.5
+Studio B 1979|5.7|5.9
+Session Player|5.6|5.8
+Tape Machine Tom|5.4|5.7
+Union Rate|5.5|5.8
+Taxi on Hold|5.3|5.3
+Wrong Number|5.3|5.3
+Phone Booth|5.3|5.3
+Random Voltage|5.6|5.7
+Lottery Night|6.3|5.6
+Bingo Caller|5.8|5.6
+Two Drummers|5.6|5.6
+Left Hand Right Hand|5.5|6.4
+Sitar Shop|5.4|5.7
+Round Bottom|5.5|7.2
+Tight Eighties|5.6|5.9
+Velvet Hammer|5.4|5.6
+Hit Harder|6.1|6.0
+Barn Door|4.6|10.0
+Long Rail|4.0|5.6
+Eight Oh Moo|4.8|6.1
+Sub Pasture|4.7|6.1
+Long Goodbye|4.8|6.1
+Basement Tenant|4.6|6.0
+Slow Elevator|4.4|6.0
+Low Rent|4.3|6.0
+Nine Oh Hoof|4.4|9.6
+Four to the Barn|4.5|9.4
+Warehouse Pass|4.4|9.3
+Peak Time|4.4|9.2
+Guest List|4.3|9.2
+Fog Machine|4.3|9.1
+Strobe Permit|4.9|9.1
+Cardboard Kick|5.9|5.4
+Shoebox|5.9|5.3
+Pillow Fight|5.7|6.2
+Felt Slipper|6.0|6.1
+Sofa Jump|5.9|5.9
+Knuckle Kick|5.7|7.3
+Doorstep|5.6|7.3
+Stiletto|5.7|7.3
+Tap Dancer|5.6|7.3
+Electro Tom Low|5.4|5.4
+Electro Tom High|5.5|5.6
+Rubber Conga|6.0|6.2
+Hexagon Dreams|4.7|4.6
+Double Skin|5.2|5.0
+Gated Holiday|4.5|4.5
+Pasture Bongo|7.0|7.2
+Shoulder Pads|4.6|4.6
+Synth Drum Hero|4.2|4.8
+Hairspray|4.4|4.7
+Music Video|5.0|4.4
+Fast Car Fill|5.2|4.7
+Neon Gym|4.9|4.5
+Paper Tom|6.6|6.5
+Lunchbox|6.4|6.6
+Rubber Boot|6.4|6.6
+Beach Ball|6.6|6.6
+Balloon Animal|6.4|6.6
+Long Drop Tom|5.4|5.4
+Stairwell|5.5|5.4
+Down the Well|5.3|5.3
+Skydiver|5.3|5.4
+Bungee Cow|5.4|5.3
+Gate Crasher|3.6|4.7
+Stadium Tom|4.6|4.4
+Air Drummer|3.8|4.5
+Encore|3.6|5.0
+Big Hall Billy|3.6|4.6
+Under the Floor|5.4|6.1
+Woodland Knock|7.2|6.6
+Slow Pulse|5.3|5.4
+Cellar Tabla|6.0|6.0
+Warm Stable|4.2|10.0
+Dub Bucket|5.4|7.0
+Hollow Log|6.6|6.7
+Coconut Phone|6.7|6.8
+Wooden Spoon|6.5|6.8
+Tree House|7.1|6.7
+Woodpecker|6.9|6.7
+Canoe|6.8|6.6
+Mud Drum|5.5|5.2
+Peat Bog|5.3|5.3
+Wet Clay|5.5|5.5
+Rain Barrel|5.3|6.1
+Cave Painting|5.5|6.2
+Moss|5.3|5.6
+Heartbeat Hotel|5.3|5.6
+Slow Breather|5.3|5.4
+Night Bus|5.6|5.5
+Distant Rave|5.5|5.4
+Next Door Party|5.4|5.5
+Finger Tabla|6.3|6.2
+Desert Hand Drum|5.9|6.2
+Palm Reader|5.8|6.2
+Elbow Drum|5.9|6.2
+Oil Drum Prayer|5.8|6.1
+Milk Crate Snare|5.5|9.5
+Cheap Snare|5.3|9.5
+Snare Dealer|5.4|9.5
+Loose Wires|5.2|9.1
+Tight Lid|5.1|8.8
+Tax Return|5.2|8.7
+School Band|5.0|8.5
+Job Market|4.8|8.5
+Snappy Lunch|4.7|6.8
+Paper Bag|4.7|6.8
+Bubble Wrap|4.6|6.8
+Twig|4.6|6.9
+Crisp Packet|4.7|6.9
+Egg Shell|4.6|6.9
+Applause Sign|5.0|4.8
+Polite Clap|4.9|4.6
+Clap Trap|4.9|4.4
+Golf Audience|5.0|4.4
+High Five|5.0|4.7
+Wet Handshake|4.9|4.5
+One Hand Clap|4.9|4.6
+Electric Rimshot|7.5|7.1
+Table Tennis|7.3|7.0
+Domino|8.0|7.1
+Woodblock Party|7.9|7.8
+Reverse Snare Cow|7.3|5.2
+Late for Work|7.5|5.3
+Sneeze Reversed|8.5|5.3
+Tin Foil Hat|7.9|9.6
+Bottle Cap|8.2|9.7
+Paper Clip|8.0|9.7
+Zipper|8.2|9.7
+Staple|7.6|9.7
+Tiny Cymbal|7.6|9.7
+Mosquito Hat|8.3|9.7
+Top Hat|8.5|9.7
+Open House Hat|7.7|6.5
+Sunday Hat|7.5|6.6
+Lawn Sprinkler|8.8|6.4
+Steam Iron|8.6|6.5
+Radiator|8.5|6.4
+Leaky Tyre|8.5|6.5
+Soda Siphon|8.4|6.5
+Ride the Tram|7.5|6.4
+Bell of a Ride|7.5|6.4
+Hubcap|7.1|6.2
+Cutlery Drawer|6.0|6.0
+Pan Lid|5.7|7.3
+Trophy Cabinet|7.6|6.7
+Bicycle Bell|7.5|6.6
+Shaker of Seeds|8.6|8.8
+Maraca Tax|7.8|8.8
+Cat Litter|7.4|8.7
+Rice Cooker|8.4|8.7
+Sandpaper|8.1|8.7
+Broom Closet|8.0|8.7
+Zap No. 1|5.6|5.5
+Backwards Ray|5.3|5.3
+Dirty Blaster|5.5|6.0
+Stutter Beam|5.4|5.4
+Arcade Cow|5.2|5.2
+Twin Photon|5.9|5.8
+Pew Diligence|5.8|5.4
+Space Marshal|5.6|6.1
+Water Pistol|5.9|5.7
+Ray Gun Rental|5.6|6.0
+Warp Pistol|5.5|5.6
+Tiny Phaser|5.8|6.0
+Cosmic Hiccup|5.6|5.6
+Dark Moon Diner|5.5|5.7
+Mothership Down|5.4|5.6
+Slow Laser|5.3|5.7
+Falling Satellite|5.3|5.7
+Meteor Snack|5.3|5.7
+Charging Cable|5.3|5.3
+Tractor Beam|5.9|5.3
+Photon Kettle|5.1|5.3
+Lift Off Latte|5.3|5.3
+Machine Gun Moo|5.8|5.4
+Woodpecker Ray|5.8|5.4
+Sewing Machine|5.9|5.3
+Staple Gun Laser|5.9|5.3
+Acid Zap|4.9|5.1
+Squelch Ray|5.0|5.1
+UFO Over Bochum|5.3|5.3
+Robot Vocabulary|5.8|6.0
+Computer Says Moo|5.1|8.8
+Airlock|10.0|4.3
+Orbit Decay|6.2|4.9
+Theremin Uncle|5.3|5.4
+Crop Circle|5.7|5.3
+Abducted Again|5.4|5.3
+Roswell Dairy|5.3|5.3
+Flying Saucer Tea|5.7|5.0
+Green Neighbours|5.4|5.3
+Bleep Therapy|5.3|5.7
+Robot Small Talk|5.3|5.5
+Modem Memories|5.1|5.4
+Fax From Mars|5.4|5.4
+Calculator Love|5.1|5.8
+Password Expired|5.4|5.4
+Space Station Door|4.5|4.4
+Cryo Fridge|4.3|4.3
+Escape Pod|4.4|4.1
+Jet Pack Jammed|4.4|4.0
+Zero Gravity Fart|4.3|4.0
+Nebula Doorbell|5.9|5.5
+Moon Elevator|4.9|5.8
+Astronaut Ice|5.7|5.9
+Alien Lullaby|5.4|4.8
+Comet Wipe|4.4|5.7
+Dark Matter Soup|6.0|5.7
+Bent Bell|5.4|5.5
+Wire Loop|5.6|5.5
+Glass Udder|5.3|5.4
+Chatter Block|5.8|6.1
+Growl Tom|4.5|4.5
+Glass Knee|5.4|5.4
+Ice Cube Tray|5.2|5.2
+Crystal Cow|5.7|5.4
+Chandelier|5.5|5.1
+Wine O Clock|5.3|5.1
+Frozen Pea|5.7|5.2
+Clonk|5.8|6.2
+Plonk|6.2|6.2
+Donk|5.9|6.2
+Bonk|5.8|6.1
+Honk Lite|6.1|6.1
+Zonk|6.0|6.1
+Gravel Tom|4.1|6.0
+Angry Tuba|4.0|6.3
+Burp Drum|3.9|6.0
+Throat Singer|4.0|6.1
+Didgeri Don't|4.7|5.8
+Bear Yawn|4.6|6.1
+Algorithm Method|5.1|5.8
+Operator Error|5.3|6.0
+Ratio Active|5.3|5.9
+Sideband Reunion|5.4|6.1
+DX for Cows|5.2|5.8
+Milk Bottle|5.9|6.0
+Fence Post|6.7|6.9
+Cowbell, Obviously|7.5|7.8
+Closed Tin Hat|7.9|6.6
+Ring Gate|6.6|6.8
+Alpine Cowbell|9.1|8.2
+Goat Bell|8.4|8.6
+Church Mouse Bell|7.6|8.1
+Bell End of Town|7.5|7.6
+Dinner Is Ready|5.8|7.3
+More of It|5.5|6.9
+Scaffold|6.2|6.4
+Radiator Tap|5.8|6.1
+Spanner Drop|5.7|5.7
+Bucket Kick|5.9|6.8
+Toolbox|5.5|6.6
+Garage Sale|5.3|6.1
+Wind Chime Bill|4.9|5.0
+Fork on Glass|4.9|5.2
+Music Box Repair|5.4|5.3
+Tuning Fork|6.2|5.7
+Silver Spoon|5.7|4.9
+Gong Show|5.5|5.5
+Manhole Cover|6.0|5.6
+Submarine Door|6.2|5.4
+Bank Vault|6.2|6.1
+Anvil Express|6.5|5.9
+Rail Yard|6.8|6.0
+Moo|8.4|8.3
+Big Moo|9.2|8.5
+Small Moo|8.4|7.8
+Sad Moo|8.6|8.2
+Moo With Attitude|8.8|9.1
+Morning Moo|8.5|7.4
+Chick|5.9|5.9
+Duckling|5.7|6.2
+Canary Union|6.0|5.8
+Rubber Duck|5.8|6.1
+Sparrow Meeting|5.6|5.7
+Penguin Queue|5.9|6.0
+Frog Chorus|5.9|9.9
+Toad Hall|5.9|9.4
+Pig in Mud|5.7|9.0
+Bullfrog Bass|5.5|9.0
+Oink Oink|5.9|9.1
+Bee Inspector|7.8|8.1
+Fly in the Soup|7.8|8.1
+Wasp at Lunch|7.6|7.7
+Cricket Match|7.6|7.7
+Slide Whistle Down|5.0|5.5
+Slide Whistle Up|5.0|5.8
+Banana Skin|5.1|5.4
+Boing|5.0|5.8
+Spring Mattress|5.0|5.4
+Cartoon Exit|5.1|5.7
+Clown Car|5.0|5.4
+Press Shop|4.2|4.9
+Zeche Kick|4.4|4.3
+Broken Conveyor|5.3|5.8
+Rust Burst|5.1|4.2
+Steam Valve|8.0|8.5
+Forklift Kick|4.5|5.4
+Steel Toe|4.5|5.8
+Night Shift|4.6|5.4
+Overtime|4.6|5.2
+Union Break|4.7|6.0
+Blast Furnace|4.2|5.5
+Hydraulic Cow|3.8|10.0
+Pile Driver|3.9|8.2
+Crane Operator|3.7|7.1
+Conveyor Belt|3.7|10.0
+Robot Arm|3.7|9.0
+Assembly Line|3.7|7.6
+Angle Grinder|4.3|3.8
+Chainsaw Choir|4.3|3.8
+Drill Sergeant|4.3|4.4
+Dentist|4.3|4.1
+Leaf Blower War|4.3|3.9
+Short Circuit|5.7|4.2
+Fuse Box|5.6|4.1
+Loose Cable|5.2|4.1
+Electric Fence|5.0|4.1
+Bad Wiring|5.1|4.1
+Power Cut|5.1|4.1
+Sub Tractor|4.3|6.2
+Rubber Bass|4.6|5.0
+Barn Bass|4.0|5.1
+Cream Cheese Bass|4.1|5.8
+Fat Free Bass|4.3|5.2
+Moo Bass|3.8|4.7
+Acid Reflux|3.9|6.0
+Wobbly Fence|4.0|4.9
+Pluck of the Irish|6.2|5.3
+Harp Dealer|6.2|5.5
+Banjo Lawyer|6.3|5.4
+String Budget|6.2|5.5
+Toy Guitar|6.1|5.3
+E Piano E Cow|5.2|5.3
+Rhodes to Nowhere|5.2|4.8
+Marimba Mia|5.1|5.3
+Glocken Spiel|5.1|5.5
+Kalimba Karl|5.1|5.6
+Vibes Only|5.1|5.4
+Lead Balloon|5.0|5.7
+Lead Zeppelcow|5.7|4.4
+Square Dance|4.9|6.4
+Cheesy Solo|5.7|4.9
+Pocket Game Farmer|4.9|5.1
+Church Organ Cow|4.2|4.8
+Pad Thai|5.0|5.7
+Slow Strings Farm|5.0|4.8
+Fog Over Essen|4.2|4.7
+Vanilla Shake|5.1|8.1
+Strawberry Filter|4.5|6.7
+Chocolate Gate|5.1|6.0
+Banana Split Brain|4.3|5.9
+Extra Straw|4.9|5.3
+Brain Freeze|4.2|5.8
+Arpeggio Cow|5.0|5.1
+Sequence Sister|5.3|4.9
+Step Aside|5.0|5.1
+Random Walkies|5.1|4.8
+Melody Lottery|5.3|5.1
+Dice Milk|5.0|4.8
+Never Twice|5.5|9.4
+Every Hit Differs|5.7|6.6
+Human Error|5.7|10.0
+Drunk Drummer|5.5|9.1
+Mood Swings|5.8|10.0
+Whipped Noise|5.2|4.5
+Frothy|5.5|4.5
+Milk Foam|5.2|4.4
+Butter Churn|5.5|4.4
+Curdled|5.3|4.9
+Ducking Cow|4.9|5.6
+Heavy Breather|4.4|5.3
+Follow the Herd|4.0|5.5
+Bouncing Udder|4.5|5.6
+Wobble Permit|4.2|5.7
+Tidal Cream|3.9|5.2
+Copy of a Copy|5.9|6.1
+Reverse Milking|5.0|7.0
+Four Stomachs|9.0|8.0
+Loose Contact|5.7|5.3
+Hiccup Machine|4.2|4.1
+Wrong Speed|5.7|5.4
+Tape Salad|5.6|5.3
+Melted Record|5.1|5.4
+Seasick Sailor|5.5|5.7
+Cough Syrup|4.6|5.5
+Jet Lag|5.2|5.3
+Ghost Milker|5.0|4.1
+Haunted Udder|4.6|4.4
+Backwards Bill|4.6|4.2
+Uninvited Guest|4.6|4.2
+Attic Noise|4.7|4.1
+Seance|4.7|4.1
+Broken Toy|5.5|5.9
+Glitch in Aisle 5|5.7|6.1
+Error 404|6.1|5.9
+Buffering|5.6|6.1
+Corrupt File|5.8|6.3
+Segmentation Goat|6.2|6.7
+Fifth Stomach|8.6|4.4
+Methane Leak|7.2|4.2
+Swamp Opera|7.5|4.3
+Digestion|7.2|4.2
+Deep Sea Cow|7.2|4.2
