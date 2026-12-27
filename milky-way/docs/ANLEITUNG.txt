@@ -1,8 +1,8 @@
-COPYCOW MILKY-WAY 1.0.0
+COPYCOW MILKY-WAY 1.0.1
 Pads from outer grass
 
 INSTALLIEREN
-"CC MILKY-WAY 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MILKY-WAY 1.0.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 

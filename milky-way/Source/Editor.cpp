@@ -39,7 +39,7 @@ String MilkEditor::knobText (int i) const
 void MilkEditor::paintPanel (Graphics& g)
 {
     const int m = roundToInt (proc.value ("mode")); for (int i = 0; i < 4; ++i) { const float x = 505 + 90 * (float) i; if (i == m) light (g, { x - 21, 606, 42, 42 }, 1, true, 10); handText (g, kModeNames[i], x, 665, 19, 1, ink); }
-    for (int i = 0; i < 8; ++i) light (g, { 90 + 52 * (float) i, 732, 20, 20 }, led[i], true, 9); handText (g, "COPYCOWS", 282, 791, 20, 1, ink);
+    for (int i = 0; i < 8; ++i) light (g, { 90 + 52 * (float) i, 732, 20, 20 }, led[i], true, 9); handText (g, "COPIED COWS", 282, 791, 20, 1, ink);
     if (proc.value ("hold") > 0.5f) light (g, { 711, 713, 58, 58 }, 1, true, 12); if (flash > 0) light (g, { 851, 713, 58, 58 }, 1, true, 12); if (proc.value ("say") > 0.5f) light (g, { 1001, 708, 68, 68 }, 1, true, 14); if (proc.value ("on") > 0.5f) light (g, { 1141, 713, 58, 58 }, 1, true, 12);
     handText (g, "HOLD", 740, 791, 20, 1, ink); handText (g, "RANDOM", 880, 791, 20, 1, ink); handText (g, "SAY MOO", 1035, 791, 20, 1, ink); handText (g, "ON", 1170, 791, 20, 1, ink);
 }

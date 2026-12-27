@@ -105,7 +105,7 @@ struct MilkEditor::Stage : cowui::Screen
             if (mooing > 0.12f && juce::jmax (loud, saying) > 0.15f) { const float a = lim (juce::jmax (loud, saying) * mooing * 1.6f) * lim (open * 3); String s ("M"); for (int i = 0; i < 1 + juce::roundToInt (open * 5); ++i) s << "O"; cowui::text (g, s, mouth.x + 26, mouth.y - 10 - open * 8, cowui::rose.withAlpha (a), 27); }
             for (auto& p : puffs) { const float r = p[5] + (1 - p[4]) * 16; g.setColour (Colour (0xffdff3ff).withAlpha (p[4] * 0.32f)); g.fillEllipse (p[0] - r, p[1] - r, 2 * r, 2 * r); }
         }
-        header (g, 1182, count ? String (count) + " OF 8 COPYCOWS" : "CLICK THE SKY");
+        header (g, 1182, count ? String (count) + " OF 8 COPIED COWS" : "CLICK THE SKY");
     }
     // Himmel antippen spielt, gleiten geht auch
     int noteAt (P p) const { return juce::jlimit (lo, hi, juce::roundToInt ((p.x - 415) / 745 * (hi - lo) + lo)); }
