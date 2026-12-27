@@ -55,6 +55,25 @@ private:
     bool newField = false;
 };
 
+/** 100, 200, 300 or 400 % for one modulator. Drawn here, not part of the picture. */
+class RangeSwitch final : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit RangeSwitch (juce::RangedAudioParameter&);
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    static constexpr float first = 9, pitch = 11;
+
+private:
+    void slide (float x);
+    juce::RangedAudioParameter& parameter;
+    juce::Image numbers;
+    int position = 0;
+    juce::ParameterAttachment attachment;
+};
+
 /** MILK-SHAKE: folds out below the device. Coordinates as in design/layout_shake.json */
 class MilkshakeDrawer final : public juce::Component
 {
@@ -77,6 +96,7 @@ private:
     juce::Image housing;
     std::array<std::unique_ptr<DeviceKnob>, milkshake::kMods> rates, depths;
     std::array<std::unique_ptr<DeviceLed>, milkshake::kMods> leds;
+    std::array<std::unique_ptr<RangeSwitch>, milkshake::kMods> ranges;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 2 * milkshake::kMods> attachments;
     DeviceButton random, clear;
 };

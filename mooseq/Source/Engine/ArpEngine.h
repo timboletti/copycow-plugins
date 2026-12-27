@@ -1,16 +1,14 @@
 #pragma once
 #include "HeldNotes.h"
-#include "Marbles.h"
+#include "Herd.h"
 #include "NoteOutput.h"
 #include "Shaker.h"
-#include "Styles.h"
 
 namespace copycow
 {
-/** 16-step arpeggiator over the held chord, with marbles that may take over steps.
+/** Arpeggiator that feeds the held chord from a belt with 16 places.
 
-    Host playing: steps sit on the song grid, step n of the song is pattern step n % 16
-    (or the n-th of the steps that are on, with SKIP MUTED).
+    Host playing: steps sit on the song grid and depend on the song position alone.
     Host stopped: the first key starts a free-running clock at host tempo.
     No allocation, no locks, no system timers. */
 class ArpEngine
@@ -23,54 +21,63 @@ public:
     void processBypassed (const HostBlock&, const MidiIn* in, int numIn) noexcept;
 
     /** Release everything at the start of the next block and forget all keys. */
-    void panic() noexcept                 { held.clear(); resetPending = true; }
+    void panic() noexcept                 { held.clear(); numPending = 0; resetPending = true; }
 
     const NoteOutput& output() const noexcept   { return out; }
     const HeldNotes& heldNotes() const noexcept { return held; }
     /** Pattern step the playhead is on, or -1. */
     int currentStep() const noexcept            { return playhead; }
-    /** The coming round as it will sound, for the display and for KEEP. */
-    struct Preview
-    {
-        Steps base {}, heard {};                  // pattern with the ARP melody, and with marbles and modulators
-        int marbles = 0, loopLength = numSteps;   // steps the marbles have changed, steps in the loop
-        std::array<float, 4> now {};              // GATE, SWING, WILD, MEMORY as modulated right now
-        Shake shake;
-    };
-    void preview (const ArpSettings&, Preview&) const noexcept;
-    /** Pitch of a degree for the held chord, or -1 without a chord. */
-    static int pitchOf (const HeldNotes&, int degree) noexcept;
+    /** The herd as it is right now, the built-in chord of JAM included. */
+    Herd herd (const ArpSettings&) const noexcept;
+    /** GATE, SWING, WILD as modulated right now, and all modulators. */
+    std::array<float, 3> modulated (const ArpSettings&) const noexcept;
+    const Shake& shakeNow() const noexcept      { return shake; }
+    /** Start of the round KEEP should repeat: the last one that was heard for the most part. */
+    int64_t roundToKeep (const ArpSettings&) const noexcept;
+
+    /** Hands a cow a treat: for two bars all her notes sound like it. */
+    void treat (int cow, Food f) noexcept       { treats[(size_t) cow] = f; treatEnds[(size_t) cow] = clock + 8.0; }
+    const Treats& currentTreats() const noexcept { return treats; }
+
+    /** Steps of this block, for the display. */
+    struct Shown { int sample; Serving serving; };
+    int numShown() const noexcept               { return shownCount; }
+    const Shown& shown (int i) const noexcept   { return shownSteps[(size_t) i]; }
 
 private:
     struct Segment { int startSample; double startPpq; };
     struct Mark { double ppq = 0, clock = 0; bool valid = false; };
 
     void beginBlock (const HostBlock&) noexcept;
-    void trackTransport (const HostBlock&, const ArpSettings&) noexcept;
-    void restartPattern (const ArpSettings&) noexcept;
+    void trackTransport (const HostBlock&) noexcept;
+    void restartPattern() noexcept;
     double ppqAt (int sample) const noexcept;
     void findNextGridStep (const HostBlock&, const ArpSettings&) noexcept;
     void applyInput (const MidiIn&, const HostBlock&, const ArpSettings&) noexcept;
     void enterStep (double number, const ArpSettings&) noexcept;
-    void prepareBase (const ArpSettings&) noexcept;
-    int indexOf (double number) const noexcept;
     double swingOf (double number, const ArpSettings&) noexcept;
-    /** One step as it sounds. gate: its length as a share of the grid. */
-    Step shape (const ArpSettings&, int index, const Shake&, double& gate, bool* byMarble = nullptr) const noexcept;
-    void playStep (int sample, double clockOfStep, int index, const ArpSettings&) noexcept;
+    void playStep (int sample, double clockOfStep, double number, const ArpSettings&) noexcept;
     static bool isSame (const Mark&, double ppq, double clockOfStep, double stepLength) noexcept;
 
     HeldNotes held;
     NoteOutput out;
-    Marbles marbles;
+
+    // Notes that are still to come: fast bites and echoes
+    struct Pending { double at, release; int pitch, velocity; };
+    static constexpr int maxPending = 256;
+    std::array<Pending, maxPending> pending {};
+    int numPending = 0;
+
+    Treats treats {};
+    std::array<double, maxCows> treatEnds {};
+    std::array<Shown, 16> shownSteps {};
+    int shownCount = 0;
     Shaker shaker;
     Shake shake;                   // at the step the playhead is on
     bool shaking = false;
     double bpm = 120.0;
 
-    Steps base {};                 // the pattern with the melody of the ARP knob
-    std::array<uint8_t, numSteps> loop {};
-    int loopLength = numSteps;
+    Loop loop;
 
     // SWING may be modulated. Once a step has its place, it keeps it.
     struct Placed { double number = 0, swing = 0, clock = 0; bool valid = false; };
@@ -81,7 +88,6 @@ private:
     double ppqPerSample = 0.0;
 
     int playhead = -1;
-    bool roundStarted = false;
 
     // Host grid
     bool wasPlaying = false;
@@ -112,7 +118,7 @@ private:
     // A step played late because its key arrived just after the grid
     bool pendingLateStep = false;
     int pendingLateSample = 0;
-    int pendingLateIndex = 0;
+    double pendingLateNumber = 0.0;
     double pendingLateClock = 0.0;
 
     bool resetPending = false;

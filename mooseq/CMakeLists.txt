@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 
-project(COPYCOW_MOOSEQ VERSION 0.5.1 LANGUAGES C CXX)
+project(COPYCOW_MOOSEQ VERSION 1.0.0 LANGUAGES C CXX)
 
 if(APPLE)
     enable_language(OBJC OBJCXX)
@@ -36,9 +36,7 @@ endif()
 add_library(MooseqEngine STATIC
     Source/Engine/HeldNotes.cpp
     Source/Engine/NoteOutput.cpp
-    Source/Engine/Marbles.cpp
-    Source/Engine/Patterns.cpp
-    Source/Engine/Styles.cpp
+    Source/Engine/Herd.cpp
     Source/Engine/Shaker.cpp
     Source/Engine/ArpEngine.cpp)
 target_include_directories(MooseqEngine PUBLIC Source)
@@ -50,7 +48,7 @@ if(APPLE AND COPYCOW_BUILD_AU)
     list(APPEND COPYCOW_FORMATS AU)
 endif()
 
-# IS_SYNTH + silent stereo output is deliberate: see docs/ARCHITEKTUR.md
+# IS_SYNTH + stereo output is deliberate: see docs/ARCHITEKTUR.md
 juce_add_plugin(Mooseq
     PRODUCT_NAME                "CC MOOSEQ"
     COMPANY_NAME                "COPYCOW"
@@ -68,10 +66,9 @@ juce_add_plugin(Mooseq
 
 juce_add_binary_data(MooseqAssets SOURCES
     Assets/device_metall.jpg Assets/device_holz.jpg Assets/device_fell.jpg
-    Assets/marble_on.png Assets/keep_on.png Assets/random_on.png
-    Assets/led0.png Assets/led1.png Assets/led2.png Assets/led3.png
-    Assets/led4.png Assets/led5.png Assets/led6.png Assets/led7.png
-    Assets/skip_on.png Assets/mod_open_metall.png Assets/mod_open_holz.png Assets/mod_open_fell.png
+    Assets/drunk_on.png Assets/stoned_on.png Assets/spaced_on.png
+    Assets/keep_on.png Assets/random_on.png Assets/skip_on.png
+    Assets/prozent.png Assets/mod_open_metall.png Assets/mod_open_holz.png Assets/mod_open_fell.png
     Assets/shake_metall.jpg Assets/shake_holz.jpg Assets/shake_fell.jpg
     Assets/shake_led0.png Assets/shake_led1.png Assets/shake_led2.png Assets/shake_led3.png
     Assets/shake_led4.png Assets/shake_led5.png Assets/shake_led6.png Assets/shake_led7.png
@@ -81,12 +78,11 @@ set_target_properties(MooseqAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_sources(Mooseq PRIVATE
     Source/PluginProcessor.cpp
-    Source/PatternBank.cpp
     Source/ShakeBank.cpp
     Source/MilkshakeDrawer.cpp
     Source/MapOverlay.cpp
     Source/DeviceParts.cpp
-    Source/StepScreen.cpp
+    Source/HerdScreen.cpp
     Source/PluginEditor.cpp)
 
 target_compile_definitions(Mooseq PUBLIC

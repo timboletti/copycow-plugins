@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.0 (2026-12-27)
+### New
+- A herd instead of a grid: every key you hold brings a cow, low notes are bulls, high notes are calves
+- A feeding belt with seven kinds of food: plain, octave up, octave down, long, three fast bites, loud, surprise
+- Drag food onto a cow and she sings that way for two bars
+- Drag cows to change the order of the arp, click one to send her to sleep
+- DRUNK, STONED and SPACED OUT, and one big WILD knob for all of them
+- KEEP freezes the round you just heard, UNDO goes back up to 50 steps
+- 420 presets, CLIMB over up to four octaves, nine ways through the herd including CHOIR
+- Built-in sound and a chord of its own, so it plays as soon as you press play
+- DRAG MIDI: pull four bars into a clip
+- MILK-SHAKE: range switch from 100 to 400 % for every modulator, new target OCTAVE
+### Changed
+- This is a new instrument. Projects made with 0.5 or older keep RATE, GATE, SWING and HOLD, but they will sound different: the old pattern and its modulation are gone
+- The first click on ON in MILK-SHAKE starts a modulator at +40 %, and only modulators that are off are dimmed
+
 ## 0.5.1 (2026-12-27)
 
 - MILK-SHAKE im Kuhfell-Look: kürzeres Leder, passend zur Schrift, Schrift etwas höher

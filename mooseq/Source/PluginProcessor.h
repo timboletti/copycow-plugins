@@ -1,22 +1,26 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Engine/ArpEngine.h"
-#include "PatternBank.h"
+#include "Engine/Presets.h"
+#include "Engine/Voices.h"
 #include "ShakeBank.h"
 
 /** What the audio thread reports to the UI. Written there, only read here. */
 struct LiveView
 {
+    struct Step { int index = 0, food = 0, say = 0, mouths = 0, octave = 0; bool swapped = false, stuck = false; float seconds = 0.125f; };
+    std::array<Step, 64> steps;                                      // through the fifo: every step that was played
+    juce::AbstractFifo fifo { 64 };
+
     std::atomic<uint32_t> blocks { 0 };
     std::atomic<int> playhead { -1 };
-    std::atomic<uint64_t> heldLow { 0 }, heldHigh { 0 };        // one bit per MIDI note
-    std::array<std::atomic<uint32_t>, copycow::numSteps> steps {};   // what this round really plays
-    std::array<std::atomic<uint32_t>, copycow::numSteps> base {};    // the pattern with the melody of the ARP knob
-    std::atomic<int> marbles { 0 };                                  // steps the marbles have changed
+    std::atomic<int> cows { 0 };                                     // size of the herd
+    std::array<std::atomic<int>, copycow::maxCows> notes {};
+    std::array<std::atomic<int>, copycow::maxCows> treats {};
+    std::atomic<bool> ownChord { false };                            // JAM's
     std::atomic<bool> shaking { false };                             // MILK-SHAKE does something
-    std::array<std::atomic<float>, 4> now {};                        // GATE, SWING, WILD, MEMORY as modulated
+    std::array<std::atomic<float>, 3> now {};                        // GATE, SWING, WILD as modulated
     std::array<std::atomic<float>, milkshake::kMods> out {}, phase {};
-    std::atomic<bool> bypassed { false };
 };
 
 class MooseqProcessor final : public juce::AudioProcessor
@@ -40,7 +44,7 @@ public:
     bool acceptsMidi() const override                    { return true; }
     bool producesMidi() const override                   { return true; }
     bool isMidiEffect() const override                   { return false; }
-    // Tells the host never to put this (always silent) plugin to sleep.
+    // Tells the host never to put this plugin to sleep.
     double getTailLengthSeconds() const override         { return std::numeric_limits<double>::infinity(); }
     int getNumPrograms() override                        { return 1; }
     int getCurrentProgram() override                     { return 0; }
@@ -50,15 +54,31 @@ public:
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
-    // Actions of the two red buttons and of the screen (message thread)
+    // Belt and herd (message thread)
     void randomise();
-    /** Makes the round that is playing the pattern: FIX, ARP on DRAWN, MILK-SHAKE empty. */
-    bool keep();
-    void editPattern (const copycow::Steps&);
-    void selectPattern (int);
+    void loadPreset (int);
+    void undo();
+    bool canUndo() const                                { return ! history.empty(); }
+    int presetIndex() const                             { return preset; }
+    juce::String presetName() const                     { return name + (dirty ? " *" : ""); }
+    void setFood (int place, copycow::Food);
+    copycow::Food food (int place) const                { return (copycow::Food) belt[(size_t) place].load(); }
+    /** Who stands where, for the cows that are there: ranks by pitch from left to right. */
+    std::vector<int> herdLine() const;
+    /** Puts the cow at one place to another; the ones between close up. */
+    void moveCow (int from, int to);
+    bool isAsleep (int rank) const                      { return (asleep.load() >> rank & 1) != 0; }
+    void toggleSleep (int rank);
+    void treat (int rank, copycow::Food f)              { treatRequests[(size_t) rank] = (int) f + 1; }
+    void setValue (const char* id, float value)         { change (*state.getParameter (id), value); }
+    float value (const char* id) const                  { return state.getRawParameterValue (id)->load(); }
+    /** Remembers the present state for undo(). */
+    void remember();
+    /** Four bars of what is set now, as a MIDI file to drag into a clip. */
+    juce::File writeMidiClip();
 
     // MILK-SHAKE (message thread)
-    enum ModPart { modShape, modRate, modDepth, modTarget, modSync, modTo, /* targets */ modOn = modTo + copycow::numTargets + 2, numModParts };
+    enum ModPart { modShape, modRate, modDepth, modTarget, modSync, modTo, /* targets */ modOn = modTo + copycow::numTargets + 2, modRange, numModParts };
     juce::RangedAudioParameter& modParameter (int modulator, int part) const { return *mods[(size_t) modulator][(size_t) part]; }
     /** Changes a parameter like a hand would, only if it differs. */
     static void change (juce::RangedAudioParameter&, float value);
@@ -73,13 +93,14 @@ public:
     void syncShake()                    { if (shakes.sync (readMods())) tellHostAboutChange(); }
 
     juce::AudioProcessorValueTreeState state;
-    PatternBank bank;
     ShakeBank shakes;
     LiveView view;
 
     // Saved with the project, but no parameters. 0 = not chosen yet
     std::atomic<int> look { 0 }, sizePercent { 0 };
     std::atomic<bool> modOpen { false };
+    /** Without keys the herd plays a chord of its own, until the first key arrives. */
+    std::atomic<bool> jam { true };
     /** Goes up when a project or preset was loaded. */
     std::atomic<uint32_t> loads { 0 };
 
@@ -88,19 +109,37 @@ private:
     copycow::HostBlock readHost (int numSamples);
     void tellHostAboutChange();
 
-    juce::AudioParameterChoice *rate, *marble, *hold, *arp, *skip;
-    juce::AudioParameterFloat *gate, *swing, *wild, *memory;
+    copycow::ArpSettings readSettings() const;
+    void apply (const copycow::presets::Preset&, bool withRate);
+    void changed()                                      { dirty = true; tellHostAboutChange(); }
+
+    struct Raw { std::atomic<float> *rate, *gate, *swing, *wild, *hold, *skip, *order, *climb, *drunk, *stoned, *spaced, *keep, *sound; } raw {};
     juce::AudioParameterBool* bypass;
+
+    // Belt and herd: no parameters, but saved. Written by the message thread
+    static constexpr uint32_t sorted = 0x2c688;                     // three bits per place: 0 1 2 3 4 5
+    std::array<std::atomic<uint8_t>, copycow::numSteps> belt {};
+    std::atomic<uint32_t> line { sorted }, seed { 1 };
+    std::atomic<uint8_t> asleep { 0 };
+    std::array<std::atomic<int>, copycow::maxCows> treatRequests {};
+    std::atomic<juce::int64> keepFrom { 0 };
+    std::atomic<bool> keepIsSet { false };                          // keepFrom belongs to the KEEP that is on
+    std::atomic<uint64_t> lastLow { 0 }, lastHigh { 0 };            // the last chord, for the clip
+
+    int preset = 0;
+    juce::String name;
+    bool dirty = false;
+    struct Snapshot { copycow::presets::Preset now; uint32_t line; uint8_t asleep; int preset; juce::String name; bool dirty; };
+    std::vector<Snapshot> history;
 
     std::array<std::array<juce::RangedAudioParameter*, numModParts>, milkshake::kMods> mods {};
     std::array<std::array<std::atomic<float>*, numModParts>, milkshake::kMods> modValues {};
 
     copycow::ArpEngine engine;
-    copycow::ArpSettings settings;
+    copycow::Voices voices;
     std::array<copycow::MidiIn, 1024> input;
     juce::MidiBuffer output;
     double lastBpm = 120.0;
-    int sinceView = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MooseqProcessor)
 };

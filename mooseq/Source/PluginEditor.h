@@ -2,7 +2,7 @@
 #include "DeviceParts.h"
 #include "MapOverlay.h"
 #include "MilkshakeDrawer.h"
-#include "StepScreen.h"
+#include "HerdScreen.h"
 
 /** The COPYCOW device at 100 %: housing and lettering are one rendered picture per look
     (see design/), the moving parts sit on top. */
@@ -21,7 +21,7 @@ private:
 class DevicePanel final : public juce::Component
 {
 public:
-    static constexpr int width = 960, height = 650, numLooks = 3;
+    static constexpr int width = 960, height = 730, numLooks = 3;
 
     explicit DevicePanel (MooseqProcessor&);
     void paint (juce::Graphics&) override;
@@ -33,7 +33,7 @@ public:
     std::array<HotSpot, numLooks> looks { HotSpot { "Metal" }, HotSpot { "Wood" }, HotSpot { "Cowhide" } };
     HotSpot smaller { "Smaller" }, larger { "Larger" }, normal { "Size 90 %" };
     ModSwitch mod;
-    StepScreen screen;
+    HerdScreen screen;
 
 private:
     static juce::Image picture (int look);
@@ -43,13 +43,13 @@ private:
     int look = 1;
     HotSpot badge { "MOOSEQ " JucePlugin_VersionString };
 
-    DeviceKnob arp, rate, gate, swing, wild, memory;
-    DeviceButton marble, skip, keep, random;
-    std::array<DeviceLed, 8> leds;
+    DeviceKnob arp, rate, climb, gate, swing, wild;
+    DeviceButton skip, drunk, stoned, spaced, keep, random;
 
     using State = juce::AudioProcessorValueTreeState;
     std::array<std::unique_ptr<State::SliderAttachment>, 6> knobAttachments;
-    std::unique_ptr<State::ButtonAttachment> marbleAttachment, skipAttachment;
+    std::array<std::unique_ptr<State::ButtonAttachment>, 5> switchAttachments;
+    bool ready = false;                     // from here on knobs tell the display what they do
 };
 
 class MooseqEditor final : public juce::AudioProcessorEditor, private juce::Timer

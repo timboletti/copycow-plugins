@@ -1,6 +1,7 @@
 #include "ArpEngine.h"
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 
 namespace copycow
 {
@@ -22,32 +23,41 @@ namespace
     }
 }
 
-int ArpEngine::pitchOf (const HeldNotes& chord, int degree) noexcept
+Herd ArpEngine::herd (const ArpSettings& s) const noexcept
 {
-    const int size = chord.size();
-    if (size == 0 || degree < 0)
-        return -1;
-
-    // A single key would climb five octaves; keep it within three.
-    const int d = size == 1 ? degree % 3 : degree;
-    int pitch = chord.note (d % size) + 12 * (d / size);
-    while (pitch > 127)
-        pitch -= 12;
-    return pitch;
-}
-
-int ArpEngine::indexOf (double number) const noexcept
-{
-    return loop[(size_t) (std::lround (wrap (number, loopLength)) % loopLength)];
+    Herd h;
+    if (held.size() == 0)
+    {
+        if (s.jam)
+        {
+            h.size = 4;                      // A minor seventh
+            h.note = { 57, 60, 64, 67 };
+            h.velocity.fill (100);
+            h.pressed = { 0, 1, 2, 3 };
+        }
+        return h;
+    }
+    h.size = std::min (held.size(), maxCows);
+    for (int i = 0; i < h.size; ++i)
+    {
+        h.note[(size_t) i] = (uint8_t) held.note (i);
+        h.velocity[(size_t) i] = (uint8_t) held.velocity (i);
+    }
+    int n = 0;
+    for (int i = 0; i < held.size() && n < h.size; ++i)
+        if (held.pressed (i) < h.size)
+            h.pressed[(size_t) n++] = (uint8_t) held.pressed (i);
+    return h;
 }
 
 /** Delay of a step in steps. Every second one swings. */
 double ArpEngine::swingOf (double number, const ArpSettings& s) noexcept
 {
+    const double mood = moodShift (s, loop, std::llround (number));
     if (std::lround (wrap (number, 2.0)) % 2 == 0)
-        return 0.0;
+        return mood;
     if (! shaking)
-        return 0.5 * s.swing;
+        return 0.5 * s.swing + mood;
 
     auto& p = placed[(size_t) std::lround (wrap (number, 4.0)) % placed.size()];
     if (! p.valid || std::abs (p.number - number) > 0.5 || std::abs (clock - p.clock) > 4.0 * s.stepLength + 1.0)
@@ -56,75 +66,21 @@ double ArpEngine::swingOf (double number, const ArpSettings& s) noexcept
         const float moved = ahead.step (number, s.stepLength, bpm, s.mods).offset[targetSwing];
         p = { number, 0.5 * std::clamp (s.swing + moved, 0.0, 1.0), clock, true };
     }
-    return p.swing;
+    return p.swing + mood;
 }
 
-void ArpEngine::prepareBase (const ArpSettings& s) noexcept
+std::array<float, 3> ArpEngine::modulated (const ArpSettings& s) const noexcept
 {
-    base = s.steps;
-    if (s.style != 0)
-    {
-        std::array<float, numSteps> dice {};
-        if (s.style == (int) Style::dice)
-            for (int i = 0; i < numSteps; ++i)
-                dice[(size_t) i] = marbles.melody (i);
-        applyStyle (base, (Style) s.style, held, dice);
-    }
-
-    loopLength = 0;
-    for (int i = 0; i < numSteps; ++i)
-        if (! s.skip || base[(size_t) i].degree >= 0)
-            loop[(size_t) loopLength++] = (uint8_t) i;
-    if (loopLength == 0)
-    {
-        loop[0] = 0;
-        loopLength = 1;
-    }
-}
-
-Step ArpEngine::shape (const ArpSettings& s, int index, const Shake& by, double& gate, bool* byMarble) const noexcept
-{
-    const auto& drawn = base[(size_t) index];
-    auto step = drawn;
-    if (s.marble && ! (s.skip && drawn.degree < 0))
-        step = marbles.get (base, index, std::clamp (s.wild + by.offset[targetWild], 0.0, 1.0));
-    if (byMarble != nullptr)
-        *byMarble = step != drawn;
-
-    if (shaking && step.degree >= 0)
-    {
-        step.degree   = std::clamp (step.degree + (int) std::lround (by.offset[targetNote] * 10.0f), 0, numDegrees - 1);
-        step.velocity = std::clamp (step.velocity + (int) std::lround (by.offset[targetVelocity] * 126.0f), 1, 127);
-        step.chance   = std::clamp (step.chance + (int) std::lround (by.offset[targetChance] * 100.0f), 0, 100);
-    }
-    gate = (shaking ? std::clamp (s.gate + by.offset[targetGate], 0.01, 1.0) : s.gate) * step.length * 0.01;
-    return step;
-}
-
-void ArpEngine::preview (const ArpSettings& s, Preview& p) const noexcept
-{
-    p.base = p.heard = base;
-    p.loopLength = loopLength;
-    p.marbles = 0;
-    p.shake = shake;
     const auto now = [&] (double knob, Target t) { return (float) std::clamp (knob + (shaking ? shake.offset[(size_t) t] : 0.0f), 0.0, 1.0); };
-    p.now = { now (s.gate, targetGate), now (s.swing, targetSwing), now (s.wild, targetWild), now (s.memory, targetMemory) };
+    return { now (s.gate, targetGate), now (s.swing, targetSwing), now (s.wild, targetWild) };
+}
 
-    auto ahead = shaker;
-    for (int k = 0; k < loopLength; ++k)
-    {
-        // The step under the playhead first, then the ones to come
-        const double number = enteredNumber + k;
-        const int index = indexOf (number);
-        const auto by = ! shaking ? Shake {} : k == 0 ? shake : ahead.step (number, s.stepLength, bpm, s.mods);
-        double gate = 0;
-        bool rolled = false;
-        auto step = shape (s, index, by, gate, &rolled);
-        if (shaking && step.degree >= 0)
-            step.length = std::clamp ((int) std::lround (gate / s.gate * 100.0), 5, 200);
-        p.marbles += rolled ? 1 : 0;
-        p.heard[(size_t) index] = step;
-    }
+int64_t ArpEngine::roundToKeep (const ArpSettings& s) const noexcept
+{
+    const int length = loopOf (s).length;
+    const double place = wrap (enteredNumber, length);
+    const auto start = (int64_t) std::llround (enteredNumber - place);
+    return place < 0.5 * length && start >= length ? start - length : start;
 }
 
 bool ArpEngine::isSame (const Mark& m, double ppq, double clockOfStep, double stepLength) noexcept
@@ -132,10 +88,9 @@ bool ArpEngine::isSame (const Mark& m, double ppq, double clockOfStep, double st
     return m.valid && std::abs (m.ppq - ppq) < 1.0e-6 && std::abs (clockOfStep - m.clock) < 0.75 * stepLength;
 }
 
-void ArpEngine::restartPattern (const ArpSettings& s) noexcept
+void ArpEngine::restartPattern() noexcept
 {
-    marbles.restart (s.seed);
-    roundStarted = false;
+    numPending = 0;
     playhead = -1;
     entered.valid = played.valid = false;
     shaker.rest();
@@ -148,12 +103,14 @@ void ArpEngine::restartPattern (const ArpSettings& s) noexcept
 void ArpEngine::beginBlock (const HostBlock& b) noexcept
 {
     out.beginBlock();
+    shownCount = 0;
     ppqPerSample = b.bpm / 60.0 / b.sampleRate;
     bpm = b.bpm;
 
     if (resetPending)
     {
         out.releaseAll (0);
+        numPending = 0;
         resetPending = false;
         wasPlaying = false;
         freeRunning = false;
@@ -162,12 +119,12 @@ void ArpEngine::beginBlock (const HostBlock& b) noexcept
     }
 }
 
-void ArpEngine::trackTransport (const HostBlock& b, const ArpSettings& s) noexcept
+void ArpEngine::trackTransport (const HostBlock& b) noexcept
 {
     if (b.playing != wasPlaying)
     {
         out.releaseAll (0);
-        restartPattern (s);
+        restartPattern();
         // After a stop only a newly pressed key starts the free clock. Otherwise the
         // clip notes the host is about to release would cause a stray note.
         freeRunning = false;
@@ -267,47 +224,36 @@ void ArpEngine::findNextGridStep (const HostBlock& b, const ArpSettings& s) noex
 
 void ArpEngine::enterStep (double number, const ArpSettings& s) noexcept
 {
-    const int index = indexOf (number);
     if (shaking)
         shake = shaker.step (number, s.stepLength, bpm, s.mods);
-
-    // A new round begins whenever the pattern starts over, also after a loop jump.
-    if (roundStarted && index <= playhead)
-    {
-        marbles.nextRound (s.seed, shaking ? std::clamp (s.memory + shake.offset[targetMemory], 0.0, 1.0) : s.memory);
-        if (s.style == (int) Style::dice)
-            prepareBase (s);
-    }
-    roundStarted = true;
-    playhead = index;
+    playhead = loop.index[(size_t) (std::lround (wrap (number, loop.length)) % loop.length)];
     enteredNumber = number;
 }
 
-void ArpEngine::playStep (int sample, double clockOfStep, int index, const ArpSettings& s) noexcept
+void ArpEngine::playStep (int sample, double clockOfStep, double number, const ArpSettings& s) noexcept
 {
-    double gate = 0;
-    const auto step = shape (s, index, shake, gate);
-    const int pitch = pitchOf (held, step.degree);
-    if (pitch < 0 || marbles.dice (index) * 100.0f >= (float) step.chance)
-        return;
-
-    // The keys keep their dynamics: played at 100, the step sounds as drawn.
-    const int size = held.size();
-    const int keyVelocity = held.velocity ((size == 1 ? 0 : step.degree) % size);
-    const int velocity = std::clamp ((step.velocity * keyVelocity + 50) / 100, 1, 127);
+    auto& r = shownSteps[(size_t) std::min (shownCount, (int) shownSteps.size() - 1)];
+    shownCount = std::min (shownCount + 1, (int) shownSteps.size());
+    r.sample = sample;
+    serve (s, loop, herd (s), treats, shaking ? shake : Shake {}, std::llround (number), r.serving);
 
     // At least one sample long, measured from the moment the note really starts.
-    const double earliest = clock + (sample + 1) * ppqPerSample;
-    out.noteOn (sample, pitch, velocity,
-                std::max (earliest, clockOfStep + gate * s.stepLength));
+    const double now = clock + sample * ppqPerSample;
+    for (int i = 0; i < r.serving.count; ++i)
+    {
+        const auto& b = r.serving.bites[(size_t) i];
+        const double at = clockOfStep + b.at * s.stepLength, release = at + b.length * s.stepLength;
+        if (at <= now + 0.5 * ppqPerSample)
+            out.noteOn (sample, b.pitch, b.velocity, std::max (now + ppqPerSample, release));
+        else if (numPending < maxPending)
+            pending[(size_t) numPending++] = { at, release, b.pitch, b.velocity };
+    }
 }
 
 void ArpEngine::applyInput (const MidiIn& e, const HostBlock& b, const ArpSettings& s) noexcept
 {
     const bool wasEmpty = held.size() == 0;
     held.handle (e);
-    if (s.style != 0)
-        prepareBase (s);                     // the melody runs through the new chord
 
     if (held.size() == 0)
     {
@@ -328,7 +274,7 @@ void ArpEngine::applyInput (const MidiIn& e, const HostBlock& b, const ArpSettin
     {
         if (! freeRunning)
         {
-            restartPattern (s);
+            restartPattern();
             freeRunning = true;
             freeNumber = 0.0;
             shaker.key (e.value);
@@ -354,7 +300,6 @@ void ArpEngine::applyInput (const MidiIn& e, const HostBlock& b, const ArpSettin
     if (late < limit && ! isSame (played, stepPpq, stepClock, s.stepLength))
     {
         // Mark first: the regular step at this very sample must not double it.
-        const int index = indexOf (number);
         if (! isSame (entered, stepPpq, stepClock, s.stepLength))
         {
             enterStep (number, s);
@@ -363,7 +308,7 @@ void ArpEngine::applyInput (const MidiIn& e, const HostBlock& b, const ArpSettin
         played = { stepPpq, stepClock, true };
         pendingLateStep = true;
         pendingLateSample = e.sample;
-        pendingLateIndex = index;
+        pendingLateNumber = number;
         pendingLateClock = stepClock;
     }
 }
@@ -381,17 +326,18 @@ void ArpEngine::process (const HostBlock& b, const ArpSettings& s, const MidiIn*
 
     held.setLatch (s.hold);
     shaking = Shaker::isActive (s.mods);
-    prepareBase (s);
+    loop = loopOf (s);
+    for (size_t i = 0; i < treats.size(); ++i)
+        if (clock >= treatEnds[i])
+            treats[i] = empty;
     if (freeRunning && held.size() == 0)
     {
         freeRunning = false;
         playhead = -1;
     }
 
-    trackTransport (b, s);
+    trackTransport (b);
     pendingLateStep = false;
-    if (marbles.currentSeed() != s.seed)
-        marbles.restart (s.seed);
 
     if (b.numSamples <= 0)
     {
@@ -419,6 +365,22 @@ void ArpEngine::process (const HostBlock& b, const ArpSettings& s, const MidiIn*
                 offSample = std::max (0, (int) delta);
         }
 
+        // Several may fall on one sample. They need an order of their own, or the block size would decide
+        int pendingSample = never, due = -1;
+        for (int i = 0; i < numPending; ++i)
+        {
+            const auto& p = pending[(size_t) i];
+            const double delta = std::ceil ((p.at - clock) / ppqPerSample - 1.0e-6);
+            if (delta >= b.numSamples)
+                continue;
+            const int sample = std::max (0, (int) delta);
+            if (due < 0 || std::tie (sample, p.pitch, p.velocity) < std::tie (pendingSample, pending[(size_t) due].pitch, pending[(size_t) due].velocity))
+            {
+                due = i;
+                pendingSample = sample;
+            }
+        }
+
         int stepSample = never;
         const double freeStepClock = nextFreeStep + (freeRunning ? swingOf (freeNumber, s) : 0.0) * s.stepLength;
         if (pendingLateStep)
@@ -437,11 +399,11 @@ void ArpEngine::process (const HostBlock& b, const ArpSettings& s, const MidiIn*
                 stepSample = std::max (0, (int) delta);
         }
 
-        const int now = std::min (inSample, std::min (offSample, stepSample));
+        const int now = std::min (std::min (inSample, pendingSample), std::min (offSample, stepSample));
         if (now == never)
             break;
 
-        // Same sample: first the keys, then releases, then the new step.
+        // Same sample: first the keys, then releases, then notes on their way, then the new step.
         if (inSample == now)
         {
             auto e = in[nextIn++];
@@ -452,16 +414,21 @@ void ArpEngine::process (const HostBlock& b, const ArpSettings& s, const MidiIn*
         {
             out.noteOff (now, offNote);
         }
+        else if (pendingSample == now)
+        {
+            const auto p = pending[(size_t) due];
+            pending[(size_t) due] = pending[(size_t) --numPending];
+            out.noteOn (now, p.pitch, p.velocity, std::max (clock + (now + 1) * ppqPerSample, p.release));
+        }
         else if (pendingLateStep)
         {
             pendingLateStep = false;
-            playStep (now, pendingLateClock, pendingLateIndex, s);
+            playStep (now, pendingLateClock, pendingLateNumber, s);
         }
         else if (b.playing)
         {
             const double stepClock = clock + now * ppqPerSample;
             const double stepPpq = nextStepNumber * s.stepLength;
-            const int index = indexOf (nextStepNumber);
 
             // If the host didn't wrap where its loop points said, the same step shows
             // up twice in a row. Play it once.
@@ -470,9 +437,9 @@ void ArpEngine::process (const HostBlock& b, const ArpSettings& s, const MidiIn*
                 enterStep (nextStepNumber, s);
                 entered = { stepPpq, stepClock, true };
             }
-            if (held.size() > 0 && ! isSame (played, stepPpq, stepClock, s.stepLength))
+            if ((held.size() > 0 || s.jam) && ! isSame (played, stepPpq, stepClock, s.stepLength))
             {
-                playStep (now, stepClock, index, s);
+                playStep (now, stepClock, nextStepNumber, s);
                 played = { stepPpq, stepClock, true };
             }
             findNextGridStep (b, s);
@@ -480,7 +447,7 @@ void ArpEngine::process (const HostBlock& b, const ArpSettings& s, const MidiIn*
         else
         {
             enterStep (freeNumber, s);
-            playStep (now, freeStepClock, playhead, s);
+            playStep (now, freeStepClock, freeNumber, s);
             freeNumber += 1.0;
             nextFreeStep += s.stepLength;
         }
@@ -497,6 +464,7 @@ void ArpEngine::processBypassed (const HostBlock& b, const MidiIn* in, int numIn
     if (! wasBypassed)
     {
         out.releaseAll (0);
+        numPending = 0;
         wasBypassed = true;
         freeRunning = false;
         held.setLatch (false);

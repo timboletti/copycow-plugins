@@ -1,5 +1,6 @@
 // Loads the built .vst3 through the real VST3 interface and checks its MIDI output.
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "../Source/Engine/Presets.h"
 #include <cstdio>
 #include <set>
 
@@ -87,7 +88,19 @@ int main (int argc, char** argv)
     check (plugin->acceptsMidi() && plugin->producesMidi(), "has a MIDI input and a MIDI output bus");
     check (plugin->getTotalNumInputChannels() == 0 && plugin->getTotalNumOutputChannels() == 2, "no audio input, stereo output");
 
+    const auto find = [&] (const juce::String& name) -> juce::AudioProcessorParameter*
+    { for (auto* p : plugin->getParameters()) if (p->getName (64) == name) return p; return nullptr; };
     {
+        // A new instance plays by itself until the first key arrives
+        Session s (*plugin);
+        s.transport.playing = true;
+        while (s.now < 48000) s.block();
+        check (s.ons().size() > 5 && s.peak > 0.02f, "a new instance plays and sounds at once");
+        s.transport.playing = false;
+        s.block();
+    }
+    {
+        find ("Swing")->setValueNotifyingHost (0.0f);
         Session s (*plugin);
         s.transport.playing = true;
         juce::MidiBuffer chord;
@@ -95,19 +108,19 @@ int main (int argc, char** argv)
         s.block (chord);
         while (s.now < 48000) s.block();
         auto o = s.ons();
-        check (o.size() >= 8, "chord in, " + juce::String ((int) o.size()) + " arp notes out");
-        bool grid = true, order = true, velocity = true;
-        const int want[] = { 60, 64, 67, 72 };   // PLAIN GRAZING: four degrees up
-        for (size_t i = 0; i < o.size(); ++i)
-        {
-            grid = grid && std::abs (o[i].time - (juce::int64) i * 6000) <= 1;
-            order = order && o[i].message.getNoteNumber() == want[i % 4];
-            const int drawn[] = { 112, 70, 84, 70, 98, 70, 84, 70 };
-            velocity = velocity && std::abs (o[i].message.getVelocity() - drawn[i % 8] * 99 / 100) <= 1;
-        }
-        check (grid, "notes sit on the 1/16 grid (max. 1 sample off)");
-        check (order, "order is upwards");
-        check (velocity, "accents of the pattern, scaled by the keys");
+        check (o.size() >= 6, "chord in, " + juce::String ((int) o.size()) + " arp notes out");
+        // What the first preset serves, worked out here once more
+        using namespace copycow;
+        const auto preset = presets::make (presets::perBank + 2);
+        std::vector<std::pair<int, int>> want;       // sample, pitch
+        for (int step = 0, turn = 0; step < 8; ++step)
+            if (const auto food = preset.belt[(size_t) step]; food != empty)
+                want.push_back ({ step * 6000, (std::array<int, 3> { 60, 64, 67 })[(size_t) (turn++ % 3)] + (food == apple ? 12 : 0) });
+        bool right = o.size() >= want.size();
+        for (size_t i = 0; right && i < want.size(); ++i)
+            right = std::abs (o[i].time - want[i].first) <= 1 && o[i].message.getNoteNumber() == want[i].second;
+        check (right, "right cow, right food, on the 1/16 grid (max. 1 sample off)");
+        check (s.peak > 0.02f, "the built-in sound is on");
 
         s.transport.playing = false;
         s.block();
@@ -116,7 +129,8 @@ int main (int argc, char** argv)
         for (int i = 0; i < 100; ++i) s.block();
         check (s.ons().size() == n, "stays silent after stop");
         check (s.clean, "every note-on has exactly one note-off");
-        check (s.peak == 0.0f, "audio output is silent");
+        s.peak = 0; for (int i = 0; i < 20; ++i) s.block();
+        check (s.peak < 1.0e-4f, "the sound dies away");
     }
     {
         Session s (*plugin);
@@ -132,15 +146,13 @@ int main (int argc, char** argv)
         check (s.sounding[50] == 0, "leaving bypass releases passed-through notes");
     }
     {
-        auto find = [&] (const juce::String& name) -> juce::AudioProcessorParameter*
-        { for (auto* p : plugin->getParameters()) if (p->getName (64) == name) return p; return nullptr; };
         bool all = true;
-        for (auto* n : { "Rate", "Gate", "Swing", "Marble", "Wild", "Memory", "Hold", "Bypass", "Arp", "Skip Muted", "Mod 1 Depth", "Mod 8 to Next Depth", "Mod 8 On" }) all = all && find (n) != nullptr;
+        for (auto* n : { "Rate", "Gate", "Swing", "Wild", "Climb", "Drunk", "Stoned", "Spaced Out", "Keep", "Sound", "Hold", "Bypass", "Arp", "Skip Muted", "Mod 1 Depth", "Mod 8 to Next Depth", "Mod 8 On", "Mod 8 Range" }) all = all && find (n) != nullptr;
         check (all, "all parameters are visible to the host");
         if (all)
         {
-            auto* wild = find ("Wild"); auto* hold = find ("Hold"); auto* marble = find ("Marble");
-            wild->setValueNotifyingHost (0.8f); hold->setValueNotifyingHost (1.0f); marble->setValueNotifyingHost (1.0f);
+            auto* wild = find ("Wild"); auto* hold = find ("Hold"); auto* marble = find ("Spaced Out");
+            wild->setValueNotifyingHost (0.8f); hold->setValueNotifyingHost (1.0f); find ("Drunk")->setValueNotifyingHost (1.0f); find ("Stoned")->setValueNotifyingHost (1.0f); marble->setValueNotifyingHost (1.0f);
             Session s (*plugin);
             s.transport.playing = true;
             juce::MidiBuffer chord, off;
@@ -151,7 +163,7 @@ int main (int argc, char** argv)
             bool inChord = true; std::set<int> pitches;
             for (auto& e : o) { const int c = e.message.getNoteNumber() % 12; inChord = inChord && (c == 0 || c == 3 || c == 7); pitches.insert (e.message.getNoteNumber()); }
             check (o.size() > 80, "HOLD keeps playing after the keys are released");
-            check (inChord && pitches.size() > 4, "marbles roll, but only on notes of the chord");
+            check (inChord && pitches.size() > 4, "all moods and WILD: only notes of the chord");
             check (s.clean, "still one note-off per note-on");
 
             juce::MemoryBlock saved; plugin->getStateInformation (saved);

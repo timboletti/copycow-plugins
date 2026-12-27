@@ -16,7 +16,8 @@ import cairosvg
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 pack, renders, out = map(Path, sys.argv[1:4])
-S, W, H = 2, 1920, 1300
+S, W, H = 2, 1920, 1460
+F = 701                      # middle of the footer
 INK, LABEL, CREAM = '#111111', '#14110f', '#f6ecd0'
 load = lambda name: Image.open(renders / name).convert('RGBA').resize((W, H), Image.LANCZOS)
 hand = lambda size: ImageFont.truetype(str(pack / 'BILLE-Tim-Regular-clean.ttf'), size * S)
@@ -46,20 +47,18 @@ def lettering(im):
     im.alpha_composite(logo, (718 * S, 36 * S))
     d = ImageDraw.Draw(im)
     label(d, 40, 84, 'FEED THE PATTERN', 27, 'l', INK)
-    for x, text, size in ((82, 'ARP', 25), (180, 'RATE', 22), (278, 'GATE', 25), (372, 'SWING', 22), (460, 'MARBLE', 22),
-                          (566, 'WILD', 28), (676, 'MEMORY', 25), (780, 'KEEP', 25), (875, 'RANDOM', 22)):
-        label(d, x, 553, text, size)
-    label(d, 460, 430, 'FIX', 22)
-    label(d, 230, 417, 'SKIP MUTED', 22, 'r')
-    label(d, 868, 621, 'MOD', 22, 'r', INK)
-    label(d, 88, 621, 'SIZE', 22, 'r', INK)
-    label(d, 463, 621, 'LOOKS', 22, 'r', INK)
-    bar = lambda x, w, h: d.rectangle([(x - w) * S, (621 - h) * S, (x + w) * S, (621 + h) * S], fill=CREAM)
+    for x, y, text, size in ((112, 571, 'ARP', 25), (232, 571, 'RATE', 25), (352, 571, 'SKIP MUTED', 20), (112, 654, 'CLIMB', 22), (232, 654, 'GATE', 22), (352, 654, 'SWING', 22),
+                             (548, 629, 'WILD', 28), (668, 571, 'DRUNK', 22), (757, 571, 'STONED', 21), (858, 571, 'SPACED OUT', 18), (734, 657, 'KEEP', 22), (838, 657, 'RANDOM', 22)):
+        label(d, x, y, text, size)
+    label(d, 868, F, 'MOD', 22, 'r', INK)
+    label(d, 88, F, 'SIZE', 22, 'r', INK)
+    label(d, 463, F, 'LOOKS', 22, 'r', INK)
+    bar = lambda x, w, h: d.rectangle([(x - w) * S, (F - h) * S, (x + w) * S, (F + h) * S], fill=CREAM)
     bar(108, 6, 1.3); bar(140, 6, 1.3); bar(140, 1.3, 6)
     f = ImageFont.truetype(str(pack / 'Heavitas.ttf'), 15 * S)
     for x, text in ((483, '1'), (515, '2'), (547, '3')):
         l, t, r, b = d.textbbox((0, 0), text, font=f, anchor='ls')
-        d.text((x * S - (l + r) / 2, 621 * S - (t + b) / 2), text, font=f, fill=CREAM, anchor='ls')
+        d.text((x * S - (l + r) / 2, F * S - (t + b) / 2), text, font=f, fill=CREAM, anchor='ls')
 
 
 def disc(cx, cy, r, blur, level=255):
@@ -83,7 +82,7 @@ for look in ('metall', 'holz', 'fell'):
     base.alpha_composite(load(f'full_{look}_a.png'))
     lettering(base)
     # The MOD switch: a part of the kit, 56 x 66, with a soft shadow. Up: closed
-    box = (872 * S, 588 * S, 928 * S, 654 * S)
+    box = (872 * S, (F - 33) * S, 928 * S, (F + 33) * S)
     bare = base.crop(box)
     for state, target in (('toggle_down', bare), ('toggle_up', None)):
         lever = Image.open(pack / f'{state}.png').convert('RGBA').resize((56 * S, 66 * S), Image.LANCZOS)
@@ -99,18 +98,20 @@ for look in ('metall', 'holz', 'fell'):
     base.convert('RGB').save(out / f'device_{look}.jpg', quality=93, subsampling=0)
 
 on = load('full_metall_b.png')
-for i in range(8):
-    lit(f'led{i}.png', 640 + 36 * i, 418, 15, 40, (15, 120))
-lit('keep_on.png', 780, 487, 54, 110, (52, 95))
-lit('random_on.png', 884, 487, 54, 110, (52, 95))
-lit('skip_on.png', 262, 417, 24, 40, (24, 95))
+lit('skip_on.png', 352, 518, 34, 50, (34, 95))
+lit('keep_on.png', 734, 614, 40, 60, (40, 95))
+lit('random_on.png', 838, 614, 40, 60, (40, 95))
 
-# The switch needs a narrow cut-out so that it doesn't cover its lettering.
-lever = on.copy()
-mask = Image.new('L', (W, H), 0)
-ImageDraw.Draw(mask).rounded_rectangle([426 * S, 442 * S, 495 * S, 542 * S], 12 * S, fill=255)
-lever.putalpha(mask.filter(ImageFilter.GaussianBlur(1.5 * S)))
-lever.crop([380 * S, 407 * S, 540 * S, 567 * S]).save(out / 'marble_on.png')
+# The switches need a narrow cut-out so that they don't cover their lettering.
+for name, x in (('drunk', 668), ('stoned', 758), ('spaced', 854)):
+    lever = on.copy()
+    mask = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([(x - 34) * S, 473 * S, (x + 34) * S, 561 * S], 12 * S, fill=255)
+    lever.putalpha(mask.filter(ImageFilter.GaussianBlur(1.5 * S)))
+    lever.crop([(x - 60) * S, 458 * S, (x + 60) * S, 578 * S]).save(out / f'{name}_on.png')
+
+if len(sys.argv) > 4:        # "device": leave the drawer as it is
+    sys.exit()
 
 # --- MILK-SHAKE drawer
 H = 752

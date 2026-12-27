@@ -1,13 +1,12 @@
 #pragma once
 #include "Types.h"
-#include "milkshake.h"
 
 namespace copycow
 {
 /** What the modulators can move. Saved with automation: the order is final. */
-enum Target { targetNote, targetVelocity, targetGate, targetSwing, targetChance, targetWild, targetMemory, numTargets };
+enum Target { targetNote, targetVelocity, targetGate, targetSwing, targetChance, targetWild, targetOctave, numTargets };
 inline constexpr std::array<const char*, numTargets + 2> targetNames
-    { "NOTE", "VELOCITY", "GATE", "SWING", "CHANCE", "WILD", "MEMORY", "NEXT RATE", "NEXT DEPTH" };
+    { "NOTE", "VELOCITY", "GATE", "SWING", "CHANCE", "WILD", "OCTAVE", "NEXT RATE", "NEXT DEPTH" };
 
 /** All modulators at one step. */
 struct Shake
@@ -26,9 +25,9 @@ public:
     void rest() noexcept                      { state = {}; }
     void key (int velocity) noexcept;
     /** The modulators at a step; moves on to the step after it. */
-    Shake step (double number, double stepLength, double bpm, const milkshake::Settings&) noexcept;
+    Shake step (double number, double stepLength, double bpm, const Mods&) noexcept;
 
-    static bool isActive (const milkshake::Settings&) noexcept;
+    static bool isActive (const Mods&) noexcept;
 
 private:
     struct State { std::array<double, milkshake::kMods> phase {}; std::array<float, milkshake::kMods> hit {}, follow {}; float last = 0; };

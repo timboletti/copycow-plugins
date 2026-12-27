@@ -2,28 +2,30 @@
 
 ## Warum ein Instrument?
 
-Live nimmt vor einem Instrument nur eigene MIDI-Effekte und Max-for-Live-Geräte an. Deshalb ist MOOSEQ ein VST3-Instrument mit MIDI-Ein- und -Ausgang und stummem Stereo-Ausgang. AU ist aus: Ableton bietet dort keinen MIDI-Ausgang.
+Live nimmt vor einem Instrument nur eigene MIDI-Effekte und Max-for-Live-Geräte an. Deshalb ist MOOSEQ ein VST3-Instrument mit MIDI-Ein- und -Ausgang und Stereo-Ausgang für den eingebauten Klang. AU ist aus: Ableton bietet dort keinen MIDI-Ausgang.
 
 ## Module
 
 - `Source/Engine/` – reines C++, ohne JUCE und ohne UI
   - `HeldNotes` – gehaltener Akkord je Kanal, Sustain-Pedal, HOLD
   - `ArpEngine` – Raster, Swing, Transport, welcher Step wann spielt
-  - `Marbles` – Zufall in Runden: WILD, MEMORY, CHANCE
-  - `Styles` – die Arten des ARP-Rads
-  - `Shaker` – MILK-SHAKE, je Step berechnet; `milkshake.h` kommt aus dem Design-Kit
-  - `Patterns` – fertige Pattern, RANDOM, Namen
+  - `Herd` – die Musik als reine Funktion der Schrittnummer: Weg durch die Herde, Futter, WILD, Launen, KEEP
+  - `Shaker` – MILK-SHAKE, je Schritt berechnet; `milkshake.h` kommt aus dem Design-Kit
+  - `Presets.h` – 420 Presets und RANDOM
+  - `Voices.h` – eingebauter Klang
   - `NoteOutput` – einzige Stelle, die Noten ausgibt; jede Note bekommt genau ein Note-off
-- `PatternBank`, `ShakeBank` – Pattern und MILK-SHAKE-Presets, Speichern
-- `PluginProcessor` – Host-Anbindung, Parameter
-- `PluginEditor`, `DeviceParts`, `StepScreen`, `MilkshakeDrawer`, `MapOverlay` – Oberfläche
+- `ShakeBank` – MILK-SHAKE-Presets
+- `PluginProcessor` – Host-Anbindung, Parameter, Band und Herde, UNDO, MIDI-Clip, Speichern
+- `PluginEditor`, `DeviceParts`, `HerdScreen`, `MilkshakeDrawer`, `MapOverlay` – Oberfläche
 
 ## Timing
 
-Steps sitzen auf der Songposition des Hosts (Step n des Songs = Pattern-Step n mod 16, mit SKIP MUTED der n-te aktive Step), auf das Sample gerundet. Es gibt keine Systemtimer. Note-offs laufen auf einer eigenen musikalischen Uhr, die Sprünge ignoriert. Steht der Host, startet die erste Taste einen freien Takt im Host-Tempo. Wer bis zu 25 ms zu spät greift, bekommt den Step sofort.
+Steps sitzen auf der Songposition des Hosts (Schritt n des Songs = Platz n mod 16, mit SKIP MUTED der n-te volle Platz), auf das Sample gerundet. Es gibt keine Systemtimer. Note-offs laufen auf einer eigenen musikalischen Uhr, die Sprünge ignoriert. Steht der Host, startet die erste Taste einen freien Takt im Host-Tempo. Wer bis zu 25 ms zu spät greift, bekommt den Step sofort.
 
-## Murmeln
+## Zufall
 
-Jeder Step hat je Runde vier feste Zufallswerte. WILD ist die Schwelle, ab der ein Step rollt: Mehr WILD bringt weitere Murmeln dazu, statt alles neu zu mischen. MEMORY bestimmt, welche Werte in die nächste Runde mitgehen. Der Startwert liegt im Projekt; ab Play läuft dieselbe Folge.
+Alles Zufällige folgt aus Startwert und Schrittnummer, dieselbe Songstelle klingt immer gleich. Wer dran ist, ergibt sich aus der Zahl der vollen Plätze seit Songanfang; leere Plätze verbrauchen niemanden. KEEP bildet die Schrittnummer auf die festgehaltene Runde ab, damit wiederholt sich alles samt Launen.
 
-Im Audio-Thread gibt es in der Engine keine Allokationen und keine Locks. Pattern gelangen über atomare Werte dorthin.
+DRUNK verschiebt Schritte auch nach vorn, auf ganzen Vierteln aber nur nach hinten. Sonst ginge am Anfang einer Songschleife die erste Note verloren.
+
+Schnelle Bisse und Echos warten in einer Liste auf der musikalischen Uhr. Im Audio-Thread gibt es keine Allokationen und keine Locks; Band und Herde gelangen über atomare Werte dorthin.

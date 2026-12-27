@@ -3,15 +3,15 @@
 #include "Engine/Shaker.h"
 
 /** The knobs of all modulators, and which of them are switched on. */
-struct ModSet : milkshake::Settings
+struct ModSet : copycow::Mods
 {
     ModSet() { on.fill (true); }
     std::array<bool, milkshake::kMods> on;
 
     /** As the engine should play it: switched off means no effect. */
-    milkshake::Settings playing() const
+    copycow::Mods playing() const
     {
-        milkshake::Settings s = *this;
+        copycow::Mods s = *this;
         for (size_t i = 0; i < on.size(); ++i)
             if (! on[i])
             {
@@ -50,7 +50,7 @@ public:
 
     const ModSet& select (int i)      { current = juce::jlimit (0, size() - 1, i); return at (current).settings; }
     /** 2 to 5 modulators on different targets, with a new name. */
-    const ModSet& addRandom (uint32_t seed, bool withMarbles);
+    const ModSet& addRandom (uint32_t seed);
     /** Returns true if something had to be filed. */
     bool sync (const ModSet&);
 

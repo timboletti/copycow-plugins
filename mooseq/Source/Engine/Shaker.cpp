@@ -1,11 +1,11 @@
 #include "Shaker.h"
-#include "Marbles.h"
+#include "Herd.h"
 
 namespace copycow
 {
 using namespace milkshake;
 
-bool Shaker::isActive (const Settings& s) noexcept
+bool Shaker::isActive (const Mods& s) noexcept
 {
     for (auto& slot : s.slot)
         for (int t = 0; t < numTargets + 2; ++t)
@@ -20,7 +20,7 @@ void Shaker::key (int velocity) noexcept
     state.follow.fill ((float) velocity / 127.0f);
 }
 
-Shake Shaker::step (double number, double stepLength, double bpm, const Settings& settings) noexcept
+Shake Shaker::step (double number, double stepLength, double bpm, const Mods& settings) noexcept
 {
     const auto clamp01 = [] (float x) { return std::min (1.0f, std::max (0.0f, x)); };
     const auto random = [] (double place, int i) { return 2.0f * randomValue (0x6d6f6f, (uint32_t) (int64_t) place, (uint32_t) i, 11) - 1.0f; };
@@ -34,8 +34,8 @@ Shake Shaker::step (double number, double stepLength, double bpm, const Settings
         const auto n = (size_t) i;
         const auto& s = settings.slot[i];
         const auto& before = settings.slot[(i + kMods - 1) % kMods];
-        const float rate = clamp01 (s.rate + amount (before, numTargets) * left * 0.5f);
-        const float push = amount (before, numTargets + 1) * left;
+        const float rate = clamp01 (s.rate + amount (before, numTargets) * left * 0.5f * (float) settings.range[(n + kMods - 1) % kMods]);
+        const float push = amount (before, numTargets + 1) * left * (float) settings.range[(n + kMods - 1) % kMods];
 
         const double beats = kNoteBeats[noteIndex (rate)], period = s.sync ? beats * 60.0 / bpm : 1.0 / rateHz (rate);
         const double position = s.sync ? ppq / beats : state.phase[n];
@@ -58,16 +58,14 @@ Shake Shaker::step (double number, double stepLength, double bpm, const Settings
             default: break;
         }
 
-        float most = 0;
         for (int t = 0; t < numTargets + 2; ++t)
         {
             float a = amount (s, t);
             a = std::min (1.0f, std::max (-1.0f, t == s.target ? a + push : a * std::max (0.0f, 1 + push)));
-            most = std::max (most, std::abs (a));
             if (t < numTargets && std::abs (a) >= 0.004f)
-                r.offset[(size_t) t] += v * a * (isUnipolar (s.shape) ? 1.0f : 0.5f);
+                r.offset[(size_t) t] += v * a * (isUnipolar (s.shape) ? 1.0f : 0.5f) * (float) settings.range[n];
         }
-        r.out[n] = most < 0.004f ? 0.0f : v;
+        r.out[n] = v;
         r.phase[n] = x;
 
         const auto fall = (float) std::exp (-3.0 * seconds / period);   // 95 % gone after one period

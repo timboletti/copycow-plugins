@@ -40,48 +40,42 @@ struct HostBlock
 };
 
 inline constexpr int numSteps = 16;
-inline constexpr int numDegrees = 6;
+inline constexpr int maxCows = 6;
 
-/** One step. A degree is a place in the held chord, not a pitch: 0 is its lowest
-    note; past the top note it carries on an octave higher. */
-struct Step
+/** What lies on the belt decides how a note sounds. Saved as numbers: only ever append. */
+enum Food : uint8_t { empty, hay, apple, pumpkin, turnip, chili, salt, marble, numFoods };
+inline constexpr std::array<const char*, numFoods> foodNames { "EMPTY", "HAY", "APPLE", "PUMPKIN", "TURNIP", "CHILI", "SALT", "MARBLE" };
+inline constexpr std::array<const char*, numFoods> foodHints { "REST", "PLAIN NOTE", "OCTAVE UP", "OCTAVE DOWN", "LONG NOTE", "THREE FAST BITES", "LOUD", "SURPRISE FROM YOUR CHORD" };
+using Belt = std::array<uint8_t, numSteps>;
+
+/** Whose turn it is. Runs over the herd as it stands, then CLIMB takes it up by octaves. */
+enum Order { onward, backward, thereAndBack, outIn, inOut, leader, asPlayed, diceOrder, choir, numOrders };
+inline constexpr std::array<const char*, numOrders> orderNames { "ONWARD", "BACKWARD", "THERE AND BACK", "OUT IN", "IN OUT", "LEADER", "AS PLAYED", "DICE", "CHOIR" };
+
+/** MILK-SHAKE with the range switch of each modulator: 1 to 4 times the effect. */
+struct Mods : milkshake::Settings
 {
-    int degree = 0;        // 0..numDegrees-1, or -1 for a rest
-    int velocity = 100;    // 1..127
-    int length = 100;      // percent of GATE, 5..200
-    int chance = 100;      // percent, 0..100
-    bool locked = false;   // marbles and RANDOM leave it alone
-
-    bool operator== (const Step& o) const noexcept
-    { return degree == o.degree && velocity == o.velocity && length == o.length && chance == o.chance && locked == o.locked; }
-    bool operator!= (const Step& o) const noexcept { return ! (*this == o); }
-
-    uint32_t pack() const noexcept
-    {
-        return (uint32_t) (degree + 1) | (uint32_t) velocity << 4 | (uint32_t) length << 11
-             | (uint32_t) chance << 19 | (locked ? 1u << 26 : 0u);
-    }
-    static Step unpack (uint32_t v) noexcept
-    {
-        return { (int) (v & 15u) - 1, (int) (v >> 4 & 127u), (int) (v >> 11 & 255u), (int) (v >> 19 & 127u), (v >> 26 & 1u) != 0 };
-    }
+    std::array<int, milkshake::kMods> range { 1, 1, 1, 1, 1, 1, 1, 1 };
 };
-using Steps = std::array<Step, numSteps>;
 
 struct ArpSettings
 {
     double stepLength = 0.25;  // in quarter notes
     double gate = 0.5;         // 0..1 of a step
     double swing = 0.0;        // 0..1, delays every second step by up to half a step
+    double wild = 0.0;         // 0..1, swaps food and makes the moods stronger
+    int order = onward, climb = 1;
+    bool drunk = false, stoned = false, spaced = false;
     bool hold = false;
-    bool marble = false;
-    double wild = 0.0;         // 0..1, share of steps the marbles take over
-    double memory = 0.0;       // 0..1, how much of the last round is repeated
-    int style = 0;             // the ARP knob, see Styles.h
-    bool skip = false;         // leave out steps that are off: loops shorter than 16
+    bool skip = false;         // leave out empty places: loops shorter than 16
+    bool jam = false;          // without any key the herd plays a chord of its own
+    bool keep = false;         // plays the round starting at keepFrom again and again
+    int64_t keepFrom = 0;
     uint32_t seed = 1;
-    Steps steps {};
-    milkshake::Settings mods;  // MILK-SHAKE
+    Belt belt { hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay, hay };
+    std::array<uint8_t, maxCows> line { 0, 1, 2, 3, 4, 5 };   // who stands where: rank by pitch, left to right
+    uint8_t asleep = 0;        // one bit per rank
+    Mods mods;                 // MILK-SHAKE
 };
 
 /** Musical divisions. The order is saved with automation: only ever append. */
