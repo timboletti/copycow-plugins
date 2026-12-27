@@ -22,6 +22,10 @@ Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt w
   in den Ordner und loescht danach alles andere, auch sich selbst.
   Liegt ein aktueller Installer da, gehoert sie nicht dazu.
 
+`werkzeug/Alle Installer packen.command` macht aus den installierten Plugins alle Einzel-Installer und die Suite,
+ohne neu zu bauen, und legt sie in den Homepage-Ordner. Hintergruende und Texte stehen in
+`werkzeug/installer/look.tgz`, gemacht mit `make_look.py`. Ein neues Plugin dort und in der Liste im Skript eintragen.
+
 Bei Max-for-Live-Devices (`OCHS`) liegt dort statt dessen nur die aktuelle `.amxd`.
 
 Nicht dorthin: Quellcode, Build-Ordner, alte Versionen, lose `.vst3` und `.component`, Zips, Protokolle.
