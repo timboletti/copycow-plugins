@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.8.1
+COPYCOW NOSE-RING 1.8.2
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.8.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.8.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
@@ -37,6 +37,7 @@ OBERE REIHE
 TUNE
   Grundton von C-1 bis C5, in Halbtonschritten. Mit Umschalt stufenlos.
   Beim Synth verschiebt TUNE alle Noten. Auf C2 (Mitte) klingen sie wie gespielt.
+  Ein tuerkiser Bogen am Regler zeigt dort den Ton, der gerade klingt.
 STRUCTURE
   Der Charakter des Klangkoerpers, je nach MODE:
   MODAL: von Holz und Saite ueber Glocke bis zu schraegem Metall.
@@ -100,7 +101,8 @@ POLY, AUTO und SOURCE. Rechts steht der Bulle.
 DER BULLE
 Sein Nasenring ist der Resonator. Jeder Anschlag bringt ihn zum Schwingen, und er
 vibriert, solange es klingt. Klick auf den Ring zupft an, wie PLUCK.
-  TUNE       Ring gross bei tiefen, klein bei hohen Toenen
+  TUNE       Ring gross bei tiefen, klein bei hohen Toenen, beim Synth auch mit den
+             gespielten Noten
   STRUCTURE  Ring wird verbeult
   BRIGHT     Ring leuchtet heller
   DAMPING    Augen werden schlaefrig, der Ring schwingt laenger

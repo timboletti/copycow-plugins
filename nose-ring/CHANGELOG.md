@@ -1,6 +1,10 @@
 # Changelog
 
-Aktuelle Version: **1.8.1**
+Aktuelle Version: **1.8.2**
+
+## 1.8.2 (2026-12-27)
+
+- Synth: die gespielte Note zeigt sich am Nasenring und als Leuchtbogen am TUNE-Regler, TUNE selbst bleibt stehen
 
 ## 1.8.1 (2026-12-27)
 

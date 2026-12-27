@@ -1,6 +1,6 @@
 #pragma once
 // The bull on the display. His nose ring is the resonator, and every knob shows on him:
-//   TUNE ring size, STRUCTURE dents, BRIGHT glow, DAMPING sleepy eyes and long swing, POSITION point of impact and gaze, MIX how solid the ring is,
+//   TUNE ring size (in the instrument the played note), STRUCTURE dents, BRIGHT glow, DAMPING sleepy eyes and long swing, POSITION point of impact and gaze, MIX how solid the ring is,
 //   MODE kind of ring, POLY earrings, AUTO grass and chewing, DRUNK squint and sway, DRIVE anger and steam, LEVEL horns, SOURCE ears.
 // Included by editor.cpp, inside its anonymous namespace (uses Layer, C, blend, capsule).
 struct Bull {

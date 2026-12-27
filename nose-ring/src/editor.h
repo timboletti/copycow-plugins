@@ -31,7 +31,7 @@ class Editor {
   void screenDown(float x,float y); void load(const Preset& p); void step(int d); void openSave(); void drawPresetPage(); bool edited(); void setName(const std::string& n); void snap(){ for(int i=0;i<kNumParams;i++) ref_[i]=h_->get(i); }
   int hit(float x,float y,int* kind); void drawPanel(); void drawScreen(); void drawLeds(); void touch(int id);
     uint32_t* set_[3][4]={{nullptr}}; uint32_t* tog_[2]={nullptr,nullptr}; int look_=0; void useCase(); void stepCase();
-  struct Bull* bull_=nullptr; float shown(int id);   // value including its modulation
+  struct Bull* bull_=nullptr; float played(); float shown(int id);   // value including its modulation
   int map_=-1,hov_=-1; float blink_=0; void startMap(int s); void mapDown(float x,float y,bool add); int mapHit(float x,float y); void redrawMap(); void mapRing(Layer& l,float x,float y,float r,int t,float w); bool modOn(int s){ return h_->get(onId(s))>=.5f; }
   EditorHost* h_; uint32_t *bg_=nullptr,*on_=nullptr; float last_[kNumParams]; int drag_=-1,kind_=0; float acc_=0,ly_=0; int touched_=-1; float touchT_=0;
   float ledL_[8]={0}, rndGlow_=0, pluckGlow_=0; uint32_t strums_=0; float shownGlow_[2]={0,0}; uint32_t seed_;

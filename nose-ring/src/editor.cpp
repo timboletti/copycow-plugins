@@ -113,9 +113,12 @@ void Editor::pointer(Layer& l,int id,float x,float y,float r){ const float q=r/4
 // a glowing arc on the rim of each modulated knob, from its setting to where it is right now
 float Editor::amt(int s,int t){ return (stepOf(modId(s,mTarget),h_->get(modId(s,mTarget)))==t?h_->get(modId(s,mDepth))*2-1:0.f)+h_->get(cellId(s,t))*2-1; }
 bool Editor::active(int s){ for(int t=0;t<kNumTargets;t++) if(fabsf(amt(s,t))>.004f) return true; return false; }
+// instrument: the tone that is ringing, on the scale of the TUNE knob. -1 while nothing sounds
+float Editor::played(){ Engine& e=h_->engine(); if(!h_->synth()||h_->get(pBypass)>=.5f||e.level.load()<1e-4f) return -1; return min(1.f,max(0.f,(e.shownNote.load()-12)/72)); }
 void Editor::drawOverlays(){ bool on=h_->get(pBypass)<.5f; for(int i=0;i<9;i++){ Layer& l=layers[3+i]; bool act=false; for(int s=0;s<kMods;s++) if(modOn(s)&&fabsf(amt(s,i))>.004f) act=true;
+    const float nt=kTargetParam[i]==pTune?played():-1; if(nt>=0&&fabsf(nt-h_->get(pTune))>.004f) act=true;
     l.hidden=!act||!on; if(l.hidden) continue; Layer& p=layers[0]; for(int y=0;y<l.h*2;y++) memcpy(&l.px[y*l.w*2],&p.px[(size_t)(y+l.y*2)*p.w*2+l.x*2],l.w*8);
-    int id=kTargetParam[i]; float rr=(l.w/2-7)*2*.976f, tk=max(2.2f,3.2f*rr/82); float b=h_->get(id), v=min(1.f,max(0.f,h_->engine().modded[id].load())); auto pt=[&](float q,float r,float& x,float& y){ float a=(q*270-135)*(float)M_PI/180; x=l.w+sinf(a)*r; y=l.h-cosf(a)*r; };
+    int id=kTargetParam[i]; float rr=(l.w/2-7)*2*.976f, tk=max(2.2f,3.2f*rr/82); float b=h_->get(id), v=min(1.f,max(0.f,h_->engine().modded[id].load())); if(nt>=0) v=nt; auto pt=[&](float q,float r,float& x,float& y){ float a=(q*270-135)*(float)M_PI/180; x=l.w+sinf(a)*r; y=l.h-cosf(a)*r; };
     int n=max(1,(int)(fabsf(v-b)*60)); float x0,y0,x1,y1; pt(b,rr,x0,y0); for(int k=1;k<=n;k++){ pt(b+(v-b)*k/n,rr,x1,y1); capsule(l,x0,y0,x1,y1,tk,glowc,.9f); x0=x1;y0=y1; } pt(v,rr,x1,y1); capsule(l,x1,y1,x1,y1,12,cyan,.22f); capsule(l,x1,y1,x1,y1,6.5f,{0xe8,0xff,0xfa},1); l.dirty=true; } }
 // turquoise: can be picked. yellow: already a target of this modulator
 void Editor::mapRing(Layer& l,float x,float y,float r,int t,float wd){ const C c=fabsf(amt(map_,t))>.004f?yellow:glowc; const bool hot=hov_==t; const int w=l.w*2,h=l.h*2; if(hot) wd=8; const float o=r+10;
@@ -228,7 +231,7 @@ void Editor::tick(float dt){ stepCase(); if(map_>=0) blink_+=dt; Engine& e=h_->e
   float db=20*log10f(e.level.load()+1e-6f); bool on=h_->get(pBypass)<.5f, lch=false; for(int i=0;i<8;i++){ float t=on?min(1.f,max(0.f,(db+42-i*5)/5)):0; float n=t>ledL_[i]?t:max(t,ledL_[i]-dt*5); if(fabsf(n-ledL_[i])>.004f||(n==0&&ledL_[i]!=0)){ ledL_[i]=n; lch=true; } } if(lch) drawLeds();
   if(touched_>=0&&drag_<0){ touchT_-=dt; if(touchT_<=0) touched_=-1; }
   if(msgT_>0&&(msgT_-=dt)<=0&&page_==Main) msg_.clear();
-  { float w[16]; for(int i=0;i<16;i++) w[i]=shown(i); bull_->step(dt,w); } drawScreen(); }
+  { float w[16]; for(int i=0;i<16;i++) w[i]=shown(i); if(played()>=0) w[pTune]=played(); bull_->step(dt,w); } drawScreen(); }
 
 bool Editor::edited(){ for(int i=0;i<kNumParams;i++) if(inPreset(i)&&!(i==pMix&&h_->synth())&&fabsf(ref_[i]-h_->get(i))>2e-4f) return true; return false; }
 void Editor::setName(const string& n){ snprintf(h_->presetName(),32,"%s",n.c_str()); }
