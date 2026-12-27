@@ -29,8 +29,8 @@ ohne neu zu bauen, und legt sie in den Homepage-Ordner. Hintergruende und Texte 
 `werkzeug/installer/look.tgz`, gemacht mit `make_look.py`. Ein neues Plugin dort und in der Liste im Skript eintragen.
 
 `werkzeug/homepage.py` bringt die Homepage (Zweig `gh-pages`, https://timboletti.github.io/copycow-plugins/) auf eine
-neue Version: Nummer am Download, Change History, Bilder. Das laeuft einmal am Tag von selbst, sobald ein neuer Installer
-in Tims Ordner liegt. Damit es klappt: jede Version mit Datum in `CHANGELOG.md`, auf Englisch, mit `### New`,
+neue Version: Nummer am Download, Change History, Bilder. Das passiert nur, wenn Tim es sagt, nicht von selbst.
+Damit es klappt: jede Version mit Datum in `CHANGELOG.md`, auf Englisch, mit `### New`,
 `### Changed` oder `### Fixed`, und aktuelle Bilder in `docs/screenshots`. Ein neues Plugin braucht eine eigene Seite,
 Quelle in `werkzeug/homepage-quelle`.
 

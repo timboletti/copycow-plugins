@@ -56,9 +56,9 @@ HINWEIS={'electric-cowbell':'PRESS HIT 1','mooseq':'PRESS HOLD FOR SOUND'}
 VER={'pitch-fork': '1.10.1', 'electric-cowbell': '2.2.1', 'mouh-saic': '1.7.2', 'mad-cow': '1.2.4', 'fat-cow': '1.1.3', 'graze': '2.0.0', 'filter-farm': '1.8.0', 'mooseq': '1.1.0', 'nose-ring': '1.10.1', 'pump-house': '0.7.1', 'mouhve-over': '0.7.3', 'tri-moo': '1.2.0', 'hay-wire': '1.0.1'}
 # Google Drive, Ordner COPYCOW PLUGINS. Die Kennung bleibt gleich, solange die Datei dort nur überschrieben wird.
 DRIVE={'electric-cowbell':'13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK','fat-cow':'1tfBPWYyrzQqk8PQQ8JGg1I6oAgJO-lhu','filter-farm':'15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4','graze':'1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY','hay-wire':'1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR','mad-cow':'15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1','mooseq':'1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5','mouh-saic':'1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh','mouhve-over':'1h3ZBL49_NovLhqVOySzqSUfkhLE8GwZ2','nose-ring':'1GAim0q6OMUTBJ9CXJWUkofqdfprinto9','pitch-fork':'13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd','pump-house':'194vS9pJqzHKOhIA40590x6J2jiJIkcHu','tri-moo':'1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO','ochs':'1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll'}
-VER['ochs']='1.2.0'
+VER['ochs']='1.2.0'; VER['milk-bar']='1.0.0'; DRIVE['milk-bar']='1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE'
 DL={k:(VER[k],'https://drive.google.com/uc?export=download&id='+v) for k,v in DRIVE.items()}
-FORMAT={'tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
+FORMAT={'milk-bar':'Ableton Live with Max for Live','tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
 P420='420 presets'; MS='MILK-SHAKE with eight modulators'
 MEHR={
 'pitch-fork':['40 controls instead of a handful','420 presets in 14 categories','CLEAN and TAPE engines','Formant, drive, stereo and its own LFO',MS],
@@ -162,6 +162,16 @@ A['hay-wire']=dict(start=['Drop CC HAY-WIRE on a MIDI track and press play. SOUN
  ('THE WAY',[('ROUTE','Onward, backward, there and back, zigzag or every third'),('SPEED, LENGTH, SWING','How fast, how long, how much shuffle'),('HOME','Brings the cow back every 1, 2, 4 or 8 bars. Fully left it never does'),('RUN','Stops HAY-WIRE')]),
  ('THE MOODS',[('DRUNK','Stumbles around the beat and hits a wrong neighbour now and then'),('STONED','Hangs behind the beat and forgets hops'),('SPACED OUT','Sends three quieter notes after each one, up to two octaves higher'),('HAYWIRE','Sends the cow to other stacks and makes all three moods stronger. Your melody stays as it is')])],
  tipp='Switch on all three moods, turn HAYWIRE up and drag the best four bars out as MIDI.')
+G+=[dict(id='milk-bar',name='MILK-BAR',zusatz='SERVES THE WHOLE HERD',art='Eight modulators',bpm=120,ohne=1,
+ kurz='MILK-SHAKE as a device of its own. It moves any knob in Ableton Live.',
+ lang='You know MILK-SHAKE, the drawer in our plugins? This is the same idea for all of Ableton Live. Eight modulators, ten shapes, and every knob in your set can be a target. Press MAP, click a knob, and it starts to move.',
+ lack='#b5667c',tinte=[S,S,S],regler=[],taster=[],schalter='')]
+MEHR['milk-bar']=['Up to twelve knobs at the same time','Ten shapes, in time with the song or free','HIT, VELO and DICE react to the notes you play','GRID shows all modulators and targets in one table','A small and a full view']
+A['milk-bar']=dict(start=['Drag CC MILK-BAR.amxd onto a MIDI track in Ableton Live, in front of the instrument.','Press MAP on one of the modulators. CLICK A KNOB blinks in the display.','Click any knob in Live. It moves now.'],
+ teile=[('ON EVERY MODULATOR',[('The curve','Click it to choose a shape'),('SYNC','Click it to switch between song time and FREE'),('MAP','Picks the main target'),('+','Adds one more target'),('Name of the target','Choose another one or let go of the knob. Drag it to move BASE, the point it rests at'),('RATE and DEPTH','Speed and strength. Negative turns the shape upside down')]),
+ ('THE SHAPES',[('SINE to SQUARE','Steady movements'),('RANDOM and WANDER','Jump to new values or glide between them'),('HIT','Jumps up on every note and fades'),('VELO','Like HIT, but as strong as you play'),('DICE','A new value on every note')]),
+ ('FOR EVERYTHING',[('SHAKE','Strength of all modulators together, up to 200 %'),('HIT','Triggers HIT, VELO and DICE by hand'),('RANDOM','New shapes, speeds and strengths. Your mappings stay'),('CLEAR','Sets all strengths to 0'),('NEXT RATE, NEXT DEPTH','Let one modulator move the next one')])],
+ tipp='Live allows only one device for each knob, so OCHS and MILK-BAR cannot move the same one. A mapped knob cannot be turned by hand.')
 def neu(id,**a): next(g for g in G if g['id']==id).update(a)
 neu('graze',lang='The meadow has 64 patches, and each one is a pattern of its own. You choose the four genres in the corners, out of 16. Drag the cow around or let her wander, and the beat goes where she goes. GRAZE plays its own 808 and 909 sounds or sends MIDI to your Drum Rack or a TR-8S.')
 MEHR['graze']=['16 genres, four of them on the meadow at a time','Eleven lanes, from kick to ride','808 or 909 sounds, for all lanes or each on its own','Sends MIDI to a Drum Rack or a TR-8S','420 presets and '+MS]
@@ -180,7 +190,8 @@ A['mooseq']=dict(start=['Drop CC MOOSEQ on a MIDI track and press play. The herd
  tipp='The same spot in the song always sounds the same, even with everything turned to WILD. Only food you hand to a cow is live.')
 # Zusammengehörige Geräte. Bestimmt die Reihenfolge in der Liste, in der Herde und beim Blättern.
 GRUPPEN=[['electric-cowbell','nose-ring','tri-moo'],     # Synths
-['graze','mooseq','hay-wire','ochs'],                    # Muster und Modulation
+['graze','mooseq','hay-wire'],                           # Muster
+['ochs','milk-bar'],                                     # Modulation für Ableton Live
 ['pitch-fork','filter-farm','mouh-saic'],                # Klang verbiegen
 ['pump-house','mouhve-over'],                            # Platz machen
 ['fat-cow','mad-cow']]                                   # Dreck

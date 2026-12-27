@@ -77,35 +77,34 @@ def klappe(inhalt,name,offen=False):
     return f'''<section class="anleitung klappe" id="manual"><details class="platte schraub"{" open" if offen else ""}><summary>{H('MANUAL')}<span class="hand" id="i-man">{name}</span><i class="hebel" aria-hidden="true"></i></summary><div class="innen">{inhalt}</div></details></section>'''
 def unterteil(hier=''):
     karte=lambda g:(f'<a class="tier{" hier" if g["id"]==hier else ""}" href="{g["id"]}.html"{' aria-current="page"' if g["id"]==hier else ""}><img src="{ECHT.get(g["id"],"img/geraete/karte-"+g["id"]+".webp")}" alt="{g["name"]}" {masse(ECHT[g["id"]]) if g["id"] in ECHT else 'width="960" height="650"'} loading="lazy"><span class="leder"><b>{g["art"]}</b> {e(g["kurz"])}</span></a>')
-    herde=''.join(f'<div class="platte schraub gruppe{" zwei" if len(x)==2 and n not in BALD else " vierer" if len(x)==4 else ""}">'+''.join(karte(g) for g in G if g['id'] in x)+(f'<div class="tier frei"><div class="fach">{H(BALD[n][0],"span")}<span class="hand">COMING SOON</span></div><span class="leder"><b>{BALD[n][1]}</b> {BALD[n][2]}</span></div>' if n in BALD else '')+'</div>' for n,x in enumerate(GRUPPEN))
+    herde=''.join(f'<div class="platte schraub gruppe{" strip" if "ochs" in x else " zwei" if len(x)==2 and n not in BALD else " vierer" if len(x)==4 else ""}">'+''.join(karte(g) for g in G if g['id'] in x)+(f'<div class="tier frei"><div class="fach">{H(BALD[n][0],"span")}<span class="hand">COMING SOON</span></div><span class="leder"><b>{BALD[n][1]}</b> {BALD[n][2]}</span></div>' if n in BALD else '')+'</div>' for n,x in enumerate(GRUPPEN))
     return f'''<section class="herde" id="herd"><div class="leder schild">{H('THE HERD')}<p>Every plugin has its own page with a manual, pictures and the download.</p></div>
 <div class="weide">{herde}</div></section>
-<section class="milch"><div class="platte schraub"><div class="mt">{H('MILK-SHAKE')}<p>At the bottom right there is a small switch marked MOD. In most of the real plugins it opens a drawer with eight modulators, and suddenly the knobs turn by themselves.</p><p>Click MAP, then click a knob, and it is hooked up to the shake. In the online demos the switch just makes everything move.</p></div>
+<section class="milch"><div class="platte schraub"><div class="mt">{H('MILK-SHAKE')}<p>At the bottom right there is a small switch marked MOD. In most of the real plugins it opens a drawer with eight modulators, and suddenly the knobs turn by themselves.</p><p>Click MAP, then click a knob, and it is hooked up to the shake. In the online demos the switch just makes everything move.</p><p>Want it for every knob in Ableton Live? <a href="milk-bar.html">MILK-BAR</a> is MILK-SHAKE as a Max for Live device.</p></div>
 <img src="img/milkshake.webp" alt="The MILK-SHAKE drawer with eight modulators, a display and knobs" width="1920" height="768" loading="lazy"></div></section>
 <section class="einbau" id="install"><div class="platte schraub">{H('IN THE BARN IN THREE STEPS')}
 <ol><li><b>Download and open the installer</b><p>It puts the plugin in the right place on your Mac.</p></li>
 <li><b>If macOS blocks it</b><p>The plugins have no paid Apple certificate, so your Mac complains the first time. Go to System Settings, Privacy &amp; Security, scroll down and click “Open Anyway”.</p></li>
-<li><b>Rescan in Ableton</b><p>Settings, Plug-Ins, Rescan. Look under COPYCOW. The names start with CC, for example CC PITCH-FORK. OCHS needs no installer, just drag its file onto a MIDI track.</p></li></ol></div></section>
+<li><b>Rescan in Ableton</b><p>Settings, Plug-Ins, Rescan. Look under COPYCOW. The names start with CC, for example CC PITCH-FORK. OCHS and MILK-BAR need no installer, just drag the file onto a MIDI track.</p></li></ol></div></section>
 <section class="fragen" id="questions"><div class="schirm"><h2 class="pixel">Questions from the barn</h2>
 <details open><summary>What do they cost?</summary><p>Nothing. All plugins are free downloads, no sign-up. Donations welcome. <a data-spende hidden rel="noopener" target="_blank">Buy the cow some hay on Ko-fi</a></p></details>
 <details><summary>Do the real plugins sound like the devices on this page?</summary><p>They sound better. The devices on this page are online demos that your browser plays live. They show the idea with a handful of knobs. The real plugins have many more controls and their own sound engines.</p></details>
-<details><summary>Is there a Windows version?</summary><p>Not at the moment. The plugins run on the Mac as VST3, many of them also as AU. OCHS runs inside Ableton Live with Max for Live.</p></details>
+<details><summary>Is there a Windows version?</summary><p>Not at the moment. The plugins run on the Mac as VST3, many of them also as AU. OCHS and MILK-BAR run inside Ableton Live with Max for Live.</p></details>
 <details><summary>What are LOOKS 1, 2 and 3?</summary><p>Every device comes in metal, wood and cowhide. It does not change the sound. Press the small buttons at the bottom of the device and the whole page changes clothes too.</p></details>
 <details><summary>A plugin shows up twice in Ableton. Why?</summary><p>There is still an old version with an earlier name in your plug-in folder. Delete the old file, rescan, done.</p></details></div></section>
 '''
 def startseite():
     liste=''.join(f'<li{" class=neu" if i and any(g["id"]==x[0] for x in GRUPPEN) else ""}><button type="button" data-waehle="{g["id"]}"><i aria-hidden="true"></i>{g["name"]}</button></li>' for i,g in enumerate(G))
-    return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Fourteen free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
+    return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Fifteen free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
 <section class="buehne start-b">
-<div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">FOURTEEN BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
+<div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">FIFTEEN BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
 <div id="geraet" class="stand" data-geraet="pitch-fork"></div>{leiste('pitch-fork')}</div>
 <aside class="platte wahl schraub"><ul class="tiere" aria-label="Pick a device">{liste}</ul>
-<div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">More pictures</a><a href="#changes">Change history</a></p></div></aside></div>
+<div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">More pictures</a></p></div></aside></div>
 </section>
 {klappe(''.join(manual(g['id'],g['id']=='pitch-fork') for i,g in enumerate(G)),'PITCH-FORK')}
-{verlaufklappe(''.join(verlauf(g['id'],g['id']=='pitch-fork') for g in G),'PITCH-FORK')}
 '''+unterteil()+FUSS
-GAL={g['id']:[(g['id']+s,t) for s,t in (('-holz','Wood'),('-fell','Cowhide'),('-shake','MILK-SHAKE'),('-gone','Totally gone')) if os.path.exists(f"{Z}/img/echt/{g['id']}{s}.webp")] for g in G}
+GAL={g['id']:[(g['id']+s,t) for s,t in (('-holz','Wood'),('-fell','Cowhide'),('-shake','MILK-SHAKE'),('-gone','Totally gone'),('-grid','Grid')) if os.path.exists(f"{Z}/img/echt/{g['id']}{s}.webp")] for g in G}
 def verlauf(id,erst=True):
     # CHANGELOG.md (nur Einträge mit New, Changed, Fixed) und die Übersetzungen aus verlauf.py, höchstens bis zur Version im Drive
     p=f'/home/claude/repo/copycow-plugins/{id}/CHANGELOG.md'; n=lambda v:tuple(int(x) for x in v.split('.')); L={v:(d,[('New',a),('Changed',b),('Fixed',c)]) for v,d,a,b,c in VERLAUF.get(id,[])}
@@ -113,18 +112,18 @@ def verlauf(id,erst=True):
         m=re.match(r'(\d+\.\d+\.\d+) \(\d+-(\d+)-(\d+)\)',b); z=re.findall(r'^### (New|Changed|Fixed)\n(.*?)(?=^### |\Z)',b,re.M|re.S)
         if m and z and n(m[1])<=n(VER[id]): L[m[1]]=(f'{m[2]}-{m[3]}',[(t,[' '.join(x.split()) for x in re.split(r'^- ',y,flags=re.M)[1:]]) for t,y in z])
     o=''.join(HP.zeile(v,L[v][0] if isinstance(L[v][0],str) else f'12-{L[v][0]}',dict(L[v][1])) for v in sorted(L,key=n,reverse=True))
-    return f'<div data-manual="{id}"{"" if erst else " hidden"}><ol class="verlauf"><!--verlauf {id}-->{o}</ol></div>'
-def verlaufklappe(inhalt,name): return f'<section class="anleitung klappe" id="changes"><details class="platte schraub"><summary>{H("CHANGE HISTORY")}<span class="hand" data-name>{name}</span><i class="hebel" aria-hidden="true"></i></summary><div class="innen">{inhalt}</div></details></section>'
+    return f'<div data-manual="{id}"{"" if erst else " hidden"}><ol class="verlauf"><!--verlauf {id}-->{o}</ol><button type="button" class="aelter">Show older versions</button></div>'
+def verlaufklappe(inhalt,name): return f'<section class="anleitung klappe klein" id="changes"><details><summary class="hand">CHANGE HISTORY</summary>{inhalt}</details></section>'
 def geraeteseite(i):
     g=G[i]; id=g['id']
     hh=774 if id=='graze' else 650
     form=FORMAT.get(id,'VST3 and AU')
     mehr='<h2 class="hand">'+('WHAT IT CAN DO' if g.get('ohne') else 'THE REAL ONE ADDS')+'</h2><ul class="kann">'+''.join(f'<li>{e(m)}</li>' for m in MEHR[id])+'</ul>' if id in MEHR else ''
     oben=f'''<section class="buehne einzel"><div class="stall"><div><div id="geraet" class="stand" data-geraet="{id}"></div>{leiste(id)}</div>
-<aside class="platte wahl schraub">{H(g['name'],'h1','klein')}<p class="art">{g['art'] if id=='ochs' else g['art']+' for Mac'}, {form}</p><p>{e(g['lang'])}</p>{mehr}{KNOPF.format(id=id)}<p class="links"><a href="#manual">Read the manual</a><a href="#changes">Change history</a></p></aside></div></section>'''
+<aside class="platte wahl schraub">{H(g['name'],'h1','klein')}<p class="art">{g['art'] if id in ('ochs','milk-bar') else g['art']+' for Mac'}, {form}</p><p>{e(g['lang'])}</p>{mehr}{KNOPF.format(id=id)}<p class="links"><a href="#manual">Read the manual</a><a href="#changes">Change history</a></p></aside></div></section>'''
     if id in GAL and id in ECHT:
         bilder=''.join(f'<a class="lupe" href="img/echt/{f}.webp"><img src="img/echt/{f}.webp" alt="The real {g["name"]}: {t}" {masse(f"img/echt/{f}.webp")} loading="lazy"><span class="hand">{t.upper()}</span></a>' for f,t in [(id,'Metal')]+GAL[id])
-        gal=f'<section class="bilder"><div class="leder schild">{H("THE REAL PLUGIN")}<p>Hover over a picture or tap it to see it large.</p></div><div class="drei{" vier" if len(GAL[id])==3 else ""}{" lang" if id=="ochs" else ""}">{bilder}</div></section>'
+        gal=f'<section class="bilder"><div class="leder schild">{H("THE REAL PLUGIN")}<p>Hover over a picture or tap it to see it large.</p></div><div class="drei{" vier" if len(GAL[id])==3 else ""}{" lang" if id in ("ochs","milk-bar") else ""}">{bilder}</div></section>'
     else:
         bilder=''.join(f'<button type="button" data-look="{l}"><img src="img/geraete/karte-{id}{"" if l=="metall" else "-"+l}.webp" alt="{g["name"]} in {t}" width="960" height="{hh}" loading="lazy"><span class="hand">{t.upper()}</span></button>' for l,t in (('metall','Metal'),('holz','Wood'),('fell','Cowhide')))
         gal=f'<section class="bilder"><div class="leder schild">{H("THREE LOOKS")}<p>Click a picture and the device changes clothes.</p></div><div class="drei">{bilder}</div></section>'
