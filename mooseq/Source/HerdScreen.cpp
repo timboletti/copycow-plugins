@@ -9,7 +9,7 @@ namespace
     // One coat per cow, so that you can tell them apart
     const juce::Colour coats[] = { juce::Colour (0xffb79bff), juce::Colour (0xff7dffe6), juce::Colour (0xffffc766), juce::Colour (0xffff8fb8), juce::Colour (0xffa8e86a), juce::Colour (0xff8fb6ff) };
     constexpr float pi = juce::MathConstants<float>::pi, fence = 158;
-    const juce::PathStrokeType round (float w) { return { w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded }; }
+    const juce::PathStrokeType penOf (float w) { return { w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded }; }
     float toward (float v, float target, float dt, float speed) { return v + (target - v) * (1.0f - std::exp (-dt * speed)); }
     juce::String noteName (int n) { return juce::MidiMessage::getMidiNoteName (n, true, true, 3); }
     constexpr int listTop = 38, listRow = 22, listLeft = 118, listColumns = 5, listWidth = 152;
@@ -344,10 +344,10 @@ void HerdScreen::drawFood (juce::Graphics& g, Food food, juce::Point<float> at, 
         juce::Path path; const auto* v = p.begin();
         path.startNewSubPath (v[0], v[1]);
         for (size_t i = 2; i + 1 < p.size(); i += 2) path.lineTo (v[i], v[i + 1]);
-        g.strokePath (path, round (w));
+        g.strokePath (path, penOf (w));
     };
     const auto curve = [&] (float x0, float y0, float cx, float cy, float x1, float y1, float w)
-    { juce::Path path; path.startNewSubPath (x0, y0); path.quadraticTo (cx, cy, x1, y1); g.strokePath (path, round (w)); };
+    { juce::Path path; path.startNewSubPath (x0, y0); path.quadraticTo (cx, cy, x1, y1); g.strokePath (path, penOf (w)); };
 
     switch (food)
     {
@@ -514,7 +514,7 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
     if (alpha < 0.99f)
         g.beginTransparencyLayer (alpha);
 
-    const auto shape = [&] (const juce::Path& p, juce::Colour f) { g.setColour (f); g.fillPath (p); g.setColour (coat); g.strokePath (p, round (w)); };
+    const auto shape = [&] (const juce::Path& p, juce::Colour f) { g.setColour (f); g.fillPath (p); g.setColour (coat); g.strokePath (p, penOf (w)); };
     const auto oval = [&] (float x, float yy, float rx, float ry, juce::Colour f, bool edge) { g.setColour (f); g.fillEllipse (x - rx, yy - ry, 2 * rx, 2 * ry); if (edge) { g.setColour (coat); g.drawEllipse (x - rx, yy - ry, 2 * rx, 2 * ry, w); } };
 
     if (c.glow > 0)
@@ -559,7 +559,7 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
             p.cubicTo (d * (13 + 14 * l), -35, d * (13 + 25 * l), -38, d * (13 + 24 * l), -33 - 27 * l);
             p.cubicTo (d * (13 + 38 * l), -33 - 6 * l, d * (13 + 26 * l), -24, d * 22, -22);
             p.closeSubPath();
-            g.setColour (cream.withMultipliedBrightness (0.85f)); g.fillPath (p); g.setColour (coat); g.strokePath (p, round (w));
+            g.setColour (cream.withMultipliedBrightness (0.85f)); g.fillPath (p); g.setColour (coat); g.strokePath (p, penOf (w));
         }
     // Head
     juce::Path head;
@@ -575,9 +575,9 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
         else                    { g.fillEllipse (-38, -38, 32, 40); g.fillEllipse (14, 2, 22, 26); }
     }
     g.setColour (coat);
-    g.strokePath (head, round (w));
+    g.strokePath (head, penOf (w));
     if (! bull)
-        for (float d : { -7.0f, 0.0f, 7.0f }) { juce::Path t; t.startNewSubPath (d * 0.6f, -33); t.quadraticTo (d, -42, d * 1.7f, -40 - (std::abs (d) < 1 ? 5.0f : 0.0f)); g.strokePath (t, round (w)); }
+        for (float d : { -7.0f, 0.0f, 7.0f }) { juce::Path t; t.startNewSubPath (d * 0.6f, -33); t.quadraticTo (d, -42, d * 1.7f, -40 - (std::abs (d) < 1 ? 5.0f : 0.0f)); g.strokePath (t, penOf (w)); }
 
     // Mouth below the muzzle: open when she sings, chewing in between
     const float chewing = asleep ? 0.0f : c.chew * std::sin (time * (moodStoned > 0.5f ? 3.5f : 8.0f) + phase);
@@ -589,11 +589,11 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
     }
     oval (0, 33, 26, 15, rose.interpolatedWith (coat, 0.12f), true);
     for (float d : { -10.0f, 10.0f }) oval (d, 31, 3.2f, 4.2f, ink, false);
-    if (open <= 0.6f) { juce::Path m; m.startNewSubPath (-9, 41 + chewing); m.quadraticTo (chewing * 3, 45, 9, 41 - chewing); g.setColour (ink); g.strokePath (m, round (1.8f)); }
+    if (open <= 0.6f) { juce::Path m; m.startNewSubPath (-9, 41 + chewing); m.quadraticTo (chewing * 3, 45, 9, 41 - chewing); g.setColour (ink); g.strokePath (m, penOf (1.8f)); }
     if (bull)
     {
         juce::Path r; r.addCentredArc (0, 41, 6.5f, 7.5f, 0, pi * 0.6f, pi * 1.4f, true);
-        g.setColour (yellow); g.strokePath (r, round (2.8f));
+        g.setColour (yellow); g.strokePath (r, penOf (2.8f));
     }
 
     // Eyes look at the food that is next, or at the one in your hand
@@ -606,7 +606,7 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
         if (asleep || blink > 0)
         {
             juce::Path lid; lid.startNewSubPath (x - 6, yy); lid.quadraticTo (x, yy + 4.5f, x + 6, yy);
-            g.setColour (cream); g.strokePath (lid, round (2.2f / z));
+            g.setColour (cream); g.strokePath (lid, penOf (2.2f / z));
             continue;
         }
         const float big = ex + 1.2f * moodSpaced + (treat == chili ? 1.5f : 0.0f);
@@ -629,7 +629,7 @@ void HerdScreen::paintCow (juce::Graphics& g, int rank) const
     {
         g.setColour (mint.withAlpha (0.10f * moodSpaced)); g.fillEllipse (-46, -48, 92, 104);
         g.setColour (juce::Colour (0xffd9fff8).withAlpha (0.85f * moodSpaced)); g.drawEllipse (-46, -48, 92, 104, 2.0f);
-        juce::Path shine; shine.addCentredArc (0, 4, 38, 43, 0, -1.25f, -0.55f, true); g.strokePath (shine, round (3.4f));
+        juce::Path shine; shine.addCentredArc (0, 4, 38, 43, 0, -1.25f, -0.55f, true); g.strokePath (shine, penOf (3.4f));
     }
 
     if (alpha < 0.99f)

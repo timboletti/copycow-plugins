@@ -68,7 +68,6 @@ public:
 
 private:
     void slide (float x);
-    juce::RangedAudioParameter& parameter;
     juce::Image numbers;
     int position = 0;
     juce::ParameterAttachment attachment;

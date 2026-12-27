@@ -379,7 +379,7 @@ void ShakeScreen::openPresetMenu()
 
 //============================================================================== range switch
 RangeSwitch::RangeSwitch (juce::RangedAudioParameter& p)
-    : parameter (p), numbers (juce::ImageCache::getFromMemory (BinaryData::prozent_png, BinaryData::prozent_pngSize)),
+    : numbers (juce::ImageCache::getFromMemory (BinaryData::prozent_png, BinaryData::prozent_pngSize)),
       attachment (p, [this] (float v) { position = juce::roundToInt (v); repaint(); })
 {
     setTitle (p.getName (40));
