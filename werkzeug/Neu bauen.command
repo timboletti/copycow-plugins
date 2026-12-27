@@ -12,12 +12,7 @@ if ! xcode-select -p >/dev/null 2>&1; then
   echo "Apples Entwicklerwerkzeuge fehlen. Bitte im Fenster auf Installieren klicken und danach diese Datei noch einmal doppelklicken."
   xcode-select --install; exit 1
 fi
-# Zwei Bauten gleichzeitig bremsen den Mac aus: warten, bis der andere fertig ist
-baut_noch() { pgrep -f '^(/bin/)?bash [^ ].*/scripts/build_mac[.]sh( --no-install)?$' >/dev/null 2>&1; }
-if baut_noch; then
-  echo "Es wird gerade noch ein anderes Plugin gebaut. Ich warte, bis es fertig ist (hoechstens 30 Minuten) ..."
-  for _ in $(seq 360); do baut_noch || break; sleep 5; done
-fi
+# Startet immer sofort, auch wenn gerade ein anderes Plugin gebaut wird
 
 T="$(mktemp -d "${TMPDIR:-/tmp}/copycow-$P.XXXXXX")" || exit 1
 trap 'rm -rf "$T"' EXIT            # raeumt immer auf, auch bei Fehlern und wenn das Fenster geschlossen wird
