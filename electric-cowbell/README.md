@@ -1,4 +1,4 @@
-# CC ELECTRIC-COWBELL 2.2.1
+# CC ELECTRIC-COWBELL 2.3.0
 
 *Zappel Beeple Blub Blub Boink*
 

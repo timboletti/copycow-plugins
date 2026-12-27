@@ -1,5 +1,11 @@
 # CC ELECTRIC-COWBELL
 
+## 2.3.0 (2026-12-27)
+### Changed
+- SAT and CLIP sound cleaner: far fewer harsh, out-of-tune overtones on high and bright sounds
+- Sounds that use SAT or CLIP change slightly in existing projects. With both at 0, everything sounds exactly as before
+- Factory presets with SAT or CLIP are level-matched to the previous version
+
 ## 2.2.1 (27.12.2026)
 - MILK-SHAKE im Kuhfell-Look: kürzeres Leder, passend zur Schrift, Schrift etwas höher
 

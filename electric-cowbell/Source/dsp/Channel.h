@@ -155,6 +155,7 @@ public:
             const float l2 = lfo2.tick (l2rate, dtBase, l2wave);
             float buf[4];
             for (int k = 0; k < os; ++k) buf[k] = voicesTick (l2);
+            shape (buf); // still oversampled: the harmonics it adds are filtered out on the way down instead of folding back
             float y = buf[0];
             if (os == 4) { const float a = d1.process (buf[0], buf[1]); const float b = d1.process (buf[2], buf[3]); y = d2.process (a, b); } // in this order: the filters have memory
             else if (os == 2) y = d2.process (buf[0], buf[1]);
@@ -242,12 +243,24 @@ private:
         if (s (sFltOn) > 1e-4f)
             v.flt.set (exp2Fast (std::clamp (s (sFltCut) + s (sFltEnv) * e + s (sL2b) * 3.0f * l2, 3.0f, 14.4f)), s (sFltRes), dt);
     }
-    void outputStage (float y, float l2, float& L, float& R)
+    // SAT and CLIP. At zero the samples pass untouched.
+    void shape (float* b) const
     {
         const float sa = s (sSat);
-        if (sa > 1e-4f) { const float d = 1.0f + 11.0f * sa * sa; y = tanhFast (y * d + 0.12f * sa) - tanhFast (0.12f * sa); y *= 1.0f / (0.45f + 0.55f * tanhFast (d)); }
+        if (sa > 1e-4f)
+        {
+            const float d = 1.0f + 11.0f * sa * sa, bias = 0.12f * sa, rest = tanhFast (bias), g = 1.0f / (0.45f + 0.55f * tanhFast (d));
+            for (int k = 0; k < os; ++k) b[k] = (tanhFast (b[k] * d + bias) - rest) * g;
+        }
         const float c = s (sClip);
-        if (c > 1e-4f) { const float t = 1.0f - 0.75f * c; y = t * tanhFast (y / t) / std::sqrt (t); }
+        if (c > 1e-4f)
+        {
+            const float t = 1.0f - 0.75f * c, g = t / std::sqrt (t);
+            for (int k = 0; k < os; ++k) b[k] = g * tanhFast (b[k] / t);
+        }
+    }
+    void outputStage (float y, float l2, float& L, float& R)
+    {
         dc += 0.0008f * (y - dc) * (float) (48000.0 / fs); y -= dc;
         y *= s (sGain);
         const float pan = std::clamp (s (sPan) + s (sL2e) * l2 + s (sApart) + s (sSwing) * lfo.triangle(), -1.0f, 1.0f);
