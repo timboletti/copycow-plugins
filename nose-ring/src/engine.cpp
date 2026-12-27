@@ -19,7 +19,7 @@ void formatParam(int id,float n,char* o,int z){
     case pBypass: case pPluck: snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break;
     case pBend: snprintf(o,z,"%+.2f st",(n-.5f)*4); break;
     case pMidi: snprintf(o,z,"%s",n>=.5f?"HIT":"TUNE"); break;
-    default: if(id>=pMod){ int k=modWhat(id); if(k==mShape){ snprintf(o,z,"%s",kShapes[stepOf(id,n)]); break; } if(k==mTarget){ snprintf(o,z,"%s",kTargets[stepOf(id,n)]); break; } if(k==mOn){ snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break; } if(k==mSync){ snprintf(o,z,"%s",n>=.5f?"SYNC":"FREE"); break; }
+    default: if(id>=pMod){ int k=modWhat(id); if(k==mRange){ snprintf(o,z,"%d%%",100*(1+stepOf(id,n))); break; } if(k==mShape){ snprintf(o,z,"%s",kShapes[stepOf(id,n)]); break; } if(k==mTarget){ snprintf(o,z,"%s",kTargets[stepOf(id,n)]); break; } if(k==mOn){ snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break; } if(k==mSync){ snprintf(o,z,"%s",n>=.5f?"SYNC":"FREE"); break; }
         if(k==mDepth){ snprintf(o,z,"%+d%%",(int)lroundf(n*200-100)); break; } if(k==mRate){ snprintf(o,z,"%s | %.2f Hz",kModNote[modNote(n)],modHz(n)); break; } }
       snprintf(o,z,"%d%%",(int)lroundf(n*100));
   }
@@ -86,9 +86,9 @@ float Engine::saturate(int c,float x,float g,float b){ float u=g*x+b, a=fabsf(u)
 
 // runs once per 24-sample block, 2000 times a second
 void Engine::modulate(){
-  const double dt=1/2000.; for(int i=0;i<kNumParams;i++) pm_[i]=p_[i]; stepTune_=0; float add[16]={0}, smoothTune=0; ppq_+=bpm_/60*dt;
+  const double dt=1/2000.; for(int i=0;i<kNumParams;i++) pm_[i]=p_[i]; stepTune_=0; float add[16]={0}, smoothTune=0; wide_=false; ppq_+=bpm_/60*dt;
   for(int i=0;i<kMods;i++){ Mod& m=mod_[i]; Mod& prev=mod_[(i+kMods-1)%kMods]; int sh=stepOf(modId(i,mShape),p_[modId(i,mShape)]); bool sync=p_[modId(i,mSync)]>=.5f;
-    auto amt=[&](int k,int t){ return p_[onId(k)]<.5f?0.f:(stepOf(modId(k,mTarget),p_[modId(k,mTarget)])==t?p_[modId(k,mDepth)]*2-1:0.f)+p_[cellId(k,t)]*2-1; };
+    auto amt=[&](int k,int t){ return p_[onId(k)]<.5f?0.f:((stepOf(modId(k,mTarget),p_[modId(k,mTarget)])==t?p_[modId(k,mDepth)]*2-1:0.f)+p_[cellId(k,t)]*2-1)*(1+stepOf(rangeId(k),p_[rangeId(k)])); }; const float rg=1.f+stepOf(rangeId(i),p_[rangeId(i)]);
     int pi=(i+kMods-1)%kMods; float rate=p_[modId(i,mRate)]+amt(pi,tNextRate)*prev.out*.5f, push=amt(pi,tNextDepth)*prev.out;
     rate=min(1.f,max(0.f,rate)); double beats=kModBeats[modNote(rate)], per=sync?beats*60/bpm_:1/modHz(rate); float v=0;
     double ph; int64_t cy; if(sync&&play_){ double c=ppq_/beats; cy=(int64_t)floor(c); ph=c-cy; m.ph=ph; } else { m.ph+=dt/per; if(m.ph>=1) m.ph-=floor(m.ph), cy=m.cyc+1; else cy=m.cyc; ph=m.ph; }
@@ -101,12 +101,12 @@ void Engine::modulate(){
       case sDice: if(struck_) m.b=rnd()*2-1; v=m.b; break; }
     m.out+=(v-m.out)*(sh==sRandom||sh==sDice||sh==sSquare||sh==sUp||sh==sDown?.35f:.8f); if(!isfinite(m.out)) m.out=0;
     int main=stepOf(modId(i,mTarget),p_[modId(i,mTarget)]); bool uni=sh==sFollow||sh==sHit; float top=0; const bool act=p_[onId(i)]>=.5f;   // switched off: runs on silently
-    for(int t=0;t<kNumTargets&&act;t++){ float dep=amt(i,t); if(t==main) dep+=push; else dep*=max(0.f,1+push); dep=min(1.f,max(-1.f,dep)); top=max(top,fabsf(dep)); if(t>=tNextRate||fabsf(dep)<.004f) continue;
-      if(t==tTune){ if(sh==sRandom||sh==sDice){ static const int sc[]={0,3,5,7,10}; int d=(int)lroundf(v*dep*5); int o=d>=0?d/5:-((4-d)/5); stepTune_+=o*12+sc[d-o*5]; } else smoothTune+=m.out*dep*12; }   // stepped shapes stay in a minor pentatonic scale
+    for(int t=0;t<kNumTargets&&act;t++){ float dep=amt(i,t); if(t==main) dep+=push; else dep*=max(0.f,1+push); dep=min(rg,max(-rg,dep)); top=max(top,fabsf(dep)); if(t>=tNextRate||fabsf(dep)<.004f) continue;
+      if(t==tTune){ if(rg>1) wide_=true; if(sh==sRandom||sh==sDice){ static const int sc[]={0,3,5,7,10}; int d=(int)lroundf(v*dep*5); int o=d>=0?d/5:-((4-d)/5); stepTune_+=o*12+sc[d-o*5]; } else smoothTune+=m.out*dep*12; }   // stepped shapes stay in a minor pentatonic scale
       else add[kTargetParam[t]]+=m.out*dep*(uni?1.f:.5f); }
     modOut[i].store(m.out*top,memory_order_relaxed); modRaw[i].store(m.out,memory_order_relaxed); }
   for(int i=0;i<16;i++) if(add[i]!=0) pm_[i]=min(1.f,max(0.f,pm_[i]+add[i]));
-  pm_[pTune]=min(1.f,max(0.f,pm_[pTune]+smoothTune/72)); struck_=false;
+  { const float o=wide_?1/6.f:0; pm_[pTune]=min(1+o,max(-o,pm_[pTune]+smoothTune/72)); } struck_=false;
   for(int i=0;i<16;i++) modded[i].store(pm_[i]+(i==pTune?stepTune_/72:0),memory_order_relaxed);
   gt_=powf(10.f,levelDb(pm_[pLevel])/20.f);
 }
@@ -160,6 +160,7 @@ void Engine::ringsBlock(){
   sm(patch_.structure,c01(pm_[pStructure]+sDrunkS_)*.9995f,k); sm(patch_.brightness,c01(pm_[pBright]+sDrunkB_),k);
   sm(patch_.damping,c01(pm_[pDamping]),k); sm(patch_.position,c01(pm_[pPosition]+sDrunkP_),k);
   ps.tonic=tuneNote(pm_[pTune]); ps.note=note_+pitchDrunk_+stepTune_; ps.fm=(pm_[pBend]-.5f)*4;
+  if(wide_) ps.tonic=min(108-ps.note,max(-ps.note,ps.tonic));   // a long sweep stops at the end instead of jumping back an octave
   float top=ps.tonic+ps.note; while(top>108){ ps.note-=12; top-=12; } while(top<0){ ps.note+=12; top+=12; }
   float ch=patch_.structure*(rings::kNumChords-1); chord_=min(10,max(0,(int)(ch+(ch>chord_?-.1f:.1f)+.5f))); ps.chord=chord_;
   shownNote.store(top,memory_order_relaxed);

@@ -2,9 +2,9 @@
 // Parameter ids are stored in projects: never renumber.
 enum Param { pMode, pTune, pStructure, pBright, pDamping, pPosition, pMix, pSource, pPluck,
              pPoly, pAuto, pDrunk, pDrive, pLevel, pBypass, pBend,
-             pMod, /* kMods modulators, kModStride ids each: Shape, Rate, Depth, Target, Sync */ pCell = pMod + 40, /* extra targets: one amount per modulator and target */ pOn = pCell + 88, /* one on/off switch per modulator, since 1.6 */ pMidi = pOn + 8, /* effect: do MIDI notes strike, or only tune? since 1.9 */ kNumParams };
+             pMod, /* kMods modulators, kModStride ids each: Shape, Rate, Depth, Target, Sync */ pCell = pMod + 40, /* extra targets: one amount per modulator and target */ pOn = pCell + 88, /* one on/off switch per modulator, since 1.6 */ pMidi = pOn + 8, /* effect: do MIDI notes strike, or only tune? since 1.9 */ pRange, /* how far a modulator reaches: 100 to 400 %, since 1.10 */ kNumParams = pRange + 8 };
 enum { kMods = 8, kNumTargets = 11 };
-enum { mShape, mRate, mDepth, mTarget, mSync, kModStride, mOn };
+enum { mShape, mRate, mDepth, mTarget, mSync, kModStride, mOn, mRange };
 inline int modId(int slot,int what){ return pMod+slot*kModStride+what; }
 struct ParamInfo { const char* name; const char* unit; int steps; float defFx, defSynth; };
 inline const ParamInfo kParams[kNumParams] = {
@@ -32,7 +32,8 @@ inline const ParamInfo kParams[kNumParams] = {
   {"Mod 7 > Structure","%",0,.5f,.5f}, {"Mod 7 > Bright","%",0,.5f,.5f}, {"Mod 7 > Damping","%",0,.5f,.5f}, {"Mod 7 > Position","%",0,.5f,.5f}, {"Mod 7 > Tune","%",0,.5f,.5f}, {"Mod 7 > Mix","%",0,.5f,.5f}, {"Mod 7 > Drive","%",0,.5f,.5f}, {"Mod 7 > Drunk","%",0,.5f,.5f}, {"Mod 7 > Level","%",0,.5f,.5f}, {"Mod 7 > Next Rate","%",0,.5f,.5f}, {"Mod 7 > Next Depth","%",0,.5f,.5f},
   {"Mod 8 > Structure","%",0,.5f,.5f}, {"Mod 8 > Bright","%",0,.5f,.5f}, {"Mod 8 > Damping","%",0,.5f,.5f}, {"Mod 8 > Position","%",0,.5f,.5f}, {"Mod 8 > Tune","%",0,.5f,.5f}, {"Mod 8 > Mix","%",0,.5f,.5f}, {"Mod 8 > Drive","%",0,.5f,.5f}, {"Mod 8 > Drunk","%",0,.5f,.5f}, {"Mod 8 > Level","%",0,.5f,.5f}, {"Mod 8 > Next Rate","%",0,.5f,.5f}, {"Mod 8 > Next Depth","%",0,.5f,.5f},
   {"Mod 1 On","",1,1.f,1.f}, {"Mod 2 On","",1,1.f,1.f}, {"Mod 3 On","",1,1.f,1.f}, {"Mod 4 On","",1,1.f,1.f}, {"Mod 5 On","",1,1.f,1.f}, {"Mod 6 On","",1,1.f,1.f}, {"Mod 7 On","",1,1.f,1.f}, {"Mod 8 On","",1,1.f,1.f},
-  {"MIDI Note","",1,1.f,1.f} };
+  {"MIDI Note","",1,1.f,1.f},
+  {"Mod 1 Range","",3,0.f,0.f}, {"Mod 2 Range","",3,0.f,0.f}, {"Mod 3 Range","",3,0.f,0.f}, {"Mod 4 Range","",3,0.f,0.f}, {"Mod 5 Range","",3,0.f,0.f}, {"Mod 6 Range","",3,0.f,0.f}, {"Mod 7 Range","",3,0.f,0.f}, {"Mod 8 Range","",3,0.f,0.f} };
 enum ModShape { sSine, sTri, sUp, sDown, sSquare, sRandom, sWander, sFollow, sHit, sDice };
 inline const char* const kShapes[10] = {"SINE","TRIANGLE","SAW UP","SAW DOWN","SQUARE","RANDOM","WANDER","FOLLOW","HIT","DICE"};
 enum ModTarget { tStructure, tBright, tDamping, tPosition, tTune, tMix, tDrive, tDrunk, tLevel, tNextRate, tNextDepth };
@@ -54,4 +55,5 @@ void formatModRate(float rate,bool sync,int shape,char* out,int size);
 inline void upgradeFourMods(float* v){ if(stepOf(modId(3,mTarget),v[modId(3,mTarget)])<tNextRate) return; for(int k=0;k<kModStride;k++) v[modId(7,k)]=v[modId(3,k)]; v[modId(3,mDepth)]=.5f; }
 inline int cellId(int slot,int target){ return pCell+slot*kNumTargets+target; }
 inline int onId(int slot){ return pOn+slot; }
-inline int modWhat(int id){ return id>=pOn?mOn:id>=pCell?mDepth:(id-pMod)%kModStride; }
+inline int rangeId(int slot){ return pRange+slot; }
+inline int modWhat(int id){ return id>=pRange?mRange:id>=pOn?mOn:id>=pCell?mDepth:(id-pMod)%kModStride; }

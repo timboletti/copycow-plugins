@@ -27,7 +27,7 @@ class Engine {
   std::atomic<float> level{0}, shownNote{48}; std::atomic<bool> keyed{false};   /* a MIDI note has set the pitch */ std::atomic<uint32_t> strums{0};
  private:
   void ringsBlock(); void modulate();
-  struct Mod{ double ph=0; int64_t cyc=INT64_MIN; float a=0,b=0,env=0,out=0; } mod_[kMods]; float pm_[kNumParams]={0}, stepTune_=0, gt_=1, follow_=0; bool struck_=false, ringing_=false; double ppq_=0,bpm_=120; bool play_=false;
+  struct Mod{ double ph=0; int64_t cyc=INT64_MIN; float a=0,b=0,env=0,out=0; } mod_[kMods]; float pm_[kNumParams]={0}, stepTune_=0, gt_=1, follow_=0; bool struck_=false, ringing_=false, wide_=false; double ppq_=0,bpm_=120; bool play_=false;
   void autoClock(int n,const Transport& t);
   void strum(float offset,bool explicitPluck,float vel,bool drunkPitch);
   float rnd(){ seed_=seed_*1664525u+1013904223u; return (seed_>>8)*(1.f/16777216.f); }

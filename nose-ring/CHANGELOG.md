@@ -1,6 +1,10 @@
 # Changelog
 
-Aktuelle Version: **1.9.0**
+Aktuelle Version: **1.10.0**
+
+## 1.10.0 (2026-12-27)
+
+- MILK-SHAKE: Schieber 100 bis 400 % an jedem Modulator, auf TUNE bis zu vier Oktaven hoch und runter
 
 ## 1.9.0 (2026-12-27)
 

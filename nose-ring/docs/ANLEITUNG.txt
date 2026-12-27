@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.9.0
+COPYCOW NOSE-RING 1.10.0
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.9.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.10.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
@@ -162,6 +162,10 @@ NEXT RATE und NEXT DEPTH (Tempo und Staerke des naechsten Modulators, 8 wirkt au
 
 DEPTH
   Staerke von -100 bis +100 %, Mitte = aus. Bei TUNE sind 100 % zwoelf Halbtoene.
+SCHIEBER 100 BIS 400 %
+  Unter RATE und DEPTH: vervielfacht die Wirkung dieses Modulators. Auf TUNE geht es so
+  bis zu vier Oktaven hoch und runter. Andere Regler gehen nie ueber ihren Anschlag
+  hinaus, dort wird die Bewegung dann kantiger. Schieben oder auf den Wert klicken.
 RATE
   Tempo. Bei SYNC von 8 BARS bis 1/32, bei FREE von 0,02 bis 40 Hz.
   Bei HIT und FOLLOW: wie schnell es abklingt.
