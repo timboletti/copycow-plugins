@@ -8,7 +8,7 @@
 
   function knopf(a, id) {
     var d = (window.COPYCOW_DOWNLOADS || {})[id] || {}, b = a.querySelector('b'), s = a.querySelector('small'); a.dataset.laden = id;
-    if (d.datei) { a.href = d.datei; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = (d.version ? 'Version ' + d.version : 'Latest version') + '<br>Free<br>' + (id === 'ochs' ? 'For Max for Live' : 'For Mac'); }
+    if (d.datei) { a.href = d.datei; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = (d.version ? 'Version ' + d.version : 'Latest version') + '<br>Free<br>' + (id === 'ochs' || id === 'milk-bar' ? 'For Max for Live' : 'For Mac'); }
     else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); b.textContent = 'Coming soon'; s.textContent = 'Still out on the meadow'; }
   }
   /* Kleine Bilder werden beim Drüberfahren groß. Klick oder Tippen hält sie fest, der nächste Klick schließt. */
@@ -26,7 +26,7 @@
   var tipp = matchMedia('(hover: none)').matches;
   function satz(id) { var d = C.geraete[id], t = document.getElementById('i-toy'), l = document.getElementById('i-lupe'); if (!t) return; t.textContent = tipp ? d.satz.replace('Hover over', 'Tap') : d.satz; l.hidden = !d.echt; document.getElementById('i-bald').hidden = !!d.echt; if (d.echt) { l.href = d.echt; l.querySelector('img').src = d.echt; l.querySelector('img').alt = 'Show the real ' + d.name + ' in large'; } }
   /* Geräte ohne Demo: das echte Bild, auf dem nur LOOKS geht. Zahlen: Mitte der drei Taster in Prozent */
-  var KN = { 'tri-moo': [[50.2, 52.7, 55.2], 96.7], 'hay-wire': [[50.2, 53.1, 55.9], 96.3] };
+  var KN = { 'milk-bar': [[13.2, 14.9, 16.5], 93.6], 'tri-moo': [[50.2, 52.7, 55.2], 96.7], 'hay-wire': [[50.2, 53.1, 55.9], 96.3] };
   function Bild(id) {
     var e = document.createElement('div'), i = document.createElement('img'), o = this; e.className = 'echtbild ' + id; e.appendChild(i); stand.textContent = ''; stand.appendChild(e);
     this.m = { direkt: true }; this.on = false; this.schalte = function () {}; this.weg = function () { e.remove(); };
@@ -48,5 +48,6 @@
   document.querySelectorAll('a[href="#manual"],a[href="#changes"]').forEach(function (a) { a.addEventListener('click', function () { document.querySelector(a.getAttribute('href') + ' details').open = true; }); });
   if (stand) waehle(stand.dataset.geraet);
   C.look(look, true);   // beim Laden nichts speichern, erst wenn jemand einen Look wählt
+  var alt = document.querySelector('.aelter'); if (alt) { var li = alt.previousElementSibling; alt.hidden = li.children.length < 4; alt.addEventListener('click', function () { li.classList.add('alle'); alt.hidden = true; }); }
   addEventListener('pagehide', function () { if (g) g.schalte(false); });
 })();
