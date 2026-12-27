@@ -100,7 +100,7 @@ def startseite():
 <div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">FIFTEEN BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
 <div id="geraet" class="stand" data-geraet="pitch-fork"></div>{leiste('pitch-fork')}</div>
 <aside class="platte wahl schraub"><ul class="tiere" aria-label="Pick a device">{liste}</ul>
-<div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">More pictures</a></p></div></aside></div>
+<div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">More pictures</a><a id="i-verlauf" href="pitch-fork.html#changes">Change history</a></p></div></aside></div>
 </section>
 {klappe(''.join(manual(g['id'],g['id']=='pitch-fork') for i,g in enumerate(G)),'PITCH-FORK')}
 '''+unterteil()+FUSS
