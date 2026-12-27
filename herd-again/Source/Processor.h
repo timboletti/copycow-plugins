@@ -1,0 +1,31 @@
+#pragma once
+#include "CowCore.h"
+#include "Engine.h"
+
+class HerdProcessor : public CowProcessor
+{
+public:
+    HerdProcessor();
+    static const juce::StringArray& own() { static const juce::StringArray a (herd::kKnobNames, herd::kKnobs); return a; }
+    static const char* knobId (int k) { static const char* const id[herd::kKnobs] = { "timeA", "timeB", "repeats", "pitch", "speed", "dirt", "smear", "tone", "wide", "duck", "mix" }; return id[k]; }
+    enum Flag { LoopA, LoopB, RevA, RevB, HalfA, HalfB, Sync, Link, Dub, Last, Drunk, Stoned, Spaced, Digi, Stop, On, kFlags };
+    static const char* flagId (int f) { static const char* const id[kFlags] = { "loopA", "loopB", "revA", "revB", "halfA", "halfB", "sync", "link", "overdub", "lastNote", "drunk", "stoned", "spaced", "digi", "tapeStop", "on" }; return id[f]; }
+
+    void prepareEngine (double sr) override { engine.prepare (sr); setLatencySamples (0); }
+    void render (float* l, float* r, int n, const float* o) override { engine.process (l, r, n, settings (o), { clockNow.beat, clockNow.bpm }, clockNow.playing); bpmNow.store (clockNow.bpm, std::memory_order_relaxed); }
+    herd::Settings settings (const float* offsets = nullptr) const;
+    herd::Settings liveSettings() const { float o[herd::kKnobs]; for (int i = 0; i < herd::kKnobs; ++i) o[i] = liveOffset (i); return settings (o); }
+    double getTailLengthSeconds() const override;
+
+    int numBanks() const override { return bankCount; }
+    juce::String bankName (int) const override;
+    juce::String presetTitle (int) const override;
+    void applyPreset (int) override;
+    void randomise() override;
+    bool calmTarget (int t) const override { return t == herd::Mix || t == herd::Repeats; }
+    bool skipTarget (int t) const override { return t == herd::TimeA || t == herd::TimeB; }
+    juce::AudioProcessorEditor* createEditor() override;
+    herd::Engine engine; std::atomic<double> bpmNow { 120 };
+private:
+    struct { std::array<std::atomic<float>*, herd::kKnobs> knob; std::array<std::atomic<float>*, kFlags> flag; std::atomic<float>*mode, *scale; } p;
+};

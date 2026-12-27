@@ -1,0 +1,63 @@
+COPYCOW HERD-AGAIN 1.0.0
+You herd it twice
+
+INSTALLIEREN
+"CC HERD-AGAIN 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+Steht die Maus auf einem Regler, Taster oder Schalter, erklaert ihn das Display oben rechts.
+
+DIE VIER MODI, am Drehrad MODE oder oben im Display
+SKY        zwei Delays, A links, B rechts. Jedes Echo ist ein Ballon
+PONG       das Echo springt hin und her
+MOON       A laeuft in B, das gibt eine lange Fahne
+UFO        A und B tauschen staendig, PITCH wirkt hier am staerksten
+
+DIE HAUPTREGLER
+TIME A, B  Zeit der beiden Seiten. Mit SYNC in Notenwerten, sonst in Millisekunden
+REPEATS    wie viele Echos
+PITCH      die Echos ziehen nach oben oder unten weg, hinten immer staerker
+
+DIE KLEINEN REGLER
+SPEED      links STAMPEDE: Echos werden immer schneller, rechts SIESTA: immer langsamer
+DIRT       altes Band: leiert, wird dumpf und zerrt. Bei DIGI ist es Bitcrush
+SMEAR      hintere Echos verwischen zu einer Flaeche
+TONE       links dunkel, rechts duenn
+WIDE       Breite
+DUCK       Echos machen Platz, solange du spielst
+MIX        Anteil der Echos. Auf einer Return-Spur ganz aufdrehen
+
+TASTER UND SCHALTER
+LOOP       haelt beide Seiten als Loop
+TAPE STOP  bremst das Band und laesst es wieder anlaufen
+DRUNK      Echos torkeln in Zeit, Tonhoehe und Panorama
+STONED     jedes Echo spaeter, dunkler, tiefer
+SPACED OUT einzelne Echos rueckwaerts oder eine Oktave hoeher
+DIGI       sauber und genau statt Tape. Beim Drehen an TIME zieht der Ton nicht mit
+
+UNTEN IM DISPLAY, links fuer A, rechts fuer B
+LOOP       nur diese Seite laeuft weiter, auf der anderen spielst du neu.
+           Ein Loop ist viermal so lang wie seine TIME (bei langen Zeiten kuerzer)
+REVERSE    Echos dieser Seite rueckwaerts
+HALF       Loop halb so schnell, eine Oktave tiefer. Startet den Loop gleich mit
+SYNC       Zeiten im Takt des Songs
+LINK       TIME A gilt fuer beide Seiten
+OVERDUB    spielt neue Schichten in den Loop, die alten werden langsam leiser
+LAST NOTE  nur der letzte Ton vor einer Pause bekommt Echos. Weil dafuer die Pause
+           abgewartet wird, kann bei kurzen Zeiten das erste Echo fehlen
+SCALE      PITCH rastet auf Toene einer Tonleiter, gerechnet ab dem gespielten Ton
+
+PRESETS
+Name im Display anklicken: 420 Presets in sieben Gruppen. RANDOM wuerfelt,
+laufende Loops bleiben dabei stehen.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
+Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License).
