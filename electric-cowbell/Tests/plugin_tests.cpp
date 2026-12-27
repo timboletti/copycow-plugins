@@ -20,6 +20,11 @@ int main (int argc, char** argv)
     if (argc > 1)
     {
         const juce::String dir (argv[1]); ZapProcessor p; p.prepareToPlay (48000, 512); std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); auto* ed = dynamic_cast<ZapEditor*> (e.get());
+        { // the pictures for docs/screenshots: the plugin itself, twice the size it is drawn in
+            ed->stepSize (0); auto play = [&] (int n) { for (int k = 0; k < n; ++k) { for (int j = 0; j < 3; ++j) runBlock (p, k % 15 == 0 && j == 0 ? note (60) : juce::MidiBuffer()); spin (33); } };
+            const char* const name[] = { "/metall.png", "/holz.png", "/fell.png" }; for (int l = 0; l < 3; ++l) { p.setLook (l); spin (200); play (18); shot (*e, dir + name[l], 2880.0f / (float) e->getWidth()); }
+            p.setLook (0); for (int k = 0; k < (int) p.presets.all().size(); ++k) if (p.presets.all()[(size_t) k].name == "Vanilla Shake") { p.loadPreset (p.presets.all()[(size_t) k]); break; }
+            ed->openDrawer (true); spin (100); play (80); shot (*e, dir + "/milkshake.png", 2880.0f / (float) e->getWidth()); ed->openDrawer (false); p.loadPreset (p.presets.all()[0]); }
         runBlock (p, note (37)); p.randomize(); runBlock (p, note (37)); spin (120); shot (*e, dir + "/orig.png", 1.5f);
         for (auto& i : p.presets.all()) if (i.name == "Twin Photon") { p.loadPreset (i); break; }
         p.param (chParam (1, pMute)).setValueNotifyingHost (1); p.locks.param[pTune] = true; ed->choose (1); p.param (glParam (gPlay)).setValueNotifyingHost (0); spin (200); shot (*e, dir + "/ext.png", 1.5f);

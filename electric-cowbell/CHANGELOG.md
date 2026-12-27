@@ -3,7 +3,9 @@
 ## 2.1.0 (27.12.2026)
 - Modulations-Schublade heisst MILK-SHAKE, jeder Modulator mit ON und MAP
 - Oeffnet mit 90 % (1008 Punkte breit)
-- Laeuft auf Apple Silicon und Intel, gebaut auf GitHub
+- Ziele heissen wie die Regler (RANGE statt SWEEP), alte Projekte laden weiter
+- Laeuft auf Apple Silicon und Intel
+- Anleitung und Bilder der Oberflaeche in docs/
 
 ## 2.0.x (26. und 27.12.2026)
 - 420 Presets in 15 Kategorien, drei Looks, Fusszeile mit SIZE, LOOKS und MOD

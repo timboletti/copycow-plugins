@@ -1,10 +1,14 @@
-# COPYCOW Electric Cowbell
+# CC ELECTRIC-COWBELL 2.1.0
 
 *Zappel Beeple Blub Blub Boink*
 
 Formerly ZAPSTOCK. The internal plugin codes are unchanged, so projects made with ZAPSTOCK load it; remove the old ZAPSTOCK files. Presets are copied over on first start.
 
-Two-channel percussion synthesizer after the Pearl Syncussion SY-1 of 1979. VST3 and AU for macOS on Apple Silicon. No samples.
+Two-channel percussion synthesizer after the Pearl Syncussion SY-1 of 1979. VST3 and AU for macOS on Apple Silicon and Intel. No samples.
+
+![Metal look](docs/screenshots/metall.png)
+
+Wood, cowhide and the open MILK-SHAKE drawer: `docs/screenshots/`. German manual: `docs/ANLEITUNG.txt`.
 
 Not made or endorsed by Pearl or Behringer. "Syncussion" is their name; consider renaming the preset category "Classic Syncussion" before selling the plugin.
 
@@ -13,13 +17,14 @@ Not made or endorsed by Pearl or Behringer. "Syncussion" is their name; consider
 | --- | --- |
 | Engine, interface, presets, randomizer | done |
 | Engine and plugin tests, pluginval at strictness 10 (VST3) | passed **on Linux** |
-| macOS build (VST3, AU, arm64) | done, cross-compiled with clang 19 against Apple's SDK 15.5, ad-hoc signed |
-| Loading on macOS, `auval`, Ableton Live | **not tested yet** |
+| macOS build (VST3, AU, Apple Silicon and Intel) | done, cross-compiled with clang 19 against Apple's SDK 15.5, ad-hoc signed |
+| Ableton Live on Apple Silicon | in use |
+| `auval`, Intel Macs | **not tested yet**; `scripts/build_mac.sh` runs `auval` |
 
 ## Build on macOS
-Needs Apple's Command Line Tools and CMake 3.22 or newer. JUCE 8.0.15 is downloaded automatically.
+`scripts/build_mac.sh` builds, tests and packs everything into `dist/`; with `--no-install` it leaves your plug-in folders alone. By hand: Apple's Command Line Tools and CMake 3.22 or newer. JUCE 8.0.15 is downloaded automatically.
 
-    cmake -B build -DCMAKE_BUILD_TYPE=Release
+    cmake -B build -DCMAKE_BUILD_TYPE=Release -DZAP_TESTS=ON
     cmake --build build --config Release -j8
 
 Result: `build/ZAPSTOCK_artefacts/Release/VST3/CC ELECTRIC-COWBELL.vst3` and `.../AU/CC ELECTRIC-COWBELL.component`.

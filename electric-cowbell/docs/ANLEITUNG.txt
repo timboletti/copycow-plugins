@@ -1,0 +1,197 @@
+CC ELECTRIC-COWBELL 2.1.0
+Zappel Beeple Blub Blub Boink
+von COPYCOW, für macOS 11 oder neuer (Apple Silicon und Intel), VST3 und AU
+
+Zweikanaliger Percussion-Synthesizer nach dem Vorbild der Pearl Syncussion SY-1
+von 1979. Alles wird live erzeugt, es stecken keine Samples drin.
+Installation: siehe INSTALLATION.txt
+
+
+SCHNELLSTART
+1. CC ELECTRIC-COWBELL in Ableton Live auf eine MIDI-Spur legen.
+2. Eine Taste spielen oder auf HIT klicken.
+3. RANDOM drücken, bis es gefällt. SAVE speichert, UNDO geht zurück.
+
+
+BEDIENUNG ALLGEMEIN
+- Maus auf einen Regler: Name und Wert stehen im Display.
+- Doppelklick: Wert eintippen. Umschalttaste beim Ziehen: feiner.
+- Rechtsklick: zurücksetzen, sperren, Liste der Werte.
+- Graue Beschriftung: Der Regler hat gerade keine Wirkung, zum Beispiel
+  weil der zugehörige Schalter aus ist.
+- Maus über die COPYCOW-Plakette: Versionsnummer.
+
+
+DISPLAY, LINKS
+<  >                 Voriges und nächstes Preset
+Preset-Name          Öffnet die Liste mit 420 Presets in 15 Kategorien
+Wellenform           So sieht ein Schlag von Kanal 1 und Kanal 2 aus
+CH 1 NOTE            Taste, die nur Kanal 1 schlägt (ab Werk C1)
+CH 2 NOTE            Taste, die nur Kanal 2 schlägt (ab Werk D1)
+BOTH NOTE            Taste, die beide schlägt (ab Werk C#1)
+                     Diese drei gelten nur, wenn KEYS auf DRUMS + KEYS steht
+MIDI CH              MIDI-Kanal, auf den das Plugin hört (OMNI = alle)
+VOICES               Stimmen je Kanal, 1 bis 8. 1 ist wie das Original: Ein
+                     neuer Schlag löst den klingenden ab
+KEYS                 KEYS ONLY: Alle Tasten spielen melodisch
+                     DRUMS + KEYS: Die drei Tasten oben schlagen ihren Kanal
+WHEEL                Bereich des Pitch-Rads in Halbtönen
+MODE E               Quelle für OSC MODE E: MANUAL mit Rauschen wie in der
+                     alten Bedienungsanleitung, CIRCUIT ohne wie in der Schaltung
+
+
+DISPLAY, RECHTS: RANDOMIZER
+FULL                 Ganz neuer, musikalisch sinnvoller Klang
+SUBTLE               Kleine Änderungen, der Charakter bleibt
+EXTREME              Ohne Regeln
+CHARACTER            Neuer Klang der Art, die im Feld darunter steht
+AMOUNT               Wie weit sich RANDOM vom aktuellen Klang entfernt
+KEEP THESE AS THEY ARE
+                     OSC, TUNE, DECAY, FILTER, SWEEP, LFO, S/H und ANALOG
+                     sperren: RANDOM lässt sie in Ruhe
+PICK SINGLE CONTROLS TO LOCK
+                     Einschalten und einzelne Regler anklicken, um sie zu
+                     sperren oder freizugeben
+UNDO                 Zurück zum Klang davor, bis zu 200 Schritte
+SAVE AS PRESET       Klang als eigenes Preset speichern
+
+
+PLATTE RECHTS OBEN
+RANDOM               Würfelt einen neuen Klang mit einem Zufallsnamen
+1 / 1+2 / 2          Welche Kanäle RANDOM würfelt
+UNDO, SAVE           Wie im Display
+
+
+CHANNEL 1 UND CHANNEL 2 (gleich aufgebaut)
+HIT                  Schlägt den Kanal an
+Kleiner roter Knopf  Leuchtet, wenn die Tasten diesen Kanal spielen. Ein Klick
+                     nimmt den Kanal dazu oder heraus. Er hängt mit dem
+                     Schalter CHANNEL auf der unteren Platte zusammen
+OSC MODE             A  Ein Oszillator
+                     B  Oszillator 1 moduliert Oszillator 2 (FM)
+                     C  Beide gemischt
+                     D  Beide gemischt, die Tonhöhe folgt der Anschlagstärke
+                     E  FM mit Rauschen, dünn und metallisch
+                     F  Nur Rauschen
+TUNE                 Tonhöhe, 30 Hz bis 1,92 kHz. Höher gestimmt klingt der
+                     Schlag auch etwas kürzer
+DECAY                Ausklingzeit, 12 ms bis 2,5 s
+WIDTH                Wie weit der Schlag das Filter öffnet
+SWEEP SPEED          Wie schnell die Tonhöhe von TUNE wegfährt
+SWEEP RANGE          Wie weit sie fährt, bis 5 Oktaven
+SWEEP UP/OFF/DOWN    Richtung der Fahrt oder aus
+LFO SPEED            Tempo des LFO, 0,4 bis 50 Hz
+LFO DEPTH            Wie weit der LFO die Tonhöhe bewegt
+LFO-Schalter         Rechteck (springt), aus, Dreieck (gleitet)
+S/H                  Jeder Schlag hält eine andere Tonhöhe aus dem LFO fest
+OUTPUT               Lautstärke des Kanals
+PAN                  Position links/rechts
+SENSE                Empfindlichkeit: Links kommen nur harte Schläge durch,
+                     rechts ist jeder Schlag voll da
+PEDAL                Stimmung um bis zu 24 Halbtöne verschieben
+CH 1 / CH 2          Kanal an oder aus
+
+
+UNTERE PLATTE: ZUSÄTZE, DIE DAS ORIGINAL NICHT HATTE
+In Grundstellung verändern sie nichts.
+
+CHANNEL 1/1+2/2      Welchen Kanal die Tasten spielen und welchen diese Platte
+                     bearbeitet. Bei 1+2 bewegen sich beide Kanäle zusammen
+                     und behalten ihren Abstand
+
+OSCILLATORS
+OSC 1, OSC 2         Wellenform: Original, Sinus, Sägezahn, Rechteck, Fold
+PHASE                FREE läuft frei, RESET macht jeden Schlag gleich,
+                     RANDOM startet zufällig
+MIX                  Verhältnis von Oszillator 1 zu 2
+DETUNE               Verstimmt Oszillator 2 um bis zu 24 Halbtöne
+FM                   Zusätzliche Frequenzmodulation von 1 nach 2
+NOISE                Mischt in jedem Modus Rauschen dazu
+
+PUNCH
+PUNCH                Zweite, schnelle Tonhöhenfahrt am Anfang des Schlags
+TIME                 Wie lange sie dauert
+
+ENVELOPE
+ATTACK               Weicher Einstieg, bis 200 ms
+HOLD                 Hält den Schlag auf voller Stärke, bis 500 ms
+CURVE                Links knackiger, rechts voller mit schnellem Ende
+GATE                 Loslassen der Taste beendet den Klang
+RELEASE              Ausklingen nach dem Loslassen (nur mit GATE)
+
+SECOND FILTER
+FILTER               Aus, Tiefpass, Hochpass, Bandpass
+CUTOFF               Grenzfrequenz
+RESO                 Resonanz
+DRIVE                Übersteuert den Filtereingang
+ENV                  Wie weit der Schlag das Filter bewegt
+
+LFO 2
+WAVE                 Sinus, Dreieck, Sägezahn auf/ab, Rechteck, Zufall
+TARGET               Ziel: Tonhöhe, Cutoff, FM, Lautstärke oder Panorama
+START                ON HIT startet mit jedem Schlag neu, FREE läuft durch
+RATE                 0,05 bis 200 Hz
+DEPTH                Stärke
+
+S/H
+CLOCK                HIT: eine Tonhöhe je Schlag. LFO SPEED: springt während
+                     des Klangs weiter
+RANGE                Wie weit S/H die Tonhöhe wirft
+
+ANALOG
+DRIFT                Langsames Wandern und kleine Unterschiede je Schlag
+SAT                  Warme Sättigung
+CLIP                 Kappt die Spitzen: lauter und flacher
+SPREAD               Macht den Kanal breiter
+
+
+MASTER
+LEVEL                Gesamtlautstärke
+WIDTH                Stereobreite: 0 % ist mono, 100 % lässt alles, wie es ist.
+                     Darüber wandert Kanal 1 nach links, Kanal 2 nach rechts
+VELOCITY             Wie stark der Anschlag zählt
+
+
+FUSSZEILE
+SIZE - +             Fenstergröße in Stufen von 50 bis 150 %. Ein Klick auf das
+                     Wort SIZE stellt die Standardgröße 90 % ein
+LOOKS 1 2 3          Metall, Holz, Kuhfell mit Leder
+MOD                  Öffnet die Schublade MILK-SHAKE
+Look, Fenstergröße und Schublade werden im Projekt gespeichert, nicht im Preset.
+
+
+MILK-SHAKE: ACHT MODULATOREN
+Sie bewegen Regler von selbst. Der Regler bleibt stehen, ein türkiser Bogen
+zeigt die Bewegung.
+
+SHAPE                SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE: Grundformen
+                     RANDOM springt, WANDER gleitet durch Zufallswerte
+                     FOLLOW folgt der Lautstärke
+                     HIT schlägt bei jedem Schlag aus und klingt ab
+                     DICE würfelt bei jedem Schlag einen Wert
+TIMING               Klick wechselt SYNC (Notenwerte im Songtakt) und FREE (Hz)
+TARGET               Ziel. Je Kanal: TUNE, DECAY, WIDTH, RANGE, PUNCH, NOISE,
+                     CUTOFF, PAN. Dazu NEXT RATE und NEXT DEPTH, sie bewegen
+                     den nächsten Modulator
+ON                   Schaltet den Modulator aus und ein, Einstellungen bleiben
+MAP                  Ziel am Gerät wählen: MAP anklicken, dann einen Regler mit
+                     Ring. Mit Umschalttaste kommen weitere Ziele dazu.
+                     Esc oder ein Klick daneben beendet es. Für PUNCH, NOISE
+                     und CUTOFF des anderen Kanals vorher dessen Namen anklicken
+GRID                 Tabelle mit allen Stärken: klicken fügt hinzu, ziehen
+                     ändert, Doppelklick stellt auf 0
+RATE                 Tempo, bei FOLLOW und HIT die Abklingzeit
+DEPTH                Stärke von -100 bis +100 %, Mitte = keine Wirkung
+RANDOM               Würfelt 2 bis 5 Modulatoren
+CLEAR                Setzt alle Stärken auf 0
+Der große RANDOM-Knopf am Hauptgerät lässt MILK-SHAKE in Ruhe.
+
+
+GUT ZU WISSEN
+- Eigene Presets: ~/Library/Audio/Presets/COPYCOW/Electric Cowbell
+- MIDI-CC: Kanal 1 auf 20 bis 31, Kanal 2 auf 102 bis 113, Kanal aus/an auf
+  80 und 81. Alle Parameter stehen in docs/PARAMETERS.md.
+- Für RANDOM das UNDO des Plugins nehmen, nicht das von Live.
+- Alte Projekte mit ZAPSTOCK oder Electric Cowbell laden weiter.
+
+Kein Produkt von Pearl oder Behringer und nicht mit ihnen verbunden.
