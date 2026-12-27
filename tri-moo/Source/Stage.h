@@ -211,6 +211,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
 
     //==========================================================================
     void toggle (int c, const char* id, const String& name, const String& on = "ON", const String& off = "OFF") { const auto q = TriProcessor::cid (c, id); const bool was = proc.value (q) > 0.5f; proc.setParam (q, was ? 0.0f : 1.0f); proc.dirty = true; message (String (trimoo::kCowNames[c]) + " " + name, was ? off : on); }
+    void toggleSeq (int c) { proc.switchSeq (c); message (String (trimoo::kCowNames[c]) + " SEQ", proc.seqOn (c) ? "ON" : "OFF, PLAY YOUR KEYS"); }
     void setSound (int c, int sound) { proc.setParam (TriProcessor::slotId (c, proc.slot[(size_t) c]), (float) sound); proc.dirty = true; proc.hear (c); message (trimoo::kCowNames[c], trimoo::kSoundNames[sound]); }
     void clearStep() { ed.stepCow = ed.step = -1; ed.redraw(); }
     void clickMain (const MouseEvent& e) override
@@ -250,7 +251,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         }
         if (! q.seq)
         {
-            if (p.y > 258) { toggle (c, "Seq", "SEQ"); ed.redraw(); return; } const float a = p.x - keyX ((float) panelX[c], 0); const int k = (int) (a / 24); if (a < 0 || k > 13) return; int n = white (k); if (p.y < 240) { const float in = a - (float) k * 24; if (in > 15 && hasBlack (k)) ++n; else if (in < 6 && k > 0 && hasBlack (k - 1)) --n; }
+            if (p.y > 258) { toggleSeq (c); ed.redraw(); return; } const float a = p.x - keyX ((float) panelX[c], 0); const int k = (int) (a / 24); if (a < 0 || k > 13) return; int n = white (k); if (p.y < 240) { const float in = a - (float) k * 24; if (in > 15 && hasBlack (k)) ++n; else if (in < 6 && k > 0 && hasBlack (k - 1)) --n; }
             mouseOctave = 4; keyNote = 48 + n; proc.keyboard.noteOn (1, keyNote, 0.8f); return;
         }
         const int row = p.y < 246 ? 0 : 1, k = row * 8 + jlimit (0, 7, (int) (u / stepW)); const float ly = p.y - (205 + (float) row * 43); if (ly < 0 || ly > 41) return; Cell a = proc.engine.pattern.get (c, k);

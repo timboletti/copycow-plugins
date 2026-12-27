@@ -280,7 +280,7 @@ struct CowEditor::MapLayer : Component
 CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures a, Pictures b, String pn) : AudioProcessorEditor (p), proc (p), H (height), title (n), motto (m), prefsName (pn), pics (a), drawerPics (b)
 {
     if (proc.look == 0) { ApplicationProperties ap; ap.setStorageParameters (prefs()); proc.look = jlimit (1, 3, ap.getUserSettings()->getIntValue ("look", 1)); }
-    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false);
+    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (true, true);
 }
 CowEditor::~CowEditor() { stopTimer(); }
 void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, 1200, screen->h); }
@@ -314,8 +314,18 @@ void CowEditor::assign (int target, bool add)
     else { proc.setParam (proc.cellId (s, target), 0); proc.setParam (id + "Target", (float) target); if (std::abs (q.depth) < 0.004f) proc.setParam (id + "Depth", 0.4f); }
     proc.setParam (id + "On", 1); proc.dirty = true; say ("MOD " + String (s + 1), proc.targets[target]); if (add) { mapLayer->repaint(); drawer->repaint(); } else setMapping (-1);
 }
-void CowEditor::resized() { const auto t = AffineTransform::scale ((float) proc.sizePercent / 100.0f); if (device) device->setTransform (t); if (drawer) drawer->setTransform (t); if (mapLayer) mapLayer->setTransform (t); }
-void CowEditor::applySize() { const int h = H + (proc.modOpen ? 8 + drawerHeight : 0); setSize (roundToInt (W * proc.sizePercent / 100.0), roundToInt (h * proc.sizePercent / 100.0)); resized(); }
+// Ziehen am Fenster stellt SIZE stufenlos, das Seitenverhaeltnis bleibt
+void CowEditor::resized()
+{
+    if (fitting || ! drawer) return; if (getWidth() > 0) proc.sizePercent = jlimit (50, 150, roundToInt (getWidth() * 100.0 / W));
+    const auto t = AffineTransform::scale ((float) getWidth() / (float) W); device->setTransform (t); drawer->setTransform (t); mapLayer->setTransform (t);
+}
+void CowEditor::applySize()
+{
+    const int h = H + (proc.modOpen ? 8 + drawerHeight : 0), want = proc.sizePercent; ++fitting;
+    getConstrainer()->setFixedAspectRatio (0); setResizeLimits (W / 2, h / 2, W * 3 / 2, h * 3 / 2); getConstrainer()->setFixedAspectRatio ((double) W / h);
+    setSize (roundToInt (W * want / 100.0), roundToInt (h * want / 100.0)); --fitting; resized();
+}
 void CowEditor::toggleDrawer()
 {
     if (mapping >= 0) setMapping (-1); proc.modOpen = ! proc.modOpen;
@@ -327,7 +337,7 @@ void CowEditor::toggleDrawer()
     else if (closedSize > 0 && proc.sizePercent == autoSize) proc.sizePercent = closedSize;
     drawer->setVisible (proc.modOpen); applySize(); device->repaint();
 }
-void CowEditor::stepSize (int dir) { int i = 0; while (i < numElementsInArray (sizes) - 1 && sizes[i] < proc.sizePercent) ++i; proc.sizePercent = sizes[jlimit (0, numElementsInArray (sizes) - 1, i + dir)]; applySize(); say ("SIZE", String (proc.sizePercent) + "%"); }
+void CowEditor::stepSize (int dir) { int i = 0; while (i < numElementsInArray (sizes) - 1 && sizes[i] < proc.sizePercent) ++i; if (dir > 0 && sizes[i] > proc.sizePercent) --i; proc.sizePercent = sizes[jlimit (0, numElementsInArray (sizes) - 1, i + dir)]; applySize(); say ("SIZE", String (proc.sizePercent) + "%"); }
 void CowEditor::setLook (int l) { proc.look = l; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("look", l); a.saveIfNeeded(); device->repaint(); drawer->repaint(); }
 void CowEditor::timerCallback()
 {

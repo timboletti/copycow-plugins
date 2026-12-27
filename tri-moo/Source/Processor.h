@@ -31,6 +31,7 @@ public:
     const juce::uint8* patches (int bank) const { auto* p = engine.bank[bank].load(); return p ? p : trimoo::PlaitsVoice::builtInBank (bank); }
     juce::String patchName (int bank, float harmo) const;
 
+    bool seqOn (int cow) const { return value ("run") > 0.5f && value (cid (cow, "Seq")) > 0.5f; } void switchSeq (int cow); void switchRun(); void leavePass();
     void hear (int cow) { engine.preview[(size_t) cow].fetch_add (1); }       // Klang anspielen, wenn gerade nichts laeuft
     void patternTouched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 

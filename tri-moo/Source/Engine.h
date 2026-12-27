@@ -101,7 +101,8 @@ public:
         if (n == 0) return;
         if (s.mode == Stack) { for (int k = 0; k < n; ++k) key (free[k], note + 12 * (free[k] - 1), note, accent, s); return; }
         int pick = free[0]; if (s.mode == Pass) { for (int k = 0; k < n; ++k) if (free[k] > passKey || k == n - 1) { pick = free[k] > passKey ? free[k] : free[0]; break; } passKey = pick; }
-        else { bool found = false; for (int k = 0; k < n && ! found; ++k) if (cows[free[k]].keyNote < 0) { pick = free[k]; found = true; } if (! found) for (int k = 1; k < n; ++k) if (cows[free[k]].age < cows[pick].age) pick = free[k]; }
+        else { const int home = note < 48 ? 0 : note < 72 ? 1 : 2; int best = 99; for (int k = 0; k < n; ++k) if (const int d = std::abs (free[k] - home) * 2 + (free[k] < home); cows[free[k]].keyNote < 0 && d < best) { best = d; pick = free[k]; }   // tief = BULL, Mitte = COW, hoch = CALF, bei Akkorden die naechste freie Kuh
+            if (best == 99) for (int k = 1; k < n; ++k) if (cows[free[k]].age < cows[pick].age) pick = free[k]; }
         key (pick, note, note, accent, s);
     }
     void noteOff (int note)
