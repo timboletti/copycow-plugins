@@ -56,9 +56,9 @@ HINWEIS={'electric-cowbell':'PRESS HIT 1','mooseq':'PRESS HOLD FOR SOUND'}
 VER={'pitch-fork': '1.10.1', 'electric-cowbell': '2.2.1', 'mouh-saic': '1.7.2', 'mad-cow': '1.2.4', 'fat-cow': '1.1.3', 'graze': '2.0.0', 'filter-farm': '1.8.0', 'mooseq': '1.1.0', 'nose-ring': '1.10.1', 'pump-house': '0.7.1', 'mouhve-over': '0.7.3', 'tri-moo': '1.2.0', 'hay-wire': '1.0.1'}
 # Google Drive, Ordner COPYCOW PLUGINS. Die Kennung bleibt gleich, solange die Datei dort nur überschrieben wird.
 DRIVE={'electric-cowbell':'13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK','fat-cow':'1tfBPWYyrzQqk8PQQ8JGg1I6oAgJO-lhu','filter-farm':'15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4','graze':'1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY','hay-wire':'1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR','mad-cow':'15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1','mooseq':'1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5','mouh-saic':'1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh','mouhve-over':'1h3ZBL49_NovLhqVOySzqSUfkhLE8GwZ2','nose-ring':'1GAim0q6OMUTBJ9CXJWUkofqdfprinto9','pitch-fork':'13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd','pump-house':'194vS9pJqzHKOhIA40590x6J2jiJIkcHu','tri-moo':'1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO','ochs':'1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll'}
-VER['ochs']='1.2.0'; VER['milk-bar']='1.0.0'; DRIVE['milk-bar']='1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE'
+VER['ochs']='1.2.0'; VER['milk-bar']='1.0.0'; VER['milky-way']='1.0.1'; VER['rumi-nate']='1.0.0'; DRIVE['milky-way']='1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT'; DRIVE['rumi-nate']='1xQH-t6PRGskD40k7TXnH1uxxe7g9Ndws'; DRIVE['milk-bar']='1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE'
 DL={k:(VER[k],'https://drive.google.com/uc?export=download&id='+v) for k,v in DRIVE.items()}
-FORMAT={'milk-bar':'Ableton Live with Max for Live','tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
+FORMAT={'milky-way':'VST3','rumi-nate':'VST3','milk-bar':'Ableton Live with Max for Live','tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
 P420='420 presets'; MS='MILK-SHAKE with eight modulators'
 MEHR={
 'pitch-fork':['40 controls instead of a handful','420 presets in 14 categories','CLEAN and TAPE engines','Formant, drive, stereo and its own LFO',MS],
@@ -172,6 +172,27 @@ A['milk-bar']=dict(start=['Drag CC MILK-BAR.amxd onto a MIDI track in Ableton Li
  ('THE SHAPES',[('SINE to SQUARE','Steady movements'),('RANDOM and WANDER','Jump to new values or glide between them'),('HIT','Jumps up on every note and fades'),('VELO','Like HIT, but as strong as you play'),('DICE','A new value on every note')]),
  ('FOR EVERYTHING',[('SHAKE','Strength of all modulators together, up to 200 %'),('HIT','Triggers HIT, VELO and DICE by hand'),('RANDOM','New shapes, speeds and strengths. Your mappings stay'),('CLEAR','Sets all strengths to 0'),('NEXT RATE, NEXT DEPTH','Let one modulator move the next one')])],
  tipp='Live allows only one device for each knob, so OCHS and MILK-BAR cannot move the same one. A mapped knob cannot be turned by hand.')
+G+=[
+dict(id='milky-way',name='MILKY-WAY',zusatz='PADS FROM OUTER GRASS',art='Pad synth',bpm=100,ohne=1,
+ kurz='Hold a chord and a herd of cows drifts through space. Eight voices, bowed, blown and struck.',
+ lang='A synth for wide, slow sounds. Bow it, blow it or strike it, all three at once if you like, and pick what rings: a body, a string, a whole chord or something dark called OMEN. Every note you hold is one more cow in the sky. And yes, the pad can moo.',
+ lack='#7d95a5',tinte=[S,S,S],regler=[],taster=[],schalter=''),
+dict(id='rumi-nate',name='RUMI-NATE',zusatz='FOUR STOMACHS NO HURRY',art='Reverb',bpm=100,ohne=1,
+ kurz='A reverb that is digested. Four stomachs, four rooms, from deep space to spring.',
+ lang='Your sound goes in at the front and passes through one of four stomachs: deep space, spring, plate or 70s digital. HOLD IT IN freezes the tail while you keep playing on top. If you leave the cow alone for a while, she lies down.',
+ lack='#5e2a48',tinte=[W,W,S],regler=[],taster=[],schalter='')]
+MEHR['milky-way']=['Eight voices, each one a copy of the cow','Bow, blow and strike, mixed freely','Four resonators: BODY, STRING, CHORD, OMEN','MOO slowly opens and closes the mouth of the sound','420 presets and '+MS]
+MEHR['rumi-nate']=['Four rooms, each with its own character','HOLD IT IN freezes the tail for as long as you like','Seven extras, from CHEW to NIGHT, one knob each','Click the cow and she falls over, and the reverb winds down','420 presets and '+MS]
+A['milky-way']=dict(start=['Drop CC MILKY-WAY on a MIDI track and hold a chord.','No keyboard at hand? Click the sky in the display.','Click the preset name and pick one of 420, or press RANDOM.'],
+ teile=[('HOW IT STARTS',[('BOW, BLOW, STRIKE','Bowed, blown or struck. All three run at once'),('TEXTURE','Changes BLOW and STRIKE, from mallets and plucks to rain'),('ATTACK','How slowly BOW and BLOW come in. STRIKE is always instant'),('RELEASE','How long a note stays after you let go')]),
+ ('WHAT RINGS',[('BODY','SHAPE goes from drum to glass, metal and gong'),('STRING','One string. SHAPE makes it stiff and crooked'),('CHORD','Five strings on every key. SHAPE picks the chord'),('OMEN','A dark FM voice. SHAPE is the type of filter here'),('LIGHT and DAMP','Bright or dark, and how fast it dies away'),('SPOT','Where it is bowed and picked up')]),
+ ('THE COW',[('MOO','The sound moos, slowly, and the notes bend'),('STRAY','Every cow wanders off a little on her own'),('HERD','Two slightly detuned copies of each note, left and right'),('BULL','A low note underneath'),('SPACE','Reverb'),('SAY MOO','One moo, even without a key'),('HOLD','Notes keep going. Press the same key again to end one')]),MSM],
+ tipp='The modulation wheel turns up MOO. Sustain pedal, pitch bend and velocity work, too.')
+A['rumi-nate']=dict(start=['Drop CC RUMI-NATE on a track. On a return track, turn GULP all the way up.','Click a stomach, in the cow or in the list on the right.','Play something, then press HOLD IT IN.'],
+ teile=[('THE FOUR STOMACHS',[('RUMEN','Deep space, huge and soft'),('RETICULUM','A spring that rattles with every hit'),('OMASUM','A plate, dense and smooth'),('ABOMASUM','Digital reverb from the 70s, grainy and warm')]),
+ ('THE MAIN KNOBS',[('GULP','How much reverb'),('BELLY','Size of the room'),('DIGEST','Length of the tail'),('GAS','Density and movement'),('MOOD','Dark to bright'),('HOLD IT IN','Freezes the reverb. What you play next stays dry on top')]),
+ ('THE EXTRAS',[('CHEW','The reverb comes up once more, in time, quieter and darker'),('BURP','When it gets quiet, the reverb swells up and drops'),('MOO','A vowel filter'),('TAIL FLICK','Swishes the reverb away in time, on the offbeats'),('HICCUP','The reverb gets stuck now and then'),('HERD','Several detuned reverbs, spread wide'),('NIGHT','Reverse reverb that breathes in towards the next beat')]),MSM],
+ tipp='Tipping the cow can be automated. The parameter is called Tip The Cow.')
 def neu(id,**a): next(g for g in G if g['id']==id).update(a)
 neu('graze',lang='The meadow has 64 patches, and each one is a pattern of its own. You choose the four genres in the corners, out of 16. Drag the cow around or let her wander, and the beat goes where she goes. GRAZE plays its own 808 and 909 sounds or sends MIDI to your Drum Rack or a TR-8S.')
 MEHR['graze']=['16 genres, four of them on the meadow at a time','Eleven lanes, from kick to ride','808 or 909 sounds, for all lanes or each on its own','Sends MIDI to a Drum Rack or a TR-8S','420 presets and '+MS]
@@ -189,10 +210,10 @@ A['mooseq']=dict(start=['Drop CC MOOSEQ on a MIDI track and press play. The herd
  ('THE MADNESS',[('WILD','Swaps food on the way and makes the moods stronger'),('MARBLES','Knocks notes to other places in your chord'),('MEMORY','How much of that comes back in the next round'),('DRUNK, STONED, SPACED OUT','Stumbling, forgetful, or with echoes in other octaves'),('KEEP','Holds the round you just heard, nonsense included')]),MSM],
  tipp='The same spot in the song always sounds the same, even with everything turned to WILD. Only food you hand to a cow is live.')
 # Zusammengehörige Geräte. Bestimmt die Reihenfolge in der Liste, in der Herde und beim Blättern.
-GRUPPEN=[['electric-cowbell','nose-ring','tri-moo'],     # Synths
+GRUPPEN=[['electric-cowbell','nose-ring','tri-moo','milky-way'],     # Synths
 ['graze','mooseq','hay-wire'],                           # Muster
 ['ochs','milk-bar'],                                     # Modulation für Ableton Live
-['pitch-fork','filter-farm','mouh-saic'],                # Klang verbiegen
+['pitch-fork','filter-farm','mouh-saic','rumi-nate'],                # Klang verbiegen
 ['pump-house','mouhve-over'],                            # Platz machen
 ['fat-cow','mad-cow']]                                   # Dreck
 # Freier Platz für ein angekündigtes Gerät: Gruppe -> (Name, Art, Text)

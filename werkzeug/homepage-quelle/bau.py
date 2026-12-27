@@ -62,7 +62,7 @@ FUSS='''<section class="heu" data-heu hidden><div class="platte schraub"><a clas
 </body>
 </html>
 '''
-KNOPF='<a class="laden" data-laden="{id}" href="#"><span class="taster" aria-hidden="true"></span><span class="lt"><b>Download</b><small></small></span></a><p class="leder zettel" data-zettel hidden role="status">Enjoy! The cow accepts <a data-spende href="#" rel="noopener" target="_blank">hay</a>.</p>'
+KNOPF='<a class="laden" data-laden="{id}" href="#"><span class="taster" aria-hidden="true"></span><span class="lt"><b>Download</b><small></small></span></a><p class="leder zettel" data-heu hidden><a data-spende href="#" rel="noopener" target="_blank">Buy the cow some hay</a></p>'
 def leiste(id):
     g=next(x for x in G if x['id']==id); da=id in ECHT
     bild=f'<a class="lupe" id="i-lupe" href="{ECHT.get(id,"")}"{"" if da else " hidden"}><img src="{ECHT.get(id,ECHT["pitch-fork"])}" alt="Show the real {g["name"]} in large"></a><span class="lupe bald hand" id="i-bald"{" hidden" if da else ""} aria-hidden="true">SOON</span>'
@@ -95,9 +95,9 @@ def unterteil(hier=''):
 '''
 def startseite():
     liste=''.join(f'<li{" class=neu" if i and any(g["id"]==x[0] for x in GRUPPEN) else ""}><button type="button" data-waehle="{g["id"]}"><i aria-hidden="true"></i>{g["name"]}</button></li>' for i,g in enumerate(G))
-    return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Fifteen free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
+    return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Seventeen free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
 <section class="buehne start-b">
-<div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">FIFTEEN BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
+<div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">SEVENTEEN BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
 <div id="geraet" class="stand" data-geraet="pitch-fork"></div>{leiste('pitch-fork')}</div>
 <aside class="platte wahl schraub"><ul class="tiere" aria-label="Pick a device">{liste}</ul>
 <div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">More pictures</a><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></div></aside></div>

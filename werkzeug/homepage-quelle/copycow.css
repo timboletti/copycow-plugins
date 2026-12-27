@@ -208,8 +208,10 @@ dt{font-weight:600}dd{margin:0}
 .heu .platte{display:flex;align-items:center;gap:14px 44px;width:fit-content;max-width:100%;margin-inline:auto;padding:34px 60px}
 .heu .laden{margin:0;flex:none}.heu .laden b{font-size:23px}
 .heu p{max-width:44ch}
-.zettel{padding:16px 22px;font-weight:600;width:fit-content;transform:rotate(-1.2deg);animation:zettel .3s ease-out}
-@keyframes zettel{from{opacity:0;transform:translateY(-12px) rotate(2deg)}}
+.zettel{padding:11px 20px;font-size:17px;font-weight:600;line-height:1.25;width:fit-content}
+.wahl .zettel{margin:0 0 14px}
+.zettel::after{inset:4px;border-width:2px}
+.zettel a::before{content:"";position:absolute;inset:0;z-index:1}
 
 /* Geräte ohne Demo */
 .echtbild{position:relative;width:100%;margin-inline:auto;filter:drop-shadow(3px 5px 4px #0009) drop-shadow(18px 30px 34px #000a)}
