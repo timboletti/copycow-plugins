@@ -4,7 +4,7 @@ set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
-project(ZAPSTOCK VERSION 2.1.0 LANGUAGES C CXX)
+project(ZAPSTOCK VERSION 2.2.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -46,7 +46,7 @@ juce_add_binary_data(ZapFonts SOURCES
 
 set(ZAP_CORE Source/ParamDefs.cpp Source/Randomizer.cpp Source/FactoryPresets.cpp)
 target_sources(ZAPSTOCK PRIVATE ${ZAP_CORE}
-  Source/PluginProcessor.cpp Source/PresetManager.cpp Source/PluginEditor.cpp Source/ui/Screen.cpp Source/ui/Controls.cpp Source/ui/Theme.cpp Source/ui/Milkshake.cpp)
+  Source/PluginProcessor.cpp Source/PresetManager.cpp Source/PluginEditor.cpp Source/ui/Screen.cpp Source/ui/Bell.cpp Source/ui/Controls.cpp Source/ui/Theme.cpp Source/ui/Milkshake.cpp)
 target_compile_definitions(ZAPSTOCK PUBLIC
   $<$<BOOL:${ZAP_TESTS}>:JUCE_MODAL_LOOPS_PERMITTED=1> JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(ZAPSTOCK PRIVATE ZapFonts juce::juce_audio_utils

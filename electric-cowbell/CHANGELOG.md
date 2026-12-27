@@ -1,5 +1,9 @@
 # CC ELECTRIC-COWBELL
 
+## 2.2.0 (27.12.2026)
+- Jeder Kanal hat eine Kuhglocke im Display, die beim Anschlag schwingt
+- Klang, Parameter und Presets unveraendert
+
 ## 2.1.0 (27.12.2026)
 - Modulations-Schublade heisst MILK-SHAKE, jeder Modulator mit ON und MAP
 - Oeffnet mit 90 % (1008 Punkte breit)

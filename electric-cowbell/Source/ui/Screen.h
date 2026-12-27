@@ -2,6 +2,7 @@
 #pragma once
 #include "Controls.h"
 
+struct BellPose;
 class Screen : public juce::Component, private juce::Timer
 {
 public:
@@ -24,6 +25,7 @@ private:
     void stepPreset (int);
     void updateWaves (const zap::State&);
     void timerCallback() override;
+    struct BellPose bellPose (int channel) const; float bellTime (int channel) const { return 0.7f + (float) length[channel] * 1.1f; } double rungAt[2] { -1, -1 }; float bellFrom[2] {};
     float playPosition (int channel) const; // 0..1 along the picture, < 0: not playing
     UiContext& ctx; ZapProcessor& proc; std::function<void (bool)> onLockMode;
     Button bPrev, bPreset, bNext, bStyle[4], bGroup[8], bLock, bUndo, bSave;

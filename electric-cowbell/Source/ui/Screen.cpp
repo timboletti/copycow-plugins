@@ -1,4 +1,5 @@
 #include "Screen.h"
+#include "Bell.h"
 using namespace theme;
 using namespace zap;
 
@@ -162,15 +163,27 @@ void Screen::updateWaves (const State& st) // the picture of a full hit, rendere
         for (int i = 0; i < total; ++i) { const int a0 = at (i), b0 = juce::jmax (a0 + 1, at (i + 1)); float lo = L[(size_t) a0], hi = lo; for (int k = a0; k < juce::jmin (n, b0 + 1); ++k) { lo = juce::jmin (lo, L[(size_t) k]); hi = juce::jmax (hi, L[(size_t) k]); } wave[c][(size_t) i] = { lo / peak, hi / peak }; }
     }
 }
-void Screen::hit (int c) { hitAt[c] = juce::Time::getMillisecondCounterHiRes(); startTimerHz (60); }
+void Screen::hit (int c) { bellFrom[c] = bellPose (c).angle; rungAt[c] = juce::Time::getMillisecondCounterHiRes(); hitAt[c] = juce::Time::getMillisecondCounterHiRes(); startTimerHz (60); }
 float Screen::playPosition (int c) const
 {
     if (hitAt[c] < 0) return -1;
     const double t = (juce::Time::getMillisecondCounterHiRes() - hitAt[c]) / 1000.0 / length[c]; return t >= 1 ? -1.0f : (float) std::sqrt (juce::jmax (0.0, t));
 }
+BellPose Screen::bellPose (int c) const
+{
+    BellPose b; b.x = 10 + (float) (c + 1) * 359 - 52; b.top = 39; b.number = c + 1; const float tune = juce::jlimit (0.0f, 1.0f, shown.ch (c, pTune) / 10); b.size = juce::jmap (tune, 1.16f, 0.74f);
+    const int mode = (int) shown.ch (c, pMode); b.rough = juce::jmin (1.0f, shown.ch (c, xNoise) + (mode == 5 ? 1.0f : mode == 4 ? 0.5f : 0.0f));
+    if (shown.ch (c, pMute) > 0.5f) { b.alpha = 0.35f; return b; }
+    b.alpha = (int) shown.gl (gPlay) == 2 - 2 * c ? 0.55f : 1.0f;
+    const double since = rungAt[c] < 0 ? 99.0 : (juce::Time::getMillisecondCounterHiRes() - rungAt[c]) / 1000.0; if (since > bellTime (c)) return b;
+    const float s = (float) since, fade = std::exp (-4.0f * s / bellTime (c)), speed = juce::jmap (tune, 9.0f, 17.0f), dir = c == 0 ? 1.0f : -1.0f;
+    b.age = s; b.angle = dir * 0.46f * std::sin (s * speed) * fade + bellFrom[c] * std::exp (-s * 25); b.clapper = -dir * 0.62f * std::sin (s * speed - 0.9f) * fade * juce::jmin (1.0f, s * 12);
+    if (const float pos = playPosition (c); pos >= 0) { const auto& w = wave[c]; const size_t at = (size_t) (pos * (float) (w.size() - 1)); for (size_t i = at > 12 ? at - 12 : 0; i < juce::jmin (w.size(), at + 13); ++i) b.ring = juce::jmax (b.ring, w[i].second, -w[i].first); b.ring = juce::jmin (1.0f, b.ring); }
+    return b;
+}
 void Screen::timerCallback()
 {
-    bool any = false; for (int c = 0; c < 2; ++c) { if (playPosition (c) < 0) hitAt[c] = -1; else any = true; }
+    bool any = false; for (int c = 0; c < 2; ++c) { if (playPosition (c) < 0) hitAt[c] = -1; else any = true; if (rungAt[c] >= 0 && juce::Time::getMillisecondCounterHiRes() - rungAt[c] < bellTime (c) * 1000.0) any = true; }
     if (! any) stopTimer();
     if (! browser->isVisible()) repaint (0, 34, RX - 8, 100);
 }
@@ -216,7 +229,8 @@ void Screen::paint (juce::Graphics& g)
                 g.setColour (hot.withAlpha (0.75f)); g.fillRect (hx - 0.75f, y0, 1.5f, y1 - y0); g.setColour (dot.withAlpha (0.30f)); g.fillEllipse (hx - 9, hy - 9, 18, 18); g.setColour (dot); g.fillEllipse (hx - 4.5f, hy - 4.5f, 9, 9);
             }
         }
-        const float lx = x0 + (float) (c + 1) * half - 34; g.setColour (screenBg); g.fillRect (lx - 3, y0 + 3, 32.0f, 16.0f); word (g, "CH" + juce::String (c + 1), lx, y0 + 11, 18, name); if (shown.ch (c, pMute) > 0.5f) { g.setColour (screenBg); g.fillRect (x0 + ((float) c + 0.5f) * half - 24, mid - 12, 48.0f, 24.0f); word (g, "OFF", x0 + ((float) c + 0.5f) * half - 14, mid, 24, hot); }
+        { juce::Graphics::ScopedSaveState clip (g); g.reduceClipRegion (juce::Rectangle<float> (x0 + (float) c * half + 1, y0 + 1, half - 3, y1 - y0 - 1).toNearestInt()); paintBell (g, bellPose (c)); }
+        if (shown.ch (c, pMute) > 0.5f) { g.setColour (screenBg); g.fillRect (x0 + ((float) c + 0.5f) * half - 24, mid - 12, 48.0f, 24.0f); word (g, "OFF", x0 + ((float) c + 0.5f) * half - 14, mid, 24, hot); }
     }
     g.setColour (hot); g.fillRect (x0 + half - 1, y0, 2.5f, y1 - y0);
     // values

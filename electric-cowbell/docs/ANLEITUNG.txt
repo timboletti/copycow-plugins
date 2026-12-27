@@ -1,4 +1,4 @@
-CC ELECTRIC-COWBELL 2.1.0
+CC ELECTRIC-COWBELL 2.2.0
 Zappel Beeple Blub Blub Boink
 von COPYCOW, für macOS 11 oder neuer (Apple Silicon und Intel), VST3 und AU
 
@@ -26,6 +26,9 @@ DISPLAY, LINKS
 <  >                 Voriges und nächstes Preset
 Preset-Name          Öffnet die Liste mit 420 Presets in 15 Kategorien
 Wellenform           So sieht ein Schlag von Kanal 1 und Kanal 2 aus
+Kuhglocke 1 und 2    Schwingt beim Anschlag ihres Kanals. Tiefes TUNE: große
+                     Glocke, hohes TUNE: kleine. Langes DECAY: Sie pendelt
+                     länger. NOISE: zackige Schallwellen. Kanal aus: dunkel
 CH 1 NOTE            Taste, die nur Kanal 1 schlägt (ab Werk C1)
 CH 2 NOTE            Taste, die nur Kanal 2 schlägt (ab Werk D1)
 BOTH NOTE            Taste, die beide schlägt (ab Werk C#1)
