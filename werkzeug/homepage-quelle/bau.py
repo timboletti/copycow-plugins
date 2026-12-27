@@ -127,12 +127,14 @@ w('index.html',startseite())
 for i,g in enumerate(G): w(g['id']+'.html',geraeteseite(i))
 ICH='<p>Tim Reichelt<br>Büssemstr. 2<br>45136 Essen<br>Germany</p><p>Email: <a href="mailto:tim@rei-chelt.de">tim@rei-chelt.de</a></p>'
 w('imprint.html',recht('IMPRINT',ICH+'<p>COPYCOW is a small label from Essen. The plugins are free and come without any warranty.</p>'))
-w('privacy.html',recht('PRIVACY','<h3 class="hand">WHO IS RESPONSIBLE</h3>'+ICH+"""<h3 class="hand">THIS SITE</h3><p>This site sets no cookies, counts no visits and loads its fonts and pictures from its own server. The look you pick is stored in your browser and never sent anywhere.</p>
-<h3 class="hand">HOSTING</h3><p>This site is hosted by GitHub Pages, a service of GitHub, Inc. in the USA. When you open a page, GitHub receives your IP address and may log it for security reasons. This is needed to show you the site at all (Art. 6 (1) f GDPR, our interest in a site that works and is secure). <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener" target="_blank">GitHub’s privacy statement</a></p>
-<h3 class="hand">DOWNLOADS</h3><p>The installers are stored on Google Drive. Only when you click a download button does your browser contact Google and fetch the file from there. <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google’s privacy policy</a></p>
-<h3 class="hand">DONATIONS</h3><p>The donation button is a plain link to Ko-fi. Nothing is loaded from there until you click it. From there on, the privacy policies of Ko-fi and of the payment service you choose apply.</p>
-<h3 class="hand">EMAIL</h3><p>If you write to us, we use your address and your message to answer you, and delete them when they are no longer needed.</p>
-<h3 class="hand">YOUR RIGHTS</h3><p>You can ask what data we hold about you and have it corrected, deleted or restricted, ask for a copy, and object to its use. Just send an email. You can also complain to a data protection authority, for example the one of North Rhine-Westphalia (LDI NRW).</p>"""))
+w('privacy.html',recht('PRIVACY',"""<p>No cookies, no tracking, no ads. The look you pick is saved in your own browser and nowhere else.</p>
+<h3 class="hand">WHO GETS WHAT</h3>
+<p><b>GitHub</b> (USA) hosts this site and sees your IP address when you visit. Without it, no page would load (Art. 6 (1) f GDPR). <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener" target="_blank">GitHub privacy</a></p>
+<p><b>Google Drive</b> holds the downloads and <b>Ko-fi</b> takes the donations. They only hear from you if you click. <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google privacy</a></p>
+<p><b>We</b> only have your email if you write to us. We use it to answer you and delete it when we are done.</p>
+<h3 class="hand">YOUR RIGHTS</h3>
+<p>You can ask to see, correct, copy, restrict or delete your data, or object to its use. Just write to us. You can also complain to a data protection authority. Ours is the LDI NRW.</p>
+<h3 class="hand">WHO WE ARE</h3>"""+ICH))
 for alt in ('impressum.html','datenschutz.html'):
     if os.path.exists(Z+'/'+alt): os.remove(Z+'/'+alt)
 sp=re.findall(r'\{ "(\w+)", (\{ \{.*\} \}) \}',__import__('subprocess').check_output(['git','-C','/home/claude/repo/copycow-plugins','show','1ffbde5:graze/Source/PresetData.h'],text=True))[:6]
