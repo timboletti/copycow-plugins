@@ -1,5 +1,13 @@
 #include "CowTests.h"
 
+// Tonhoehe eines periodischen Ausklangs (Hz, auf Bruchteile genau) und Pegel in dB ab einer Stelle
+static double pitch (const Sound& a, double sr, double guess, int from)
+{
+    const int n = (int) (sr * 0.12); auto corr = [&] (int lag) { double s = 0, u = 0, v = 0; for (int i = 0; i < n; ++i) { const double x = a.getSample (0, from + i), y = a.getSample (0, from + i + lag); s += x * y; u += x * x; v += y * y; } return s / std::sqrt (u * v + 1.0e-20); };
+    int best = 0; double top = -2; for (int l = (int) (sr / guess * 0.8); l < sr / guess * 1.2 + 2; ++l) { const double c = corr (l); if (c > top) { top = c; best = l; } } const double p = corr (best - 1), q = corr (best + 1); return sr / (best + 0.5 * (p - q) / (p - 2 * top + q));
+}
+static double levelAt (const Sound& a, double sr, double t) { const int from = (int) (sr * t), n = (int) (sr * 0.05); return toDb (a.getRMSLevel (0, from, n)); }
+
 int main (int argc, char** argv)
 {
     std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; MadProcessor p; Host h; const double sr = 48000; const auto in = reese (sr, 2); auto P = [&] (const String& id, float v) { p.setParam (id, v); };
@@ -27,6 +35,32 @@ int main (int argc, char** argv)
     { p.loadPreset (62); P ("mod1Target", 0); P ("mod1Depth", 0.5f); P (p.cellId (1, 7), 0.4f); p.locked[0] = true; const float a0 = p.value ("amt1"), t1 = p.value ("type2"); p.move (0, 3); CHECK (p.value ("amt4") == a0 && p.value ("type1") == t1 && p.value ("mod1Target") == 3 && std::abs (p.value (p.cellId (1, 6)) - 0.4f) < 0.01f && p.locked[3] && ! p.locked[0], "Umstecken nimmt Regler, Schloss und Modulation mit"); p.move (3, 0); CHECK (p.value ("amt1") == a0 && p.value ("mod1Target") == 0, "Und wieder zurueck"); }
     { p.locked[0] = true; const float a = p.value ("amt1"), t = p.value ("type1"); bool kept = true; for (int i = 0; i < 30; ++i) { p.randomise(); kept = kept && p.value ("amt1") == a && p.value ("type1") == t; } CHECK (kept, "RANDOM laesst gesperrte Pedale stehen"); p.locked[0] = false; }
 
+    // HQ: vierfach. Tonhoehe, Ausklang und CRUSH bleiben, nur die Rechenrate steigt
+    {
+        bare(); p.prepareToPlay (sr, 512); const int l0 = p.getLatencySamples(); P ("hq", 1); p.prepareToPlay (sr, 512); CHECK (l0 == p.getLatencySamples(), "HQ an und aus: gleiche Latenz (" << l0 << " Samples)");
+        { const double d = toDb (diff (in, run (p, h, in, sr, 512), l0, 9600)); CHECK (d < -45, "HQ, alle Pedale aus: Original (" << d << " dB)"); }
+        auto hit = [&] (double rate) { Sound s (2, (int) (rate * 2)); s.clear(); for (int c = 0; c < 2; ++c) for (int i = 0; i < (int) (rate * 0.0004); ++i) s.setSample (c, (int) (rate * 0.05) + i, 0.8f); return s; };
+        for (double rate : { 48000.0, 96000.0 })
+        {
+            double cents = 0, decay = 0, wrong = 0; P ("type1", mad::Zap); P ("on1", 1); P ("amt1", 0.9f); const auto x = hit (rate);
+            for (float c : { 0.0f, 0.25f, 0.6f, 1.0f }) { P ("chr1", c); double f[2] { 1, 1 }, d[2][3]; for (int q : { 0, 1 }) { P ("hq", (float) q); const auto y = run (p, h, x, rate, 512); f[q] = pitch (y, rate, mad::zapHz (c), (int) (rate * 0.06)); int k = 0; for (double t : { 0.1, 0.3, 0.6 }) d[q][k++] = levelAt (y, rate, t); } std::cout << "      ZAP " << String (mad::zapHz (c), 1) << " Hz: aus " << String (f[0], 2) << ", HQ " << String (f[1], 2) << " Hz, nach 0,1 s " << String (d[0][0], 1) << " / " << String (d[1][0], 1) << " dB, nach 0,6 s " << String (d[0][2], 1) << " / " << String (d[1][2], 1) << " dB\n"; cents = jmax (cents, std::abs (1200 * std::log2 (f[1] / f[0]))); wrong = jmax (wrong, std::abs (1200 * std::log2 (f[1] / mad::zapHz (c)))); for (int k = 0; k < 3; ++k) if (d[0][k] > -70) decay = jmax (decay, std::abs (d[1][k] - d[0][k])); }
+            CHECK (cents < 3 && decay < 1, "ZAP bei " << rate << ": HQ verstimmt um " << String (cents, 2) << " Cent (gegen die Einstellung " << String (wrong, 1) << "), Ausklang weicht " << String (decay, 2) << " dB ab");
+            double worst = 0; P ("type1", mad::Smear); P ("amt1", 1); for (float c : { 0.1f, 0.5f, 0.9f }) { P ("chr1", c); double mid[2], end[2]; for (int q : { 0, 1 }) { P ("hq", (float) q); const auto y = run (p, h, x, rate, 512); double e = 0, m = 0, sum = 0; for (int i = 0; i < y.getNumSamples(); ++i) { const double v = y.getSample (0, i), g = v * v; e += g; m += g * i; } mid[q] = m / e / rate * 1000; int i = 0; for (; sum < 0.95 * e; ++i) sum += (double) y.getSample (0, i) * y.getSample (0, i); end[q] = i / rate * 1000; } worst = jmax (worst, std::abs (mid[1] - mid[0]), std::abs (end[1] - end[0])); }
+            CHECK (worst < 0.5, "SMEAR bei " << rate << ": Verschmieren dauert gleich lang (Unterschied " << String (worst, 3) << " ms)");
+        }
+        {   // Lage der Abtastpunkte darf sich verschieben, das Spektrum samt gespiegelter Toene nicht: Sinus und Bass in Terzen vergleichen
+            auto bands = [&] (const Sound& a) { const int order = 15, n = 1 << order; dsp::FFT fft (order); std::vector<double> e (31, 1.0e-12); std::vector<float> d ((size_t) n * 2); for (int part = 0; part < 4; ++part) { std::fill (d.begin(), d.end(), 0.0f); for (int i = 0; i < n; ++i) d[(size_t) i] = a.getSample (0, 9000 + part * 16384 + i) * (float) std::pow (std::sin (MathConstants<double>::pi * i / n), 2.0); fft.performFrequencyOnlyForwardTransform (d.data()); for (int k = 14; k < n * 18000 / 48000; ++k) e[(size_t) jlimit (0, 30, (int) (3 * std::log2 (k * sr / n / 20)))] += (double) d[(size_t) k] * d[(size_t) k]; } return e; };
+            double worst = 0; P ("type1", mad::Crush); for (auto& x : { sine (sr, 3, 1244.5, 0.5f), reese (sr, 3) }) for (float a : { 0.3f, 0.7f, 1.0f }) { P ("amt1", a); P ("chr1", 0.4f); std::vector<double> e[2]; for (int q : { 0, 1 }) { P ("hq", (float) q); e[q] = bands (run (p, h, x, sr, 512)); } double top = 0; for (double v : e[0]) top = jmax (top, v); for (size_t k = 0; k < 30; ++k) if (e[0][k] > top * 1.0e-4) worst = jmax (worst, std::abs (10 * std::log10 (e[1][k] / e[0][k]))); }
+            CHECK (worst < 1.5, "CRUSH: Spektrum samt Aliasing mit HQ wie ohne, groesster Unterschied einer Terz " << String (worst, 2) << " dB");
+        }
+        { double lo = 99, hi = -99; for (int t = 0; t < 5; ++t) for (float a : { 0.3f, 0.9f }) { P ("type1", (float) t); P ("amt1", a); P ("chr1", 0.5f); P ("dirt", 0.4f); P ("hq", 0); const double q = ear (run (p, h, in, sr, 512), sr, 48000); P ("hq", 1); const double d = ear (run (p, h, in, sr, 512), sr, 48000) - q; lo = jmin (lo, d); hi = jmax (hi, d); } CHECK (lo > -0.7 && hi < 0.7, "HQ an gegen aus gleich laut: " << lo << " bis " << hi << " dB"); }
+        { bare(); for (int i = 0; i < 3; ++i) { P (MadProcessor::slotId ("type", i), (float) (i == 0 ? 1 : i == 1 ? 3 : 4)); P (MadProcessor::slotId ("amt", i), 0.4f); P (MadProcessor::slotId ("on", i), 1); } const auto x = sine (sr, 3, 110, 0.4f); const double still = jump (run (p, h, x, sr, 128), 9600), moved = jump (run (p, h, x, sr, 128, true, [&] (int k) { if (k % 90 == 0) P ("hq", (float) (k / 90 % 2)); }), 9600); CHECK (moved < still * 2 + 0.01, "HQ im Betrieb umschalten ohne Knacken (" << moved << " gegen " << still << ")"); }
+        P ("hq", 1); int bad = 0; for (int i = 0; i < CowProcessor::numPresets; i += 3) { p.loadPreset (i); const auto y = run (p, h, in, sr, 512); bad += ! clean (y) || y.getMagnitude (0, y.getNumSamples()) > 2.5f; } CHECK (bad == 0 && p.value ("hq") > 0.5f, "HQ: Presets sauber, HQ bleibt beim Presetwechsel an (" << bad << " kaputt)");
+        for (double rate : { 44100.0, 96000.0, 192000.0 }) { p.loadPreset (125); const auto y = run (p, h, reese (rate, 1), rate, 333); CHECK (clean (y) && rms (y, (int) rate / 4) > 0.01, "HQ bei " << rate << ", Latenz " << p.getLatencySamples()); }
+        for (int q : { 0, 1 }) { P ("hq", (float) q); p.loadPreset (125); const auto x = reese (sr, 5); const auto t0 = Time::getMillisecondCounterHiRes(); run (p, h, x, sr, 256); std::cout << "      CPU " << (q ? "HQ" : "aus") << ": " << String ((Time::getMillisecondCounterHiRes() - t0) / 50, 1) << " % eines Kerns\n"; }
+        P ("hq", 0);
+    }
+
     common (p, h);
 
     if (argc > 1)
@@ -41,7 +75,7 @@ int main (int argc, char** argv)
         p.modOpen = true; p.loadPreset (6); for (int i = 0; i < 5; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.4f : 0.5f); p.setParam (p.cellId (0, 3), 0.3f); shot ("mod.png", 1.5); shot ("mod_grid.png", 0.5, [&] (MadEditor& e) { click (drawerOf (e)->getChildComponent (0), { 30, 150 }, { 30, 150 }); }); shot ("mod_ziel.png", 0.5, [&] (MadEditor& e) { click (drawerOf (e)->getChildComponent (0), { 80, 110 }, { 80, 110 }); }); shot ("map.png", 0.3, [&] (MadEditor& e) { e.setMapping (6); }); p.modOpen = false;
         { p.loadPreset (6); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& me = static_cast<MadEditor&> (*e); const float a = p.value ("amt1"); click (me.screen.get(), { 60, 70 }, { 390, 70 }, true); CHECK (p.value ("amt3") == a, "Pedal im Display ziehen"); const int t = p.typeOf (1); auto* menu = me.screen->getParentComponent()->getChildComponent (me.screen->getParentComponent()->getNumChildComponents() - 1); int wrong = 0;
           for (int k = 0; k < 5; ++k) { click (me.screen.get(), { 190, 135 }, { 190, 135 }); const bool shown = menu->isVisible() && p.typeOf (1) == (k ? k - 1 : t); const Point<float> row (40 + 118 + 60, 283 + 4 + 33 * (float) k + 15); click (menu, row, row); wrong += ! shown || p.typeOf (1) != k || menu->isVisible(); }
-          CHECK (wrong == 0, "Liste am Namen waehlt jeden der fuenf Effekte"); click (me.screen.get(), { 800, 135 }, { 800, 135 }); const int before = p.typeOf (5); click (menu, { 100, 600 }, { 100, 600 }); CHECK (! menu->isVisible() && p.typeOf (5) == before, "Klick daneben schliesst die Liste"); click (me.screen.get(), { 265, 135 }, { 265, 135 }); CHECK (p.locked[1], "Schloss antippen"); }
+          CHECK (wrong == 0, "Liste am Namen waehlt jeden der fuenf Effekte"); click (me.screen.get(), { 800, 135 }, { 800, 135 }); const int before = p.typeOf (5); click (menu, { 100, 600 }, { 100, 600 }); CHECK (! menu->isVisible() && p.typeOf (5) == before, "Klick daneben schliesst die Liste"); click (me.screen.get(), { 265, 135 }, { 265, 135 }); CHECK (p.locked[1], "Schloss antippen"); click (me.screen.get(), { 846, 22 }, { 846, 22 }); CHECK (p.value ("hq") > 0.5f, "HQ im Display anklicken"); p.setParam ("hq", 0); }
     }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

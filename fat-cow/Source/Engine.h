@@ -1,7 +1,9 @@
 // FAT-COW: Klang. Weg des Signals: Sub abzweigen, Baender teilen, je Band TILT, Verzerrer, TILT zurueck, mischen.
 // Alles laeuft in der Ueberabtastung, dadurch bleiben Sub, Dry und Wet phasengleich.
+// HQ: doppelt so hohe Ueberabtastung (8-fach), DIODE und TAPE rechnen als Schaltung und als Magnetband (Analog.h).
 #pragma once
 #include "CowDsp.h"
+#include "Analog.h"
 
 namespace fat {
 
@@ -15,7 +17,7 @@ struct Settings
 {
     Band band[3];                       // bei einem Band gilt band[1]
     float tilt = 0.5f, bias = 0.5f, tone = 0.5f, sub = 0.35f, mix = 1, out = 0.5f, splitLow = 160, splitHigh = 1800;
-    bool automatic = true, multi = false, on = true;
+    bool automatic = true, multi = false, on = true, hq = false;
 };
 inline double driveDb (float fat, int type, int cow) { static const double top[] = { 22, 32, 42 }, octave[] = { 15, 20, 26 }; return fat * (type == Octave ? octave : top)[cow]; }
 inline double subHz (float v) { return 40 + v * 160; }
@@ -74,32 +76,78 @@ struct Shaper
     }
 };
 
+// Ruhekennlinien von Schaltung und Band, nur fuer Ruhelage und erwartete Lautheit
+class StillCurves
+{
+public:
+    static const StillCurves& get() { static const StillCurves c; return c; }
+    double value (int type, int cow, double z) const { const auto& t = v[(size_t) (type == Tape ? 3 + cow : cow)]; const double p = (cow::clamp (z, -range, range) + range) * per; const int i = std::min ((int) p, count - 2); return t[(size_t) i] + (t[(size_t) i + 1] - t[(size_t) i]) * (p - i); }
+private:
+    static constexpr double range = 80; static constexpr int per = 32, count = (int) (2 * range) * per + 1; std::array<std::vector<double>, 6> v;
+    StillCurves()
+    {
+        for (int id = 0; id < 6; ++id) { v[(size_t) id].resize ((size_t) count); for (int i = 0; i < count; ++i) { const double z = (double) i / per - range; v[(size_t) id][(size_t) i] = id < 3 ? diode (diodeSpec (id), z) : tape (tapeSpec (id - 3), z); } }
+    }
+    static double diode (const DiodeSpec& s, double z)
+    {
+        const int k = z < 0; const double in = std::abs (z) * s.volt; double lo = 0, hi = in; for (int i = 0; i < 60; ++i) { const double m = 0.5 * (lo + hi); (m + s.ohm * 2 * s.is[k] * std::sinh (std::min (300.0, m / s.vt[k])) > in ? hi : lo) = m; } return (k ? -lo : lo) / s.volt;
+    }
+    static double tape (const TapeSpec& s, double z)
+    {
+        double sum = 0; for (int i = 0; i < 16; ++i) sum += Langevin::exact ((z + s.skew + s.bias * std::sin ((i + 0.5) / 8 * cow::pi)) / s.a); return (1 - s.deep) * sum / 16 + s.deep * Langevin::exact ((z + s.skew) / s.a);
+    }
+};
+
+// Ein Verzerrer mit allem, was er sich merkt. Je Kanal zwei davon, damit ein Wechsel ueberblenden kann
+struct Cell
+{
+    enum Kind { Curve, Circuit, Magnet }; Shaper shaper; DiodeCircuit diode; TapeCore tape; cow::Lag lag; int kind = Curve, delay = 0; double last = 0;
+    void prepare (double fs) { diode.prepare (fs); tape.prepare (fs); shaper = {}; lag = {}; kind = Curve; delay = 0; last = 0; }
+    // total = Verzoegerung, die alle Wege haben. Der Kondensator bringt einen Teil davon selbst mit
+    void start (int id, bool hq, int total, double fs, double from)
+    {
+        const int type = id / 3, cow = id % 3; kind = hq && type == Diode ? Circuit : hq && type == Tape ? Magnet : Curve; last = from; lag = {}; delay = total;
+        if (kind == Circuit) { diode.set (cow); delay = total - std::min (total, (int) std::lround (0.5 * fs / (2 * cow::pi * diodeSpec (cow).corner()))); }
+        else if (kind == Magnet) { tape.set (cow); delay = total - std::min (total, (int) std::lround (0.000013 * fs)); } else { shaper.id = -1; shaper.last = from; shaper.set (id); }
+    }
+    double tick (double z) { last = z; const double y = kind == Curve ? shaper.tick (z) : kind == Circuit ? diode.tick (z) : tape.tick (z); return delay ? lag.tick (y, delay) : y; }
+};
+
 // Werte eines Bandes, einmal je 32 Samples berechnet, dazwischen linear
-struct BandPlan { int id = 0, type = 0, cow = 0; double gain = 1, offset = 0, rest = 0, blend = 0, norm = 1, low = 1, damp = 1, punch = 0; };
+struct BandPlan { int id = 0, type = 0, cow = 0; double gain = 1, offset = 0, rest = 0, blend = 0, norm = 1, low = 1, damp = 1, punch = 0, wear = 0; };
 
 struct Channel
 {
-    cow::Shelf pre, post, lowPre, lowPost; Shaper now, old; cow::Lowpass1 dc, damp; double fast = 0, slow = 0;
+    cow::Shelf pre, post, lowPre, lowPost; Cell cell[2]; int cur = 0; cow::Lag through; cow::Lowpass1 dc, damp; double fast = 0, slow = 0;
+    void prepare (double fs) { pre = post = lowPre = lowPost = {}; for (auto& c : cell) c.prepare (fs); cur = 0; through = {}; dc = damp = {}; fast = slow = 0; }
 };
 
 class Engine
 {
 public:
-    cow::Resampler rs; cow::Tap dry[4], wet[4]; std::atomic<int> tapPos { 0 }; std::atomic<float> level { 0 }; std::atomic<float> loudness { 1 };
+    cow::Resampler quality[2]; cow::Tap dry[4], wet[4]; std::atomic<int> tapPos { 0 }; std::atomic<float> level { 0 }; std::atomic<float> loudness { 1 };
 
     void prepare (double sampleRate)
     {
-        sr = sampleRate; rs.prepare (sr <= 50000 ? 2 : sr <= 100000 ? 1 : 0); fs = sr * rs.factor; started = false; Curves::get();
-        subSplit = {}; lowSplit = {}; highSplit = {}; lowAlign = subLow = subHigh = {}; for (auto& b : ch) for (auto& c : b) c = Channel(); for (auto& t : tone) t = {}; for (auto& e : ear) e = {}; match.reset();
-        for (auto& d : bypass) d.fill (0); bypassPos = 0; peak = 0; cTilt = cow::Shelf::coef (900, fs); cTone = cow::Shelf::coef (900, fs); cIron = cow::Shelf::coef (170, fs); cDc = cow::Shelf::coef (12, fs); cEarL = cow::Shelf::coef (80, fs); cEarH = cow::Shelf::coef (1500, fs);
+        sr = sampleRate; const int stages = sr <= 50000 ? 2 : sr <= 100000 ? 1 : 0; for (int q = 0; q < 2; ++q) quality[q].prepare (stages + q);
+        total = std::max ((int) std::ceil (quality[0].own() - 1.0e-6), (int) std::ceil (quality[1].own() + (double) spare / quality[1].factor - 1.0e-6)); quality[0].align (total, 0); quality[1].align (total, spare);
+        started = false; Curves::get(); StillCurves::get(); Langevin::get(); for (auto& d : bypass) d.fill (0); bypassPos = 0; gate = {}; match.reset(); build();
+    }
+    // Alles, was von der Rechenrate abhaengt. Fordert keinen Speicher an, darf also im Betrieb laufen
+    void build()
+    {
+        auto& rs = quality[gate.hq]; rs.reset(); fs = sr * rs.factor; hold = gate.hq ? spare : 0; ironFor = 0; peak = 0;
+        subSplit = {}; lowSplit = {}; highSplit = {}; lowAlign = subLow = subHigh = {}; for (auto& t : tone) t = {}; for (auto& e : ear) e = {}; for (auto& f : flat) f = {}; match.in = match.out = 0;
+        for (int b = 0; b < 4; ++b) { fading[b] = 0; for (auto& c : ch[(size_t) b]) { c.prepare (fs); c.cell[0].start (to[b].id, gate.hq, hold, fs, 0); } }
+        cTilt = cow::Shelf::coef (900, fs); cTone = cow::Shelf::coef (900, fs); cIron = cow::Shelf::coef (170, fs); cDc = cow::Shelf::coef (12, fs); cEarL = cow::Shelf::coef (80, fs); cEarH = cow::Shelf::coef (1500, fs);
         up = 1 - std::exp (-1 / (0.0004 * fs)); down = 1 - std::exp (-1 / (0.02 * fs)); slowC = 1 - std::exp (-1 / (0.045 * fs));
     }
-    int latency() const { return rs.latency; }
+    int latency() const { return total; }
 
     void process (float* l, float* r, int n, const Settings& s)
     {
-        plan (s, n); float* io[] = { l, r }; float raw[2][32];
-        for (int i = 0; i < n; ++i) { for (int c = 0; c < 2; ++c) { bypass[(size_t) c][(size_t) bypassPos] = io[c][i]; raw[c][i] = bypass[(size_t) c][(size_t) ((bypassPos - rs.latency) & 511)]; } bypassPos = (bypassPos + 1) & 511; }
+        const double openBefore = started ? gate.open : 1, openAfter = gate.plan (s.hq, started, n, sr, [this] { build(); }); auto& rs = quality[gate.hq]; plan (s, n); float* io[] = { l, r }; float raw[2][32];
+        for (int i = 0; i < n; ++i) { for (int c = 0; c < 2; ++c) { bypass[(size_t) c][(size_t) bypassPos] = io[c][i]; raw[c][i] = bypass[(size_t) c][(size_t) ((bypassPos - total) & 511)]; } bypassPos = (bypassPos + 1) & 511; }
 
         juce::dsp::AudioBlock<float> block (io, 2, (size_t) n); auto upBlock = rs.os->processSamplesUp (block); float* x[] = { upBlock.getChannelPointer (0), upBlock.getChannelPointer (1) };
         const int m = n * rs.factor; const double step = 1.0 / m, matchC = 1 - std::exp (-1 / (1.8 * fs)); int tap = tapPos.load (std::memory_order_relaxed);
@@ -126,13 +174,13 @@ public:
                 }
                 W = tone[C].tick (W, cTone, toneHi / toneLo) * toneLo;
                 earIn += ear[C].tick (D, cEarL, cEarH); earOut += ear[C + 2].tick (W, cEarL, cEarH);
-                const double y = (low + D * (1 - mix) + W * mix * ag) * out; x[c][i] = rs.delay (c, (float) y);
+                double through = low + D * (1 - mix); if (hold) through = flat[C].tick (through, hold); const double y = (through + W * mix * ag) * out; x[c][i] = rs.delay (c, (float) y);
             }
             rs.step(); match.add (earIn, earOut, matchC); if (show) ++tap;
         }
         for (auto& f : fading) f = std::max (0, f - m);
         rs.os->processSamplesDown (block); tapPos.store (tap, std::memory_order_relaxed);
-        for (int i = 0; i < n; ++i) { const double o = P.on + (Q.on - P.on) * (i + 1) / n; for (int c = 0; c < 2; ++c) { double y = io[c][i] * o + raw[c][i] * (1 - o); if (! std::isfinite (y)) { y = 0; broken = true; } io[c][i] = (float) cow::clamp (y, -8, 8); } }
+        for (int i = 0; i < n; ++i) { const double o = (P.on + (Q.on - P.on) * (i + 1) / n) * (openBefore + (openAfter - openBefore) * (i + 1) / n); for (int c = 0; c < 2; ++c) { double y = io[c][i] * o + raw[c][i] * (1 - o); if (! std::isfinite (y)) { y = 0; broken = true; } io[c][i] = (float) cow::clamp (y, -8, 8); } }
         if (broken) { broken = false; const double keep = sr; prepare (keep); }
         peak = std::max (top, peak * std::exp (-n / (0.12 * sr))); level.store ((float) peak, std::memory_order_relaxed); loudness.store ((float) Q.match, std::memory_order_relaxed);
         P = Q; for (int b = 0; b < 4; ++b) from[b] = to[b];
@@ -140,6 +188,7 @@ public:
 
 private:
     struct Global { double multi = 0, mix = 1, sub = 1, toneHi = 1, toneLo = 1, out = 1, on = 1, match = 1; } P, Q;
+    static constexpr int spare = 16; cow::QualityGate gate; int total = 0, hold = 0;
     static constexpr double glideTime = 0.005; double fadeLength = 1;
 
     double band (int b, int c, double x, double u, double fade, double& top)
@@ -148,13 +197,14 @@ private:
         const double tilt = pTilt + (qTilt - pTilt) * u, gain = mixOf (A.gain, B.gain), offset = mixOf (A.offset, B.offset), low = mixOf (A.low, B.low);
         double v = q.pre.tick (x, cTilt, tilt);
         if (low != 1) v = q.lowPre.tick (v, cIron, 1 / low) * low;
-        if (B.punch > 0) { const double a = std::abs (v); q.fast += (a - q.fast) * (a > q.fast ? up : down); q.slow += (a - q.slow) * slowC; v *= 1 + B.punch * cow::clamp (q.fast / (q.slow + 1.0e-4) - 1.3, 0, 1.5); }
-        const double z = v * gain + offset; top = std::max (top, std::abs (z)); double y = q.now.tick (z) - mixOf (A.rest, B.rest);
-        if (fade < 1) y = y * fade + (q.old.tick (z) - oldRest[b]) * (1 - fade);
+        { const double a = std::abs (v), punch = mixOf (A.punch, B.punch); q.fast += (a - q.fast) * (a > q.fast ? up : down); q.slow += (a - q.slow) * slowC; if (punch > 0) v *= 1 + punch * cow::clamp (q.fast / (q.slow + 1.0e-4) - 1.3, 0, 1.5); }
+        const double z = v * gain + offset; top = std::max (top, std::abs (z)); double y = q.cell[q.cur].tick (z) - mixOf (A.rest, B.rest);
+        if (fade < 1) y = y * fade + (q.cell[1 - q.cur].tick (z) - oldRest[b]) * (1 - fade);
+        if (hold) v = q.through.tick (v, hold);
         y = (y - v) * mixOf (A.blend, B.blend); y = v + y - q.dc.tick (y, cDc);   // Gleichanteil nur aus der Verzerrung nehmen, sonst dreht er die Phase
         if (low != 1) y = q.lowPost.tick (y, ironBack (low), low) / low;
         y = q.post.tick (y, tiltBack, 1 / tilt);
-        if (B.damp < 1) y = q.damp.tick (y, B.damp); else q.damp.s = y;
+        { const double wear = mixOf (A.wear, B.wear), lp = q.damp.tick (y, B.damp); y += (lp - y) * wear; }
         return y * mixOf (A.norm, B.norm);
     }
     double ironBack (double low) { if (low != ironFor) { ironFor = low; const double g = cIron / (1 - cIron) * low; ironC = g / (1 + g); } return ironC; }
@@ -168,15 +218,15 @@ private:
         subCoef.set (subHz ((float) S.sub), fs, 0.70710678); lowCoef.set (std::exp (S.lo), fs, 0.70710678); highCoef.set (std::exp (S.hi), fs, 0.70710678);
         for (int b = 0; b < 4; ++b)
         {
-            const Band& w = s.band[b == 3 ? 1 : b]; auto& B = to[b]; const int id = w.type * 3 + w.cow; const bool changed = id != B.id;
-            if (! started) { for (auto& c : ch[(size_t) b]) c.now.set (id); fatNow[b] = w.fat; }
-            else if (changed) { for (auto& c : ch[(size_t) b]) { c.old = c.now; c.now.set (id); } oldRest[b] = B.rest; fading[b] = (int) fadeLength; }
+            const Band& w = s.band[b == 3 ? 1 : b]; auto& B = to[b]; const int id = w.type * 3 + w.cow; const bool changed = id != B.id, still = gate.hq && (w.type == Diode || w.type == Tape); auto curve = [&] (double z) { return still ? StillCurves::get().value (w.type, w.cow, z) : Curves::get().value (id, z); };
+            if (! started) { for (auto& c : ch[(size_t) b]) c.cell[c.cur].start (id, gate.hq, hold, fs, 0); fatNow[b] = w.fat; }
+            else if (changed) { for (auto& c : ch[(size_t) b]) { const double from = c.cell[c.cur].last; c.cur ^= 1; c.cell[c.cur].start (id, gate.hq, hold, fs, from); } oldRest[b] = B.rest; fading[b] = (int) fadeLength; }
             B.id = id; B.type = w.type; B.cow = w.cow; go (fatNow[b], w.fat); const float f = (float) fatNow[b];
-            go (driveNow[b], driveDb (f, w.type, w.cow)); B.gain = cow::db (driveNow[b]); B.offset = (S.bias - 0.5) * 1.5 * std::pow (B.gain, 0.75); B.rest = Curves::get().value (id, B.offset);
+            go (driveNow[b], driveDb (f, w.type, w.cow)); B.gain = cow::db (driveNow[b]); B.offset = (S.bias - 0.5) * 1.5 * std::pow (B.gain, 0.75); B.rest = curve (B.offset);
             const double fadeIn = cow::clamp (f / (w.type == Octave ? 0.7 : 0.08), 0, 1); B.blend = fadeIn * fadeIn * (3 - 2 * fadeIn);
-            go (B.low, w.type == Tape && w.cow == 1 ? 1 + 1.2 * f : 1); B.damp = w.type == Tape ? cow::Shelf::coef (19000 * std::pow (w.cow == 0 ? 0.42 : 0.6, f), fs) : 1; B.punch = w.type == Glue && w.cow == 1 ? 1.6 * f : 0;
+            go (B.low, w.type == Tape && w.cow == 1 ? 1 + 1.2 * f : 1); B.damp = cow::Shelf::coef (19000 * std::pow (w.cow == 0 ? 0.42 : 0.6, f), fs); go (B.wear, w.type == Tape ? std::min (1.0, f / 0.1) : 0); go (B.punch, w.type == Glue && w.cow == 1 ? 1.6 * f : 0);
             // Erwartete Lautstaerke sofort ausgleichen, den Rest misst der Matcher
-            double want = 1; if (s.automatic) { double e = 0; for (int i = 0; i < 24; ++i) { const double v = 0.4 * std::sin ((i + 0.5) / 24 * 2 * cow::pi); double y = Curves::get().value (id, v * B.gain + B.offset) - B.rest; y = v + (y - v) * B.blend; sum[(size_t) i] = y; e += y; } e /= 24; double q = 0; for (double y : sum) q += (y - e) * (y - e); want = cow::clamp (0.2828 / std::sqrt (q / 24 + 1.0e-6), 0.1, 4); }
+            double want = 1; if (s.automatic) { double e = 0; for (int i = 0; i < 24; ++i) { const double v = 0.4 * std::sin ((i + 0.5) / 24 * 2 * cow::pi); double y = curve (v * B.gain + B.offset) - B.rest; y = v + (y - v) * B.blend; sum[(size_t) i] = y; e += y; } e /= 24; double q = 0; for (double y : sum) q += (y - e) * (y - e); want = cow::clamp (0.2828 / std::sqrt (q / 24 + 1.0e-6), 0.1, 4); }
             go (B.norm, want);
         }
         if (s.automatic) match.update (6, k * 0.05); else match.reset(); go (Q.match, s.automatic ? match.gain : 1);
@@ -187,7 +237,7 @@ private:
     double sr = 44100, fs = 176400, cTilt = 0, cTone = 0, cIron = 0, cDc = 0, cEarL = 0, cEarH = 0, up = 0, down = 0, slowC = 0, pTilt = 1, qTilt = 1, tiltLast = 1, tiltBack = 0, ironFor = 0, ironC = 0, peak = 0;
     bool started = false, broken = false; std::array<double, 24> sum {};
     double fatNow[4] {}, driveNow[4] {}, oldRest[4] {}; int fading[4] {};
-    BandPlan from[4], to[4]; std::array<std::array<Channel, 2>, 4> ch; std::array<cow::Split, 2> subSplit, lowSplit, highSplit, lowAlign, subLow, subHigh; std::array<cow::Shelf, 2> tone; std::array<cow::Ear, 4> ear; cow::Matcher match;
+    BandPlan from[4], to[4]; std::array<std::array<Channel, 2>, 4> ch; std::array<cow::Split, 2> subSplit, lowSplit, highSplit, lowAlign, subLow, subHigh; std::array<cow::Shelf, 2> tone; std::array<cow::Lag, 2> flat; std::array<cow::Ear, 4> ear; cow::Matcher match;
     cow::Coef subCoef, lowCoef, highCoef; std::array<std::array<float, 512>, 2> bypass {}; int bypassPos = 0;
 };
 } // namespace fat

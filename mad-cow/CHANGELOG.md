@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 (2026-12-28)
+
+### New
+
+- HQ button at the top right of the display, off by default
+- HQ runs the whole chain at 4x oversampling instead of 2x: cleaner DIRT and ZAP
+- Pitch and ringing of ZAP, the smear time of SMEAR and the aliasing of CRUSH stay the same in HQ
+
+### Changed
+
+- 11 samples more latency, reported to the host and the same with HQ on or off
+
 ## 1.2.4 (2026-12-27)
 
 - MILK-SHAKE: Etikett sitzt besser, Schrift kleiner mit Abstand zur Naht, Leder tiefer und kürzer

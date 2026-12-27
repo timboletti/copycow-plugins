@@ -18,6 +18,7 @@ static CowProcessor::Layout makeLayout()
     NormalisableRange<float> a (60, 500), b (700, 8000); a.setSkewForCentre (170); b.setSkewForCentre (2200);
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "splitLow", 1 }, "Split Low", a, 160.0f, AudioParameterFloatAttributes().withLabel ("Hz")));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "splitHigh", 1 }, "Split High", b, 1800.0f, AudioParameterFloatAttributes().withLabel ("Hz")));
+    P::flag (l, "hq", "HQ", false);
     P::addMods (l, FatProcessor::own(), { 0, 2, 0, 1, 3, 5, 1, 2 });
     return l;
 }
@@ -26,7 +27,7 @@ FatProcessor::FatProcessor() : CowProcessor (makeLayout(), "FATCOW", own())
 {
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     for (int b = 0; b < 3; ++b) { p.fat[b] = raw (bandId ("fat", b)); p.type[b] = raw (bandId ("type", b)); p.cow[b] = raw (bandId ("cow", b)); }
-    p.tilt = raw ("tilt"); p.bias = raw ("bias"); p.tone = raw ("tone"); p.sub = raw ("sub"); p.mix = raw ("mix"); p.out = raw ("out"); p.splitLow = raw ("splitLow"); p.splitHigh = raw ("splitHigh"); p.automatic = raw ("auto"); p.multi = raw ("multi"); p.on = raw ("on");
+    p.tilt = raw ("tilt"); p.bias = raw ("bias"); p.tone = raw ("tone"); p.sub = raw ("sub"); p.mix = raw ("mix"); p.out = raw ("out"); p.splitLow = raw ("splitLow"); p.splitHigh = raw ("splitHigh"); p.automatic = raw ("auto"); p.multi = raw ("multi"); p.on = raw ("on"); p.hq = raw ("hq");
     loadPreset (60 + 6 * 1);
 }
 
@@ -35,7 +36,7 @@ fat::Settings FatProcessor::settings (const float* o) const
     fat::Settings s; auto add = [o] (std::atomic<float>* v, int t) { return jlimit (0.0f, 1.0f, v->load() + (o ? o[t] : 0.0f)); };
     for (int b = 0; b < 3; ++b) s.band[b] = { add (p.fat[b], 0), jlimit (0, 4, roundToInt (p.type[b]->load())), jlimit (0, 2, roundToInt (p.cow[b]->load())) };
     s.tilt = add (p.tilt, 1); s.bias = add (p.bias, 2); s.tone = add (p.tone, 3); s.sub = add (p.sub, 4); if (p.sub->load() < 0.03f) s.sub = 0; s.mix = add (p.mix, 5); s.out = add (p.out, 6);
-    s.splitLow = p.splitLow->load(); s.splitHigh = p.splitHigh->load(); s.automatic = p.automatic->load() > 0.5f; s.multi = p.multi->load() > 0.5f; s.on = p.on->load() > 0.5f; return s;
+    s.splitLow = p.splitLow->load(); s.splitHigh = p.splitHigh->load(); s.automatic = p.automatic->load() > 0.5f; s.multi = p.multi->load() > 0.5f; s.on = p.on->load() > 0.5f; s.hq = p.hq->load() > 0.5f; return s;
 }
 
 //==============================================================================

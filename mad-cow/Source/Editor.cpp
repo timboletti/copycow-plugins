@@ -45,7 +45,7 @@ struct MadEditor::Chain : Screen
     }
     void paintMain (Graphics& g) override
     {
-        const auto s = proc.liveSettings(); header (g, 862, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
+        const auto s = proc.liveSettings(); paintHq (g); header (g, 812, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
         for (int i = 0; i < kSlots; ++i)
         {
             const float x0 = left (i), x1 = right (i), w = x1 - x0; const auto& p = s.pedal[i]; const bool held = grab == i; g.setColour (held ? Colour (0xff2b1f5c) : Colour (0xff120e30)); g.fillRect (x0, 36.0f, w, 82.0f); g.setColour (Colour (0xff3b2f78)); g.drawLine (x0, 77.5f, x1 - 62, 77.5f); if (held) { g.setColour (yellow); g.drawRect (x0, 36.0f, w, 82.0f, 2.0f); }
@@ -104,7 +104,7 @@ struct MadEditor::Chain : Screen
     }
     void clickMain (const MouseEvent& e) override
     {
-        const auto p = e.position; const int i = slotAt (p.x); grab = -1; if (p.x < left (i) || p.x > right (i)) return;
+        const auto p = e.position; grab = -1; if (clickHq (p)) return; const int i = slotAt (p.x); if (p.x < left (i) || p.x > right (i)) return;
         if (p.y >= 120)
         {
             if (p.x > right (i) - 29) { proc.locked[i] = ! proc.locked[i]; message (mad::kTypeNames[proc.typeOf (i)], proc.locked[i] ? "LOCKED" : "FREE"); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }

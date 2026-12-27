@@ -1,3 +1,4 @@
+#include <complex>
 #include "CowTests.h"
 
 // Anteil der Energie, die nicht auf Vielfachen von f liegt (Aliasing), in dB
@@ -6,6 +7,9 @@ static double aliasing (const Sound& a, double sr, double f)
     const int order = 15, n = 1 << order; dsp::FFT fft (order); std::vector<float> d ((size_t) n * 2); for (int i = 0; i < n; ++i) d[(size_t) i] = a.getSample (0, 9000 + i) * (float) std::pow (std::sin (MathConstants<double>::pi * i / n), 4.0);
     fft.performFrequencyOnlyForwardTransform (d.data()); double good = 0, bad = 0; for (int k = 20; k < n / 2; ++k) { const double hz = k * sr / n, off = std::abs (hz / f - std::round (hz / f)) * f; (off < 9 ? good : bad) += (double) d[(size_t) k] * d[(size_t) k]; } return 10 * std::log10 (bad / good);
 }
+
+// Grundton von a: Staerke und Phase (Grad) gegen einen Sinus, der schon um latency verschoben ist
+static std::complex<double> tone (const Sound& a, double sr, double f, int from, int latency) { std::complex<double> s = 0; double w = 0; const int n = a.getNumSamples() - from; for (int i = 0; i < n; ++i) { const double h = 1 - std::cos (MathConstants<double>::twoPi * (i + 0.5) / n); s += h * a.getSample (0, from + i) * std::polar (1.0, -MathConstants<double>::twoPi * f * (from + i - latency) / sr); w += h; } return s * 2.0 / w * std::complex<double> (0, 1); }
 
 int main (int argc, char** argv)
 {
@@ -29,6 +33,33 @@ int main (int argc, char** argv)
     { p.loadPreset (60); P ("cow", 0); P ("fat", 0.5f); const auto x = sine (sr, 3, 110, 0.4f); double still = 0; for (int t = 0; t < 5; ++t) for (int c = 0; c < 3; ++c) { P ("type", (float) t); P ("cow", (float) c); still = jmax (still, jump (run (p, h, x, sr, 128), 4800)); }
       const double moved = jump (run (p, h, x, sr, 128, true, [&] (int k) { if (k % 40 == 0) { P ("type", (float) (k / 40 % 5)); P ("cow", (float) (k / 200 % 3)); } if (k % 170 == 0) P ("multi", (float) (k / 170 % 2)); if (k % 230 == 0) P ("on", (float) (k / 230 % 3 != 1)); }), 4800); CHECK (moved < still * 1.6 + 0.02, "Umschalten im Betrieb ohne Knacken (" << moved << " gegen " << still << " im Stand)"); P ("on", 1); }
     { p.loadPreset (60 + 9 * 6); double lo = 99, hi = -99; const double ref = ear (in, sr, 24000); for (float f : { 0.05f, 0.3f, 0.6f, 1.0f }) { P ("fat", f); const double d = ear (run (p, h, in, sr, 512), sr, 24000) - ref; lo = jmin (lo, d); hi = jmax (hi, d); } CHECK (hi - lo < 4, "AUTO GAIN: FAT von 5 bis 100 aendert die Lautheit um " << hi - lo << " dB"); }
+
+    // HQ: 8-fach, DIODE als Schaltung, TAPE als Magnetband
+    {
+        p.loadPreset (60); p.prepareToPlay (sr, 512); const int l0 = p.getLatencySamples(); P ("hq", 1); p.prepareToPlay (sr, 512); CHECK (l0 == p.getLatencySamples(), "HQ an und aus: gleiche Latenz (" << l0 << " Samples)");
+        P ("sub", 0); P ("multi", 0); P ("bias", 0.5f); P ("tilt", 0.5f); P ("tone", 0.5f); P ("auto", 0);
+        for (int t : { 0, 1, 2 }) { P ("type", (float) t); P ("fat", 0); P ("mix", 1); const double a = toDb (diff (in, run (p, h, in, sr, 512), l0, 9600)); P ("fat", 0.6f); P ("mix", 0); const double b = toDb (diff (in, run (p, h, in, sr, 512), l0, 9600)); CHECK (a < -45 && b < -45, "HQ " << fat::kTypeNames[t] << ": FAT 0 (" << a << " dB) und MIX 0 (" << b << " dB) sind das Original"); }
+        P ("mix", 1); { P ("sub", 0.35f); P ("multi", 1); P ("fat", 0); P ("fatLow", 0); P ("fatHigh", 0); double worst = 0; for (double f : { 40.0, 80.0, 96.0, 160.0, 400.0, 1800.0, 5000.0 }) { const auto x = sine (sr, 1, f, 0.3f); worst = jmax (worst, std::abs (toDb (rms (run (p, h, x, sr, 512), 24000)) - toDb (rms (x, 24000)))); } CHECK (worst < 0.4, "HQ, 3 BANDS und SUB KEEP: Summe bleibt gerade (" << worst << " dB)"); P ("multi", 0); }
+        for (int type : { (int) fat::Diode, (int) fat::Tape }) for (int c = 0; c < 3; ++c)
+        {
+            P ("type", (float) type); P ("cow", (float) c); double phase = 0, loss = 0; for (float f : { 0.12f, 0.4f, 0.9f }) for (double hz : { 60.0, 200.0, 1000.0, 3000.0 })
+            {
+                P ("sub", 0); P ("fat", f); P ("mix", 1); const auto x = sine (sr, 1, hz, 0.3f); const auto w = tone (run (p, h, x, sr, 512), sr, hz, 24000, l0); const double deg = std::arg (w) * 180 / MathConstants<double>::pi; if (std::abs (deg) > std::abs (phase)) phase = deg;
+                P ("mix", 0.5f); const auto m = tone (run (p, h, x, sr, 512), sr, hz, 24000, l0); loss = jmin (loss, 20 * std::log10 (std::abs (m) / (0.5 * (0.3 + std::abs (w)))));
+            }
+            CHECK (std::abs (phase) < 25 && loss > -0.5, "HQ " << fat::kTypeNames[type] << " " << fat::kCowNames[c] << ": Phase gegen das Original hoechstens " << String (phase, 1) << " Grad, MIX 50 verliert " << String (loss, 2) << " dB");
+        }
+        P ("auto", 1); P ("sub", 0.6f); P ("mix", 1); P ("fat", 1); { const auto x = sine (sr, 1, 50, 0.4f); const double d = toDb (rms (run (p, h, x, sr, 512), 24000)) - toDb (rms (x, 24000)); CHECK (std::abs (d) < 2.5, "HQ: 50 Hz unter SUB KEEP bleiben (" << d << " dB)"); }
+        P ("sub", 0);
+        double aWorst = -200; for (int t = 0; t < 5; ++t) for (int c = 0; c < 3; ++c) { P ("type", (float) t); P ("cow", (float) c); P ("fat", 0.7f); double a[2]; for (int q : { 0, 1 }) { P ("hq", (float) q); a[q] = aliasing (run (p, h, sine (sr, 1, 1244.5, 0.5f), sr, 512), sr, 1244.5); } std::cout << "      " << fat::kTypeNames[t] << " " << fat::kCowNames[c] << ": Aliasing aus " << String (a[0], 1) << ", HQ " << String (a[1], 1) << " dB\n"; aWorst = jmax (aWorst, a[1]); } CHECK (aWorst < -40, "HQ: Aliasing hoechstens " << aWorst << " dB");
+        double lo = 99, hi = -99; for (int t : { 1, 2 }) for (int c = 0; c < 3; ++c) for (float f : { 0.15f, 0.5f, 1.0f }) { P ("type", (float) t); P ("cow", (float) c); P ("fat", f); P ("hq", 0); const double a = ear (run (p, h, in, sr, 512), sr, 48000); P ("hq", 1); const double d = ear (run (p, h, in, sr, 512), sr, 48000) - a; lo = jmin (lo, d); hi = jmax (hi, d); } CHECK (lo > -1.5 && hi < 1.5, "AUTO GAIN: HQ an gegen aus " << lo << " bis " << hi << " dB");
+        { P ("type", 1); P ("cow", 1); P ("fat", 0.5f); const auto x = sine (sr, 3, 110, 0.4f); double still = 0; for (int q : { 0, 1 }) for (int t = 0; t < 5; ++t) for (int c = 0; c < 3; ++c) { P ("hq", (float) q); P ("type", (float) t); P ("cow", (float) c); still = jmax (still, jump (run (p, h, x, sr, 128), 9600)); } const double moved = jump (run (p, h, x, sr, 128, true, [&] (int k) { if (k % 90 == 0) P ("hq", (float) (k / 90 % 2)); if (k % 40 == 0) P ("type", (float) (k / 40 % 5)); if (k % 130 == 0) P ("cow", (float) (k / 130 % 3)); }), 9600); CHECK (moved < still * 1.6, "HQ im Betrieb umschalten ohne Knacken (" << moved << " gegen " << still << " im Stand)"); }
+        P ("hq", 1); int bad = 0; for (int i = 0; i < CowProcessor::numPresets; i += 3) { p.loadPreset (i); const auto y = run (p, h, in, sr, 512); bad += ! clean (y) || y.getMagnitude (0, y.getNumSamples()) > 2.5f; } CHECK (bad == 0 && p.value ("hq") > 0.5f, "HQ: Presets sauber, HQ bleibt beim Presetwechsel an (" << bad << " kaputt)");
+        for (double rate : { 44100.0, 96000.0, 192000.0 }) { p.loadPreset (125); const auto y = run (p, h, reese (rate, 1), rate, 333); CHECK (clean (y) && rms (y, (int) rate / 4) > 0.01, "HQ bei " << rate << ", Latenz " << p.getLatencySamples()); }
+        { Sound silent (2, 96000); silent.clear(); P ("type", 2); P ("cow", 2); P ("fat", 1); P ("bias", 0.8f); const auto y = run (p, h, silent, sr, 512); CHECK (y.getMagnitude (48000, 48000) < 1.0e-4f, "HQ TAPE: Stille bleibt still (" << y.getMagnitude (48000, 48000) << ")"); P ("bias", 0.5f); }
+        for (int multi : { 0, 1 }) for (int t : { 0, 1, 2 }) { for (auto* id : { "type", "typeLow", "typeHigh" }) P (id, (float) t); P ("multi", (float) multi); const auto x = reese (sr, 5); p.prepareToPlay (sr, 256); const auto t0 = Time::getMillisecondCounterHiRes(); run (p, h, x, sr, 256); std::cout << "      CPU HQ " << (multi ? "3 BANDS " : "") << fat::kTypeNames[t] << ": " << String ((Time::getMillisecondCounterHiRes() - t0) / 50, 1) << " % eines Kerns\n"; }
+        P ("hq", 0);
+    }
 
     common (p, h);
 

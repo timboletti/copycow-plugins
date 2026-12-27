@@ -62,6 +62,10 @@ struct Screen : Component
         nameEnd = 40 + widthOf (pixel (24), n);
         if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 28, rose, 24, 2); } else text (g, idle, right, 28, pale, 22, 2);
     }
+    // HQ oben rechts im Display: rosa = an
+    static Rectangle<float> hqBox() { return { 826, 11, 42, 23 }; }
+    void paintHq (Graphics& g) { const bool on = base.value ("hq") > 0.5f; g.setColour (on ? pink : night); g.fillRect (hqBox()); g.setColour (on ? pink : violet); g.drawRect (hqBox(), 1.0f); text (g, "HQ", hqBox().getCentreX(), 29, on ? dark : mint, 21, 1); }
+    bool clickHq (Point<float> p) { if (! hqBox().expanded (6).contains (p)) return false; const bool on = base.value ("hq") < 0.5f; base.setParam ("hq", on ? 1.0f : 0.0f); message ("HQ", on ? "ON" : "OFF"); return true; }
     static constexpr int cols = 4; static constexpr float rowH = 22, listX = 112; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (CowProcessor::perBank + rows() * cols - 1) / (rows() * cols); }
     void paintBrowser (Graphics& g)
     {

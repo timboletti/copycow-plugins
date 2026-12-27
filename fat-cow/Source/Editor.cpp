@@ -46,7 +46,7 @@ struct FatEditor::Scope : Screen
             if (b < 2) { const float f = b ? s.splitHigh : s.splitLow; const String t = f < 1000 ? String (roundToInt (f)) : String (f / 1000, 1) + "K"; const float w = widthOf (pixel (18), t) + 10, x = box.getRight() + 1.5f; g.setColour (hoverSplit == b ? purple : night); g.fillRect (x - w / 2, 95.0f, w, 20.0f); g.setColour (violet); g.drawRect (x - w / 2, 95.0f, w, 20.0f, 1.0f); text (g, t, x, 110, mint, 18, 1); }
         }
         for (int i = 0; i < 5; ++i) { const float x = left + 110 * (float) i; const bool on = s.band[chosen].type == i; g.setColour (on ? pink : night); g.fillRect (x, 181.0f, 106.0f, 28.0f); text (g, fat::kTypeNames[i], x + 53, 202, on ? dark : mint, 23, 1); }
-        g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 586, 198, 866, 198 }, dash, 2, 1.2f); paintCow (g, 712, 197, fatShown, time, s.band[chosen].cow);
+        g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 586, 198, 866, 198 }, dash, 2, 1.2f); paintCow (g, 712, 197, fatShown, time, s.band[chosen].cow); paintHq (g);
     }
     // Drei Tiere fuer drei Haerten: Kalb, Kuh und Bulle. f = FAT, alle drei werden damit dicker
     void paintCow (Graphics& g, float x, float ground, float f, float t, int kind)
@@ -91,7 +91,7 @@ struct FatEditor::Scope : Screen
     int splitAt (Point<float> p) const { if (browser || proc.value ("multi") < 0.5f || p.y < 38 || p.y > 172) return -1; for (int b = 0; b < 2; ++b) if (std::abs (p.x - (left + 183 * (float) (b + 1) - 1.5f)) < 16 && p.y > 88 && p.y < 122) return b; return -1; }
     void clickMain (const MouseEvent& e) override
     {
-        const auto p = e.position; dragSplit = splitAt (p);
+        const auto p = e.position; dragSplit = -1; if (clickHq (p)) return; dragSplit = splitAt (p);
         if (dragSplit >= 0) { auto* q = proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow"); q->beginChangeGesture(); start = q->getValue(); return; }
         if (p.y >= 179 && p.x >= left && p.x < left + 550) { const int t = jlimit (0, 4, (int) ((p.x - left) / 110)); proc.setParam (FatProcessor::bandId ("type", proc.shownBand()), (float) t); proc.dirty = true; message ("TYPE", fat::kTypeNames[t]); return; }
         if (proc.value ("multi") > 0.5f && p.y > 36 && p.y < 174 && p.x < 562) { proc.band = jlimit (0, 2, (int) ((p.x - left) / 183)); message ("BAND", fat::kBandNames[proc.band]); ed.redraw(); }

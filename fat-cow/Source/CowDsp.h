@@ -52,14 +52,34 @@ struct Ear
 struct Resampler
 {
     std::unique_ptr<juce::dsp::Oversampling<float>> os; int factor = 1, latency = 0, pad = 0;
-    std::array<std::array<float, 16>, 2> hold {}; int pos = 0;
+    std::array<std::array<float, 64>, 2> hold {}; int pos = 0;
     void prepare (int stages)
     {
         os = std::make_unique<juce::dsp::Oversampling<float>> (2, (size_t) stages, juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple, true, false);
-        os->initProcessing (32); os->reset(); factor = 1 << stages; const double l = os->getLatencyInSamples(); latency = (int) std::ceil (l - 1.0e-6); pad = juce::jlimit (0, 15, juce::roundToInt ((latency - l) * factor)); for (auto& h : hold) h.fill (0); pos = 0;
+        os->initProcessing (32); os->reset(); factor = 1 << stages; const double l = os->getLatencyInSamples(); latency = (int) std::ceil (l - 1.0e-6); align (latency, 0); reset();
     }
-    float delay (int ch, float x) { auto& h = hold[(size_t) ch]; h[(size_t) pos] = x; return h[(size_t) ((pos - pad) & 15)]; }
-    void step() { pos = (pos + 1) & 15; }
+    void reset() { os->reset(); for (auto& h : hold) h.fill (0); pos = 0; }
+    // Auf eine gemeinsame Verzoegerung auffuellen (HQ an und aus gleich). used = Samples, die der Klangkern selbst schon verzoegert
+    void align (int total, int used) { latency = total; pad = juce::jlimit (0, 63, juce::roundToInt ((total - os->getLatencyInSamples()) * factor) - used); }
+    double own() const { return os->getLatencyInSamples(); }
+    float delay (int ch, float x) { auto& h = hold[(size_t) ch]; h[(size_t) pos] = x; return h[(size_t) ((pos - pad) & 63)]; }
+    void step() { pos = (pos + 1) & 63; }
+};
+
+// Verzoegerung um wenige Samples in der Ueberabtastung
+struct Lag { std::array<double, 32> v {}; int pos = 0; double tick (double x, int by) { pos = (pos + 1) & 31; v[(size_t) pos] = x; return v[(size_t) ((pos - by) & 31)]; } };
+
+// HQ umschalten ohne Knacken: kurz auf das unverzerrte Signal blenden, umbauen, einschwingen lassen, zurueck
+struct QualityGate
+{
+    double open = 1; int wait = 0; bool hq = false;
+    template <typename Change> double plan (bool want, bool started, int n, double sr, Change change)   // liefert den Zielwert fuer das Ende des Blocks
+    {
+        if (! started) { open = 1; wait = 0; if (want != hq) { hq = want; change(); } return open; }
+        if (want != hq) { if (open <= 0) { hq = want; wait = (int) (0.03 * sr); change(); } else open = std::max (0.0, open - n / (0.008 * sr)); }
+        else if (wait > 0) wait -= n; else open = std::min (1.0, open + n / (0.012 * sr));
+        return open;
+    }
 };
 
 // Zuletzt gehoertes Signal fuers Display

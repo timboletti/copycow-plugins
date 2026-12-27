@@ -12,21 +12,21 @@ static CowProcessor::Layout makeLayout()
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "sub", 1 }, "Sub Keep", NormalisableRange<float> (0, 1), 0.35f, AudioParameterFloatAttributes().withLabel ("Hz").withStringFromValueFunction ([] (float v, int) { return v < 0.03f ? String ("Off") : String (roundToInt (mad::subHz (v))); })));
     P::knob (l, "mix", "Mix", 1);
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "out", 1 }, "Out", NormalisableRange<float> (0, 1), 0.5f, AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return String ((v - 0.5f) * 24, 1); })));
-    P::flag (l, "on", "On", true); P::addMods (l, MadProcessor::own(), { 6, 7, 0, 8, 1, 12, 2, 9 }); return l;
+    P::flag (l, "on", "On", true); P::flag (l, "hq", "HQ", false); P::addMods (l, MadProcessor::own(), { 6, 7, 0, 8, 1, 12, 2, 9 }); return l;
 }
 
 MadProcessor::MadProcessor() : CowProcessor (makeLayout(), "MADCOW", own())
 {
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     for (int i = 0; i < 6; ++i) { p.type[i] = raw (slotId ("type", i)); p.amount[i] = raw (slotId ("amt", i)); p.character[i] = raw (slotId ("chr", i)); p.on[i] = raw (slotId ("on", i)); }
-    p.mad = raw ("mad"); p.dirt = raw ("dirt"); p.sub = raw ("sub"); p.total = raw ("mix"); p.out = raw ("out"); p.power = raw ("on"); loadPreset (6);
+    p.mad = raw ("mad"); p.dirt = raw ("dirt"); p.sub = raw ("sub"); p.total = raw ("mix"); p.out = raw ("out"); p.power = raw ("on"); p.hq = raw ("hq"); loadPreset (6);
 }
 
 mad::Settings MadProcessor::settings (const float* o) const
 {
     mad::Settings s; auto add = [o] (std::atomic<float>* v, int t) { return jlimit (0.0f, 1.0f, v->load() + (o ? o[t] : 0.0f)); };
     for (int i = 0; i < 6; ++i) s.pedal[i] = { typeOf (i), add (p.amount[i], i), add (p.character[i], 6 + i), p.on[i]->load() > 0.5f };
-    s.mad = add (p.mad, kMad); s.dirt = add (p.dirt, kDirt); s.sub = p.sub->load(); s.mix = add (p.total, kMix); s.out = add (p.out, kOut); s.on = p.power->load() > 0.5f; return s;
+    s.mad = add (p.mad, kMad); s.dirt = add (p.dirt, kDirt); s.sub = p.sub->load(); s.mix = add (p.total, kMix); s.out = add (p.out, kOut); s.on = p.power->load() > 0.5f; s.hq = p.hq->load() > 0.5f; return s;
 }
 
 void MadProcessor::move (int from, int to)

@@ -1,4 +1,4 @@
-// MAD-COW: Klang. Sub abzweigen, dann sechs Pedale in Reihe, am Ende DIRT. Alles bei doppelter Abtastrate.
+// MAD-COW: Klang. Sub abzweigen, dann sechs Pedale in Reihe, am Ende DIRT. Alles bei doppelter Abtastrate, mit HQ bei vierfacher.
 #pragma once
 #include "CowDsp.h"
 
@@ -10,7 +10,7 @@ inline const char* const kTypeNames[kTypes] = { "RING", "SMEAR", "CRUSH", "MOO",
 inline const char* const kCharNames[kTypes] = { "FREQ", "PINCH", "BITS", "VOWEL", "TUNE" };
 
 struct Pedal { int type = 0; float amount = 0.5f, character = 0.5f; bool on = true; };   // amount 0 = Signal geht unveraendert durch
-struct Settings { Pedal pedal[kSlots]; float mad = 0.5f, dirt = 0.3f, sub = 0.35f, mix = 1, out = 0.5f; bool on = true; };
+struct Settings { Pedal pedal[kSlots]; float mad = 0.5f, dirt = 0.3f, sub = 0.35f, mix = 1, out = 0.5f; bool on = true, hq = false; };
 
 inline double subHz (float v) { return 40 + v * 160; }
 inline double ringHz (float v) { return 4 * std::pow (600.0, (double) v); }              // 4 Hz bis 2,4 kHz
@@ -24,7 +24,11 @@ inline void vowel (double v, double* f) { static const double t[5][3] = { { 310,
 class Unit
 {
 public:
-    void prepare (double rate) { fs = rate; for (auto& l : line) l.assign (8192, 0.0f); clear(); wet = wetNow = wetGoal = phase = delayNow = 0; write = 0; started = fresh = false; type = -1; }
+    // Speicher fuer die hoechste Rate (384 kHz, tiefster ZAP-Ton 36 Hz = 10667 Samples). Danach fordert nichts mehr Speicher an
+    static constexpr int lineSize = 16384, lineMask = lineSize - 1;
+    void prepare (double rate) { for (auto& l : line) l.assign ((size_t) lineSize, 0.0f); build (rate, 1); }
+    // more = wie viel schneller als ohne HQ gerechnet wird. Alles, was pro Sample zaehlt, wird darauf umgerechnet
+    void build (double rate, int more) { fs = rate; every = more; count = 0; glide = 1 - std::pow (1 - 0.0008, 1.0 / more); dcStep = 1 - std::pow (1 - 0.0005, 1.0 / more); clear(); wet = wetNow = wetGoal = phase = delayNow = 0; write = 0; started = fresh = false; type = -1; }
     void clear() { for (auto& a : ap) for (auto& s : a) s = {}; for (auto& b : bp) for (auto& s : b) s = {}; for (auto& l : line) std::fill (l.begin(), l.end(), 0.0f); held = {}; clock = 1; loop = {}; dcz = {}; }
     void plan (const Pedal& p, float madness, double k)
     {
@@ -37,14 +41,15 @@ public:
         {
             case Ring:  ringStep = ringHz ((float) character) / fs; break;
             case Smear: { const double q = 0.35 + 2.6 * amount * amount + 0.4 * amount; const double w = 2 * cow::pi * smearHz ((float) character) / fs, al = std::sin (w) / (2 * q), a0 = 1 + al; a1 = -2 * std::cos (w) / a0; a2 = (1 - al) / a0; stages = 2 + 30 * amount; break; }
-            case Crush: hold = std::min (1.0, 30000 * std::pow (0.022, amount) / fs); levels = std::pow (2.0, crushBits ((float) character) - 1); break;
+            case Crush: hold = std::min (1.0, 30000 * std::pow (0.022, amount) * every / fs); levels = std::pow (2.0, crushBits ((float) character) - 1); break;
             case Moo:   { double f[3]; vowel (character, f); const double q = 2.5 + 11 * amount; for (int i = 0; i < 3; ++i) form[i].set (f[i], fs, q); break; }
-            case Zap:   delay = cow::clamp (fs / zapHz ((float) character), 8, 8000); feedback = 0.5 * amount + 0.46 * std::sqrt (amount); damp = cow::Shelf::coef (5000 + 7000 * character, fs); break;
+            case Zap:   delay = cow::clamp (fs / zapHz ((float) character), 8, lineSize - 192); feedback = 0.5 * amount + 0.46 * std::sqrt (amount); damp = cow::Shelf::coef (5000 + 7000 * character, fs); break;
             default: break;
         }
     }
     bool idle() const { return wet == 0 && wetGoal == 0; }
-    void next (double step) { wet = wetNow = std::abs (wetGoal - wet) < 1.0e-5 ? wetGoal : wet + (wetGoal - wet) * step; phase += ringStep; if (phase >= 1) phase -= 1; clock += hold; sample = clock >= 1; if (sample) clock -= std::floor (clock); delayNow += (delay - delayNow) * (delayNow == 0 ? 1 : 0.0008); write = (write + 1) & 8191; }
+    void next (double step) { wet = wetNow = std::abs (wetGoal - wet) < 1.0e-5 ? wetGoal : wet + (wetGoal - wet) * step; phase += ringStep; if (phase >= 1) phase -= 1; sample = false; if (++count >= every) { count = 0; clock += hold; sample = clock >= 1; if (sample) clock -= std::floor (clock); }   // CRUSH tastet im selben Raster ab wie ohne HQ, sein Aliasing gehoert zum Klang
+         delayNow += (delay - delayNow) * (delayNow == 0 ? 1 : glide); write = (write + 1) & lineMask; }
     double tick (int c, double x)
     {
         const auto C = (size_t) c; double y = x;
@@ -54,36 +59,43 @@ public:
             case Smear: { const int n = (int) stages; const double part = stages - n; double v = x, last = x; for (int i = 0; i < 33; ++i) { auto& s = ap[C][(size_t) i]; const double o = a2 * v + s.a; s.a = a1 * (v - o) + s.b; s.b = v - a2 * o; v = o; if (i == n - 1) last = o; if (i == n) { y = last + (o - last) * part; break; } } break; }
             case Crush: { if (sample) held[C] = x; const double q = std::round (held[C] * levels) / levels; const double w = cow::clamp (amount * 5, 0, 1); y = x + (q - x) * w; break; }
             case Moo:   { double sum = 0; static const double g[] = { 1, 0.8, 0.45 }; for (size_t i = 0; i < 3; ++i) { double l, b, h; bp[C][i].tick (x, form[i], l, b, h); sum += (i & 1 ? -b : b) * form[i].k * g[i]; } y = x * (1 - amount) * 0.8 + sum * (1.4 + 2.4 * amount); break; }
-            case Zap:   { const double d = cow::clamp (delayNow * (c ? 1.0035 : 1), 4, 8100), at = write - d + 8192; const int i = (int) std::floor (at); const double f = at - i; auto rd = [&] (int k) { return (double) line[C][(size_t) ((i + k) & 8191)]; };
+            case Zap:   { const double d = cow::clamp (delayNow * (c ? 1.0035 : 1), 4, lineSize - 92), at = write - d + lineSize; const int i = (int) std::floor (at); const double f = at - i; auto rd = [&] (int k) { return (double) line[C][(size_t) ((i + k) & lineMask)]; };
                           const double p0 = rd (-1), p1 = rd (0), p2 = rd (1), p3 = rd (2), e = p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)));
-                          double v = loop[C].tick (e, damp); v -= dcz[C].tick (v, 0.0005); const double in = x * (1 - 0.45 * amount) + v * feedback; line[C][(size_t) write] = (float) std::tanh (in); y = in; break; }
+                          double v = loop[C].tick (e, damp); v -= dcz[C].tick (v, dcStep); const double in = x * (1 - 0.45 * amount) + v * feedback; line[C][(size_t) write] = (float) std::tanh (in); y = in; break; }
             default: break;
         }
         return x + (y - x) * wetNow;
     }
 private:
     struct State { double a = 0, b = 0; };
-    double fs = 96000, wet = 0, wetNow = 0, wetGoal = 0, amount = 0, character = 0, phase = 0, ringStep = 0, a1 = 0, a2 = 0, stages = 2, hold = 1, levels = 128, clock = 1, delay = 100, delayNow = 0, feedback = 0, damp = 0.5; int type = -1, write = 0; bool sample = true, started = false, fresh = false;
+    double fs = 96000, wet = 0, wetNow = 0, wetGoal = 0, amount = 0, character = 0, phase = 0, ringStep = 0, a1 = 0, a2 = 0, stages = 2, hold = 1, levels = 128, clock = 1, delay = 100, delayNow = 0, feedback = 0, damp = 0.5, glide = 0.0008, dcStep = 0.0005; int type = -1, write = 0, every = 1, count = 0; bool sample = true, started = false, fresh = false;
     std::array<std::array<State, 33>, 2> ap; std::array<std::array<cow::Svf, 3>, 2> bp; cow::Coef form[3]; std::array<double, 2> held {}; std::array<std::vector<float>, 2> line; std::array<cow::Lowpass1, 2> loop, dcz;
 };
 
 class Engine
 {
 public:
-    cow::Resampler rs; cow::Tap tap[kSlots + 2]; std::atomic<int> tapPos { 0 }; std::atomic<float> level { 0 };   // tap 0 = Eingang, 1..6 = nach jedem Pedal, 7 = Ausgang
-    int latency() const { return rs.latency; }
+    cow::Resampler quality[2]; cow::Tap tap[kSlots + 2]; std::atomic<int> tapPos { 0 }; std::atomic<float> level { 0 };   // tap 0 = Eingang, 1..6 = nach jedem Pedal, 7 = Ausgang
+    int latency() const { return total; }
     void prepare (double sampleRate)
     {
-        sr = sampleRate; rs.prepare (sr <= 100000 ? 1 : 0); fs = sr * rs.factor; started = false; for (auto& u : units) u.prepare (fs); split = {}; for (auto& e : ear) e = {}; match.reset(); last = area = {}; for (auto& d : bypass) d.fill (0); bypassPos = 0;
+        sr = sampleRate; const int stages = sr <= 100000 ? 1 : 0; for (int q = 0; q < 2; ++q) quality[q].prepare (stages + q); total = std::max (quality[0].latency, quality[1].latency); for (auto& q : quality) q.align (total, 0);
+        started = false; for (auto& u : units) u.prepare (sr); match.reset(); for (auto& d : bypass) d.fill (0); bypassPos = 0; gate = {}; build();
+    }
+    // Alles, was von der Rechenrate abhaengt. Fordert keinen Speicher an, darf also im Betrieb laufen
+    void build()
+    {
+        auto& rs = quality[gate.hq]; rs.reset(); fs = sr * rs.factor; for (auto& u : units) u.build (fs, gate.hq ? 2 : 1); split = {}; for (auto& e : ear) e = {}; match.in = match.out = 0; last = area = {}; peak = 0;
         cEarL = cow::Shelf::coef (80, fs); cEarH = cow::Shelf::coef (1500, fs);
     }
     void process (float* l, float* r, int n, const Settings& s)
     {
+        const double openBefore = started ? gate.open : 1, openAfter = gate.plan (s.hq, started, n, sr, [this] { build(); }); auto& rs = quality[gate.hq];
         const double k = started ? 1 - std::exp (-n / (0.005 * sr)) : 1; const G P = started ? Q : G(); auto go = [k] (double& v, double w) { v += (w - v) * k; if (std::abs (v - w) < 1.0e-6) v = w; };
         for (int i = 0; i < kSlots; ++i) units[i].plan (s.pedal[i], s.mad, k);
         go (subNow, s.sub); go (Q.sub, s.sub >= 0.03f ? 1 : 0); go (Q.mix, s.mix); go (Q.out, cow::db ((s.out - 0.5) * 24)); go (Q.on, s.on ? 1 : 0); go (Q.drive, cow::db (s.dirt * 34)); go (Q.dirt, cow::clamp (s.dirt / 0.06, 0, 1)); match.update (5, k * 0.05); go (Q.match, match.gain); coef.set (subHz ((float) subNow), fs, 0.70710678);
         const G A = started ? P : Q; started = true; float* io[] = { l, r }; float raw[2][32];
-        for (int i = 0; i < n; ++i) { for (int c = 0; c < 2; ++c) { bypass[(size_t) c][(size_t) bypassPos] = io[c][i]; raw[c][i] = bypass[(size_t) c][(size_t) ((bypassPos - rs.latency) & 511)]; } bypassPos = (bypassPos + 1) & 511; }
+        for (int i = 0; i < n; ++i) { for (int c = 0; c < 2; ++c) { bypass[(size_t) c][(size_t) bypassPos] = io[c][i]; raw[c][i] = bypass[(size_t) c][(size_t) ((bypassPos - total) & 511)]; } bypassPos = (bypassPos + 1) & 511; }
         juce::dsp::AudioBlock<float> block (io, 2, (size_t) n); auto upBlock = rs.os->processSamplesUp (block); float* x[] = { upBlock.getChannelPointer (0), upBlock.getChannelPointer (1) }; const int m = n * rs.factor;
         const double step = 1 - std::exp (-1 / (0.0025 * fs)), matchC = 1 - std::exp (-1 / (1.2 * fs)); int tp = tapPos.load (std::memory_order_relaxed); double change = 0;
         for (int i = 0; i < m; ++i)
@@ -101,7 +113,7 @@ public:
             rs.step(); match.add (earIn, earOut, matchC); if (show) ++tp;
         }
         rs.os->processSamplesDown (block); tapPos.store (tp, std::memory_order_relaxed); bool broken = false;
-        for (int i = 0; i < n; ++i) { const double o = mixAt (A.on, Q.on, i, n); for (int c = 0; c < 2; ++c) { double y = io[c][i] * o + raw[c][i] * (1 - o); if (! std::isfinite (y)) { y = 0; broken = true; } io[c][i] = (float) cow::clamp (y, -8, 8); } }
+        for (int i = 0; i < n; ++i) { const double o = mixAt (A.on, Q.on, i, n) * mixAt (openBefore, openAfter, i, n); for (int c = 0; c < 2; ++c) { double y = io[c][i] * o + raw[c][i] * (1 - o); if (! std::isfinite (y)) { y = 0; broken = true; } io[c][i] = (float) cow::clamp (y, -8, 8); } }
         if (broken) prepare (sr); peak = std::max (change, peak * std::exp (-n / (0.12 * sr))); level.store ((float) peak, std::memory_order_relaxed);
     }
 private:
@@ -109,6 +121,6 @@ private:
     static double mixAt (double a, double b, int i, int n) { return a + (b - a) * (i + 1) / n; }
     static double logcosh (double z) { const double a = std::abs (z); return a + std::log1p (std::exp (-2 * a)); }
     static double soft (double v) { const double a = std::abs (v); if (a <= 0.8) return v; const double y = 0.8 + 0.6 * std::tanh ((a - 0.8) / 0.6); return v < 0 ? -y : y; }   // faengt Resonanzen ab
-    double sr = 44100, fs = 88200, subNow = 0.35, cEarL = 0, cEarH = 0, peak = 0; bool started = false; Unit units[kSlots]; std::array<cow::Split, 2> split; std::array<cow::Ear, 4> ear; cow::Matcher match; cow::Coef coef; std::array<double, 2> last {}, area {}; std::array<std::array<float, 512>, 2> bypass {}; int bypassPos = 0;
+    cow::QualityGate gate; int total = 0; double sr = 44100, fs = 88200, subNow = 0.35, cEarL = 0, cEarH = 0, peak = 0; bool started = false; Unit units[kSlots]; std::array<cow::Split, 2> split; std::array<cow::Ear, 4> ear; cow::Matcher match; cow::Coef coef; std::array<double, 2> last {}, area {}; std::array<std::array<float, 512>, 2> bypass {}; int bypassPos = 0;
 };
 } // namespace mad

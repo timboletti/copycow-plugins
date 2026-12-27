@@ -30,5 +30,5 @@ public:
     bool locked[6] {};
     mad::Engine engine;
 private:
-    struct { std::atomic<float>*type[6], *amount[6], *character[6], *on[6], *mad, *dirt, *sub, *total, *out, *power; } p;
+    struct { std::atomic<float>*type[6], *amount[6], *character[6], *on[6], *mad, *dirt, *sub, *total, *out, *power, *hq; } p;
 };

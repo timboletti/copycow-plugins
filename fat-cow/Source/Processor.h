@@ -30,5 +30,5 @@ public:
     int band = 1;
     fat::Engine engine;
 private:
-    struct { std::atomic<float>*fat[3], *type[3], *cow[3], *tilt, *bias, *tone, *sub, *mix, *out, *splitLow, *splitHigh, *automatic, *multi, *on; } p;
+    struct { std::atomic<float>*fat[3], *type[3], *cow[3], *tilt, *bias, *tone, *sub, *mix, *out, *splitLow, *splitHigh, *automatic, *multi, *on, *hq; } p;
 };

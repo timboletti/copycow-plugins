@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+
+### New
+
+- HQ button at the top right of the display, off by default
+- HQ runs everything at 8x oversampling instead of 4x
+- HQ turns DIODE into a modelled circuit with a capacitor: how it clips now depends on the frequency
+- HQ turns TAPE into a modelled tape with magnetic hysteresis: it remembers where the signal came from
+
+### Changed
+
+- 7 samples more latency, reported to the host and the same with HQ on or off
+
+### Fixed
+
+- TAPE no longer dulls the highs when FAT is at 0
+- Switching to GLUE COW no longer clicks
+
 ## 1.1.3 (2026-12-27)
 
 - MILK-SHAKE: Etikett sitzt besser, Schrift kleiner mit Abstand zur Naht, Leder tiefer und kürzer
