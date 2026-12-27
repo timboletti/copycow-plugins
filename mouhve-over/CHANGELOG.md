@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2 (2026-12-27)
+
+- Der Zaun reagiert allein auf den Sidechain, auch wenn auf der eigenen Spur gerade nichts klingt
+- Der Hinweis dazu entfällt. Klang unverändert
+
 ## 0.7.1 (2026-12-27)
 
 - Der Zaun bewegt sich deutlicher: lineare Skala, die sich nach AMOUNT richtet, gesunkene Latten leuchten pink

@@ -434,6 +434,14 @@ void spaceDuckTests()
     factoryTests (p, p.state, p.presets, [] { return juce::String(); }, formerPresets());
     { using D = SpectrumDisplay; const auto r = D::rangeFor (45); bool ok = std::abs (D::rangeFor (100) - 30) < 1e-4f && r > 13.5f && D::sinkFor (0, r) < 1e-6f; for (int i = 1; i <= 13; ++i) ok &= D::sinkFor ((float) i, r) > D::sinkFor ((float) i - 1, r);
       check (ok && D::sinkFor (12.6f, r) - D::sinkFor (8.6f, r) > 0.18f, "Zaun sinkt mit der Absenkung, auch 4 dB Bewegung sind deutlich zu sehen"); }
+    {
+        // Nur der Sidechain klingt, die eigene Spur ist stumm
+        SpaceDuckProcessor q; q.enableAllBuses(); q.setRateAndBufferSizeDetails (48000, 512); q.prepareToPlay (48000, 512);
+        auto n = sine (4, 48000, 48000, 1000, 0.3f); n.clear (0, 0, 48000); n.clear (1, 0, 48000); juce::MidiBuffer midi; float out = 0;
+        for (int i = 0; i + 512 <= 48000; i += 512) { Audio b (4, 512); for (int c = 0; c < 4; ++c) b.copyFrom (c, 0, n, c, i, 512); q.processBlock (b, midi); out = std::max ({ out, b.getMagnitude (0, 0, 512), b.getMagnitude (1, 0, 512) }); }
+        const auto at = [&] (float hz) { return q.getDisplay().reductionDb[(size_t) (std::log (hz / DisplayData::minHz) / std::log (DisplayData::maxHz / DisplayData::minHz) * (DisplayData::numPoints - 1))].load(); };
+        check (at (1000) > 12 && at (100) < 1 && out < 1e-6f, "Zaun sinkt allein durch den Sidechain, auch wenn die eigene Spur stumm ist", dB (at (1000)) + " bei 1 kHz, " + dB (at (100)) + " bei 100 Hz");
+    }
     editorTests (*e, p.state, { { "Protect", ids::protect }, { "Auto Gain", ids::autoGain } });
 }
 int spaceDuckTool (const juce::StringArray& args) { return args[0] == "render" ? renderFiles (args) : screenshot (args); }

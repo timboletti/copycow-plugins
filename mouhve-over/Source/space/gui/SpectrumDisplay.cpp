@@ -63,7 +63,7 @@ void SpectrumDisplay::update (float seconds)
 {
     analyseBass();
     auto& d = processor.getDisplay();
-    float loudest = -120.0f, own = -120.0f;
+    float loudest = -120.0f;
     for (size_t i = 0; i < sc.size(); ++i)
     {
         auto follow = [seconds] (float& v, float target, float fall) { v = jmax (target, v - fall * seconds); };
@@ -74,10 +74,8 @@ void SpectrumDisplay::update (float seconds)
         const auto raw = d.sidechainDb[i].load (std::memory_order_relaxed) * (1.0f - fine) + bass[i] * fine;
         loudest = jmax (loudest, raw);
         follow (sc[i], raw + tilt, 60.0f);
-        own = jmax (own, d.mainDb[i].load (std::memory_order_relaxed));
         red[i] = d.reductionDb[i].load (std::memory_order_relaxed);
     }
-    idleSeconds = own > -80.0f ? 0.0f : idleSeconds + seconds;
     quietSeconds = loudest > -80.0f ? 0.0f : quietSeconds + seconds;
     repaint();
 }
@@ -213,8 +211,6 @@ void SpectrumDisplay::paint (Graphics& g)
     };
     if (quietSeconds > 1.5f)
         message (processor.isSidechainConnected() ? "No sidechain signal" : "Sidechain input is off", "Choose a source in the Sidechain section of your DAW, then press play.");
-    else if (idleSeconds > 1.5f)
-        message ("Nothing to duck on this track", "Put the plugin on the track that should make room, for example the bass.");
 }
 
 SpectrumDisplay::Handle SpectrumDisplay::handleAt (Point<float> p) const

@@ -66,6 +66,7 @@ void SpectralDucker::prepare (double sampleRate)
 
     binLog2.resize ((size_t) numBins);
     binRange.resize ((size_t) numBins);
+    shownGain.assign ((size_t) numBins, 1.0f);
     loudnessWeight.resize ((size_t) numBins);
     const auto binHz = (float) (fs / fftSize);
     for (int k = 0; k < numBins; ++k)
@@ -105,6 +106,8 @@ void SpectralDucker::reset() noexcept
         mainSmooth[c].fill (silenceDb);
         for (auto& h : targetHistory[c]) h.fill (0.0f);
     }
+    shownReduction.fill (0.0f);
+    for (auto& h : shownHistory) h.fill (0.0f);
     pos = hopCount = historyIndex = 0;
     scPeak.fill (silenceDb);
     scReference.fill (referenceFloorDb);
@@ -381,6 +384,15 @@ void SpectralDucker::processFrame() noexcept
             const auto overlap = ramp (mainSmooth[(size_t) c][n], mainReference - 60.0f, mainReference - 36.0f);
             auto& hist = targetHistory[(size_t) c];
             hist[(size_t) historyIndex][n] = depth * drive * overlap;
+            if (c == 0)
+            {
+                // Nur fuer die Anzeige: dieselbe Absenkung, auch wenn auf der eigenen Spur gerade nichts klingt
+                shownHistory[(size_t) historyIndex][n] = depth * drive;
+                const auto aim = std::max ({ shownHistory[0][n], shownHistory[1][n], shownHistory[2][n] });
+                auto& v = shownReduction[n];
+                v += (aim > v ? attack : release) * (aim - v);
+                if (v < 1.0e-5f) v = 0.0f;
+            }
 
             // Kurzes Halten (3 Frames, 16 ms) nimmt tieffrequentes Flattern aus dem Detektor
             const auto target = std::max ({ hist[0][n], hist[1][n], hist[2][n] });
@@ -393,6 +405,15 @@ void SpectralDucker::processFrame() noexcept
     // --- 4. Verstärkung pro Bin -------------------------------------------------------------
     smoothedMix += (1.0f - std::exp (-frameSec / 0.02f)) * (settings.mix - smoothedMix);
     if (std::abs (settings.mix - smoothedMix) < 1.0e-4f) smoothedMix = settings.mix;
+
+    for (int k = 0; k < numBins; ++k)
+    {
+        const auto* idx = &layout.splineIndex[(size_t) k * 4];
+        const auto* w = &layout.splineWeight[(size_t) k * 4];
+        const auto db = (shownReduction[(size_t) idx[0]] * w[0] + shownReduction[(size_t) idx[1]] * w[1]
+                       + shownReduction[(size_t) idx[2]] * w[2] + shownReduction[(size_t) idx[3]] * w[3]) * binRange[(size_t) k];
+        shownGain[(size_t) k] = 1.0f + smoothedMix * ((db > 0.0f ? std::exp (-db * dbToNeper) : 1.0f) - 1.0f);
+    }
 
     float eIn = 0.0f, eOut = 0.0f;
     for (int c = 0; c < channels; ++c)
@@ -427,7 +448,7 @@ void SpectralDucker::processFrame() noexcept
     // --- 5. Anwenden, inverse FFT, Overlap-Add ----------------------------------------------
     for (int c = 0; c < channels; ++c)
     {
-        auto& g = gain[(size_t) c];
+        const auto& g = gain[(size_t) c];
         auto& spec = mainSpec[(size_t) c];
         for (int k = 0; k < numBins; ++k)
         {
@@ -435,7 +456,6 @@ void SpectralDucker::processFrame() noexcept
             const auto total = 1.0f + smoothedMix * (g[(size_t) k] * makeup - 1.0f);
             spec[(size_t) k * 2] *= total;
             spec[(size_t) k * 2 + 1] *= total;
-            g[(size_t) k] = 1.0f + smoothedMix * (g[(size_t) k] - 1.0f);    // Anzeige ohne Makeup
         }
     }
     for (int c = 0; c < channels; ++c)
@@ -464,12 +484,12 @@ void SpectralDucker::publishDisplay() noexcept
     {
         const auto a = displayBin[(size_t) p], b = std::max (a + 1, displayBin[(size_t) p + 1]);
         float s = 0.0f, m = 0.0f, g = 1.0f;
+        for (int k = a; k < std::min (b, numBins); ++k) g = std::min (g, shownGain[(size_t) k]);
         for (int k = a; k < std::min (b, numBins); ++k)
             for (int c = 0; c < channels; ++c)
             {
                 s = std::max (s, scPower[(size_t) c][(size_t) k]);
                 m = std::max (m, mainPower[(size_t) c][(size_t) k]);
-                g = std::min (g, gain[(size_t) c][(size_t) k]);
             }
         auto scValue = powerToDb (s), mainValue = powerToDb (m);
         if (b - a <= 2)     // unten liegen mehrere Bildpunkte in einem Bin: weich überblenden
@@ -483,11 +503,10 @@ void SpectralDucker::publishDisplay() noexcept
                 return std::pair<float, float> (x0, x1);
             };
             const auto larger = [] (float x, float y) { return std::max (x, y); };
-            const auto smaller = [] (float x, float y) { return std::min (x, y); };
-            const auto ps = blend (scPower, larger), pm = blend (mainPower, larger), pg = blend (gain, smaller);
+            const auto ps = blend (scPower, larger), pm = blend (mainPower, larger);
             scValue = powerToDb (ps.first) * (1 - t) + powerToDb (ps.second) * t;
             mainValue = powerToDb (pm.first) * (1 - t) + powerToDb (pm.second) * t;
-            g = pg.first * (1 - t) + pg.second * t;
+            g = shownGain[(size_t) k] * (1 - t) + shownGain[(size_t) k + 1] * t;
         }
         const auto red = settings.bypass ? 0.0f : -20.0f * std::log10 (std::max (g, 1.0e-4f));
         maxRed = std::max (maxRed, red);

@@ -111,6 +111,9 @@ private:
     std::array<Bands, 2> reduction {}, mainSmooth {};
     std::array<std::array<Bands, 3>, 2> targetHistory {};
     int historyIndex = 0;
+    Bands shownReduction {};                // fuer die Anzeige, unabhaengig vom eigenen Signal
+    std::array<Bands, 3> shownHistory {};
+    std::vector<float> shownGain;
     Bands scPeak {}, scReference {};       // gehaltener Pegel je Band und daraus der örtliche Bezug
     float bandOctaves = 0.3f;
     float mainReference = -120.0f;

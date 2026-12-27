@@ -39,7 +39,7 @@ private:
     std::array<juce::RangedAudioParameter*, 4> params;
     juce::RangedAudioParameter* protectParam;
     std::array<float, DisplayData::numPoints> sc, red;
-    float quietSeconds = 10.0f, idleSeconds = 0.0f;      // ohne Sidechain, ohne eigenes Signal
+    float quietSeconds = 10.0f;      // ohne Sidechain
 
     // Feine Bassanalyse: rund 170 ms statt 43 ms, damit der Grundton der Kick als Spitze zu sehen ist
     void analyseBass();
