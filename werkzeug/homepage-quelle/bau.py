@@ -78,7 +78,7 @@ def klappe(inhalt,name,offen=False):
 def unterteil(hier=''):
     karte=lambda g,n:(f'<a class="tier{" hier" if g["id"]==hier else ""}" href="{g["id"]}.html"{' aria-current="page"' if g["id"]==hier else ""}><img src="{ECHT.get(g["id"],"img/geraete/karte-"+g["id"]+".webp")}" alt="{g["name"]}" {masse(ECHT[g["id"]]) if g["id"] in ECHT else 'width="960" height="650"'} loading="lazy"><span class="leder"><b>{KARTE.get((n,g["id"]),(g["art"],""))[0]}</b> {e(KARTE.get((n,g["id"]),("",g["kurz"]))[1])}</span></a>')
     herde=''.join(f'<div class="platte schraub gruppe{" strip" if "ochs" in x else " zwei" if len(x)==2 and n not in BALD else " vierer" if len(x)==4 else " fuenfer" if len(x)==5 else ""}">'+H(KAT[n],"h3","kat")+''.join(karte(next(g for g in G if g['id']==i),n) for i in x)+(f'<div class="tier frei"><div class="fach">{H(BALD[n][0],"span")}<span class="hand">COMING SOON</span></div><span class="leder"><b>{BALD[n][1]}</b> {BALD[n][2]}</span></div>' if n in BALD else '')+'</div>' for n,x in enumerate(GRUPPEN))
-    return f'''<section class="herde" id="herd"><div class="leder schild">{H('THE HERD')}<p>Every plugin has its own page with a manual, pictures and the download.</p></div>
+    return f'''<section class="herde" id="herd"><div class="leder schild">{H('THE HERD')}<p>Every plugin has its own page with a manual and the download.</p></div>
 <div class="weide">{herde}</div></section>
 <section class="einbau" id="install"><div class="platte schraub">{H('IN THE BARN IN THREE STEPS')}
 <ol><li><b>Download and open the installer</b><p>Google Drive says it cannot scan the file, as it does with every installer. Click “Download anyway”. The installer puts the plugin in the right place on your Mac.</p></li>
@@ -100,11 +100,10 @@ def startseite():
 <div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">SEVENTEEN BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
 <div id="geraet" class="stand" data-geraet="pitch-fork"></div>{leiste('pitch-fork')}</div>
 <aside class="platte wahl schraub"><ul class="tiere" aria-label="Pick a device">{liste}</ul>
-<div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">More pictures</a><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></div></aside></div>
+<div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">Open its page</a><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></div></aside></div>
 </section>
 {klappe(''.join(manual(g['id'],g['id']=='pitch-fork') for i,g in enumerate(G)),'PITCH-FORK')}
 '''+unterteil()+FUSS
-GAL={g['id']:[(g['id']+s,t) for s,t in (('-holz','Wood'),('-fell','Cowhide'),('-shake','MILK-SHAKE'),('-gone','Totally gone'),('-grid','Grid')) if os.path.exists(f"{Z}/img/echt/{g['id']}{s}.webp")] for g in G}
 def verlauf(id,erst=True):
     # CHANGELOG.md (nur Einträge mit New, Changed, Fixed) und die Übersetzungen aus verlauf.py, höchstens bis zur Version im Drive
     p=f'/home/claude/repo/copycow-plugins/{id}/CHANGELOG.md'; n=lambda v:tuple(int(x) for x in v.split('.')); L={v:(d,[('New',a),('Changed',b),('Fixed',c)]) for v,d,a,b,c in VERLAUF.get(id,[])}
@@ -120,13 +119,7 @@ def geraeteseite(i):
     mehr='<h2 class="hand">'+('WHAT IT CAN DO' if g.get('ohne') else 'THE REAL ONE ADDS')+'</h2><ul class="kann">'+''.join(f'<li>{e(m)}</li>' for m in MEHR[id])+'</ul>' if id in MEHR else ''
     oben=f'''<section class="buehne einzel"><div class="stall"><div><div id="geraet" class="stand" data-geraet="{id}"></div>{leiste(id)}</div>
 <aside class="platte wahl schraub">{H(g['name'],'h1','klein')}<p class="art">{g['art'] if id in ('ochs','milk-bar') else g['art']+' for Mac'}, {form}</p><p>{e(g['lang'])}</p>{mehr}{KNOPF.format(id=id)}<p class="links"><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></aside></div></section>'''
-    if id in GAL and id in ECHT:
-        bilder=''.join(f'<a class="lupe" href="img/echt/{f}.webp"><img src="img/echt/{f}.webp" alt="The real {g["name"]}: {t}" {masse(f"img/echt/{f}.webp")} loading="lazy"><span class="hand">{t.upper()}</span></a>' for f,t in [(id,'Metal')]+GAL[id])
-        gal=f'<section class="bilder"><div class="leder schild">{H("THE REAL PLUGIN")}<p>Hover over a picture or tap it to see it large.</p></div><div class="drei{" vier" if len(GAL[id])==3 else ""}{" lang" if id in ("ochs","milk-bar") else ""}">{bilder}</div></section>'
-    else:
-        bilder=''.join(f'<button type="button" data-look="{l}"><img src="img/geraete/karte-{id}{"" if l=="metall" else "-"+l}.webp" alt="{g["name"]} in {t}" width="960" height="{hh}" loading="lazy"><span class="hand">{t.upper()}</span></button>' for l,t in (('metall','Metal'),('holz','Wood'),('fell','Cowhide')))
-        gal=f'<section class="bilder"><div class="leder schild">{H("THREE LOOKS")}<p>Click a picture and the device changes clothes.</p></div><div class="drei">{bilder}</div></section>'
-    return kopf(f'{g["name"]} by COPYCOW',g['kurz'],id)+oben+klappe(manual(id),g['name'],True)+gal+f'''
+    return kopf(f'{g["name"]} by COPYCOW',g['kurz'],id)+oben+klappe(manual(id),g['name'],True)+f'''
 '''+unterteil(id)+FUSS
 def recht(t,body): return kopf(t.title()+' | COPYCOW',t.title(),'')+f'<section class="anleitung"><div class="platte schraub recht">{H(t)}{body}</div></section>'+FUSS
 def w(p,s): open(Z+'/'+p,'w').write(s)
