@@ -223,9 +223,10 @@ dt{font-weight:600}dd{margin:0}
 
 /* Change History: dunkles Fach in der Anleitung, die drei neuesten zuerst */
 .geschichte{margin-top:26px;border-radius:8px;border:5px solid #1a1a1b;background:#0d0a24;color:#dcd6ff;box-shadow:inset 0 0 30px #000,0 1px 0 #fff9;scroll-margin-top:90px}
-.geschichte summary{display:block;padding:12px 20px 11px;font-size:24px;line-height:1.1;color:#ffe45c;cursor:pointer}
-.geschichte summary::before{content:"";display:inline-block;margin-right:12px;border:7px solid #0000;border-left:11px solid;border-right:0}
-.geschichte[open] summary::before{transform:rotate(90deg)}
+.klappe .geschichte summary{display:flex;align-items:center;gap:16px;padding:8px 14px 8px 20px;border-radius:0;color:#ffe45c}
+.klappe .geschichte summary .hand{font-size:24px;line-height:1.1;width:auto;order:0}
+.klappe .geschichte .hebel{width:50px;height:60px;margin:0 0 0 auto;background-image:url(../img/hebel_oben.webp)}
+.klappe .geschichte[open] .hebel{background-image:url(../img/hebel_unten.webp)}
 .geschichte>div{padding:0 22px 18px;font-size:16px;line-height:1.45}
 .verlauf{list-style:none;padding:0;max-width:86ch}
 .verlauf>li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 18px;padding:12px 0;border-top:1px solid #4a3d8f}
