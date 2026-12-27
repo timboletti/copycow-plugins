@@ -1,0 +1,184 @@
+#include "Editor.h"
+using namespace cowui;
+using namespace rumi;
+
+//==============================================================================
+// Roentgenbild der Kuh. Jeder Regler und jedes Extra bewegt etwas, alles haengt am echten Klang
+struct RumiEditor::Xray : Screen
+{
+    Xray (RumiEditor& e) : Screen (e.rumiProc, 290), ed (e), proc (e.rumiProc), en (proc.engine)
+    {
+        Random q (42); for (auto& s : stars) s = { q.nextFloat(), q.nextFloat(), q.nextFloat() };
+        seen = { en.hits.load(), en.burps.load(), en.flicks.load(), en.hiccups.load(), en.nights.load(), en.tipCount.load() }; lastMs = Time::getMillisecondCounterHiRes(); quietSince = time;
+    }
+    enum Event { Hit, Burps, Flicks, Hics, Nights, Tips, kEvents };
+    struct Star { float a, b, c; }; struct Bit { float t, size; bool back; }; struct Puff { float t, x, y, r; };
+    struct Organ { float x, y, a, b; };
+    static const Organ& organ (int r) { static const Organ o[kRooms] = { { 682, 148, 100, 51 }, { 394, 164, 38, 35 }, { 484, 117, 35, 33 }, { 506, 187, 62, 23 } }; return o[r]; }
+    using P = Point<float>;
+
+    void tick() override
+    {
+        const double ms = Time::getMillisecondCounterHiRes(); const float dt = (float) jlimit (0.0, 0.1, (ms - lastMs) / 1000); lastMs = ms; time += dt; live = proc.liveSettings();
+        const std::array<int, kEvents> now { en.hits.load(), en.burps.load(), en.flicks.load(), en.hiccups.load(), en.nights.load(), en.tipCount.load() };
+        const float in = en.inLevel.load(), w = en.wetLevel.load(); const int tap = en.tapNow.load(); running = tap != lastTap; lastTap = tap;
+        if (now[Hit] != seen[Hit] && live.on && ! live.hold) { const float z = jlimit (0.4f, 1.0f, en.hitSize.load()); bits.push_back ({ time, z, false }); if (live.v[Chew] > 0.02f) bits.push_back ({ time + en.chewSeconds.load() - 0.5f, z * (0.4f + 0.6f * live.v[Chew]), true }); }
+        for (int i = Burps; i < kEvents; ++i) if (now[(size_t) i] != seen[(size_t) i]) started[i] = time; seen = now;
+        input = jmax (running ? in : 0.0f, input - dt * 1.2f); const float want = running ? jlimit (0.0f, 1.0f, std::sqrt (w) * 1.35f) : 0.0f; glow += (want - glow) * (want > glow ? 0.45f : 0.12f); vow += (en.vowelNow.load() - vow) * 0.3f;
+        if (input > 0.004f || glow > 0.06f || isMouseOver (true) || Time::getMillisecondCounter() < msgUntil) quietSince = time; asleep += ((time - quietSince > 12 && ! live.hold ? 1.0f : 0.0f) - asleep) * (time - quietSince > 12 ? 0.05f : 0.16f); if (asleep < 0.002f) asleep = 0;
+        bits.erase (std::remove_if (bits.begin(), bits.end(), [this] (const Bit& b) { return time - b.t > 1.3f; }), bits.end()); puffs.erase (std::remove_if (puffs.begin(), puffs.end(), [this] (const Puff& p) { return time - p.t > 4; }), puffs.end());
+        if (live.v[Gas] > 0.04f && phase (Tips, 3.3f) < 0 && asleep < 0.1f && puffs.size() < 30 && random.nextFloat() < live.v[Gas] * (0.04f + idle() * 0.4f)) { const auto& o = organ (live.room); puffs.push_back ({ time, o.x + (random.nextFloat() - 0.5f) * o.a * 1.3f, o.y - o.b * 0.4f, 8 + random.nextFloat() * 16 }); }
+        if (tipOff > 0 && --tipOff == 0) proc.setParam ("tip", 0);
+    }
+    float phase (int e, float length) const { const float p = (time - started[e]) / length; return p >= 0 && p < 1 ? p : -1; }
+    float idle() const { return jmax (glow, (0.2f + 0.08f * std::sin (time * 1.2f)) * (1 - 0.7f * asleep)); }
+    Colour tint (float l, float a) const { const float m = live.v[Mood]; return Colour::fromHSL ((live.hold ? 195.0f : jmap (jmin (1.0f, m * 1.15f), 292.0f, 168.0f)) / 360, 0.95f, jlimit (0.0f, 1.0f, l * jmap (m, 0.75f, 1.12f)), jlimit (0.0f, 1.0f, a)); }
+    static void stroke (Graphics& g, const Path& p, float w) { g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded)); }
+    static void solid (Graphics& g, const Path& p, Colour fill, Colour line, float w) { g.setColour (fill); g.fillPath (p); g.setColour (line); stroke (g, p, w); }
+    static Path ellipse (float x, float y, float a, float b) { Path p; p.addEllipse (x - a, y - b, 2 * a, 2 * b); return p; }
+
+    //==========================================================================
+    static Path body (float belly) { Path p; p.startNewSubPath (330, 92); p.cubicTo (420, 66, 640, 74, 780, 86); p.cubicTo (814, 90, 824, 120, 819, 160); p.cubicTo (816, 190, 802, 202, 780, 206); p.cubicTo (720, 212 + belly, 480, 216 + belly, 400, 208); p.cubicTo (348, 200, 322, 172, 318, 142); p.cubicTo (316, 118, 320, 100, 330, 92); p.closeSubPath(); return p; }
+    static void legs (Graphics& g, Colour fill, Colour line, float w, float drop)   // drop: so weit liegt der Rumpf tiefer
+    {
+        const float top = 196 + drop; for (float x : { 366.0f, 402.0f, 748.0f, 786.0f })
+        {
+            if (drop > 40) { solid (g, ellipse (x + (x < 500 ? -12.0f : 14.0f), 256, 24, 7), fill, line, w); continue; }
+            Path p; p.startNewSubPath (x - 11, top); p.lineTo (x - 7, 262); p.lineTo (x + 9, 262); p.lineTo (x + 13, top); solid (g, p, fill, line, w); g.setColour (line); g.fillRect (x - 6, 255.0f, 14.0f, 7.0f);
+        }
+    }
+    void head (Graphics& g, Colour fill, Colour line, float w, float open, float puff, float eye) const
+    {
+        Path jaw; jaw.startNewSubPath (262, 141); jaw.quadraticTo (236, 152 + open * 14, 201, 153 + open * 19); jaw.quadraticTo (204, 164 + open * 19, 236, 166 + open * 13); jaw.quadraticTo (272, 164, 284, 140); jaw.closeSubPath(); solid (g, jaw, fill, line, w);
+        Path skull; skull.startNewSubPath (286, 78); skull.cubicTo (264, 66, 240, 72, 228, 88); skull.lineTo (192, 116); skull.cubicTo (176, 128, 178, 150, 196, 153); skull.lineTo (242, 151); skull.cubicTo (272, 150, 292, 132, 296, 110); skull.closeSubPath(); solid (g, skull, fill, line, w);
+        if (puff > 0) solid (g, ellipse (238, 144, 15 + puff * 15, 11 + puff * 13), fill, line, w);
+        Path horn; horn.startNewSubPath (258, 72); horn.quadraticTo (246, 56, 252, 44); horn.quadraticTo (262, 58, 272, 71); solid (g, horn, fill, line, w);
+        Path ear; ear.startNewSubPath (280, 80); ear.quadraticTo (306, 62, 322, 72); ear.quadraticTo (312, 92, 287, 92); solid (g, ear, fill, line, w);
+        g.setColour (yellow); if (eye < 0.15f) g.fillRect (240.0f, 101.0f, 15.0f, 2.5f); else { g.fillPath (ellipse (247, 102, 5.5f + eye * 2.5f, 7 * eye + 1)); g.setColour (dark); g.fillPath (ellipse (245, 103, 2.8f, 2.8f)); }
+        g.setColour (rose); g.fillPath (ellipse (190, 131, 3, 4.5f));
+    }
+    void tail (Graphics& g, Colour fill, Colour line, float k) const
+    {
+        const float s = std::sin (time * 1.1f) * 7 * (1 - asleep), x = 838 + s + k * 6, y = 190 - k * 96; Path p; p.startNewSubPath (812, 98); p.cubicTo (842, 96 - k * 30, 842 + s * 0.4f, 140 - k * 60, x, y); g.setColour (line); stroke (g, p, 2.6f);
+        Path tuft; tuft.startNewSubPath (-3, -3); tuft.quadraticTo (-10, 14, 0, 26); tuft.quadraticTo (10, 14, 3, -3); tuft.closeSubPath(); tuft.applyTransform (AffineTransform::rotation (-s * 0.03f - k * 1.5f).translated (x, y)); solid (g, tuft, fill, line, 2.6f);
+    }
+    void stomach (Graphics& g, int i, float shine) const
+    {
+        const auto& m = organ (i); const bool sel = live.room == i; const float s = sel ? 0.84f + live.v[Belly] * 0.22f + (live.hold ? 0.03f : 0) + shine * 0.05f : 0.84f; Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (i == Abomasum ? -0.05f : 0.0f).scaled (s).translated (m.x, m.y));
+        Path o; if (i == Rumen) { o.startNewSubPath (-m.a, -6); o.cubicTo (-m.a, -m.b * 1.15f, -20, -m.b * 1.2f, 6, -m.b * 0.86f); o.cubicTo (40, -m.b * 1.25f, m.a, -m.b, m.a, 2); o.cubicTo (m.a, m.b, 40, m.b * 1.2f, 10, m.b * 0.84f); o.cubicTo (-30, m.b * 1.25f, -m.a, m.b, -m.a, -6); }
+        else if (i == Abomasum) { o.startNewSubPath (-m.a, -4); o.cubicTo (-m.a, -30, -10, -24, 30, -15); o.cubicTo (56, -10, 66, 0, 58, 8); o.cubicTo (20, 30, -m.a, 30, -m.a, -4); } else o.addEllipse (-m.a, -m.b, 2 * m.a, 2 * m.b); o.closeSubPath();
+        const Colour edge = sel ? tint (0.74f, 1) : violet; if (sel) for (int k = 4; k > 0; --k) { g.setColour (tint (0.6f, 0.05f + shine * 0.11f)); stroke (g, o, 3 + (float) k * (3 + shine * 5)); }
+        g.setColour (Colour (0xff0d0926)); g.fillPath (o); if (sel) { g.setGradientFill (ColourGradient (tint (0.62f, 0.16f + shine * 0.84f), 0, 0, tint (0.38f, 0.1f + shine * 0.5f), m.a, 0, true)); g.fillPath (o); }
+        {
+            Graphics::ScopedSaveState inside (g); g.reduceClipRegion (o); const Colour c = sel ? tint (0.74f, 0.75f) : violet.withAlpha (0.56f), full = sel ? tint (0.8f, 1) : violet;
+            if (i == Rumen) for (auto& q : stars) { const float z = std::fmod (q.c + space[0], 1.0f), an = q.a * 6.283f, r = z * z * m.a * 1.2f, w = 1 + z * 2.6f; g.setColour (full.withMultipliedAlpha (z * (sel ? 0.55f + shine * 0.45f : 0.6f))); g.fillRect (std::cos (an) * r, std::sin (an) * r * 0.55f, w, w); }
+            if (i == Reticulum) { Path comb; for (int y = -4; y < 5; ++y) for (int x = -4; x < 5; ++x) { const float bo = sel ? std::sin (time * 22 + (float) x * 1.3f) * shine * 3.5f : 0, X = (float) x * 15 + (y & 1 ? 7.5f : 0) + bo, Y = (float) y * 13 + bo * 0.6f; for (int k = 0; k < 6; ++k) { const P v (X + std::sin ((float) k * 1.0472f) * 7.4f, Y + std::cos ((float) k * 1.0472f) * 7.4f); if (k) comb.lineTo (v); else comb.startNewSubPath (v); } comb.closeSubPath(); } g.setColour (c); g.strokePath (comb, PathStrokeType (1.6f)); }
+            if (i == Omasum) { Path leaf; for (int k = -6; k < 7; ++k) { const float q = sel ? std::sin (time * 30 + (float) k * 1.9f) * shine * 3 : 0, x = (float) k; leaf.startNewSubPath (x * 5.6f, -36); leaf.quadraticTo (x * 8.6f + q * 2, 0, x * 5.6f, 36); } g.setColour (c); g.strokePath (leaf, PathStrokeType (1.6f)); }
+            if (i == Abomasum) for (int k = 0; k < 26; ++k) { auto& q = stars[(size_t) k]; const float z = std::fmod (q.c + space[1], 1.0f), w = 3 + (float) ((int) (q.a * 3)) * 2; g.setColour (full.withMultipliedAlpha (std::sin (z * 3.14f) * 0.9f)); g.fillRect (std::round ((q.b * 120 - 60) / 4) * 4, std::round ((24 - z * 50) / 4) * 4, w, w); }
+        }
+        g.setColour (edge); stroke (g, o, sel ? 3.0f : 1.8f);
+    }
+    static std::vector<P> route (int r) { const auto& m = organ (r); switch (r) { case Rumen: return { { 206, 150 }, { 264, 136 }, { 330, 120 }, { 430, 92 }, { 560, 104 }, { m.x - 60, m.y } }; case Reticulum: return { { 206, 150 }, { 264, 136 }, { 330, 128 }, { m.x, m.y } }; case Omasum: return { { 206, 150 }, { 264, 136 }, { 330, 120 }, { 410, 104 }, { m.x, m.y } }; default: return { { 206, 150 }, { 264, 136 }, { 330, 120 }, { 410, 112 }, { 442, 150 }, { m.x, m.y } }; } }
+    void bubble (Graphics& g, const String& s, float x, float y, float z) const { const float w = widthOf (pixel (z), s) + 16; g.setColour (yellow); g.fillRect (x - w, y - z * 0.8f, w, z * 1.05f); Path p; p.addTriangle (x - 14, y + z * 0.2f, x + 6, y + z * 0.2f + 12, x - 2, y + z * 0.1f); g.fillPath (p); text (g, s, x - w + 8, y, dark, z); }
+
+    //==========================================================================
+    void paintMain (Graphics& g) override
+    {
+        const auto& v = live.v; const float shine = idle(), night = v[Night], nz = night > 0.02f && running ? en.nightPos.load() : 0, inhale = night * jlimit (0.0f, 1.0f, nz) * nz;
+        space[0] = std::fmod (space[0] + (0.0004f + shine * 0.0035f), 1.0f); space[1] = std::fmod (space[1] + 0.0018f + shine * 0.012f, 1.0f);
+        const Colour line = mint, skin (0xff0c1430); Path grid; for (float x = 40; x < 860; x += 40) grid.addLineSegment ({ x, 40, x, 262 }, 1); for (float y = 62; y < 262; y += 40) grid.addLineSegment ({ 10, y, 860, y }, 1); g.setColour (Colour (0xff3b2f78).withAlpha (0.4f)); g.fillPath (grid);
+        {
+            Graphics::ScopedSaveState clip (g); g.reduceClipRegion (4, 4, 860, 282); const float dash[] = { 6, 5 };
+            if (night > 0.02f) { g.setColour (Colour (0xffd9d0ff).withAlpha (night)); for (auto& q : stars) { const float w = 1 + q.c * 2; g.fillRect (q.a * 850 + 6, q.b * 120 + 32, w, w); } g.fillPath (ellipse (410, 44, 18 + inhale * 7, 18 + inhale * 7)); g.setColour (dark); g.fillPath (ellipse (419, 38, 15 + inhale * 4, 15 + inhale * 4)); }
+            g.setColour (violet); g.drawDashedLine ({ 10, 263, 860, 263 }, dash, 2, 1.5f);
+            // Herde
+            const int herd = v[Herd] < 0.02f ? 0 : jlimit (1, 4, (int) std::ceil (v[Herd] * 4 - 0.08f)); for (int k = 0; k < herd; ++k) { Graphics::ScopedSaveState s (g); const float at[] = { -52, 500, 130, 330 }, sway = std::sin (time * (0.5f + (float) k * 0.13f) + (float) k * 2) * 4 * (1 - asleep); g.addTransform (AffineTransform::scale (0.42f).translated (at[k] + sway, 268 * 0.58f - 6)); const Colour c = Colour (0xff9a86ff).withAlpha (0.35f + v[Herd] * 0.45f), f (0xff120e30); legs (g, f, c, 4, 0); solid (g, body (10), f, c, 4); head (g, f, c, 4, 0, 0, asleep > 0.5f ? 0.0f : 1.0f); }
+
+            const float hic = phase (Hics, 0.4f), bu = phase (Burps, 1.15f), fk = phase (Flicks, 0.45f), tp = phase (Tips, 3.3f), pi = MathConstants<float>::pi; const bool mooing = v[Moo] > 0.05f && glow > 0.12f;
+            float flip = 1; if (tp >= 0) flip = tp < 0.33f ? std::cos (tp / 0.33f * pi) : tp < 0.52f ? -1.0f : -std::cos ((tp - 0.52f) / 0.48f * pi);
+            const bool chewing = std::any_of (bits.begin(), bits.end(), [this] (const Bit& b) { return b.back && time - b.t > 0.4f; }); const auto way = route (live.room);
+            {
+                Graphics::ScopedSaveState cow (g); const float jump = hic >= 0 ? std::sin (hic * pi) * -13 * (0.4f + v[Hiccup] * 0.6f) : 0; auto t = AffineTransform::translation (0, jump); if (flip != 1) t = AffineTransform::translation (0, -168).scaled (1, std::abs (flip) < 0.06f ? 0.06f : flip).translated (0, 168 + jump); g.addTransform (t);
+                const float sink = asleep * asleep * (3 - 2 * asleep), drop = 46 * sink, nod = 52 * sink, breath = std::sin (time * (1.2f - 0.4f * sink)) * (2 + 2 * sink);
+                legs (g, skin, line, 2.6f, drop);
+                {
+                    Graphics::ScopedSaveState trunk (g); g.addTransform (AffineTransform::translation (0, drop)); tail (g, skin, line, fk >= 0 ? std::sin (fk * pi) * v[Flick] : 0);
+                    if (sink < 0.6f) { const float d = v[Belly] * 14; Path u; u.startNewSubPath (684, 206); u.quadraticTo (684, 236 + d, 710, 236 + d); u.quadraticTo (736, 236 + d, 736, 204); solid (g, u, Colour (0xff3a1838), rose, 2.6f); for (float x : { 700.0f, 720.0f }) { Path q; q.startNewSubPath (x, 235 + d); q.lineTo (x, 242 + d); stroke (g, q, 2.6f); } }
+                    Path neck; neck.startNewSubPath (276, 78 + nod); neck.quadraticTo (304, 88 + nod * 0.5f, 342, 90); neck.lineTo (330, 170); neck.quadraticTo (296, 166 + nod * 0.4f, 268, 146 + nod); solid (g, neck, skin, line, 2.6f);
+                    const Path hull = body ((v[Belly] * 40 + breath + inhale * 16) * (1 - 0.8f * sink)); g.setColour (skin); g.fillPath (hull);
+                    {
+                        Graphics::ScopedSaveState inside (g); g.reduceClipRegion (hull); g.setColour (violet.withAlpha (0.16f)); g.fillPath (ellipse (590, 84, 62, 34)); g.fillPath (ellipse (785, 170, 42, 40)); g.fillPath (ellipse (342, 118, 30, 26));
+                        Path ribs; for (int k = 0; k < 11; ++k) { const float x = (float) k * 36; ribs.startNewSubPath (356 + x, 84); ribs.quadraticTo (338 + x, 150, 362 + x, 216); } g.setColour (line.withAlpha (0.2f)); stroke (g, ribs, 4); Path spine; spine.startNewSubPath (334, 100); spine.quadraticTo (560, 76, 806, 100); const float gap[] = { 9, 6 }; Path bones; PathStrokeType (7).createDashedStroke (bones, spine, gap, 2); g.fillPath (bones);
+                    }
+                    g.setColour (line); stroke (g, hull, 2.6f);
+                    auto shift = [nod] (P p) { return p.x < 300 ? P (p.x, p.y + nod) : p; }; Path pipe; for (size_t k = 0; k < way.size(); ++k) if (k) pipe.lineTo (shift (way[k])); else pipe.startNewSubPath (shift (way[k])); g.setColour (plum); stroke (g, pipe, 12); g.setColour (tint (0.6f, 0.35f)); stroke (g, pipe, 2);
+                    for (int i : { 1, 2, 3, 0 }) stomach (g, i, live.room == i ? shine : 0);
+                    for (auto& b : bits) { const float q = time - b.t; if (q < 0) continue; float p = q / 0.55f; if (b.back) p = q < 0.5f ? 1 - q / 0.5f : (q - 0.5f) / 0.55f; if (p > 1) continue; const float f = jlimit (0.0f, 0.9999f, p) * (float) (way.size() - 1); const auto k = (size_t) f; const P at = shift (way[k] + (way[k + 1] - way[k]) * (f - (float) k)); const float r = (4 + b.size * 5) * (0.6f + v[Gulp] * 0.7f); g.setColour (b.back ? pink : yellow); g.fillPath (ellipse (at.x, at.y, r, r)); }
+                    const float open = jlimit (0.0f, 1.1f, live.hold ? 0.0f : jmax (jmax (input * 2.2f * (0.4f + v[Gulp]), chewing ? 0.35f + 0.35f * std::sin (time * 9) : 0.0f), jmax (bu >= 0 ? std::sin (bu * pi) * 1.1f : 0.0f, mooing ? 0.2f + vow * 0.8f : 0.0f)));
+                    g.addTransform (AffineTransform::translation (0, nod)); head (g, skin, line, 2.6f, sink > 0.3f ? 0 : open, live.hold ? 0.85f + std::sin (time * 16) * 0.05f : 0, live.hold ? 1.5f : tp >= 0 ? 1.4f : sink > 0.3f || std::fmod (time, 4.7f) < 0.13f ? 0.0f : night > 0.5f ? 0.45f : 1.0f);
+                }
+            }
+            for (auto& p : puffs) { const float q = (time - p.t) / 4, r = p.r * (1 + q * 1.6f), x = p.x + std::sin (q * 5 + p.r) * 12, y = p.y - q * 100; g.setGradientFill (ColourGradient (tint (0.66f, std::sin (q * pi) * 0.32f), x, y, tint (0.66f, 0), x + r, y, true)); g.fillEllipse (x - r, y - r, 2 * r, 2 * r); }
+            if (asleep < 0.5f) { wave (g, en.inTap, 14, 154, 157, 34, yellow.withAlpha (running && input > 0.003f ? 1.0f : 0.5f), true); }
+            if (v[Flick] > 0.02f && asleep < 0.3f) { const float a = time * 3, x = 846 + std::sin (a * 1.7f) * 9 + (fk >= 0 ? fk * 12 : 0), y = 74 + std::cos (a * 2.3f) * 9; g.setColour (yellow); g.fillRect (x, y, 4.0f, 3.0f); g.fillRect (x + (std::sin (time * 60) > 0 ? -2.0f : 3.0f), y - 3, 3.0f, 2.0f); }
+            if (asleep > 0.6f) for (int k = 0; k < 3; ++k) { const float q = std::fmod (time * 0.3f + (float) k / 3, 1.0f); text (g, "Z", 176 - q * 46 + std::sin (q * 6) * 5, 170 - q * 90, yellow.withAlpha (std::sin (q * pi) * (asleep - 0.6f) * 2.5f), 20 + q * 16); }
+            else if (bu >= 0 && flip == 1) bubble (g, "BURP", 172 - bu * 26, 112 - bu * 30, 24 + std::sin (bu * pi) * 12); else if (hic >= 0) bubble (g, "HIC", 170, 108, 26); else if (live.hold) bubble (g, "HMPF", 170, 108, 24); else if (mooing) bubble (g, "M" + String::repeatedString (vow < 0.4f ? "U" : "O", 2 + roundToInt (vow * 5)), 170, 108, 26);
+        }
+        g.setColour (Colour (0xff120e30)); g.fillRect (866, 4, 170, 282);
+        for (int i = 0; i < kRooms; ++i) { const float y = 38 + 48 * (float) i; const bool on = live.room == i; g.setColour (on ? pink : over == i ? plum : Colour (0xff1f1848)); g.fillRect (872.0f, y, 158.0f, 44.0f); text (g, kRoomNames[i], 881, y + 19, on ? dark : Colour (0xffd9d0ff), 22); text (g, kRoomKinds[i], 881, y + 37, on ? dark : pale, 18); }
+        wave (g, en.wetTap, 873, 156, 258, 22, tint (0.68f, running ? 1.0f : 0.6f), false);
+        header (g, 856, String()); text (g, "DECAY " + (live.hold ? String ("FOREVER") : seconds()), 18, 282, pale, 20);
+    }
+    String seconds() const { const double s = decaySeconds (live.v[Digest], live.room); return (s < 10 ? String (s, 1) : String (roundToInt (s))) + " S"; }
+    void wave (Graphics& g, const cow::Tap& t, float x, float w, float y, float h, Colour c, bool taper) const
+    {
+        Path p; const int points = 78, step = 11, end = en.tapNow.load() - 4; for (int i = 0; i < points; ++i) { const float z = running ? jlimit (-1.0f, 1.0f, t.get (end - (points - i) * step) * 1.8f) * h * (taper ? 1 - (float) i / 110 : 1) : 0, a = x + w * (float) i / (points - 1); if (i) p.lineTo (a, y - z); else p.startNewSubPath (a, y - z); } g.setColour (c); stroke (g, p, 2);
+    }
+    //==========================================================================
+    int roomAt (P p) const { if (browser) return -1; if (p.x >= 866) return p.y >= 38 && p.y < 226 ? jlimit (0, 3, (int) ((p.y - 38) / 48)) : -1; if (asleep < 0.3f && phase (Tips, 3.3f) < 0) for (int i : { 1, 2, 3, 0 }) { const auto& o = organ (i); const float a = (p.x - o.x) / o.a, b = (p.y - o.y) / o.b; if (a * a + b * b < 1.1f) return i; } return -1; }
+    void clickMain (const MouseEvent& e) override
+    {
+        const int r = roomAt (e.position); quietSince = time; if (r >= 0) { if (proc.value ("hold") > 0.5f && r != roundToInt (proc.value ("room"))) { message ("HOLD IT IN", "RELEASE FIRST"); return; } proc.setParam ("room", (float) r); proc.dirty = true; message (kRoomNames[r], kRoomKinds[r]); return; }
+        if (e.position.x > 180 && e.position.x < 850 && e.position.y > 44 && phase (Tips, 3.3f) < 0) { proc.setParam ("tip", 1); tipOff = 8; message ("TIPPING", "SORRY COW"); if (! running) started[Tips] = time; }
+    }
+    void mouseMove (const MouseEvent& e) override { const int r = roomAt (e.position); if (r != over) { over = r; repaint(); } }
+    void mouseExit (const MouseEvent&) override { over = -1; }
+    RumiEditor& ed; RumiProcessor& proc; Engine& en; Settings live; std::array<Star, 60> stars; std::vector<Bit> bits; std::vector<Puff> puffs; std::array<int, kEvents> seen {}; Random random; double lastMs = 0;
+    float time = 100, started[kEvents] { -99, -99, -99, -99, -99, -99 }, glow = 0, input = 0, vow = 0, asleep = 0, quietSince = 100, space[2] {}; int lastTap = 0, tipOff = 0, over = -1; bool running = false;
+};
+
+//==============================================================================
+#define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
+RumiEditor::RumiEditor (RumiProcessor& p) : CowEditor (p, 828, "RUMI-NATE", "FOUR STOMACHS NO HURRY", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "RUMI-NATE"), rumiProc (p)
+{
+    auto x = std::make_unique<Xray> (*this); xray = x.get(); setScreen (std::move (x), 130);
+    for (int k = 0; k < kKnobs; ++k)
+    {
+        const char* label = kKnobNames[k]; const String id = RumiProcessor::knobId (k); const bool main = k < Chew; const float cx = k < Mood ? 108 + 134 * (float) k : main ? 636.0f : 108 + 145 * (float) (k - Chew);
+        addKnob ({ [label] { return String (label); }, [id] { return id; }, cx, main ? 524.0f : 688.0f, k < Mood ? 54.0f : main ? 40.0f : 34.0f, main ? 598.0f : 743.0f, k < Mood ? 28.0f : main ? 25.0f : 21.0f, k, label });
+    }
+    addPress ({ 714, 474, 100, 100 }, "Hold it in", [this] { hold(); }); addPress ({ 864, 504, 72, 72 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 974, 504, 72, 72 }, "On", [this] { toggle ("on", "RUMI-NATE"); });
+    finish();
+}
+void RumiEditor::hold() { const bool h = proc.value ("hold") > 0.5f; proc.setParam ("hold", h ? 0.0f : 1.0f); say ("HOLD IT IN", h ? "RELEASED" : "HMMMPF"); }
+int RumiEditor::lights() const { return (proc.value ("hold") > 0.5f ? 1 : 0) | (proc.value ("on") > 0.5f ? 2 : 0); }
+String RumiEditor::knobText (int i) const
+{
+    const auto s = rumiProc.settings(); const float v = s.v[(size_t) i]; const String pc = String (roundToInt (v * 100)) + "%";
+    switch (i) { case Gulp: return "MIX " + pc; case Belly: return "SIZE " + String (roundToInt (sizeMetres (v))) + " M"; case Digest: { const double d = decaySeconds (v, s.room); return "DECAY " + (d < 10 ? String (d, 1) : String (roundToInt (d))) + " S"; } case Gas: return "DIFFUSION " + pc; case Mood: return (v < 0.35f ? "DARK " : v > 0.65f ? "BRIGHT " : "MILD ") + pc; default: return v < 0.015f ? String ("OFF") : pc; }
+}
+void RumiEditor::paintPanel (Graphics& g)
+{
+    for (int i = 0; i < 15; ++i) { const float x = i < 8 ? 868 + 25 * (float) i : 160 + 145 * (float) (i - 8), y = i < 8 ? 474.0f : 662.0f; light (g, { x - 10, y - 10, 20, 20 }, led[i], true, 8); }
+    if (proc.value ("hold") > 0.5f) light (g, { 724, 484, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 868, 508, 64, 64 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 978, 508, 64, 64 }, 1, true, 12);
+    handText (g, "HOLD IT IN", 764, 598, 23, 1, ink); handText (g, "RANDOM", 900, 598, 22, 1, ink); handText (g, "ON", 1010, 598, 22, 1, ink);
+}
+void RumiEditor::tickPanel()
+{
+    if (xray == nullptr) return; const auto& s = xray->live; const auto& v = s.v; const bool on = s.on; const float pi = MathConstants<float>::pi; auto pulse = [&] (int e, float len) { const float p = xray->phase (e, len); return p < 0 ? 0.0f : std::sin (p * pi); };
+    const bool chewing = std::any_of (xray->bits.begin(), xray->bits.end(), [this] (const Xray::Bit& b) { return b.back && xray->time > b.t + 0.3f; });
+    float want[15]; for (int i = 0; i < 8; ++i) want[i] = on ? jlimit (0.0f, 1.0f, xray->glow * 8.6f - (float) i) : 0;
+    const float act[7] = { chewing ? 1.0f : 0.35f, 0.35f + 0.65f * pulse (Xray::Burps, 1.15f), 0.35f + 0.6f * jmin (1.0f, xray->glow * 2) * xray->vow, 0.3f + 0.7f * pulse (Xray::Flicks, 0.45f), 0.3f + 0.7f * pulse (Xray::Hics, 0.4f), 0.4f + 0.6f * xray->glow, 0.3f + 0.7f * (xray->running ? jlimit (0.0f, 1.0f, rumiProc.engine.nightPos.load()) : 0.0f) };
+    for (int i = 0; i < 7; ++i) want[8 + i] = on && v[(size_t) (Chew + i)] > 0.015f ? act[i] : 0;
+    bool a = false, b = false; for (int i = 0; i < 15; ++i) if (std::abs (want[i] - led[i]) > 0.03f || (want[i] == 0 && led[i] != 0)) { led[i] = want[i]; (i < 8 ? a : b) = true; } if (a) redraw ({ 845, 452, 225, 44 }); if (b) for (int i = 0; i < 7; ++i) redraw ({ 142 + 145 * i, 644, 36, 36 });
+}

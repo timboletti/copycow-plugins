@@ -1,0 +1,47 @@
+COPYCOW RUMI-NATE 1.0.0
+Four stomachs, no hurry
+
+INSTALLIEREN
+"CC RUMI-NATE 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+DIE VIER MAEGEN
+Im Display anklicken, in der Kuh oder rechts in der Liste:
+RUMEN      Weltall, riesig und weich
+RETICULUM  Feder, scheppert und zieht sich bei jedem Anschlag auseinander
+OMASUM     Platte, dicht und glatt
+ABOMASUM   Digitalhall der 70er, koernig und warm
+
+DIE HAUPTREGLER
+GULP       Anteil des Halls. Auf einer Return-Spur ganz aufdrehen
+BELLY      Groesse des Raums
+DIGEST     Laenge des Halls
+GAS        Dichte und Bewegung
+MOOD       dunkel bis hell
+HOLD IT IN friert den Hall ein. Was du danach spielst, bleibt trocken darueber.
+           Solange er haelt, laesst sich der Magen nicht wechseln
+
+DIE EXTRAS, auf 0 sind sie aus
+CHEW       der Hall kommt im Takt noch einmal hoch, leiser und dunkler
+BURP       wird es still, stoesst die Kuh auf: Der Hall schwillt an und faellt ab
+MOO        Vokalfilter von M ueber U nach O
+TAIL FLICK wedelt den Hall im Takt weg, auf den Offbeats
+HICCUP     der Hall bleibt ab und zu haengen
+HERD       mehrere verstimmte Halle, breit verteilt
+NIGHT      Rueckwaertshall, atmet auf den naechsten Schlag zu
+Kuh anklicken: Sie faellt um und der Hall leiert herunter. Geht auch als
+Automation, der Parameter heisst "Tip The Cow".
+
+PRESETS
+Name im Display anklicken: 420 Presets in sieben Gruppen. RANDOM wuerfelt.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
+Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License).

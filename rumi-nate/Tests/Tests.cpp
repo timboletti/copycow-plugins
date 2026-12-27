@@ -1,0 +1,53 @@
+#include "CowTests.h"
+using namespace rumi;
+
+// kurze Anschlaege mit Pause, damit man die Fahne messen kann
+static Sound plucks (double sr, double seconds, double every, double active)
+{
+    const int n = (int) (sr * seconds); Sound b (2, n); Random q (3); double ph[3] {};
+    for (int i = 0; i < n; ++i) { const double t = i / sr, z = std::fmod (t, every), e = t < active ? jmin (1.0, z / 0.002) * std::exp (-z * 9) : 0; double v = 0; const double f[] = { 220, 329.6, 523.2 }; for (int k = 0; k < 3; ++k) { ph[k] += f[k] / sr; ph[k] -= std::floor (ph[k]); v += std::sin (2 * MathConstants<double>::pi * ph[k]) + 0.3 * (2 * ph[k] - 1); } v += (q.nextDouble() * 2 - 1) * std::exp (-z * 90) * 2; b.setSample (0, i, (float) (v * e * 0.16)); b.setSample (1, i, (float) (v * e * 0.15)); }
+    return b;
+}
+static Sound burst (double sr, double seconds) { const int n = (int) (sr * seconds); Sound b (2, n); b.clear(); Random q (7); for (int i = 0; i < (int) (0.05 * sr); ++i) { b.setSample (0, i, q.nextFloat() - 0.5f); b.setSample (1, i, q.nextFloat() - 0.5f); } return b; }
+static double level (const Sound& a, double sr, double from, double to) { return toDb (std::sqrt (0.5 * (std::pow (a.getRMSLevel (0, (int) (from * sr), (int) ((to - from) * sr)), 2.0) + std::pow (a.getRMSLevel (1, (int) (from * sr), (int) ((to - from) * sr)), 2.0)))); }
+static double bright (const Sound& a, double sr, double from, double to) { double d = 0, e = 1.0e-12; for (int i = (int) (from * sr) + 1; i < (int) (to * sr); ++i) { d += std::pow (a.getSample (0, i) - a.getSample (0, i - 1), 2.0); e += std::pow (a.getSample (0, i), 2.0); } return std::sqrt (d / e); }
+
+int main (int argc, char** argv)
+{
+    std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; RumiProcessor p; Host h; h.bpm = 120; const double sr = 48000; auto P = [&] (const char* id, float v) { p.setParam (id, v); };
+    auto plain = [&] (int room) { p.loadPreset (0); P ("room", (float) room); for (auto* id : { "chew", "burp", "moo", "flick", "hiccup", "herd", "night" }) P (id, 0); P ("gulp", 1); P ("belly", 0.55f); P ("digest", 0.5f); P ("gas", 0.6f); P ("mood", 0.5f); };
+
+    for (int r = 0; r < kRooms; ++r)
+    {
+        plain (r); const String n = kRoomNames[r]; const auto x = plucks (sr, 6, 0.5, 6); const double ref = level (x, sr, 1, 6); double lo = 99, hi = -99;
+        for (float d : { 0.15f, 0.5f, 0.85f }) for (float b : { 0.1f, 0.6f, 1.0f }) { P ("digest", d); P ("belly", b); const double e = level (run (p, h, x, sr, 512), sr, 1, 6) - ref; std::cout << "      " << n << " digest " << d << " belly " << b << ": " << String (e, 1) << " dB\n"; lo = jmin (lo, e); hi = jmax (hi, e); } CHECK (lo > -14 && hi < 6, n << ": Pegel " << String (lo, 1) << " bis " << String (hi, 1) << " dB zum Eingang");
+        plain (r); P ("digest", 0.4f); const auto y = run (p, h, burst (sr, 5), sr, 512); const double T = decaySeconds (0.4f, r), a = level (y, sr, 0.35, 0.45), b = level (y, sr, 0.35 + T * 0.5, 0.45 + T * 0.5), rt = 60 * T * 0.5 / jmax (0.1, a - b); CHECK (rt > T * 0.6 && rt < T * 1.45, n << ": Abklingzeit " << String (rt, 2) << " s, eingestellt " << String (T, 2) << " s");
+        double corr = 0, l2 = 1.0e-12, r2 = 1.0e-12; for (int i = 14400; i < 48000; ++i) { corr += y.getSample (0, i) * y.getSample (1, i); l2 += std::pow (y.getSample (0, i), 2.0); r2 += std::pow (y.getSample (1, i), 2.0); } corr /= std::sqrt (l2 * r2); CHECK (std::abs (corr) < 0.45, n << ": schoen breit (Korrelation " << String (corr, 2) << ")");
+        P ("mood", 0.1f); const double d0 = bright (run (p, h, burst (sr, 3), sr, 512), sr, 0.3, 1); P ("mood", 0.9f); const double d1 = bright (run (p, h, burst (sr, 3), sr, 512), sr, 0.3, 1); CHECK (d1 > d0 * 1.4, n << ": MOOD macht heller (" << String (d0, 3) << " nach " << String (d1, 3) << ")");
+        plain (r); { const auto z = run (p, h, plucks (sr, 40, 0.5, 3), sr, 512, true, [&] (int k) { if (k == 0) P ("hold", 0); if (k == (int) (2.9 * sr / 512)) P ("hold", 1); }); const double early = level (z, sr, 4, 6), late = level (z, sr, 37, 39.5), b0 = bright (z, sr, 4, 6), b1 = bright (z, sr, 37, 39.5); CHECK (early > -45 && std::abs (late - early) < 1.0 && b1 > b0 * 0.85, n << ": HOLD steht nach 35 s (" << String (early, 1) << " dB, dann " << String (late, 1) << " dB)"); P ("hold", 0); }
+        plain (r); P ("digest", 1); P ("belly", 1); P ("gas", 1); P ("mood", 1); { const auto z = run (p, h, plucks (sr, 60, 0.5, 60), sr, 512); CHECK (clean (z) && z.getMagnitude (0, z.getNumSamples()) < 1.6f, n << ": eine Minute voll aufgedreht, Spitze " << z.getMagnitude (0, z.getNumSamples())); }
+    }
+    // Extras: jedes veraendert den Klang deutlich
+    { plain (0); const auto x = plucks (sr, 8, 0.5, 5); const auto base = run (p, h, x, sr, 512); for (auto* id : { "chew", "burp", "moo", "flick", "hiccup", "herd", "night" }) { P (id, 0.8f); const auto y = run (p, h, x, sr, 512); CHECK (diff (base, y, 0, 24000) > 0.03f && clean (y) && y.getMagnitude (0, y.getNumSamples()) < 1.6f, String (id).toUpperCase() << " wirkt"); P (id, 0); }
+      P ("tip", 1); const auto y = run (p, h, x, sr, 512); CHECK (diff (base, y, 0, 100) > 0.03f, "Umkippen wirkt"); P ("tip", 0); }
+    { plain (2); const auto base = run (p, h, plucks (sr, 4, 0.5, 4), sr, 512); int dead = 0; for (auto* id : { "gulp", "belly", "digest", "gas", "mood" }) { plain (2); P (id, 0.15f); dead += diff (base, run (p, h, plucks (sr, 4, 0.5, 4), sr, 512), 0, 0) < 0.01f; } CHECK (dead == 0, "Alle fuenf Hauptregler wirken"); }
+    // Umschalten und Drehen ohne Knacken, geprueft an einem tiefen Dauerton
+    { plain (0); const auto x = sine (sr, 12, 110, 0.35f); double still = 0; for (int r = 0; r < 4; ++r) { P ("room", (float) r); still = jmax (still, jump (run (p, h, x, sr, 128), 4800)); } const double sw = jump (run (p, h, x, sr, 128, true, [&] (int k) { if (k % 300 == 0) P ("room", (float) (k / 300 % 4)); if (k % 1100 == 500) P ("on", 0); if (k % 1100 == 650) P ("on", 1); if (k % 900 == 700) P ("hold", 1); if (k % 900 == 850) P ("hold", 0); }), 4800); P ("on", 1); P ("hold", 0);
+      const double tn = jump (run (p, h, x, sr, 128, true, [&] (int k) { P ("belly", 0.5f + 0.4f * (float) std::sin (k * 0.01)); P ("digest", 0.5f + 0.3f * (float) std::sin (k * 0.017)); P ("gas", 0.5f + 0.4f * (float) std::sin (k * 0.013)); }), 4800); std::cout << "      Kruemmung: Stand " << still << ", Umschalten " << sw << ", Drehen " << tn << "\n"; CHECK (sw < still * 4 + 0.02 && tn < still * 4 + 0.02, "Umschalten und Drehen ohne Knacken"); }
+    { plain (0); P ("gulp", 0); const auto x = plucks (sr, 2, 0.5, 2); CHECK (diff (x, run (p, h, x, sr, 512), 0, 0) < 1.0e-6f, "GULP 0 ist das Original"); }
+
+    common (p, h);
+
+    if (argc > 1)
+    {
+        const File dir (argv[1]); dir.createDirectory(); p.sizePercent = 100;
+        for (int r = 0; r < kRooms; ++r) { plain (r); P ("digest", r == 0 ? 0.35f : r == 1 ? 0.55f : 0.45f); Sound x (2, 4 * 48000); x.clear(); x.setSample (0, 100, 0.9f); x.setSample (1, 100, 0.9f); wav (dir.getChildFile (String ("ir_") + kRoomNames[r] + ".wav"), run (p, h, x, sr, 512), sr); }
+        for (int pr : { 240, 60, 120, 180, 300, 304, 360, 361, 362, 364 }) { p.loadPreset (pr); P ("gulp", 0.5f); wav (dir.getChildFile (p.presetName + ".wav"), run (p, h, plucks (44100, 9, 0.5, 5), 44100, 512), 44100); }
+        p.prepareToPlay (44100, 1470); h.ppq = 0; auto shot = [&] (const String& n, double seconds, std::function<void (RumiEditor&)> f = {}) { std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& fe = static_cast<RumiEditor&> (*e); if (f) f (fe); if (seconds > 0) play (p, h, seconds); else MessageManager::getInstance()->runDispatchLoopUntil ((int) (-seconds * 1000)); save (dir.getChildFile (n), e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f)); };
+        p.look = 1; p.loadPreset (240); shot ("metall.png", 1.2); p.look = 2; p.loadPreset (124); shot ("holz.png", 1.2); p.look = 3; p.loadPreset (180 + 2); shot ("fell.png", 1.2); p.look = 1; p.loadPreset (60); shot ("plate.png", 1.3);
+        p.loadPreset (241); shot ("liste.png", 0.2, [] (RumiEditor& e) { click (e.screen.get(), { 80, 20 }, { 80, 20 }); }); p.loadPreset (364); shot ("wild.png", 2.1); P ("hold", 1); shot ("hold.png", 0.6); P ("hold", 0); shot ("tip.png", 1.4, [] (RumiEditor& e) { click (e.screen.get(), { 600, 215 }, { 600, 215 }); }); p.loadPreset (240); shot ("schlaf.png", -17);
+        p.modOpen = true; p.loadPreset (240); for (int i = 0; i < 5; ++i) P (("mod" + String (i + 1) + "Depth").toRawUTF8(), i % 2 ? -0.4f : 0.5f); P ("mod2Range", 2); P ("mod7On", 0); p.setParam (p.cellId (0, 3), 0.3f); shot ("mod.png", 1.5); shot ("mod_grid.png", 0.5, [] (RumiEditor& e) { for (int i = 0; i < e.getNumChildComponents(); ++i) if (e.getChildComponent (i)->getHeight() == 376) for (auto* c : e.getChildComponent (i)->getChildren()) if (c->getWidth() == 1040) click (c, { 30, 150 }, { 30, 150 }); }); shot ("map.png", 0.3, [&] (RumiEditor& e) { e.setMapping (6); });
+        { std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& fe = static_cast<RumiEditor&> (*e); fe.setMapping (6); fe.assign (3, false); auto q = p.modSettings().slot[6]; CHECK (q.target == 3 && q.depth > 0.3f && fe.mapping < 0 && p.modOn (6), "MAP weist GAS zu"); p.clearMods(); CHECK (p.modSettings().slot[1].range == 1, "CLEAR stellt den Schieber auf 100 %"); click (fe.screen.get(), { 900, 150 }, { 900, 150 }); CHECK (p.value ("room") == 2, "Magen in der Liste waehlen"); click (fe.screen.get(), { 394, 164 }, { 394, 164 }); CHECK (p.value ("room") == 1, "Magen in der Kuh waehlen"); fe.hold(); CHECK (p.value ("hold") > 0.5f, "HOLD IT IN schaltet"); click (fe.screen.get(), { 900, 60 }, { 900, 60 }); CHECK (p.value ("room") == 1, "Beim Halten bleibt der Magen"); fe.hold(); } p.modOpen = false;
+    }
+    std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
+}
