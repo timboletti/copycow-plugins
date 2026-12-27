@@ -1,4 +1,4 @@
-// design rules of 27.12.2026: standard size 90 %, looks at once, ON and MAP in MILK-SHAKE. Written new for 1.6, ui15.cpp stays as the record of 1.5.
+// as ui16.cpp, plus the bull on the display and the ON rule of the afternoon of 27.12.2026 (1.7)
 #include "../src/editor.h"
 #include <cstdio>
 #include <cstdlib>
@@ -80,8 +80,22 @@ int main() {
   { dn(col(2) + 57, ky); float m = h.v[pMode]; dn(84, 600); CHECK(!ed.mapping() && h.v[pMode] == m); }           // a click beside it cancels and changes nothing
   dn(col(1) + 20, ky); CHECK(h.v[onId(1)] == 0); run(3); dump("map_c.raw"); dn(col(2) + 85, ky); run(1); dump("map_d.raw"); dn(60, Editor::DY + 88);
   dn(786, Editor::DY + 34); for (int s = 0; s < kMods; s++) CHECK(h.v[onId(s)] == 1);                            // RANDOM switches all on
-  dn(col(5) + 20, ky); dn(896, Editor::DY + 34); CHECK(h.v[onId(5)] == 0); for (int s = 0; s < kMods; s++) CHECK(h.v[modId(s, mDepth)] == .5f);   // CLEAR leaves ON alone
+  h.v[modId(5, mDepth)] = .8f; dn(col(5) + 20, ky); CHECK(h.v[onId(5)] == 0); dn(896, Editor::DY + 34); CHECK(h.v[onId(5)] == 0); for (int s = 0; s < kMods; s++) CHECK(h.v[modId(s, mDepth)] == .5f);   // CLEAR leaves ON alone
   dn(col(5) + 57, ky); dn(900, 705); CHECK(ed.mapping() == false);
+  // ON without any effect starts at +40 %, with an effect it only switches
+  if (!h.o) dn(900, 705); CHECK(h.o);
+  for (int s = 0; s < kMods; s++) for (int was = 0; was < 2; was++) {
+    for (int k = 0; k < 11; k++) h.v[cellId(s, k)] = .5f; h.v[modId(s, mDepth)] = .5f; h.v[onId(s)] = was; float sh = h.v[modId(s, mShape)], tr = h.v[modId(s, mTarget)];
+    dn(col(s) + 20, ky); CHECK(h.v[onId(s)] == 1 && fabsf(h.v[modId(s, mDepth)] - .7f) < 1e-4);
+    dn(col(s) + 20, ky); CHECK(h.v[onId(s)] == 0 && fabsf(h.v[modId(s, mDepth)] - .7f) < 1e-4); dn(col(s) + 20, ky); CHECK(h.v[onId(s)] == 1 && h.v[modId(s, mShape)] == sh && h.v[modId(s, mTarget)] == tr);
+    h.v[modId(s, mDepth)] = .5f; h.v[cellId(s, 2)] = .8f; dn(col(s) + 20, ky); CHECK(h.v[onId(s)] == 0 && h.v[modId(s, mDepth)] == .5f); h.v[onId(s)] = 1; h.v[cellId(s, 2)] = .5f;
+  }
+  // the bull: a click on his ring plucks, the rest of him does nothing
+  milkshake(); h.hit.clear(); ed.mouseDown(780, 279, 1, false); CHECK(h.v[pPluck] == 1); ed.mouseUp(); CHECK(h.v[pPluck] == 0 && h.hit == std::set<int>{pPluck}); h.hit.clear(); dn(780, 190); dn(700, 200); CHECK(h.hit.empty());
+  { for (int s = 0; s < kMods; s++) h.v[onId(s)] = 0; float base[16] = {0}; base[pTune] = .5f; base[pStructure] = .1f; base[pBright] = .5f; base[pDamping] = .4f; base[pPosition] = .5f; base[pMix] = 1; base[pSource] = 1; base[pLevel] = .667f; base[pBend] = .5f;
+    struct { int id; float v; } T[] = {{-1,0},{pTune,0},{pTune,1},{pStructure,1},{pBright,0},{pBright,1},{pDamping,1},{pPosition,0},{pPosition,.9f},{pMix,.1f},{pMode,.2f},{pMode,.4f},{pMode,.6f},{pMode,.8f},{pMode,1},{pPoly,1},{pAuto,.25f},{pAuto,1},{pDrunk,1},{pDrive,1},{pLevel,0},{pLevel,1},{pSource,0},{pBypass,1}};
+    int n = 0; for (auto& q : T) { for (int i = 0; i < 16; i++) h.v[i] = base[i]; if (q.id >= 0) h.v[q.id] = q.v; run(30); ed.mouseDown(780, 279, 1, false); run(1); ed.mouseUp(); run(5); snprintf(f, 32, "k%02d.raw", n++); dump(f); } }
+  milkshake(); run(3); dn(900, 705);
   // ON/OFF survives in a user preset
   { float v[kNumParams]; memcpy(v, h.v, sizeof v); v[onId(3)] = 0; CHECK(savePreset("OnOff", v)); for (auto& p : userPresets()) if (p.name == "OnOff") { CHECK(p.v[onId(3)] == 0 && p.v[onId(4)] == 1); } deletePreset("OnOff"); }
   // an off modulator sounds exactly like one with depth zero

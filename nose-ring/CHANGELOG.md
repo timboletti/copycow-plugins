@@ -1,6 +1,21 @@
 # Changelog
 
-Aktuelle Version: **1.6.0**
+Aktuelle Version: **1.8.1**
+
+## 1.8.1 (2026-12-27)
+
+- Synth: SYMPATHY folgt bei STRUCTURE links jetzt der gespielten Taste
+- Synth: Anschlaege sind gleichmaessiger laut, einzelne Toene gehen nicht mehr unter
+- Synth: tiefe Toene bei SOURCE INPUT sind lauter. Der Effekt klingt unveraendert
+
+## 1.8.0 (2026-12-27)
+
+- Jeder Drehregler zeigt sich am Bullen: Ring, Augen, Ohrringe, Hoerner, Gras, Dampf
+
+## 1.7.0 (2026-12-27)
+
+- Bulle im Display, sein Nasenring klingt mit. Klick auf den Ring zupft an
+- MILK-SHAKE: ON startet mit +40 %, nur ausgeschaltete Modulatoren sind dunkel, Titel und Leder neu gesetzt
 
 ## 1.6.0 (2026-12-27)
 

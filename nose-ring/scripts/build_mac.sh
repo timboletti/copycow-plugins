@@ -43,7 +43,7 @@ codesign --verify --deep --strict "$VST3"
 
 echo "== Tests =="
 HOST=$(uname -m); [ "$HOST" = arm64 ] && HOST=aarch64
-"$PY" -m ziglang c++ -target $HOST-macos.11.0 $TESTFLAGS test/ui16.cpp src/editor.cpp src/engine.cpp src/presets.cpp $RINGS -o "$BUILD/test/ui"
+"$PY" -m ziglang c++ -target $HOST-macos.11.0 $TESTFLAGS test/ui17.cpp src/editor.cpp src/engine.cpp src/presets.cpp $RINGS -o "$BUILD/test/ui"
 "$PY" -m ziglang c++ -target $HOST-macos.11.0 $TESTFLAGS test/plugin.cpp -o "$BUILD/test/plugin"
 (cd "$BUILD/test" && ./ui)
 "$BUILD/test/plugin" "$C/MacOS/$NAME"

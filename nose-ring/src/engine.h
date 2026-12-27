@@ -23,7 +23,7 @@ class Engine {
 
   // for the display, written by the audio thread
   std::atomic<float> scope[kScope]; std::atomic<uint32_t> scopePos{0};
-  std::atomic<float> modOut[kMods], modded[16];     // modulator values, and the parameters after modulation
+  std::atomic<float> modOut[kMods], modRaw[kMods], modded[16];     // modulator values, and the parameters after modulation
   std::atomic<float> level{0}, shownNote{48}; std::atomic<uint32_t> strums{0};
  private:
   void ringsBlock(); void modulate();
@@ -40,7 +40,7 @@ class Engine {
   rings::Patch patch_{}; float sDrunkS_=0,sDrunkB_=0,sDrunkP_=0;
   float gate_=0, inEnv_=0; int inhibit_=0, hitWait_=0;
   struct Ev{ float note,vel; bool midi; }; Ev ev_[32]; int evR_=0, evW_=0;
-  float note_=0, pitchDrunk_=0, burstVel_=0; int burst_=0; float lvl_=0;
+  float note_=0, pitchDrunk_=0, burstVel_=0; int burst_=0; float pick_[96]={0}, pickGain_=1; float lvl_=0;
   int model_=-1, poly_=-1; float fade_=1; int chord_=0;
   double freePpq_=0; int64_t lastStep_=INT64_MIN; double due_=-1; int lastRate_=0; bool wasPlaying_=false;
   float drv_=0, satX_[2]={0,0}, satF_[2]={0,0}; float saturate(int c,float x,float g,float b);

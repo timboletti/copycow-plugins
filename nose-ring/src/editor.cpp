@@ -83,13 +83,12 @@ string upper(const string& s){ string o=s; for(size_t i=0;i<o.size();i++){ unsig
 void arrow(Layer& l,float x,float y,int d,C c){ for(int i=0;i<16;i++) rect(l,(int)(d<0?x-i:x+i),(int)(y-16+i),(int)(d<0?x-i:x+i)+1,(int)(y+16-i),c,1); }
 const char* A[]={"DRUNK","HOLY","MAD","SACRED","RUSTY","SLEEPY","COSMIC","GRUMPY","HOLLOW","WOBBLY","MOOING","FERAL","TIPSY","ELECTRIC","GOLDEN","LAST"};
 const char* B[]={"BULL","CHURCH BELL","MILK CAN","BARN DOOR","HARP","FENCE WIRE","CALF","GONG","HAYSTACK","COW TEMPLE","SITAR","TRACTOR","PASTURE","HORN","KALIMBA","CHEESE"};
-void fft(float* re,float* im,int n){ for(int i=1,j=0;i<n;i++){ int b=n>>1; for(;j&b;b>>=1) j^=b; j^=b; if(i<j){swap(re[i],re[j]);swap(im[i],im[j]);} }
-  for(int L=2;L<=n;L<<=1){ float a=-6.2831853f/L; for(int k=0;k<L/2;k++){ float c=cosf(a*k),s=sinf(a*k); for(int i=k;i<n;i+=L){ int j=i+L/2; float r=re[j]*c-im[j]*s,q=re[j]*s+im[j]*c; re[j]=re[i]-r; im[j]=im[i]-q; re[i]+=r; im[i]+=q; } } } }
 }
+#include "bull.h"
 // preset bar, in points inside the display
 static const int NX0=32,NX1=300,SX0=324,SX1=384, COLS=4,ROWS=7,PER=COLS*ROWS, CG=200; static const float PW=(880-CG-8)/5.f;   // CG: width of the category column, PW: width of a name column
 Editor::Editor(EditorHost* h):h_(h){
-  user_=userPresets(); snap(); { string n=h->presetName()[0]?h->presetName():"Init"; for(auto* L:{&factoryPresets(),(const vector<Preset>*)&user_}) for(auto& p:*L) if(p.name==n) memcpy(ref_,p.v,sizeof ref_); }
+  bull_=new Bull; { float w[16]; for(int i=0;i<16;i++) w[i]=h->get(i); bull_->step(0,w); } user_=userPresets(); snap(); { string n=h->presetName()[0]?h->presetName():"Init"; for(auto* L:{&factoryPresets(),(const vector<Preset>*)&user_}) for(auto& p:*L) if(p.name==n) memcpy(ref_,p.v,sizeof ref_); }
   { int w,hh,n; tog_[0]=(uint32_t*)stbi_load_from_memory(kTogUp,sizeof kTogUp,&w,&hh,&n,4); tog_[1]=(uint32_t*)stbi_load_from_memory(kTogDn,sizeof kTogDn,&w,&hh,&n,4); } look_=h->housing(); useCase();
   int g[kLayers][4]={{0,0,W,H},{40,130,880,182},{312,351,336,30}}; for(int i=0;i<9;i++){ for(auto& k:knobs) if(k.id==kTargetParam[i]){ int m=k.r+7; g[3+i][0]=k.x-m;g[3+i][1]=k.y-m; g[3+i][2]=g[3+i][3]=2*m; } }
   int d[2][4]={{0,H,W,HO-H},{40,DY+76,880,164}}; memcpy(g[12],d,sizeof d); for(int i=0;i<kMods;i++){ g[14+i][0]=MCX+MCW*i+MLX-13; g[14+i][1]=DY+MLY-13; g[14+i][2]=g[14+i][3]=26; }
@@ -97,7 +96,7 @@ Editor::Editor(EditorHost* h):h_(h){
   for(float& x:last_) x=-1; strums_=h_->engine().strums.load(); seed_=(uint32_t)(uintptr_t)this*2654435761u+strums_*77u+1;
   drawPanel(); drawScreen(); drawLeds(); drawDrawer(); drawModScreen(); for(int i=0;i<kMods;i++) drawModLed(i); drawOverlays();
 }
-Editor::~Editor(){ for(auto& c:set_) for(auto* i:c) stbi_image_free(i); for(auto* t:tog_) stbi_image_free(t); }
+Editor::~Editor(){ delete bull_; for(auto& c:set_) for(auto* i:c) stbi_image_free(i); for(auto* t:tog_) stbi_image_free(t); }
 // The looks. Only the housing pictures differ, one set is in memory at a time, and they change at once.
 void Editor::useCase(){ struct A{ const unsigned char* d; int n; };
 #define SET(l) {{k_bg_##l,sizeof k_bg_##l},{k_on_##l,sizeof k_on_##l},{k_bg2_##l,sizeof k_bg2_##l},{k_on2_##l,sizeof k_on2_##l}}
@@ -145,9 +144,9 @@ void Editor::drawModScreen(){ Layer& l=layers[13]; int w=l.w*2,h=l.h*2; bool on=
   if(pick_>=0){ int s=pick_/2; bool tg=pick_&1; char b[40]; rect(l,0,0,w,56,{0x33,0x20,0x5f},.7f); snprintf(b,40,"MOD %d %s",s+1,tg?"TARGET":"SHAPE"); text(l,b,24,42,46,yellow,1); text(l,"CLOSE",w-110,42,46,label,1); int id=modId(s,tg?mTarget:mShape),n=kParams[id].steps+1,c=stepOf(id,h_->get(id)); for(int i=0;i<n;i++){ int cx=(i%6)*(w/6),cy=68+(i/6)*78; if(i==c) rect(l,cx+8,cy,cx+w/6-8,cy+64,pink,.55f); text(l,tg?kTargets[i]:kShapes[i],cx+26,cy+48,46,cyan,1); } }
   else if(grid_) drawGrid();
   else { rect(l,0,0,GX*2,h,{0x33,0x20,0x5f},.55f); const char* hd[4]={"MOD","SHAPE","TIMING","TARGET"}; for(int i=0;i<4;i++) text(l,hd[i],14,ROW[i+1]*2-16,36,yellow,.95f); rect(l,8,ROW[4]*2+8,GX*2-8,h-8,{0x5b,0x2f,0x9c},1); text(l,"GRID",30,h-18,40,cyan,1);
-    for(int s=0;s<kMods;s++){ int x0=(GX+s*MCW)*2; float dep=h_->get(modId(s,mDepth))*2-1; bool act=active(s)&&modOn(s); float al=act?1.f:.42f; rect(l,x0+4,6,x0+MCW*2-6,h-6,{0x33,0x20,0x5f},act?.42f:.2f); rect(l,x0+4,6,x0+MCW*2-6,9,act?zero:grid,.9f); int sh=stepOf(modId(s,mShape),h_->get(modId(s,mShape))), tg=stepOf(modId(s,mTarget),h_->get(modId(s,mTarget))); bool sy=h_->get(modId(s,mSync))>=.5f; int tx=x0+16;
+    for(int s=0;s<kMods;s++){ int x0=(GX+s*MCW)*2; float dep=h_->get(modId(s,mDepth))*2-1; bool act=modOn(s); float al=act?1.f:.42f; rect(l,x0+4,6,x0+MCW*2-6,h-6,{0x33,0x20,0x5f},act?.42f:.2f); rect(l,x0+4,6,x0+MCW*2-6,9,act?zero:grid,.9f); int sh=stepOf(modId(s,mShape),h_->get(modId(s,mShape))), tg=stepOf(modId(s,mTarget),h_->get(modId(s,mTarget))); bool sy=h_->get(modId(s,mSync))>=.5f; int tx=x0+16;
       char num[4]={(char)('1'+s),0}; text(l,num,tx,46,44,yellow,al); float px=0,py=0; for(int k=0;k<64;k++){ float x=tx+26+k*1.3f, y=32-trace_[s][(tracePos_+k)&63]*20; if(k) capsule(l,px,py,x,y,2.f,cyan,al); px=x;py=y; } if(act) capsule(l,px,py,px,py,5.5f,yellow,1);
-      formatParam(modId(s,mDepth),h_->get(modId(s,mDepth)),v,40); float tw=text(l,v,0,0,36,label,1,false); text(l,v,x0+MCW*2-14-tw,44,36,label,al);
+      formatParam(modId(s,mDepth),h_->get(modId(s,mDepth)),v,40); if(fabsf(dep)<.004f) snprintf(v,40,"0%%"); float tw=text(l,v,0,0,36,label,1,false); text(l,v,x0+MCW*2-14-tw,44,36,label,al);
       text(l,kShapes[sh],tx,ROW[2]*2-16,38,cyan,al); float x=tx; if(sh!=sDice) x=text(l,sy?"SYNC":"FREE",x,ROW[3]*2-16,36,label,al)+10; formatModRate(h_->get(modId(s,mRate)),sy,sh,v,40); text(l,v,x,ROW[3]*2-16,36,cyan,al);
       text(l,kTargets[tg],tx,ROW[4]*2-16,38,act?yellow:cyan,al); int more=0; for(int t=0;t<kNumTargets;t++) if(t!=tg&&fabsf(h_->get(cellId(s,t))-.5f)>.002f) more++; key(l,(GX+MCW*s)*2+10,64,modOn(s)?"ON":"OFF",modOn(s)?1:0); key(l,(GX+MCW*s)*2+80,68,"MAP",map_==s?(fmodf(blink_,.6f)<.3f?3:1):2);
       if(more){ snprintf(v,40,"+%d",more); text(l,v,(GX+MCW*s)*2+156,h-18,36,label,1); } } }
@@ -162,7 +161,8 @@ void Editor::modDown(float x,float y){ x-=layers[13].x; y-=layers[13].y; int w=l
   if(grid_){ if(y<GH){ if(x<GG) grid_=false; return; } int s=(int)((y-GH)/GR),t=(int)((x-GG)/GC); if(x<GG||s<0||s>=kMods||t<0||t>=kNumTargets){ if(x<GG&&s>=0&&s<kMods) pick_=s*2; return; }
     int tg=stepOf(modId(s,mTarget),h_->get(modId(s,mTarget))); if(!active(s)&&t!=tg){ put(modId(s,mTarget),t/10.f); tg=t; } int id=t==tg?modId(s,mDepth):cellId(s,t);   // the first field becomes the main target, more are extras
     drag_=id; kind_=0; cell_=true; moved_=false; h_->begin(id); acc_=h_->get(id); touch(id); return; }
-  if(x<GX){ if(y>=ROW[4]) grid_=true; return; } int s=(int)((x-GX)/MCW); if(s>=kMods) return; if(y>=ROW[4]){ float q=x-GX-s*MCW; if(q<39) put(onId(s),modOn(s)?0.f:1.f); else if(q<76){ if(map_==s) endMap(); else startMap(s); } else for(int t=0;t<kNumTargets;t++) if(t!=stepOf(modId(s,mTarget),h_->get(modId(s,mTarget)))&&fabsf(h_->get(cellId(s,t))-.5f)>.002f){ grid_=true; break; } return; }
+  if(x<GX){ if(y>=ROW[4]) grid_=true; return; } int s=(int)((x-GX)/MCW); if(s>=kMods) return; if(y>=ROW[4]){ float q=x-GX-s*MCW; if(q<39){ if(!active(s)){ if(!modOn(s)) put(onId(s),1); put(modId(s,mDepth),.7f); } else put(onId(s),modOn(s)?0.f:1.f); }   // without any effect the first click starts it at +40 %
+     else if(q<76){ if(map_==s) endMap(); else startMap(s); } else for(int t=0;t<kNumTargets;t++) if(t!=stepOf(modId(s,mTarget),h_->get(modId(s,mTarget)))&&fabsf(h_->get(cellId(s,t))-.5f)>.002f){ grid_=true; break; } return; }
   if(y<ROW[2]) pick_=s*2; else if(y<ROW[3]){ if(stepOf(modId(s,mShape),h_->get(modId(s,mShape)))!=sDice){ int id=modId(s,mSync); put(id,h_->get(id)>=.5f?0.f:1.f); } } else pick_=s*2+1; }
 void Editor::clearMods(){ for(int s=0;s<kMods;s++){ put(modId(s,mDepth),.5f); for(int t=0;t<kNumTargets;t++) if(h_->get(cellId(s,t))!=.5f) put(cellId(s,t),.5f); } }
 void Editor::diceMods(){ clearMods(); int pool[]={tStructure,tBright,tDamping,tPosition,tTune,tDrive,tMix,tDrunk,tNextRate}; for(int i=8;i>0;i--) swap(pool[i],pool[(int)(rnd()*(i+.999f))]); int n=2+(int)(rnd()*3.99f);
@@ -188,48 +188,47 @@ void Editor::drawLeds(){ Layer& l=layers[2]; int w=W*2; for(int y=0;y<l.h*2;y++)
 void Editor::drawScreen(){ Layer& l=layers[1]; int w=l.w*2,h=l.h*2; bool on=h_->get(pBypass)<.5f; Engine& e=h_->engine();
   fill(l.px.begin(),l.px.end(),0xff1a0608u);
   for(int x=110;x<w;x+=110) rect(l,x,0,x+2,h,grid,.55f); for(int y=70;y<h;y+=62) rect(l,0,y,w,y+2,grid,.55f);
-  const int mid=198; for(int x=0;x<w;x+=16) rect(l,x,mid-1,x+9,mid+1,zero,.8f);
+  const int mid=198; for(int x=0;x<(page_==Main?1232:w);x+=16) rect(l,x,mid-1,x+9,mid+1,zero,.8f);
   if(page_!=Main) drawPresetPage(); else {
-  // spectrum of what is ringing right now
-  static thread_local float re[4096],im[4096],s[4096]; uint32_t p=e.scopePos.load(memory_order_acquire); for(int i=0;i<4096;i++) s[i]=e.scope[(p+i)&4095].load(memory_order_relaxed);
-  for(int i=0;i<4096;i++){ re[i]=s[i]*(.5f-.5f*cosf(6.2831853f*i/4095)); im[i]=0; } fft(re,im,4096);
-  float mx=0; int mi=0; float now[64]; for(int b=0;b<64;b++){ float f0=30*powf(2.f,b*9.f/64),f1=30*powf(2.f,(b+1)*9.f/64); int k0=(int)(f0*4096/48000),k1=max(k0+1,(int)ceilf(f1*4096/48000)); float m=0; for(int k=k0;k<=k1&&k<2048;k++) m=max(m,hypotf(re[k],im[k])); float db=20*log10f(m/1024+1e-7f)+60; now[b]=min(1.f,max(0.f,db/60)); bars_[b]=max(now[b],bars_[b]*.86f); if(bars_[b]>mx){mx=bars_[b];mi=b;} }
-  for(int b=0;b<64;b++){ int bh=(int)(bars_[b]*280); if(bh<3) continue; int x=b*w/64; bool hot=b==mi&&mx>.15f; rect(l,x+3,h-46-bh*3/4,x+w/64-2,h-46,hot?pink:C{0x5b,0x2f,0x9c},hot?.75f:.35f+.5f*bars_[b]); }
+  float s[4096]; uint32_t p=e.scopePos.load(memory_order_acquire); for(int i=0;i<4096;i++) s[i]=e.scope[(p+i)&4095].load(memory_order_relaxed);
   // scope, started at a rising zero crossing so it stands still
   int st=0; for(int i=1;i<1400;i++) if(s[i-1]<=0&&s[i]>0){ st=i; break; }
   float pk=0; for(int i=0;i<1760;i++) pk=max(pk,fabsf(s[st+i])); float g=pk>.0005f? min(1.f,.35f+.9f*powf(pk,.6f))/pk*82 : 0;
   float px=0,py=mid-s[st]*g; 
-  for(int pass=0;pass<2;pass++){ px=0;py=mid-s[st]*g; for(int x=4;x<w;x+=4){ float y=mid-s[min(4095,st+x*1760/w)]*g; if(pass==0) capsule(l,px,py,(float)x,y,6,glowc,.13f); else capsule(l,px,py,(float)x,y,2.6f,cyan,1); px=x;py=y; } }
+  const int B=1210;   // the wave and all text stay left of this, the bull stands to the right
+  for(int pass=0;pass<2;pass++){ px=0;py=mid-s[st]*g; for(int x=4;x<B+30;x+=4){ float y=mid-s[min(4095,st+x)]*g*min(1.f,(B+30-x)/90.f); if(pass==0) capsule(l,px,py,(float)x,y,6,glowc,.13f); else capsule(l,px,py,(float)x,y,2.6f,cyan,1); px=x;py=y; } }
   // top row: presets left, last touched control right. bottom row: status
-  rect(l,0,0,w,62,{8,6,26},.8f); rect(l,0,h-46,w,h,{8,6,26},.8f); char v[40];
+  rect(l,0,0,B,62,{8,6,26},.8f); rect(l,0,h-46,B,h,{8,6,26},.8f);
+  { float db=20*log10f(e.level.load()+1e-6f); bull_->draw(l,on?min(1.f,max(0.f,(db+46)/42)):0,on); } char v[40];
   string nm=h_->presetName()[0]?h_->presetName():"Init"; nm=upper(nm); if(edited()) nm+="*";
   arrow(l,42,31,-1,cyan); arrow(l,NX1*2+16,31,1,cyan); { float sz=54,tw; while((tw=text(l,nm.c_str(),0,0,sz,yellow,1,false))>(NX1-NX0)*2-16&&sz>30) sz-=2; text(l,nm.c_str(),(NX0+NX1)-tw/2,47,sz,yellow,1); }
   rect(l,SX0*2,10,SX1*2,52,{0x5b,0x2f,0x9c},.8f); { float tw=text(l,"SAVE",0,0,40,cyan,1,false); text(l,"SAVE",(SX0+SX1)-tw/2,43,40,cyan,1); }
-  if(map_>=0){ rect(l,0,h-48,w,h,{0x33,0x20,0x5f},1); snprintf(v,40,"MOD %d",map_+1); float x=text(l,v,28,h-13,40,yellow,1)+26; text(l,hov_>=0?kTargets[hov_]:"CLICK A KNOB TO MOVE IT",x,h-13,40,cyan,1); const char* k="SHIFT ADDS   ESC CANCELS"; float tw=text(l,k,0,0,40,label,1,false); text(l,k,w-28-tw,h-13,40,label,1); } else {
+  if(map_>=0){ rect(l,0,h-48,B,h,{0x33,0x20,0x5f},1); snprintf(v,40,"MOD %d",map_+1); float x=text(l,v,28,h-13,40,yellow,1)+26; text(l,hov_>=0?kTargets[hov_]:"CLICK A KNOB TO MOVE IT",x,h-13,40,cyan,1); const char* k="SHIFT ADDS   ESC CANCELS"; float tw=text(l,k,0,0,40,label,1,false); text(l,k,B-20-tw,h-13,40,label,1); } else {
   auto pair=[&](float x,const char* a,const char* b){ x=text(l,a,x,h-14,38,label,1); text(l,b,x+14,h-14,38,cyan,1); };
   auto val=[&](int id){ formatParam(id,h_->get(id),v,40); return v; };
-  pair(28,"MODE",val(pMode)); { float n=e.shownNote.load(); if(e.level.load()<1e-4f) n=tuneNote(h_->get(pTune)); formatParam(pTune,(n-12)/72,v,40); pair(500,"NOTE",v); }
-  pair(850,"POLY",val(pPoly)); pair(1090,"AUTO",val(pAuto)); pair(1400,"SOURCE",val(pSource)); }
+  pair(28,"MODE",val(pMode)); { float n=e.shownNote.load(); if(e.level.load()<1e-4f) n=tuneNote(h_->get(pTune)); formatParam(pTune,(n-12)/72,v,40); pair(330,"NOTE",v); }
+  pair(566,"POLY",val(pPoly)); pair(706,"AUTO",val(pAuto)); pair(906,"SOURCE",val(pSource)); }
   auto val=[&](int id){ formatParam(id,h_->get(id),v,40); return v; };
-  if(touched_>=0){ string t=upper(kParams[touched_].name); val(touched_); if(touched_>=pMod&&modWhat(touched_)==mRate){ int s2=(touched_-pMod)/kModStride; formatModRate(h_->get(touched_),h_->get(modId(s2,mSync))>=.5f,stepOf(modId(s2,mShape),h_->get(modId(s2,mShape))),v,40); } float a=min(1.f,touchT_*2), tw=text(l,t.c_str(),0,0,54,label,1,false)+18+text(l,v,0,0,54,label,1,false); float x=text(l,t.c_str(),w-28-tw,47,54,label,a); text(l,v,x+18,47,54,cyan,a); }
-  else if(!msg_.empty()){ float tw=text(l,msg_.c_str(),0,0,42,cyan,1,false); text(l,msg_.c_str(),w-28-tw,44,42,cyan,1); }
+  if(touched_>=0){ string t=upper(kParams[touched_].name); val(touched_); if(touched_>=pMod&&modWhat(touched_)==mRate){ int s2=(touched_-pMod)/kModStride; formatModRate(h_->get(touched_),h_->get(modId(s2,mSync))>=.5f,stepOf(modId(s2,mShape),h_->get(modId(s2,mShape))),v,40); } float a=min(1.f,touchT_*2), z=54,tw; while((tw=text(l,t.c_str(),0,0,z,label,1,false)+18+text(l,v,0,0,z,label,1,false))>B-SX1*2-44&&z>26) z-=2; float x=text(l,t.c_str(),B-20-tw,47,z,label,a); text(l,v,x+18,47,z,cyan,a); }
+  else if(!msg_.empty()){ float z=42,tw; while((tw=text(l,msg_.c_str(),0,0,z,cyan,1,false))>B-SX1*2-44&&z>26) z-=2; text(l,msg_.c_str(),B-20-tw,44,z,cyan,1); }
   }
   for(int y=0;y<h;y+=6) rect(l,0,y,w,y+2,{0,0,0},.32f);
   if(!on) rect(l,0,0,w,h,{4,3,12},.65f);
   l.dirty=true; }
 
+float Editor::shown(int id){ for(int t=0;t<9;t++) if(kTargetParam[t]==id) for(int s=0;s<kMods;s++) if(modOn(s)&&fabsf(amt(s,t))>.004f) return min(1.f,max(0.f,h_->engine().modded[id].load())); return h_->get(id); }
 void Editor::tick(float dt){ stepCase(); if(map_>=0) blink_+=dt; Engine& e=h_->engine(); bool ch=false; for(int i=0;i<kNumParams;i++){ float v=h_->get(i); if(v!=last_[i]){ last_[i]=v; ch=true; } }
-  uint32_t st=e.strums.load(); if(st!=strums_){ strums_=st; pluckGlow_=1; } else if(h_->get(pPluck)<.5f) pluckGlow_=max(0.f,pluckGlow_-dt*6); if(h_->get(pPluck)>=.5f) pluckGlow_=1;
+  uint32_t st=e.strums.load(); if(st!=strums_){ if(h_->get(pBypass)<.5f) bull_->hit(); strums_=st; pluckGlow_=1; } else if(h_->get(pPluck)<.5f) pluckGlow_=max(0.f,pluckGlow_-dt*6); if(h_->get(pPluck)>=.5f) pluckGlow_=1;
   rndGlow_= drag_==1000?1:max(0.f,rndGlow_-dt*5);
   if(shownGlow_[0]!=pluckGlow_||shownGlow_[1]!=rndGlow_){ shownGlow_[0]=pluckGlow_;shownGlow_[1]=rndGlow_; ch=true; }
   if(ch){ drawPanel(); if(h_->modOpen()) drawDrawer(); }
   { bool g2=false; for(int b=0;b<2;b++){ float t=drag_==1001+b?1:max(0.f,glow2_[b]-dt*5); if(t!=glow2_[b]){ glow2_[b]=t; g2=true; } } if(g2&&h_->modOpen()) drawDrawer(); }
-  tracePos_=(tracePos_+1)&63; for(int i=0;i<kMods;i++){ float o=e.modOut[i].load(), dep=h_->get(modId(i,mDepth))*2-1; trace_[i][(tracePos_+63)&63]=active(i)&&modOn(i)?(dep<0?-o:o):0; float t=h_->get(pBypass)<.5f?min(1.f,fabsf(o)*1.6f):0; if(fabsf(t-led2_[i])>.01f){ led2_[i]=t; if(h_->modOpen()) drawModLed(i); } }
+  tracePos_=(tracePos_+1)&63; for(int i=0;i<kMods;i++){ float o=e.modOut[i].load(), dep=h_->get(modId(i,mDepth))*2-1, raw=e.modRaw[i].load(); trace_[i][(tracePos_+63)&63]=modOn(i)?(dep<0?-raw:raw)*.9f:0; float t=h_->get(pBypass)<.5f?min(1.f,fabsf(o)*1.6f):0; if(fabsf(t-led2_[i])>.01f){ led2_[i]=t; if(h_->modOpen()) drawModLed(i); } }
   if(h_->modOpen()) drawModScreen(); drawOverlays();
   float db=20*log10f(e.level.load()+1e-6f); bool on=h_->get(pBypass)<.5f, lch=false; for(int i=0;i<8;i++){ float t=on?min(1.f,max(0.f,(db+42-i*5)/5)):0; float n=t>ledL_[i]?t:max(t,ledL_[i]-dt*5); if(fabsf(n-ledL_[i])>.004f||(n==0&&ledL_[i]!=0)){ ledL_[i]=n; lch=true; } } if(lch) drawLeds();
   if(touched_>=0&&drag_<0){ touchT_-=dt; if(touchT_<=0) touched_=-1; }
   if(msgT_>0&&(msgT_-=dt)<=0&&page_==Main) msg_.clear();
-  drawScreen(); }
+  { float w[16]; for(int i=0;i<16;i++) w[i]=shown(i); bull_->step(dt,w); } drawScreen(); }
 
 bool Editor::edited(){ for(int i=0;i<kNumParams;i++) if(inPreset(i)&&!(i==pMix&&h_->synth())&&fabsf(ref_[i]-h_->get(i))>2e-4f) return true; return false; }
 void Editor::setName(const string& n){ snprintf(h_->presetName(),32,"%s",n.c_str()); }
@@ -267,7 +266,7 @@ int Editor::hit(float x,float y,int* k){ for(auto& n:knobs) if(hypotf(x-n.x,y-n.
   if(fabsf(x-TX)<32&&fabsf(y-TY)<42){ *k=1; return pSource; } if(hypotf(x-PX,y-PY)<36){ *k=2; return pPluck; } if(hypotf(x-RX,y-RY)<36){ *k=3; return 1000; } if(hypotf(x-OX,y-OY)<36){ *k=1; return pBypass; } return -1; }
 void Editor::touch(int id){ touched_=id; touchT_=2; }
 void Editor::mouseDown(float x,float y,int clicks,bool add){ drag_=-1; if(map_>=0){ if(!h_->modOpen()) endMap(); else if(y<H||mapHit(x,y)>=0){ mapDown(x,y,add); return; } }   // while mapping, the device only picks targets
-  { Layer& d=layers[1]; if(x>=d.x&&x<d.x+d.w&&y>=d.y&&y<d.y+d.h){ screenDown(x,y); return; } if(fabsf(y-FY)<=17){ if(x>=40&&x<92){ changeSize(0); return; } if(fabsf(x-SM)<=16){ changeSize(-1); return; } if(fabsf(x-SP)<=16){ changeSize(1); return; }
+  { Layer& d=layers[1]; if(x>=d.x&&x<d.x+d.w&&y>=d.y&&y<d.y+d.h){ if(page_==Main&&Bull::onRing(x-d.x,y-d.y)){ drag_=pPluck; kind_=2; h_->begin(pPluck); h_->set(pPluck,1); return; } screenDown(x,y); return; } if(fabsf(y-FY)<=17){ if(x>=40&&x<92){ changeSize(0); return; } if(fabsf(x-SM)<=16){ changeSize(-1); return; } if(fabsf(x-SP)<=16){ changeSize(1); return; }
     for(int i=0;i<3;i++) if(x>=LX-16+i*LP&&x<LX+16+i*LP){ h_->housing()=i; saveCase(i); char b[32]; snprintf(b,32,"LOOK %d: %s",i+1,kLooks[i]); msg_=b; msgT_=2; touched_=-1; return; } }
   if(x>=824&&x<936&&fabsf(y-FY)<=24&&y<H){ toggleDrawer(); return; } Layer& m=layers[13]; if(h_->modOpen()&&x>=m.x&&x<m.x+m.w&&y>=m.y&&y<m.y+m.h){ modDown(x,y); ly_=y; if(cell_&&clicks==2){ h_->set(drag_,.5f); acc_=.5f; moved_=true; } return; } } int k=0,id=hit(x,y,&k); if(id<0) return; drag_=id; kind_=k; ly_=y;
   if(k==0){ h_->begin(id); if(clicks==2) h_->set(id,h_->synth()?kParams[id].defSynth:kParams[id].defFx); acc_=h_->get(id); touch(id); }

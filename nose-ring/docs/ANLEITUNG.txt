@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.6.0
+COPYCOW NOSE-RING 1.8.1
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.8.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
@@ -40,7 +40,8 @@ TUNE
 STRUCTURE
   Der Charakter des Klangkoerpers, je nach MODE:
   MODAL: von Holz und Saite ueber Glocke bis zu schraegem Metall.
-  SYMPATHY: Intervalle der mitschwingenden Saiten.
+  SYMPATHY: Intervalle der mitschwingenden Saiten. Beim Effekt haengt die tiefste fest
+  an TUNE, beim Synth folgt sie der Taste.
   STRING, STRING+VERB: von sauber bis verstimmt und drahtig.
   FM: Verhaeltnis der beiden Oszillatoren.
   CHORDS: waehlt einen von elf Akkorden.
@@ -92,8 +93,27 @@ Rote LEDs
 
 
 DISPLAY
-Oben der Presetname, in der Mitte Wellenform und Klangspektrum, unten MODE, der gerade
-klingende Ton (NOTE), POLY, AUTO und SOURCE.
+Oben der Presetname, links die Wellenform, unten MODE, der gerade klingende Ton (NOTE),
+POLY, AUTO und SOURCE. Rechts steht der Bulle.
+
+
+DER BULLE
+Sein Nasenring ist der Resonator. Jeder Anschlag bringt ihn zum Schwingen, und er
+vibriert, solange es klingt. Klick auf den Ring zupft an, wie PLUCK.
+  TUNE       Ring gross bei tiefen, klein bei hohen Toenen
+  STRUCTURE  Ring wird verbeult
+  BRIGHT     Ring leuchtet heller
+  DAMPING    Augen werden schlaefrig, der Ring schwingt laenger
+  POSITION   Lichtpunkt auf dem Ring, die Augen schauen mit
+  MIX        Ring wird durchsichtig, je weniger Effekt
+  MODE       sechs verschiedene Ringe
+  POLY       ein bis vier Ohrringe, der zuletzt gespielte leuchtet
+  AUTO       Gras im Maul, er kaut im Takt mit
+  DRUNK      schielt und schwankt
+  DRIVE      rote Augen und Dampf
+  LEVEL      Hoerner wachsen
+  SOURCE     bei INPUT stellt er die Ohren auf
+Ist das Plugin aus, schlaeft er. Was MILK-SHAKE bewegt, bewegt sich auch am Bullen.
 
 
 420 PRESETS
@@ -141,7 +161,8 @@ TIMING
 TARGET
   Klick waehlt das Ziel aus einer Liste.
 ON
-  Schaltet den Modulator aus und an, die Einstellung bleibt.
+  Schaltet den Modulator aus und an, die Einstellung bleibt. Hat er noch keine Wirkung,
+  startet der erste Klick ihn mit +40 %.
 MAP
   Anklicken und dann einen leuchtenden Regler: schon ist er das Ziel. Mit Umschalt kommen
   weitere dazu. Esc oder ein Klick daneben bricht ab.

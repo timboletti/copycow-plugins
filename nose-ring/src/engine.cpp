@@ -53,7 +53,7 @@ void Engine::reset(){
   inPos_=blk_=0; memset(inBuf_,0,sizeof inBuf_); memset(dryL_,0,sizeof dryL_); memset(dryR_,0,sizeof dryR_);
   memset(wetL_,0,sizeof wetL_); memset(wetR_,0,sizeof wetR_); memset(reverb_,0,sizeof reverb_);
   part_.Init(reverb_); onset_.Init(8.f/48000,160.f/48000,1600.f/48000,2000.f,.01f);
-  for(auto&m:mod_) m=Mod(); for(auto&m:modOut) m=0; struck_=false; follow_=0; ppq_=0; gate_=inEnv_=0; inhibit_=hitWait_=0; drv_=satX_[0]=satX_[1]=satF_[0]=satF_[1]=0; evR_=evW_=0; note_=pitchDrunk_=0; burst_=0; lvl_=0; model_=poly_=-1; fade_=0; ringing_=false; audition=false;
+  for(auto&m:mod_) m=Mod(); for(auto&m:modOut) m=0; for(auto&m:modRaw) m=0; struck_=false; follow_=0; ppq_=0; gate_=inEnv_=0; inhibit_=hitWait_=0; drv_=satX_[0]=satX_[1]=satF_[0]=satF_[1]=0; evR_=evW_=0; note_=pitchDrunk_=0; burst_=0; lvl_=0; model_=poly_=-1; fade_=0; ringing_=false; audition=false;
   freePpq_=0; lastStep_=INT64_MIN; due_=-1; sDrunkS_=sDrunkB_=sDrunkP_=0; mix_=-1;
   for(auto&s:scope) s.store(0,memory_order_relaxed); level=0;
 }
@@ -64,7 +64,7 @@ void Engine::strum(float,bool expl,float vel,bool dp){
   float d=pm_[pDrunk]; struck_=true;
   sDrunkS_=(rnd()-.5f)*d*.7f; sDrunkB_=(rnd()-.5f)*d*.5f; sDrunkP_=(rnd()-.5f)*d;
   if(dp){ static const float sc[]={0,3,5,7,10,12,-12,-5}; pitchDrunk_= rnd()<d*.8f ? sc[(int)(rnd()*7.99f)] : 0; }
-  if(expl){ burst_=96; burstVel_=vel; }
+  if(expl){ burst_=96; burstVel_=vel; if(synth_) for(float& x:pick_) x=rnd()*2-1; }
   strums.fetch_add(1,memory_order_relaxed);
 }
 
@@ -103,7 +103,7 @@ void Engine::modulate(){
     for(int t=0;t<kNumTargets&&act;t++){ float dep=amt(i,t); if(t==main) dep+=push; else dep*=max(0.f,1+push); dep=min(1.f,max(-1.f,dep)); top=max(top,fabsf(dep)); if(t>=tNextRate||fabsf(dep)<.004f) continue;
       if(t==tTune){ if(sh==sRandom||sh==sDice){ static const int sc[]={0,3,5,7,10}; int d=(int)lroundf(v*dep*5); int o=d>=0?d/5:-((4-d)/5); stepTune_+=o*12+sc[d-o*5]; } else smoothTune+=m.out*dep*12; }   // stepped shapes stay in a minor pentatonic scale
       else add[kTargetParam[t]]+=m.out*dep*(uni?1.f:.5f); }
-    modOut[i].store(m.out*top,memory_order_relaxed); }
+    modOut[i].store(m.out*top,memory_order_relaxed); modRaw[i].store(m.out,memory_order_relaxed); }
   for(int i=0;i<16;i++) if(add[i]!=0) pm_[i]=min(1.f,max(0.f,pm_[i]+add[i]));
   pm_[pTune]=min(1.f,max(0.f,pm_[pTune]+smoothTune/72)); struck_=false;
   for(int i=0;i<16;i++) modded[i].store(pm_[i]+(i==pTune?stepTune_/72:0),memory_order_relaxed);
@@ -135,9 +135,13 @@ void Engine::ringsBlock(){
     if(e.midi){ note_=e.note-48; pitchDrunk_=0; }
     strum(0,true,e.vel,au); ps.strum=true; inhibit_=80; }
   else if(hit){ strum(0,pluckSrc,.8f,true); ps.strum=true; inhibit_=80; }
+  // The instrument evens out its strikes: noise bursts are random, low notes barely answer to them, high strings die early.
+  if(synth_&&ps.strum){ const int md=stepOf(pMode,pm_[pMode]); const float key=tuneNote(pm_[pTune])+note_+pitchDrunk_+stepTune_; float g=1;
+    if(!pluckSrc&&md!=3) g=powf(10.f,min(10.f,max(-3.f,(67-key)*(md==0||md==2||md==5?.24f:.14f)))/20)*(md==0?1.f:rings::EvenGain(pick_,96,440*powf(2.f,(key-69)/12)/48000,0,0,1/3.f));   /* the bars are even enough by themselves */
+    pickGain_=g; part_.set_even(true,powf(10.f,min(10.f,max(0.f,(key-74)*(md==1||md==4?.65f:md==5?.5f:0.f)))/20)); }
   for(int i=0;i<24;i++){
     float x=in[i]*dr; x=stmlib::SoftLimit(x*.5f)*2.f; if(pluckSrc) x=0;
-    else if(burst_>0){ --burst_; x+=(rnd()*2-1)*burstVel_*2.f; }      // own pick, so PLUCK and MIDI are always audible
+    else if(burst_>0){ --burst_; x+=(synth_?pick_[95-burst_]*pickGain_:rnd()*2-1)*burstVel_*2.f; }      // own pick, so PLUCK and MIDI are always audible
     in[i]=x;
   }
   int m=stepOf(pMode,pm_[pMode]), po=stepOf(pPoly,pm_[pPoly])+1;
@@ -163,7 +167,8 @@ void Engine::ringsBlock(){
   for(int i=0;i<24;i++) if(!isfinite(out[i])||!isfinite(aux[i])) bad=true;
   if(bad){ memset(reverb_,0,sizeof reverb_); part_.Init(reverb_); model_=poly_=-1; fade_=0; memset(out,0,sizeof out); memset(aux,0,sizeof aux); }
   static const float mk[6]={1.4f,1.f,1.6f,1.f,1.5f,1.8f};       // even out the loudness of the models
-  float mkg=model_<0?1.f:mk[model_];
+  static const float ms[6]={1.f,.92f,1.05f,1.f,1.0f,1.0f};       // struck strings are quieter than bars and FM
+  float mkg=model_<0?1.f:mk[model_]*(synth_&&pluckSrc?ms[model_]:1.f);
   for(int i=0;i<24;i++){ float g=fade_*mkg, l=out[i]*g, r=aux[i]*g; int64_t q=(blk_*24+i)&M;
     // polyphonic: voices alternate between the outputs; narrow them a little so nothing sits hard on one side
     if(poly_>1){ float a=l,b=r; l=a*.85f+b*.4f; r=b*.85f+a*.4f; }

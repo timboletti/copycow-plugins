@@ -12,9 +12,9 @@ Holz, Kuhfell und die offene Schublade: `docs/screenshots/`. Anleitung: `docs/AN
 
 - Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`. Braucht Apples Entwicklerwerkzeuge, der Compiler wird geladen.
 - Pruefen auf Linux: `scripts/build_linux.sh`, mit `--bilder` entstehen die Bilder neu
-- `src/engine.*`: Klang und Modulation, `src/editor.*`: Oberflaeche, `src/native_view.*`: Fenster auf dem Mac, `src/plugin.cpp`: VST3
+- `src/engine.*`: Klang und Modulation, `src/editor.*`: Oberflaeche, `src/bull.h`: der Bulle im Display, `src/native_view.*`: Fenster auf dem Mac, `src/plugin.cpp`: VST3
 - Die Version steht nur in `src/version.h`. Parameter-Nummern in `src/params.h` nie aendern.
-- `dsp/`: Rings, stmlib und VST3-Schnittstelle, nur die benoetigten Dateien
+- `dsp/`: Rings, stmlib und VST3-Schnittstelle, nur die benoetigten Dateien. Eigene Aenderungen sind mit COPYCOW markiert
 - `src/factory_more.inc`: 380 Presets, erzeugt mit `test/gen.cpp`, danach vier von Hand leiser gestellt
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit und das Zusammensetzen der Bilder in `assets/`. Die gerenderten Vorlagen und die Schriftdatei von Heavitas liegen nicht im Projekt.
 - Nur VST3, kein Audio Unit

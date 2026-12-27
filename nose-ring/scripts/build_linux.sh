@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 Z="python3 -m ziglang c++"; B="build/linux/CC NOSE-RING.vst3/Contents/x86_64-linux"
 mkdir -p "$B" build/test
 $Z -target x86_64-linux-gnu.2.31 $FLAGS $QUELLEN -o "$B/CC NOSE-RING.so"
-$Z $TESTFLAGS test/ui16.cpp src/editor.cpp src/engine.cpp src/presets.cpp $RINGS -o build/test/ui
+$Z $TESTFLAGS test/ui17.cpp src/editor.cpp src/engine.cpp src/presets.cpp $RINGS -o build/test/ui
 $Z $TESTFLAGS test/plugin.cpp -ldl -o build/test/plugin
 (cd build/test && ./ui)
 ./build/test/plugin "$B/CC NOSE-RING.so"

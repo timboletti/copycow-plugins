@@ -366,7 +366,8 @@ void Part::RenderStringVoice(
         ? patch.structure
         : 2.0f + performance_state.chord;
     ComputeSympatheticStringsNotes(
-        performance_state.tonic + performance_state.fm,
+        // COPYCOW change: for the instrument the lowest string follows the key instead of droning at TUNE.
+        performance_state.tonic + (even_ ? note_[voice] - 12.0f : 0.0f) + performance_state.fm,
         performance_state.tonic + note_[voice] + performance_state.fm,
         parameter,
         frequencies,
@@ -392,7 +393,7 @@ void Part::RenderStringVoice(
   // Add noise burst.
   if (performance_state.internal_exciter) {
     if (voice == active_voice_ && performance_state.strum) {
-      plucker_[voice].Trigger(frequency, filter_cutoff * 8.0f, patch.position);
+      plucker_[voice].Trigger(frequency, filter_cutoff * 8.0f, patch.position, even_, even_gain_);
     }
     plucker_[voice].Process(noise_burst_buffer_, size);
     for (size_t i = 0; i < size; ++i) {

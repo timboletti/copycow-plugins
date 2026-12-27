@@ -99,6 +99,9 @@ class Part {
     }
   }
 
+  // COPYCOW addition, used by the instrument: level the strikes, gain for the next one
+  void set_even(bool on, float gain) { even_ = on; even_gain_ = gain; }
+
  private:
   void ConfigureResonators();
   void RenderModalVoice(
@@ -167,6 +170,8 @@ class Part {
   
   stmlib::Svf excitation_filter_[kMaxPolyphony];
   stmlib::DCBlocker dc_blocker_[kMaxPolyphony];
+  bool even_ = false;
+  float even_gain_ = 1.0f;
   Plucker plucker_[kMaxPolyphony];
 
   float note_[kMaxPolyphony];

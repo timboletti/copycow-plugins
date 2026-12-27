@@ -38,7 +38,7 @@ def main(f,look):
     for i in range(3): glyph(im,str(i+1),483.2+32*i,F+.6,11)
     return im
 def drawer(f,look):
-    im=load(f); c=TX[look]; put(im,svg('titel_milkshake.svg',6501*.03*2,c),40*2,14*2,0 if look=='fell' else .35); word(im,"SHAKES THE WHOLE COW",41,45,17,c,align='l')
+    im=load(f); c=TX[look]; put(im,svg('titel_milkshake.svg',6501*.03*2,c),40*2,12*2,0 if look=='fell' else .35); word(im,"SHAKES THE WHOLE COW",41,43,17,c,align='l')
     word(im,"RANDOM",760,34,18,c,align='r'); word(im,"CLEAR",870,34,18,c,align='r')
     for i in range(8):
         x=155+102*i; word(im,"RATE",x-22.5,337,12.5,INK); word(im,"DEPTH",x+18.5,337,12.5,INK); word(im,str(i+1),x-16,280,19,INK)
