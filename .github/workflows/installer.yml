@@ -12,8 +12,6 @@ on:
         default: ''
 permissions:
   contents: write
-concurrency:
-  group: installer-${{ github.ref }}
 jobs:
   auswahl:
     runs-on: ubuntu-latest
@@ -41,6 +39,9 @@ jobs:
     needs: auswahl
     if: needs.auswahl.outputs.liste != '[]'
     runs-on: macos-latest
+    # je Effekt eine Warteschlange, damit sich verschiedene Effekte nicht gegenseitig abbrechen
+    concurrency:
+      group: installer-${{ matrix.plugin }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
