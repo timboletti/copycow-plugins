@@ -8,7 +8,7 @@
 
   function knopf(a, id) {
     var d = (window.COPYCOW_DOWNLOADS || {})[id] || {}, b = a.querySelector('b'), s = a.querySelector('small'); a.dataset.laden = id;
-    if (d.datei) { a.href = d.datei; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = (d.version ? 'Version ' + d.version : 'Latest version') + '<br>Free<br>' + (id === 'ochs' ? 'For Max for Live' : 'For Mac'); }
+    if (d.datei) { a.href = d.datei; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = (d.version ? 'Version ' + d.version : 'Latest version') + '<br>Free<br>' + (id === 'ochs' ? 'For Max for Live' : 'For Mac'); }
     else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); b.textContent = 'Coming soon'; s.textContent = 'Still out on the meadow'; }
   }
   /* Kleine Bilder werden beim Drüberfahren groß. Klick oder Tippen hält sie fest, der nächste Klick schließt. */
