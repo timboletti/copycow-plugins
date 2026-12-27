@@ -1,4 +1,4 @@
-COPYCOW MOUH-SAIC 1.7.0
+COPYCOW MOUH-SAIC 1.7.1
 Harvests sound into grains
 
 Granular-Effekt fuer macOS (VST3 und AU). Er nimmt den Klang laufend auf, zerlegt
@@ -6,7 +6,7 @@ ihn in kleine Stuecke (Grains) und setzt sie neu zusammen. In der DAW heisst er
 CC MOUH-SAIC, Hersteller COPYCOW.
 
 INSTALLIEREN
-"CC MOUH-SAIC 1.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOUH-SAIC 1.7.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Dennoch oeffnen".
 Braucht macOS 11 oder neuer, Apple Silicon oder Intel.
@@ -32,7 +32,9 @@ lauter, desto hoeher. Ganz links jetzt, nach rechts immer aelter. Der Maehdresch
 steht bei TIME, dort kommen die Grains her. Ziehen im Bild verschiebt ihn; das gelbe
 Dreieck zeigt den genauen Wert, am rechten Rand haelt die Maschine etwas frueher an.
 Jedes Grain blaest hinten Haecksel aus: so lang wie das Grain, mehr bei lautem, hoeher
-bei hohem Klang. Was ein Grain gerade spielt, leuchtet im Gras oder in den Stoppeln
+bei hohem Klang. Es fliegt so schnell, wie das Grain spielt, und verglueht mit dem
+Ausklang. Kleines SIZE und harte SHAPE geben Kruemel, lange weiche Grains geben Stroh.
+Kommt nichts herein, steht die Maschine still. Was ein Grain gerade spielt, leuchtet im Gras oder in den Stoppeln
 auf. Pink heisst rueckwaerts oder Schluckauf. Je mehr FREAK SHOW, desto breiter streut
 es. Bei FREEZE steht das Gras still und wird eisblau, gedroschen wird weiter.
 Bei DELAY gehoert die Zeitskala nur zum Klang, die Maschine zeigt dann MULTIPLY.

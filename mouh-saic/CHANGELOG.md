@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1 (2026-12-27)
+
+- The harvester stops when nothing comes in, quiet noise no longer counts as grass
+- Chaff flies as fast as the grains play and fades with the sound and the envelope of the grain
+- Short, hard grains make crumbs, long soft ones make straw
+
 ## 1.7.0 (2026-12-27)
 
 - New display: a harvester at TIME. The recorded sound travels in as sheaves of grass, every grain

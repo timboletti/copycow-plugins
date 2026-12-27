@@ -1,4 +1,4 @@
-COPYCOW MOUH-SAIC 1.7.0
+COPYCOW MOUH-SAIC 1.7.1
 Harvests sound into grains
 
 A granular effect for macOS (VST3 and AU). It keeps recording what comes in, breaks it
@@ -6,7 +6,7 @@ into small pieces (grains) and puts them back together in a new way. In your DAW
 called CC MOUH-SAIC, made by COPYCOW.
 
 INSTALL
-Open "CC MOUH-SAIC 1.7.0 Installer.pkg", then rescan plug-ins in Ableton's settings.
+Open "CC MOUH-SAIC 1.7.1 Installer.pkg", then rescan plug-ins in Ableton's settings.
 If macOS blocks the installer: System Settings, Privacy & Security, scroll to the
 bottom, "Open Anyway".
 Needs macOS 11 or later, Apple silicon or Intel.
@@ -31,7 +31,9 @@ tall as it was loud. Now is at the far left, older sound further right. The harv
 stands at TIME, where the grains are taken from. Drag in the picture to move it; the
 yellow triangle marks the exact value, near the right edge the machine stops earlier.
 Every grain blows its chaff out at the back: as long as the grain, more when it is loud,
-higher when it is high. What a grain plays right now lights up in the grass or in the
+higher when it is high. It flies as fast as the grain plays and goes dark as the sound
+dies away. Small SIZE and hard SHAPE give crumbs, long soft grains give straw. When
+nothing comes in, the machine stops. What a grain plays right now lights up in the grass or in the
 stubble. Pink means backwards or hiccups. The more FREAK SHOW, the wider it sprays.
 With FREEZE the grass stands still and turns ice blue, the harvester keeps working.
 In DELAY mode the time scale only belongs to the sound, the machine then shows MULTIPLY.

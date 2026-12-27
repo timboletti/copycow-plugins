@@ -132,28 +132,42 @@ void Display::mouseDoubleClick (const juce::MouseEvent& e)
 // harvester, which stands at TIME, and is swallowed at the very moment the grains play it. Every grain blows its chaff out at the back.
 static constexpr float kGround = kY + kTall - 3, kStep = kSpan / (float) moo::Engine::kBins, kSpoutX = 170, kSpoutY = -121; static constexpr int kSheaf = 11;
 static float hash (int i) { auto n = (juce::uint32) i; n = (n << 13) ^ n; return (float) ((n * (n * n * 15731u + 789221u) + 1376312589u) & 0x7fffffffu) / 2147483647.0f; }
-static float tall (float loud) { return loud < 0.0015f ? 0 : 138 * std::pow (juce::jlimit (0.0f, 1.0f, loud), 0.42f); }
+static float strength (float loud) { return loud < 0.0001f ? 0 : juce::jlimit (0.0f, 1.0f, (20 * std::log10 (loud) + 42) / 40); }       // 0 below -42 dB: noise is not grass
+static float tall (float loud) { return 138 * std::pow (strength (loud), 1.15f); }
+static float envelope (float t, float shape)        // the same envelope that the grains have, see grain_envelope.h
+{
+    const float sustain = juce::jmax (0.0f, 1 - 3 * shape); float rise = juce::jmax (0.0f, (shape - 1.0f / 3) * 1.5f); if (rise < 0.5f) rise = rise * rise * rise * 4;
+    return t < rise ? t / rise : t < rise + sustain ? 1.0f : juce::jlimit (0.0f, 1.0f, (1 - t) / juce::jmax (0.02f, 1 - rise - sustain));
+}
 void Display::tick (double seconds)
 {
-    const float dt = (float) seconds, freak = proc.value (pFreak) * 0.25f * (proc.value (pFlip) + proc.value (pHiccup) + proc.value (pWander) + proc.value (pGlide)); constexpr int n = moo::Engine::kBins; const double rate = n / moo::Engine::bufferSeconds ((int) proc.value (pQuality));
-    time += seconds; proc.engine.scope (bins); const int head = proc.engine.written(); for (auto& q : heard) q *= std::exp (-dt * 5); shake *= std::exp (-dt * 9); heat *= std::exp (-dt * 4);
-    const float to = kX + kSpan * juce::jlimit (0.0f, 1.0f, proc.targetActive (tTime) ? proc.modded[(size_t) tTime].load() : proc.value (pTime)); const float at0 = juce::jlimit (kX + 26, kX + kSpan - 196, to); place = place < 0 ? at0 : place + (at0 - place) * juce::jmin (1.0f, dt * 12);
-    if (head != (int) now) reel += dt * 3.2f; now = head; drum += dt * (1.5f + 16 * heat);
-    moo::Grain g; while (proc.engine.popGrain (g)) if (cutters.size() < 60) { const double speed = std::pow (2.0, g.semitones / 12.0) * (g.reverse ? -1 : 1); const double at = head - g.position * n; cutters.push_back ({ at, speed * rate, g.seconds, g.semitones, g.reverse || g.hiccup, (int) std::floor (at) - (speed > 0 ? 1 : -1), juce::jlimit (kY + 6, kGround - 16, kGround + kSpoutY + 22 - g.semitones * 2.4f + (rnd.nextFloat() - 0.5f) * 22) }); }
-    auto blow = [&] (float h, float lane, bool pink) { for (int k = juce::jlimit (1, 5, (int) (h / 22)); --k >= 0 && chips.size() < 900;) { const float u = rnd.nextFloat(), v = rnd.nextFloat(), w = rnd.nextFloat(); chips.push_back ({ place + kSpoutX + 6 * u, kGround + kSpoutY + 9 * (v - 0.5f), 150 + 110 * u, -22 + 40 * v, lane + (v + w - 1) * (12 + h * 0.2f) * (1 + 1.6f * freak), 4 + 8 * w * (0.4f + h / 130), (u - 0.5f) * 0.5f, juce::jlimit (0.25f, 1.0f, h / 105), 0, pink }); } };
-    if (proc.value (pMode) > 0.5f) { const float h = tall (juce::jmin (1.0f, output)); cutters.clear(); if (h > 24) { shake = juce::jmin (1.0f, shake + h * 0.0016f); heat = juce::jmin (1.0f, heat + h * 0.0014f); for (int i = 0; i < 2; ++i) blow (h * 0.8f, kGround + kSpoutY + 24, false); } }        // the echo has no grains: the chaff follows its level
+    const float dt = (float) seconds; auto live = [this] (int t, int pid) { return proc.targetActive (t) ? proc.modded[(size_t) t].load() : proc.value (pid); }; constexpr int n = moo::Engine::kBins; const double rate = n / moo::Engine::bufferSeconds ((int) proc.value (pQuality));
+    const float freak = proc.value (pFreak) * 0.25f * (proc.value (pFlip) + proc.value (pHiccup) + proc.value (pWander) + proc.value (pGlide)), shape = juce::jlimit (0.0f, 1.0f, live (tShape, pShape)), room = juce::jlimit (0.0f, 1.0f, live (tReverb, pReverb)); const bool echo = proc.value (pMode) > 0.5f;
+    time += seconds; proc.engine.scope (bins); const int head = proc.engine.written(); now = head; for (auto& q : heard) q *= std::exp (-dt * 5); shake *= std::exp (-dt * 9); heat *= std::exp (-dt * 7); often *= std::exp (-dt * 1.5f);
+    const float at0 = juce::jlimit (kX + 26, kX + kSpan - 196, kX + kSpan * juce::jlimit (0.0f, 1.0f, live (tTime, pTime))); place = place < 0 ? at0 : place + (at0 - place) * juce::jmin (1.0f, dt * 12);
+    moo::Grain g; while (proc.engine.popGrain (g)) if (cutters.size() < 60)
+    {
+        const double pace = std::pow (2.0, g.semitones / 12.0), speed = g.reverse ? -pace : pace, at = head - g.position * n; often += 1.5f;
+        cutters.push_back ({ at, speed * rate, g.seconds, g.seconds, (float) pace, g.reverse || g.hiccup, (int) std::floor (at) - (speed > 0 ? 1 : -1), juce::jlimit (kY + 6, kGround - 16, kGround + kSpoutY + 22 - g.semitones * 2.4f + (rnd.nextFloat() - 0.5f) * 22) });
+    }
+    // One grain on its way out. force: how loud it is right now. Short grains and hard shapes make crumbs, long soft ones make straw.
+    // It flies as fast as the grain plays, and goes dark as the sound dies away.
+    auto blow = [&] (float force, float during, float length, float pace, float lane, bool pink)
+    {
+        if (force < 0.05f) return; heat = juce::jmax (heat, force); shake = juce::jmax (shake, force * (0.6f + 0.4f * rnd.nextFloat())); const float longish = juce::jlimit (0.0f, 1.0f, (std::log2 (juce::jmax (0.02f, length)) + 5) / 6.5f), piece = (4 + 17 * longish) * (0.45f + 0.95f * shape), tempo = juce::jlimit (80.0f, 640.0f, 215 * std::pow (pace, 0.8f) * std::pow (0.25f / juce::jlimit (0.03f, 2.0f, length), 0.25f) * std::pow (juce::jlimit (1.0f, 40.0f, often) / 9, 0.15f));
+        for (float many = force * during * (620 - 330 * longish) + rnd.nextFloat(); many >= 1 && chips.size() < 900; many -= 1) { const float u = rnd.nextFloat(), v = rnd.nextFloat(), w = rnd.nextFloat(); chips.push_back ({ place + kSpoutX + tempo * dt * u, kGround + kSpoutY + 9 * (v - 0.5f), tempo * (0.85f + 0.3f * w), -22 + 40 * v, lane + (v + w - 1) * (10 + 26 * force) * (1 + 1.6f * freak), piece * (0.65f + 0.7f * u), (u - 0.5f) * shape, 0.45f + 0.75f * std::sqrt (force), 0, 0.55f + 1.3f * juce::jmin (2.0f, length) + 1.5f * room, pink }); }
+    };
+    if (echo) { cutters.clear(); blow (strength (output), dt * 0.5f, 0.2f, std::pow (2.0f, live (tPitch, pPitch) / 12), kGround + kSpoutY + 24, false); }        // the echo has no grains: the chaff follows its level
     for (auto& c : cutters)
     {
-        const double run = juce::jmin ((double) dt, (double) c.left); c.at += c.step * run; c.left -= dt; const int end = (int) std::floor (c.at), way = c.step > 0 ? 1 : -1;
-        for (int guard = 0; c.last != end && guard < 40; ++guard)
-        {
-            c.last += way; const int back = head - c.last; if (back < 0 || back >= n) continue; const float h = tall (bins[back]); if (h < 5) continue; heard[((c.last % n) + n) % n] = c.pink ? -1.0f : 1.0f; shake = juce::jmin (1.0f, shake + h * 0.0016f); heat = juce::jmin (1.0f, heat + h * 0.0014f);
-            blow (h, c.lane, c.pink);
-        }
+        const double run = juce::jmin ((double) dt, (double) c.left); const float middle = juce::jlimit (0.0f, 1.0f, 1 - (c.left - (float) run * 0.5f) / juce::jmax (0.004f, c.total)); const int here = head - (int) std::floor (c.at + c.step * run * 0.5); c.at += c.step * run; c.left -= dt; const int end = (int) std::floor (c.at), way = c.step > 0 ? 1 : -1;        // short grains live and die within one picture, so look at the middle
+        for (int guard = 0; c.last != end && guard < 40; ++guard) { c.last += way; const int back = head - c.last; if (back >= 0 && back < n && strength (bins[back]) > 0.05f) heard[((c.last % n) + n) % n] = c.pink ? -1.0f : 1.0f; }
+        if (here >= 0 && here < n) blow (strength (bins[here]) * envelope (middle, shape), juce::jmax ((float) run, 0.012f), c.total, c.pace, c.lane, c.pink);
     }
     cutters.erase (std::remove_if (cutters.begin(), cutters.end(), [] (const Cutter& c) { return c.left <= 0; }), cutters.end());
-    for (auto& c : chips) { c.wait += dt; c.vx += dt * 150; c.vy += ((c.lane - c.y) * 5 - c.vy * 3) * dt; c.x += c.vx * dt; c.y += c.vy * dt; }
-    chips.erase (std::remove_if (chips.begin(), chips.end(), [] (const Chip& c) { return c.x > kX + kSpan + 40; }), chips.end()); repaint();
+    const float fading = strength (output) < 0.05f ? 3.0f : 1.0f; for (auto& c : chips) { c.age += dt * fading; c.vy += ((c.lane - c.y) * 5 - c.vy * 3) * dt; c.x += c.vx * dt; c.y += c.vy * dt; }
+    chips.erase (std::remove_if (chips.begin(), chips.end(), [] (const Chip& c) { return c.x > kX + kSpan + 40 || c.age > c.life * 2; }), chips.end());
+    const int mouth = juce::jlimit (0, n - 1, (int) ((place - kX) / kStep)); reel += dt * 5 * juce::jmax (heat, strength (bins[mouth])); drum += dt * 18 * heat; repaint();        // the machine only works when there is something to work on
 }
 void Display::machine (juce::Graphics& target, float px, float py)
 {   // a combine seen from the side, front to the left, in the lines of the other COPYCOW displays
@@ -197,12 +211,12 @@ void Display::harvest (juce::Graphics& g)
     g.setColour (frozen ? Colour (0xff35599f) : Colour (0xff5a3a9c)); g.strokePath (stub, thin); if (frozen) shade (Colour (0xff1c2f66), Colour (0xff4f80d0)); else shade (Colour (0xff2c1766), Colour (0xff6a3fd0)); g.strokePath (back, stem);
     if (frozen) shade (Colour (0xff35599f), Colour (0xffd8ecff)); else shade (Colour (0xff5a30bd), Colour (0xffc9a6ff)); g.strokePath (front, stem); g.setColour (frozen ? Colour (0xffe4f2ff) : Colour (0xffcdaeff)); g.fillPath (ears); g.setColour (dot); g.strokePath (ties, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     for (int k = 0; k < 2; ++k) { const auto q = k ? active : teal; g.setColour (q.withAlpha (0.16f)); g.strokePath (glow[k], fat); g.setColour (q); g.strokePath (glow[k], stem); }
-    juce::Path out[2][3]; for (auto& c : chips)
+    constexpr int shades = 8; juce::Path out[2][shades]; for (auto& c : chips)
     {
-        const float speed = std::hypot (c.vx, c.vy) + 0.01f, ux = c.vx / speed, uy = c.vy / speed, l = c.size * (0.8f + speed * 0.0022f) * juce::jmin (1.0f, 0.5f + c.wait * 4), t = 0.6f + 0.6f * c.glow, bx = -uy * l * c.bend, by = ux * l * c.bend; auto& p = out[c.pink][juce::jlimit (0, 2, (int) (c.glow * 3))];
+        const float q = c.age / c.life, shine = c.glow * juce::jmax (0.0f, 1 - q * 0.5f) * std::exp (-0.75f * q * q); if (shine < 0.03f) continue; const float speed = std::hypot (c.vx, c.vy) + 0.01f, ux = c.vx / speed, uy = c.vy / speed, l = c.size * 0.5f * (0.8f + speed * 0.0011f) + 1.0f, t = 0.95f + juce::jmin (0.7f, c.size * 0.035f), bx = -uy * l * c.bend, by = ux * l * c.bend; auto& p = out[c.pink][juce::jlimit (0, shades - 1, (int) (shine * shades))];
         p.startNewSubPath (c.x - ux * l, c.y - uy * l); p.quadraticTo (c.x + bx - uy * t, c.y + by + ux * t, c.x + ux * l, c.y + uy * l); p.quadraticTo (c.x + bx + uy * t, c.y + by - ux * t, c.x - ux * l, c.y - uy * l); p.closeSubPath();
     }
-    for (int k = 0; k < 2; ++k) for (int l = 0; l < 3; ++l) { const auto q = k ? active : frozen ? Colour (0xffd8ecff) : teal; g.setColour (q.withAlpha (0.1f)); g.strokePath (out[k][l], juce::PathStrokeType (3.5f)); g.setColour (q.brighter (0.2f * (float) l).withAlpha (0.6f + 0.2f * (float) l)); g.fillPath (out[k][l]); }
+    for (int k = 0; k < 2; ++k) for (int l = 0; l < shades; ++l) if (! out[k][l].isEmpty()) { const auto q = k ? active : frozen ? Colour (0xffd8ecff) : teal; const float a = ((float) l + 0.6f) / shades; if (l > 2) { g.setColour (q.withAlpha (0.16f * a)); g.strokePath (out[k][l], juce::PathStrokeType (3.5f)); } g.setColour (q.brighter (0.5f * a * a).withAlpha (juce::jmin (1.0f, 0.1f + a))); g.fillPath (out[k][l]); }
     g.setColour (zero); g.fillRect (kX, kGround, kSpan, 1.4f); if (place >= 0) machine (g, place, kGround);
 }
 void Display::paint (juce::Graphics& g)
