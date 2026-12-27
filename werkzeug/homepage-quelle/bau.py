@@ -112,7 +112,7 @@ def verlauf(id,erst=True):
         m=re.match(r'(\d+\.\d+\.\d+) \(\d+-(\d+)-(\d+)\)',b); z=re.findall(r'^### (New|Changed|Fixed)\n(.*?)(?=^### |\Z)',b,re.M|re.S)
         if m and z and n(m[1])<=n(VER[id]): L[m[1]]=(f'{m[2]}-{m[3]}',[(t,[' '.join(x.split()) for x in re.split(r'^- ',y,flags=re.M)[1:]]) for t,y in z])
     o=''.join(HP.zeile(v,L[v][0] if isinstance(L[v][0],str) else f'12-{L[v][0]}',dict(L[v][1])) for v in sorted(L,key=n,reverse=True))
-    return f'<details class="geschichte"><summary class="hand">CHANGE HISTORY</summary><div><ol class="verlauf"><!--verlauf {id}-->{o}</ol><button type="button" class="aelter"{" hidden" if len(L)<4 else ""}>Show older versions</button></div></details>'
+    return f'<details class="geschichte"><summary><span class="hand">CHANGE HISTORY</span><i class="hebel" aria-hidden="true"></i></summary><div><ol class="verlauf"><!--verlauf {id}-->{o}</ol><button type="button" class="aelter"{" hidden" if len(L)<4 else ""}>Show older versions</button></div></details>'
 def geraeteseite(i):
     g=G[i]; id=g['id']
     hh=774 if id=='graze' else 650
