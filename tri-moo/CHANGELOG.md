@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3 (2026-12-27)
+
+- Presets und RANDOM lassen STACK, SPLIT und PASS so, wie sie eingestellt sind
+
 ## 1.1.2 (2026-12-27)
 
 - MILK-SHAKE-Schriftzug: Untertitel so breit wie der Name und kraeftiger, Leder im Kuhfell-Look passend dazu

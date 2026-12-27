@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 1.1.2
+COPYCOW TRI-MOO 1.1.3
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 1.1.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 1.1.3 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -11,7 +11,7 @@ TRI-MOO als Instrument auf eine MIDI-Spur ziehen und losspielen: tiefe Tasten (b
 BULL, mittlere COW, hohe (ab C4) CALF. Akkorde verteilen sich auf alle drei.
 RUN anschalten und in Ableton Play druecken: Jetzt laufen die drei Sequencer synchron mit. Eine
 gehaltene Taste transponiert sie dann, C3 ist die Mitte. SEQ schaltet eine einzelne Kuh um.
-Presets und RANDOM lassen RUN und SEQ, wie sie sind. Steht PASS, wenn der Sequencer angeht,
+Presets und RANDOM lassen RUN, SEQ und STACK, SPLIT, PASS, wie sie sind. Steht PASS, wenn der Sequencer angeht,
 springt es auf SPLIT.
 Groesse: SIZE unten links oder an der Ecke unten rechts ziehen.
 

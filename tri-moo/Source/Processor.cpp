@@ -203,7 +203,7 @@ void TriProcessor::applyPreset (int i)
     // Breite je Bank: Techno schmal, Dream weit. BULL bleibt in der Mitte, COW und CALF tauschen von Herde zu Herde die Seite
     static const float spread[7] = { .10f, .16f, .14f, .20f, .22f, .20f, .30f }, width[7] = { .12f, .45f, .25f, .20f, .28f, .60f, .50f }; const int b = i / perBank; const float side = i % 2 ? spread[b] : -spread[b];
     setParam (cid (0, "Pan"), 0.5f); setParam (cid (1, "Pan"), 0.5f + side * 0.8f); setParam (cid (2, "Pan"), 0.5f - side); setParam ("wide", width[b]);
-    setParam ("filter", lim (h.filter + m.filter)); setParam ("drive", lim (h.drive + m.drive)); setParam ("chase", h.chase); setParam ("swing", lim (h.swing + m.swing)); setParam ("mode", (float) (m.special == 5 ? (int) Split : h.mode)); setParam ("scale", (float) h.scale); setParam ("root", (float) h.root);
+    setParam ("filter", lim (h.filter + m.filter)); setParam ("drive", lim (h.drive + m.drive)); setParam ("chase", h.chase); setParam ("swing", lim (h.swing + m.swing)); setParam ("scale", (float) h.scale); setParam ("root", (float) h.root);
 }
 
 void TriProcessor::randomise()
@@ -219,11 +219,11 @@ void TriProcessor::randomise()
         setParam (cid (c, "Pan"), c == 0 ? 0.5f : in (0.15f, 0.85f)); const float dense = in (0.35f, 0.65f), hop = used > 1 ? in (0.1f, 0.35f) : 0.0f; static const int low[] = { 0, 0, 0, 0, 1, 2, 3, 5 };
         for (int s = 0; s < kSteps; ++s) { Cell q; q.on = s == 0 || chance (dense + (s % 4 ? 0.0f : 0.2f)); q.accent = q.on && chance (s % 4 ? 0.15f : 0.55f); q.hop = chance (hop); q.note = c == 0 || drum ? low[dice (8)] : dice (8); if (q.on && chance (0.14f)) { const int k = dice (3); q.lock = 1 << k; q.value[(size_t) k] = random.nextFloat(); } engine.pattern.set (c, s, q); }
     }
-    static const int modes[] = { Split, Split, Split, Split, Pass, Stack }; setParam ("mode", (float) modes[dice (6)]); setParam ("filter", in (0.7f, 1)); setParam ("drive", chance (0.5f) ? in (0, 0.5f) : 0.05f); setParam ("chase", in (0, 0.7f)); setParam ("swing", in (0, 0.35f)); setParam ("wide", in (0, 0.7f));
+    setParam ("filter", in (0.7f, 1)); setParam ("drive", chance (0.5f) ? in (0, 0.5f) : 0.05f); setParam ("chase", in (0, 0.7f)); setParam ("swing", in (0, 0.35f)); setParam ("wide", in (0, 0.7f));
     presetName = a[dice (a.size())] + " " + n[dice (n.size())]; dirty = false;
 }
 
-// SEQ und RUN stellen Presets und RANDOM nicht um: wer mit Tasten spielt, bleibt bei den Tasten
+// SEQ, RUN und STACK/SPLIT/PASS stellen Presets und RANDOM nicht um: wer mit Tasten spielt, bleibt bei den Tasten
 void TriProcessor::leavePass() { if (value ("mode") > 1.5f) setParam ("mode", Split); }   // PASS war fuer die Tasten gewaehlt, der Sequencer beginnt mit SPLIT
 void TriProcessor::switchSeq (int cow)
 {
