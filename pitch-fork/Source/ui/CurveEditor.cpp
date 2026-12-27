@@ -22,9 +22,9 @@ void CurveEditor::updatePlayhead()
 {
     // Nur neu zeichnen, wenn sich Sichtbares geaendert hat
     const float ph = proc.core.uiPhase, l = proc.core.uiSemiL, r = proc.core.uiSemiR, ra = value (id::range), mu = value (id::mutate), de = value (id::depth); const int se = (int) value (id::seed); const bool ac = proc.core.uiActive;
+    if (const float wet = value (id::mix) * .01f; value (id::bypass) < .5f) fields.tick (l / jmax (3.0f, std::abs (ra)) * wet, ph, ph != shownPhase, wet);
     if (ph == shownPhase && l == shownL && r == shownR && ra == shownRange && mu == shownMutate && se == shownSeed && de == shownDepth && ac == shownActive) return;
     if (ra != shownRange || mu != shownMutate || se != shownSeed || de != shownDepth) still.repaint();
-    if (value (id::bypass) < .5f) fields.tick (l / jmax (3.0f, std::abs (ra)) * value (id::mix) * .01f, ph != shownPhase);
     shownPhase = ph; shownL = l; shownR = r; shownRange = ra; shownMutate = mu; shownSeed = se; shownDepth = de; shownActive = ac;
     moving.repaint();
 }

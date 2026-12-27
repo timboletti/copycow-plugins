@@ -48,7 +48,7 @@ PitchForkEditor::PitchForkEditor (PitchForkProcessor& p)
     for (auto* b : { &randomize, &freeze, &on }) content.addAndMakeVisible (b);
     content.addAndMakeVisible (values.add (new hw::Value (proc.state, id::freeze, id::freeze))); content.addAndMakeVisible (values.add (new hw::Value (proc.state, id::bypass, id::bypass)));
     randomize.setTitle ("Randomize"); freeze.setTitle ("Freeze"); on.setTitle ("On");
-    randomize.onClick = [this] { proc.randomiseCurve(); flash = 1; };
+    randomize.onClick = [this] { proc.randomiseCurve(); flash = 1; curve.shakeFields(); };
     freezeAtt = std::make_unique<ParameterAttachment> (*proc.state.getParameter (id::freeze), [] (float) {}); onAtt = std::make_unique<ParameterAttachment> (*proc.state.getParameter (id::bypass), [] (float) {});
     freeze.onClick = [this] { freezeAtt->setValueAsCompleteGesture (raw (id::freeze) > .5f ? 0.0f : 1.0f); }; on.onClick = [this] { onAtt->setValueAsCompleteGesture (raw (id::bypass) > .5f ? 0.0f : 1.0f); };
 

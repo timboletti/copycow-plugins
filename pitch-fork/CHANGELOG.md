@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 (2026-12-27)
+
+- Die Farm blubbert: Bei neuem Durchlauf, erkanntem Anschlag, Pitch-Sprung und RANDOMIZE beulen sich die Felder hoch, wabbeln nach und spucken Blasen, die Scheune hüpft mit
+- FIELDS: CALM köchelt, LIVELY kocht über
+
 ## 1.8.0 (2026-12-27)
 
 - Neu hinter der Kurve: Felder und Hügel, die ruhig mit dem Pitch wachsen und schrumpfen
