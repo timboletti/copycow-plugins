@@ -31,7 +31,7 @@ String count (int n, const char* one, const char* many) { return String (n) + (n
 const char* moodNames[] = { "SOBER", "DRUNK", "STONED", "CROSSFADED", "SPACED OUT", "LOST IN SPACE", "HIGH ORBIT", "TOTALLY GONE" };
 const uint32 moodColours[] = { 0xffa79ae0, 0xffff9d3d, 0xff8dff6a, 0xffffe45c, 0xffb79bff, 0xffff6ba6, 0xff7dffe6, 0xffff3d8b };
 struct Lever { const char *id, *label; int x; const char* on; float font; };
-const Lever levers[] = { { "drunk", "DRUNK", 536, "STAGGERS AND SLIPS", 20 }, { "stoned", "STONED", 632, "LATE AND FORGETFUL", 20 }, { "spaced", "SPACED OUT", 732, "ECHOES FLOAT AWAY", 18 }, { "run", "RUN", 944, "ON", 20 } };
+const Lever levers[] = { { "drunk", "DRUNK", 536, "STAGGERS AND SLIPS", 20 }, { "stoned", "STONED", 632, "LATE AND FORGETFUL", 20 }, { "spaced", "SPACED OUT", 732, "EXTRA NOTES FLOAT UP", 18 }, { "run", "RUN", 944, "ON", 20 } };
 float smooth (float x) { return x * x * (3 - 2 * x); }
 constexpr float ground = 219, bale = 13.2f; float colX (int k) { return 72.0f + 128.0f * (float) k; } float topY (float n) { return ground - (n + 1) * bale; }
 }
