@@ -1,8 +1,8 @@
-COPYCOW GRAZE 1.3.0
+COPYCOW GRAZE 1.3.1
 Let the beat wander
 
 INSTALLIEREN
-"CC GRAZE 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC GRAZE 1.3.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 

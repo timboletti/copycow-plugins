@@ -391,13 +391,14 @@ struct GrazeEditor::Device : Component
         const Colour black (0xff111111);
         handText (g, "LET THE BEAT WANDER", 40, 84, 27, 0, black);
         if (logo) logo->drawWithin (g, { 718, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        auto on = [this] (const char* id) { return ed.proc.apvts.getRawParameterValue (id)->load() > 0.5f; };
+        // Hebel vor der Schrift zeichnen, sonst verdeckt er sie
+        if (on ("euclid")) light (g, { 346, 582, 76, 92 }, 1, false, 0);
         for (auto& s : specs) handText (g, s.label, s.x, s.y < 500 ? 550.0f : s.x < 440 ? 669.0f : 682.0f, s.r > 50 ? 26.0f : s.r > 35 ? 25.0f : 21.0f, 1, ink);
-        handText (g, "RANDOM", 718, 538, 21, 1, ink); handText (g, "FILL", 801, 538, 21, 1, ink); handText (g, "ON", 884, 538, 21, 1, ink); handText (g, "EUCLID", 384, 671, 20, 1, ink); handText (g, "WANDER", 532, 682, 24, 1, ink);
+        handText (g, "RANDOM", 718, 538, 21, 1, ink); handText (g, "FILL", 801, 538, 21, 1, ink); handText (g, "ON", 884, 538, 21, 1, ink); handText (g, "EUCLID", 376, 687, 18, 1, ink); handText (g, "WANDER", 532, 682, 24, 1, ink);
         handText (g, "SIZE", 88, 741, 22, 2, black, 0.5f); handText (g, "LOOKS", 463, 741, 22, 2, black, 0.5f); handText (g, "MOD", 868, 741, 22, 2, black, 0.5f);
         g.setOpacity (1.0f); g.drawImage (ed.proc.modOpen ? leverDown : leverUp, Rectangle<float> (872, 708, 56, 66));
 
-        auto on = [this] (const char* id) { return ed.proc.apvts.getRawParameterValue (id)->load() > 0.5f; };
-        if (on ("euclid")) light (g, { 346, 582, 76, 92 }, 1, false, 0);
         light (g, { 684, 446, 68, 68 }, rnd > 0 ? 1.0f : 0.0f, true, 12); light (g, { 767, 446, 68, 68 }, on ("fill") ? 1.0f : 0.0f, true, 12); light (g, { 850, 446, 68, 68 }, on ("on") ? 1.0f : 0.0f, true, 12);
         if (on ("drunk")) light (g, { 498, 588, 68, 68 }, ed.pulse, true, 20);   // WANDER pulsiert, solange die Kuh laeuft
         const auto now = ed.proc.currentSettings();

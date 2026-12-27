@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 (2026-12-27)
+
+- Beschriftung EUCLID bleibt sichtbar, wenn der Schalter umgelegt ist
+
 ## 1.3.0 (2026-12-27)
 
 - WANDER hat eine eigene Platte: Leuchttaster, DRUNK, RANGE, SPEED und LOOP
