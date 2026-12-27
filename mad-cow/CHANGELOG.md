@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 (2026-12-27)
+
+- Klick auf den Namen eines Pedals oeffnet eine Liste mit allen fuenf Effekten, im Display und auf der Platte
+
 ## 1.1.0 (2026-12-27)
 
 - Jedes Pedal hat eine eigene kleine Kuh, die zeigt, was der Effekt macht. Pedal aus: sie schlaeft

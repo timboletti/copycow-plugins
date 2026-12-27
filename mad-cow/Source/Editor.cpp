@@ -2,6 +2,35 @@
 using namespace cowui; using mad::kSlots;
 namespace { float slotX (int i) { return 24 + 153.6f * (float) i; } }
 
+// Auswahl der fuenf Effekte, klappt unter dem Namen auf. Liegt ueber dem ganzen Geraet, ein Klick daneben schliesst
+struct MadEditor::Menu : Component
+{
+    explicit Menu (MadEditor& e) : ed (e) { setTitle ("Effect"); setWantsKeyboardFocus (true); }
+    static constexpr float wide = 214, row = 33;
+    void open (int s, float x, float y) { slot = s; box = { jlimit (30.0f, 930 - wide, x), y, wide, row * mad::kTypes + 8 }; over = ed.madProc.typeOf (s); setVisible (true); toFront (false); grabKeyboardFocus(); repaint(); }
+    int rowAt (Point<float> p) const { return box.contains (p) ? jlimit (0, mad::kTypes - 1, (int) ((p.y - box.getY() - 4) / row)) : -1; }
+    void choose (int t) { auto& pr = ed.madProc; if (t != pr.typeOf (slot)) { pr.setParam (MadProcessor::slotId ("type", slot), (float) t); pr.dirty = true; } setVisible (false); ed.say ("SLOT " + String (slot + 1), mad::kTypeNames[t]); }
+    void paint (Graphics& g) override
+    {
+        static const char* hints[] = { "ring mod", "phase smear", "bit crusher", "vowel filter", "tuned comb" };
+        g.setColour (Colours::black.withAlpha (0.45f)); g.fillRoundedRectangle (box.expanded (3).translated (3, 5), 6); g.setColour (black); g.fillRoundedRectangle (box.expanded (4), 6); g.setColour (dark); g.fillRect (box); g.setColour (violet); g.drawRect (box, 1.5f);
+        for (int t = 0; t < mad::kTypes; ++t)
+        {
+            const Rectangle<float> q (box.getX() + 4, box.getY() + 4 + (float) t * row, wide - 8, row - 2); const bool now = t == ed.madProc.typeOf (slot), hot = t == over; if (now || hot) { g.setColour (now ? pink : purple); g.fillRect (q); if (now && hot) { g.setColour (yellow); g.drawRect (q, 1.5f); } }
+            text (g, mad::kTypeNames[t], q.getX() + 10, q.getY() + 23, now ? dark : mint, 25); text (g, hints[t], q.getRight() - 8, q.getY() + 22, now ? dark : hot ? Colours::white : pale, 19, 2);
+        }
+        g.setColour (Colours::black.withAlpha (0.18f)); for (float y = box.getY() + 2; y < box.getBottom() - 1; y += 3) g.fillRect (box.getX(), y, wide, 1.0f);
+    }
+    void mouseMove (const MouseEvent& e) override { const int t = rowAt (e.position); if (t != over) { over = t; repaint(); } setMouseCursor (t >= 0 ? MouseCursor::PointingHandCursor : MouseCursor::NormalCursor); }
+    void mouseDown (const MouseEvent& e) override { const int t = rowAt (e.position); if (t >= 0) choose (t); else setVisible (false); }
+    bool keyPressed (const KeyPress& k) override
+    {
+        if (k == KeyPress::escapeKey) { setVisible (false); return true; } if (k == KeyPress::returnKey && over >= 0) { choose (over); return true; }
+        if (k == KeyPress::downKey || k == KeyPress::upKey) { over = (jmax (0, over) + (k == KeyPress::downKey ? 1 : mad::kTypes - 1)) % mad::kTypes; repaint(); return true; } return false;
+    }
+    MadEditor& ed; Rectangle<float> box; int slot = 0, over = -1;
+};
+
 struct MadEditor::Chain : Screen
 {
     Chain (MadEditor& e) : Screen (e.madProc, 160), ed (e), proc (e.madProc) { demo.prepare (48000); }
@@ -24,7 +53,7 @@ struct MadEditor::Chain : Screen
             const float ww = w - 62; Path q; const int n = (int) ww; for (int k = 0; k <= n; ++k) { const int a = start + k * window / n, b = start + (k + 1) * window / n; float v = 0; for (int z = a; z < b; ++z) if (std::abs (t.get (z)) > std::abs (v)) v = t.get (z); const float y = 77 - jlimit (-1.0f, 1.0f, v * zoom[i]) * 38; if (k) q.lineTo (x0 + (float) k, y); else q.startNewSubPath (x0, y); }
             { Graphics::ScopedSaveState save (g); g.reduceClipRegion (Rectangle<float> (x0, 36, w, 82).toNearestInt()); if (p.on) { g.setColour (teal.withAlpha (0.2f)); g.strokePath (q, PathStrokeType (6, PathStrokeType::curved)); g.setColour (mint); g.strokePath (q, PathStrokeType (2, PathStrokeType::curved)); } else { const float d[] = { 4, 4 }; Path dashed; PathStrokeType (1.4f).createDashedStroke (dashed, q, d, 2); g.setColour (Colour (0xff6a58c4)); g.fillPath (dashed); } }
             petCow (g, { x0, 36, w, 82 }, p, mad::strength (p.amount, s.mad), time + (float) i * 1.7f);
-            g.setColour (p.on ? pink : plum); g.fillRect (x0, 122.0f, w - 31, 29.0f); text (g, mad::kTypeNames[p.type], x0 + (w - 31) / 2, 144, p.on ? dark : Colour (0xffd9d0ff), 23, 1);
+            g.setColour (p.on ? pink : plum); g.fillRect (x0, 122.0f, w - 31, 29.0f); { const Colour c = p.on ? dark : Colour (0xffd9d0ff); text (g, mad::kTypeNames[p.type], x0 + (w - 31) / 2 - 7, 144, c, 23, 1); const float ax = x0 + w - 45; Path arrow; arrow.addTriangle (ax - 5, 133, ax + 5, 133, ax, 140); g.setColour (c); g.fillPath (arrow); }
             const bool lk = proc.locked[i]; const float kx = x1 - 27; g.setColour (lk ? yellow : night); g.fillRect (kx, 122.0f, 27.0f, 29.0f); g.setColour (lk ? dark : pale); g.fillRect (kx + 7, 136.0f, 13.0f, 9.0f); Path bow; bow.startNewSubPath (kx + 9.5f, 137); bow.lineTo (kx + 9.5f, 134); bow.addCentredArc (kx + 13.5f, 134, 4, 4, 0, -MathConstants<float>::halfPi, lk ? MathConstants<float>::halfPi : 0.7f); if (lk) bow.lineTo (kx + 17.5f, 137); g.strokePath (bow, PathStrokeType (2));
         }
     }
@@ -73,7 +102,7 @@ struct MadEditor::Chain : Screen
         if (p.y >= 120)
         {
             if (p.x > right (i) - 29) { proc.locked[i] = ! proc.locked[i]; message (mad::kTypeNames[proc.typeOf (i)], proc.locked[i] ? "LOCKED" : "FREE"); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }
-            else { const int t = (proc.typeOf (i) + (e.mods.isShiftDown() ? 4 : 1)) % 5; proc.setParam (MadProcessor::slotId ("type", i), (float) t); proc.dirty = true; message ("SLOT " + String (i + 1), mad::kTypeNames[t]); }
+            else ed.menu->open (i, 40 + left (i), 130 + 153);
         }
         else if (p.y >= 34) { grab = i; setMouseCursor (MouseCursor::DraggingHandCursor); }
     }
@@ -92,11 +121,14 @@ MadEditor::MadEditor (MadProcessor& p) : CowEditor (p, 772, "MAD-COW", "UDDER DE
         const float x = slotX (i); auto id = [i] (const char* w) { return [i, w] { return MadProcessor::slotId (w, i); }; }; const String n = "PEDAL " + String (i + 1) + " ";
         addKnob ({ [] { return String ("AMOUNT"); }, id ("amt"), x + 72, 398, 42, 453, 18, i, n + "AMOUNT" }); addKnob ({ [&p, i] { return String (mad::kCharNames[p.typeOf (i)]); }, id ("chr"), x + 44, 505, 29, 550, 20, 6 + i, n + "CHARACTER" });
         addPress (Rectangle<float> (x + 86, 490, 44, 44).toNearestInt(), "On", [this, i] { toggle (MadProcessor::slotId ("on", i), mad::kTypeNames[madProc.typeOf (i)]); });
+        addPress (Rectangle<float> (x + 6, 322, 132, 30).toNearestInt(), "Choose effect", [this, i, x] { menu->open (i, x - 2, 354); });   // auch der Name auf der Platte klappt auf
     }
     auto add = [this] (const char* label, const char* id, float x, float r, float font, int target) { addKnob ({ [label] { return String (label); }, [id] { return String (id); }, x, 630, r, 682, font, target, label }); };
     add ("MAD", "mad", 112, 36, 28, MadProcessor::kMad); add ("DIRT", "dirt", 226, 29, 20, MadProcessor::kDirt); add ("SUB KEEP", "sub", 332, 29, 20, -1); add ("MIX", "mix", 438, 29, 20, MadProcessor::kMix); add ("OUT", "out", 544, 29, 20, MadProcessor::kOut);
     addPress ({ 728, 598, 68, 68 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 834, 598, 68, 68 }, "On", [this] { toggle ("on", "MAD-COW"); }); finish();
+    menu = std::make_unique<Menu> (*this); screen->getParentComponent()->addChildComponent (*menu); menu->setBounds (0, 0, W, H);
 }
+MadEditor::~MadEditor() = default;
 int MadEditor::lights() const { int v = proc.value ("on") > 0.5f ? 1 : 0; for (int i = 0; i < kSlots; ++i) v = v * 10 + madProc.typeOf (i) * 2 + (proc.value (MadProcessor::slotId ("on", i)) > 0.5f ? 1 : 0); return v; }
 String MadEditor::knobText (int i) const
 {

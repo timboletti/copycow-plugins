@@ -1,8 +1,8 @@
-COPYCOW MAD-COW 1.1.0
+COPYCOW MAD-COW 1.2.0
 Udder destruction
 
 INSTALLIEREN
-"CC MAD-COW 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MAD-COW 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -16,8 +16,8 @@ AMOUNT ist der Effekt: bei 0 geht der Klang unveraendert durch. Der kleinere Reg
 bestimmt den Charakter. Leuchttaster = Pedal an oder aus.
 
 IM DISPLAY
-Welle seitlich ziehen: Pedal umstecken. Name anklicken: anderes Pedal (mit Shift
-rueckwaerts), dasselbe darf mehrfach vorkommen. Schloss: RANDOM laesst es stehen.
+Welle seitlich ziehen: Pedal umstecken. Name anklicken: Liste mit allen fuenf Effekten,
+derselbe darf mehrfach vorkommen. Schloss: RANDOM laesst es stehen.
 
 GANZ UNTEN
 MAD dreht alle Pedale zusammen auf oder zu. DIRT verzerrt am Ende der Kette.

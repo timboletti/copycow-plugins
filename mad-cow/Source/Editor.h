@@ -6,6 +6,8 @@ class MadEditor : public cowui::CowEditor
 {
 public:
     explicit MadEditor (MadProcessor&);
+    ~MadEditor() override;
+    struct Menu; std::unique_ptr<Menu> menu;
 private:
     struct Chain;
     void paintPanel (juce::Graphics&) override;
