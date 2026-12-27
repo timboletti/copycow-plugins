@@ -287,10 +287,34 @@ float RangeDisplay::weightAt (float hz, float lowCut, float highCut) noexcept
     return w;
 }
 
-void RangeDisplay::update (float seconds, bool wantSpectrum)
+void RangeDisplay::toggleView()
+{
+    processor.state.state.setProperty ("view", showsSpectrum() ? "pump" : "cuts", nullptr);
+    hover = drag = -1;
+    setMouseCursor (MouseCursor::NormalCursor);
+    repaint();
+}
+
+void ViewSwitch::paintButton (Graphics& g, bool over, bool)
+{
+    const auto cuts = range.showsSpectrum();
+    auto r = getLocalBounds().toFloat().reduced (0.5f, 1.0f);
+    g.setColour (over ? colours::label : colours::grid);
+    g.drawRect (r, 1.0f);
+    g.setFont (look.font (18.0f));
+    for (bool right : { false, true })
+    {
+        const auto half = r.withWidth (r.getWidth() * 0.5f).translated (right ? r.getWidth() * 0.5f : 0.0f, 0.0f);
+        const bool on = right == cuts;
+        if (on) { g.setColour (colours::hot); g.fillRect (half); }
+        g.setColour (on ? Colours::white : over ? Colours::white.withAlpha (0.8f) : colours::label);
+        g.drawText (right ? "CUTS" : "PUMP", half, Justification::centred, false);
+    }
+}
+
+void RangeDisplay::update (float seconds)
 {
     auto& d = processor.getDisplay();
-    linger = wantSpectrum || drag >= 0 || isMouseOver() ? 0.6f : jmax (0.0f, linger - seconds);
     const auto gain = d.gain.load();
     flow = gain > lastGain + 0.002f ? 0.08f : jmax (0.0f, flow - seconds);      // Milch fließt, solange es lauter wird
     lastGain = gain;
@@ -383,6 +407,7 @@ void RangeDisplay::paintSpectrum (Graphics& g)
 
 int RangeDisplay::handleAt (float x) const
 {
+    if (! showsSpectrum()) return -1;
     const auto a = std::abs (jmax (plot().getX() + 4.0f, xForHz (value (0))) - x), b = std::abs (jmin (plot().getRight() - 4.0f, xForHz (value (1))) - x);
     return jmin (a, b) > 11.0f ? -1 : a <= b ? 0 : 1;
 }

@@ -1,11 +1,11 @@
-COPYCOW MOUHVE-OVER 0.7.0
+COPYCOW MOUHVE-OVER 0.7.1
 Stop fighting start mixing
 
 Senkt auf einer Spur nur die Frequenzen ab, in denen gerade ein anderes Signal Platz
 braucht. Gedacht zum Mischen, 43 ms Latenz (Ableton gleicht sie aus).
 
 INSTALLIEREN
-"CC MOUHVE-OVER 0.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOUHVE-OVER 0.7.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Aus dem Zip statt mit dem Installer: CC MOUHVE-OVER.vst3 nach
@@ -38,9 +38,10 @@ AUTO GAIN  gleicht den mittleren Pegelverlust langsam aus, hoechstens 6 dB
 ON         leuchtet, wenn der Effekt arbeitet. In der DAW heisst er "Bypass"
 
 DISPLAY
-Violette Flaeche  Sidechain
+Helle Linie       Sidechain
 Zaun              32 Latten ueber den ganzen Frequenzbereich. Sie sinken, wo
-                  abgesenkt wird, ohne Sidechain ist der Zaun zu
+                  abgesenkt wird, und leuchten dabei pink. Bewegt sich nichts, hat die
+                  eigene Spur in diesem Bereich keinen Klang
 Tuerkis           aktuelle Absenkung, Skala in dB rechts, groesster Wert oben rechts
 Gelbe Griffe      LOW CUT und HIGH CUT, direkt ziehbar
 Pinke Griffe      PROTECT-Bereich

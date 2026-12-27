@@ -1,4 +1,4 @@
-# CC MOUHVE-OVER 0.7.0
+# CC MOUHVE-OVER 0.7.1
 
 Spektraler Sidechain-Ducker für macOS (VST3 und AU, Apple Silicon und Intel). Senkt nur die Frequenzen ab, die sich mit dem Sidechain überschneiden.
 

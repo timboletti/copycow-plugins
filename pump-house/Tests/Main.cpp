@@ -133,6 +133,7 @@ void factoryTests (juce::AudioProcessor& p, juce::AudioProcessorValueTreeState& 
 void writeSnapshot (juce::AudioProcessorEditor& e, const juce::StringArray& args, const juce::File& f)
 {
     auto press = [&] (const juce::String& n) { for (auto* c : e.getChildComponent (0)->getChildren()) if (c->getName() == n) dynamic_cast<juce::Button*> (c)->onClick(); };
+    if (args.contains ("--cuts")) for (auto* c : e.getChildComponent (0)->getChildren()) for (auto* k : c->getChildren()) if (k->getName() == "View") dynamic_cast<juce::Button*> (k)->onClick();
     if (args.contains ("--full")) press ("Larger");       // 100 % statt 90 %
     if (args.contains ("--wood")) press ("Look 2");
     if (args.contains ("--fur")) press ("Look 3");

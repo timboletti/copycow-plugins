@@ -288,11 +288,13 @@ void timeDuckTests()
         check (worst < 0.12, "Anzeige zeigt, was das Plugin wirklich tut", juce::String (worst * 100, 1) + " % groesste Abweichung");
         TimeDuckProcessor q; ducks::DuckLookAndFeel look; RangeDisplay d (q, look); d.setBounds (0, 0, 1014, 150);
         auto ev = [&] (float x, float from) { const auto now = juce::Time::getCurrentTime(); return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), { x, 60 }, juce::ModifierKeys::leftButtonModifier, juce::MouseInputSource::defaultPressure, 0, 0, 0, 0, &d, &d, now, { from, 60 }, now, 1, true); };
+        const auto whole = q.state.getRawParameterValue (ids::highCut)->load(); d.mouseDown (ev (996, 996)); d.mouseDrag (ev (333.3f, 996)); d.mouseUp (ev (333.3f, 996));
+        const bool pumpFirst = d.showsSpectrum() || std::abs (whole - q.state.getRawParameterValue (ids::highCut)->load()) > 0.1f; d.toggleView();
         d.mouseDown (ev (996, 996)); d.mouseDrag (ev (333.3f, 996)); d.mouseUp (ev (333.3f, 996));
-        for (int i = 0; i < 40; ++i) d.update (0.025f);
-        const auto pump = ! d.showsSpectrum(); d.update (0.025f, true); const auto spectrum = d.showsSpectrum();
-        for (int i = 0; i < 40; ++i) d.update (0.025f);
-        check (pump && spectrum && ! d.showsSpectrum(), "Pumpe im Ruhezustand, Spektrum beim Bedienen der Cuts, danach wieder Pumpe");
+        d.toggleView(); juce::MemoryBlock kept; q.getStateInformation (kept); TimeDuckProcessor other; other.setStateInformation (kept.getData(), (int) kept.getSize()); RangeDisplay again (other, look);
+        check (! pumpFirst && again.showsSpectrum() == d.showsSpectrum() && ! d.showsSpectrum(), "Schalter PUMP / CUTS schaltet um, die Pumpe reagiert nicht auf die Maus");
+        d.toggleView(); q.getStateInformation (kept); other.setStateInformation (kept.getData(), (int) kept.getSize());
+        check (again.showsSpectrum(), "   und steht im Projekt");
         auto milk = [] (float volume) { juce::Image im (juce::Image::ARGB, 252, 151, true); { juce::Graphics g (im); paintPump (g, { 0, 0, 252, 151 }, volume, false, 0); } int c = 0; for (int y = 84; y < 132; ++y) c += im.getPixelAt (172, y).getBrightness() > 0.8f; return c; };
         check (milk (0) == 0 && std::abs (milk (0.5f) - 24) < 5 && milk (1) == 48, "Fuellstand der Kanne = Lautstaerke", juce::String (milk (0)) + " / " + juce::String (milk (0.5f)) + " / " + juce::String (milk (1)) + " von 48");
         check (std::abs (q.state.getRawParameterValue (ids::highCut)->load() - 200) < 2, "High Cut im Display ziehen", juce::String (q.state.getRawParameterValue (ids::highCut)->load(), 0) + " Hz");

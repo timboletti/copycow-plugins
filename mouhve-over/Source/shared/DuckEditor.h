@@ -33,8 +33,6 @@ protected:
     void addPushButton (const juce::String& name, const juce::String& tip, juce::Point<int> centre, std::function<void()> onPress);
     /** Zwei Regler können sich eine Stelle teilen, sichtbar ist dann immer nur einer. */
     void setKnobVisible (const char* id, bool);
-    /** Maus auf dem Regler oder Wert gerade in Bearbeitung. */
-    bool knobInUse (const char* id) const;
     void setLed (int index, float brightness);
     void setReduction (const juce::String& text) { reductionText = text; }
     bool isOn() const { return state.getRawParameterValue ("bypass")->load() < 0.5f; }

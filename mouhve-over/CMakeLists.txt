@@ -5,7 +5,7 @@ if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Aelteste unterstuetzte macOS-Version")
 endif()
 
-project(SpaceDuck VERSION 0.7.0 LANGUAGES C CXX)
+project(SpaceDuck VERSION 0.7.1 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()

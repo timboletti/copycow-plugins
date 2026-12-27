@@ -432,8 +432,8 @@ void spaceDuckTests()
     std::cout << "\nBedienung\n";
     SpaceDuckProcessor p; std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
     factoryTests (p, p.state, p.presets, [] { return juce::String(); }, formerPresets());
-    { using D = SpectrumDisplay; bool ok = D::sinkFor (0) == 0.0f && std::abs (D::sinkFor (30) - 1) < 1e-5f; for (int i = 1; i <= 30; ++i) ok &= D::sinkFor ((float) i) > D::sinkFor ((float) i - 1);
-      check (ok, "Zaun sinkt mit jeder Absenkung weiter, 0 dB = zu, 30 dB = ganz unten"); }
+    { using D = SpectrumDisplay; const auto r = D::rangeFor (45); bool ok = std::abs (D::rangeFor (100) - 30) < 1e-4f && r > 13.5f && D::sinkFor (0, r) < 1e-6f; for (int i = 1; i <= 13; ++i) ok &= D::sinkFor ((float) i, r) > D::sinkFor ((float) i - 1, r);
+      check (ok && D::sinkFor (12.6f, r) - D::sinkFor (8.6f, r) > 0.18f, "Zaun sinkt mit der Absenkung, auch 4 dB Bewegung sind deutlich zu sehen"); }
     editorTests (*e, p.state, { { "Protect", ids::protect }, { "Auto Gain", ids::autoGain } });
 }
 int spaceDuckTool (const juce::StringArray& args) { return args[0] == "render" ? renderFiles (args) : screenshot (args); }

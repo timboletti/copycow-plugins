@@ -14,6 +14,8 @@ private:
     timeduck::ShapeTabs tabs;
     timeduck::CurveDisplay display;
     timeduck::RangeDisplay range;
+    timeduck::ViewSwitch view;
+    bool shownCuts = false, viewReady = false;
     juce::Random random;
     float shownDrop = 0.0f;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TimeDuckEditor)

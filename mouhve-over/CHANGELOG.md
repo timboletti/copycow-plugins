@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 (2026-12-27)
+
+- Der Zaun bewegt sich deutlicher: lineare Skala, die sich nach AMOUNT richtet, gesunkene Latten leuchten pink
+- Sidechain nur noch als feine Linie, damit die Latten sichtbar bleiben
+- Hinweis im Display, wenn auf der eigenen Spur nichts läuft. Klang unverändert
+
 ## 0.7.0 (2026-12-27)
 
 - Weidezaun im Display: 32 Latten sinken, wo abgesenkt wird, das Sidechain-Signal geht durch die Lücke

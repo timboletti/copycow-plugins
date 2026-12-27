@@ -270,12 +270,6 @@ void DuckEditor::addPushButton (const String& name, const String& tip, Point<int
     pushButtons.push_back (std::move (p));
 }
 
-bool DuckEditor::knobInUse (const char* id) const
-{
-    for (auto& k : knobs) if (k->id == id) return k->slider.isMouseOverOrDragging (true) || k->value.isBeingEdited();
-    return false;
-}
-
 void DuckEditor::setKnobVisible (const char* id, bool visible)
 {
     for (auto& k : knobs)

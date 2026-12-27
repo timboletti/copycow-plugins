@@ -62,13 +62,14 @@ private:
 
 /** Spektrum mit dem Frequenzbereich, der geduckt wird. Die türkise Linie zeigt live, wie viel dort fehlt.
     Low Cut und High Cut sind ziehbar. */
-/** Schwengelpumpe, deren Milchkanne die durchgelassene Lautstaerke zeigt. Bei Maus im Feld oder wantSpectrum das Spektrum mit den Cut-Griffen. */
+/** Schwengelpumpe, deren Milchkanne die durchgelassene Lautstaerke zeigt. Umschaltbar auf das Spektrum mit den Cut-Griffen, die Wahl steht im Projekt. */
 class RangeDisplay : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     RangeDisplay (TimeDuckProcessor&, ducks::DuckLookAndFeel&);
-    void update (float seconds, bool wantSpectrum = false);
-    bool showsSpectrum() const noexcept { return linger > 0.0f; }
+    void update (float seconds);
+    bool showsSpectrum() const { return processor.state.state.getProperty ("view").toString() == "cuts"; }
+    void toggleView();
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override { hover = -1; }
@@ -95,6 +96,17 @@ private:
     std::array<float, numBars> bars {};
     void paintSpectrum (juce::Graphics&);
     int hover = -1, drag = -1;
-    float linger = 0.0f, lastGain = 1.0f, flow = 0.0f, time = 0.0f;
+    float lastGain = 1.0f, flow = 0.0f, time = 0.0f;
+};
+
+/** Kleiner Umschalter PUMP | CUTS im Display. */
+class ViewSwitch : public juce::Button
+{
+public:
+    ViewSwitch (RangeDisplay& r, ducks::DuckLookAndFeel& l) : Button ("View"), range (r), look (l) { onClick = [this] { range.toggleView(); repaint(); }; }
+    void paintButton (juce::Graphics&, bool over, bool down) override;
+private:
+    RangeDisplay& range;
+    ducks::DuckLookAndFeel& look;
 };
 }

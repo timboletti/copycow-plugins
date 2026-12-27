@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 (2026-12-27)
+
+- Schalter PUMP / CUTS im Display: Pumpe oder Spektrum mit den Griffen für LOW CUT und HIGH CUT. Die Maus schaltet nichts mehr um
+- Die Stellung steht im Projekt. Klang unverändert
+
 ## 0.7.0 (2026-12-27)
 
 - Schwengelpumpe in der Scheune: der Füllstand der Milchkanne zeigt, wie viel Lautstärke gerade durchkommt

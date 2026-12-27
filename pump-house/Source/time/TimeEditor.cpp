@@ -13,7 +13,7 @@ TimeDuckEditor::TimeDuckEditor (TimeDuckProcessor& p)
                     DuckEditor::HousingImages { juce::ImageCache::getFromMemory (BinaryData::pump_fur_off_jpg, BinaryData::pump_fur_off_jpgSize),
                                                 juce::ImageCache::getFromMemory (BinaryData::pump_fur_on_png, BinaryData::pump_fur_on_pngSize) } },
                   { 840, row2 }),
-      time (p), tabs (*p.state.getParameter (ids::shape), look), display (p, look), range (p, look)
+      time (p), tabs (*p.state.getParameter (ids::shape), look), display (p, look), range (p, look), view (range, look)
 {
     tabs.setBounds (0, headerHeight + 1, 880, 23);
     display.setBounds (0, headerHeight + 24, 616, readoutTop - headerHeight - 24);
@@ -24,7 +24,9 @@ TimeDuckEditor::TimeDuckEditor (TimeDuckProcessor& p)
     tabs.setTooltip ("Starting shape. Editing the curve turns it into Custom");
     display.setTooltip ("Drag points. Drag a line up or down to bend it. Double-click adds or removes a point. Hold Shift to move without snapping");
 
-    range.setTooltip ("The milk shows how much volume gets through. Point here to see which frequencies duck and drag the yellow handles");
+    view.setBounds (724, 228, 144, 21);
+    view.setTooltip ("Shows the pump, or the frequency range with its yellow handles");
+    getScreen().addAndMakeVisible (view);
 
     // Length und Speed teilen sich den Regler RATE: Notenwerte in Sync, Hertz in Free
     addKnob (ids::amount, "Amount", "How far the volume drops at the lowest point. 100 % is silence", { 120, row1 }, large, 0, 0);
@@ -45,7 +47,12 @@ void TimeDuckEditor::update (float seconds)
 {
     tabs.update();
     display.update();
-    range.update (seconds, knobInUse (ids::lowCut) || knobInUse (ids::highCut));
+    range.update (seconds);
+    if (const auto cuts = range.showsSpectrum(); cuts != shownCuts || ! viewReady)      // auch nach dem Laden eines Projekts
+    {
+        shownCuts = cuts; viewReady = true; view.repaint();
+        range.setTooltip (cuts ? "Which frequencies duck. Drag the yellow handles, or use Low Cut and High Cut" : "The milk shows how much volume gets through");
+    }
     auto& d = time.getDisplay();
     const auto gain = d.gain.load();
     const auto db = juce::Decibels::gainToDecibels (gain, -60.0f);

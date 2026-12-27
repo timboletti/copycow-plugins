@@ -20,8 +20,9 @@ public:
     void mouseUp (const juce::MouseEvent&) override;
 
     static constexpr int numPickets = 32;
-    /** Wie tief der Zaun bei einer Absenkung sinkt, 0..1. Kleine Werte sind gespreizt, 30 dB = 1. */
-    static float sinkFor (float reductionDb) noexcept { return (1.0f - std::exp (-juce::jlimit (0.0f, 30.0f, reductionDb) / 9.0f)) / (1.0f - std::exp (-30.0f / 9.0f)); }
+    /** Absenkung in dB, bei der der Zaun ganz unten ist. Waechst mit Amount, damit auch kleine Bewegungen zu sehen sind. */
+    static float rangeFor (float amountPercent) noexcept { return 30.0f * std::sqrt (juce::jlimit (0.05f, 1.0f, amountPercent * 0.01f)); }
+    static float sinkFor (float reductionDb, float rangeDb) noexcept { return juce::jlimit (0.0f, 1.0f, reductionDb / rangeDb); }
 
 private:
     enum Handle { none = -1, low, high, protectLow, protectHigh, protectBody };
@@ -38,7 +39,7 @@ private:
     std::array<juce::RangedAudioParameter*, 4> params;
     juce::RangedAudioParameter* protectParam;
     std::array<float, DisplayData::numPoints> sc, red;
-    float quietSeconds = 10.0f;
+    float quietSeconds = 10.0f, idleSeconds = 0.0f;      // ohne Sidechain, ohne eigenes Signal
 
     // Feine Bassanalyse: rund 170 ms statt 43 ms, damit der Grundton der Kick als Spitze zu sehen ist
     void analyseBass();

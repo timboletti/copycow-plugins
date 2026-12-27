@@ -63,7 +63,7 @@ void SpectrumDisplay::update (float seconds)
 {
     analyseBass();
     auto& d = processor.getDisplay();
-    float loudest = -120.0f;
+    float loudest = -120.0f, own = -120.0f;
     for (size_t i = 0; i < sc.size(); ++i)
     {
         auto follow = [seconds] (float& v, float target, float fall) { v = jmax (target, v - fall * seconds); };
@@ -74,8 +74,10 @@ void SpectrumDisplay::update (float seconds)
         const auto raw = d.sidechainDb[i].load (std::memory_order_relaxed) * (1.0f - fine) + bass[i] * fine;
         loudest = jmax (loudest, raw);
         follow (sc[i], raw + tilt, 60.0f);
+        own = jmax (own, d.mainDb[i].load (std::memory_order_relaxed));
         red[i] = d.reductionDb[i].load (std::memory_order_relaxed);
     }
+    idleSeconds = own > -80.0f ? 0.0f : idleSeconds + seconds;
     quietSeconds = loudest > -80.0f ? 0.0f : quietSeconds + seconds;
     repaint();
 }
@@ -86,9 +88,10 @@ void SpectrumDisplay::paint (Graphics& g)
     const std::array<int, 8> marks { 50, 100, 200, 500, 1000, 2000, 5000, 10000 };
     g.setColour (colours::grid);
     for (auto hz : marks) g.fillRect (Rectangle<float> (xForHz ((float) hz), r.getY(), 1.0f, r.getHeight()));
-    const auto redY = [&] (float db) { return r.getY() + 20.0f + 110.0f / 173.0f * r.getHeight() * sinkFor (db); };
+    const auto range = rangeFor (processor.state.getRawParameterValue (ids::amount)->load());
+    const auto redY = [&] (float db) { return r.getY() + 20.0f + 110.0f / 173.0f * r.getHeight() * sinkFor (db, range); };
     const std::array<int, 4> depths { 3, 6, 12, 24 };
-    for (auto db : depths) g.fillRect (Rectangle<float> (r.getX(), redY ((float) db), r.getWidth(), 1.0f));
+    for (auto db : depths) if ((float) db < range) g.fillRect (Rectangle<float> (r.getX(), redY ((float) db), r.getWidth(), 1.0f));
 
     auto curve = [&] (const std::array<float, DisplayData::numPoints>& v, auto&& toY)
     {
@@ -122,22 +125,23 @@ void SpectrumDisplay::paint (Graphics& g)
     }
     for (int i = 0; i < numPickets; ++i)
     {
-        const auto x = r.getX() + step * ((float) i + 0.5f), half = step * 0.36f, tip = tipAt (x), sink = sinkFor (redAt (x));
+        const auto x = r.getX() + step * ((float) i + 0.5f), half = step * 0.36f, tip = tipAt (x), sink = sinkFor (redAt (x), range);
         Path p;
         p.startNewSubPath (x - half, r.getBottom()); p.lineTo (x - half, tip + 9.0f); p.lineTo (x, tip); p.lineTo (x + half, tip + 9.0f); p.lineTo (x + half, r.getBottom());
-        g.setColour (colours::barDark.withAlpha (0.95f));
+        const auto lit = jmin (1.0f, sink * 1.5f);
+        g.setColour (colours::barDark.interpolatedWith (colours::hot, lit * 0.45f));
         g.fillPath (p);
-        g.setColour (colours::axis.withAlpha (0.55f).interpolatedWith (colours::hot.withAlpha (0.9f), jmin (1.0f, sink * 1.6f)));
-        g.strokePath (p, PathStrokeType (1.5f));
+        g.setColour (colours::axis.withAlpha (0.55f).interpolatedWith (colours::hot, lit));
+        g.strokePath (p, PathStrokeType (1.5f + lit));
         g.setColour (colours::axis.withAlpha (0.8f));
         for (auto share : { 0.36f, 0.74f }) g.fillEllipse (Rectangle<float> (3.0f, 3.0f).withCentre ({ x, tip + (r.getBottom() - tip) * share }));
     }
 
     // --- Sidechain
     const auto scPath = curve (sc, levelY);
-    g.setColour (colours::bar.withAlpha (0.7f));
+    g.setColour (colours::axis.withAlpha (0.14f));
     g.fillPath (closed (scPath, r.getBottom()));
-    g.setColour (colours::axis.brighter (0.5f));
+    g.setColour (Colour (0xffcfc8ff));
     g.strokePath (scPath, PathStrokeType (1.6f));
 
     // --- Nicht bearbeitete Bereiche
@@ -170,7 +174,7 @@ void SpectrumDisplay::paint (Graphics& g)
         g.drawText (text, box, Justification::centred, false);
     };
     for (auto hz : marks) label (hz < 1000 ? String (hz) : String (hz / 1000) + "k", xForHz ((float) hz) + 3.0f, r.getBottom() - 16.0f);
-    for (auto db : depths) label ("-" + String (db), r.getRight() - 42.0f, redY ((float) db) - 7.0f);
+    for (auto db : depths) if ((float) db < range) label ("-" + String (db), r.getRight() - 42.0f, redY ((float) db) - 7.0f);
 
     // --- Griffe
     auto handle = [&] (Handle h, Colour c)
@@ -194,7 +198,7 @@ void SpectrumDisplay::paint (Graphics& g)
     handle (high, colours::point);
 
     // --- Zustand
-    if (quietSeconds > 1.5f)
+    auto message = [&] (const String& title, const String& hint)
     {
         auto box = r.withSizeKeepingCentre (610.0f, 54.0f);
         g.setColour (colours::screen);
@@ -202,11 +206,15 @@ void SpectrumDisplay::paint (Graphics& g)
         box.reduce (0.0f, 4.0f);
         g.setColour (colours::name);
         g.setFont (look.font (22.0f));
-        g.drawText (processor.isSidechainConnected() ? "No sidechain signal" : "Sidechain input is off", box.removeFromTop (23.0f), Justification::centred, false);
+        g.drawText (title, box.removeFromTop (23.0f), Justification::centred, false);
         g.setColour (colours::value);
         g.setFont (look.font (18.0f));
-        g.drawText ("Choose a source in the Sidechain section of your DAW, then press play.", box, Justification::centred, false);
-    }
+        g.drawText (hint, box, Justification::centred, false);
+    };
+    if (quietSeconds > 1.5f)
+        message (processor.isSidechainConnected() ? "No sidechain signal" : "Sidechain input is off", "Choose a source in the Sidechain section of your DAW, then press play.");
+    else if (idleSeconds > 1.5f)
+        message ("Nothing to duck on this track", "Put the plugin on the track that should make room, for example the bass.");
 }
 
 SpectrumDisplay::Handle SpectrumDisplay::handleAt (Point<float> p) const
