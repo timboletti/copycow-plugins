@@ -1,0 +1,200 @@
+#include "engine.h"
+#include <algorithm>
+#include <cstdio>
+#if defined(__x86_64__)
+#include <immintrin.h>
+#endif
+using namespace std;
+
+void formatParam(int id,float n,char* o,int z){
+  switch(id){
+    case pMode: snprintf(o,z,"%s",kModes[stepOf(id,n)]); break;
+    case pTune: { static const char* nm[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
+      float v=tuneNote(n); int k=(int)lroundf(v), c=(int)lroundf((v-k)*100);
+      if(c) snprintf(o,z,"%s%d %+dct",nm[k%12],k/12-2,c); else snprintf(o,z,"%s%d",nm[k%12],k/12-2); break; }
+    case pSource: snprintf(o,z,"%s",stepOf(id,n)?"PLUCK":"INPUT"); break;
+    case pPoly: snprintf(o,z,"%d",stepOf(id,n)+1); break;
+    case pAuto: snprintf(o,z,"%s",kAuto[stepOf(id,n)]); break;
+    case pLevel: if(n<=0) snprintf(o,z,"-inf dB"); else snprintf(o,z,"%+.1f dB",levelDb(n)); break;
+    case pBypass: case pPluck: snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break;
+    case pBend: snprintf(o,z,"%+.2f st",(n-.5f)*4); break;
+    default: if(id>=pMod){ int k=modWhat(id); if(k==mShape){ snprintf(o,z,"%s",kShapes[stepOf(id,n)]); break; } if(k==mTarget){ snprintf(o,z,"%s",kTargets[stepOf(id,n)]); break; } if(k==mOn){ snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break; } if(k==mSync){ snprintf(o,z,"%s",n>=.5f?"SYNC":"FREE"); break; }
+        if(k==mDepth){ snprintf(o,z,"%+d%%",(int)lroundf(n*200-100)); break; } if(k==mRate){ snprintf(o,z,"%s | %.2f Hz",kModNote[modNote(n)],modHz(n)); break; } }
+      snprintf(o,z,"%d%%",(int)lroundf(n*100));
+  }
+}
+
+void formatModRate(float r,bool sync,int sh,char* o,int z){ if(sh==sDice){ snprintf(o,z,"PER HIT"); return; } if(sync){ snprintf(o,z,"%s",kModNote[modNote(r)]); return; } double f=modHz(r);
+  if(sh==sFollow||sh==sHit){ double ms=1000/f; if(ms<1000) snprintf(o,z,"%.0f ms",ms); else snprintf(o,z,"%.1f s",ms/1000); } else snprintf(o,z,f<1?"%.2f Hz":"%.1f Hz",f); }
+
+namespace {
+const int kOver=512, kHW=16;
+struct Kernel { float t[kHW*kOver+2];
+  Kernel(){ for(int i=0;i<kHW*kOver+2;i++){ double x=(double)i/kOver; if(x>=kHW){t[i]=0;continue;}
+    double s=x<1e-9?1:sin(M_PI*x*.96)/(M_PI*x*.96), u=x/kHW; double w=.42+.5*cos(M_PI*u)+.08*cos(2*M_PI*u); t[i]=(float)(s*w*.96);} }
+  float at(double x) const { x=fabs(x)*kOver; int i=(int)x; if(i>=kHW*kOver) return 0; float f=(float)(x-i); return t[i]+(t[i+1]-t[i])*f; } };
+const Kernel kern;
+struct Ftz {
+#if defined(__x86_64__)
+  unsigned o=_mm_getcsr(); Ftz(){_mm_setcsr(o|0x8040);} ~Ftz(){_mm_setcsr(o);}
+#elif defined(__aarch64__)
+  uint64_t o; Ftz(){ asm volatile("mrs %0, fpcr":"=r"(o)); asm volatile("msr fpcr, %0"::"r"(o|(1ull<<24))); } ~Ftz(){ asm volatile("msr fpcr, %0"::"r"(o)); }
+#endif
+};
+}
+
+void Engine::prepare(double sr,bool synth){
+  sr_=sr; synth_=synth; r_=sr/48000.; native_=fabs(r_-1)<1e-9;
+  if(native_){ hwIn_=hwOut_=0; latency_=24; }
+  else { hwIn_=kHW*max(1.,r_); hwOut_=kHW*max(1.,1./r_); latency_=(int)ceil(hwIn_+hwOut_*r_+24*r_)+3; }
+  reset();
+}
+void Engine::reset(){
+  inPos_=blk_=0; memset(inBuf_,0,sizeof inBuf_); memset(dryL_,0,sizeof dryL_); memset(dryR_,0,sizeof dryR_);
+  memset(wetL_,0,sizeof wetL_); memset(wetR_,0,sizeof wetR_); memset(reverb_,0,sizeof reverb_);
+  part_.Init(reverb_); onset_.Init(8.f/48000,160.f/48000,1600.f/48000,2000.f,.01f);
+  for(auto&m:mod_) m=Mod(); for(auto&m:modOut) m=0; struck_=false; follow_=0; ppq_=0; gate_=inEnv_=0; inhibit_=hitWait_=0; drv_=satX_[0]=satX_[1]=satF_[0]=satF_[1]=0; evR_=evW_=0; note_=pitchDrunk_=0; burst_=0; lvl_=0; model_=poly_=-1; fade_=0; ringing_=false; audition=false;
+  freePpq_=0; lastStep_=INT64_MIN; due_=-1; sDrunkS_=sDrunkB_=sDrunkP_=0; mix_=-1;
+  for(auto&s:scope) s.store(0,memory_order_relaxed); level=0;
+}
+void Engine::noteOn(float n,float v){ if(evW_-evR_<32) ev_[evW_++&31]={n,v,true}; }
+void Engine::pluck(){ if(evW_-evR_<32) ev_[evW_++&31]={0,.8f,false}; }
+
+void Engine::strum(float,bool expl,float vel,bool dp){
+  float d=pm_[pDrunk]; struck_=true;
+  sDrunkS_=(rnd()-.5f)*d*.7f; sDrunkB_=(rnd()-.5f)*d*.5f; sDrunkP_=(rnd()-.5f)*d;
+  if(dp){ static const float sc[]={0,3,5,7,10,12,-12,-5}; pitchDrunk_= rnd()<d*.8f ? sc[(int)(rnd()*7.99f)] : 0; }
+  if(expl){ burst_=96; burstVel_=vel; }
+  strums.fetch_add(1,memory_order_relaxed);
+}
+
+void Engine::autoClock(int n,const Transport& t){
+  int rate=stepOf(pAuto,p_[pAuto]); double inc=t.bpm/60./sr_*n;
+  double a=t.playing?t.ppq:freePpq_, b=a+inc; freePpq_=b;
+  if(rate!=lastRate_||t.playing!=wasPlaying_){ lastStep_=(int64_t)ceil(a/max(kAutoBeats[rate],1e-3)-1e-6)-1; due_=-1; lastRate_=rate; wasPlaying_=t.playing; }
+  if(!rate) return;
+  double len=kAutoBeats[rate]; int64_t s=(int64_t)floor((b-1e-9)/len);
+  if(s<lastStep_||s>lastStep_+4) { lastStep_=(int64_t)ceil(a/len-1e-6)-1; due_=-1; }   // loop jump
+  if(s>lastStep_){ lastStep_=s; float d=pm_[pDrunk];
+    if(rnd()>=d*.3f) due_=s*len+rnd()*d*.45*len; }                     // drunk: skip or stumble
+  if(due_>=0&&due_<b){ due_=-1; if(evW_-evR_<32) ev_[evW_++&31]={-1000,.8f,false}; }
+}
+
+// asymmetric tanh with first-order antiderivative anti-aliasing
+float Engine::saturate(int c,float x,float g,float b){ float u=g*x+b, a=fabsf(u), F=a+log1pf(expf(-2*a))-.6931472f, d=u-satX_[c], y=fabsf(d)<1e-2f?tanhf(.5f*(u+satX_[c])):(F-satF_[c])/d; satX_[c]=u; satF_[c]=F; return y-tanhf(b); }
+
+// runs once per 24-sample block, 2000 times a second
+void Engine::modulate(){
+  const double dt=1/2000.; for(int i=0;i<kNumParams;i++) pm_[i]=p_[i]; stepTune_=0; float add[16]={0}, smoothTune=0; ppq_+=bpm_/60*dt;
+  for(int i=0;i<kMods;i++){ Mod& m=mod_[i]; Mod& prev=mod_[(i+kMods-1)%kMods]; int sh=stepOf(modId(i,mShape),p_[modId(i,mShape)]); bool sync=p_[modId(i,mSync)]>=.5f;
+    auto amt=[&](int k,int t){ return p_[onId(k)]<.5f?0.f:(stepOf(modId(k,mTarget),p_[modId(k,mTarget)])==t?p_[modId(k,mDepth)]*2-1:0.f)+p_[cellId(k,t)]*2-1; };
+    int pi=(i+kMods-1)%kMods; float rate=p_[modId(i,mRate)]+amt(pi,tNextRate)*prev.out*.5f, push=amt(pi,tNextDepth)*prev.out;
+    rate=min(1.f,max(0.f,rate)); double beats=kModBeats[modNote(rate)], per=sync?beats*60/bpm_:1/modHz(rate); float v=0;
+    double ph; int64_t cy; if(sync&&play_){ double c=ppq_/beats; cy=(int64_t)floor(c); ph=c-cy; m.ph=ph; } else { m.ph+=dt/per; if(m.ph>=1) m.ph-=floor(m.ph), cy=m.cyc+1; else cy=m.cyc; ph=m.ph; }
+    bool wrap=cy!=m.cyc||m.cyc==INT64_MIN; if(m.cyc==INT64_MIN) cy=0; m.cyc=cy; if(wrap&&(sh==sRandom||sh==sWander)){ m.a=m.b; m.b=rnd()*2-1; }
+    float x=(float)ph;
+    switch(sh){ case sSine: v=sinf(6.2831853f*x); break; case sTri: v=x<.25f?4*x:x<.75f?2-4*x:4*x-4; break; case sUp: v=2*x-1; break; case sDown: v=1-2*x; break; case sSquare: v=x<.5f?1:-1; break;
+      case sRandom: v=m.b; break; case sWander: v=m.a+(m.b-m.a)*(.5f-.5f*cosf(3.1415927f*x)); break;
+      case sFollow: { float e=min(1.f,1.4f*(synth_?lvl_:follow_)); m.env+=(e-m.env)*(e>m.env?.1f:(float)(1-exp(-dt*3/per))); v=m.env; break; }
+      case sHit: if(struck_) m.env=1; else m.env*=(float)exp(-dt*3/per); v=m.env; break;
+      case sDice: if(struck_) m.b=rnd()*2-1; v=m.b; break; }
+    m.out+=(v-m.out)*(sh==sRandom||sh==sDice||sh==sSquare||sh==sUp||sh==sDown?.35f:.8f); if(!isfinite(m.out)) m.out=0;
+    int main=stepOf(modId(i,mTarget),p_[modId(i,mTarget)]); bool uni=sh==sFollow||sh==sHit; float top=0; const bool act=p_[onId(i)]>=.5f;   // switched off: runs on silently
+    for(int t=0;t<kNumTargets&&act;t++){ float dep=amt(i,t); if(t==main) dep+=push; else dep*=max(0.f,1+push); dep=min(1.f,max(-1.f,dep)); top=max(top,fabsf(dep)); if(t>=tNextRate||fabsf(dep)<.004f) continue;
+      if(t==tTune){ if(sh==sRandom||sh==sDice){ static const int sc[]={0,3,5,7,10}; int d=(int)lroundf(v*dep*5); int o=d>=0?d/5:-((4-d)/5); stepTune_+=o*12+sc[d-o*5]; } else smoothTune+=m.out*dep*12; }   // stepped shapes stay in a minor pentatonic scale
+      else add[kTargetParam[t]]+=m.out*dep*(uni?1.f:.5f); }
+    modOut[i].store(m.out*top,memory_order_relaxed); }
+  for(int i=0;i<16;i++) if(add[i]!=0) pm_[i]=min(1.f,max(0.f,pm_[i]+add[i]));
+  pm_[pTune]=min(1.f,max(0.f,pm_[pTune]+smoothTune/72)); struck_=false;
+  for(int i=0;i<16;i++) modded[i].store(pm_[i]+(i==pTune?stepTune_/72:0),memory_order_relaxed);
+  gt_=powf(10.f,levelDb(pm_[pLevel])/20.f);
+}
+
+void Engine::ringsBlock(){
+  modulate();
+  float in[24],out[24],aux[24]; bool pluckSrc=stepOf(pSource,pm_[pSource])==1;
+  float dr=powf(10.f,pm_[pDrive]*12.f/20.f); bool loud=false;   // INPUT: hits the resonator harder, too
+  for(int i=0;i<24;i++){
+    double t=(blk_*24+i)*r_; float x=0;
+    if(native_) x=inBuf_[(int64_t)(t+.5)&M];
+    else { double sc=1./max(1.,r_); int64_t c0=(int64_t)ceil(t-hwIn_), c1=(int64_t)floor(t+hwIn_); if(c0<0)c0=0;
+      for(int64_t c=c0;c<=c1;c++) x+=inBuf_[c&M]*kern.at((c-t)*sc); x*=(float)sc; }
+    if(!isfinite(x)) x=0;
+    float e=x*x-gate_; gate_+=e*(e>0?.1f:.0001f); if(gate_<3e-6f) x*=gate_/3e-6f;    // noise gate as in the module
+    if(gate_>1e-5f) loud=true;
+    in[i]=x;
+  }
+  rings::PerformanceState ps{}; ps.internal_exciter=pluckSrc;
+  float bp=0; for(int i=0;i<24;i++) bp=max(bp,fabsf(in[i]));
+  if(onset_.Process(in,24)&&loud) hitWait_=12;                 // must also be louder than the tail of the last hit
+  bool hit=hitWait_>0&&bp>inEnv_*.8f&&bp>.003f; if(hitWait_) --hitWait_;
+  inEnv_=max(bp,inEnv_*.995f); follow_=max(bp,follow_*.97f);
+  if(inhibit_) { --inhibit_; hit=false; }
+  if(hit) hitWait_=0;
+  if(evR_!=evW_){ Ev e=ev_[evR_++&31]; bool au=e.note<-500;
+    if(e.midi){ note_=e.note-48; pitchDrunk_=0; }
+    strum(0,true,e.vel,au); ps.strum=true; inhibit_=80; }
+  else if(hit){ strum(0,pluckSrc,.8f,true); ps.strum=true; inhibit_=80; }
+  for(int i=0;i<24;i++){
+    float x=in[i]*dr; x=stmlib::SoftLimit(x*.5f)*2.f; if(pluckSrc) x=0;
+    else if(burst_>0){ --burst_; x+=(rnd()*2-1)*burstVel_*2.f; }      // own pick, so PLUCK and MIDI are always audible
+    in[i]=x;
+  }
+  int m=stepOf(pMode,pm_[pMode]), po=stepOf(pPoly,pm_[pPoly])+1;
+  static const rings::ResonatorModel mm[6]={rings::RESONATOR_MODEL_MODAL,rings::RESONATOR_MODEL_SYMPATHETIC_STRING,rings::RESONATOR_MODEL_STRING,
+    rings::RESONATOR_MODEL_FM_VOICE,rings::RESONATOR_MODEL_SYMPATHETIC_STRING_QUANTIZED,rings::RESONATOR_MODEL_STRING_AND_REVERB};
+  // A new model starts silent and the old note is gone. If something was ringing, or the change was made by hand, strike it once,
+  // unless the input is exciting it anyway.
+  if(m!=model_||po!=poly_){ if(fade_>=1) ringing_=lvl_>.004f; if(fade_>0) fade_=max(0.f,fade_-.1f);
+    if(fade_<=0){ bool first=model_<0; model_=m; poly_=po; part_.set_model(mm[m]); part_.set_polyphony(po); bool hand=audition.exchange(false);
+      if(!first&&(ringing_||hand)&&(pluckSrc||!loud)) pluck(); ringing_=false; } }
+  else if(fade_<1) fade_=min(1.f,fade_+.1f);
+  auto sm=[](float& s,float t,float k){ s+=(t-s)*k; };
+  auto c01=[](float x){ return x<0?0.f:x>.9995f?.9995f:x; };   // the lookup tables have no headroom at exactly 1
+  float k=blk_==0?1.f:ps.strum?.6f:.12f;
+  sm(patch_.structure,c01(pm_[pStructure]+sDrunkS_)*.9995f,k); sm(patch_.brightness,c01(pm_[pBright]+sDrunkB_),k);
+  sm(patch_.damping,c01(pm_[pDamping]),k); sm(patch_.position,c01(pm_[pPosition]+sDrunkP_),k);
+  ps.tonic=tuneNote(pm_[pTune]); ps.note=note_+pitchDrunk_+stepTune_; ps.fm=(pm_[pBend]-.5f)*4;
+  float top=ps.tonic+ps.note; while(top>108){ ps.note-=12; top-=12; } while(top<0){ ps.note+=12; top+=12; }
+  float ch=patch_.structure*(rings::kNumChords-1); chord_=min(10,max(0,(int)(ch+(ch>chord_?-.1f:.1f)+.5f))); ps.chord=chord_;
+  shownNote.store(top,memory_order_relaxed);
+  part_.Process(ps,patch_,in,out,aux,24);
+  bool bad=false; uint32_t sp=scopePos.load(memory_order_relaxed); float pk=0;
+  for(int i=0;i<24;i++) if(!isfinite(out[i])||!isfinite(aux[i])) bad=true;
+  if(bad){ memset(reverb_,0,sizeof reverb_); part_.Init(reverb_); model_=poly_=-1; fade_=0; memset(out,0,sizeof out); memset(aux,0,sizeof aux); }
+  static const float mk[6]={1.4f,1.f,1.6f,1.f,1.5f,1.8f};       // even out the loudness of the models
+  float mkg=model_<0?1.f:mk[model_];
+  for(int i=0;i<24;i++){ float g=fade_*mkg, l=out[i]*g, r=aux[i]*g; int64_t q=(blk_*24+i)&M;
+    // polyphonic: voices alternate between the outputs; narrow them a little so nothing sits hard on one side
+    if(poly_>1){ float a=l,b=r; l=a*.85f+b*.4f; r=b*.85f+a*.4f; }
+    drv_+=(pm_[pDrive]-drv_)*.004f;
+    { float g=1.5f+30.f*drv_*drv_, b=.35f*drv_, mk2=.4f/(tanhf(g*.4f)), k2=min(1.f,drv_*6.f), a=saturate(0,l,g,b)*mk2, c=saturate(1,r,g,b)*mk2; l+=(a-l)*k2; r+=(c-r)*k2; }
+    // safety: untouched up to full scale, then bends softly and never passes 1.8
+    { auto sf=[](float x){ float a=fabsf(x); return a<=1?x:copysignf(1+.8f*tanhf((a-1)/.8f),x); }; l=sf(l); r=sf(r); }
+    wetL_[q]=l; wetR_[q]=r; float s=(l+r)*.5f; if(fabsf(l-r)*.5f>fabsf(s)) s=(l-r)*.5f; 
+    scope[sp++&(kScope-1)].store(s,memory_order_relaxed); pk=max(pk,max(fabsf(l),fabsf(r))); }
+  scopePos.store(sp,memory_order_release);
+  lvl_=max(pk,lvl_*.994f); level.store(lvl_,memory_order_relaxed);
+  blk_++;
+}
+
+void Engine::process(const float* inL,const float* inR,float* oL,float* oR,int n,const float* p,const Transport& t){
+  Ftz ftz; p_=p; if(blk_==0){ for(int i=0;i<kNumParams;i++) pm_[i]=p[i]; gt_=powf(10.f,levelDb(p[pLevel])/20.f); } Transport tt=t; 
+  float ot=p[pBypass]>=.5f?0.f:1.f, ks=1-expf(-1.f/(float)(sr_*.01));
+  if(mix_<0){ mix_=p[pMix]; gain_=gt_; on_=ot; }
+  for(int i=0;i<n;i++){
+    if((i&15)==0){ int c=min(16,n-i); autoClock(c,tt); bpm_=tt.bpm; play_=tt.playing; if(play_) ppq_=tt.ppq; tt.ppq+=tt.bpm/60./sr_*c; }
+    float l=inL?inL[i]:0, r=inR?inR[i]:l; int64_t w=inPos_&M; inBuf_[w]=(l+r)*.5f; dryL_[w]=l; dryR_[w]=r; 
+    while((blk_*24+23)*r_+hwIn_<=(double)inPos_+1e-9) ringsBlock();
+    int64_t q=inPos_-latency_; inPos_++;
+    float wl=0,wr=0,dl=0,drr=0;
+    if(q>=0){ dl=dryL_[q&M]; drr=dryR_[q&M];
+      if(native_){ wl=wetL_[q&M]; wr=wetR_[q&M]; }
+      else { double c=q/r_, sc=min(1.,r_); int64_t a=(int64_t)ceil(c-hwOut_), b=(int64_t)floor(c+hwOut_); if(a<0)a=0;
+        for(int64_t k=a;k<=b;k++){ float h=kern.at((k-c)*sc); wl+=wetL_[k&M]*h; wr+=wetR_[k&M]*h; } wl*=(float)sc; wr*=(float)sc; } }
+    mix_+=(pm_[pMix]-mix_)*ks; gain_+=(gt_-gain_)*ks; on_+=(ot-on_)*ks;
+    float gw=sinf(mix_*1.5707963f), gd=cosf(mix_*1.5707963f); if(synth_) gd=0;
+    float byp=synth_?0:1;
+    oL[i]=on_*gain_*(dl*gd+wl*gw)+(1-on_)*dl*byp; oR[i]=on_*gain_*(drr*gd+wr*gw)+(1-on_)*drr*byp;
+  }
+}

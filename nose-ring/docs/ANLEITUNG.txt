@@ -1,0 +1,162 @@
+COPYCOW NOSE-RING 1.6.0
+Ring my bull
+
+NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
+zum Schwingen. Als Effekt macht er aus Drums und Loops klingende Toene, als Synth
+spielst du ihn mit MIDI.
+
+
+INSTALLIEREN
+"CC NOSE-RING 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
+Library/Audio/Plug-Ins/VST3, nimm sie vorher heraus, sonst gibt es das Plugin zweimal.
+
+
+ZWEI PLUGINS IN EINER DATEI
+CC NOSE-RING
+  Effekt fuer Audiospuren. Schlaege im Eingang bringen den Resonator zum Klingen.
+CC NOSE-RING SYNTH
+  Instrument fuer MIDI-Spuren. Jede Note zupft den Resonator an. Pitch Bend geht zwei
+  Halbtoene hoch und runter.
+Regler und Presets sind in beiden gleich.
+
+
+SOFORT HOEREN
+Effekt: auf eine Drumspur ziehen und Play druecken. Oder PLUCK anklicken.
+Synth: auf eine MIDI-Spur ziehen und spielen.
+
+
+ALLE REGLER BEDIENEN
+Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stellt
+zurueck. Der Wert steht beim Drehen im Display.
+
+
+OBERE REIHE
+TUNE
+  Grundton von C-1 bis C5, in Halbtonschritten. Mit Umschalt stufenlos.
+  Beim Synth verschiebt TUNE alle Noten. Auf C2 (Mitte) klingen sie wie gespielt.
+STRUCTURE
+  Der Charakter des Klangkoerpers, je nach MODE:
+  MODAL: von Holz und Saite ueber Glocke bis zu schraegem Metall.
+  SYMPATHY: Intervalle der mitschwingenden Saiten.
+  STRING, STRING+VERB: von sauber bis verstimmt und drahtig.
+  FM: Verhaeltnis der beiden Oszillatoren.
+  CHORDS: waehlt einen von elf Akkorden.
+BRIGHT
+  Wie hell es klingt. Links dumpf, rechts offen.
+DAMPING
+  Wie lange es nachklingt. Links kurz und trocken, rechts sehr lang.
+POSITION
+  Wo der Klangkoerper angeschlagen wird. Veraendert die Obertoene, bei STRING+VERB auch
+  den Raum.
+MIX
+  Links nur das Original, rechts nur der Resonator. Beim Synth ganz rechts lassen.
+SOURCE
+  INPUT (Hebel oben): Das Eingangssignal selbst regt den Resonator an.
+  PLUCK (Hebel unten): Jeder Schlag im Eingang loest nur ein sauberes Zupfen aus.
+PLUCK
+  Zupft einmal von Hand an. Laesst sich automatisieren.
+
+
+UNTERE REIHE
+MODE
+  MODAL        Glocken, Staebe, Holz, Metall
+  SYMPATHY     mitschwingende Saiten wie bei einer Sitar
+  STRING       einzelne Saite
+  FM           digitale FM-Stimme
+  CHORDS       Saiten, auf Akkorde gestimmt
+  STRING+VERB  Saite mit Hall
+  Beim Wechsel wird einmal angezupft, damit du den neuen Klang sofort hoerst.
+POLY
+  Wie viele Toene gleichzeitig ausklingen duerfen, 1 bis 4.
+AUTO
+  Zupft von selbst im Takt: OFF, 1/1, 1/2, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32.
+  Bei stehendem Song laeuft es im Songtempo weiter.
+DRUNK
+  Laesst jeden Anschlag etwas anders klingen. AUTO stolpert und laesst Schlaege aus,
+  und nicht per MIDI gespielte Anschlaege springen ab und zu auf einen anderen Ton.
+DRIVE
+  Zerrt den Klang an. Bei INPUT wird der Resonator zusaetzlich staerker angeregt.
+LEVEL
+  Lautstaerke, bis +12 dB. Ganz links ist es stumm.
+  Presets veraendern LEVEL nicht.
+RANDOM
+  Wuerfelt MODE, STRUCTURE, BRIGHT, DAMPING, POSITION, POLY und DRUNK und vergibt einen
+  Namen. TUNE, MIX, AUTO, DRIVE und die Modulation bleiben, wie sie sind.
+ON
+  Schaltet das Plugin aus und an.
+Rote LEDs
+  Zeigen, wie stark der Resonator gerade klingt.
+
+
+DISPLAY
+Oben der Presetname, in der Mitte Wellenform und Klangspektrum, unten MODE, der gerade
+klingende Ton (NOTE), POLY, AUTO und SOURCE.
+
+
+420 PRESETS
+Presetname anklicken oeffnet die Liste, die Pfeile blaettern. Ein * am Namen heisst, du
+hast etwas veraendert. Zwoelf Kategorien mit je 35 Presets:
+  DRUMS, BELLS, PLUCKS, STRINGS, DRONES, CHORDS, BASS, FM, RHYTHM, SPACE, WOBBLE, FREAKY
+Die Liste bleibt beim Anklicken offen, damit du durchhoeren kannst. CLOSE schliesst sie.
+Die Presets sind unterschiedlich laut, also leise anfangen.
+SAVE
+  Speichert die Einstellung unter einem eigenen Namen.
+MY PRESETS
+  Deine eigenen. X loescht nach einer Rueckfrage, SHOW FOLDER zeigt den Ordner.
+
+
+FUSSZEILE
+SIZE - und +
+  Fenstergroesse von 50 bis 150 %. Klick auf das Wort SIZE: 90 %.
+LOOKS 1 2 3
+  Metall, Holz, Kuhfell.
+MOD
+  Hebel unten = MILK-SHAKE ist offen.
+COPYCOW-Logo
+  Maus darueber zeigt die Versionsnummer.
+
+
+MILK-SHAKE, DIE MODULATION
+Acht Modulatoren bewegen Regler von selbst. Ein tuerkiser Bogen am Regler zeigt, wie
+weit er gerade ausschlaegt.
+Ziele: STRUCTURE, BRIGHT, DAMPING, POSITION, TUNE, MIX, DRIVE, DRUNK, LEVEL, dazu
+NEXT RATE und NEXT DEPTH (Tempo und Staerke des naechsten Modulators, 8 wirkt auf 1).
+
+DEPTH
+  Staerke von -100 bis +100 %, Mitte = aus. Bei TUNE sind 100 % zwoelf Halbtoene.
+RATE
+  Tempo. Bei SYNC von 8 BARS bis 1/32, bei FREE von 0,02 bis 40 Hz.
+  Bei HIT und FOLLOW: wie schnell es abklingt.
+SHAPE (im Display anklicken)
+  SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE: gleichmaessige Bewegungen.
+  RANDOM springt auf Zufallswerte, WANDER gleitet zwischen ihnen.
+  FOLLOW folgt der Lautstaerke, beim Effekt der des Eingangs.
+  HIT schlaegt bei jedem Anschlag aus und klingt ab, DICE wuerfelt bei jedem Anschlag.
+  RANDOM und DICE bleiben auf TUNE in einer Moll-Pentatonik.
+TIMING
+  Klick wechselt zwischen SYNC (am Songtakt) und FREE.
+TARGET
+  Klick waehlt das Ziel aus einer Liste.
+ON
+  Schaltet den Modulator aus und an, die Einstellung bleibt.
+MAP
+  Anklicken und dann einen leuchtenden Regler: schon ist er das Ziel. Mit Umschalt kommen
+  weitere dazu. Esc oder ein Klick daneben bricht ab.
+GRID
+  Tabelle mit allen Modulatoren und Zielen. Feld anklicken fuegt ein Ziel hinzu, ziehen
+  aendert die Staerke, Doppelklick stellt auf 0. BACK fuehrt zurueck.
+RANDOM
+  Wuerfelt zwei bis fuenf Modulatoren.
+CLEAR
+  Stellt alle Staerken auf 0.
+
+
+LIZENZEN
+Der Resonator beruht auf dem quelloffenen Code von Emilie Gillet fuer Mutable Instruments
+Rings (MIT-Lizenz). Eigenstaendige Bearbeitung, nicht von Mutable Instruments gemacht
+oder empfohlen. VST3-Schnittstelle (MIT-Lizenz), stb (gemeinfrei/MIT), VT323 (SIL Open
+Font License), Heavitas nur als Grafik. Volltexte: CREDITS.txt im Plugin.
+VST ist eine Marke der Steinberg Media Technologies GmbH.
