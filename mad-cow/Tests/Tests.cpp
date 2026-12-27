@@ -1,0 +1,42 @@
+#include "CowTests.h"
+
+int main (int argc, char** argv)
+{
+    std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; MadProcessor p; Host h; const double sr = 48000; const auto in = reese (sr, 2); auto P = [&] (const String& id, float v) { p.setParam (id, v); };
+    auto bare = [&] { p.loadPreset (0); for (int i = 0; i < 6; ++i) P (MadProcessor::slotId ("on", i), 0); P ("dirt", 0); P ("sub", 0); P ("mad", 0.5f); P ("mix", 1); P ("out", 0.5f); };
+
+    bare(); { const auto y = run (p, h, in, sr, 512); CHECK (toDb (diff (in, y, p.getLatencySamples(), 9600)) < -45, "Alle Pedale aus: Original (" << toDb (diff (in, y, p.getLatencySamples(), 9600)) << " dB)"); }
+    { P ("sub", 0.35f); double worst = 0; for (double f : { 40.0, 80.0, 96.0, 160.0, 1000.0 }) { const auto x = sine (sr, 1, f, 0.3f); worst = jmax (worst, std::abs (toDb (rms (run (p, h, x, sr, 512), 24000)) - toDb (rms (x, 24000)))); } CHECK (worst < 0.3, "SUB KEEP: Summe bleibt gerade (" << worst << " dB)"); }
+
+    bare(); const auto dry = run (p, h, in, sr, 512); int dead = 0, wrongMix = 0;
+    for (int t = 0; t < 5; ++t)
+    {
+        bare(); P ("on1", 1); P ("type1", (float) t); P ("amt1", 0.7f); P ("chr1", 0.4f); const auto a = run (p, h, in, sr, 512); P ("chr1", 0.8f); const auto b = run (p, h, in, sr, 512); P ("amt1", 0.3f); const auto c = run (p, h, in, sr, 512); P ("amt1", 0.7f); P ("mad", 0.1f); const auto d = run (p, h, in, sr, 512); P ("mad", 0.5f); P ("chr1", 0.4f); P ("amt1", 0); const auto e = run (p, h, in, sr, 512);
+        const double level = ear (a, sr, 24000) - ear (dry, sr, 24000); std::cout << "      " << mad::kTypeNames[t] << ": Wirkung " << diff (dry, a, 0, 0) << ", Lautheit " << String (level, 1) << " dB, Spitze " << a.getMagnitude (0, a.getNumSamples()) << "\n";
+        if (diff (dry, a, 0, 0) < 0.02f || diff (a, b, 0, 0) < 0.02f || diff (b, c, 0, 0) < 0.02f || diff (b, d, 0, 0) < 0.02f) { ++dead; std::cout << "      zu schwach\n"; } if (diff (dry, e, 0, 4800) > 1.0e-3f) ++wrongMix;
+    }
+    CHECK (dead == 0, "Alle fuenf Pedale und ihre Regler wirken"); CHECK (wrongMix == 0, "AMOUNT 0 schaltet jedes Pedal ganz aus");
+
+    // Stimmung: ZAP klingt auf der eingestellten Tonhoehe, SMEAR laesst den Frequenzgang gerade
+    { bare(); P ("on1", 1); P ("type1", mad::Zap); P ("amt1", 0.9f); P ("chr1", 0.6f); Sound imp (2, 48000); imp.clear(); for (int c = 0; c < 2; ++c) for (int i = 0; i < 20; ++i) imp.setSample (c, 2000 + i, 0.8f); const auto y = run (p, h, imp, sr, 512); const double want = sr / mad::zapHz (0.6f); double best = 0; int lag = 0; for (int L = (int) (want * 0.8); L < want * 1.2; ++L) { double s = 0; for (int i = 4000; i < 12000; ++i) s += y.getSample (0, i) * y.getSample (0, i + L); if (s > best) { best = s; lag = L; } } CHECK (std::abs (lag / want - 1) < 0.05, "ZAP trifft die Tonhoehe (" << sr / lag << " statt " << mad::zapHz (0.6f) << " Hz)"); }
+    { bare(); P ("on1", 1); P ("type1", mad::Smear); P ("amt1", 1); double worst = 0; for (double f : { 60.0, 200.0, 440.0, 1500.0, 6000.0 }) { const auto x = sine (sr, 1, f, 0.3f); worst = jmax (worst, std::abs (toDb (rms (run (p, h, x, sr, 512), 24000)) - toDb (rms (x, 24000)))); } CHECK (worst < 0.3, "SMEAR verschiebt nur die Zeit, nicht die Lautstaerke (" << worst << " dB)"); }
+
+    // Umschalten und Umstecken im Betrieb
+    { bare(); for (int i = 0; i < 6; ++i) { P (MadProcessor::slotId ("type", i), (float) (i == 2 ? 1 : i % 2 ? 3 : 1)); P (MadProcessor::slotId ("amt", i), 0.4f); P (MadProcessor::slotId ("on", i), 1); } const auto x = sine (sr, 3, 110, 0.4f); const double still = jump (run (p, h, x, sr, 128), 9600);
+      const double moved = jump (run (p, h, x, sr, 128, true, [&] (int k) { if (k % 50 == 0) P (MadProcessor::slotId ("on", k / 50 % 6), (float) (k / 300 % 2)); if (k % 90 == 0) P (MadProcessor::slotId ("type", k / 90 % 6), k / 90 % 2 ? 1.0f : 3.0f); }), 9600); CHECK (moved < 0.06, "Schalten im Betrieb ohne Knacken (" << moved << ", im Stand " << still << ")"); }
+    { p.loadPreset (62); P ("mod1Target", 0); P ("mod1Depth", 0.5f); P (p.cellId (1, 7), 0.4f); p.locked[0] = true; const float a0 = p.value ("amt1"), t1 = p.value ("type2"); p.move (0, 3); CHECK (p.value ("amt4") == a0 && p.value ("type1") == t1 && p.value ("mod1Target") == 3 && std::abs (p.value (p.cellId (1, 6)) - 0.4f) < 0.01f && p.locked[3] && ! p.locked[0], "Umstecken nimmt Regler, Schloss und Modulation mit"); p.move (3, 0); CHECK (p.value ("amt1") == a0 && p.value ("mod1Target") == 0, "Und wieder zurueck"); }
+    { p.locked[0] = true; const float a = p.value ("amt1"), t = p.value ("type1"); bool kept = true; for (int i = 0; i < 30; ++i) { p.randomise(); kept = kept && p.value ("amt1") == a && p.value ("type1") == t; } CHECK (kept, "RANDOM laesst gesperrte Pedale stehen"); p.locked[0] = false; }
+
+    common (p, h);
+
+    if (argc > 1)
+    {
+        const File dir (argv[1]); dir.createDirectory(); p.sizePercent = 100; for (int pr : { 6, 66, 120 + 6, 300 + 6, 366 }) { p.loadPreset (pr); wav (dir.getChildFile (p.presetName + ".wav"), run (p, h, reese (44100, 4), 44100, 512), 44100); }
+        p.prepareToPlay (44100, 1470); h.ppq = 0; auto drawerOf = [] (MadEditor& e) { Component* c = nullptr; for (int i = 0; i < e.getNumChildComponents(); ++i) if (e.getChildComponent (i)->getHeight() == 376) c = e.getChildComponent (i); return c; };
+        auto shot = [&] (const String& n, double seconds, std::function<void (MadEditor&)> f = {}) { std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& me = static_cast<MadEditor&> (*e); if (f) f (me); if (seconds > 0) play (p, h, seconds); else MessageManager::getInstance()->runDispatchLoopUntil (5200); save (dir.getChildFile (n), snap (*e)); };
+        p.look = 1; p.loadPreset (6); shot ("metall.png", 2); shot ("still.png", 0); p.look = 2; p.loadPreset (366); shot ("holz.png", 3); p.look = 3; p.loadPreset (72); p.locked[1] = true; shot ("fell.png", 7); p.locked[1] = false; p.look = 1; p.loadPreset (125); shot ("liste.png", 0.2, [] (MadEditor& e) { click (e.screen.get(), { 80, 20 }, { 80, 20 }); });
+        p.modOpen = true; p.loadPreset (6); for (int i = 0; i < 5; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.4f : 0.5f); p.setParam (p.cellId (0, 3), 0.3f); shot ("mod.png", 1.5); shot ("mod_grid.png", 0.5, [&] (MadEditor& e) { click (drawerOf (e)->getChildComponent (0), { 30, 150 }, { 30, 150 }); }); shot ("mod_ziel.png", 0.5, [&] (MadEditor& e) { click (drawerOf (e)->getChildComponent (0), { 80, 110 }, { 80, 110 }); }); shot ("map.png", 0.3, [&] (MadEditor& e) { e.setMapping (6); }); p.modOpen = false;
+        { p.loadPreset (6); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& me = static_cast<MadEditor&> (*e); const float a = p.value ("amt1"); click (me.screen.get(), { 60, 70 }, { 390, 70 }, true); CHECK (p.value ("amt3") == a, "Pedal im Display ziehen"); const int t = p.typeOf (1); click (me.screen.get(), { 190, 135 }, { 190, 135 }); CHECK (p.typeOf (1) == (t + 1) % 5, "Name antippen wechselt das Pedal"); click (me.screen.get(), { 265, 135 }, { 265, 135 }); CHECK (p.locked[1], "Schloss antippen"); }
+    }
+    std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
+}

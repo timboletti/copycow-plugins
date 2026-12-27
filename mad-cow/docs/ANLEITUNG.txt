@@ -1,0 +1,37 @@
+COPYCOW MAD-COW 1.0.0
+Udder destruction
+
+INSTALLIEREN
+"CC MAD-COW 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+DIE PEDALE
+RING   Ringmodulator: wabert, scheppert, klingt nach Glocke
+SMEAR  verschmiert die Anschlaege, von weich bis Laser
+CRUSH  weniger Aufloesung, fremde Obertoene
+MOO    Vokalfilter von OO bis EE
+ZAP    gestimmter Kamm, metallisch bis Saite
+AMOUNT ist der Effekt: bei 0 geht der Klang unveraendert durch. Der kleinere Regler
+bestimmt den Charakter. Leuchttaster = Pedal an oder aus.
+
+IM DISPLAY
+Welle seitlich ziehen: Pedal umstecken. Name anklicken: anderes Pedal (mit Shift
+rueckwaerts), dasselbe darf mehrfach vorkommen. Schloss: RANDOM laesst es stehen.
+
+GANZ UNTEN
+MAD dreht alle Pedale zusammen auf oder zu. DIRT verzerrt am Ende der Kette.
+SUB KEEP laesst alles unter dieser Frequenz unberuehrt. MIX und OUT fuer das Ganze.
+
+PRESETS
+Name im Display anklicken: 420 Presets. RANDOM wuerfelt eine neue Kette.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+AMT und CHR 1 bis 6 sind die beiden Regler der sechs Steckplaetze.
+HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
