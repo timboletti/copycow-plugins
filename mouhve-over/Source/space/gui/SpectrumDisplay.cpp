@@ -11,7 +11,7 @@ SpectrumDisplay::SpectrumDisplay (SpaceDuckProcessor& p, ducks::DuckLookAndFeel&
                p.state.getParameter (ids::protectLow), p.state.getParameter (ids::protectHigh) },
       protectParam (p.state.getParameter (ids::protect))
 {
-    sc.fill (-120.0f); main.fill (-120.0f); red.fill (0.0f);
+    sc.fill (-120.0f); red.fill (0.0f);
     setTitle ("Spectrum");
 }
 
@@ -74,7 +74,6 @@ void SpectrumDisplay::update (float seconds)
         const auto raw = d.sidechainDb[i].load (std::memory_order_relaxed) * (1.0f - fine) + bass[i] * fine;
         loudest = jmax (loudest, raw);
         follow (sc[i], raw + tilt, 60.0f);
-        follow (main[i], d.mainDb[i].load (std::memory_order_relaxed) + tilt, 40.0f);
         red[i] = d.reductionDb[i].load (std::memory_order_relaxed);
     }
     quietSeconds = loudest > -80.0f ? 0.0f : quietSeconds + seconds;
@@ -87,8 +86,9 @@ void SpectrumDisplay::paint (Graphics& g)
     const std::array<int, 8> marks { 50, 100, 200, 500, 1000, 2000, 5000, 10000 };
     g.setColour (colours::grid);
     for (auto hz : marks) g.fillRect (Rectangle<float> (xForHz ((float) hz), r.getY(), 1.0f, r.getHeight()));
-    for (int db = 12; db < (int) reductionRangeDb; db += 12)
-        g.fillRect (Rectangle<float> (r.getX(), r.getY() + r.getHeight() * (float) db / reductionRangeDb, r.getWidth(), 1.0f));
+    const auto redY = [&] (float db) { return r.getY() + 20.0f + 110.0f / 173.0f * r.getHeight() * sinkFor (db); };
+    const std::array<int, 4> depths { 3, 6, 12, 24 };
+    for (auto db : depths) g.fillRect (Rectangle<float> (r.getX(), redY ((float) db), r.getWidth(), 1.0f));
 
     auto curve = [&] (const std::array<float, DisplayData::numPoints>& v, auto&& toY)
     {
@@ -103,21 +103,42 @@ void SpectrumDisplay::paint (Graphics& g)
     };
     auto closed = [&] (Path p, float y) { p.lineTo (r.getRight(), y); p.lineTo (r.getX(), y); p.closeSubPath(); return p; };
     auto levelY = [&] (float db) { return jmap (jlimit (-84.0f, 0.0f, db), -84.0f, 0.0f, r.getBottom(), r.getY() + r.getHeight() * 0.15f); };
-    auto redY = [&] (float db) { return r.getY() + 2.0f + (r.getHeight() - 2.0f) * db / reductionRangeDb; };
 
-    // --- Pegel: Sidechain als Fläche, Hauptsignal als feine Linie
-    const auto scPath = curve (sc, levelY);
-    g.setColour (colours::bar.withAlpha (0.6f));
-    g.fillPath (closed (scPath, r.getBottom()));
-    g.setColour (colours::axis);
-    g.strokePath (scPath, PathStrokeType (1.4f));
-    g.setColour (colours::source);
-    g.strokePath (curve (main, levelY), PathStrokeType (1.1f));
-
-    // --- Weggenommenes hängt von oben herab
+    // --- Zaun: Querlatten, davor 32 Latten über den ganzen Frequenzbereich
     const auto redPath = curve (red, redY);
-    g.setColour (colours::bar.withAlpha (0.72f));
-    g.fillPath (closed (redPath, r.getY()));
+    const auto step = r.getWidth() / (float) numPickets;
+    auto redAt = [&] (float x) { return red[(size_t) jlimit (0, (int) red.size() - 1, roundToInt ((x - r.getX()) / r.getWidth() * (float) (red.size() - 1)))]; };
+    auto tipAt = [&] (float x) { return redY (redAt (x)) + 8.0f; };
+    for (auto share : { 0.36f, 0.74f })
+    {
+        Path rail;
+        for (float x = r.getX(); x <= r.getRight(); x += 4.0f)
+        {
+            const Point<float> p (x, tipAt (x) + (r.getBottom() - tipAt (x)) * share);
+            if (x <= r.getX()) rail.startNewSubPath (p); else rail.lineTo (p);
+        }
+        g.setColour (colours::bar.withAlpha (0.9f));
+        g.strokePath (rail, PathStrokeType (7.0f));
+    }
+    for (int i = 0; i < numPickets; ++i)
+    {
+        const auto x = r.getX() + step * ((float) i + 0.5f), half = step * 0.36f, tip = tipAt (x), sink = sinkFor (redAt (x));
+        Path p;
+        p.startNewSubPath (x - half, r.getBottom()); p.lineTo (x - half, tip + 9.0f); p.lineTo (x, tip); p.lineTo (x + half, tip + 9.0f); p.lineTo (x + half, r.getBottom());
+        g.setColour (colours::barDark.withAlpha (0.95f));
+        g.fillPath (p);
+        g.setColour (colours::axis.withAlpha (0.55f).interpolatedWith (colours::hot.withAlpha (0.9f), jmin (1.0f, sink * 1.6f)));
+        g.strokePath (p, PathStrokeType (1.5f));
+        g.setColour (colours::axis.withAlpha (0.8f));
+        for (auto share : { 0.36f, 0.74f }) g.fillEllipse (Rectangle<float> (3.0f, 3.0f).withCentre ({ x, tip + (r.getBottom() - tip) * share }));
+    }
+
+    // --- Sidechain
+    const auto scPath = curve (sc, levelY);
+    g.setColour (colours::bar.withAlpha (0.7f));
+    g.fillPath (closed (scPath, r.getBottom()));
+    g.setColour (colours::axis.brighter (0.5f));
+    g.strokePath (scPath, PathStrokeType (1.6f));
 
     // --- Nicht bearbeitete Bereiche
     g.setColour (colours::screen.withAlpha (0.65f));
@@ -140,11 +161,16 @@ void SpectrumDisplay::paint (Graphics& g)
 
     // --- Beschriftung
     g.setFont (look.font (16.0f));
-    g.setColour (colours::label);
-    for (auto hz : marks)
-        g.drawText (hz < 1000 ? String (hz) : String (hz / 1000) + "k", Rectangle<float> (xForHz ((float) hz) + 5.0f, r.getBottom() - 17.0f, 40.0f, 16.0f), Justification::centredLeft, false);
-    for (int db = 12; db < (int) reductionRangeDb; db += 12)
-        g.drawText ("-" + String (db) + " dB", Rectangle<float> (r.getRight() - 72.0f, r.getY() + r.getHeight() * (float) db / reductionRangeDb + 2.0f, 60.0f, 16.0f), Justification::centredRight, false);
+    auto label = [&] (const String& text, float x, float y)
+    {
+        const auto box = Rectangle<float> (x, y, (float) GlyphArrangement::getStringWidthInt (look.font (16.0f), text) + 5.0f, 14.0f);
+        g.setColour (colours::screen);
+        g.fillRect (box);
+        g.setColour (Colour (0xffcfc8ff));
+        g.drawText (text, box, Justification::centred, false);
+    };
+    for (auto hz : marks) label (hz < 1000 ? String (hz) : String (hz / 1000) + "k", xForHz ((float) hz) + 3.0f, r.getBottom() - 16.0f);
+    for (auto db : depths) label ("-" + String (db), r.getRight() - 42.0f, redY ((float) db) - 7.0f);
 
     // --- Griffe
     auto handle = [&] (Handle h, Colour c)

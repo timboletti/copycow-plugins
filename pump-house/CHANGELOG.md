@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 (2026-12-27)
+
+- Schwengelpumpe in der Scheune: der Füllstand der Milchkanne zeigt, wie viel Lautstärke gerade durchkommt
+- Das Spektrum erscheint mit der Maus auf dem Feld oder auf LOW CUT und HIGH CUT. Klang unverändert
+
 ## 0.6.3 (2026-12-27)
 
 - Kurve im Display nach Designkit: 3 Punkte breit, Schein 8 Punkte

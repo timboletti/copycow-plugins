@@ -1,10 +1,10 @@
-COPYCOW PUMP-HOUSE 0.6.3
+COPYCOW PUMP-HOUSE 0.7.0
 Udderly Rhythmic
 
 Duckt im Takt nach einer Kurve. Braucht keinen Sidechain und hat keine Latenz.
 
 INSTALLIEREN
-"CC PUMP-HOUSE 0.6.3 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC PUMP-HOUSE 0.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Aus dem Zip statt mit dem Installer: CC PUMP-HOUSE.vst3 nach
@@ -44,7 +44,10 @@ Grundformen: PUMP, HOLD, SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, CUSTOM.
 Kurve zeichnen: Punkte ziehen, Strecken nach oben oder unten biegen, Doppelklick
 setzt oder loescht einen Punkt. Punkte rasten ein, mit Umschalt nicht. Eine
 veraenderte Grundform wird zu CUSTOM.
-Rechts: Spektrum und geduckter Bereich. Die gelben Griffe sind LOW CUT und HIGH CUT.
+Rechts: die Pumpe. Der Fuellstand der Milchkanne zeigt, wie viel Lautstaerke gerade
+durchkommt: leer = Stille, voll = unveraendert. Mit der Maus auf diesem Feld oder auf
+LOW CUT und HIGH CUT erscheint das Spektrum mit dem geduckten Bereich, die gelben
+Griffe lassen sich ziehen.
 Die zwoelf LEDs zeigen, wie stark gerade abgesenkt wird.
 
 FUSSZEILE

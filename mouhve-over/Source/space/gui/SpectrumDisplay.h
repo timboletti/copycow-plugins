@@ -5,7 +5,7 @@
 
 namespace spaceduck
 {
-/** Zeigt Sidechain-Spektrum, Hauptsignal und Absenkkurve. Cut- und Protect-Grenzen sind ziehbar. */
+/** Weidezaun: die Latten sinken, wo abgesenkt wird, das Sidechain-Spektrum geht durch die Lücke. Cut- und Protect-Grenzen sind ziehbar. */
 class SpectrumDisplay : public juce::Component, public juce::SettableTooltipClient
 {
 public:
@@ -19,7 +19,9 @@ public:
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
 
-    static constexpr float reductionRangeDb = 36.0f;
+    static constexpr int numPickets = 32;
+    /** Wie tief der Zaun bei einer Absenkung sinkt, 0..1. Kleine Werte sind gespreizt, 30 dB = 1. */
+    static float sinkFor (float reductionDb) noexcept { return (1.0f - std::exp (-juce::jlimit (0.0f, 30.0f, reductionDb) / 9.0f)) / (1.0f - std::exp (-30.0f / 9.0f)); }
 
 private:
     enum Handle { none = -1, low, high, protectLow, protectHigh, protectBody };
@@ -35,7 +37,7 @@ private:
     ducks::DuckLookAndFeel& look;
     std::array<juce::RangedAudioParameter*, 4> params;
     juce::RangedAudioParameter* protectParam;
-    std::array<float, DisplayData::numPoints> sc, main, red;
+    std::array<float, DisplayData::numPoints> sc, red;
     float quietSeconds = 10.0f;
 
     // Feine Bassanalyse: rund 170 ms statt 43 ms, damit der Grundton der Kick als Spitze zu sehen ist

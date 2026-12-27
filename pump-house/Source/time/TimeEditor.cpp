@@ -24,7 +24,7 @@ TimeDuckEditor::TimeDuckEditor (TimeDuckProcessor& p)
     tabs.setTooltip ("Starting shape. Editing the curve turns it into Custom");
     display.setTooltip ("Drag points. Drag a line up or down to bend it. Double-click adds or removes a point. Hold Shift to move without snapping");
 
-    range.setTooltip ("Which frequencies duck. Drag the yellow handles, or use Low Cut and High Cut");
+    range.setTooltip ("The milk shows how much volume gets through. Point here to see which frequencies duck and drag the yellow handles");
 
     // Length und Speed teilen sich den Regler RATE: Notenwerte in Sync, Hertz in Free
     addKnob (ids::amount, "Amount", "How far the volume drops at the lowest point. 100 % is silence", { 120, row1 }, large, 0, 0);
@@ -45,7 +45,7 @@ void TimeDuckEditor::update (float seconds)
 {
     tabs.update();
     display.update();
-    range.update (seconds);
+    range.update (seconds, knobInUse (ids::lowCut) || knobInUse (ids::highCut));
     auto& d = time.getDisplay();
     const auto gain = d.gain.load();
     const auto db = juce::Decibels::gainToDecibels (gain, -60.0f);

@@ -62,11 +62,13 @@ private:
 
 /** Spektrum mit dem Frequenzbereich, der geduckt wird. Die türkise Linie zeigt live, wie viel dort fehlt.
     Low Cut und High Cut sind ziehbar. */
+/** Schwengelpumpe, deren Milchkanne die durchgelassene Lautstaerke zeigt. Bei Maus im Feld oder wantSpectrum das Spektrum mit den Cut-Griffen. */
 class RangeDisplay : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     RangeDisplay (TimeDuckProcessor&, ducks::DuckLookAndFeel&);
-    void update (float seconds);
+    void update (float seconds, bool wantSpectrum = false);
+    bool showsSpectrum() const noexcept { return linger > 0.0f; }
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override { hover = -1; }
@@ -91,6 +93,8 @@ private:
     juce::dsp::FFT fft { fftOrder };
     std::vector<float> buffer, window;
     std::array<float, numBars> bars {};
+    void paintSpectrum (juce::Graphics&);
     int hover = -1, drag = -1;
+    float linger = 0.0f, lastGain = 1.0f, flow = 0.0f, time = 0.0f;
 };
 }

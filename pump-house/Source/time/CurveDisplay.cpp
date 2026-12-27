@@ -1,4 +1,5 @@
 #include "CurveDisplay.h"
+#include "PumpScene.h"
 
 namespace timeduck
 {
@@ -286,9 +287,14 @@ float RangeDisplay::weightAt (float hz, float lowCut, float highCut) noexcept
     return w;
 }
 
-void RangeDisplay::update (float seconds)
+void RangeDisplay::update (float seconds, bool wantSpectrum)
 {
     auto& d = processor.getDisplay();
+    linger = wantSpectrum || drag >= 0 || isMouseOver() ? 0.6f : jmax (0.0f, linger - seconds);
+    const auto gain = d.gain.load();
+    flow = gain > lastGain + 0.002f ? 0.08f : jmax (0.0f, flow - seconds);      // Milch fließt, solange es lauter wird
+    lastGain = gain;
+    time = std::fmod (time + seconds, 1000.0f);
     const auto n = (int) window.size();
     const auto end = d.scopePosition.load (std::memory_order_acquire);
     for (int i = 0; i < n; ++i)
@@ -309,6 +315,12 @@ void RangeDisplay::update (float seconds)
 }
 
 void RangeDisplay::paint (Graphics& g)
+{
+    if (showsSpectrum()) paintSpectrum (g);
+    else paintPump (g, getLocalBounds().toFloat(), processor.getDisplay().gain.load(), flow > 0.0f, time);
+}
+
+void RangeDisplay::paintSpectrum (Graphics& g)
 {
     const auto r = plot();
     const auto inner = r.reduced (0, 9);

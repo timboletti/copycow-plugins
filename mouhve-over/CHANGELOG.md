@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (2026-12-27)
+
+- Weidezaun im Display: 32 Latten sinken, wo abgesenkt wird, das Sidechain-Signal geht durch die Lücke
+- Kleine Absenkungen sind besser zu sehen, Skala in dB am rechten Rand
+- Die graue Linie des eigenen Signals entfällt. Klang unverändert
+
 ## 0.6.3 (2026-12-27)
 
 - Kurve im Display nach Designkit: 3 Punkte breit, Schein 8 Punkte
