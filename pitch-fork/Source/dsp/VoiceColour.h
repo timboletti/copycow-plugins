@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <complex>
 #include <cstdint>
 #include <vector>
@@ -43,8 +44,50 @@ public:
     void reset();
     /** fast = kuerzere Glaettung, solange der Regler moduliert wird. */
     void process (float* const* io, int n, float drive, bool fast = false);
+    /** Stand des Reglers uebernehmen, z. B. beim Wechsel der Qualitaet. */
+    double current() const { return value; }
+    void jumpTo (double v) { reset(); value = v; }
 private:
     double smooth = 1, smoothFast = 1, value = 0, dcCoef = 0.999;
     struct Channel { double x = 0, F = 0, dcIn = 0, dcOut = 0; } ch[2];
+};
+
+/** Halbband-FIR, linearphasig, fuer Faktor 2 hoch und runter. Laenge 4 A + 3, hoch und runter zusammen 2 A + 1 Samples der unteren Rate. */
+template <int A> class Halfband
+{
+public:
+    static constexpr int taps = 2 * A + 2;
+    void prepare();
+    void reset();
+    void up (double x, double* two);
+    double down (const double* two);
+private:
+    std::array<double, (size_t) taps> h {};                               // nur die Koeffizienten ungleich 0, symmetrisch
+    std::array<double, (size_t) (2 * taps)> upHist {}, evenHist {}, oddHist {};  // doppelt geschrieben, damit jedes Fenster am Stueck liegt
+    int pu = 0, pd = 0;
+};
+
+/** TubeDrive fuer High Quality: gleiche Kennlinie, Lautheit und Glaettung, aber mit 4-fachem Oversampling plus ADAA.
+    Nur der verzerrte Anteil laeuft durch die Filter, das Original wird passend verzoegert. Latenz fest, auch bei drive = 0;
+    dort kommt das Signal bitgenau verzoegert heraus. */
+class TubeDriveHQ
+{
+public:
+    static constexpr int stageA = 31, stageB = 6, latency = 2 * stageA + stageB + 2; // 70 Samples
+    void prepare (double sampleRate);
+    void reset();
+    void process (float* const* io, int n, float drive, bool fast = false);
+    double current() const { return value; }
+    void jumpTo (double v) { value = v; }
+private:
+    double smooth = 1, smoothFast = 1, value = 0, dcCoef = 0.999;
+    int pos = 0, idle = 0;                              // idle: so viele Samples ist schon Ruhe
+    std::array<double, latency> level {}, wet {};
+    struct Channel
+    {
+        Halfband<stageA> outer; Halfband<stageB> inner;
+        std::array<float, latency> dry {}; std::array<double, latency> driven {};
+        double x = 0, F = 0, hold = 0, dcIn = 0, dcOut = 0;
+    } ch[2];
 };
 } // namespace pitchfork

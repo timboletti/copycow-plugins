@@ -77,6 +77,9 @@ public:
 private:
     enum Slot { tdLow, tdBalanced, hqLinked, hqDual, tapeLow, tapeBalanced, tapeHigh, numSlots };
     static Slot slotFor (const CoreParams&, bool linked);
+    /** High Quality rechnet Drive mit 4-fachem Oversampling, das kostet zusaetzliche Latenz. */
+    static bool isHigh (Slot s) { return s == hqLinked || s == hqDual || s == tapeHigh; }
+    int latencyOf (Slot s) const { return voices[s].latency() + (isHigh (s) ? TubeDriveHQ::latency : 0); }
     void processChunk (float* const* io, int ch, int n, const CoreParams&, const Transport&, bool shaking);
     /** Rechnet die Reglerstellung + Versatz um. Versatz 0 laesst den Wert bitgenau stehen. */
     static float shift (ModTarget, float plain, float offset);
@@ -86,7 +89,7 @@ private:
     Voice voices[numSlots];
     ModulationEngine mod;
     FormantShifter formant;
-    TubeDrive drive;
+    TubeDrive drive; TubeDriveHQ driveHQ; Ring<float> dryHQ[2]; int64_t dryW = 0; bool ranPlain = true, ranHQ = false;
     double fs = 48000;
     Slot active = tdBalanced, next = tdBalanced;
     int warm = 0, xfade = 0, xfadeLen = 1, linkedHold = 0;

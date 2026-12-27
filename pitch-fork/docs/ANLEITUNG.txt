@@ -1,11 +1,11 @@
-COPYCOW PITCH-FORK 1.10.1
+COPYCOW PITCH-FORK 1.11.0
 Pitch happens
 
 Rhythmischer Pitch-Effekt: Eine Kurve bewegt die Tonhöhe im Takt.
 VST3 und AU für macOS, Apple-Chips und Intel.
 
 INSTALLIEREN
-"CC PITCH-FORK 1.10.1 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
+"CC PITCH-FORK 1.11.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
 scannen lassen. Blockiert macOS den Installer: Systemeinstellungen, Datenschutz &
 Sicherheit, ganz unten "Trotzdem öffnen" (je nach Version "Dennoch öffnen").
 
@@ -99,7 +99,8 @@ CHARACTER      Clean: das Timing bleibt. Tape: Tonhöhe und Tempo bewegen sich g
                und setzen an jedem Durchlauf neu an.
 QUALITY        Low Latency, etwa 12 ms: live, einstimmiges Material
                Balanced, etwa 26 ms: Standard, Drums, Bass, Stimme
-               High Quality, etwa 242 ms: Akkorde, ganze Mixe, nur zum Mischen
+               High Quality, etwa 243 ms: Akkorde, ganze Mixe, nur zum Mischen.
+               DRIVE rechnet hier mit 4-fachem Oversampling: saubere Höhen, etwas dunkler
 
 OUTPUT
 DRY WET        Mischung aus Original und gepitchtem Signal, zeitlich angeglichen

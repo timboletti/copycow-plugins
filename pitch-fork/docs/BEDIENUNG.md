@@ -64,6 +64,6 @@
 |---|---|---|
 | Low Latency | 12,5 ms | live, einstimmiges Material |
 | Balanced | 26 ms | Standard, Drums, Bass, Vocals |
-| High Quality | 242 ms | Akkorde, ganze Mixe, genaues Timing. Nur zum Mischen, nicht zum Einspielen |
+| High Quality | 243 ms | Akkorde, ganze Mixe, genaues Timing. Drive mit 4-fachem Oversampling, dadurch sauberer und bei viel Drive dunkler. Nur zum Mischen, nicht zum Einspielen |
 
-Im Tape-Modus ist der Klang in allen drei Stufen gleich. Die Stufe bestimmt dort nur, wie viel Vorrat das Band beim Hochpitchen hat, bevor es springen muss.
+Im Tape-Modus ist der Klang ohne Drive in allen drei Stufen gleich. Die Stufe bestimmt dort nur, wie viel Vorrat das Band beim Hochpitchen hat, bevor es springen muss.

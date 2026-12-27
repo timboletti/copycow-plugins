@@ -167,6 +167,24 @@ int main (int argc, char** argv)
             expect (std::abs (lvl) < 4, "Drive haelt Lautheit " + std::to_string (d), lvl); expect (h2 > .002 && h3 > .0005, "Drive erzeugt Obertoene", h3); double dc = 0; for (size_t i = 96000; i < 144000; ++i) dc += o.l[i] / 48000.; expect (std::abs (dc) < .002, "Drive ohne Gleichanteil", dc);
             auto hi = run (sine (7000, fs, 4, .3f), p, flat (0), fs, 128); expect (20 * std::log10 (mag (hi.l, 1000) / mag (hi.l, 7000)) < -38, "Drive Aliasing dB", 20 * std::log10 (mag (hi.l, 1000) / mag (hi.l, 7000)));
         }
+        // High Quality: Drive mit 4-fachem Oversampling
+        for (int ch = 0; ch < 2; ++ch) for (float d : { .1f, .5f, 1.f })
+        {
+            auto p = with (ch, 2); p.drive = d; const auto s = sine (1000, fs, 4, .3f); auto o = run (s, p, flat (0), fs, 128); const double lvl = 20 * std::log10 (rms (o.l) / rms (s)), h2 = mag (o.l, 2000) / mag (o.l, 1000), h3 = mag (o.l, 3000) / mag (o.l, 1000);
+            expect (std::abs (lvl) < 4, "HQ-Drive haelt Lautheit " + std::to_string (d), lvl); expect (h2 > .002 && h3 > .0005, "HQ-Drive erzeugt Obertoene", h3); double dc = 0; for (size_t i = 96000; i < 144000; ++i) dc += o.l[i] / 48000.; expect (std::abs (dc) < .002, "HQ-Drive ohne Gleichanteil", dc); expect (o.allocs == 0, "HQ-Drive ohne Allokation");
+            p.drive = std::min (d, .7f); auto q = p; q.quality = Quality::balanced; const auto t = sine (7000, fs, 4, .3f); auto a = run (t, p, flat (0), fs, 128), b = run (t, q, flat (0), fs, 128); auto alias = [&] (const Out& r) { return 20 * std::log10 (std::max (mag (r.l, 1000), mag (r.l, 6000)) / mag (r.l, 7000) + 1e-9); };
+            expect (alias (a) < -80 && alias (a) < alias (b) - 15, "HQ-Drive: Aliasing deutlich unter Balanced", alias (a));
+        }
+        for (double r : { 44100., 48000., 96000., 192000. })
+        {
+            auto p = with (0, 2); PitchForkCore c0; c0.prepare (r, p); const int with4x = c0.latencyFor (Quality::high); expect (c0.currentLatency() == with4x, "Latenz High Quality gemeldet"); auto h = hits (r, 2, .25); auto o = run (h, p, flat (0), r, 100); double e = 0; for (size_t i = (size_t) o.latency; i < h.size(); ++i) e = std::max (e, (double) std::abs (o.l[i] - h[i - (size_t) o.latency])); expect (o.latency == with4x && e == 0, "High Quality ohne Drive und Pitch bitgenau", e);
+            p.drive = .5f; p.mix = .5f; auto k = run (h, p, flat (0), r, 100); int best = 0; double top = -1; for (int d = -12; d <= 12; ++d) { double q = 0; for (size_t i = 200; i < h.size() / 2; ++i) q += h[i] * k.l[(size_t) ((int) i + k.latency + d)]; if (q > top) { top = q; best = d; } } expect (best == 0, "HQ-Drive liegt genau auf dem Original", best); expect (finite (k, 4) && k.allocs == 0, "HQ-Drive stabil bei " + std::to_string ((int) r), k.cpu);
+        }
+        {   auto p = with (0, 2); p.drive = .6f; p.formant = 3; p.mod.offset = 5; const auto s = vowel (150); auto a = run (s, p, flat (0), fs, 64), b = run (s, p, flat (0), fs, 37); double e = 0; for (size_t i = 0; i < std::min (a.l.size(), b.l.size()); ++i) e = std::max (e, (double) std::abs (a.l[i] - b.l[i])); expect (e < 2e-3, "HQ-Drive unabhaengig vom Puffer", e); }
+        for (float d : { 0.f, .5f })
+        {   auto p = base; p.drive = d; auto w = run (sine (220, fs, 12), p, flat (0), fs, 256, [] (CoreParams& c, double t) { c.quality = (Quality) (((int) (t / 1.5)) % 3); c.character = t > 9 ? Character::tape : Character::clean; });
+            expect (finite (w, 1.5f) && maxStep (w.l, 4800) < .12, "Qualitaet wechseln mit Drive ohne Knacken", maxStep (w.l, 4800)); }
+        {   auto p = with (0, 2); auto w = run (sine (220, fs, 6), p, flat (0), fs, 256, [] (CoreParams& c, double t) { c.drive = std::fmod (t, 1.0) < .5 ? 0.f : .4f; }); expect (finite (w, 1.5f) && maxStep (w.l, 24000) < .1, "HQ-Drive schaltet klickfrei", maxStep (w.l, 24000)); }
         auto o = run (sine (220, fs, 8), base, makeShape (Shape::triangle, 1), fs, 256, [] (CoreParams& p, double t) { p.mod.range = 5; p.formant = std::fmod (t, 1.0) < .5 ? 0.f : 6.f; p.drive = std::fmod (t, 1.4) < .7 ? 0.f : .3f; p.formantLink = std::fmod (t, 2.0) < 1; });
         expect (finite (o, 1.5f) && maxStep (o.l, 4800) < .1, "Formant/Drive schalten klickfrei", maxStep (o.l, 4800));
         for (double r : { 44100., 96000., 192000. }) { auto p = base; p.formant = 4; p.drive = .5f; p.formantLink = false; p.mod.range = 48; auto k = run (hits (r, 2, .2), p, makeShape (Shape::saw, 1), r, 100); expect (finite (k, 6) && k.allocs == 0, "Formant/Drive stabil bei " + std::to_string ((int) r), k.cpu); }

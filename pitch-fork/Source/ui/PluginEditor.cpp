@@ -82,7 +82,7 @@ PitchForkEditor::PitchForkEditor (PitchForkProcessor& p)
     knob (id::formant, "Moves the vocal character up or down without changing the note.");
     toggle (id::formantLink, 1, "Up: formants move with the pitch, like a sampler. Down: the voice keeps its character while the pitch moves.");
     toggle (id::character, 0, "Clean: pitch moves, timing stays in place. Tape: pitch and speed move together, the tape catches up at every cycle start.");
-    knob (id::quality, "Low Latency: about 12 ms, for playing live. Balanced: about 26 ms. High Quality: about 242 ms, best for chords and full mixes. The host compensates the delay.");
+    knob (id::quality, "Low Latency: about 12 ms, for playing live. Balanced: about 26 ms. High Quality: about 243 ms, best for chords and full mixes, with 4x oversampled Drive. The host compensates the delay.");
     knob (id::drive, "Tube style saturation on the pitched signal. Loudness stays roughly the same.");
     knob (id::mix, "Balance of original and pitched signal. Both are time-aligned."); knob (id::gain, "Output level.");
     content.addAndMakeVisible (leds);

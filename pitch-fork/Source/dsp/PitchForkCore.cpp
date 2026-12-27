@@ -85,9 +85,9 @@ void PitchForkCore::prepare (double sr, const CoreParams& p)
     voices[tapeBalanced].prepare (std::make_unique<TD> (TD::Config { 2, 50, 10, true }), fs);
     voices[tapeHigh].prepare (std::make_unique<TD> (TD::Config { 2, 2 * hqMs - 2, 12, true }), fs);
     mod.prepare (fs);
-    formant.prepare (fs); drive.prepare (fs);
+    formant.prepare (fs); drive.prepare (fs); driveHQ.prepare (fs); for (auto& q : dryHQ) q.prepare ((size_t) (TubeDriveHQ::latency + 2 * kChunk)); dryW = 0; ranPlain = true; ranHQ = false;
     shake.prepare (kOwnTargets, tPitch);
-    for (auto& r : late) r.prepare ((size_t) (voices[hqLinked].latency() + 4 * kChunk));
+    for (auto& r : late) r.prepare ((size_t) (latencyOf (hqLinked) + 4 * kChunk));
     lateW = 0; follow = 0; hitNext = false; shakeTail = 0;
     followFall = std::exp (-1.0f / (float) (0.03 * fs));
     smoothFast = 1.0f - std::exp (-1.0f / (float) (0.003 * fs));
@@ -96,20 +96,20 @@ void PitchForkCore::prepare (double sr, const CoreParams& p)
     mix = p.mix; gain = p.gain;
     active = next = slotFor (p, p.mod.stereoPhase == 0 && p.mod.stereoSpread == 0);
     warm = xfade = 0;
-    latencyNow = voices[active].latency();
+    latencyNow = latencyOf (active);
 }
 
 void PitchForkCore::reset()
 {
-    mod.reset(); formant.reset(); drive.reset(); shake.reset(); hitNext = false; follow = 0; shakeTail = 0;
+    mod.reset(); formant.reset(); drive.reset(); driveHQ.reset(); for (auto& q : dryHQ) q.clear(); ranPlain = true; ranHQ = false; shake.reset(); hitNext = false; follow = 0; shakeTail = 0;
     for (auto& r : late) r.clear();
     active = next;
     warm = xfade = 0;
     voices[active].start();
-    latencyNow = voices[active].latency();
+    latencyNow = latencyOf (active);
 }
 
-int PitchForkCore::latencyFor (Quality q) const { return voices[q == Quality::lowLatency ? tdLow : q == Quality::balanced ? tdBalanced : hqLinked].latency(); }
+int PitchForkCore::latencyFor (Quality q) const { return latencyOf (q == Quality::lowLatency ? tdLow : q == Quality::balanced ? tdBalanced : hqLinked); }
 
 bool PitchForkCore::shakeActive (const milkshake::Settings& s)
 {
@@ -223,7 +223,7 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
         uiTarget[tRate].store (rateNow, std::memory_order_relaxed);
     }
     // Nach dem Abschalten laufen verzoegerte Werte noch aus
-    shakeTail = shaking ? voices[hqLinked].latency() + kChunk : std::max (0, shakeTail - n);
+    shakeTail = shaking ? latencyOf (hqLinked) + kChunk : std::max (0, shakeTail - n);
     uiSemiL.store (ratio[0][n - 1], std::memory_order_relaxed);
     uiSemiR.store (ratio[1][n - 1], std::memory_order_relaxed);
     uiPhase.store (mod.currentPhase(), std::memory_order_relaxed);
@@ -251,6 +251,8 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
     const float* inP[2] = { in[0], in[1] }; const float* rP[2] = { ratio[0], ratio[1] };
     float* wP[2] = { wet[0], wet[1] }; float* dP[2] = { dry[0], dry[1] };
     voices[active].process (inP, rP, resync, wP, dP, n);
+    const bool fromHigh = isHigh (active), toHigh = isHigh (next); float high[kChunk]; // 0 = normaler Drive, 1 = HQ-Drive
+    std::fill (high, high + n, fromHigh ? 1.0f : 0.0f);
     if (next != active)
     {
         float* w2[2] = { wet2[0], wet2[1] }; float* d2[2] = { dry2[0], dry2[1] };
@@ -260,14 +262,20 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
             if (warm > 0) { --warm; continue; }
             if (xfade > 0) --xfade;
             const float g = 1.0f - (float) xfade / (float) xfadeLen;
+            if (fromHigh != toHigh) high[i] = toHigh ? g : 1.0f - g;
             for (int c = 0; c < 2; ++c) { wet[c][i] += g * (wet2[c][i] - wet[c][i]); dry[c][i] += g * (dry2[c][i] - dry[c][i]); }
         }
-        if (warm == 0 && xfade == 0) { active = next; latencyNow.store (voices[active].latency(), std::memory_order_relaxed); }
+        if (warm == 0 && xfade == 0) { active = next; latencyNow.store (latencyOf (active), std::memory_order_relaxed); }
     }
 
     // Klangfarbe der gepitchten Stimme: erst Formant, dann Drive; Dry bleibt unberuehrt
     const float ratioOut = voices[active].ratioAtOutput (n);
     const bool moved = shakeTail > 0;
+    // Beim Wechsel zwischen High Quality und den anderen Stufen laufen beide Drives, der neue schon waehrend des Vorlaufs
+    const bool plain = ! (fromHigh && toHigh), hq = fromHigh || toHigh;
+    if (plain && ! ranPlain) drive.jumpTo (driveHQ.current());
+    if (hq && ! ranHQ) { driveHQ.reset(); driveHQ.jumpTo (drive.current()); for (auto& q : dryHQ) q.clear(); }
+    ranPlain = plain; ranHQ = hq;
     for (int pos = 0, m; pos < n; pos += m)
     {
         m = moved ? std::min (step, n - pos) : n;
@@ -277,14 +285,32 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
             const int64_t at = lateW - n + pos + m - voices[active].latency();
             formantNow = shift (tFormant, formantNow, late[0][at]);
             driveNow = shift (tDrive, driveNow, late[1][at]);
-            mixNow = shift (tMix, mixNow, late[2][at]);
-            if (const float o = late[3][at]; o != 0) gainNow = std::pow (10.0f, 0.05f * shift (tLevel, 20.0f * std::log10 (std::max (1.0e-6f, gainNow)), o));
+            const int64_t after = at - (isHigh (active) ? TubeDriveHQ::latency : 0); // Mix und Gain liegen hinter dem Drive
+            mixNow = shift (tMix, mixNow, late[2][after]);
+            if (const float o = late[3][after]; o != 0) gainNow = std::pow (10.0f, 0.05f * shift (tLevel, 20.0f * std::log10 (std::max (1.0e-6f, gainNow)), o));
         }
         float* wq[2] = { wet[0] + pos, wet[1] + pos };
         float warp = formantNow == 0.0f ? 1.0f : std::exp2 (formantNow / 12.0f);
         if (! p.formantLink) warp /= std::max (0.05f, ratioOut);
         formant.process (wq, m, warp);
-        drive.process (wq, m, driveNow, moved);
+        float hqWet[2][kChunk], hqDry[2][kChunk];
+        if (hq)
+        {
+            float* hw[2] = { hqWet[0], hqWet[1] };
+            for (int c = 0; c < 2; ++c) std::copy (wq[c], wq[c] + m, hw[c]);
+            driveHQ.process (hw, m, driveNow, moved);
+            for (int i = 0; i < m; ++i) { ++dryW; for (int c = 0; c < 2; ++c) { dryHQ[c][dryW] = dry[c][pos + i]; hqDry[c][i] = dryHQ[c][dryW - TubeDriveHQ::latency]; } }
+        }
+        if (plain) drive.process (wq, m, driveNow, moved);
+        if (hq) for (int i = 0; i < m; ++i)
+        {
+            const float g = high[pos + i];
+            for (int c = 0; c < 2; ++c)
+            {
+                float &w = wet[c][pos + i], &d = dry[c][pos + i];
+                if (g >= 1.0f) { w = hqWet[c][i]; d = hqDry[c][i]; } else if (g > 0.0f) { w += g * (hqWet[c][i] - w); d += g * (hqDry[c][i] - d); }
+            }
+        }
 
         const float coef = moved ? smoothFast : smooth;
         for (int i = pos; i < pos + m; ++i)

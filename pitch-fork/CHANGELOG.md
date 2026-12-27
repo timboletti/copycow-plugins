@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0 (2026-12-28)
+
+- QUALITY auf High Quality rechnet DRIVE jetzt mit 4-fachem Oversampling: deutlich weniger Aliasing, saubere Höhen. Viel DRIVE klingt dort dunkler als bisher
+- High Quality hat dafür 70 Samples mehr Latenz (rund 1,5 ms), wird dem Host gemeldet und ausgeglichen
+- Low Latency und Balanced klingen bitgenau wie vorher
+
 ## 1.10.1 (2026-12-27)
 
 - FIELDS CALM ist deutlich ruhiger: Der Boden hebt sich nur halb so hoch, weicher und ohne Nachwippen, kaum noch Blasen. LIVELY bleibt wie es war

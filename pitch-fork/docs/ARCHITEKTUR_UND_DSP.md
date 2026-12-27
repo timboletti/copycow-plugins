@@ -77,6 +77,7 @@ Der Hybrid führt eine Zeitabbildung mit (siehe `HybridEngine.cpp`), damit der I
 
 - **Formant:** Die Klanghüllkurve wird alle 5 ms per Cepstrum geschätzt, die Glättung passt sich der Tonhöhe an. Das Filter ist minimalphasig, deshalb kommt keine Latenz dazu. Im Test mit künstlichen Vokalen trafen +5 Halbtöne auf 4,9 und −7 auf −5,8. Mit Link aus blieben die Formanten bei Pitch −5 und +7 auf 0,1 Halbtöne genau stehen. CPU etwa 2,5 % eines Kerns bei 48 kHz, nur wenn aktiv.
 - **Drive:** asymmetrische tanh-Kennlinie mit Antiderivative-Antialiasing, keine Latenz, unter 1 % CPU.
+- **Drive in High Quality:** dieselbe Kennlinie bei 4-facher Rate (zwei linearphasige Halbbandstufen, rund 90 dB Sperrdämpfung) plus ADAA. Nur der verzerrte Anteil läuft durch die Filter, Dry und Original werden passend verzögert: 70 Samples zusätzlich, fest, auch bei Drive 0. Gemessen bei 48 kHz, 7 kHz Sinus, Drive 70 %: Aliasing -95 dB statt -35 dB. Der normale Drive hebt laute Höhen als Nebenwirkung von ADAA an, das fällt hier weitgehend weg: bei viel Drive klingt es dunkler. Rund 2 % CPU.
 
 ## MILK-SHAKE
 
