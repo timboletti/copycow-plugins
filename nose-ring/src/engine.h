@@ -24,7 +24,7 @@ class Engine {
   // for the display, written by the audio thread
   std::atomic<float> scope[kScope]; std::atomic<uint32_t> scopePos{0};
   std::atomic<float> modOut[kMods], modRaw[kMods], modded[16];     // modulator values, and the parameters after modulation
-  std::atomic<float> level{0}, shownNote{48}; std::atomic<uint32_t> strums{0};
+  std::atomic<float> level{0}, shownNote{48}; std::atomic<bool> keyed{false};   /* a MIDI note has set the pitch */ std::atomic<uint32_t> strums{0};
  private:
   void ringsBlock(); void modulate();
   struct Mod{ double ph=0; int64_t cyc=INT64_MIN; float a=0,b=0,env=0,out=0; } mod_[kMods]; float pm_[kNumParams]={0}, stepTune_=0, gt_=1, follow_=0; bool struck_=false, ringing_=false; double ppq_=0,bpm_=120; bool play_=false;

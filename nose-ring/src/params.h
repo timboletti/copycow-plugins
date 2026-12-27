@@ -2,7 +2,7 @@
 // Parameter ids are stored in projects: never renumber.
 enum Param { pMode, pTune, pStructure, pBright, pDamping, pPosition, pMix, pSource, pPluck,
              pPoly, pAuto, pDrunk, pDrive, pLevel, pBypass, pBend,
-             pMod, /* kMods modulators, kModStride ids each: Shape, Rate, Depth, Target, Sync */ pCell = pMod + 40, /* extra targets: one amount per modulator and target */ pOn = pCell + 88, /* one on/off switch per modulator, since 1.6 */ kNumParams = pOn + 8 };
+             pMod, /* kMods modulators, kModStride ids each: Shape, Rate, Depth, Target, Sync */ pCell = pMod + 40, /* extra targets: one amount per modulator and target */ pOn = pCell + 88, /* one on/off switch per modulator, since 1.6 */ pMidi = pOn + 8, /* effect: do MIDI notes strike, or only tune? since 1.9 */ kNumParams };
 enum { kMods = 8, kNumTargets = 11 };
 enum { mShape, mRate, mDepth, mTarget, mSync, kModStride, mOn };
 inline int modId(int slot,int what){ return pMod+slot*kModStride+what; }
@@ -31,7 +31,8 @@ inline const ParamInfo kParams[kNumParams] = {
   {"Mod 6 > Structure","%",0,.5f,.5f}, {"Mod 6 > Bright","%",0,.5f,.5f}, {"Mod 6 > Damping","%",0,.5f,.5f}, {"Mod 6 > Position","%",0,.5f,.5f}, {"Mod 6 > Tune","%",0,.5f,.5f}, {"Mod 6 > Mix","%",0,.5f,.5f}, {"Mod 6 > Drive","%",0,.5f,.5f}, {"Mod 6 > Drunk","%",0,.5f,.5f}, {"Mod 6 > Level","%",0,.5f,.5f}, {"Mod 6 > Next Rate","%",0,.5f,.5f}, {"Mod 6 > Next Depth","%",0,.5f,.5f},
   {"Mod 7 > Structure","%",0,.5f,.5f}, {"Mod 7 > Bright","%",0,.5f,.5f}, {"Mod 7 > Damping","%",0,.5f,.5f}, {"Mod 7 > Position","%",0,.5f,.5f}, {"Mod 7 > Tune","%",0,.5f,.5f}, {"Mod 7 > Mix","%",0,.5f,.5f}, {"Mod 7 > Drive","%",0,.5f,.5f}, {"Mod 7 > Drunk","%",0,.5f,.5f}, {"Mod 7 > Level","%",0,.5f,.5f}, {"Mod 7 > Next Rate","%",0,.5f,.5f}, {"Mod 7 > Next Depth","%",0,.5f,.5f},
   {"Mod 8 > Structure","%",0,.5f,.5f}, {"Mod 8 > Bright","%",0,.5f,.5f}, {"Mod 8 > Damping","%",0,.5f,.5f}, {"Mod 8 > Position","%",0,.5f,.5f}, {"Mod 8 > Tune","%",0,.5f,.5f}, {"Mod 8 > Mix","%",0,.5f,.5f}, {"Mod 8 > Drive","%",0,.5f,.5f}, {"Mod 8 > Drunk","%",0,.5f,.5f}, {"Mod 8 > Level","%",0,.5f,.5f}, {"Mod 8 > Next Rate","%",0,.5f,.5f}, {"Mod 8 > Next Depth","%",0,.5f,.5f},
-  {"Mod 1 On","",1,1.f,1.f}, {"Mod 2 On","",1,1.f,1.f}, {"Mod 3 On","",1,1.f,1.f}, {"Mod 4 On","",1,1.f,1.f}, {"Mod 5 On","",1,1.f,1.f}, {"Mod 6 On","",1,1.f,1.f}, {"Mod 7 On","",1,1.f,1.f}, {"Mod 8 On","",1,1.f,1.f} };
+  {"Mod 1 On","",1,1.f,1.f}, {"Mod 2 On","",1,1.f,1.f}, {"Mod 3 On","",1,1.f,1.f}, {"Mod 4 On","",1,1.f,1.f}, {"Mod 5 On","",1,1.f,1.f}, {"Mod 6 On","",1,1.f,1.f}, {"Mod 7 On","",1,1.f,1.f}, {"Mod 8 On","",1,1.f,1.f},
+  {"MIDI Note","",1,1.f,1.f} };
 enum ModShape { sSine, sTri, sUp, sDown, sSquare, sRandom, sWander, sFollow, sHit, sDice };
 inline const char* const kShapes[10] = {"SINE","TRIANGLE","SAW UP","SAW DOWN","SQUARE","RANDOM","WANDER","FOLLOW","HIT","DICE"};
 enum ModTarget { tStructure, tBright, tDamping, tPosition, tTune, tMix, tDrive, tDrunk, tLevel, tNextRate, tNextDepth };

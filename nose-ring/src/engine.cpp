@@ -18,6 +18,7 @@ void formatParam(int id,float n,char* o,int z){
     case pLevel: if(n<=0) snprintf(o,z,"-inf dB"); else snprintf(o,z,"%+.1f dB",levelDb(n)); break;
     case pBypass: case pPluck: snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break;
     case pBend: snprintf(o,z,"%+.2f st",(n-.5f)*4); break;
+    case pMidi: snprintf(o,z,"%s",n>=.5f?"HIT":"TUNE"); break;
     default: if(id>=pMod){ int k=modWhat(id); if(k==mShape){ snprintf(o,z,"%s",kShapes[stepOf(id,n)]); break; } if(k==mTarget){ snprintf(o,z,"%s",kTargets[stepOf(id,n)]); break; } if(k==mOn){ snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break; } if(k==mSync){ snprintf(o,z,"%s",n>=.5f?"SYNC":"FREE"); break; }
         if(k==mDepth){ snprintf(o,z,"%+d%%",(int)lroundf(n*200-100)); break; } if(k==mRate){ snprintf(o,z,"%s | %.2f Hz",kModNote[modNote(n)],modHz(n)); break; } }
       snprintf(o,z,"%d%%",(int)lroundf(n*100));
@@ -53,7 +54,7 @@ void Engine::reset(){
   inPos_=blk_=0; memset(inBuf_,0,sizeof inBuf_); memset(dryL_,0,sizeof dryL_); memset(dryR_,0,sizeof dryR_);
   memset(wetL_,0,sizeof wetL_); memset(wetR_,0,sizeof wetR_); memset(reverb_,0,sizeof reverb_);
   part_.Init(reverb_); onset_.Init(8.f/48000,160.f/48000,1600.f/48000,2000.f,.01f);
-  for(auto&m:mod_) m=Mod(); for(auto&m:modOut) m=0; for(auto&m:modRaw) m=0; struck_=false; follow_=0; ppq_=0; gate_=inEnv_=0; inhibit_=hitWait_=0; drv_=satX_[0]=satX_[1]=satF_[0]=satF_[1]=0; evR_=evW_=0; note_=pitchDrunk_=0; burst_=0; lvl_=0; model_=poly_=-1; fade_=0; ringing_=false; audition=false;
+  for(auto&m:mod_) m=Mod(); for(auto&m:modOut) m=0; for(auto&m:modRaw) m=0; struck_=false; follow_=0; ppq_=0; gate_=inEnv_=0; inhibit_=hitWait_=0; drv_=satX_[0]=satX_[1]=satF_[0]=satF_[1]=0; evR_=evW_=0; note_=pitchDrunk_=0; burst_=0; lvl_=0; keyed=false; model_=poly_=-1; fade_=0; ringing_=false; audition=false;
   freePpq_=0; lastStep_=INT64_MIN; due_=-1; sDrunkS_=sDrunkB_=sDrunkP_=0; mix_=-1;
   for(auto&s:scope) s.store(0,memory_order_relaxed); level=0;
 }
@@ -132,8 +133,8 @@ void Engine::ringsBlock(){
   if(inhibit_) { --inhibit_; hit=false; }
   if(hit) hitWait_=0;
   if(evR_!=evW_){ Ev e=ev_[evR_++&31]; bool au=e.note<-500;
-    if(e.midi){ note_=e.note-48; pitchDrunk_=0; }
-    strum(0,true,e.vel,au); ps.strum=true; inhibit_=80; }
+    if(e.midi){ note_=e.note-48; pitchDrunk_=0; keyed.store(true,memory_order_relaxed); }
+    if(synth_||!e.midi||pm_[pMidi]>=.5f){ strum(0,true,e.vel,au); ps.strum=true; inhibit_=80; } }   // else the note only tunes, the input does the exciting
   else if(hit){ strum(0,pluckSrc,.8f,true); ps.strum=true; inhibit_=80; }
   // The instrument evens out its strikes: noise bursts are random, low notes barely answer to them, high strings die early.
   if(synth_&&ps.strum){ const int md=stepOf(pMode,pm_[pMode]); const float key=tuneNote(pm_[pTune])+note_+pitchDrunk_+stepTune_; float g=1;

@@ -86,7 +86,7 @@ const char* B[]={"BULL","CHURCH BELL","MILK CAN","BARN DOOR","HARP","FENCE WIRE"
 }
 #include "bull.h"
 // preset bar, in points inside the display
-static const int NX0=32,NX1=300,SX0=324,SX1=384, COLS=4,ROWS=7,PER=COLS*ROWS, CG=200; static const float PW=(880-CG-8)/5.f;   // CG: width of the category column, PW: width of a name column
+static const int NX0=32,NX1=300,SX0=324,SX1=384, MX0=508,MX1=590, COLS=4,ROWS=7,PER=COLS*ROWS, CG=200; static const float PW=(880-CG-8)/5.f;   // CG: width of the category column, PW: width of a name column
 Editor::Editor(EditorHost* h):h_(h){
   bull_=new Bull; { float w[16]; for(int i=0;i<16;i++) w[i]=h->get(i); bull_->step(0,w); } user_=userPresets(); snap(); { string n=h->presetName()[0]?h->presetName():"Init"; for(auto* L:{&factoryPresets(),(const vector<Preset>*)&user_}) for(auto& p:*L) if(p.name==n) memcpy(ref_,p.v,sizeof ref_); }
   { int w,hh,n; tog_[0]=(uint32_t*)stbi_load_from_memory(kTogUp,sizeof kTogUp,&w,&hh,&n,4); tog_[1]=(uint32_t*)stbi_load_from_memory(kTogDn,sizeof kTogDn,&w,&hh,&n,4); } look_=h->housing(); useCase();
@@ -113,8 +113,8 @@ void Editor::pointer(Layer& l,int id,float x,float y,float r){ const float q=r/4
 // a glowing arc on the rim of each modulated knob, from its setting to where it is right now
 float Editor::amt(int s,int t){ return (stepOf(modId(s,mTarget),h_->get(modId(s,mTarget)))==t?h_->get(modId(s,mDepth))*2-1:0.f)+h_->get(cellId(s,t))*2-1; }
 bool Editor::active(int s){ for(int t=0;t<kNumTargets;t++) if(fabsf(amt(s,t))>.004f) return true; return false; }
-// instrument: the tone that is ringing, on the scale of the TUNE knob. -1 while nothing sounds
-float Editor::played(){ Engine& e=h_->engine(); if(!h_->synth()||h_->get(pBypass)>=.5f||e.level.load()<1e-4f) return -1; return min(1.f,max(0.f,(e.shownNote.load()-12)/72)); }
+// the played note on the scale of the TUNE knob, or -1. Instrument: while it sounds. Effect: from the first MIDI note on, as it stays tuned to the last one
+float Editor::played(){ Engine& e=h_->engine(); if(h_->get(pBypass)>=.5f||(h_->synth()?e.level.load()<1e-4f:!e.keyed.load())) return -1; return min(1.f,max(0.f,(e.shownNote.load()-12)/72)); }
 void Editor::drawOverlays(){ bool on=h_->get(pBypass)<.5f; for(int i=0;i<9;i++){ Layer& l=layers[3+i]; bool act=false; for(int s=0;s<kMods;s++) if(modOn(s)&&fabsf(amt(s,i))>.004f) act=true;
     const float nt=kTargetParam[i]==pTune?played():-1; if(nt>=0&&fabsf(nt-h_->get(pTune))>.004f) act=true;
     l.hidden=!act||!on; if(l.hidden) continue; Layer& p=layers[0]; for(int y=0;y<l.h*2;y++) memcpy(&l.px[y*l.w*2],&p.px[(size_t)(y+l.y*2)*p.w*2+l.x*2],l.w*8);
@@ -209,8 +209,9 @@ void Editor::drawScreen(){ Layer& l=layers[1]; int w=l.w*2,h=l.h*2; bool on=h_->
   if(map_>=0){ rect(l,0,h-48,B,h,{0x33,0x20,0x5f},1); snprintf(v,40,"MOD %d",map_+1); float x=text(l,v,28,h-13,40,yellow,1)+26; text(l,hov_>=0?kTargets[hov_]:"CLICK A KNOB TO MOVE IT",x,h-13,40,cyan,1); const char* k="SHIFT ADDS   ESC CANCELS"; float tw=text(l,k,0,0,40,label,1,false); text(l,k,B-20-tw,h-13,40,label,1); } else {
   auto pair=[&](float x,const char* a,const char* b){ x=text(l,a,x,h-14,38,label,1); text(l,b,x+14,h-14,38,cyan,1); };
   auto val=[&](int id){ formatParam(id,h_->get(id),v,40); return v; };
-  pair(28,"MODE",val(pMode)); { float n=e.shownNote.load(); if(e.level.load()<1e-4f) n=tuneNote(h_->get(pTune)); formatParam(pTune,(n-12)/72,v,40); pair(330,"NOTE",v); }
-  pair(566,"POLY",val(pPoly)); pair(706,"AUTO",val(pAuto)); pair(906,"SOURCE",val(pSource)); }
+  pair(28,"MODE",val(pMode)); { float n=e.shownNote.load(); if(e.level.load()<1e-4f&&played()<0) n=tuneNote(h_->get(pTune)); formatParam(pTune,(n-12)/72,v,40); pair(h_->synth()?330:304,"NOTE",v); }
+  if(h_->synth()){ pair(566,"POLY",val(pPoly)); pair(706,"AUTO",val(pAuto)); pair(906,"SOURCE",val(pSource)); }
+  else { pair(538,"POLY",val(pPoly)); pair(652,"AUTO",val(pAuto)); pair(820,"SOURCE",val(pSource)); rect(l,MX0*2,h-44,MX1*2,h-4,{0x5b,0x2f,0x9c},.8f); pair(MX0*2+12,"MIDI",val(pMidi)); } }
   auto val=[&](int id){ formatParam(id,h_->get(id),v,40); return v; };
   if(touched_>=0){ string t=upper(kParams[touched_].name); val(touched_); if(touched_>=pMod&&modWhat(touched_)==mRate){ int s2=(touched_-pMod)/kModStride; formatModRate(h_->get(touched_),h_->get(modId(s2,mSync))>=.5f,stepOf(modId(s2,mShape),h_->get(modId(s2,mShape))),v,40); } float a=min(1.f,touchT_*2), z=54,tw; while((tw=text(l,t.c_str(),0,0,z,label,1,false)+18+text(l,v,0,0,z,label,1,false))>B-SX1*2-44&&z>26) z-=2; float x=text(l,t.c_str(),B-20-tw,47,z,label,a); text(l,v,x+18,47,z,cyan,a); }
   else if(!msg_.empty()){ float z=42,tw; while((tw=text(l,msg_.c_str(),0,0,z,cyan,1,false))>B-SX1*2-44&&z>26) z-=2; text(l,msg_.c_str(),B-20-tw,44,z,cyan,1); }
@@ -256,6 +257,7 @@ void Editor::drawPresetPage(){ Layer& l=layers[1]; int w=l.w*2,h=l.h*2; rect(l,0
   for(int k=0;k<PER&&listPage_*PER+k<(int)L.size();k++){ int i=listPage_*PER+k,cx=(k/ROWS)*(w/COLS),cy=58+(k%ROWS)*43; bool cur=L[i].name==(h_->presetName()[0]?h_->presetName():"Init"); if(cur) rect(l,cx+8,cy+1,cx+w/COLS-8,cy+42,pink,.55f);
     string n=upper(L[i].name); if(sure_==i){ n="DELETE? CLICK X"; } float sz=42; while(text(l,n.c_str(),0,0,sz,cyan,1,false)>w/COLS-(mine_?90:50)&&sz>24) sz-=2; text(l,n.c_str(),cx+28,cy+34,sz,sure_==i?yellow:cyan,1); if(mine_) text(l,"X",cx+w/COLS-48,cy+34,42,sure_==i?yellow:label,1); } }
 void Editor::screenDown(float x,float y){ x-=layers[1].x; y-=layers[1].y;
+  if(page_==Main&&!h_->synth()&&y>=layers[1].h-24&&x>=MX0&&x<MX1){ const float v=h_->get(pMidi)>=.5f?0.f:1.f; h_->begin(pMidi); h_->set(pMidi,v); h_->end(pMidi); msg_=v>0?"MIDI NOTES TUNE AND HIT":"MIDI NOTES ONLY TUNE"; msgT_=2.5f; touched_=-1; return; }
   if(page_==Main){ if(y>32) return; if(x<NX0) step(-1); else if(x<NX1){ page_=List; sure_=-1; listPage_=0; user_=userPresets(); mine_=false; for(auto& p:factoryPresets()) if(p.name==(h_->presetName()[0]?h_->presetName():"Init")) cat_=p.cat; for(size_t i=0;i<user_.size();i++) if(user_[i].name==h_->presetName()){ mine_=true; listPage_=(int)i/PER; } } else if(x<NX1+22) step(1); else if(x>=SX0&&x<SX1) openSave(); return; }
   if(page_==Save){ if(y>=118&&y<=150){ if(x>=200&&x<330) submitName(); else if(x>=350&&x<480){ if(ui) ui->closeText(); page_=Main; msg_.clear(); } } return; }
   const vector<Preset>& L=mine_?user_:factoryPresets(); int pages=max(1,((int)L.size()+PER-1)/PER);

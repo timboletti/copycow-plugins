@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.8.2
+COPYCOW NOSE-RING 1.9.0
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.8.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.9.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
@@ -28,6 +28,19 @@ Effekt: auf eine Drumspur ziehen und Play druecken. Oder PLUCK anklicken.
 Synth: auf eine MIDI-Spur ziehen und spielen.
 
 
+EFFEKT MIT MIDI STIMMEN
+Der Effekt nimmt auch MIDI-Noten an, sein Resonator folgt dann der Melodie:
+1. CC NOSE-RING auf die Audiospur legen.
+2. Eine MIDI-Spur anlegen. Bei "MIDI To" die Audiospur waehlen, im Feld darunter
+   CC NOSE-RING.
+3. Noten spielen oder einen Clip laufen lassen.
+Unten im Display steht MIDI, ein Klick schaltet um:
+  HIT    Jede Note stimmt um und schlaegt den Resonator an.
+  TUNE   Jede Note stimmt nur um, allein das Audio regt den Klang an.
+Der Ton bleibt nach dem Loslassen auf der letzten Note. Steht TUNE auf C2, klingt genau
+die gespielte Note. In der DAW heisst der Schalter "MIDI Note", Presets aendern ihn nicht.
+
+
 ALLE REGLER BEDIENEN
 Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stellt
 zurueck. Der Wert steht beim Drehen im Display.
@@ -37,7 +50,7 @@ OBERE REIHE
 TUNE
   Grundton von C-1 bis C5, in Halbtonschritten. Mit Umschalt stufenlos.
   Beim Synth verschiebt TUNE alle Noten. Auf C2 (Mitte) klingen sie wie gespielt.
-  Ein tuerkiser Bogen am Regler zeigt dort den Ton, der gerade klingt.
+  Ein tuerkiser Bogen am Regler zeigt den gespielten Ton, beim Effekt den letzten.
 STRUCTURE
   Der Charakter des Klangkoerpers, je nach MODE:
   MODAL: von Holz und Saite ueber Glocke bis zu schraegem Metall.
@@ -101,8 +114,8 @@ POLY, AUTO und SOURCE. Rechts steht der Bulle.
 DER BULLE
 Sein Nasenring ist der Resonator. Jeder Anschlag bringt ihn zum Schwingen, und er
 vibriert, solange es klingt. Klick auf den Ring zupft an, wie PLUCK.
-  TUNE       Ring gross bei tiefen, klein bei hohen Toenen, beim Synth auch mit den
-             gespielten Noten
+  TUNE       Ring gross bei tiefen, klein bei hohen Toenen, auch mit den
+             gespielten MIDI-Noten
   STRUCTURE  Ring wird verbeult
   BRIGHT     Ring leuchtet heller
   DAMPING    Augen werden schlaefrig, der Ring schwingt laenger

@@ -24,7 +24,7 @@ int bad=0;
 #define CK(x) do{ if(!(x)){ printf("FAILED line %d: %s\n",__LINE__,#x); bad++; } }while(0)
 int main(int n,char** v){ if(n<2) return 2; setenv("HOME","/tmp",1); void* h=dlopen(v[1],RTLD_NOW|RTLD_LOCAL); if(!h){ puts(dlerror()); return 1; } auto get=(IPluginFactory*(*)())dlsym(h,"GetPluginFactory"); if(!get) return 1; auto* f=get();
  PFactoryInfo fi; f->getFactoryInfo(&fi); CK(!strcmp(fi.vendor,"COPYCOW")); CK(f->countClasses()==2); const char* nm[2]={"CC NOSE-RING","CC NOSE-RING SYNTH"};
- for(int k=0;k<2;k++){ PClassInfo ci; f->getClassInfo(k,&ci); CK(!strcmp(ci.name,nm[k])); P p(f,k); CK(p.e->getParameterCount()==152); for(int i=0;i<152;i++){ ParameterInfo q{}; p.e->getParameterInfo(i,q); CK((int)q.id==i); }
+ for(int k=0;k<2;k++){ PClassInfo ci; f->getClassInfo(k,&ci); CK(!strcmp(ci.name,nm[k])); P p(f,k); CK(p.e->getParameterCount()==153); for(int i=0;i<153;i++){ ParameterInfo q{}; p.e->getParameterInfo(i,q); CK((int)q.id==i); }
   p.e->setParamNormalized(3,.8); p.e->setParamNormalized(146,0); S st; p.c->getState(&st); P w(f,k); S q=st; CK(w.c->setState(&q)==kResultOk); CK(fabs(w.e->getParamNormalized(3)-.8)<1e-6&&w.e->getParamNormalized(146)==0&&w.e->getParamNormalized(147)==1); S g; w.c->getState(&g); CK(g.d==st.d);
   auto a=w.run(k); double e=0; bool ok=true; for(float x:a){ if(!std::isfinite(x)) ok=false; e=max(e,(double)fabsf(x)); } CK(ok&&e>.01&&e<4); printf("%s: Spitze %.2f\n",ci.name,e); }
  puts(bad?"PLUGIN FEHLER":"plugin ok"); return bad; }

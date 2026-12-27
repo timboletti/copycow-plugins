@@ -1,6 +1,11 @@
 # Changelog
 
-Aktuelle Version: **1.8.2**
+Aktuelle Version: **1.9.0**
+
+## 1.9.0 (2026-12-27)
+
+- Effekt: Schalter MIDI im Display. HIT stimmt um und schlaegt an wie bisher, TUNE stimmt nur um
+- Effekt: die per MIDI gespielte Note zeigt sich am Nasenring und als Leuchtbogen am TUNE-Regler
 
 ## 1.8.2 (2026-12-27)
 

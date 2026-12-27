@@ -100,7 +100,7 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
   tresult PLUGIN_API setComponentState(IBStream*) override { return kResultOk; }
   int32 PLUGIN_API getParameterCount() override { return kNumParams; }
   tresult PLUGIN_API getParameterInfo(int32 i,ParameterInfo& p) override { if(i<0||i>=kNumParams) return kInvalidArgument; memset(&p,0,sizeof p); p.id=i; u16(kParams[i].name,p.title,128); u16(kParams[i].name,p.shortTitle,128); u16(kParams[i].unit,p.units,128); p.stepCount=kParams[i].steps; p.defaultNormalizedValue=def(i); p.unitId=0;
-    p.flags=ParameterInfo::kCanAutomate; if(i==pBypass) p.flags|=ParameterInfo::kIsBypass; if(kParams[i].steps>1) p.flags|=ParameterInfo::kIsList; if(i==pBend) p.flags=ParameterInfo::kIsHidden|ParameterInfo::kCanAutomate; return kResultOk; }
+    p.flags=ParameterInfo::kCanAutomate; if(i==pBypass) p.flags|=ParameterInfo::kIsBypass; if(kParams[i].steps>1) p.flags|=ParameterInfo::kIsList; if(i==pBend||(i==pMidi&&syn_)) p.flags=ParameterInfo::kIsHidden|ParameterInfo::kCanAutomate; return kResultOk; }
   tresult PLUGIN_API getParamStringByValue(ParamID id,ParamValue v,String128 s) override { if(id>=kNumParams) return kInvalidArgument; char b[64]; formatParam(id,(float)v,b,64); u16(b,s,128); return kResultOk; }
   tresult PLUGIN_API getParamValueByString(ParamID id,TChar* s,ParamValue& v) override { if(id>=kNumParams||!s) return kInvalidArgument; char b[64]; int i=0; for(;s[i]&&i<63;i++) b[i]=(char)s[i]; b[i]=0; char w[64]; int st=kParams[id].steps;
     if(st){ for(int k=0;k<=st;k++){ formatParam(id,(float)k/st,w,64); if(!strcmp(w,b)){ v=(double)k/st; return kResultOk; } } return kResultFalse; }
