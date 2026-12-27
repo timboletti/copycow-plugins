@@ -1,4 +1,4 @@
-COPYCOW GRAZE 1.4.1
+COPYCOW GRAZE 1.5.0
 Let the beat wander
 
 GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber eine Weide mit sechs Grooves, und
@@ -7,7 +7,7 @@ auch ueber eingebaute Drumsounds.
 
 
 INSTALLIEREN
-"CC GRAZE 1.4.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC GRAZE 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -82,6 +82,9 @@ Kuh ziehen
   Links gerade (STRAIGHT), rechts gebrochen (BROKEN).
   Oben sparsam (SPARSE), unten dicht (BUSY).
   Oben: TECHNO, DUB, HIPHOP. Unten: HOUSE, CUMBIA, BREAKS.
+Was die Kuh zeigt
+  Sie frisst im Stehen und laeuft, wenn der Beat wandert. Mit viel DRUNK schwankt sie.
+  Bei jeder Kick geht das Maul auf. Der Ring unter ihr ist pink, solange WANDER an ist.
 Gestrichelter Kreis und Linie
   Nur bei WANDER: der Auslauf der Kuh und ihr Weg in den naechsten vier Takten.
 Im EUCLID-Modus

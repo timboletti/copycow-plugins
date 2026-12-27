@@ -51,6 +51,8 @@ PropertiesFile::Options prefs()
 }
 }
 
+#include "Cow.h"
+
 //==============================================================================
 struct GrazeEditor::Knob : Component, SettableTooltipClient
 {
@@ -95,7 +97,7 @@ struct GrazeEditor::Press : Component, SettableTooltipClient
 //==============================================================================
 struct GrazeEditor::Screen : Component
 {
-    explicit Screen (GrazeEditor& e) : ed (e), proc (e.proc) { head = vector (BinaryData::kopf_svg, BinaryData::kopf_svgSize); setMouseCursor (MouseCursor::PointingHandCursor); }
+    explicit Screen (GrazeEditor& e) : ed (e), proc (e.proc) { setMouseCursor (MouseCursor::PointingHandCursor); }
 
     static constexpr float mx = 36, my = 44, mw = 244, mh = 180, gx = 346, gy = 44, gw = 516, gh = 190;
 
@@ -218,7 +220,7 @@ struct GrazeEditor::Screen : Component
         axis (g, s.euclid);
         if (s.drunk)
         {
-            const auto dry = proc.currentSettings(); auto at = [&] (graze::Pos q) { return Point<float> (mx + jlimit (0.08f, 0.92f, q.x) * mw, my + jlimit (0.1f, 0.9f, q.y) * mh); };
+            const auto dry = proc.currentSettings(); auto at = [&] (graze::Pos q) { return Point<float> (mx + jlimit (0.14f, 0.85f, q.x) * mw, my + jlimit (0.16f, 0.83f, q.y) * mh); };
             // Auslauf um den Ausgangspunkt, dazu der Weg der naechsten Takte
             const auto home = at ({ dry.x, dry.y }); const float rx = jmax (6.0f, dry.range * 0.6f * mw * (1.4f + 0.6f * dry.roam)), ry = jmax (6.0f, dry.range * 0.6f * mh * (1.4f + 0.6f * dry.roam));
             Graphics::ScopedSaveState save (g); g.reduceClipRegion (Rectangle<float> (mx, my, mw, mh).toNearestInt());
@@ -232,14 +234,30 @@ struct GrazeEditor::Screen : Component
                 if (i) { g.setColour (pink.withAlpha (0.85f * (1.0f - (float) i / 110.0f))); g.drawLine ({ last, p }, 1.8f); } last = p;
             }
         }
-        const Colour ring = s.drunk ? pink : Colour (0xff9a8fd0);
-        const float kx = mx + jlimit (0.08f, 0.92f, cow.x) * mw, ky = my + jlimit (0.1f, 0.9f, cow.y) * mh, R = s.euclid ? 19.0f : 27.0f;
-        g.setColour (ring.withAlpha (0.35f)); g.fillEllipse (kx - R, ky - R, 2 * R, 2 * R); g.setColour (ring); g.drawEllipse (kx - R, ky - R, 2 * R, 2 * R, 2.0f);
-        if (head)
+        paintCow (g, s, cow, now, run);
+    }
+
+    // Laeuft, wenn sie sich bewegt, und frisst, wenn sie steht. Bei jeder Kick geht das Maul auf.
+    void paintCow (Graphics& g, const graze::Settings& s, graze::Pos cow, uint32 now, bool run)
+    {
+        auto& w = walker; const float kx = mx + jlimit (0.14f, 0.85f, cow.x) * mw, ky = my + jlimit (0.16f, 0.83f, cow.y) * mh;
+        const float dt = w.last == 0 ? 0.0f : jlimit (0.0f, 0.1f, (float) (now - w.last) / 1000.0f); w.last = now;
+        if (w.x < 0) { w.x = kx; w.y = ky; }
+        const float dx = kx - w.x, dy = ky - w.y, speed = dt > 0 ? std::sqrt (dx * dx + dy * dy) / dt : 0.0f; w.x = kx; w.y = ky;
+        const bool moving = speed > 1.5f; auto glide = [dt] (float& v, float to, float seconds) { v += (to - v) * jmin (1.0f, dt / seconds); };
+        glide (w.walk, moving ? jlimit (0.35f, 1.0f, speed / 40.0f) : 0.0f, 0.15f); glide (w.graze, moving || draggingCow || s.drunk ? 0.0f : 1.0f, 0.35f);
+        if (std::abs (dx) > 0.12f) w.face = dx > 0 ? 1.0f : -1.0f; w.step += dt * jlimit (4.0f, 16.0f, 4 + speed * 0.12f) * (moving ? 1.0f : 0.0f);
+
+        const float t = (float) (now % 1000000) / 1000.0f, z = s.euclid ? 0.42f : 0.56f, foot = ky + 38 * z; const bool tipsy = s.drunk && s.roam > 0.3f;
+        const float lean = s.drunk && run ? std::sin (t * 2.3f) * 0.2f * s.roam : 0.0f;
+        // Schatten und Bodenring: pink = WANDER ist an
+        const float rx = 46 * z, ry = 11 * z; g.setColour (dark.withAlpha (0.55f)); g.fillEllipse (kx - rx * 1.15f, foot - ry * 1.3f, rx * 2.3f, ry * 2.6f);
+        g.setColour (s.drunk ? pink : Colour (0xff9a8fd0)); g.drawEllipse (kx - rx, foot - ry, rx * 2, ry * 2, 1.8f);
+        CowPose o; o.time = t; o.step = w.step; o.walk = w.walk; o.graze = w.graze; o.sing = run ? jmin (1.0f, ed.glow[0] * 1.2f) : 0.0f; o.tipsy = tipsy; o.blink = std::fmod (t * 0.7f, 3.0f) < 0.1f; o.col = Colour (0xffc9b3ff); o.fill = Colour (0xff2a1a55);
+        { Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (lean).scaled (w.face * z, z).translated (kx - w.face * 5 * z, foot)); drawCow (g, o); }
+        if (tipsy && run && std::fmod (t, 7.0f) < 0.9f)   // Schluckauf
         {
-            const float w = s.euclid ? 28.0f : 40.0f; Graphics::ScopedSaveState save (g);
-            g.addTransform (AffineTransform::rotation (s.drunk && run ? std::sin ((float) now / 420.0f) * 0.18f : 0.0f, kx, ky));
-            head->drawWithin (g, { kx - w / 2, ky - w * 0.4125f, w, w * 0.825f }, RectanglePlacement::centred, 1.0f);
+            const float X = jlimit (mx + 20, mx + mw - 20, kx + w.face * 44 * z), Y = jmax (my + 16, foot - 84 * z); g.setColour (cream); g.fillRoundedRectangle (X - 17, Y - 13, 34, 17, 5); text (g, "HIC", X, Y, dark, 17, 1);
         }
     }
 
@@ -372,7 +390,8 @@ struct GrazeEditor::Screen : Component
         m.showMenuAsync (PopupMenu::Options().withTargetComponent (this).withParentComponent (&ed), [safe = SafePointer<Screen> (this), lane] (int r) { if (safe && r > 0) { safe->proc.setParam ("note" + String (lane + 1), (float) (r - 1)); safe->repaint(); } });
     }
 
-    GrazeEditor& ed; GrazeProcessor& proc; std::unique_ptr<Drawable> head;
+    GrazeEditor& ed; GrazeProcessor& proc;
+    struct { float x = -1, y = 0, face = 1, walk = 0, graze = 1, step = 0; uint32 last = 0; } walker;   // Kuh im Display
     uint32 eaten[25][18] {}; uint32 msgUntil = 0; String msgA, msgB; int bank = 3; bool browser = false, draggingCow = false, dragMidi = false, shifting = false; int hoverLane = -1, pressLane = -1, pressStep = 0, shiftStart = 0;
 };
 

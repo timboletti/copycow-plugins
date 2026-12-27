@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (2026-12-27)
+
+- Auf der Weide steht jetzt die ganze Kuh wie in HAY-WIRE und TRI-MOO: Sie frisst im Stehen, läuft bei WANDER,
+  schwankt bei viel DRUNK und macht bei jeder Kick das Maul auf
+- Der Ring unter ihr ist pink, solange WANDER an ist
+
 ## 1.4.1 (2026-12-27)
 
 - MILK-SHAKE im Kuhfell-Look: kürzeres Leder, passend zur Schrift, Schrift etwas höher

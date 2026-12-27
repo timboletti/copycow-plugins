@@ -49,6 +49,17 @@ int main (int argc, char** argv)
             const auto img = e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f); const auto f = dir.getChildFile (name); f.deleteFile(); FileOutputStream out (f); PNGImageFormat().writeImageToStream (img, out);
             std::cout << name << " " << img.getWidth() << " x " << img.getHeight() << "\n";
         };
+        if (argc > 3)   // Kuh in verschiedenen Lagen
+        {
+            struct Shot { const char* name; float x, y; bool wander, euclid; }; int n = 0;
+            for (auto q : { Shot { "steht", 0.35f, 0.5f, false, false }, Shot { "laeuft", 0.45f, 0.55f, true, false }, Shot { "rand", 1.0f, 1.0f, false, false }, Shot { "ecke", 0.0f, 0.0f, false, false }, Shot { "euclid", 0.4f, 0.4f, true, true } })
+            {
+                p.loadPreset (graze::kBankStart[3] + 5); p.look = 1; p.modOpen = false; p.setParam ("x", q.x); p.setParam ("y", q.y); p.setParam ("drunk", q.wander); p.setParam ("euclid", q.euclid); p.setParam ("roam", 0.6f); p.setParam ("speed", 0.7f); p.dirty = false; p.setPlayHead (&h); p.prepareToPlay (44100, 512); h.play = true;
+                AudioBuffer<float> b (2, 512); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); double pq = 0; for (int i = 0; i < 70 + n * 9; ++i) { for (int k = 0; k < 3; ++k) { MidiBuffer m; h.ppq = pq; p.processBlock (b, m); pq += 512 / 44100.0 * 2; } e->createComponentSnapshot (e->getLocalBounds(), true, 0.2f); MessageManager::getInstance()->runDispatchLoopUntil (34); } ++n;
+                const auto img = e->createComponentSnapshot ({ 40, 130, 340, 250 }, true, 2.0f); const auto f = dir.getChildFile (String ("kuh_") + q.name + ".png"); f.deleteFile(); FileOutputStream out (f); PNGImageFormat().writeImageToStream (img, out);
+            }
+            return 0;
+        }
         picture ("metall.png", 1, false); picture ("holz.png", 2, false); picture ("fell.png", 3, false); picture ("milkshake.png", 1, true); return 0;
     }
 
