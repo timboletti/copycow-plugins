@@ -1,34 +1,48 @@
 # Changelog
 
+## 1.7.0 (2026-12-27)
+
+- New display: a harvester at TIME. The recorded sound travels in as sheaves of grass, every grain
+  blows its chaff out at the back, exactly when and as long as it plays
+- New subtitle: Harvests sound into grains
+- Sound, knobs, presets and internal IDs unchanged
+
+## 1.6.0 (2026-12-27)
+
+- New display: a cow made of mosaic tiles replaces the waveform, the blocks and the TIME line.
+  She stands at TIME and can be dragged, grains break tiles out of her, FREAK SHOW takes her apart
+- Manual, changelog and README in English
+- Sound, knobs, presets and internal IDs unchanged
+
 ## 1.5.0 (2026-12-27)
 
-- MILK-SHAKE: ON je Modulator, MAP weist Ziele per Klick auf den Regler zu
-- Heisst in der DAW jetzt CC MOUH-SAIC. Interne Kennungen bleiben, alte Projekte laufen weiter
+- MILK-SHAKE: ON for every modulator, MAP assigns targets by clicking a knob
+- Now called CC MOUH-SAIC in the DAW. Internal IDs stay, old projects keep working
 
 ## 1.4.1 (2026-12-27)
 
-- LOOKS wechseln sofort, ohne Ueberblendung
-- Oeffnet mit 90 %, ein Klick auf SIZE stellt diese Groesse wieder ein
-- Version erscheint beim Zeigen auf die COPYCOW-Plakette
+- LOOKS switch instantly, without a fade
+- Opens at 90 %, a click on SIZE brings that size back
+- The version shows when pointing at the COPYCOW plate
 
 ## 1.4.0 (2026-12-26)
 
-- Drei Looks: Metall, Holz, Kuhfell. Fusszeile mit SIZE, LOOKS und MOD
-- 420 Presets in 14 Kategorien
+- Three looks: metal, wood, cowhide. Footer with SIZE, LOOKS and MOD
+- 420 presets in 14 categories
 
 ## 1.3.0 (2026-12-26)
 
-- Neues Design mit Metall und Holz, neuer Name MOUH-SAIC
-- MILK-SHAKE, die Modulationsschublade mit acht Modulatoren
+- New design in metal and wood, new name MOUH-SAIC
+- MILK-SHAKE, the modulation drawer with eight modulators
 
 ## 1.2.0 (2026-12-26)
 
-- Umbenannt in MOOOH-SAIC, RANDOM vergibt Zufallsnamen
+- Renamed to MOOOH-SAIC, RANDOM gives random names
 
 ## 1.1.0 (2026-12-25)
 
-- COPYCOW-Design mit gerendertem Geraet
+- COPYCOW design with a rendered device
 
 ## 1.0.0 (2026-12-25)
 
-- Erste Version als MOOSAIC
+- First version, as MOOSAIC

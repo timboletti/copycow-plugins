@@ -48,7 +48,7 @@ struct Engine::Impl
     double lx = 1, ly = 1, lz = 20;
     std::atomic<float> wx { 0 }, wy { 0 };
 
-    std::atomic<float> bins[kBins]; std::atomic<int> head { 0 };
+    std::atomic<float> bins[kBins]; std::atomic<int> head { 0 }, written { 0 };
     float peak = 0; int binCount = 0;
 
     static int reach (double r) { return (int) std::ceil (kHalf * std::max (1.0, r)); }
@@ -132,7 +132,7 @@ struct Engine::Impl
         {
             for (auto& f : ein) peak = std::max (peak, std::max (std::abs (f.l), std::abs (f.r)));
             const int per = (int) (kSeconds[quality] * kRate[quality] / kBins);
-            if ((binCount += kBlock) >= per) { binCount -= per; const int h = (head.load (std::memory_order_relaxed) + 1) % kBins; bins[h].store (peak, std::memory_order_relaxed); head.store (h, std::memory_order_relaxed); peak = 0; }
+            if ((binCount += kBlock) >= per) { binCount -= per; const int h = (head.load (std::memory_order_relaxed) + 1) % kBins; bins[h].store (peak, std::memory_order_relaxed); head.store (h, std::memory_order_relaxed); written.fetch_add (1, std::memory_order_release); peak = 0; }
         }
     }
 
@@ -186,6 +186,7 @@ float Engine::grainSeconds (float size)
     return (rev ? -4.0f : 4.0f) * std::pow (2.0f, s * -9.0f);
 }
 bool Engine::popGrain (Grain& g) { GrainEvent e; if (! d->fifo.Pop (&e)) return false; g = { e.position, e.seconds, e.semitones, e.pan, e.reverse, e.hiccup }; return true; }
+int Engine::written() const { return d->written.load (std::memory_order_acquire); }
 void Engine::scope (float* b) const { const int h = d->head.load (std::memory_order_relaxed); for (int i = 0; i < kBins; ++i) b[i] = d->bins[(h - i + kBins) % kBins].load (std::memory_order_relaxed); }
 float Engine::wanderX() const { return d->wx.load (std::memory_order_relaxed); }
 float Engine::wanderY() const { return d->wy.load (std::memory_order_relaxed); }

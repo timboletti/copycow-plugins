@@ -82,7 +82,7 @@ ditto "$AU" "$STAGE/pkg/Library/Audio/Plug-Ins/Components/$NAME.component"
 pkgbuild --analyze --root "$STAGE/pkg" "$STAGE/components.plist" >/dev/null
 for I in 0 1; do plutil -replace $I.BundleIsRelocatable -bool NO "$STAGE/components.plist"; done
 pkgbuild --root "$STAGE/pkg" --component-plist "$STAGE/components.plist" --identifier com.copycow.moosaic.pkg --version "$VERSION" --install-location / "$DIST/$NAME $VERSION Installer.pkg"
-ditto "$VST3" "$STAGE/zip/$NAME.vst3"; ditto "$AU" "$STAGE/zip/$NAME.component"; cp docs/ANLEITUNG.txt "$STAGE/zip/"
+ditto "$VST3" "$STAGE/zip/$NAME.vst3"; ditto "$AU" "$STAGE/zip/$NAME.component"; cp docs/MANUAL.txt "$STAGE/zip/"
 ditto -c -k --norsrc "$STAGE/zip" "$DIST/$NAME $VERSION macOS.zip"
 rm -rf "$STAGE"
 

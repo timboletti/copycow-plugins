@@ -35,6 +35,7 @@ public:
     static float grainSeconds (float size);                                         // negative: plays backwards
     // interface side
     bool popGrain (Grain&);
+    int written() const;                                                            // how many bins have been recorded, so a picture can stick to the sound
     void scope (float* bins) const;                                                 // newest first
     float wanderX() const, wanderY() const;
 private:

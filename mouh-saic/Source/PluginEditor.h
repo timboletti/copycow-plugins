@@ -30,9 +30,10 @@ class Display final : public juce::Component, public juce::TooltipClient
 public:
     explicit Display (MooProcessor&); void paint (juce::Graphics&) override; void tick (double seconds); juce::String getTooltip() override;
     void mouseDown (const juce::MouseEvent&) override; void mouseDrag (const juce::MouseEvent&) override; void mouseUp (const juce::MouseEvent&) override; void mouseDoubleClick (const juce::MouseEvent&) override; void mouseMove (const juce::MouseEvent&) override;
-    std::function<void (int)> onStep; std::function<void()> onList; juce::Rectangle<int> nameArea() const;
+    std::function<void (int)> onStep; std::function<void()> onList; juce::Rectangle<int> nameArea() const; float output = 0;
 private:
-    struct Block { moo::Grain g; double age; float y; }; std::vector<Block> blocks;
+    struct Cutter { double at, step; float left, high; bool pink; int last; float lane; }; struct Chip { float x, y, vx, vy, lane, size, bend, glow, wait; bool pink; };
+    std::vector<Cutter> cutters; std::vector<Chip> chips; float heard[moo::Engine::kBins] {}; float place = -1, shake = 0, reel = 0, drum = 0, heat = 0; double now = 0, time = 0; juce::Image still[2]; float stillScale = 0; void harvest (juce::Graphics&); void machine (juce::Graphics&, float x, float y);
     int valueAt (juce::Point<float>) const; juce::Rectangle<float> cellFor (int pid) const; bool inWave (juce::Point<float>) const; void setTime (float x); float nameWidth() const;
     MooProcessor& proc; float bins[moo::Engine::kBins] {}; juce::Random rnd; bool dragging = false; juce::Image glass; juce::Label edit; int editing = -1;
 };

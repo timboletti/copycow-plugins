@@ -94,7 +94,7 @@ void LedRow::paint (juce::Graphics& g)
 }
 
 // ---------------------------------------------------------------- display
-static constexpr float kX = 16, kSpan = 854, kY = 34, kTall = 176, kMid = kY + kTall / 2;
+static constexpr float kX = 16, kSpan = 854, kY = 34, kTall = 176;
 static const int kTable[3][9] = { { pDensity, pSize, pShape, pTime, pPitch, pRSize, pRShape, pRTime, pRPitch }, { pMode, pSeed, pRate, pSense, pScale, pFreeze, pQuality, pFeedback, pReverb }, { pFreak, pFlip, pHop, pHiccup, pGlide, pWander, pMoo, pMix, pOutput } };
 static const float kCol[3][2] = { { 890, 1050 }, { 1066, 1204 }, { 1220, 1324 } };
 Display::Display (MooProcessor& p) : proc (p), glass (picture ("reflection.png"))
@@ -111,7 +111,7 @@ juce::Rectangle<int> Display::nameArea() const { return { 36, 2, (int) nameWidth
 juce::String Display::getTooltip()
 {
     const auto p = getMouseXYRelative().toFloat(); if (const int id = valueAt (p); id >= 0) return defOf (id).tip;
-    if (inWave (p)) return "What is in the buffer: now on the left, long ago on the right. Every block is a grain. Pink ones play backwards or have the hiccups. Drag to set TIME.";
+    if (inWave (p)) return "The harvester stands where the grains are taken from: now on the left, long ago on the right. Drag it to set TIME. Every grain blows its chaff out at the back, pink ones play backwards or have the hiccups.";
     return p.x < 24 ? "Previous preset" : nameArea().toFloat().contains (p) ? "Choose a preset" : p.x < (float) nameArea().getRight() + 24 ? "Next preset" : juce::String();
 }
 void Display::setTime (float x) { proc.param (pTime).setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, (x - kX) / kSpan)); }
@@ -128,30 +128,89 @@ void Display::mouseDoubleClick (const juce::MouseEvent& e)
     const int id = valueAt (e.position); if (id < 0 || defOf (id).kind == Kind::Choice || defOf (id).kind == Kind::Bool) return;
     editing = id; const auto r = cellFor (id); edit.setBounds (r.withLeft (r.getRight() - 72).toNearestInt()); edit.setVisible (true); edit.setText (formatValue (id, proc.value (id)), juce::dontSendNotification); edit.showEditor(); if (auto* t = edit.getCurrentTextEditor()) t->selectAll();
 }
-void Display::tick (double dt)
+// The recording is grass, tied into sheaves: every stalk is a slice of sound, as tall as it was loud. It travels from "now" to the
+// harvester, which stands at TIME, and is swallowed at the very moment the grains play it. Every grain blows its chaff out at the back.
+static constexpr float kGround = kY + kTall - 3, kStep = kSpan / (float) moo::Engine::kBins, kSpoutX = 170, kSpoutY = -121; static constexpr int kSheaf = 11;
+static float hash (int i) { auto n = (juce::uint32) i; n = (n << 13) ^ n; return (float) ((n * (n * n * 15731u + 789221u) + 1376312589u) & 0x7fffffffu) / 2147483647.0f; }
+static float tall (float loud) { return loud < 0.0015f ? 0 : 138 * std::pow (juce::jlimit (0.0f, 1.0f, loud), 0.42f); }
+void Display::tick (double seconds)
 {
-    proc.engine.scope (bins); moo::Grain g;
-    while (proc.engine.popGrain (g)) if (blocks.size() < 90) blocks.push_back ({ g, 0, juce::jlimit (kY + 4, kY + kTall - 10, kMid - g.semitones / 30 * kTall * 0.45f + (rnd.nextFloat() - 0.5f) * 26) });
-    for (auto& s : blocks) s.age += dt;
-    blocks.erase (std::remove_if (blocks.begin(), blocks.end(), [] (const Block& s) { return s.age > juce::jmax (0.4, (double) s.g.seconds); }), blocks.end()); repaint();
+    const float dt = (float) seconds, freak = proc.value (pFreak) * 0.25f * (proc.value (pFlip) + proc.value (pHiccup) + proc.value (pWander) + proc.value (pGlide)); constexpr int n = moo::Engine::kBins; const double rate = n / moo::Engine::bufferSeconds ((int) proc.value (pQuality));
+    time += seconds; proc.engine.scope (bins); const int head = proc.engine.written(); for (auto& q : heard) q *= std::exp (-dt * 5); shake *= std::exp (-dt * 9); heat *= std::exp (-dt * 4);
+    const float to = kX + kSpan * juce::jlimit (0.0f, 1.0f, proc.targetActive (tTime) ? proc.modded[(size_t) tTime].load() : proc.value (pTime)); const float at0 = juce::jlimit (kX + 26, kX + kSpan - 196, to); place = place < 0 ? at0 : place + (at0 - place) * juce::jmin (1.0f, dt * 12);
+    if (head != (int) now) reel += dt * 3.2f; now = head; drum += dt * (1.5f + 16 * heat);
+    moo::Grain g; while (proc.engine.popGrain (g)) if (cutters.size() < 60) { const double speed = std::pow (2.0, g.semitones / 12.0) * (g.reverse ? -1 : 1); const double at = head - g.position * n; cutters.push_back ({ at, speed * rate, g.seconds, g.semitones, g.reverse || g.hiccup, (int) std::floor (at) - (speed > 0 ? 1 : -1), juce::jlimit (kY + 6, kGround - 16, kGround + kSpoutY + 22 - g.semitones * 2.4f + (rnd.nextFloat() - 0.5f) * 22) }); }
+    auto blow = [&] (float h, float lane, bool pink) { for (int k = juce::jlimit (1, 5, (int) (h / 22)); --k >= 0 && chips.size() < 900;) { const float u = rnd.nextFloat(), v = rnd.nextFloat(), w = rnd.nextFloat(); chips.push_back ({ place + kSpoutX + 6 * u, kGround + kSpoutY + 9 * (v - 0.5f), 150 + 110 * u, -22 + 40 * v, lane + (v + w - 1) * (12 + h * 0.2f) * (1 + 1.6f * freak), 4 + 8 * w * (0.4f + h / 130), (u - 0.5f) * 0.5f, juce::jlimit (0.25f, 1.0f, h / 105), 0, pink }); } };
+    if (proc.value (pMode) > 0.5f) { const float h = tall (juce::jmin (1.0f, output)); cutters.clear(); if (h > 24) { shake = juce::jmin (1.0f, shake + h * 0.0016f); heat = juce::jmin (1.0f, heat + h * 0.0014f); for (int i = 0; i < 2; ++i) blow (h * 0.8f, kGround + kSpoutY + 24, false); } }        // the echo has no grains: the chaff follows its level
+    for (auto& c : cutters)
+    {
+        const double run = juce::jmin ((double) dt, (double) c.left); c.at += c.step * run; c.left -= dt; const int end = (int) std::floor (c.at), way = c.step > 0 ? 1 : -1;
+        for (int guard = 0; c.last != end && guard < 40; ++guard)
+        {
+            c.last += way; const int back = head - c.last; if (back < 0 || back >= n) continue; const float h = tall (bins[back]); if (h < 5) continue; heard[((c.last % n) + n) % n] = c.pink ? -1.0f : 1.0f; shake = juce::jmin (1.0f, shake + h * 0.0016f); heat = juce::jmin (1.0f, heat + h * 0.0014f);
+            blow (h, c.lane, c.pink);
+        }
+    }
+    cutters.erase (std::remove_if (cutters.begin(), cutters.end(), [] (const Cutter& c) { return c.left <= 0; }), cutters.end());
+    for (auto& c : chips) { c.wait += dt; c.vx += dt * 150; c.vy += ((c.lane - c.y) * 5 - c.vy * 3) * dt; c.x += c.vx * dt; c.y += c.vy * dt; }
+    chips.erase (std::remove_if (chips.begin(), chips.end(), [] (const Chip& c) { return c.x > kX + kSpan + 40; }), chips.end()); repaint();
+}
+void Display::machine (juce::Graphics& target, float px, float py)
+{   // a combine seen from the side, front to the left, in the lines of the other COPYCOW displays
+    using juce::Colour; using juce::Path; const float pi = juce::MathConstants<float>::pi; const bool frozen = proc.value (pFreeze) > 0.5f; const Colour line = frozen ? Colour (0xffbfe6ff) : Colour (0xff7dffe6), body = frozen ? Colour (0xff20396f) : Colour (0xff2c1660), lit = frozen ? Colour (0xff35599f) : Colour (0xff4a2696);
+    auto poly = [] (std::initializer_list<juce::Point<float>> q, float round) { Path p; bool first = true; for (auto& v : q) { if (first) p.startNewSubPath (v); else p.lineTo (v); first = false; } p.closeSubPath(); return p.createPathWithRoundedCorners (round); };
+    juce::Graphics* to = &target; auto neon = [&] (const Path& p, Colour c, float w = 1.7f) { to->setColour (c.withAlpha (0.13f)); to->strokePath (p, juce::PathStrokeType (w + 5, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); to->setColour (c); to->strokePath (p, juce::PathStrokeType (w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); };
+    constexpr float sx = 20, sy = 134, sw = 200, sh = 144; const int look = frozen ? 1 : 0; const float scale = juce::jlimit (1.0f, 3.0f, target.getInternalContext().getPhysicalPixelScaleFactor()); auto& pic = still[look];
+    if (! pic.isValid() || std::abs (stillScale - scale) > 0.01f)
+    {   // what never moves is drawn once
+        if (std::abs (stillScale - scale) > 0.01f) still[0] = still[1] = {}; stillScale = scale; pic = juce::Image (juce::Image::ARGB, juce::roundToInt (sw * scale), juce::roundToInt (sh * scale), true); juce::Graphics g (pic); g.addTransform (juce::AffineTransform::translation (sx, sy).scaled (scale)); to = &g;
+        Path tube; tube.startNewSubPath (116, -84); tube.cubicTo (118, -112, 132, -123, 168, -121); Path pipe; juce::PathStrokeType (12, juce::PathStrokeType::curved, juce::PathStrokeType::butt).createStrokedPath (pipe, tube); g.setColour (body); g.fillPath (pipe); neon (pipe, line, 1.4f);
+        const Path hull = poly ({ { 58, -26 }, { 54, -56 }, { 78, -60 }, { 80, -90 }, { 138, -90 }, { 160, -66 }, { 160, -34 }, { 150, -24 } }, 6); g.setGradientFill (juce::ColourGradient (lit, 80, -92, body, 100, -24, false)); g.fillPath (hull);
+        { juce::Graphics::ScopedSaveState k (g); g.reduceClipRegion (hull); g.setColour (active.withAlpha (0.55f)); Path spot; spot.startNewSubPath (128, -94); spot.cubicTo (120, -78, 136, -76, 140, -66); spot.cubicTo (150, -58, 152, -72, 166, -70); spot.lineTo (150, -96); spot.closeSubPath(); spot.startNewSubPath (134, -20); spot.cubicTo (128, -36, 146, -44, 152, -34); spot.cubicTo (158, -28, 150, -18, 134, -20); spot.closeSubPath(); g.fillPath (spot); } neon (hull, line);
+        const Path cab = poly ({ { 50, -58 }, { 46, -94 }, { 52, -100 }, { 80, -100 }, { 80, -60 } }, 5); g.setColour (body); g.fillPath (cab); const Path pane = poly ({ { 55, -64 }, { 52, -91 }, { 73, -91 }, { 73, -66 } }, 3); g.setColour (dot.withAlpha (0.28f)); g.fillPath (pane); neon (cab, line);
+        const Path feed = poly ({ { 24, -8 }, { 28, -30 }, { 56, -54 }, { 60, -28 }, { 36, -6 } }, 4); g.setColour (body); g.fillPath (feed); neon (feed, line);
+        auto wheel = [&] (float x, float r) { Path w; w.addEllipse (x - r, -2 * r + 1, 2 * r, 2 * r); g.setColour (screenBg); g.fillPath (w); neon (w, line, 2.2f); Path hub; hub.addEllipse (x - r * 0.4f, 1 - r * 1.4f, r * 0.8f, r * 0.8f); g.setColour (active.withAlpha (0.6f)); g.fillPath (hub); neon (hub, line, 1.2f); }; wheel (82, 18); wheel (146, 11);
+        Path tray; tray.startNewSubPath (-12, -2); tray.lineTo (24, -2); tray.lineTo (30, -18); neon (tray, line, 2);
+        Path eye; eye.addEllipse (90, -76, 34, 34); g.setColour (screenBg); g.fillPath (eye); neon (eye, line, 1.5f); to = &target;
+    }
+    juce::Graphics::ScopedSaveState save (target); auto& g = target; g.addTransform (juce::AffineTransform::translation (px, py - shake * 1.6f)); g.setImageResamplingQuality (juce::Graphics::highResamplingQuality); g.drawImage (pic, { -sx, -sy, sw, sh });
+    // cab light and threshing drum glow with what the grains play
+    g.setColour (dot.withAlpha (0.5f * heat)); g.fillPath (poly ({ { 55, -64 }, { 52, -91 }, { 73, -91 }, { 73, -66 } }, 3)); g.setColour (active.withAlpha (0.15f + 0.75f * heat)); g.fillEllipse (91.5f, -74.5f, 31, 31);
+    Path teeth; for (int i = 0; i < 6; ++i) { const float a = drum + (float) i * pi / 3; teeth.startNewSubPath (107 + 5 * std::cos (a), -59 + 5 * std::sin (a)); teeth.lineTo (107 + 14 * std::cos (a + 0.35f), -59 + 14 * std::sin (a + 0.35f)); } neon (teeth, dot, 1.8f);
+    Path rim, bats; for (int i = 0; i < 6; ++i) { const float a = -reel + (float) i * pi / 3, x = 6 + 24 * std::cos (a), y = -34 + 24 * std::sin (a); if (i == 0) rim.startNewSubPath (x, y); else rim.lineTo (x, y); bats.startNewSubPath (6, -34); bats.lineTo (x, y); bats.lineTo (x - 2, y + 8); } rim.closeSubPath(); neon (bats, dot, 1.5f); neon (rim, dot, 1.5f);
+}
+void Display::harvest (juce::Graphics& g)
+{
+    using juce::Colour; const bool frozen = proc.value (pFreeze) > 0.5f; constexpr int n = moo::Engine::kBins; const int head = (int) now; const float T = (float) time; juce::Path back, front, ears, ties, stub, glow[2];
+    for (int id = head; id > head - n; --id)
+    {
+        const int i = head - id; const float full = tall (bins[i]); if (full < 2) continue; const float r = hash (id), x0 = kX + ((float) i + 0.5f) * kStep; const float lightUp = heard[((id % n) + n) % n];
+        const int group = (int) std::floor ((double) id / kSheaf); const float o = ((float) (id - group * kSheaf) - (kSheaf - 1) * 0.5f) / ((kSheaf - 1) * 0.5f), cx = kX + ((float) head - ((float) group + 0.5f) * kSheaf + 0.5f) * kStep;
+        if (cx > place + 4) { if (x0 > place + 170 || std::abs (lightUp) > 0.12f) { const float h = 3 + full * 0.15f; auto& p = std::abs (lightUp) > 0.12f ? glow[lightUp < 0] : stub; p.startNewSubPath (x0, kGround); p.lineTo (x0 + (r - 0.5f) * 5, kGround - h); } continue; }      // already threshed
+        const float pull = juce::jlimit (0.0f, 1.0f, (cx - (place - 62)) / 62), h = full * (1 - 0.5f * pull * pull) * (0.82f + 0.18f * r), lean = pull * pull * 34 + std::sin (T * 1.4f + (float) group) * 1.6f * (frozen ? 0 : 1), bx = cx - o * 8, wx = cx - o * 2.2f + lean * 0.15f, tx = cx - o * (13 + h * 0.06f) + (hash (id + 99) - 0.5f) * 5 + lean;
+        for (int k = 0; k < 2; ++k) { if (k && (id & 1)) break; auto& p = std::abs (lightUp) > 0.12f && k == 0 ? glow[lightUp < 0] : k ? back : front; const float q = k ? 0.8f : 1.0f, side = k ? 1.35f : 1; p.startNewSubPath (bx, kGround); p.quadraticTo (wx, kGround - juce::jmin (h * 0.45f, 22.0f), cx + (tx - cx) * 0.45f * side, kGround - h * q * 0.62f); p.quadraticTo (cx + (tx - cx) * 0.75f * side, kGround - h * q * 0.88f, cx + (tx - cx) * side, kGround - h * q); }
+        if (h > 26) { const float a = std::atan2 (-h * 0.2f, (tx - cx) * 0.5f); juce::Path e; e.startNewSubPath (-6, 0); e.quadraticTo (-1, -2.3f, 5, 0); e.quadraticTo (-1, 2.3f, -6, 0); e.closeSubPath(); ears.addPath (e, juce::AffineTransform::rotation (a).translated (tx, kGround - h)); }
+        if (o == 0) { const float ty = kGround - juce::jmin (h * 0.3f, 17.0f); ties.startNewSubPath (cx - 5.5f, ty); ties.quadraticTo (cx, ty + 3, cx + 5.5f, ty); }
+    }
+    auto shade = [&] (Colour low, Colour high) { g.setGradientFill (juce::ColourGradient (low, 0, kGround, high, 0, kGround - 120, false)); };
+    const juce::PathStrokeType thin (1.1f), stem (1.05f), fat (3.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
+    g.setColour (frozen ? Colour (0xff35599f) : Colour (0xff5a3a9c)); g.strokePath (stub, thin); if (frozen) shade (Colour (0xff1c2f66), Colour (0xff4f80d0)); else shade (Colour (0xff2c1766), Colour (0xff6a3fd0)); g.strokePath (back, stem);
+    if (frozen) shade (Colour (0xff35599f), Colour (0xffd8ecff)); else shade (Colour (0xff5a30bd), Colour (0xffc9a6ff)); g.strokePath (front, stem); g.setColour (frozen ? Colour (0xffe4f2ff) : Colour (0xffcdaeff)); g.fillPath (ears); g.setColour (dot); g.strokePath (ties, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    for (int k = 0; k < 2; ++k) { const auto q = k ? active : teal; g.setColour (q.withAlpha (0.16f)); g.strokePath (glow[k], fat); g.setColour (q); g.strokePath (glow[k], stem); }
+    juce::Path out[2][3]; for (auto& c : chips)
+    {
+        const float speed = std::hypot (c.vx, c.vy) + 0.01f, ux = c.vx / speed, uy = c.vy / speed, l = c.size * (0.8f + speed * 0.0022f) * juce::jmin (1.0f, 0.5f + c.wait * 4), t = 0.6f + 0.6f * c.glow, bx = -uy * l * c.bend, by = ux * l * c.bend; auto& p = out[c.pink][juce::jlimit (0, 2, (int) (c.glow * 3))];
+        p.startNewSubPath (c.x - ux * l, c.y - uy * l); p.quadraticTo (c.x + bx - uy * t, c.y + by + ux * t, c.x + ux * l, c.y + uy * l); p.quadraticTo (c.x + bx + uy * t, c.y + by - ux * t, c.x - ux * l, c.y - uy * l); p.closeSubPath();
+    }
+    for (int k = 0; k < 2; ++k) for (int l = 0; l < 3; ++l) { const auto q = k ? active : frozen ? Colour (0xffd8ecff) : teal; g.setColour (q.withAlpha (0.1f)); g.strokePath (out[k][l], juce::PathStrokeType (3.5f)); g.setColour (q.brighter (0.2f * (float) l).withAlpha (0.6f + 0.2f * (float) l)); g.fillPath (out[k][l]); }
+    g.setColour (zero); g.fillRect (kX, kGround, kSpan, 1.4f); if (place >= 0) machine (g, place, kGround);
 }
 void Display::paint (juce::Graphics& g)
 {
-    const float w = (float) getWidth(), h = (float) getHeight(); g.fillAll (screenBg);
+    const float w = (float) getWidth(), h = (float) getHeight(); g.fillAll (screenBg); const bool frozen = proc.value (pFreeze) > 0.5f; const float len = (float) moo::Engine::bufferSeconds ((int) proc.value (pQuality));
     g.setColour (grid.withAlpha (0.8f)); for (int i = 0; i < 9; ++i) g.fillRect (kX + (float) i * kSpan / 8, kY - 2, 0.7f, kTall + 4); for (int i = 0; i < 5; ++i) g.fillRect (kX, kY + (float) i * kTall / 4, kSpan, 0.7f);
-    const float step = kSpan / (float) moo::Engine::kBins; g.setColour (bar); for (int i = 0; i < moo::Engine::kBins; ++i) { const float a = juce::jmax (0.8f, kTall * 0.47f * std::pow (juce::jlimit (0.0f, 1.0f, bins[i]), 0.6f)); g.fillRect (kX + (float) i * step, kMid - a, step * 0.72f, a * 2); }
-    g.setColour (zero); for (float x = kX; x < kX + kSpan - 4; x += 12) g.fillRect (x, kMid - 0.75f, 6.0f, 1.5f);
-
-    const bool frozen = proc.value (pFreeze) > 0.5f; const float len = (float) moo::Engine::bufferSeconds ((int) proc.value (pQuality));
-    g.saveState(); g.reduceClipRegion (juce::Rectangle<float> (kX, kY - 8, kSpan, kTall + 12).toNearestInt());
-    for (auto& s : blocks)
-    {
-        const float life = juce::jmax (0.4f, s.g.seconds), t = (float) s.age / life, speed = std::pow (2.0f, s.g.semitones / 12) * (s.g.reverse ? -1.0f : 1.0f), moved = (frozen ? 0.0f : (float) s.age) - speed * juce::jmin ((float) s.age, s.g.seconds);
-        const float bw = juce::jlimit (9.0f, 80.0f, 14 + s.g.seconds * 120), x = kX + kSpan * juce::jlimit (0.0f, 1.0f, s.g.position + moved / len) - bw * 0.3f, a = juce::jmin (1.0f, (1 - t) * 1.6f); const auto c = s.g.reverse || s.g.hiccup ? active : teal;
-        g.setColour (c.withAlpha (0.13f * a)); g.fillRect (x - 5, s.y - 9, bw + 10, 18.0f); g.fillRect (x - 2.5f, s.y - 6.5f, bw + 5, 13.0f); g.setColour (c.withAlpha (a)); g.fillRect (x, s.y - 4, bw, 8.0f);
-    }
-    g.restoreState();
-    if (proc.value (pMode) < 0.5f) { const float x = kX + kSpan * proc.value (pTime); g.setColour (active.withAlpha (0.25f)); g.fillRect (x - 4, kY - 2, 8.0f, kTall + 4); g.setColour (active); g.fillRect (x - 1.2f, kY - 2, 2.4f, kTall + 4); g.setColour (dot); g.fillRect (x - 6, kY - 8, 12.0f, 12.0f); }
+    { juce::Graphics::ScopedSaveState clip (g); g.reduceClipRegion (juce::Rectangle<float> (kX, kY - 4, kSpan, kTall + 4).toNearestInt()); harvest (g); }
+    if (proc.value (pMode) < 0.5f) { const float x = kX + kSpan * proc.value (pTime); juce::Path tri; tri.addTriangle (x - 6, kY + kTall + 7, x + 6, kY + kTall + 7, x, kY + kTall - 1); g.setColour (dot); g.fillPath (tri); }
     g.setFont (screen (18)); g.setColour (scaleText); for (int i = 0; i < 4; ++i) g.drawText (i == 0 ? juce::String ("now") : juce::String (len * (float) i / 4, 1) + " s", juce::Rectangle<float> (kX + 3 + (float) i * kSpan / 4, h - 21, 70, 18), juce::Justification::centredLeft);
 
     g.setFont (screen (26)); const auto n = nameArea().toFloat(); g.setColour (name); g.drawText ("<", juce::Rectangle<float> (kX, 2, 16, 26), juce::Justification::centredLeft); g.drawText (">", juce::Rectangle<float> (n.getRight() + 4, 2, 16, 26), juce::Justification::centredLeft); g.setColour (teal); g.drawFittedText (proc.presetName, n.toNearestInt(), juce::Justification::centredLeft, 1, 0.8f);
@@ -190,7 +249,7 @@ void MooEditor::Body::paint (juce::Graphics& g)
         for (int m = 0; m < kMods; ++m) { hand (g, juce::String (m + 1), { modX (m) - 44, 281 }, 19, ink); hand (g, "RATE", { modX (m) - 34, 346 }, 17, ink, 0, 0.5f); hand (g, "DEPTH", { modX (m) + 34, 346 }, 17, ink, 0, 0.5f); }
         return;
     }
-    title (g, "title.svg", 40, 25, 54, col, look != 3); hand (g, "CHEWS SOUND INTO GRAINS", { 40, 84 }, 27, col, 0, 0.6f, true);
+    title (g, "title.svg", 40, 25, 54, col, look != 3); hand (g, "HARVESTS SOUND INTO GRAINS", { 40, 84 }, 24.5f, col, 0, 0.6f, true);
     handRight (g, "SIZE", 88, kFoot, 22, col); handRight (g, "LOOKS", 693, kFoot, 22, col); handRight (g, "MOD", 1328, kFoot, 22, col);
     // black print with a light edge below: looks engraved
     const auto print = picture ("badge.png"); const juce::Rectangle<float> r ((float) kW - 254, 33, 198, 52);
@@ -307,7 +366,7 @@ void MooEditor::toggleDrawer()
 void MooEditor::timerCallback()
 {
     const double now = juce::Time::getMillisecondCounterHiRes(), dt = juce::jmin (0.2, (now - last) / 1000); last = now; display.tick (dt);
-    const float v = juce::jmax (proc.meter.exchange (0), leds.level * 0.84f); if (std::abs (v - leds.level) > 1e-4f) { leds.level = v; leds.repaint(); }
+    const float v = juce::jmax (proc.meter.exchange (0), leds.level * 0.84f); display.output = v; if (std::abs (v - leds.level) > 1e-4f) { leds.level = v; leds.repaint(); }
     if (proc.look != shownLook) { shownLook = proc.look; showBodies(); content.repaint(); }        // at once, no fade
     for (auto& k : knobs) k->refresh(); for (auto& l : lamps) l->tick(); mode.refresh(); shaker.tick(); if (mapLayer.mod >= 0) mapLayer.repaint(); if (proc.drawerOpen) for (auto& l : modLeds) l->tick();
 }

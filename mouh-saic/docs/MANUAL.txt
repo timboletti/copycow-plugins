@@ -1,0 +1,133 @@
+COPYCOW MOUH-SAIC 1.7.0
+Harvests sound into grains
+
+A granular effect for macOS (VST3 and AU). It keeps recording what comes in, breaks it
+into small pieces (grains) and puts them back together in a new way. In your DAW it is
+called CC MOUH-SAIC, made by COPYCOW.
+
+INSTALL
+Open "CC MOUH-SAIC 1.7.0 Installer.pkg", then rescan plug-ins in Ableton's settings.
+If macOS blocks the installer: System Settings, Privacy & Security, scroll to the
+bottom, "Open Anyway".
+Needs macOS 11 or later, Apple silicon or Intel.
+If an older MOUH-SAIC is in your own plug-in folder (~/Library/Audio/Plug-Ins), take it
+out first, or the plugin shows up twice. Old projects and presets keep working.
+
+QUICK START
+1. Drag CC MOUH-SAIC onto an audio track and press play.
+2. Pick a preset at the top left of the display: 420 in 14 categories.
+3. Press RANDOM until you like something. SAVE keeps it as your own preset.
+
+HANDLING
+Drag a knob up or down, hold Shift for fine steps. Alt-click resets it.
+Knobs with choices (TRIGGER, RATE, SCALE, MILK): click for a list.
+Right-click a knob to protect it from RANDOM or to reset it.
+Double-click a value in the display to type a number.
+Rest the mouse on a knob for a short explanation.
+
+DISPLAY
+On the left, the recorded sound as sheaves of grass: every stalk is a slice of sound, as
+tall as it was loud. Now is at the far left, older sound further right. The harvester
+stands at TIME, where the grains are taken from. Drag in the picture to move it; the
+yellow triangle marks the exact value, near the right edge the machine stops earlier.
+Every grain blows its chaff out at the back: as long as the grain, more when it is loud,
+higher when it is high. What a grain plays right now lights up in the grass or in the
+stubble. Pink means backwards or hiccups. The more FREAK SHOW, the wider it sprays.
+With FREEZE the grass stands still and turns ice blue, the harvester keeps working.
+In DELAY mode the time scale only belongs to the sound, the machine then shows MULTIPLY.
+The arrows next to the preset name step through presets, the name opens the list.
+On the right, all values. A small lock means: protected from RANDOM.
+The row of red LEDs shows how loud the output is.
+
+GRAINS
+DENSITY   How many grains. Left a steady stream, right a random cloud, denser towards
+          both ends. Silence in the middle.
+SIZE      Length of the grains, up to 4 seconds. In the left third they play backwards.
+TIME      Where in the recorded sound the grains come from. Left just now, right long ago.
+SHAPE     Envelope: hard and clicky, plucked, soft, then swelling in reverse.
+PITCH     Pitch of the grains, up to two octaves up or down.
+RANDOM    Four small knobs below SIZE, TIME, SHAPE and PITCH: how much the value changes
+          from grain to grain. Right spreads evenly, left is mostly small, rarely big.
+SCALE     Snaps the pitch of every grain to a scale: Off, Chromatic, Octaves, Fifths,
+          Minor penta, Major, Minor. Counted from the original pitch.
+TRIGGER   What starts the grains. Free: DENSITY alone. Sync: the song tempo.
+          Hits: every attack in the input. With Sync and Hits, DENSITY sets the
+          probability on the right and divides on the left.
+RATE      Note value for Sync, 1/1 to 1/32, also dotted and triplet.
+SENSE     How easily an attack counts as a hit.
+FREEZE    Stops the recording and keeps chewing on what is there.
+MILK      Recording quality and length of the buffer. Fresh: clean, 4 s.
+          Condensed: 12 bit, 8 s. Tape: soft, 10 s. Sour: 8 bit, wobbly, 16 s.
+          Switching empties the buffer.
+MODE      Lever down: Grains. Lever up: Delay, see below.
+
+DELAY MODE
+The grains become an echo and beat slicer. Four knobs change their name:
+DENSITY = LENGTH  Length of the echo: longest in the middle, shorter towards the ends.
+                  Right of the middle, more echoes join in between.
+                  With Sync and Hits it is called DIVIDE and divides the beat.
+SIZE = TONE       Filter: dull on the left, thin on the right, open in the middle.
+TIME = MULTIPLY   Makes the echo 1 to 16 times longer.
+SHAPE = TREMOLO   The volume moves in time with the echo.
+Whatever has no effect here is drawn faded.
+
+FREAK SHOW
+FREAK     Master for the whole section. At zero everything is off.
+FLIP      Chance that a grain plays backwards.
+HOP       Chance of a jump by an octave, two octaves, a fifth or a fourth.
+HICCUP    Chance that a grain gets stuck and repeats two to eight times.
+DROOL     Every grain slides in pitch, like a tape stopping or starting.
+WANDER    Slowly and chaotically pushes time, size, shape, density and pitch around.
+MOO       A vowel filter that opens and closes like a cow.
+
+MILKING
+FEEDBACK  Sends the result back into the recording. Limited, so it cannot blow up.
+REVERB    The reverb of the engine.
+MIX       Balance of original and effect.
+OUTPUT    Output level, -24 to +12 dB.
+
+RANDOMIZER
+RANDOM    A new sound with a new random name.
+SUBTLE, FULL, FREAKY   How far RANDOM goes: a little, all new, no mercy.
+KEEP THESE AS THEY ARE   If a button is lit, RANDOM leaves that part alone:
+          GRAIN (DENSITY, SIZE, SHAPE), TIME, PITCH (PITCH, SCALE), RANDOMS (the four
+          small knobs), FREAK, SPACE (FEEDBACK, REVERB), MILK.
+SAVE      Saves your own preset.
+UNDO      Takes back the last RANDOM, CLEAR or preset.
+
+FOOTER
+SIZE      - and + change the window size, a click on the word brings back the default
+          size (1008 x 672).
+LOOKS     1 metal, 2 wood, 3 cowhide. Saved with the project.
+MOD       Opens MILK-SHAKE.
+Mouse over the COPYCOW plate: version.
+
+MILK-SHAKE, THE MODULATION
+Eight modulators move knobs for you while the knob itself stays put. A turquoise arc
+shows where the value is right now.
+RATE      Speed. With FOLLOW and HIT, the time to fade out.
+DEPTH     Amount. No effect in the middle, inverted on the left.
+MOD, SHAPE  Click in the display to choose a shape: SINE, TRIANGLE, SAW UP, SAW DOWN,
+          SQUARE, RANDOM, WANDER, FOLLOW (follows the input level), HIT (jumps up and
+          fades), DICE (rolls a new value on every hit).
+TIMING    SYNC to the song or FREE.
+TARGET    Pick from a list: DENSITY, SIZE, TIME, SHAPE, PITCH, FEEDBACK, REVERB, FREAK,
+          MOO, MIX. NEXT RATE and NEXT DEPTH move the next modulator.
+ON        Switches a modulator off and on again, its settings stay.
+MAP       Click it, then a knob with a ring: that is the target. Hold Shift to add more.
+          Esc or a click elsewhere cancels.
+GRID      A table: one modulator, many targets. Click to add, drag to change the amount,
+          double-click to switch off. BACK returns.
+RANDOM    Rolls new modulations, the sound stays.
+CLEAR     Sets all amounts to zero.
+Every new grain or trigger counts as a hit; in free running Delay, every attack in the
+input. The big RANDOM leaves MILK-SHAKE alone, a factory preset replaces the modulations.
+
+YOUR OWN PRESETS
+They are in ~/Library/Audio/Presets/COPYCOW/MOOSAIC. The folder keeps its old name so
+that nothing gets lost.
+
+LICENCES
+Sound engine: open source code from Mutable Instruments Beads (Emilie Gillet, MIT
+licence). Not a product of Mutable Instruments.
+JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas as artwork only.
