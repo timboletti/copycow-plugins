@@ -1,0 +1,130 @@
+COPYCOW MOUH-SAIC 1.5.0
+Chews sound into grains
+
+Granular-Effekt fuer macOS (VST3 und AU). Er nimmt den Klang laufend auf, zerlegt
+ihn in kleine Stuecke (Grains) und setzt sie neu zusammen. In der DAW heisst er
+CC MOUH-SAIC, Hersteller COPYCOW.
+
+INSTALLIEREN
+"CC MOUH-SAIC 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Dennoch oeffnen".
+Braucht macOS 11 oder neuer, Apple Silicon oder Intel.
+Liegt schon eine aeltere MOUH-SAIC im eigenen Plug-Ins-Ordner
+(~/Library/Audio/Plug-Ins), diese vorher herausnehmen, sonst taucht das Plugin
+doppelt auf. Alte Projekte und Presets laufen weiter.
+
+SCHNELL ANFANGEN
+1. CC MOUH-SAIC auf eine Audiospur ziehen und Play druecken.
+2. Oben links im Display ein Preset waehlen, 420 in 14 Kategorien.
+3. RANDOM druecken, bis etwas gefaellt. SAVE speichert es als eigenes Preset.
+
+BEDIENEN
+Regler hoch und runter ziehen, mit Shift feiner. Alt-Klick stellt zurueck.
+Regler mit Auswahl (TRIGGER, RATE, SCALE, MILK) anklicken: Liste.
+Rechtsklick: Regler vor RANDOM schuetzen oder zuruecksetzen.
+Wert im Display doppelklicken: Zahl eintippen.
+Maus kurz ueber einem Regler halten: kurze Erklaerung auf Englisch.
+
+DISPLAY
+Links der aufgenommene Klang: ganz links jetzt, nach rechts immer aelter. Jeder
+Block ist ein Grain, pinke laufen rueckwaerts oder haengen fest. Ziehen im Bild
+stellt TIME. Pfeile neben dem Presetnamen blaettern, der Name oeffnet die Liste.
+Rechts alle Werte. Ein kleines Schloss heisst: vor RANDOM geschuetzt.
+Die rote LED-Reihe zeigt, wie laut der Ausgang gerade ist.
+
+GRAINS
+DENSITY   Wie viele Grains. Links ein gleichmaessiger Strom, rechts eine zufaellige
+          Wolke, zu beiden Enden hin dichter. In der Mitte Stille.
+SIZE      Laenge der Grains, bis 4 Sekunden. Im linken Drittel laufen sie rueckwaerts.
+TIME      Wo im aufgenommenen Klang die Grains herkommen. Links eben gerade,
+          rechts lange her.
+SHAPE     Huellkurve: hart und klickend, gezupft, weich, dann umgekehrt anschwellend.
+PITCH     Tonhoehe der Grains, bis zwei Oktaven hoch oder runter.
+RANDOM    Vier kleine Regler unter SIZE, TIME, SHAPE und PITCH: wie stark sich der
+          Wert von Grain zu Grain aendert. Rechts gleichmaessig verteilt, links meist
+          klein und selten gross.
+SCALE     Rastet die Tonhoehe jedes Grains auf eine Skala: Off, Chromatic, Octaves,
+          Fifths, Minor penta, Major, Minor. Gezaehlt ab der Originaltonhoehe.
+TRIGGER   Was die Grains ausloest. Free: nur DENSITY. Sync: das Songtempo.
+          Hits: jeder Anschlag im Eingang. Bei Sync und Hits stellt DENSITY rechts die
+          Wahrscheinlichkeit, links teilt es.
+RATE      Notenwert fuer Sync, 1/1 bis 1/32, auch punktiert und triolisch.
+SENSE     Wie leicht ein Anschlag als Hit zaehlt.
+FREEZE    Haelt die Aufnahme an und kaut weiter auf dem, was da ist.
+MILK      Aufnahmequalitaet und Laenge des Speichers. Fresh: sauber, 4 s.
+          Condensed: 12 Bit, 8 s. Tape: weich, 10 s. Sour: 8 Bit, eiert, 16 s.
+          Umschalten leert den Speicher.
+MODE      Hebel unten: Grains. Hebel oben: Delay, siehe unten.
+
+MODE AUF DELAY
+Aus den Grains wird ein Echo und Beat-Slicer. Vier Regler heissen dann anders:
+DENSITY = LENGTH  Laenge des Echos: in der Mitte am laengsten, zu den Enden kuerzer.
+                  Rechts der Mitte kommen weitere Echos dazwischen.
+                  Bei Sync und Hits heisst er DIVIDE und teilt den Takt.
+SIZE = TONE       Filter: links dumpf, rechts duenn, in der Mitte offen.
+TIME = MULTIPLY   Verlaengert das Echo um das 1- bis 16-Fache.
+SHAPE = TREMOLO   Lautstaerke bewegt sich im Takt des Echos.
+Was hier nichts bewirkt, ist blass gezeichnet.
+
+FREAK SHOW
+FREAK     Hauptregler fuer den ganzen Bereich. Auf null ist alles aus.
+FLIP      Chance, dass ein Grain rueckwaerts laeuft.
+HOP       Chance auf einen Sprung um Oktave, zwei Oktaven, Quinte oder Quarte.
+HICCUP    Chance, dass ein Grain haengt und sich zwei- bis achtmal wiederholt.
+DROOL     Jedes Grain rutscht in der Tonhoehe, wie ein Band beim Stoppen oder Starten.
+WANDER    Schiebt Zeit, Laenge, Form, Dichte und Tonhoehe langsam chaotisch herum.
+MOO       Vokalfilter, der auf und zu geht wie eine Kuh.
+
+MILKING
+FEEDBACK  Schickt das Ergebnis zurueck in die Aufnahme. Begrenzt, kann nicht explodieren.
+REVERB    Der Hall der Engine.
+MIX       Verhaeltnis von Original und Effekt.
+OUTPUT    Lautstaerke am Ausgang, -24 bis +12 dB.
+
+RANDOMIZER
+RANDOM    Neuer Klang mit neuem Zufallsnamen.
+SUBTLE, FULL, FREAKY   Wie weit RANDOM geht: ein wenig, ganz neu, ohne Gnade.
+KEEP THESE AS THEY ARE   Leuchtet ein Taster, laesst RANDOM diesen Bereich in Ruhe:
+          GRAIN (DENSITY, SIZE, SHAPE), TIME, PITCH (PITCH, SCALE), RANDOMS (die vier
+          kleinen Regler), FREAK, SPACE (FEEDBACK, REVERB), MILK.
+SAVE      Speichert ein eigenes Preset.
+UNDO      Nimmt das letzte RANDOM, CLEAR oder Preset zurueck.
+
+FUSSZEILE
+SIZE      - und + aendern die Fenstergroesse, ein Klick auf das Wort stellt die
+          Standardgroesse wieder ein (1008 x 672).
+LOOKS     1 Metall, 2 Holz, 3 Kuhfell. Wird im Projekt gespeichert.
+MOD       Klappt MILK-SHAKE auf.
+Maus ueber die COPYCOW-Plakette: Version.
+
+MILK-SHAKE, DIE MODULATION
+Acht Modulatoren bewegen Regler von selbst, der Regler bleibt dabei stehen. Ein
+tuerkiser Bogen zeigt, wo der Wert gerade ist.
+RATE      Tempo. Bei FOLLOW und HIT die Zeit zum Abklingen.
+DEPTH     Staerke. In der Mitte keine Wirkung, links umgekehrt.
+MOD, SHAPE  Im Display anklicken: Form waehlen. SINE, TRIANGLE, SAW UP, SAW DOWN,
+          SQUARE, RANDOM, WANDER, FOLLOW (folgt der Lautstaerke des Eingangs),
+          HIT (schlaegt aus und klingt ab), DICE (wuerfelt bei jedem Hit neu).
+TIMING    SYNC im Songtakt oder FREE.
+TARGET    Ziel aus einer Liste: DENSITY, SIZE, TIME, SHAPE, PITCH, FEEDBACK, REVERB,
+          FREAK, MOO, MIX. NEXT RATE und NEXT DEPTH bewegen den naechsten Modulator.
+ON        Schaltet einen Modulator aus und wieder ein, seine Einstellungen bleiben.
+MAP       Anklicken, dann einen Regler mit Ring: Er ist das Ziel. Mit Shift kommen
+          weitere dazu. Esc oder ein Klick daneben bricht ab.
+GRID      Tabelle: ein Modulator, viele Ziele. Klick fuegt hinzu, ziehen aendert die
+          Staerke, Doppelklick schaltet aus. BACK geht zurueck.
+RANDOM    Wuerfelt neue Modulationen, der Klang bleibt.
+CLEAR     Setzt alle Staerken auf null.
+Als Hit zaehlt jedes neue Grain oder jeder Trigger, im frei laufenden Delay jeder
+Anschlag im Eingang. Der grosse RANDOM laesst MILK-SHAKE in Ruhe, ein Werkspreset
+ersetzt die Modulationen.
+
+EIGENE PRESETS
+Liegen in ~/Library/Audio/Presets/COPYCOW/MOOSAIC. Der Ordner behaelt den alten Namen,
+damit nichts verloren geht.
+
+LIZENZEN
+Klang-Engine: Open-Source-Code von Mutable Instruments Beads (Emilie Gillet,
+MIT-Lizenz). Kein Produkt von Mutable Instruments.
+JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
