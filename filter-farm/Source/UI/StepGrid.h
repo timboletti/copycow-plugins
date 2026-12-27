@@ -16,11 +16,8 @@ public:
     void mouseExit (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
 
-    // The cutoff line as ground for the cow
-    float stepWidth() const { return (float) (getWidth() - gutter) / 16.0f; }
-    float stepX (int step) const { return cell (Cutoff, step).toFloat().getCentreX(); }
-    float lineY (float x) const { return cutoffY (heard[(size_t) juce::jlimit (0, juce::jmax (0, length - 1), stepAt (juce::jlimit (gutter, getWidth() - 1, juce::roundToInt (x))))].cutoff); }
-    const fs::Step& heardStep (int step) const { return heard[(size_t) step]; }
+    /** How strongly a bottle is shaking right now, 0 to 1. */
+    float shake (int step) const { return shaking[(size_t) step]; }
 
 private:
     enum Lane { Head, Cutoff, Reso, Drive, Prob, Gate, Type, kLanes };
@@ -28,9 +25,11 @@ private:
     juce::Rectangle<int> cell (int lane, int step) const;
     int laneAt (int y) const;
     int stepAt (int x) const;
-    /** The top of the cutoff lane stays free, so the cow has room above a wide open step. */
-    static constexpr float headroom = 34.0f;
+    /** Room for the bottle's mouth above a full one. */
+    static constexpr float headroom = 7.0f;
     float cutoffY (float value) const { const auto c = laneArea (Cutoff).toFloat(); return c.getBottom() - (c.getHeight() - headroom) * value; }
+    void animate();
+    void drawBottle (juce::Graphics&, int step, bool hot, float alpha) const;
     void write (int step, int lane, int y);
     void showMenu (int step, int lane);
     static float valueOf (const fs::Step&, int lane);
@@ -45,4 +44,8 @@ private:
     bool running = false, plays = true;
     float liveCutoff = 0, morph = 0;
     fs::Step clipboard;
+    std::array<float, 16> shaking {}, bubbles {};      // a played step shakes its bottle, then it calms down
+    float driveOffset = 0, resonanceOffset = 0;
+    double lastClock = juce::Time::getMillisecondCounterHiRes();
+    int lastPlayed = -1;
 };

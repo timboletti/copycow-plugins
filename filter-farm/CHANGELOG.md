@@ -1,6 +1,12 @@
 # Changelog
 
-Aktuelle Version: **1.7.0**
+Aktuelle Version: **1.8.0**
+
+## 1.8.0 (2026-12-27)
+
+- Milchflaschen statt Kuh: jeder Step ist eine Flasche, der Füllstand ist der Cutoff. Es bewegt sich nur die Flasche, die gerade spielt
+- Resonance macht Blasen, Drive macht Erdbeermilch, stumme Steps sind leere Flaschen
+- Klang unverändert
 
 ## 1.7.0 (2026-12-27)
 

@@ -12,7 +12,6 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
             &division, &feel, &direction, &startFrom, &transition, &restMode, &character, &grid,
             &editA, &editB, &copyAB, &swapAB, &rndStyle, &seedBox, &seedLock, &followBox })
         content.addAndMakeVisible (c);
-    content.addAndMakeVisible (cow);
     content.addChildComponent (browser);
     content.addAndMakeVisible (glass);
     for (auto* c : std::initializer_list<juce::Component*> { &stepBack, &stepOn, &stepType, &stepMute, &miniGlass }) content.addAndMakeVisible (c);
@@ -446,7 +445,6 @@ void FilterFarmEditor::Leds::paint (juce::Graphics& g)
 void FilterFarmEditor::timerCallback()
 {
     grid.refresh();
-    cow.tick();
     updateStepKnobs();
     updatePresetBox();
     updateEnablement();
@@ -486,7 +484,6 @@ void FilterFarmEditor::layout()
         stepType.setBounds (m.removeFromRight (stepType.idealWidth()));
     }
     grid.setBounds (theme::gridArea);
-    cow.setBounds (theme::gridArea);
     browser.setBounds (44, 160, 1152, 284);
 
     const int left = theme::gridArea.getX(), width = theme::gridArea.getWidth(), h = 23;

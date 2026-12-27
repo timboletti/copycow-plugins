@@ -48,8 +48,103 @@ juce::String StepGrid::valueText (const fs::Step& s, int lane)
     return lane == Cutoff ? theme::hz (s.cutoff) : juce::String (juce::roundToInt (valueOf (s, lane) * 100.0f));
 }
 
+/** Only bottles that have just been played move. */
+void StepGrid::animate()
+{
+    const double clock = juce::Time::getMillisecondCounterHiRes();
+    const float dt = juce::jlimit (0.0f, 0.12f, (float) (clock - lastClock) * 0.001f);
+    lastClock = clock;
+    const auto& d = proc.engine.display;
+    const int now = d.running ? d.step.load() : -1;
+    if (now != lastPlayed) { lastPlayed = now; if (now >= 0 && d.stepPlays) shaking[(size_t) now] = 1.0f; }
+    for (int i = 0; i < 16; ++i)
+    {
+        auto& s = shaking[(size_t) i];
+        if (s <= 0.0f) continue;
+        bubbles[(size_t) i] += dt * s * 1.5f;
+        s *= std::exp (-dt * 3.4f);
+        if (s < 0.015f) s = 0.0f;
+        repaint (cell (Cutoff, i).expanded (2, 1));
+    }
+    const float drive = proc.apvts.getRawParameterValue ("driveOffset")->load() * 0.01f, res = proc.apvts.getRawParameterValue ("resOffset")->load() * 0.01f;
+    if (std::abs (drive - driveOffset) > 0.004f || std::abs (res - resonanceOffset) > 0.004f) { driveOffset = drive; resonanceOffset = res; repaint(); }
+}
+
+/** One milk bottle for each step: the milk stands as high as the cutoff. Drive makes it strawberry milk,
+    resonance makes bubbles, a muted step is an empty bottle. */
+void StepGrid::drawBottle (juce::Graphics& g, int i, bool hot, float alpha) const
+{
+    const auto& s = shown[(size_t) i];
+    const auto c = cell (Cutoff, i).toFloat().reduced (3.0f, 0.0f).withTrimmedTop (2.0f).withTrimmedBottom (1.0f);
+    const float shaken = shaking[(size_t) i], neck = c.getWidth() * 0.24f, x = c.getCentreX(), t = c.getY(), b = c.getBottom(), round = 7.0f;
+    juce::Path glass;
+    glass.startNewSubPath (x - neck, t);
+    glass.lineTo (x - neck, t + 12);
+    glass.cubicTo (x - neck, t + 21, c.getX(), t + 20, c.getX(), t + 33);
+    glass.lineTo (c.getX(), b - round);  glass.quadraticTo (c.getX(), b, c.getX() + round, b);
+    glass.lineTo (c.getRight() - round, b); glass.quadraticTo (c.getRight(), b, c.getRight(), b - round);
+    glass.lineTo (c.getRight(), t + 33);
+    glass.cubicTo (c.getRight(), t + 20, x + neck, t + 21, x + neck, t + 12);
+    glass.lineTo (x + neck, t);
+    glass.closeSubPath();
+    g.setColour (theme::barDark.withAlpha (0.34f * alpha)); g.fillPath (glass);
+
+    const float level = cutoffY (s.cutoff);
+    const bool shallow = s.enabled && level > b - 23.0f;                    // hardly any milk: the number stands above it
+    const auto number = juce::Rectangle<float> (c.getX(), shallow ? level - 22.0f : b - 20.0f, c.getWidth(), 19.0f);
+    const bool hover = (hoverStep == i && hoverLane == Cutoff) || (dragLane == Cutoff && lastStep == i);
+    const auto text = theme::hz (s.cutoff);
+    const auto write = [&] (juce::Colour colour) { g.setFont (theme::lcd (18.0f)); g.setColour (colour); g.drawText (text, number, juce::Justification::centred, false); };
+    write ((hover ? juce::Colours::white : theme::neon).withAlpha (alpha));
+
+    if (s.enabled)
+    {
+        juce::Graphics::ScopedSaveState save (g);
+        juce::Path milk;
+        milk.startNewSubPath (c.getX(), b + 1);
+        for (int k = 0; k <= 12; ++k) milk.lineTo (c.getX() + c.getWidth() * (float) k / 12.0f, level + std::sin ((float) k * 0.95f + bubbles[(size_t) i] * 22.0f) * shaken * 4.0f);
+        milk.lineTo (c.getRight(), b + 1); milk.closeSubPath();
+        g.reduceClipRegion (glass);
+
+        const float drive = juce::jlimit (0.0f, 1.0f, s.drive + driveOffset), res = juce::jlimit (0.0f, 1.0f, s.resonance + resonanceOffset);
+        auto colour = juce::Colour (0xffbdb0f0).interpolatedWith (theme::typeColour (s.type), 0.30f).interpolatedWith (juce::Colour (0xffff6e8c), drive);
+        colour = colour.interpolatedWith (juce::Colour (0xfffff4ff).interpolatedWith (theme::pink, 0.35f + 0.4f * drive), shaken * 0.85f);
+        g.setColour (colour.withMultipliedAlpha (alpha)); g.fillPath (milk);
+        g.reduceClipRegion (milk);
+        const int count = juce::roundToInt (res * 9.0f);
+        for (int k = 0; k < count; ++k)
+        {
+            const float rise = std::fmod ((float) k * 0.37f + 0.11f + bubbles[(size_t) i], 1.0f), size = 1.6f + res * 1.8f + (float) (k % 3) * 0.5f;
+            const float bx = c.getX() + 8.0f + (float) ((k * 53 + i * 17) % 100) * 0.01f * (c.getWidth() - 16.0f), floor = b - 22.0f, by = floor - rise * (floor - 4.0f - level);
+            if (floor - 6.0f < level) break;                                   // keep the number readable
+            g.setColour (theme::screen.withAlpha (0.34f * alpha)); g.fillEllipse (juce::Rectangle<float> (2 * size, 2 * size).withCentre ({ bx, by }));
+        }
+        if (! shallow) write (hover ? juce::Colour (0xff000000) : juce::Colour (0xff140c2c).withAlpha (alpha));       // on the milk
+    }
+    else
+    {
+        const float dash[] = { 4.0f, 4.0f };
+        juce::Graphics::ScopedSaveState save (g); g.reduceClipRegion (glass);
+        g.setColour (theme::violet.withAlpha (0.8f * alpha)); g.drawDashedLine ({ c.getX(), level, c.getRight(), level }, dash, 2, 1.2f);
+    }
+
+    const auto edge = ! s.enabled ? theme::raster : theme::violet.interpolatedWith (theme::pink, hot ? 1.0f : shaken);
+    if (shaken > 0.05f) { g.setColour (theme::pink.withAlpha (0.28f * shaken)); g.strokePath (glass, juce::PathStrokeType (6.0f)); }
+    g.setColour (edge.withMultipliedAlpha (s.enabled ? alpha : juce::jmin (1.0f, alpha * 2.0f))); g.strokePath (glass, juce::PathStrokeType (1.6f));
+    g.setColour ((s.enabled ? theme::neon : theme::raster).withMultipliedAlpha (alpha)); g.fillRoundedRectangle (x - neck - 2, t - 1.5f, 2 * neck + 4, 3.4f, 1.7f);
+
+    // What you hear, if Morph has moved it away from the pattern you see
+    if (const float ear = cutoffY (heard[(size_t) i].cutoff); std::abs (ear - level) > 1.5f && i < length)
+    {
+        juce::Graphics::ScopedSaveState save (g); g.reduceClipRegion (glass);
+        g.setColour (theme::screen.withAlpha (0.7f)); g.fillRect (c.getX(), ear - 2.0f, c.getWidth(), 4.0f);
+        g.setColour (theme::neon); g.fillRect (c.getX(), ear - 1.0f, c.getWidth(), 2.0f);
+    }
+}
+
 void StepGrid::refresh()
 {
+    animate();
     const auto& d = proc.engine.display;
     const int pat = proc.editPattern, sel = proc.selectedStep, act = d.step;
     const int len = juce::roundToInt (proc.apvts.getRawParameterValue ("length")->load());
@@ -107,24 +202,24 @@ void StepGrid::paint (juce::Graphics& g)
         g.setColour (hot ? juce::Colours::white : lit ? theme::neon : theme::neon.withAlpha (inRange ? 0.5f : 0.25f));
         g.drawText (s.enabled ? juce::String (i + 1) : juce::String (i + 1) + " MUTE", head, juce::Justification::centred);
 
-        for (int l = Cutoff; l <= Gate; ++l)
+        drawBottle (g, i, hot, alpha);
+        for (int l = Reso; l <= Gate; ++l)
         {
             const auto c = cell (l, i).toFloat();
             const float v = valueOf (s, l);
-            const bool vertical = l == Cutoff || l == Reso;
+            const bool vertical = l == Reso;
             g.setColour (theme::barDark.withAlpha (0.30f * alpha));
             g.fillRect (c);
-            const auto filled = vertical ? c.withTop (l == Cutoff ? juce::jmin (c.getBottom() - 2.0f, cutoffY (v)) : c.getBottom() - juce::jmax (2.0f, c.getHeight() * v)) : c.withWidth (juce::jmax (1.5f, c.getWidth() * v));
-            if (hot && l == Cutoff) g.setColour (theme::pink);
-            else if (vertical)      g.setGradientFill (juce::ColourGradient (colour.withMultipliedAlpha (alpha), 0, c.getY(), colour.interpolatedWith (theme::barDark, 0.55f).withMultipliedAlpha (alpha), 0, c.getBottom(), false));
-            else                    g.setColour (theme::bar.interpolatedWith (theme::barDark, 0.35f).withMultipliedAlpha (alpha));
+            const auto filled = vertical ? c.withTop (c.getBottom() - juce::jmax (2.0f, c.getHeight() * v)) : c.withWidth (juce::jmax (1.5f, c.getWidth() * v));
+            if (vertical) g.setGradientFill (juce::ColourGradient (colour.withMultipliedAlpha (alpha), 0, c.getY(), colour.interpolatedWith (theme::barDark, 0.55f).withMultipliedAlpha (alpha), 0, c.getBottom(), false));
+            else          g.setColour (theme::bar.interpolatedWith (theme::barDark, 0.35f).withMultipliedAlpha (alpha));
             g.fillRect (filled);
 
             const bool hover = (hoverStep == i && hoverLane == l) || (dragLane == l && lastStep == i);
-            if (hover || l == Cutoff || l == Reso || l == Prob)
+            if (hover || l == Reso || l == Prob)
             {
-                g.setColour ((hover || (hot && l == Cutoff) ? juce::Colours::white : theme::neon).withAlpha (inRange ? (s.enabled ? 1.0f : 0.55f) : 0.25f));
-                g.drawText (valueText (s, l), l == Cutoff ? c.withTop (c.getBottom() - 19.0f) : c, juce::Justification::centred, false);
+                g.setColour ((hover ? juce::Colours::white : theme::neon).withAlpha (inRange ? (s.enabled ? 1.0f : 0.55f) : 0.25f));
+                g.drawText (valueText (s, l), c, juce::Justification::centred, false);
             }
         }
 
@@ -140,27 +235,18 @@ void StepGrid::paint (juce::Graphics& g)
         }
     }
 
-    // What you hear: the morphed cutoffs as one glowing line
-    juce::Path line;
-    const auto yOf = [&] (float v) { return cutoffY (v); };
-    for (int i = 0; i < length; ++i)
-    {
-        const auto c = cell (Cutoff, i).toFloat();
-        const float y = yOf (heard[(size_t) i].cutoff);
-        if (i == 0) line.startNewSubPath (c.getX(), y);
-        else { const float px = cell (Cutoff, i - 1).toFloat().getRight(), py = yOf (heard[(size_t) i - 1].cutoff); line.cubicTo (px + 6, py, c.getX() - 6, y, c.getX() + 2, y); }
-        line.lineTo (c.getRight() - 2, y);
-    }
-    g.setColour (theme::neonGlow.withAlpha (0.20f)); g.strokePath (line, juce::PathStrokeType (7.0f, juce::PathStrokeType::curved));
-    g.setColour (theme::neon.withAlpha (0.95f));     g.strokePath (line, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved));
-
+    // Where the filter is right now, modulation included
     if (running)
     {
         const auto c = cell (Cutoff, activeStep).toFloat();
-        const float y = yOf (liveCutoff);
-        g.setColour (theme::yellow);
-        g.fillRect (c.getX(), y - 1.0f, c.getWidth(), 2.0f);
-        g.fillRect (juce::Rectangle<float> (9, 9).withCentre ({ c.getCentreX(), y }));
+        const float y = cutoffY (liveCutoff);
+        for (const float side : { c.getX(), c.getRight() })
+        {
+            const float in = side < c.getCentreX() ? 9.0f : -9.0f;
+            juce::Path arrow; arrow.addTriangle (side, y - 5, side, y + 5, side + in, y);
+            g.setColour (theme::screen); g.strokePath (arrow, juce::PathStrokeType (2.5f));
+            g.setColour (theme::yellow); g.fillPath (arrow);
+        }
     }
 }
 

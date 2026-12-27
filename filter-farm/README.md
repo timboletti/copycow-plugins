@@ -1,4 +1,4 @@
-# COPYCOW FILTER-FARM 1.7
+# COPYCOW FILTER-FARM 1.8
 
 **Cultivate Your Groove**
 
@@ -37,8 +37,8 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 | --- | --- |
 | Step grid (display) | Drag to change a value, sweep sideways to draw across steps. Click the number to switch a step on or off. Click the type to choose a filter. Double-click resets a value. Right-click to copy, paste, shift, or apply a value to all steps. |
 | Pink and cyan text (display) | Click to choose: step length, feel, direction, transition, filter character and so on |
-| The cow | Walks on the cutoff line and shows what the sequencer does: leaps over steps that do not play, turns around in Reverse, staggers in Drunk, turns red with drive, opens its eyes with resonance and grazes when it stops. It does not touch the sound. |
-| Cyan line / yellow marker | Cutoff after Morph / cutoff right now, including modulation |
+| Milk bottles | One for each step. The milk stands as high as the cutoff and shakes when the step plays. Resonance makes bubbles, drive makes strawberry milk, a muted step is an empty bottle. |
+| Yellow arrows / cyan line | Cutoff right now, including modulation / what you hear when Morph has moved it away from the pattern you see |
 | Red LEDs | Current step. A dim LED means the step was skipped. |
 | Off Steps | What you hear when a step is off, skipped by probability, or its gate has closed: **Dry**, **Silence** or **Hold** (filter stays where it was, gates are ignored) |
 | Start | **Song Position** keeps the pattern locked to the bars. **Step 1 On Play** begins at step 1 when you press play and runs on through loops. |
@@ -86,7 +86,7 @@ The 26 presets from earlier versions are unchanged. The others are written by `T
 
 ## Testing
 
-139 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
+134 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
 
 `FilterFarmTests --look folder` runs only the interface checks and saves screenshots. `FilterFarmTests --pictures folder` makes the pictures in `docs/screenshots`.
 

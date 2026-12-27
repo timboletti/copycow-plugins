@@ -503,19 +503,14 @@ static void testEditor (const juce::String& folder)
         check (kept && from (nullptr, "") == 0 && from ("look", "9") == 0 && from ("housing", "wood") == 1 && ! next.p.toXml (true)->toString().contains ("look="), "Presets leave the look alone; missing or unknown means metal; wood from 1.4 stays wood");
         r.p.setLook (chosenBefore);
     }
-    {   // the cow
-        Cow* cow = nullptr; for (auto* c : content->getChildren()) if (auto* k = dynamic_cast<Cow*> (c)) cow = k;
-        r.set ("direction", 0); r.set ("division", 3); r.set ("length", 16); r.set ("morph", 0); r.set ("skipMuted", 0); r.set ("bypass", 0); r.set ("cutoffOffset", 0);
-        auto pt = r.p.patterns.get (0); for (size_t i = 0; i < 16; ++i) { pt[i] = {}; pt[i].cutoff = 0.4f + 0.035f * (float) i; pt[i].gate = 1; } pt[5].enabled = pt[10].enabled = false; r.p.patterns.set (0, pt); r.p.patterns.set (1, pt); ed->setSize (1240, 818);
+    {   // the milk bottles
+        r.set ("direction", 0); r.set ("division", 3); r.set ("length", 16); r.set ("morph", 0); r.set ("skipMuted", 0); r.set ("bypass", 0); r.set ("cutoffOffset", 0); r.set ("driveOffset", 0); r.set ("resOffset", 0);
+        auto pt = r.p.patterns.get (0); for (size_t i = 0; i < 16; ++i) { pt[i] = {}; pt[i].cutoff = 0.15f + 0.055f * (float) i; pt[i].resonance = (float) i / 15; pt[i].drive = i > 11 ? 0.8f : 0; pt[i].type = i == 3 ? 2 : i == 6 ? 1 : 0; } pt[5].enabled = pt[10].enabled = false; r.p.patterns.set (0, pt); r.p.patterns.set (1, pt); ed->setSize (1240, 818);
         const auto play = [&] (int ticks, std::function<void()> each) { for (int k = 0; k < ticks; ++k) { auto bb = drums (48000, 0.034); r.run (bb); pump (34); if (each) each(); } };
-        int near = 0, all = 0; float airMuted = 0, airPlain = 0; bool inside = true, shotDone = false;
-        play (140, [&] { const int st = r.p.engine.display.step; const float want = grid->stepX (st), w16 = (float) (grid->getWidth() - theme::gutter) / 16.0f; ++all; near += std::abs (cow->x - want) < w16 * 1.1f; if (st == 5 || st == 10) airMuted = std::max (airMuted, cow->height); if (st == 3 || st == 8) airPlain = std::max (airPlain, cow->height); inside &= cow->x > -60 && cow->x < (float) grid->getWidth() + 60; if (! shotDone && st == 5 && cow->height > 12) { shot ("cow-leap"); shotDone = true; } });
-        check (near > all * 0.85 && inside && ! cow->facesLeft, "Cow keeps up with the steps (" + juce::String (near) + " of " + juce::String (all) + ")"); check (airMuted > 10 && airPlain < 4, "Cow leaps over muted steps");
-        r.set ("direction", 1); play (30, {}); check (cow->facesLeft, "Reverse: cow turns around"); r.set ("direction", 4); r.set ("driveOffset", 80); r.set ("resOffset", 60); play (25, {}); check (cow->drunk, "Drunk: cow staggers"); shot ("cow-drunk"); r.set ("cutoffOffset", 0); r.set ("driveOffset", 0); r.set ("resOffset", 0); r.set ("direction", 0);
-        r.set ("division", 5); near = all = 0; play (60, [&] { ++all; near += cow->x > -60; }); shot ("cow-fast"); check (near == all, "Fast patterns: cow gallops on"); r.set ("division", 4);
-        r.host.playing = false; r.p.selectedStep = 12; play (30, {}); check (! cow->running && std::abs (cow->x - grid->stepX (12)) < 2 && cow->height < 1, "Stopped: cow grazes on the selected step"); shot ("cow-graze"); r.host.playing = true;
-        auto* under = content->getComponentAt (theme::gridArea.getX() + (int) cow->x, theme::gridArea.getY() + 60); check (under == grid, "Cow does not catch the mouse");
-        const auto c0 = grid->lineY (grid->stepX (0)); check (c0 > 50 && c0 < 124, "Steps leave room for the cow");
+        play (60, {}); std::array<float, 16> top {}; int most = 0; play (140, [&] { int moving = 0; for (int i = 0; i < 16; ++i) { top[(size_t) i] = std::max (top[(size_t) i], grid->shake (i)); moving += grid->shake (i) > 0.2f; } most = std::max (most, moving); });
+        int played = 0; for (int i = 0; i < 16; ++i) played += top[(size_t) i] > 0.7f; check (played == 14 && top[5] < 0.01f && top[10] < 0.01f, "Bottles shake when their step plays, muted ones stay still"); check (most <= 4, "Only the latest bottles move (" + juce::String (most) + " at most)"); shot ("milk");
+        r.set ("division", 5); play (40, {}); shot ("milk-fast"); r.set ("division", 4); auto other = pt; for (auto& st : other) st.cutoff = 0.5f; r.p.patterns.set (1, other); r.set ("morph", 60); play (12, {}); shot ("milk-morph"); r.set ("morph", 0);
+        r.host.playing = false; play (90, {}); float rest = 0; for (int i = 0; i < 16; ++i) rest = std::max (rest, grid->shake (i)); check (rest == 0.0f, "Stopped: all bottles stand still"); shot ("milk-still"); r.host.playing = true;
     }
     {   // plaque
         auto* at = content->getComponentAt (1085, 59); auto* tip = dynamic_cast<juce::TooltipClient*> (at); check (tip != nullptr && tip->getTooltip() == "FILTER-FARM " JucePlugin_VersionString, "Plaque shows " + (tip != nullptr ? tip->getTooltip() : juce::String ("nothing")));
