@@ -36,7 +36,7 @@ version() { plutil -extract CFBundleShortVersionString raw "$1/Contents/Info.pli
 
 packen() {  # Name, Kennung
   local N="CC $1" Q="" V A Z R="$T/$1/pkg" P K i=0
-  for P in "$NUTZER" "$MAC"; do [ -z "$Q" ] && [ -d "$P/VST3/$N.vst3" ] && Q="$P"; done
+  for P in "$MAC" "$NUTZER"; do [ -z "$Q" ] && [ -d "$P/VST3/$N.vst3" ] && Q="$P"; done
   [ -n "$Q" ] || { echo "FEHLT        $1: nicht installiert"; return 1; }
   V="$(version "$Q/VST3/$N.vst3")"; [ -n "$V" ] || { echo "FEHLT        $1: Version nicht lesbar"; return 1; }
   A="$(aktuell "$(echo "$1" | tr 'A-Z' 'a-z')")"

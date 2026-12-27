@@ -41,28 +41,19 @@ cp "$NEU" "$HERE/.neu.pkg" || { echo "Der Installer liess sich nicht hierher kop
 rm -f "$HERE/CC $NAME"*Installer.pkg "$LOG"
 mv "$HERE/.neu.pkg" "$HERE/$(basename "$NEU")"
 
-# Plugin aus dem Installer nehmen und in den Plugin-Ordner dieses Benutzers legen, dafuer braucht es kein Passwort
+# Fuer den ganzen Mac installieren (/Library), dafuer fragt macOS nach dem Passwort
 OK=0
-if pkgutil --expand-full "$HERE/$(basename "$NEU")" "$T/pkg" >/dev/null 2>&1; then
-  while IFS= read -r Q; do
-    case "$Q" in *.vst3) ZIEL=VST3;; *) ZIEL=Components;; esac
-    Z="$HOME/Library/Audio/Plug-Ins/$ZIEL"; B="$(basename "$Q")"; mkdir -p "$Z"
-    ditto "$Q" "$Z/.neu-$B" && rm -rf "$Z/$B" && mv "$Z/.neu-$B" "$Z/$B" && OK=1
-  done < <(find "$T/pkg" -type d \( -name '*.vst3' -o -name '*.component' \) -prune)
+echo; echo "Installieren, macOS fragt nach dem Passwort ..."
+if osascript -e 'on run argv' -e 'do shell script "/usr/sbin/installer -pkg " & quoted form of (item 1 of argv) & " -target /" with administrator privileges' -e 'end run' "$NEU" >/dev/null; then
+  OK=1
+  # Kopie desselben Plugins im Benutzerordner weg, sonst taucht es doppelt auf
+  for F in "VST3/CC $NAME.vst3" "Components/CC $NAME.component"; do
+    [ -e "/Library/Audio/Plug-Ins/$F" ] && rm -rf "$HOME/Library/Audio/Plug-Ins/$F"
+  done
   killall -9 AudioComponentRegistrar 2>/dev/null
 fi
-[ $OK = 1 ] || echo "Automatisch installieren ging nicht. Bitte den Installer hier im Ordner doppelklicken."
+[ $OK = 1 ] || echo "Nicht installiert. Bitte den Installer hier im Ordner doppelklicken."
 
-# Liegt dasselbe Plugin noch im Ordner fuer den ganzen Mac, taucht es doppelt auf
-DOPPELT=""
-for F in "VST3/CC $NAME.vst3" "Components/CC $NAME.component"; do
-  [ -e "$HOME/Library/Audio/Plug-Ins/$F" ] && [ -e "/Library/Audio/Plug-Ins/$F" ] && DOPPELT="$DOPPELT '/Library/Audio/Plug-Ins/$F'"
-done
-if [ -n "$DOPPELT" ]; then
-  echo; echo "Eine aeltere Kopie liegt noch im Ordner fuer den ganzen Mac. Zum Entfernen fragt macOS nach dem Passwort."
-  osascript -e "do shell script \"rm -rf$DOPPELT\" with administrator privileges" >/dev/null 2>&1 \
-    || echo "Nicht entfernt. $NAME taucht in Ableton vielleicht doppelt auf."
-fi
 echo; echo "FERTIG: $(basename "$NEU" " Installer.pkg")"
 [ $OK = 1 ] && echo "Das Plugin ist installiert."
 echo "Der neue Installer liegt hier im Ordner, alles andere ist wieder weg, auch diese Bau-Datei."

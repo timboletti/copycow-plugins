@@ -18,7 +18,7 @@ Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt w
 - **Normalfall:** der aktuelle Installer, `CC <NAME> <VERSION> Installer.pkg`. Kommt ein neuer, wird
   der alte geloescht. Der Chat baut ihn selbst, ueber GitHub oder im Hintergrund auf dem Mac.
 - **Nur wenn das nicht geklappt hat:** `Neu bauen.command` aus `werkzeug/`, fuer alle Plugins dieselbe
-  Datei. Sie holt den Quellcode von hier, baut in einem Zwischenordner, installiert, legt den Installer
+  Datei. Sie holt den Quellcode von hier, baut in einem Zwischenordner, installiert fuer den ganzen Mac, legt den Installer
   in den Ordner und loescht danach alles andere, auch sich selbst.
   Liegt ein aktueller Installer da, gehoert sie nicht dazu.
   Auf dem Mac heisst sie `<NAME> <VERSION> bauen.command`, z. B. `PITCH-FORK 1.9.0 bauen.command`, damit
@@ -37,5 +37,23 @@ Quelle in `werkzeug/homepage-quelle`.
 Bei Max-for-Live-Devices (`OCHS`) liegt dort statt dessen nur die aktuelle `.amxd`.
 
 Nicht dorthin: Quellcode, Build-Ordner, alte Versionen, lose `.vst3` und `.component`, Zips, Protokolle.
-Installierte Plugins gehoeren nach `~/Library/Audio/Plug-Ins`, nicht zusaetzlich nach `/Library`,
-sonst tauchen sie in Ableton doppelt auf.
+
+## Wo die Plugins installiert werden (seit 28.12.2026)
+
+Nur im Ordner fuer den **ganzen Mac**. Die beiden Pfade unterscheiden sich nur am Anfang:
+
+| Pfad | Ordner | |
+|---|---|---|
+| `/Library/Audio/Plug-Ins` | ganzer Mac | hierhin, VST3 und AU |
+| `~/Library/Audio/Plug-Ins`, also `/Users/<Name>/Library/...` | nur der Benutzer | **nicht** mehr hierhin |
+
+Liegt ein Plugin in beiden, taucht es in Ableton doppelt auf oder die alte Version wird geladen.
+
+- Chats kopieren keine Plugins in den Benutzerordner. Sie legen den fertigen Installer in
+  `Downloads/COPYCOW Plugins/<NAME>`, Tim installiert ihn per Doppelklick (macOS fragt nach dem Passwort).
+- `scripts/build_mac.sh` immer mit `--no-install` aufrufen. Ohne diese Angabe installieren die meisten
+  noch in den Benutzerordner.
+- Jeder Installer loescht nach dem Installieren die Kopie **desselben** Plugins aus dem Benutzerordner.
+  Vorlage ist das `postinstall` in `werkzeug/installer/pkg_ohne_mac.sh`. Fehlt es in `scripts/build_mac.sh`,
+  beim naechsten ohnehin faelligen Update ergaenzen, nicht eigens dafuer eine Version herausgeben.
+- Nur Dateien mit genau demselben Namen loeschen. `CC ELECTRIC-COWBELL TEST` ist ein eigenes Plugin und bleibt.
