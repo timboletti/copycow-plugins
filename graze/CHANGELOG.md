@@ -1,16 +1,23 @@
 # Changelog
 
-## 2.0.0 (2026-12-27)
+## 2.1.0 (2026-12-28)
+### Changed
+- Cleaner built-in drums: every sound, its drive and the mix now run at twice the sample rate, so cymbals, cowbell and
+  loud hits no longer fold back as harsh tones
+- Timing, attack and loudness are the same as before, no added latency
 
-- Neue Weide mit 64 Feldern, jedes mit eigenem Pattern. In den Ecken vier Genres nach Wahl aus 16
-- Acht Genres nach Aufnahmen echter Schlagzeuger, Techno, House, Electro, Trap und HipHop an echte Loops angeglichen
-- Elf Kanäle in der Reihenfolge der TR-8S: drei Toms, Rim, Clap, offene Hat, Crash und Ride sind neu
-- Neue eingebaute Klänge, 808 oder 909 je Kanal, Kippschalter für alle
-- Ausgang TR-8S: Kanal 10 mit den passenden Noten
-- Der Beat wechselt erst auf dem nächsten Schlag, das spielende Feld leuchtet
-- 420 neue Presets in 14 Gruppen
-- Rechtsklick auf einen Kanal: Note, Klang, Solo und mehr
-- Projekte aus 1.x laden, klingen aber anders
+## 2.0.0 (2026-12-27)
+### New
+- New meadow with 64 fields, each with its own pattern. Pick four of 16 genres for the corners
+- Eleven channels in the order of a TR-8S: three toms, rim, clap, open hat, crash and ride are new
+- New built-in sounds, 808 or 909 per channel, one switch for all
+- TR-8S output: channel 10 with the matching notes
+- 420 new presets in 14 groups
+- Right click a channel for note, sound, solo and more
+### Changed
+- Eight genres are based on recordings of real drummers; techno, house, electro, trap and hip-hop were matched to real loops
+- The beat changes on the next beat only, and the field that plays lights up
+- Projects from 1.x still load but sound different
 
 ## 1.5.0 (2026-12-27)
 

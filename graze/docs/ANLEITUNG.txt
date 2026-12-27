@@ -1,4 +1,4 @@
-COPYCOW GRAZE 2.0.0
+COPYCOW GRAZE 2.1.0
 Let the beat wander
 
 GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber eine Weide mit 64 Feldern, und jedes
@@ -7,7 +7,7 @@ Der Beat kommt als MIDI heraus und auf Wunsch auch ueber eingebaute 808- und 909
 
 
 INSTALLIEREN
-"CC GRAZE 2.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC GRAZE 2.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 

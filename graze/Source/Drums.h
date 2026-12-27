@@ -5,37 +5,86 @@
 #include <cstdint>
 
 namespace graze {
+// Alle Klaenge, ihre Verzerrung und die Summe laufen mit doppelter Abtastrate, damit tanh und Rechtecke nicht spiegeln.
+// Ohne Verzoegerung: Die Stimmen rechnen "ahead" Schritte voraus, der Filter zurueck auf die normale Rate liegt mittig.
+// Kommt ein Schlag dazu, wird nur dieses kurze vorausgerechnete Stueck angepasst.
 class Drums
 {
 public:
-    void prepare (double sr) { rate = (float) sr; reset(); dcCoeff = std::exp (-6.2831853f * 12.0f / rate); }
-    void reset() { for (auto& v : voices) v = {}; dcIn = dcOut = 0; }
+    void prepare (double sr)
+    {
+        rate = 2.0f * (float) sr; dcCoeff = std::exp (-6.2831853f * 12.0f / rate); chokeStep = std::exp (-1.0f / (0.006f * rate)); tailStep = std::exp (-1.0f / (0.0015f * rate));
+        double sum = 0; for (int i = 0; i < taps; ++i) { const double k = 2 * i + 1, x = k / (ahead + 1); half[i] = (float) (std::sin (1.5707963267948966 * k) / (3.141592653589793 * k) * bessel (6.8 * std::sqrt (1.0 - x * x)) / bessel (6.8)); sum += half[i]; }
+        for (auto& h : half) h = (float) (h * 0.25 / sum);   // tiefe Frequenzen genau in Originallautstaerke
+        reset();
+    }
+    void reset()
+    {
+        for (int l = 0; l < 11; ++l) { voices[l] = {}; std::fill (raw[l], raw[l] + ring, 0.0f); std::fill (clean[l], clean[l] + ring, 0.0f); } std::fill (mp, mp + 6, 0.0f);
+        std::fill (shaped, shaped + ring, 0.0f); std::fill (hiss, hiss + ring, 0.0f); std::fill (steel, steel + ring, 0.0f); std::fill (white, white + ring, 0.0f);
+        now = head = 0; seed = 420; for (int i = 0; i < taps; ++i) white[at (i)] = noise();   // Rauschen laeuft dem Filter voraus
+        render (ahead + 1);
+    }
+
+    // Der Schlag beginnt genau auf dem naechsten Sample, das next() liefert
     void trigger (int lane, float velocity, bool nine)
     {
-        auto& v = voices[lane]; const float tail = v.active ? v.last : 0.0f;
+        auto& v = voices[lane]; const float tail = raw[lane][at (now - 1)];
         v = {}; v.gain = velocity; v.nine = nine; v.active = true; v.tail = tail;                       // tail: alter Ausklang wird weich uebergeben
-        if (lane == 7 && voices[8].active) voices[8].choke = 1;                                         // geschlossene Hi-Hat stoppt die offene
+        for (int64_t m = now; m < head; ++m) voice (lane, m);
+        if (lane == 7 && voices[8].active && voices[8].choke <= 0)                                      // geschlossene Hi-Hat stoppt die offene
+        {
+            auto& o = voices[8]; o.choke = 1; for (int64_t m = now; m < head; ++m) { o.choke *= chokeStep; raw[8][at (m)] *= o.choke; blockDc (8, m); }
+        }
+        for (int64_t m = now; m < head; ++m) shape (m);
     }
 
     float next()
     {
-        const float n = noise(); metalStep(); float out = 0;
-        for (int l = 0; l < 11; ++l)
-        {
-            auto& v = voices[l]; if (! v.active) continue;
-            const float t = (float) v.n / rate; float s = v.nine ? nine (l, v, t, n) : eight (l, v, t, n);
-            s *= std::min (1.0f, t / 0.0004f) * v.gain;
-            if (v.choke > 0) { v.choke *= std::exp (-1.0f / (0.006f * rate)); s *= v.choke; if (v.choke < 0.002f) v.active = false; }
-            if (std::abs (v.tail) > 1.0e-5f) { s += v.tail; v.tail *= std::exp (-1.0f / (0.0015f * rate)); }
-            const float len = length (l, v.nine); if (t > len - 0.02f) s *= std::max (0.0f, (len - t) / 0.02f);
-            v.last = s; out += s; if (t >= len) v.active = false; ++v.n;
-        }
-        const float y = out - dcIn + dcCoeff * dcOut; dcIn = out; dcOut = y;                            // Gleichanteil weg
-        return std::tanh (y * 0.75f);
+        float y = 0.5f * shaped[at (now)]; for (int i = 0; i < taps; ++i) y += half[i] * (shaped[at (now - 2 * i - 1)] + shaped[at (now + 2 * i + 1)]);
+        now += 2; render (2); return y;
     }
 
 private:
-    struct Voice { int n = 0; float gain = 0, tail = 0, last = 0, choke = 0; float p[4] {}, f1 = 0, f2 = 0, g1 = 0, g2 = 0; bool nine = false, active = false; };
+    static constexpr int ring = 256, taps = 24, ahead = 2 * taps - 1;
+    struct Voice { int n = 0; float gain = 0, tail = 0, choke = 0; float p[4] {}, f1 = 0, f2 = 0, g1 = 0, g2 = 0; bool nine = false, active = false, ringing = false; };
+
+    static int at (int64_t m) { return (int) (m & (ring - 1)); }
+    static double bessel (double x) { double s = 1, t = 1; for (int k = 1; k < 30; ++k) { t *= x * x / (4.0 * k * k); s += t; } return s; }
+
+    void render (int count)
+    {
+        for (; count > 0; --count, ++head)
+        {
+            // Rauschen: jedes zweite Sample neu gewuerfelt, dazwischen glatt ergaenzt, so bleibt seine Farbe gleich
+            const int64_t i = head >> 1;
+            if ((head & 1) == 0) { white[at (i + taps)] = noise(); hiss[at (head)] = white[at (i)]; }
+            else { float s = 0; for (int k = 0; k < taps; ++k) s += half[k] * (white[at (i - k)] + white[at (i + 1 + k)]); hiss[at (head)] = 2.0f * s; }
+            metalStep(); steel[at (head)] = metal;
+            for (int l = 0; l < 11; ++l) voice (l, head);
+            shape (head);
+        }
+    }
+
+    void voice (int l, int64_t m)
+    {
+        auto& v = voices[l]; const int i = at (m);
+        if (! v.active) { raw[l][i] = 0; if (v.ringing) blockDc (l, m); else clean[l][i] = 0; return; }
+        metal = steel[i]; first = v.n == 0;
+        const float t = (float) v.n / rate; float s = v.nine ? nine (l, v, t, hiss[i]) : eight (l, v, t, hiss[i]);
+        s *= std::min (1.0f, t / 0.0004f) * v.gain;
+        if (std::abs (v.tail) > 1.0e-5f) { s += v.tail; v.tail *= tailStep; }
+        if (v.choke > 0) { v.choke *= chokeStep; s *= v.choke; if (v.choke < 0.002f) v.active = false; }
+        const float len = length (l, v.nine); if (t > len - 0.02f) s *= std::max (0.0f, (len - t) / 0.02f);
+        if (t >= len) v.active = false;
+        ++v.n; v.ringing = true; raw[l][i] = s; blockDc (l, m);
+    }
+    void blockDc (int l, int64_t m)   // Gleichanteil weg
+    {
+        const float y = raw[l][at (m)] - raw[l][at (m - 1)] + dcCoeff * clean[l][at (m - 1)]; clean[l][at (m)] = y;
+        if (! voices[l].active && std::abs (y) < 1.0e-6f) voices[l].ringing = false;
+    }
+    void shape (int64_t m) { float s = 0; for (auto& c : clean) s += c[at (m)]; shaped[at (m)] = std::tanh (s * 0.75f); }
 
     static float length (int l, bool nine)
     {
@@ -57,9 +106,9 @@ private:
             }
             case 5: return std::tanh ((osc (v.p[0], 1690.0f) * 0.7f + osc (v.p[1], 465.0f) * 0.8f) * env (t, 0.0085f) * 1.6f) * 0.5f;
             case 6: return band (v, n, 1050.0f, 0.42f) * clap (t, 0.075f) * 1.5f;
-            case 7: return high (v, metal, 7600.0f, 0.75f) * env (t, 0.020f) * 1.25f;
-            case 8: return high (v, metal, 7200.0f, 0.75f) * env (t, 0.13f) * 0.95f;
-            case 9: { const float h = high (v, metal, 5200.0f, 0.8f); return h * (0.55f * env (t, 0.05f) + 0.45f * env (t, 0.42f)) * 0.85f; }
+            case 7: return high (v, metal, 7600.0f, 0.75f) * env (t, 0.020f) * 1.09f;
+            case 8: return high (v, metal, 7200.0f, 0.75f) * env (t, 0.13f) * 0.83f;
+            case 9: { const float h = high (v, metal, 5200.0f, 0.8f); return h * (0.55f * env (t, 0.05f) + 0.45f * env (t, 0.42f)) * 0.77f; }
             default: return band (v, sq (v.p[0], 541.0f) + sq (v.p[1], 803.0f), 900.0f, 0.9f) * (0.6f * env (t, 0.015f) + 0.4f * env (t, 0.11f)) * 0.25f;   // Kuhglocke
         }
     }
@@ -79,7 +128,7 @@ private:
             case 7: return high (v, n * 0.55f + metal * 0.75f, 8200.0f, 0.7f) * env (t, 0.024f) * 0.66f;
             case 8: return high (v, n * 0.60f + metal * 0.70f, 7600.0f, 0.7f) * env (t, 0.15f) * 0.56f;
             case 9: return high (v, n * 0.80f + metal * 0.50f, 4600.0f, 0.75f) * (0.5f * env (t, 0.06f) + 0.5f * env (t, 0.5f)) * 0.42f;
-            default: return band (v, metal * 1.1f + n * 0.15f, 5200.0f, 0.55f) * (0.45f * env (t, 0.03f) + 0.4f * env (t, 0.33f)) * 0.62f + osc (v.p[0], 3420.0f) * env (t, 0.09f) * 0.05f;
+            default: return band (v, metal * 1.1f + n * 0.15f, 5200.0f, 0.55f) * (0.45f * env (t, 0.03f) + 0.4f * env (t, 0.33f)) * 0.59f + osc (v.p[0], 3420.0f) * env (t, 0.09f) * 0.05f;
         }
     }
 
@@ -89,15 +138,17 @@ private:
         if (t < 0.033f) { const float q = t - 0.011f * std::floor (t / 0.011f); return env (q, 0.0042f); }
         return env (t - 0.033f, 0.012f) * 0.45f + env (t - 0.033f, room) * 0.55f;
     }
-    float osc (float& p, float hz) { p += hz / rate; p -= std::floor (p); return std::sin (p * 6.2831853f); }
-    float tri (float& p, float hz) { p += hz / rate; p -= std::floor (p); return 4.0f * std::abs (p - 0.5f) - 1.0f; }
+    // Der erste Schritt zaehlt doppelt: so liegt die Schwingung genau wie bei normaler Rate
+    float step (float hz) const { return hz / rate * (first ? 2.0f : 1.0f); }
+    float osc (float& p, float hz) { p += step (hz); p -= std::floor (p); return std::sin (p * 6.2831853f); }
+    float tri (float& p, float hz) { p += step (hz); p -= std::floor (p); return 4.0f * std::abs (p - 0.5f) - 1.0f; }
     // Rechteck mit geglaetteten Kanten, damit nichts scharf spiegelt
     float sq (float& p, float hz)
     {
-        const float d = hz / rate; p += d; p -= std::floor (p); float s = p < 0.5f ? 1.0f : -1.0f; float q = p + 0.5f; q -= std::floor (q); return s + blep (p, d) - blep (q, d);
+        const float d = hz / rate; p += step (hz); p -= std::floor (p); float s = p < 0.5f ? 1.0f : -1.0f; float q = p + 0.5f; q -= std::floor (q); return s + blep (p, d) - blep (q, d);
     }
     static float blep (float t, float d) { if (t < d) { t /= d; return t + t - t * t - 1.0f; } if (t > 1.0f - d) { t = (t - 1.0f) / d; return t * t + t + t + 1.0f; } return 0; }
-    void metalStep() { static constexpr float hz[6] = { 205.3f, 304.4f, 369.6f, 522.7f, 540.0f, 800.0f }; metal = 0; for (int i = 0; i < 6; ++i) metal += sq (mp[i], hz[i] * 1.72f); metal *= 0.30f; }
+    void metalStep() { static constexpr float hz[6] = { 205.3f, 304.4f, 369.6f, 522.7f, 540.0f, 800.0f }; metal = 0; first = head == 0; for (int i = 0; i < 6; ++i) metal += sq (mp[i], hz[i] * 1.72f); metal *= 0.30f; }
     float noise() { seed = seed * 1664525u + 1013904223u; return (float) (int32_t) seed / 2147483648.0f; }
 
     // Zustandsfilter, bleibt bei jeder Abtastrate stabil
@@ -111,7 +162,9 @@ private:
     float high2 (Voice& v, float in, float hz) { float l, b, h; svf (v.g1, v.g2, in, hz, 0.8f, l, b, h); return h; }
 
     Voice voices[11];
-    float rate = 44100, metal = 0, mp[6] {}, dcIn = 0, dcOut = 0, dcCoeff = 0.998f;
-    uint32_t seed = 420;
+    float raw[11][ring] {}, clean[11][ring] {}, shaped[ring] {}, hiss[ring] {}, steel[ring] {}, white[ring] {}, half[taps] {};
+    float rate = 88200, metal = 0, mp[6] {}, dcCoeff = 0.998f, chokeStep = 0, tailStep = 0;
+    int64_t now = 0, head = 0;   // in doppelter Rate: naechste Ausgabe, naechster zu rechnender Schritt
+    uint32_t seed = 420; bool first = false;
 };
 }
