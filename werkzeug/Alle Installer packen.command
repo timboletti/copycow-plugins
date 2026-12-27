@@ -60,7 +60,7 @@ packen() {  # Name, Kennung
     codesign --verify --deep --strict "$P" || { echo "FEHLER       $1 ist unvollstaendig. Laeuft gerade ein Bau?"; return 1; }
   done
   pkgbuild --analyze --root "$R" "$T/teile.plist" >/dev/null || return 1
-  while plutil -extract $i xml1 -o /dev/null "$T/teile.plist" >/dev/null 2>&1; do
+  while plutil -extract $i xml1 -o - "$T/teile.plist" >/dev/null 2>&1; do
     plutil -replace $i.BundleIsRelocatable -bool NO "$T/teile.plist"; i=$((i+1)); done
   pkgbuild --root "$R" --component-plist "$T/teile.plist" --identifier "com.copycow.$2" --version "$V" --install-location / "$T/suite/$1.pkg" >/dev/null \
     || { echo "FEHLER       $1 liess sich nicht packen"; return 1; }
