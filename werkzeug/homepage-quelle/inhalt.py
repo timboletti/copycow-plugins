@@ -216,6 +216,8 @@ GRUPPEN=[['electric-cowbell','nose-ring','tri-moo','milky-way'],     # Synths
 ['pitch-fork','filter-farm','mouh-saic','rumi-nate'],                # Klang verbiegen
 ['pump-house','mouhve-over'],                            # Platz machen
 ['fat-cow','mad-cow']]                                   # Dreck
+KAT=['SYNTHS','SEQUENCERS','MAX FOR LIVE','EFFECTS','DUCKERS','DISTORTION']   # Überschrift je Gruppe
+assert len(KAT)==len(GRUPPEN)
 # Freier Platz für ein angekündigtes Gerät: Gruppe -> (Name, Art, Text)
 BALD={}
 G=[next(g for g in G if g['id']==i) for r in GRUPPEN for i in r]

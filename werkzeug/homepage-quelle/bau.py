@@ -77,7 +77,7 @@ def klappe(inhalt,name,offen=False):
     return f'''<section class="anleitung klappe" id="manual"><details class="platte schraub"{" open" if offen else ""}><summary>{H('MANUAL')}<span class="hand" id="i-man">{name}</span><i class="hebel" aria-hidden="true"></i></summary><div class="innen">{inhalt}</div></details></section>'''
 def unterteil(hier=''):
     karte=lambda g:(f'<a class="tier{" hier" if g["id"]==hier else ""}" href="{g["id"]}.html"{' aria-current="page"' if g["id"]==hier else ""}><img src="{ECHT.get(g["id"],"img/geraete/karte-"+g["id"]+".webp")}" alt="{g["name"]}" {masse(ECHT[g["id"]]) if g["id"] in ECHT else 'width="960" height="650"'} loading="lazy"><span class="leder"><b>{g["art"]}</b> {e(g["kurz"])}</span></a>')
-    herde=''.join(f'<div class="platte schraub gruppe{" strip" if "ochs" in x else " zwei" if len(x)==2 and n not in BALD else " vierer" if len(x)==4 else ""}">'+''.join(karte(g) for g in G if g['id'] in x)+(f'<div class="tier frei"><div class="fach">{H(BALD[n][0],"span")}<span class="hand">COMING SOON</span></div><span class="leder"><b>{BALD[n][1]}</b> {BALD[n][2]}</span></div>' if n in BALD else '')+'</div>' for n,x in enumerate(GRUPPEN))
+    herde=''.join(f'<div class="platte schraub gruppe{" strip" if "ochs" in x else " zwei" if len(x)==2 and n not in BALD else " vierer" if len(x)==4 else ""}">'+H(KAT[n],"h3","kat")+''.join(karte(g) for g in G if g['id'] in x)+(f'<div class="tier frei"><div class="fach">{H(BALD[n][0],"span")}<span class="hand">COMING SOON</span></div><span class="leder"><b>{BALD[n][1]}</b> {BALD[n][2]}</span></div>' if n in BALD else '')+'</div>' for n,x in enumerate(GRUPPEN))
     return f'''<section class="herde" id="herd"><div class="leder schild">{H('THE HERD')}<p>Every plugin has its own page with a manual, pictures and the download.</p></div>
 <div class="weide">{herde}</div></section>
 <section class="milch"><div class="platte schraub"><div class="mt">{H('MILK-SHAKE')}<p>At the bottom right there is a small switch marked MOD. In most of the real plugins it opens a drawer with eight modulators, and suddenly the knobs turn by themselves.</p><p>Click MAP, then click a knob, and it is hooked up to the shake. In the online demos the switch just makes everything move.</p><p>Want it for every knob in Ableton Live? <a href="milk-bar.html">MILK-BAR</a> is MILK-SHAKE as a Max for Live device.</p></div>
@@ -94,7 +94,8 @@ def unterteil(hier=''):
 <details><summary>A plugin shows up twice in Ableton. Why?</summary><p>There is still an old version with an earlier name in your plug-in folder. Delete the old file, rescan, done.</p></details></div></section>
 '''
 def startseite():
-    liste=''.join(f'<li{" class=neu" if i and any(g["id"]==x[0] for x in GRUPPEN) else ""}><button type="button" data-waehle="{g["id"]}"><i aria-hidden="true"></i>{g["name"]}</button></li>' for i,g in enumerate(G))
+    von={g['id']:g for g in G}
+    liste=''.join(f'<li class="kat"><h2>{KAT[n]}</h2><ul>'+''.join(f'<li><button type="button" data-waehle="{x}"><i aria-hidden="true"></i>{von[x]["name"]}</button></li>' for x in z)+'</ul></li>' for n,z in enumerate(GRUPPEN))
     return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Seventeen free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
 <section class="buehne start-b">
 <div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">SEVENTEEN BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>

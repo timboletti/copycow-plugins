@@ -241,3 +241,11 @@ dt{font-weight:600}dd{margin:0}
 .gruppe.strip{grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1}
 .echtbild.milk-bar button{width:1.5%}
 @media(max-width:720px){.gruppe.strip{grid-template-columns:minmax(0,1fr)}.verlauf>li{grid-template-columns:minmax(0,1fr)}.nr{display:flex;gap:10px;align-items:baseline}}
+
+/* Kategorien */
+.gruppe>.kat{grid-column:1/-1;font-size:clamp(21px,2vw,27px);margin:-6px 0 2px}
+.gruppe{padding-top:38px}
+.tiere .kat h2{font:600 14px/1.2 Text;margin:9px 0 1px;opacity:.78}.tiere .kat:first-child h2{margin-top:0}
+.tiere ul{list-style:none;padding:0}
+.start-b .tiere button{font-size:21px;padding:1.5px 0}
+@media(max-width:1080px){.wahl .tiere{align-items:start;row-gap:14px}.tiere .kat h2{margin-top:0}}
