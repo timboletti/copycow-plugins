@@ -42,9 +42,10 @@ def neu(seite, plugin, version):
     for v in dazu:
         if not any(L[v][1].values()) or not L[v][0]: sys.exit(f'{plugin} {v}: Eintrag ohne New, Changed, Fixed oder ohne Datum. Erst in CHANGELOG.md auf Englisch umschreiben.')
     block = ''.join(zeile(v, *L[v]) for v in dazu); marke = f'<!--verlauf {plugin}-->'; seiten = [f'{seite}/{x}' for x in os.listdir(seite) if x.endswith('.html')]
-    p = f'{seite}/{plugin}.html'; s = lies(p)
-    if s.count(marke) != 1: sys.exit(f'Marke fehlt in {p}')
-    schreib(p, s.replace(marke, marke + block))
+    ziele = [f'{seite}/index.html', f'{seite}/{plugin}.html']
+    for p in ziele:
+        if lies(p).count(marke) != 1: sys.exit(f'Marke fehlt in {p}')
+    for p in ziele: schreib(p, lies(p).replace(marke, marke + block))
     p = seite + '/js/downloads.js'; schreib(p, re.sub(rf"('{plugin}': {{ version: ')[\d.]*", rf'\g<1>{version}', lies(p)))
     from PIL import Image
     for q, k in (('metall', ''), ('holz', '-holz'), ('fell', '-fell'), ('milkshake', '-shake'), ('totally_gone', '-gone'), ('grid', '-grid')):

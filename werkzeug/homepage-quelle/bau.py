@@ -72,7 +72,7 @@ def manual(id,erst=True):
     a=A[id]
     teile=''.join(f'<section><h3 class="hand">{e(t)}</h3><dl>'+''.join(f'<div><dt>{e(x)}</dt><dd>{e(y)}</dd></div>' for x,y in z)+'</dl></section>' for t,z in a['teile'])
     vor='<ol class="start">'+''.join(f'<li>{e(s)}</li>' for s in a['start'])+'</ol>'; tipp=f'<p class="leder tipp">{e(a["tipp"])}</p>'
-    return f'<div data-manual="{id}"{"" if erst else " hidden"}>{vor}<div class="teile">{teile}</div>{tipp}</div>'
+    return f'<div data-manual="{id}"{"" if erst else " hidden"}>{vor}<div class="teile">{teile}</div>{tipp}{verlauf(id)}</div>'
 def klappe(inhalt,name,offen=False):
     return f'''<section class="anleitung klappe" id="manual"><details class="platte schraub"{" open" if offen else ""}><summary>{H('MANUAL')}<span class="hand" id="i-man">{name}</span><i class="hebel" aria-hidden="true"></i></summary><div class="innen">{inhalt}</div></details></section>'''
 def unterteil(hier=''):
@@ -100,7 +100,7 @@ def startseite():
 <div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">FIFTEEN BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
 <div id="geraet" class="stand" data-geraet="pitch-fork"></div>{leiste('pitch-fork')}</div>
 <aside class="platte wahl schraub"><ul class="tiere" aria-label="Pick a device">{liste}</ul>
-<div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">More pictures</a><a id="i-verlauf" href="pitch-fork.html#changes">Change history</a></p></div></aside></div>
+<div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">More pictures</a><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></div></aside></div>
 </section>
 {klappe(''.join(manual(g['id'],g['id']=='pitch-fork') for i,g in enumerate(G)),'PITCH-FORK')}
 '''+unterteil()+FUSS
@@ -112,22 +112,21 @@ def verlauf(id,erst=True):
         m=re.match(r'(\d+\.\d+\.\d+) \(\d+-(\d+)-(\d+)\)',b); z=re.findall(r'^### (New|Changed|Fixed)\n(.*?)(?=^### |\Z)',b,re.M|re.S)
         if m and z and n(m[1])<=n(VER[id]): L[m[1]]=(f'{m[2]}-{m[3]}',[(t,[' '.join(x.split()) for x in re.split(r'^- ',y,flags=re.M)[1:]]) for t,y in z])
     o=''.join(HP.zeile(v,L[v][0] if isinstance(L[v][0],str) else f'12-{L[v][0]}',dict(L[v][1])) for v in sorted(L,key=n,reverse=True))
-    return f'<div data-manual="{id}"{"" if erst else " hidden"}><ol class="verlauf"><!--verlauf {id}-->{o}</ol><button type="button" class="aelter">Show older versions</button></div>'
-def verlaufklappe(inhalt,name): return f'<section class="anleitung klappe klein" id="changes"><details><summary class="hand">CHANGE HISTORY</summary>{inhalt}</details></section>'
+    return f'<details class="geschichte"><summary class="hand">CHANGE HISTORY</summary><div><ol class="verlauf"><!--verlauf {id}-->{o}</ol><button type="button" class="aelter"{" hidden" if len(L)<4 else ""}>Show older versions</button></div></details>'
 def geraeteseite(i):
     g=G[i]; id=g['id']
     hh=774 if id=='graze' else 650
     form=FORMAT.get(id,'VST3 and AU')
     mehr='<h2 class="hand">'+('WHAT IT CAN DO' if g.get('ohne') else 'THE REAL ONE ADDS')+'</h2><ul class="kann">'+''.join(f'<li>{e(m)}</li>' for m in MEHR[id])+'</ul>' if id in MEHR else ''
     oben=f'''<section class="buehne einzel"><div class="stall"><div><div id="geraet" class="stand" data-geraet="{id}"></div>{leiste(id)}</div>
-<aside class="platte wahl schraub">{H(g['name'],'h1','klein')}<p class="art">{g['art'] if id in ('ochs','milk-bar') else g['art']+' for Mac'}, {form}</p><p>{e(g['lang'])}</p>{mehr}{KNOPF.format(id=id)}<p class="links"><a href="#manual">Read the manual</a><a href="#changes">Change history</a></p></aside></div></section>'''
+<aside class="platte wahl schraub">{H(g['name'],'h1','klein')}<p class="art">{g['art'] if id in ('ochs','milk-bar') else g['art']+' for Mac'}, {form}</p><p>{e(g['lang'])}</p>{mehr}{KNOPF.format(id=id)}<p class="links"><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></aside></div></section>'''
     if id in GAL and id in ECHT:
         bilder=''.join(f'<a class="lupe" href="img/echt/{f}.webp"><img src="img/echt/{f}.webp" alt="The real {g["name"]}: {t}" {masse(f"img/echt/{f}.webp")} loading="lazy"><span class="hand">{t.upper()}</span></a>' for f,t in [(id,'Metal')]+GAL[id])
         gal=f'<section class="bilder"><div class="leder schild">{H("THE REAL PLUGIN")}<p>Hover over a picture or tap it to see it large.</p></div><div class="drei{" vier" if len(GAL[id])==3 else ""}{" lang" if id in ("ochs","milk-bar") else ""}">{bilder}</div></section>'
     else:
         bilder=''.join(f'<button type="button" data-look="{l}"><img src="img/geraete/karte-{id}{"" if l=="metall" else "-"+l}.webp" alt="{g["name"]} in {t}" width="960" height="{hh}" loading="lazy"><span class="hand">{t.upper()}</span></button>' for l,t in (('metall','Metal'),('holz','Wood'),('fell','Cowhide')))
         gal=f'<section class="bilder"><div class="leder schild">{H("THREE LOOKS")}<p>Click a picture and the device changes clothes.</p></div><div class="drei">{bilder}</div></section>'
-    return kopf(f'{g["name"]} by COPYCOW',g['kurz'],id)+oben+klappe(manual(id),g['name'],True)+verlaufklappe(verlauf(id),g['name'])+gal+f'''
+    return kopf(f'{g["name"]} by COPYCOW',g['kurz'],id)+oben+klappe(manual(id),g['name'],True)+gal+f'''
 '''+unterteil(id)+FUSS
 def recht(t,body): return kopf(t.title()+' | COPYCOW',t.title(),'')+f'<section class="anleitung"><div class="platte schraub recht">{H(t)}{body}</div></section>'+FUSS
 def w(p,s): open(Z+'/'+p,'w').write(s)
