@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 (2026-12-27)
+
+- MILK-SHAKE im Kuhfell-Look: kürzeres Leder, passend zur Schrift, Schrift etwas höher
+
 ## 1.4.0 (2026-12-27)
 
 - SHIFT je Spur: Zeile ziehen verschiebt das Pattern, normal und im EUCLID-Modus, automatisierbar

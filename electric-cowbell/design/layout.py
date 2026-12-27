@@ -39,7 +39,7 @@ D['parts_b']=[MET,MODR,[40,402+DY,182,646+DY],[690,410+DY,790,642+DY],[930,410+D
 D['parts_c']=[[690,410+DY,790,642+DY],[930,410+DY,1030,642+DY],[70,680+DY,166,774+DY]]
 D['parts_b_holz']=D['parts_b_fell']=[MET,MODR]
 g=(1360-64)/8; CX=[104+g*(i+.5) for i in range(8)]
-M=dev(1440,376,12,[40,76,1360,164],[[round(x-(g-8)/2),264,round(g-8),98] for x in CX],[],[[x-30,311,15.5] for x in CX]+[[x+32,304,22.5] for x in CX],[[1266,34,17],[1376,34,17]],[[x-60,280,6] for x in CX],[],ledz=1,patches=[[24,4,250,58],[1162,6,248,56]])
+M=dev(1440,376,12,[40,76,1360,164],[[round(x-(g-8)/2),264,round(g-8),98] for x in CX],[],[[x-30,311,15.5] for x in CX]+[[x+32,304,22.5] for x in CX],[[1266,34,17],[1376,34,17]],[[x-60,280,6] for x in CX],[],ledz=1,patches=[[24, 4, 222, 55],[1162, 4, 248, 55]])
 M['parts_b']=[[CX[0]-90,264,CX[7]-40,298],[1236,6,1406,62]]; M['parts_b_holz']=M['parts_b_fell']=[[1236,6,1406,62]]
 if __name__=='__main__':
     for n,d in (('main',D),('milk',M)): json.dump(d,open(f'{n}.json','w'))

@@ -45,7 +45,7 @@ for ri,row in enumerate(rows):
 json.dump(L,open('main.json','w')); 
 # MILKSHAKE-Schublade, auf 1200 verbreitert
 CX,CW=170,132
-D=json.load(open('../pack3/layout_milkshake.json')); D.update(w=W,paint=L['paint'],r=8,screen=[40,76,1120,164],screws=[],wood='nussbaum',fur='schwarzbunt',patches=[[24,4,250,58],[922,6,248,56]])
+D=json.load(open('../pack3/layout_milkshake.json')); D.update(w=W,paint=L['paint'],r=8,screen=[40,76,1120,164],screws=[],wood='nussbaum',fur='schwarzbunt',patches=[[24, 4, 222, 55],[922, 4, 248, 55]])
 c=[CX+CW*i for i in range(8)]
 D['knobs']=[[x-33,311,17] for x in c]+[[x+24,304,26] for x in c]; D['leds']=[[x-41,280,6] for x in c]; D['plates']=[[x-62,264,124,98] for x in c]; D['buttons']=[[1026,34,17],[1136,34,17]]
 json.dump(D,open('shake.json','w')); json.dump(dict(layout=L,controls=ctl,shake=D,cx=c),open('controls.json','w'),indent=1,ensure_ascii=False); print(len(ctl))

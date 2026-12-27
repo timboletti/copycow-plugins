@@ -1,11 +1,11 @@
-COPYCOW MOOSEQ 0.5.0
+COPYCOW MOOSEQ 0.5.1
 Feed the pattern
 
 16-Step-Arpeggiator mit Murmeln. Akkord halten, Steps laufen lassen, Murmeln
 reinwerfen.
 
 INSTALLIEREN
-"CC MOOSEQ 0.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOOSEQ 0.5.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 

@@ -122,9 +122,9 @@ lit('shake_clear_on.png', 896, 34, 24, 40, (24, 95))
 for look in ('metall', 'holz', 'fell'):
     base = Image.new('RGBA', (W, H), '#0c0b0a')
     base.alpha_composite(load(f'shake_{look}_a.png'))
-    base.alpha_composite(svg('titel_milkshake.svg', 6501 * 29 / 1000, INK), (40 * S, 14 * S))
+    base.alpha_composite(svg('titel_milkshake.svg', 6501 * 29 / 1000, INK), (40 * S, 12 * S))
     d = ImageDraw.Draw(base)
-    label(d, 40, 45, 'SHAKES THE WHOLE COW', 17, 'l', INK)
+    label(d, 40, 43, 'SHAKES THE WHOLE COW', 17, 'l', INK)
     label(d, 760, 34, 'RANDOM', 18, 'r', INK)
     label(d, 870, 34, 'CLEAR', 18, 'r', INK)
     for i in range(8):

@@ -1,8 +1,8 @@
-COPYCOW FAT-COW 1.1.1
+COPYCOW FAT-COW 1.1.2
 Full fat distortion
 
 INSTALLIEREN
-"CC FAT-COW 1.1.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC FAT-COW 1.1.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 

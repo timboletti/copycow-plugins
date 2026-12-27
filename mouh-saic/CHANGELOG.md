@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2 (2026-12-27)
+
+- MILK-SHAKE in the cowhide look: shorter leather, fits the lettering, title sits slightly higher
+
 ## 1.7.1 (2026-12-27)
 
 - The harvester stops when nothing comes in, quiet noise no longer counts as grass

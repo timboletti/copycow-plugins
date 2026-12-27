@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 (2026-12-27)
+
+- MILK-SHAKE im Kuhfell-Look: kürzeres Leder, passend zur Schrift, Schrift etwas höher
+
 ## 1.1.1 (2026-12-27)
 
 - Hinweis TEST TONE im Display entfernt

@@ -12,7 +12,7 @@ constexpr float FirstX = ScreenX + HeadW + ColW / 2;                // centre of
 constexpr float RateX = -30, RateY = 311, RateR = 15.5f, DepthX = 32, DepthY = 304, DepthR = 22.5f;
 constexpr float LedX = -60, LedY = 280, LedR = 6, NumberX = -44, NumberY = 280, LabelY = 342, LabelSize = 15;
 constexpr float RandomX = 1266, ClearX = 1376, ButtonY = 34, ButtonR = 17;
-constexpr float TitleX = 40, TitleY = 14, TitleH = 22, SubY = 45, SubSize = 17;
+constexpr float TitleX = 40, TitleY = 12, TitleH = 22, SubY = 43, SubSize = 17;
 constexpr float Row[6] = { 0, 34, 66, 98, 130, 164 };               // MOD, SHAPE, TIMING, TARGET, GRID
 constexpr float GridHead = 24, GridRow = 17.5f, GridNames = 78, GridCol = (ScreenW - GridNames) / (float) zap::kTargets;
 constexpr float OnX = 6, OnW = 36, MapX = 46, MapW = 40, MoreX = 94, KeyH = 24; // the keys below each target

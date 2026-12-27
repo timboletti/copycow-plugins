@@ -223,8 +223,8 @@ struct CowEditor::Drawer : Component
     void paint (Graphics& g) override
     {
         g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (shots[jlimit (1, 3, proc.look) - 1], Rectangle<float> (0, 0, 1280, height));
-        const Colour c = inkFor (proc.look); if (title) { if (c != shown) { title->replaceColour (shown, c); shown = c; } } if (title) title->drawWithin (g, { 40, 14, 176, 22 }, RectanglePlacement (RectanglePlacement::xLeft | RectanglePlacement::yTop), 1.0f);
-        handText (g, "SHAKES THE WHOLE COW", 40, 47, 17, 0, c, 0.4f); handText (g, "RANDOM", 1080, 34, 18, 2, c, 0.5f); handText (g, "CLEAR", 1190, 34, 18, 2, c, 0.5f);
+        const Colour c = inkFor (proc.look); if (title) { if (c != shown) { title->replaceColour (shown, c); shown = c; } } if (title) title->drawWithin (g, { 40, 12, 176, 22 }, RectanglePlacement (RectanglePlacement::xLeft | RectanglePlacement::yTop), 1.0f);
+        handText (g, "SHAKES THE WHOLE COW", 40, 45, 17, 0, c, 0.4f); handText (g, "RANDOM", 1080, 34, 18, 2, c, 0.5f); handText (g, "CLEAR", 1190, 34, 18, 2, c, 0.5f);
         for (int b = 0; b < 2; ++b) light (g, b ? 1216.0f : 1106.0f, 34, 17, flash[b] > 0 ? 1.0f : 0.0f, 10);
         for (int s = 0; s < 8; ++s)
         {

@@ -171,8 +171,8 @@ struct GrazeEditor::Drawer : Component
     void paint (Graphics& g) override
     {
         g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (shots[jlimit (1, 3, proc.look) - 1], Rectangle<float> (0, 0, 960, height));
-        const Colour black (0xff111111); if (title) title->drawWithin (g, { 40, 14, 176, 22 }, RectanglePlacement (RectanglePlacement::xLeft | RectanglePlacement::yTop), 1.0f);
-        handText (g, "SHAKES THE WHOLE COW", 40, 47, 17, 0, black, 0.4f); handText (g, "RANDOM", 760, 34, 18, 2, black, 0.5f); handText (g, "CLEAR", 870, 34, 18, 2, black, 0.5f);
+        const Colour black (0xff111111); if (title) title->drawWithin (g, { 40, 12, 176, 22 }, RectanglePlacement (RectanglePlacement::xLeft | RectanglePlacement::yTop), 1.0f);
+        handText (g, "SHAKES THE WHOLE COW", 40, 45, 17, 0, black, 0.4f); handText (g, "RANDOM", 760, 34, 18, 2, black, 0.5f); handText (g, "CLEAR", 870, 34, 18, 2, black, 0.5f);
         for (int b = 0; b < 2; ++b) light (g, b ? 896.0f : 786.0f, 34, 17, flash[b] > 0 ? 1.0f : 0.0f, 10);
         for (int s = 0; s < 8; ++s)
         {

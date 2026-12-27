@@ -259,7 +259,7 @@ void MooEditor::Body::paint (juce::Graphics& g)
     const auto col = look == 3 ? black : white;       // on leather always black
     if (drawer)
     {
-        title (g, "title_milkshake.svg", 40, 14, 29, col, look != 3); hand (g, "SHAKES THE WHOLE COW", { 40, 46 }, 17, col, 0, 0.5f, true); handRight (g, "RANDOM", 1220, 34, 18, col); handRight (g, "CLEAR", 1330, 34, 18, col);
+        title (g, "title_milkshake.svg", 40, 12, 29, col, look != 3); hand (g, "SHAKES THE WHOLE COW", { 40, 44 }, 17, col, 0, 0.5f, true); handRight (g, "RANDOM", 1220, 34, 18, col); handRight (g, "CLEAR", 1330, 34, 18, col);
         for (int m = 0; m < kMods; ++m) { hand (g, juce::String (m + 1), { modX (m) - 44, 281 }, 19, ink); hand (g, "RATE", { modX (m) - 34, 346 }, 17, ink, 0, 0.5f); hand (g, "DEPTH", { modX (m) + 34, 346 }, 17, ink, 0, 0.5f); }
         return;
     }

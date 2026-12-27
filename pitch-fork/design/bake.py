@@ -32,7 +32,7 @@ def main(im):
 def shake(im):
     raw=im.copy(); d=ImageDraw.Draw(im); lcd(im,raw,*D['screen'])
     for i,x in enumerate(CX): mid(d,x-22,280,str(i+1),FT('BILLE-Tim',19),INK,'m'); tx(d,x-33,345,'RATE',FT('BILLE-Tim',16),INK); tx(d,x+24,345,'DEPTH',FT('BILLE-Tim',16),INK)
-    title(im,'titel_milkshake.svg',40,14,22); mid(d,40,46,'SHAKES THE WHOLE COW',FT('BILLE-Tim',17),CR,'l')
+    title(im,'titel_milkshake.svg',40,12,22); mid(d,40,44,'SHAKES THE WHOLE COW',FT('BILLE-Tim',17),CR,'l')
     for (x,y,r),s in zip(D['buttons'],('RANDOM','CLEAR')): mid(d,x-26,y,s,FT('BILLE-Tim',18),CR,'r')
     return im
 for l in ('metall','holz','fell'):

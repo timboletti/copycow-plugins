@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 1.0.0
+COPYCOW TRI-MOO 1.0.1
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 1.0.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 

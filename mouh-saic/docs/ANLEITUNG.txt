@@ -1,4 +1,4 @@
-COPYCOW MOUH-SAIC 1.7.1
+COPYCOW MOUH-SAIC 1.7.2
 Harvests sound into grains
 
 Granular-Effekt fuer macOS (VST3 und AU). Er nimmt den Klang laufend auf, zerlegt
@@ -6,7 +6,7 @@ ihn in kleine Stuecke (Grains) und setzt sie neu zusammen. In der DAW heisst er
 CC MOUH-SAIC, Hersteller COPYCOW.
 
 INSTALLIEREN
-"CC MOUH-SAIC 1.7.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOUH-SAIC 1.7.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Dennoch oeffnen".
 Braucht macOS 11 oder neuer, Apple Silicon oder Intel.

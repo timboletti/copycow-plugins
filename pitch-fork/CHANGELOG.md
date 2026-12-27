@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.2 (2026-12-27)
+
+- MILK-SHAKE im Kuhfell-Look: kürzeres Leder, passend zur Schrift, Schrift etwas höher
+
 ## 1.9.1 (2026-12-27)
 
 - Die Farm blubbert viel heftiger: höhere Beulen, mehr und größere Blasen durchs ganze Display, und zwischen den Ereignissen brodelt es weiter

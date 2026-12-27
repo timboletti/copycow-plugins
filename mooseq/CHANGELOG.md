@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 (2026-12-27)
+
+- MILK-SHAKE im Kuhfell-Look: kürzeres Leder, passend zur Schrift, Schrift etwas höher
+
 ## 0.5.0 (2026-12-27)
 
 - MILK-SHAKE: ON je Modulator, MAP weist Ziele per Klick auf den Regler zu
