@@ -213,11 +213,13 @@ A['mooseq']=dict(start=['Drop CC MOOSEQ on a MIDI track and press play. The herd
 GRUPPEN=[['electric-cowbell','nose-ring','tri-moo','milky-way'],     # Synths
 ['graze','mooseq','hay-wire'],                           # Muster
 ['ochs','milk-bar'],                                     # Modulation für Ableton Live
-['pitch-fork','filter-farm','mouh-saic','rumi-nate'],                # Klang verbiegen
+['pitch-fork','filter-farm','mouh-saic','nose-ring','rumi-nate'],                # Klang verbiegen
 ['pump-house','mouhve-over'],                            # Platz machen
 ['fat-cow','mad-cow']]                                   # Dreck
 KAT=['SYNTHS','SEQUENCERS','MAX FOR LIVE','EFFECTS','DUCKERS','DISTORTION']   # Überschrift je Gruppe
 assert len(KAT)==len(GRUPPEN)
 # Freier Platz für ein angekündigtes Gerät: Gruppe -> (Name, Art, Text)
 BALD={}
-G=[next(g for g in G if g['id']==i) for r in GRUPPEN for i in r]
+G=[next(g for g in G if g['id']==i) for i in dict.fromkeys(i for r in GRUPPEN for i in r)]
+# Ein Gerät darf in zwei Gruppen stehen, dann mit eigenem Text: (Gruppe, Gerät) -> (Art, Text)
+KARTE={(0,'nose-ring'):('Resonator synth','Strings, tubes and bells, played from your keyboard. Also comes as an effect.'),(3,'nose-ring'):('Resonator','Turns whatever you send in into strings, tubes and bells. Also comes as a synth.')}
