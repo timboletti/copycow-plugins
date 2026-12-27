@@ -6,7 +6,7 @@ using namespace trimoo;
 static const char* const knobNames[kPerCow] = { "Tune", "Harmo", "Timbre", "Morph", "Decay", "Aux", "Color", "Level" };
 const StringArray& TriProcessor::own()
 {
-    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (auto* k : knobNames) s.add (String (c) + " " + String (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); return s; }(); return a;
+    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (auto* k : knobNames) s.add (String (c) + " " + String (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); for (auto* c : kCowNames) s.add (String (c) + " PAN"); s.add ("WIDE"); return s; }(); return a;
 }
 
 static CowProcessor::Layout makeLayout()
@@ -20,6 +20,7 @@ static CowProcessor::Layout makeLayout()
         for (int k = 0; k < kPerCow; ++k)
             if (k == Tune) l.add (std::make_unique<AudioParameterInt> (ParameterID { id ("Tune"), 1 }, n + "Tune", -24, 24, 0, AudioParameterIntAttributes().withLabel ("st")));
             else P::knob (l, id (knobNames[k]), n + knobNames[k], def[k]);
+        P::knob (l, id ("Pan"), n + "Pan", kPanHome[c]);
         for (int s = 0; s < kSlots; ++s) P::choice (l, TriProcessor::slotId (c, s), n + "Sound " + String (s + 1), sounds, (c * 6 + s * 5) % kSounds);
         for (int s = 0; s < kSlots; ++s) P::flag (l, TriProcessor::activeId (c, s), n + "Slot " + String (s + 1), s == 0);
         P::flag (l, id ("On"), n + "On", true); P::flag (l, id ("Seq"), n + "Seq", true); P::flag (l, id ("Cud"), n + "Cud", false); P::flag (l, id ("Lock"), n + "Lock", false);
@@ -27,7 +28,7 @@ static CowProcessor::Layout makeLayout()
         l.add (std::make_unique<AudioParameterInt> (ParameterID { id ("Steps"), 1 }, n + "Steps", 1, kSteps, kSteps));
     }
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "filter", 1 }, "Filter", NormalisableRange<float> (0, 1), 1.0f, AudioParameterFloatAttributes().withLabel ("Hz").withStringFromValueFunction ([] (float v, int) { return String (roundToInt (cutoffHz (v))); })));
-    P::knob (l, "drive", "Drive", 0); P::knob (l, "chase", "Chase", 0); P::knob (l, "swing", "Swing", 0);
+    P::knob (l, "drive", "Drive", 0); P::knob (l, "chase", "Chase", 0); P::knob (l, "swing", "Swing", 0); P::knob (l, "wide", "Wide", 0);
     P::choice (l, "mode", "Mode", modes, Split); P::choice (l, "scale", "Scale", scales, 0); P::choice (l, "root", "Root", roots, 0); P::flag (l, "run", "Run", true); P::flag (l, "on", "On", true);
     P::addMods (l, TriProcessor::own(), { Harmo, 8 + Timbre, Timbre, 16 + Morph, 8 + Morph, 24, 16 + Timbre, 16 + Harmo });
     return l;
@@ -39,9 +40,9 @@ TriProcessor::TriProcessor() : CowProcessor (makeLayout(), "TRIMOO", own(), 1u <
     for (int c = 0; c < 3; ++c)
     {
         auto& q = p[c]; for (int s = 0; s < 4; ++s) { q.sound[s] = raw (slotId (c, s)); q.active[s] = raw (activeId (c, s)); } for (int k = 0; k < kPerCow; ++k) q.v[k] = raw (cid (c, knobNames[k]));
-        q.on = raw (cid (c, "On")); q.seq = raw (cid (c, "Seq")); q.cud = raw (cid (c, "Cud")); q.lock = raw (cid (c, "Lock")); q.dir = raw (cid (c, "Dir")); q.speed = raw (cid (c, "Speed")); q.ear = raw (cid (c, "Ear")); q.length = raw (cid (c, "Steps"));
+        pan[c] = raw (cid (c, "Pan")); q.on = raw (cid (c, "On")); q.seq = raw (cid (c, "Seq")); q.cud = raw (cid (c, "Cud")); q.lock = raw (cid (c, "Lock")); q.dir = raw (cid (c, "Dir")); q.speed = raw (cid (c, "Speed")); q.ear = raw (cid (c, "Ear")); q.length = raw (cid (c, "Steps"));
     }
-    filter = raw ("filter"); drive = raw ("drive"); chase = raw ("chase"); swing = raw ("swing"); mode = raw ("mode"); scale = raw ("scale"); root = raw ("root"); run = raw ("run"); on = raw ("on");
+    filter = raw ("filter"); drive = raw ("drive"); chase = raw ("chase"); swing = raw ("swing"); wide = raw ("wide"); mode = raw ("mode"); scale = raw ("scale"); root = raw ("root"); run = raw ("run"); on = raw ("on");
     loadPreset (0);
 }
 
@@ -52,9 +53,9 @@ Settings TriProcessor::settings() const
     {
         auto& q = p[c]; auto& d = s.cow[c]; bool any = false; for (int k = 0; k < 4; ++k) { d.sound[k] = at (q.sound[k], 0, kSounds - 1); d.active[k] = yes (q.active[k]); any = any || d.active[k]; } if (! any) d.active[0] = true;
         for (int k = 0; k < kPerCow; ++k) d.v[(size_t) k] = k == Tune ? q.v[k]->load() / 48.0f + 0.5f : q.v[k]->load();
-        d.slot = slot[(size_t) c].load(); d.on = yes (q.on); d.seq = yes (q.seq); d.cud = yes (q.cud); d.lock = yes (q.lock); d.dir = at (q.dir, 0, 3); d.speed = at (q.speed, 0, 3); d.ear = at (q.ear, 0, 2); d.length = at (q.length, 1, kSteps);
+        d.pan = pan[c]->load(); d.slot = slot[(size_t) c].load(); d.on = yes (q.on); d.seq = yes (q.seq); d.cud = yes (q.cud); d.lock = yes (q.lock); d.dir = at (q.dir, 0, 3); d.speed = at (q.speed, 0, 3); d.ear = at (q.ear, 0, 2); d.length = at (q.length, 1, kSteps);
     }
-    s.filter = filter->load(); s.drive = drive->load(); s.chase = chase->load(); s.swing = swing->load(); s.mode = at (mode, 0, 2); s.scale = at (scale, 0, kScales - 1); s.root = at (root, 0, 11); s.run = yes (run); s.on = yes (on); return s;
+    s.filter = filter->load(); s.drive = drive->load(); s.chase = chase->load(); s.swing = swing->load(); s.wide = wide->load(); s.mode = at (mode, 0, 2); s.scale = at (scale, 0, kScales - 1); s.root = at (root, 0, 11); s.run = yes (run); s.on = yes (on); return s;
 }
 
 void TriProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitchMask); chunkPos = 0; modAt = 0; envelope = 0; current.fill (0); engine.prepare (sr); setLatencySamples (engine.latency()); }
@@ -198,6 +199,9 @@ void TriProcessor::applyPreset (int i)
         setParam (cid (c, "On"), 1); setParam (cid (c, "Seq"), 1); setParam (cid (c, "Cud"), m.special == 4 && c > 0 ? 1.0f : 0.0f); setParam (cid (c, "Lock"), 0); setParam (cid (c, "Dir"), (float) dir); setParam (cid (c, "Speed"), (float) speed); setParam (cid (c, "Ear"), (float) ear); setParam (cid (c, "Steps"), (float) q.len); slot[(size_t) c] = 0;
         for (int s = 0; s < kSteps; ++s) { Cell a; a.on = q.steps[s] != '-'; a.accent = q.steps[s] == 'X'; a.hop = q.hop >> s & 1; a.note = CharacterFunctions::getHexDigitValue ((juce_wchar) (uint8) q.notes[s]); engine.pattern.set (c, s, a); }
     }
+    // Breite je Bank: Techno schmal, Dream weit. BULL bleibt in der Mitte, COW und CALF tauschen von Herde zu Herde die Seite
+    static const float spread[7] = { .10f, .16f, .14f, .20f, .22f, .20f, .30f }, width[7] = { .12f, .45f, .25f, .20f, .28f, .60f, .50f }; const int b = i / perBank; const float side = i % 2 ? spread[b] : -spread[b];
+    setParam (cid (0, "Pan"), 0.5f); setParam (cid (1, "Pan"), 0.5f + side * 0.8f); setParam (cid (2, "Pan"), 0.5f - side); setParam ("wide", width[b]);
     setParam ("filter", lim (h.filter + m.filter)); setParam ("drive", lim (h.drive + m.drive)); setParam ("chase", h.chase); setParam ("swing", lim (h.swing + m.swing)); setParam ("mode", (float) (m.special == 5 ? (int) Split : h.mode)); setParam ("scale", (float) h.scale); setParam ("root", (float) h.root); setParam ("run", 1);
 }
 
@@ -211,10 +215,10 @@ void TriProcessor::randomise()
         const int used = chance (0.5f) ? 1 : 2 + dice (2); for (int s = 0; s < 4; ++s) { setParam (slotId (c, s), (float) pick[(size_t) s]); setParam (activeId (c, s), s < used ? 1.0f : 0.0f); } slot[(size_t) c] = 0; const bool drum = pick[0] == Kick || pick[0] == Snare || pick[0] == Hat;
         setParam (cid (c, "Tune"), chance (0.8f) ? 0.0f : (float) (dice (2) ? 7 : -5)); setParam (cid (c, "Harmo"), in (0.05f, 0.95f)); setParam (cid (c, "Timbre"), in (0.2f, 0.85f)); setParam (cid (c, "Morph"), drum ? in (0.15f, 0.5f) : in (0.1f, 0.9f)); setParam (cid (c, "Decay"), in (0.22f, 0.62f)); setParam (cid (c, "Aux"), chance (0.35f) ? in (0.15f, 0.9f) : 0.0f); setParam (cid (c, "Color"), chance (0.7f) ? 0.5f : in (0.1f, 0.9f)); setParam (cid (c, "Level"), c == 0 ? 0.84f : c == 1 ? 0.74f : 0.70f);
         const int dirs[] = { 0, 0, 0, 0, 2, 3 }, speeds[] = { 1, 1, 1, 1, 0, 2, 3 }, ears[] = { 0, 0, 1, 2 }, lens[] = { 16, 16, 12, 10, 9, 7, 14, 5 }; setParam (cid (c, "On"), 1); setParam (cid (c, "Dir"), (float) dirs[dice (6)]); setParam (cid (c, "Speed"), (float) (c ? speeds[dice (7)] : 1)); setParam (cid (c, "Ear"), (float) (c ? ears[dice (4)] : 0)); setParam (cid (c, "Steps"), (float) (c ? lens[dice (8)] : dice (4) ? 16 : 12));
-        const float dense = in (0.35f, 0.65f), hop = used > 1 ? in (0.1f, 0.35f) : 0.0f; static const int low[] = { 0, 0, 0, 0, 1, 2, 3, 5 };
+        setParam (cid (c, "Pan"), c == 0 ? 0.5f : in (0.15f, 0.85f)); const float dense = in (0.35f, 0.65f), hop = used > 1 ? in (0.1f, 0.35f) : 0.0f; static const int low[] = { 0, 0, 0, 0, 1, 2, 3, 5 };
         for (int s = 0; s < kSteps; ++s) { Cell q; q.on = s == 0 || chance (dense + (s % 4 ? 0.0f : 0.2f)); q.accent = q.on && chance (s % 4 ? 0.15f : 0.55f); q.hop = chance (hop); q.note = c == 0 || drum ? low[dice (8)] : dice (8); if (q.on && chance (0.14f)) { const int k = dice (3); q.lock = 1 << k; q.value[(size_t) k] = random.nextFloat(); } engine.pattern.set (c, s, q); }
     }
-    static const int modes[] = { Split, Split, Split, Split, Pass, Stack }; setParam ("mode", (float) modes[dice (6)]); setParam ("filter", in (0.7f, 1)); setParam ("drive", chance (0.5f) ? in (0, 0.5f) : 0.05f); setParam ("chase", in (0, 0.7f)); setParam ("swing", in (0, 0.35f)); setParam ("run", 1);
+    static const int modes[] = { Split, Split, Split, Split, Pass, Stack }; setParam ("mode", (float) modes[dice (6)]); setParam ("filter", in (0.7f, 1)); setParam ("drive", chance (0.5f) ? in (0, 0.5f) : 0.05f); setParam ("chase", in (0, 0.7f)); setParam ("swing", in (0, 0.35f)); setParam ("wide", in (0, 0.7f)); setParam ("run", 1);
     presetName = a[dice (a.size())] + " " + n[dice (n.size())]; dirty = false;
 }
 

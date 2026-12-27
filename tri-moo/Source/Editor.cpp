@@ -21,11 +21,11 @@ TriEditor::TriEditor (TriProcessor& p) : CowEditor (p, 872, "TRI-MOO", "THREE IS
             q.lockGet = [this, c, k]() -> float { if (stepCow != c) return -1; const Cell a = tri.engine.pattern.get (c, step); return a.lock >> k & 1 ? a.value[(size_t) k] : tri.value (TriProcessor::cid (c, k == 0 ? "Harmo" : k == 1 ? "Timbre" : "Morph")); };
             q.lockSet = [this, c, k] (float v) { Cell a = tri.engine.pattern.get (c, step); a.lock |= 1 << k; a.value[(size_t) k] = v; tri.engine.pattern.set (c, step, a); tri.patternTouched(); }; addKnob (q);
         }
-        addKnob (add ("TUNE", "Tune", -30, 626, 23, 664, 18, Tune)); addKnob (add ("DECAY", "Decay", 28, 626, 23, 664, 18, Decay)); addKnob (add ("AUX", "Aux", 86, 626, 23, 664, 18, Aux)); addKnob (add ("LEVEL", "Level", 144, 626, 23, 664, 17, Level, -4));
-        addPress ({ (int) x - 178, 600, 52, 52 }, cow + " on", [this, c] { stage->toggle (c, "On", "ON", "AWAKE", "ASLEEP"); }); addPress ({ (int) x - 118, 600, 52, 52 }, cow + " sequencer", [this, c] { stage->toggle (c, "Seq", "SEQ", "ON", "OFF, PLAY YOUR KEYS"); });
+        addKnob (add ("TUNE", "Tune", -53, 626, 21, 662, 17, Tune)); addKnob (add ("DECAY", "Decay", -1, 626, 21, 662, 17, Decay)); addKnob (add ("AUX", "Aux", 51, 626, 21, 662, 17, Aux)); addKnob (add ("LEVEL", "Level", 101, 626, 21, 662, 17, Level)); { auto q = add ("PAN", "Pan", 149, 626, 21, 662, 17, -1); q.target = kPanTarget + c; addKnob (q); }
+        addPress ({ (int) x - 182, 602, 48, 48 }, cow + " on", [this, c] { stage->toggle (c, "On", "ON", "AWAKE", "ASLEEP"); }); addPress ({ (int) x - 131, 602, 48, 48 }, cow + " sequencer", [this, c] { stage->toggle (c, "Seq", "SEQ", "ON", "OFF, PLAY YOUR KEYS"); });
     }
     auto global = [this] (const char* label, const char* id, float x, float r, int target) { addKnob ({ [label] { return String (label); }, [id] { return String (id); }, x, 742, r, 791, 20, target, label }); };
-    global ("FILTER", "filter", 112, 33, kFilterTarget); global ("DRIVE", "drive", 208, 27, kDriveTarget); global ("CHASE", "chase", 298, 27, -1); global ("SWING", "swing", 388, 27, -1);
+    global ("FILTER", "filter", 100, 33, kFilterTarget); global ("DRIVE", "drive", 188, 26, kDriveTarget); global ("WIDE", "wide", 266, 26, kWideTarget); global ("CHASE", "chase", 344, 26, -1); global ("SWING", "swing", 422, 26, -1);
     for (int i = 0; i < 3; ++i) addPress ({ 512 + 100 * i, 714, 56, 56 }, kModeNames[i], [this, i] { const char* n[] = { "ALL TOGETHER", "EACH ITS OWN", "ONE BY ONE" }; proc.setParam ("mode", (float) i); proc.dirty = true; say (kModeNames[i], n[i]); });
     addPress ({ 858, 703, 68, 78 }, "Run", [this] { toggle ("run", "SEQUENCERS"); }); addPress ({ 980, 710, 64, 64 }, "Random", [this] { proc.randomise(); flash = 6; stepCow = step = -1; stage->closeAll(); }); addPress ({ 1108, 710, 64, 64 }, "On", [this] { toggle ("on", "TRI-MOO"); });
     finish();
@@ -34,10 +34,10 @@ int TriEditor::lights() const { int v = roundToInt (proc.value ("mode")) | (proc
 String TriEditor::knobText (int i) const
 {
     auto pc = [] (float v) { return String (roundToInt (v * 100)) + "%"; };
-    if (i >= 24) switch (i - 24) { case 0: { const float hz = cutoffHz (proc.value ("filter")); return hz > 999 ? String (hz / 1000, 1) + " KHZ" : String (roundToInt (hz)) + " HZ"; } case 1: return pc (proc.value ("drive")); case 2: return pc (proc.value ("chase")); default: return pc (proc.value ("swing")); }
-    const int c = i / 8, k = i % 8; const int sound = roundToInt (proc.value (TriProcessor::slotId (c, tri.slot[(size_t) c]))), e = kEngineOf[sound]; if (k == 0) return kSoundNames[sound];
+    if (i >= 27) switch (i - 27) { case 0: { const float hz = cutoffHz (proc.value ("filter")); return hz > 999 ? String (hz / 1000, 1) + " KHZ" : String (roundToInt (hz)) + " HZ"; } case 1: return pc (proc.value ("drive")); case 2: return pc (proc.value ("wide")); case 3: return pc (proc.value ("chase")); default: return pc (proc.value ("swing")); }
+    const int c = i / 9, k = i % 9; const int sound = roundToInt (proc.value (TriProcessor::slotId (c, tri.slot[(size_t) c]))), e = kEngineOf[sound]; if (k == 0) return kSoundNames[sound];
     if (k <= 3) { const float v = specs[(size_t) i].lockGet(), now = v >= 0 ? v : proc.value (specs[(size_t) i].id()); if (k == 1 && e >= 2 && e <= 4) return tri.patchName (e - 2, now); return (v >= 0 ? "STEP " + String (step + 1) + " " : String()) + pc (now); }
-    const float v = proc.value (specs[(size_t) i].id()); if (k == 4) return (v > 0 ? "+" : "") + String (roundToInt (v)) + " ST"; if (k == 5 && v >= PlaitsVoice::hold) return "HOLD"; return pc (v);
+    const float v = proc.value (specs[(size_t) i].id()); if (k == 4) return (v > 0 ? "+" : "") + String (roundToInt (v)) + " ST"; if (k == 5 && v >= PlaitsVoice::hold) return "HOLD"; if (k == 8) { const int d = roundToInt (v * 100) - 50; return d == 0 ? String ("CENTER") : (d < 0 ? "LEFT " : "RIGHT ") + String (std::abs (d) * 2); } return pc (v);
 }
 void TriEditor::paintPanel (Graphics& g)
 {
@@ -46,8 +46,8 @@ void TriEditor::paintPanel (Graphics& g)
         const float x = middle[c]; const int s = roundToInt (proc.value (TriProcessor::slotId (c, tri.slot[(size_t) c])));
         for (int k = 0; k < kSounds; ++k) { const float a = degreesToRadians (-135.0f + 270.0f * (float) k / 23); const Point<float> m (x - 147, 516); g.setColour (k == s ? Colour (0xffe0140a) : ink); g.drawLine (Line<float> (m.getPointOnCircumference (34.5f, a), m.getPointOnCircumference (40, a)), k == s ? 3.0f : k % 6 ? 1.4f : 2.6f); }
         for (int k = 0; k < 2; ++k) light (g, { x - 16 + 101 * (float) k, 472, 16, 16 }, jlimit (0.0f, 1.0f, led[c] * 1.3f - (float) k * 0.3f), true, 8);
-        if (proc.value (TriProcessor::cid (c, "On")) > 0.5f) light (g, { x - 175, 603, 46, 46 }, 1, true, 10); if (proc.value (TriProcessor::cid (c, "Seq")) > 0.5f) light (g, { x - 115, 603, 46, 46 }, 1, true, 10);
-        handText (g, "ON", x - 152, 664, 19, 1, ink); handText (g, "SEQ", x - 92, 664, 19, 1, ink);
+        if (proc.value (TriProcessor::cid (c, "On")) > 0.5f) light (g, { x - 179, 605, 42, 42 }, 1, true, 10); if (proc.value (TriProcessor::cid (c, "Seq")) > 0.5f) light (g, { x - 128, 605, 42, 42 }, 1, true, 10);
+        handText (g, "ON", x - 158, 662, 17, 1, ink); handText (g, "SEQ", x - 107, 662, 17, 1, ink);
     }
     const int m = roundToInt (proc.value ("mode")); for (int i = 0; i < 3; ++i) { if (i == m) light (g, { 515 + 100 * (float) i, 717, 50, 50 }, 1, true, 10); handText (g, kModeNames[i], 540 + 100 * (float) i, 791, 20, 1, ink); }
     if (proc.value ("run") > 0.5f) light (g, { 858, 703, 68, 77 }, 1, false, 0); if (flash > 0) light (g, { 983, 713, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1111, 713, 58, 58 }, 1, true, 12);
