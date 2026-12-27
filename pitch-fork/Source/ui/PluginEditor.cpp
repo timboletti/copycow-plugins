@@ -135,17 +135,17 @@ PitchForkEditor::~PitchForkEditor()
 float PitchForkEditor::fittingScale (float wanted, bool open) const
 {
     if (const auto* d = Desktop::getInstance().getDisplays().getPrimaryDisplay())
-        if (const float room = (float) d->userArea.getHeight() - 60; room > 300 && wanted * (float) heightFor (open) > room) return jmax (.5f, std::floor (room / (float) heightFor (open) * 20) / 20);
+        if (const float room = (float) d->userArea.getHeight() - 60; room > 300 && wanted * (float) heightFor (open) > room) return jmax (.4f, std::floor (room / (float) heightFor (open) * 20) / 20);
     return wanted;
 }
 
 void PitchForkEditor::setScale (float s)
 {
-    const int h = heightFor (proc.shakeOpen); s = jlimit (.5f, 1.5f, s);
+    const int h = heightFor (proc.shakeOpen); s = jlimit (.4f, 1.5f, s);
     drawer.setVisible (proc.shakeOpen); mod.lever = proc.shakeOpen ? "modDown" : "modUp"; mod.repaint();
     // Erst die Grenzen, dann die Groesse: sonst zieht das alte Seitenverhaeltnis das Fenster zurueck
     getConstrainer()->setFixedAspectRatio ((double) baseW / h);
-    getConstrainer()->setSizeLimits (baseW / 2, h / 2, baseW * 3 / 2, h * 3 / 2);
+    getConstrainer()->setSizeLimits (fullW / 2, h * fullW / (2 * baseW), baseW * 3 / 2, h * 3 / 2);
     setSize (roundToInt (s * (float) baseW), roundToInt (s * (float) h));
     resized(); // auch wenn die Groesse zufaellig gleich blieb
 }
@@ -162,9 +162,9 @@ void PitchForkEditor::setDrawerOpen (bool open)
 
 void PitchForkEditor::stepScale (int d)
 {
-    static constexpr int steps[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 }; const int c = roundToInt (100.0f * (float) getWidth() / (float) baseW); int n = d == 0 ? 90 : c;
+    static constexpr int steps[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 }; const int c = roundToInt (100.0f * (float) getWidth() / (float) fullW); int n = d == 0 ? 90 : c;
     if (d > 0) { for (int v : steps) if (v > c + 1) { n = v; break; } } else if (d < 0) for (int i = 8; i >= 0; --i) if (steps[i] < c - 1) { n = steps[i]; break; }
-    closedScale = 0; setScale ((float) n / 100.0f);
+    closedScale = 0; setScale ((float) n / 100.0f * (float) fullW / (float) baseW);
 }
 
 void PitchForkEditor::resized()

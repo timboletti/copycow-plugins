@@ -64,7 +64,7 @@ public:
 
     juce::AudioProcessorValueTreeState state;
     pitchfork::PitchForkCore core;
-    juce::Point<int> editorSize { 1080, 866 };
+    juce::Point<int> editorSize { 864, 693 };
 
 private:
     void timerCallback() override;

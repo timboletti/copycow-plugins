@@ -222,7 +222,7 @@ void PitchForkProcessor::getStateInformation (MemoryBlock& mb)
     t.setProperty ("version", 3, nullptr);
     t.setProperty ("shakeOpen", shakeOpen, nullptr); t.setProperty ("look", look, nullptr);
     for (int m = 1; m <= milkshake::kMods; ++m) t.setProperty ("target" + String (m), state.getParameter (id::mod (m, "Target"))->getCurrentValueAsText(), nullptr); // als Name, falls sich die Liste einmal aendert
-    t.setProperty ("w", editorSize.x, nullptr); t.setProperty ("h", editorSize.y, nullptr);
+    t.setProperty ("w", editorSize.x, nullptr); t.setProperty ("h", editorSize.y, nullptr); t.setProperty ("sizing", 2, nullptr);
     if (auto x = t.createXml()) copyXmlToBinary (*x, mb);
 }
 
@@ -241,7 +241,8 @@ void PitchForkProcessor::setStateInformation (const void* data, int size)
     }
     if (t.hasProperty ("curve")) storeCurve (curveFromString (t["curve"].toString()));
     { const ScopedLock sl (curveLock); presetName = t.getProperty ("preset", "Init").toString(); }
-    editorSize = { jlimit (600, 1800, (int) t.getProperty ("w", 1080)), jlimit (440, 2100, (int) t.getProperty ("h", 866)) };
+    editorSize = { jlimit (480, 1800, (int) t.getProperty ("w", 864)), jlimit (380, 2100, (int) t.getProperty ("h", 693)) };
+    if ((int) t.getProperty ("sizing", 1) < 2 && (editorSize.x == 1080 || editorSize.x == 1200)) editorSize = { 864, 693 }; // bis 1.6.2 die Startgroesse, nicht selbst gewaehlt
     shakeOpen = t.getProperty ("shakeOpen", false); look = validLook (t.getProperty ("look", (bool) t.getProperty ("wood", false) ? 2 : 1));
     // Fehlende Parameter (Projekt aus einer aelteren Version) ausdruecklich auf Standard setzen
     for (auto* p : getParameters())

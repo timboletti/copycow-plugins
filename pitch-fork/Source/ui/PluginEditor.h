@@ -5,7 +5,8 @@
 class PitchForkEditor final : public juce::AudioProcessorEditor, private juce::ChangeListener, private juce::AudioProcessorValueTreeState::Listener, private juce::AsyncUpdater, private juce::Timer
 {
 public:
-    static constexpr int baseW = layout::width, baseH = layout::height;
+    static constexpr int baseW = layout::width, baseH = layout::height; // gezeichnet wird auf dieser Flaeche
+    static constexpr int fullW = 960;                                   // SIZE 100 % ist so breit wie bei den anderen COPYCOW-Plugins
     explicit PitchForkEditor (PitchForkProcessor&);
     ~PitchForkEditor() override;
     void paint (juce::Graphics& g) override { g.fillAll (colours::bg); }

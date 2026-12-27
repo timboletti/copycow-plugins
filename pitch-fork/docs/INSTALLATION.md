@@ -1,6 +1,6 @@
 # Installation
 
-**Installer:** `CC PITCH-FORK 1.6.2 Installer.pkg` öffnen. Danach die DAW neu scannen lassen.
+**Installer:** `CC PITCH-FORK 1.6.3 Installer.pkg` öffnen. Danach die DAW neu scannen lassen.
 
 **Von Hand:**
 - `CC PITCH-FORK.vst3` nach `/Library/Audio/Plug-Ins/VST3`

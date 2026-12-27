@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.3 (2026-12-27)
+
+- Fenster kleiner: SIZE 100 % ist jetzt 960 breit wie bei den anderen Plugins, neue Instanzen öffnen mit 864 x 693 statt 1080 x 866
+- Projekte mit der alten Startgröße öffnen ebenfalls kleiner, selbst gewählte Größen bleiben
+
 ## 1.6.2 (2026-12-27)
 
 - Die Schublade heißt MILK-SHAKE
