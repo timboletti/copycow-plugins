@@ -1,0 +1,63 @@
+COPYCOW MOUHVE-OVER 0.6.3
+Stop fighting start mixing
+
+Senkt auf einer Spur nur die Frequenzen ab, in denen gerade ein anderes Signal Platz
+braucht. Gedacht zum Mischen, 43 ms Latenz (Ableton gleicht sie aus).
+
+INSTALLIEREN
+"CC MOUHVE-OVER 0.6.3 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+Aus dem Zip statt mit dem Installer: CC MOUHVE-OVER.vst3 nach
+Library/Audio/Plug-Ins/VST3 im Benutzerordner legen (die .component gehoert nach
+Library/Audio/Plug-Ins/Components und wird nur fuer Logic gebraucht).
+
+SOFORT HOEREN
+1. CC MOUHVE-OVER auf die Spur legen, die Platz machen soll, z. B. Bass.
+2. Links am Geraet das kleine Dreieck oeffnen und Sidechain einschalten.
+3. Als Quelle die Spur waehlen, die Platz braucht, z. B. Kick.
+
+BEDIENUNG
+Regler hoch und runter ziehen, Doppelklick stellt zurueck. Ein Klick auf den Wert
+im Display erlaubt die Eingabe, z. B. 1.2k oder 80 ms. Alle Regler lassen sich
+automatisieren.
+
+REGLER
+AMOUNT     0 bis 100 %       Tiefe der Absenkung, 100 % = bis 30 dB
+ATTACK     1 bis 250 ms      wie schnell abgesenkt wird
+RELEASE    10 ms bis 2 s     wie schnell das Signal zurueckkommt
+LOW CUT    20 Hz bis 20 kHz  darunter wird nicht geduckt
+HIGH CUT   20 Hz bis 20 kHz  darueber wird nicht geduckt
+MIX        0 bis 100 %       Mischung aus geducktem und unberuehrtem Signal
+OUTPUT     -24 bis +12 dB    Ausgangspegel
+
+SCHALTER UND TASTER
+PROTECT    nimmt einen Frequenzbereich vom Ducken aus. Den Bereich im Display ziehen
+           (in der DAW: Protect Low und Protect High)
+AUTO GAIN  gleicht den mittleren Pegelverlust langsam aus, hoechstens 6 dB
+ON         leuchtet, wenn der Effekt arbeitet. In der DAW heisst er "Bypass"
+
+DISPLAY
+Violette Flaeche  Sidechain
+Graue Linie       Signal der eigenen Spur
+Tuerkis           aktuelle Absenkung, oben rechts als Zahl
+Gelbe Griffe      LOW CUT und HIGH CUT, direkt ziehbar
+Pinke Griffe      PROTECT-Bereich
+Die zwoelf LEDs zeigen, in welchem Frequenzbereich gerade abgesenkt wird.
+
+FUSSZEILE
+SIZE - und +   Fenstergroesse von 50 bis 150 %, soweit der Bildschirm reicht. Ein
+               Klick auf das Wort SIZE stellt die Standardgroesse 90 % ein.
+LOOKS 1 2 3    Metall, Holz, Kuhfell.
+Groesse und Look werden im Projekt gespeichert, nicht in Presets. Sie aendern den
+Klang nicht. Eine MILK-SHAKE-Schublade gibt es in diesem Plugin nicht.
+Mauszeiger ueber der Plakette oben rechts: Name und Version.
+
+PRESETS
+Pfeile im Display blaettern, ein Klick auf den Namen oeffnet die Liste mit 420
+Presets in 14 Kategorien. Eigene ueber "Save as...". Sie liegen im Benutzerordner
+unter Library/Audio/Presets/COPYCOW.
+
+LIZENZEN
+JUCE 9 (juce.com, AGPLv3 oder JUCE-Lizenz), VT323 (SIL Open Font License),
+Heavitas von Deepak Singh Dogra nur als Grafik.

@@ -1,0 +1,65 @@
+COPYCOW PUMP-HOUSE 0.6.3
+Udderly Rhythmic
+
+Duckt im Takt nach einer Kurve. Braucht keinen Sidechain und hat keine Latenz.
+
+INSTALLIEREN
+"CC PUMP-HOUSE 0.6.3 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+Aus dem Zip statt mit dem Installer: CC PUMP-HOUSE.vst3 nach
+Library/Audio/Plug-Ins/VST3 im Benutzerordner legen (die .component gehoert nach
+Library/Audio/Plug-Ins/Components und wird nur fuer Logic gebraucht).
+
+SOFORT HOEREN
+CC PUMP-HOUSE auf eine Spur legen und Play druecken.
+
+BEDIENUNG
+Regler hoch und runter ziehen, Doppelklick stellt zurueck. Ein Klick auf den Wert
+im Display erlaubt die Eingabe, z. B. 1.2k oder 80 ms. Alle Regler lassen sich
+automatisieren.
+
+REGLER
+AMOUNT     0 bis 100 %       wie weit die Lautstaerke faellt: 50 % = 12 dB,
+                             80 % = 36 dB, 100 % = Stille
+SKEW       -100 bis +100 %   schiebt die Kurve zum Anfang oder Ende des Zyklus
+RATE       4 Bars bis 1/32   Laenge eines Durchlaufs, D = punktiert, T = Triole
+           0,05 bis 30 Hz    dasselbe bei FREE
+PHASE      0 bis 100 %       verschiebt die Kurve im Takt, 50 % setzt die Absenkung
+                             auf die Zwischenschlaege
+SMOOTH     0,5 bis 200 ms    rundet harte Kanten ab, hoeher stellen, wenn es klickt
+LOW CUT    20 Hz bis 20 kHz  darunter wird nicht geduckt
+HIGH CUT   20 Hz bis 20 kHz  darueber wird nicht geduckt, 160 Hz = nur der Bass pumpt
+OUTPUT     -24 bis +12 dB    Ausgangspegel
+
+SCHALTER UND TASTER
+SYNC/FREE  SYNC folgt Songposition und Tempo und laeuft auch bei gestopptem Song
+           weiter. FREE laeuft in eigener Geschwindigkeit
+RANDOM     wuerfelt einen neuen Rhythmus samt Namen. OUTPUT, SYNC/FREE und ON
+           bleiben. Gefaellt ein Wurf: auf den Namen klicken, "Save as..."
+ON         leuchtet, wenn der Effekt arbeitet. In der DAW heisst er "Bypass"
+
+DISPLAY
+Grundformen: PUMP, HOLD, SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, CUSTOM.
+Kurve zeichnen: Punkte ziehen, Strecken nach oben oder unten biegen, Doppelklick
+setzt oder loescht einen Punkt. Punkte rasten ein, mit Umschalt nicht. Eine
+veraenderte Grundform wird zu CUSTOM.
+Rechts: Spektrum und geduckter Bereich. Die gelben Griffe sind LOW CUT und HIGH CUT.
+Die zwoelf LEDs zeigen, wie stark gerade abgesenkt wird.
+
+FUSSZEILE
+SIZE - und +   Fenstergroesse von 50 bis 150 %, soweit der Bildschirm reicht. Ein
+               Klick auf das Wort SIZE stellt die Standardgroesse 90 % ein.
+LOOKS 1 2 3    Metall, Holz, Kuhfell.
+Groesse und Look werden im Projekt gespeichert, nicht in Presets. Sie aendern den
+Klang nicht. Eine MILK-SHAKE-Schublade gibt es in diesem Plugin nicht.
+Mauszeiger ueber der Plakette oben rechts: Name und Version.
+
+PRESETS
+Pfeile im Display blaettern, ein Klick auf den Namen oeffnet die Liste mit 420
+Presets in 14 Kategorien. Eigene ueber "Save as...". Sie liegen im Benutzerordner
+unter Library/Audio/Presets/COPYCOW.
+
+LIZENZEN
+JUCE 9 (juce.com, AGPLv3 oder JUCE-Lizenz), VT323 (SIL Open Font License),
+Heavitas von Deepak Singh Dogra nur als Grafik.

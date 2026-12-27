@@ -1,0 +1,5 @@
+build/
+dist/
+.DS_Store
+design/*.json
+design/Heavitas.ttf

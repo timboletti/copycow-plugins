@@ -1,0 +1,96 @@
+#pragma once
+#include "TimeProcessor.h"
+#include "shared/LookAndFeel.h"
+#include "shared/ParameterTools.h"
+#include <juce_dsp/juce_dsp.h>
+
+namespace timeduck
+{
+/** Die acht Grundformen als Reiter im Display. */
+class ShapeTabs : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    ShapeTabs (juce::RangedAudioParameter&, ducks::DuckLookAndFeel&);
+    void update();
+    void paint (juce::Graphics&) override;
+    void mouseMove (const juce::MouseEvent& e) override { hover = tabAt (e.getPosition()); repaint(); }
+    void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
+    void mouseDown (const juce::MouseEvent&) override;
+
+private:
+    int tabAt (juce::Point<int>) const;
+    juce::RangedAudioParameter& parameter;
+    ducks::DuckLookAndFeel& look;
+    std::array<juce::Rectangle<int>, 8> areas;
+    int selected = -1, hover = -1;
+};
+
+/** Kurve eines Zyklus mit laufender Wellenform. Punkte ziehen, Strecken biegen, Doppelklick setzt oder löscht. */
+class CurveDisplay : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    CurveDisplay (TimeDuckProcessor&, ducks::DuckLookAndFeel&);
+    void update();
+    void paint (juce::Graphics&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+
+private:
+    // Die Anzeige zeigt die Kurve so, wie sie klingt: mit Skew und Phase
+    juce::Rectangle<float> frame() const;
+    juce::Rectangle<float> plot() const;
+    float toScreenX (float curveX) const;       // 0..1 im Zyklus
+    float toCurveX (float screenX) const;
+    juce::Point<float> position (int point) const;
+    int pointAt (juce::Point<float>) const;
+    int segmentAt (juce::Point<float>) const;
+    float skew() const;
+    float phase() const;
+    float heardAt (float cyclePosition) const;
+
+    TimeDuckProcessor& processor;
+    ducks::DuckLookAndFeel& look;
+    Curve curve;
+    int version = -1;
+    int hoverPoint = -1, hoverSegment = -1, dragPoint = -1, dragSegment = -1;
+    float dragStartBend = 0, dragStartY = 0;
+};
+
+/** Spektrum mit dem Frequenzbereich, der geduckt wird. Die türkise Linie zeigt live, wie viel dort fehlt.
+    Low Cut und High Cut sind ziehbar. */
+class RangeDisplay : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    RangeDisplay (TimeDuckProcessor&, ducks::DuckLookAndFeel&);
+    void update (float seconds);
+    void paint (juce::Graphics&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override { hover = -1; }
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+
+    /** Anteil des Duckings bei einer Frequenz, 0..1, passend zu den Weichen der Engine. */
+    static float weightAt (float hz, float lowCut, float highCut) noexcept;
+
+private:
+    juce::Rectangle<float> plot() const { return getLocalBounds().toFloat().withTrimmedRight (14.0f); }
+    float xForHz (float) const;
+    float hzForX (float) const;
+    float value (int handle) const { return params[(size_t) handle]->convertFrom0to1 (params[(size_t) handle]->getValue()); }
+    int handleAt (float x) const;
+
+    static constexpr int fftOrder = 12, numBars = 48;
+    TimeDuckProcessor& processor;
+    ducks::DuckLookAndFeel& look;
+    std::array<juce::RangedAudioParameter*, 2> params;      // Low Cut, High Cut
+    juce::dsp::FFT fft { fftOrder };
+    std::vector<float> buffer, window;
+    std::array<float, numBars> bars {};
+    int hover = -1, drag = -1;
+};
+}

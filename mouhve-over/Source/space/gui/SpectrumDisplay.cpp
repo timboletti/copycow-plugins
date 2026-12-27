@@ -1,0 +1,290 @@
+#include "SpectrumDisplay.h"
+
+namespace spaceduck
+{
+using namespace juce;
+namespace colours = ducks::colours;
+
+SpectrumDisplay::SpectrumDisplay (SpaceDuckProcessor& p, ducks::DuckLookAndFeel& l)
+    : processor (p), look (l),
+      params { p.state.getParameter (ids::lowCut), p.state.getParameter (ids::highCut),
+               p.state.getParameter (ids::protectLow), p.state.getParameter (ids::protectHigh) },
+      protectParam (p.state.getParameter (ids::protect))
+{
+    sc.fill (-120.0f); main.fill (-120.0f); red.fill (0.0f);
+    setTitle ("Spectrum");
+}
+
+Rectangle<float> SpectrumDisplay::plot() const { return getLocalBounds().toFloat(); }
+
+float SpectrumDisplay::xForHz (float hz) const
+{
+    const auto r = plot();
+    return r.getX() + r.getWidth() * std::log (hz / DisplayData::minHz) / std::log (DisplayData::maxHz / DisplayData::minHz);
+}
+float SpectrumDisplay::hzForX (float x) const
+{
+    const auto r = plot();
+    return DisplayData::minHz * std::pow (DisplayData::maxHz / DisplayData::minHz, jlimit (0.0f, 1.0f, (x - r.getX()) / r.getWidth()));
+}
+
+void SpectrumDisplay::analyseBass()
+{
+    auto& d = processor.getDisplay();
+    const auto fs = d.sampleRate.load();
+    const auto order = fs <= 50000.0 ? 13 : fs <= 100000.0 ? 14 : 15;
+    const auto n = 1 << order;
+    if (fft == nullptr || fft->getSize() != n)
+    {
+        fft = std::make_unique<dsp::FFT> (order);
+        buffer.resize ((size_t) n * 2);
+        window.resize ((size_t) n);
+        for (int i = 0; i < n; ++i) window[(size_t) i] = 0.5f - 0.5f * std::cos (MathConstants<float>::twoPi * (float) i / (float) n);
+    }
+    const auto end = d.scopePosition.load (std::memory_order_acquire);
+    for (int i = 0; i < n; ++i)
+        buffer[(size_t) i] = window[(size_t) i] * d.scope[(size_t) ((end - n + i + DisplayData::scopeSize) % DisplayData::scopeSize)].load (std::memory_order_relaxed);
+    std::fill (buffer.begin() + n, buffer.end(), 0.0f);
+    fft->performFrequencyOnlyForwardTransform (buffer.data(), true);
+
+    const auto binHz = (float) fs / (float) n;
+    auto dbAt = [&] (int k) { return Decibels::gainToDecibels (buffer[(size_t) jlimit (1, n / 2, k)] * 4.0f / (float) n, -120.0f); };
+    for (size_t i = 0; i < bass.size(); ++i)
+    {
+        const auto x = DisplayData::minHz * std::pow (1000.0f, (float) i / (float) (bass.size() - 1)) / binHz;
+        const auto k = (int) x;
+        auto t = x - (float) k;
+        t = t * t * (3.0f - 2.0f * t);
+        bass[i] = dbAt (k) * (1.0f - t) + dbAt (k + 1) * t;
+    }
+}
+
+void SpectrumDisplay::update (float seconds)
+{
+    analyseBass();
+    auto& d = processor.getDisplay();
+    float loudest = -120.0f;
+    for (size_t i = 0; i < sc.size(); ++i)
+    {
+        auto follow = [seconds] (float& v, float target, float fall) { v = jmax (target, v - fall * seconds); };
+        const auto octave = std::log2 (20.0f) + (float) i / (float) (sc.size() - 1) * std::log2 (1000.0f);
+        // Höhen werden wie üblich angehoben gezeigt (+3 dB/Okt.), der Bass bleibt in voller Höhe
+        const auto tilt = 3.0f * (jmax (octave, std::log2 (200.0f)) - std::log2 (1000.0f));
+        const auto fine = jlimit (0.0f, 1.0f, std::log2 (400.0f) - octave);      // unter 200 Hz ganz fein
+        const auto raw = d.sidechainDb[i].load (std::memory_order_relaxed) * (1.0f - fine) + bass[i] * fine;
+        loudest = jmax (loudest, raw);
+        follow (sc[i], raw + tilt, 60.0f);
+        follow (main[i], d.mainDb[i].load (std::memory_order_relaxed) + tilt, 40.0f);
+        red[i] = d.reductionDb[i].load (std::memory_order_relaxed);
+    }
+    quietSeconds = loudest > -80.0f ? 0.0f : quietSeconds + seconds;
+    repaint();
+}
+
+void SpectrumDisplay::paint (Graphics& g)
+{
+    const auto r = plot();
+    const std::array<int, 8> marks { 50, 100, 200, 500, 1000, 2000, 5000, 10000 };
+    g.setColour (colours::grid);
+    for (auto hz : marks) g.fillRect (Rectangle<float> (xForHz ((float) hz), r.getY(), 1.0f, r.getHeight()));
+    for (int db = 12; db < (int) reductionRangeDb; db += 12)
+        g.fillRect (Rectangle<float> (r.getX(), r.getY() + r.getHeight() * (float) db / reductionRangeDb, r.getWidth(), 1.0f));
+
+    auto curve = [&] (const std::array<float, DisplayData::numPoints>& v, auto&& toY)
+    {
+        Path p;
+        for (size_t i = 0; i < v.size(); ++i)
+        {
+            const auto x = r.getX() + r.getWidth() * (float) i / (float) (v.size() - 1);
+            const auto y = jlimit (r.getY(), r.getBottom(), toY (v[i]));
+            if (i == 0) p.startNewSubPath (x, y); else p.lineTo (x, y);
+        }
+        return p;
+    };
+    auto closed = [&] (Path p, float y) { p.lineTo (r.getRight(), y); p.lineTo (r.getX(), y); p.closeSubPath(); return p; };
+    auto levelY = [&] (float db) { return jmap (jlimit (-84.0f, 0.0f, db), -84.0f, 0.0f, r.getBottom(), r.getY() + r.getHeight() * 0.15f); };
+    auto redY = [&] (float db) { return r.getY() + 2.0f + (r.getHeight() - 2.0f) * db / reductionRangeDb; };
+
+    // --- Pegel: Sidechain als Fläche, Hauptsignal als feine Linie
+    const auto scPath = curve (sc, levelY);
+    g.setColour (colours::bar.withAlpha (0.6f));
+    g.fillPath (closed (scPath, r.getBottom()));
+    g.setColour (colours::axis);
+    g.strokePath (scPath, PathStrokeType (1.4f));
+    g.setColour (colours::source);
+    g.strokePath (curve (main, levelY), PathStrokeType (1.1f));
+
+    // --- Weggenommenes hängt von oben herab
+    const auto redPath = curve (red, redY);
+    g.setColour (colours::bar.withAlpha (0.72f));
+    g.fillPath (closed (redPath, r.getY()));
+
+    // --- Nicht bearbeitete Bereiche
+    g.setColour (colours::screen.withAlpha (0.65f));
+    g.fillRect (Rectangle<float>::leftTopRightBottom (r.getX(), r.getY(), xForHz (value (low)), r.getBottom()));
+    g.fillRect (Rectangle<float>::leftTopRightBottom (xForHz (value (high)), r.getY(), r.getRight(), r.getBottom()));
+    if (protectOn())
+    {
+        const auto a = xForHz (value (protectLow)), b = xForHz (value (protectHigh));
+        const auto zone = Rectangle<float>::leftTopRightBottom (jmin (a, b), r.getY(), jmax (a, b), r.getBottom());
+        g.setColour (colours::hot.withAlpha (0.24f));
+        g.fillRect (zone);
+        if (zone.getWidth() > 66.0f)
+        {
+            g.setColour (colours::name);
+            g.setFont (look.font (18.0f));
+            g.drawText ("PROTECT", zone.withTrimmedTop (r.getHeight() * 0.56f).withHeight (18.0f), Justification::centred, false);
+        }
+    }
+    ducks::DuckLookAndFeel::strokeGlowing (g, redPath);
+
+    // --- Beschriftung
+    g.setFont (look.font (16.0f));
+    g.setColour (colours::label);
+    for (auto hz : marks)
+        g.drawText (hz < 1000 ? String (hz) : String (hz / 1000) + "k", Rectangle<float> (xForHz ((float) hz) + 5.0f, r.getBottom() - 17.0f, 40.0f, 16.0f), Justification::centredLeft, false);
+    for (int db = 12; db < (int) reductionRangeDb; db += 12)
+        g.drawText ("-" + String (db) + " dB", Rectangle<float> (r.getRight() - 72.0f, r.getY() + r.getHeight() * (float) db / reductionRangeDb + 2.0f, 60.0f, 16.0f), Justification::centredRight, false);
+
+    // --- Griffe
+    auto handle = [&] (Handle h, Colour c)
+    {
+        const auto x = jlimit (r.getX() + 4.0f, r.getRight() - 4.0f, xForHz (value (h)));
+        const bool on = hover == h || drag == h;
+        g.setColour (on ? c.brighter (0.5f) : c);
+        g.fillRect (Rectangle<float> (x - 0.75f, r.getY(), 1.5f, r.getHeight()));
+        g.fillRect (Rectangle<float> (on ? 10.0f : 8.0f, 22.0f).withCentre ({ x, r.getBottom() - 41.0f }));
+        if (on)
+        {
+            const auto left = x > r.getRight() - 90.0f;
+            g.setFont (look.font (20.0f));
+            g.drawText (params[(size_t) h]->getCurrentValueAsText(),
+                        Rectangle<float> (left ? x - 90.0f : x + 10.0f, r.getBottom() - 51.0f, 80.0f, 20.0f),
+                        left ? Justification::centredRight : Justification::centredLeft, false);
+        }
+    };
+    if (protectOn()) { handle (protectLow, colours::hot); handle (protectHigh, colours::hot); }
+    handle (low, colours::point);
+    handle (high, colours::point);
+
+    // --- Zustand
+    if (quietSeconds > 1.5f)
+    {
+        auto box = r.withSizeKeepingCentre (610.0f, 54.0f);
+        g.setColour (colours::screen);
+        g.fillRect (box);
+        box.reduce (0.0f, 4.0f);
+        g.setColour (colours::name);
+        g.setFont (look.font (22.0f));
+        g.drawText (processor.isSidechainConnected() ? "No sidechain signal" : "Sidechain input is off", box.removeFromTop (23.0f), Justification::centred, false);
+        g.setColour (colours::value);
+        g.setFont (look.font (18.0f));
+        g.drawText ("Choose a source in the Sidechain section of your DAW, then press play.", box, Justification::centred, false);
+    }
+}
+
+SpectrumDisplay::Handle SpectrumDisplay::handleAt (Point<float> p) const
+{
+    if (! plot().contains (p)) return none;
+    auto best = none;
+    float distance = 9.0f;
+    auto test = [&] (Handle h)
+    {
+        const auto d = std::abs (jlimit (plot().getX(), plot().getRight(), xForHz (value (h))) - p.x);
+        if (d < distance) { distance = d; best = h; }
+    };
+    test (low); test (high);
+    if (protectOn())
+    {
+        test (protectLow); test (protectHigh);
+        if (best == none && p.x > xForHz (value (protectLow)) && p.x < xForHz (value (protectHigh))) return protectBody;
+    }
+    return best;
+}
+
+void SpectrumDisplay::setValue (Handle h, float hz)
+{
+    auto* p = params[(size_t) h];
+    p->setValueNotifyingHost (p->convertTo0to1 (jlimit (20.0f, 20000.0f, hz)));
+}
+
+void SpectrumDisplay::mouseMove (const MouseEvent& e)
+{
+    const auto h = handleAt (e.position);
+    if (h != hover) { hover = h; repaint(); }
+    setMouseCursor (h == none ? MouseCursor::NormalCursor : h == protectBody ? MouseCursor::DraggingHandCursor
+                                                                            : MouseCursor::LeftRightResizeCursor);
+}
+void SpectrumDisplay::mouseExit (const MouseEvent&) { hover = none; repaint(); }
+
+void SpectrumDisplay::mouseDown (const MouseEvent& e)
+{
+    drag = handleAt (e.position);
+    if (drag == none) return;
+    if (drag == protectBody)
+    {
+        dragStartHz = hzForX (e.position.x);
+        dragStartLow = value (protectLow);
+        dragStartHigh = value (protectHigh);
+        params[protectLow]->beginChangeGesture();
+        params[protectHigh]->beginChangeGesture();
+    }
+    else params[(size_t) drag]->beginChangeGesture();
+}
+
+void SpectrumDisplay::mouseDrag (const MouseEvent& e)
+{
+    const auto hz = hzForX (e.position.x);
+    constexpr float gap = 1.2f;
+    switch (drag)
+    {
+        case low:         setValue (low, jmin (hz, value (high) / gap)); break;
+        case high:        setValue (high, jmax (hz, value (low) * gap)); break;
+        case protectLow:  setValue (protectLow, jmin (hz, value (protectHigh) / gap)); break;
+        case protectHigh: setValue (protectHigh, jmax (hz, value (protectLow) * gap)); break;
+        case protectBody:
+        {
+            const auto k = jlimit (20.0f / dragStartLow, 20000.0f / dragStartHigh, hz / dragStartHz);
+            setValue (protectLow, dragStartLow * k);
+            setValue (protectHigh, dragStartHigh * k);
+            break;
+        }
+        case none: break;
+    }
+}
+
+void SpectrumDisplay::mouseUp (const MouseEvent&)
+{
+    if (drag == protectBody) { params[protectLow]->endChangeGesture(); params[protectHigh]->endChangeGesture(); }
+    else if (drag != none) params[(size_t) drag]->endChangeGesture();
+    drag = none;
+    repaint();
+}
+
+void LevelMeter::update (float seconds)
+{
+    const auto peak = processor.getDisplay().sidechainPeak.exchange (0.0f, std::memory_order_relaxed);
+    const auto db = Decibels::gainToDecibels (peak, -90.0f);
+    level = jmax (db, level - 40.0f * seconds);
+    holdAge += seconds;
+    if (db >= hold) { hold = db; holdAge = 0.0f; }
+    else if (holdAge > 1.2f) hold = jmax (level, hold - 30.0f * seconds);
+    repaint();
+}
+
+void LevelMeter::paint (Graphics& g)
+{
+    auto r = getLocalBounds().toFloat();
+    const auto label = r.removeFromBottom (18.0f);
+    auto y = [&] (float db) { return jmap (jlimit (-60.0f, 6.0f, db), -60.0f, 6.0f, r.getBottom(), r.getY()); };
+    g.setColour (colours::barDark.withAlpha (0.55f));
+    g.fillRect (r);
+    g.setColour (colours::value.withAlpha (0.8f));
+    g.fillRect (r.withTop (y (jmin (level, 0.0f))));
+    if (level > 0.0f) { g.setColour (colours::hot); g.fillRect (r.withTop (y (level)).withBottom (y (0.0f))); }
+    if (hold > -59.0f) { g.setColour (colours::point); g.fillRect (r.getX(), y (hold), r.getWidth(), 2.0f); }
+    g.setColour (colours::label);
+    g.setFont (look.font (16.0f));
+    g.drawText ("SC", label, Justification::centred, false);
+}
+}
