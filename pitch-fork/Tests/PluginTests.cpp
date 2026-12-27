@@ -172,6 +172,16 @@ int main (int argc, char** argv)
             sp (1, milkshake::Sine, tDepth, -.6f, 2); sp (2, milkshake::Wander, tFormant, .45f, 5); sp (3, milkshake::Hit, tDrive, .55f, 5); sp (4, milkshake::Random, tMutate, .4f, 8); p.setParam (id::modTo (1, tFormant), .2f); p.setParam (id::modTo (3, tMix), -.35f); p.shakeOpen = true; head.ppq = 0;
             for (int g = 0; g < 2; ++g) { x.reset (p.createEditor()); auto* pe = dynamic_cast<PitchForkEditor*> (x.get()); pe->setScale (1); if (g) { std::function<void (Component*)> f = [&] (Component* c) { if (auto* q = dynamic_cast<ShakeScreen*> (c)) q->mouseDown (MouseEvent (Desktop::getInstance().getMainMouseSource(), { 20, 150 }, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, q, q, Time::getCurrentTime(), { 20, 150 }, Time::getCurrentTime(), 1, false)); for (auto* d : c->getChildren()) f (d); }; f (x.get()); }
                 for (int i = 0; i < 80; ++i) { play (p, head, 3); pe->updateLights(); } shot (*x, dir.getChildFile (g ? "grid.png" : "shake.png")); if (g == 0) { p.setParam (id::mod (4, "On"), 0); std::function<void (Component*)> f = [&] (Component* c) { if (auto* q = dynamic_cast<ShakeScreen*> (c)) q->setMapping (2); for (auto* d : c->getChildren()) f (d); }; pe->updateLights(); f (x.get()); for (int i = 0; i < 12; ++i) pe->updateLights(); shot (*x, dir.getChildFile ("map.png")); p.setParam (id::mod (4, "On"), 1); pe->setDrawerOpen (true); } if (g == 0) { for (int l = 1; l <= 3; ++l) { pe->setLook (l); shot (*x, dir.getChildFile ("look" + String (l) + ".png")); } pe->setLook (1); } }
+            // Bilder fuer docs/screenshots: SIZE 100 % in 2-facher Aufloesung
+            const auto docs = dir.getChildFile ("screenshots"); docs.createDirectory();
+            for (int open = 0; open < 2; ++open)
+            {
+                x.reset(); p.shakeOpen = open > 0; head.ppq = 0; x.reset (p.createEditor()); auto* pe = dynamic_cast<PitchForkEditor*> (x.get()); pe->setScale ((float) PitchForkEditor::fullW / (float) PitchForkEditor::baseW); pe->setLook (1); pump();
+                for (int i = 0; i < 40; ++i) { play (p, head, 3); pe->updateLights(); }
+                if (open) { shot (*x, docs.getChildFile ("milkshake.png")); break; }
+                static const char* names[] = { "metall.png", "holz.png", "fell.png" };
+                for (int l = 1; l <= 3; ++l) { pe->setLook (l); shot (*x, docs.getChildFile (names[l - 1])); }
+            }
         }
     }
     p.setPlayHead (nullptr);

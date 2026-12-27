@@ -1,0 +1,126 @@
+COPYCOW PITCH-FORK 1.6.3
+Pitch happens
+
+Rhythmischer Pitch-Effekt: Eine Kurve bewegt die Tonhöhe im Takt.
+VST3 und AU für macOS, Apple-Chips und Intel.
+
+INSTALLIEREN
+"CC PITCH-FORK 1.6.3 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
+scannen lassen. Blockiert macOS den Installer: Systemeinstellungen, Datenschutz &
+Sicherheit, ganz unten "Trotzdem öffnen" (je nach Version "Dennoch öffnen").
+
+SOFORT HÖREN
+CC PITCH-FORK auf eine Audiospur mit Loop oder Stimme legen und Play drücken.
+Presetname links oben im Display anklicken: 420 Presets in 14 Kategorien.
+
+GRUNDSÄTZLICHES
+Werte stehen im Display über dem Regler. Klick auf einen Wert öffnet die Liste,
+schaltet um oder lässt dich eine Zahl eintippen. Doppelklick auf einen Regler
+stellt ihn zurück. Die acht LEDs zeigen, wie weit die Tonhöhe verschoben ist.
+
+DAS DISPLAY
+< und >        Vorheriges und nächstes Preset
+Presetname     Liste aller Presets, darunter die eigenen
+SAVE           Eigenes Preset speichern
+POINT          Doppelklick setzt oder löscht einen Punkt. Linie nach oben oder unten
+               ziehen biegt sie. Rechtsklick: Stufe, umdrehen, spiegeln.
+               Alt gedrückt halten ignoriert das Raster.
+DRAW           Kurve frei zeichnen
+STEPS          Stufen malen
+GRID           Raster: 4, 6, 8, 12, 16, 24 oder 32
+SINE, TRI, SAW, SQUARE, RANDOM, STEP   Fertige Kurvenformen
+UNDO, REDO     Rückgängig und wiederholen
+
+PITCH
+RANGE          Ausschlag der Kurve in Halbtönen, -48 bis +48. Negativ stellt die Kurve
+               auf den Kopf. Für kleinere Bewegungen DEPTH zurücknehmen.
+DEPTH          Stärke der Kurve, -100 bis +100 %. Negativ stellt sie auf den Kopf.
+FINE           Feste Verstimmung, -100 bis +100 Cent
+MOTION         Alle Bewegungen zusammen: Kurve, LFO, HUMANIZE und DRIFT
+SCALE SNAP     Rastet auf Intervalle ein: Off, Semitones, Major, Minor, Pentatonic,
+               Fifths. Gerechnet ab dem Originalton, die Tonart wird nicht erkannt.
+
+TIME
+RATE           Länge eines Kurvendurchlaufs: mit SYNC 64 Takte bis 1/64, sonst in Hertz
+SMOOTH         Rundet Ecken und Stufen der Kurve ab, 0 bis 500 ms
+SYNC           Oben: Tempo der DAW. Unten: frei in Hertz.
+FEEL           Straight (gerade), Dotted (punktiert), Triplet (triolisch)
+LENGTH         Dehnt die Kurve auf das 1- bis 8-fache von RATE
+PHASE          Verschiebt die Kurve gegen den Takt, 0 bis 360 Grad
+RETRIGGER      Host: an die Songposition gekoppelt. Audio: jeder Anschlag startet neu.
+THRESH         Pegel, ab dem ein Anschlag zählt, wenn RETRIGGER auf Audio steht
+EVERY          Kurve nur in jedem 2., 4. oder 8. Durchlauf, dazwischen das Original
+LOOP           Unten: Kurve läuft einmal und hält den letzten Wert
+
+ENVELOPE
+ATTACK         Bremst die Bewegung weg von der Originaltonhöhe, 0 bis 1000 ms
+RELEASE        Bremst den Weg zurück zur Originaltonhöhe, 0 bis 2000 ms
+FREEZE         Hält die Kurve an der aktuellen Stelle an
+
+VARIATION
+RANDOMIZE      Neue Kurve im Raster. Alle anderen Regler bleiben, UNDO holt die alte zurück.
+MUTATE         Verbiegt Timing, Intensität, Stufen und Richtung stufenlos
+AMOUNT         Wie weit sich RANDOMIZE von der aktuellen Kurve entfernt
+HUMANIZE       Kleine Unterschiede in Timing und Stärke von Durchlauf zu Durchlauf
+DRIFT          Langsames, ungleichmäßiges Wandern wie bei einer müden Bandmaschine
+STEPS          Chance, dass ein Achtel des Durchlaufs auf eine zufällige Tonhöhe springt
+SEED           Nummer hinter RANDOMIZE, MUTATE und HUMANIZE, gleiche Nummer = gleiches
+               Ergebnis
+LOCK           Hält SEED bei RANDOMIZE fest
+
+VOICE UND FORMANT
+FORMANT        Stimmcharakter höher oder tiefer, -12 bis +12, der Ton bleibt
+DRIVE          Röhrensättigung, nur auf dem gepitchten Signal
+LINK           Oben: Formanten wandern mit der Tonhöhe. Unten: die Stimme behält ihren
+               Charakter, während sich die Tonhöhe bewegt.
+
+STEREO
+OFFSET         Der rechte Kanal folgt der Kurve später, 0 bis 180 Grad
+SPREAD         Verstimmt links gegen rechts, 0 bis 100 Cent
+
+LFO
+DEPTH          Zusätzliche Schwingung über der Kurve, bezogen auf RANGE
+SHAPE          Sine, Triangle, Saw, Square, S&H
+SYNC           An: im Takt der DAW
+RATE           Tempo, 0.02 bis 30 Hz oder Notenwerte
+
+ENGINE
+CHARACTER      Clean: das Timing bleibt. Tape: Tonhöhe und Tempo bewegen sich gemeinsam
+               und setzen an jedem Durchlauf neu an.
+QUALITY        Low Latency, etwa 12 ms: live, einstimmiges Material
+               Balanced, etwa 26 ms: Standard, Drums, Bass, Stimme
+               High Quality, etwa 242 ms: Akkorde, ganze Mixe, nur zum Mischen
+
+OUTPUT
+DRY WET        Mischung aus Original und gepitchtem Signal, zeitlich angeglichen
+ON             Leuchtet: Effekt an. Aus lässt das Original durch.
+GAIN           Ausgangspegel, -24 bis +12 dB
+
+FUSSZEILE
+SIZE           - und + ändern die Fenstergröße, Klick auf SIZE stellt 90 % ein
+LOOKS          1 Metall, 2 Holz, 3 Kuhfell
+MOD            Klappt die Schublade MILK-SHAKE auf
+
+MILK-SHAKE, DIE MODULATION
+Acht Modulatoren bewegen Regler von selbst. Mit DEPTH in der Mitte ist einer aus.
+DEPTH          Stärke. Nach links läuft die Bewegung umgekehrt.
+RATE           Tempo. Bei FOLLOW und HIT die Ausklingzeit.
+SHAPE          SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM, WANDER, FOLLOW, HIT,
+               DICE
+TIMING         SYNC mit Notenwerten oder FREE in Hertz
+TARGET         PITCH, DEPTH, SMOOTH, MUTATE, DRIFT, PHASE, SPREAD, FORMANT, DRIVE,
+               DRY WET, GAIN, RATE, NEXT RATE, NEXT DEPTH
+ON             Modulator aus und an, Einstellungen bleiben stehen
+MAP            Danach einen leuchtenden Regler anklicken, er wird das Ziel. Klick ins
+               Display = PITCH, RANGE = DEPTH, RATE oder DEPTH des nächsten Modulators =
+               NEXT RATE oder NEXT DEPTH. Umschalt nimmt weitere Ziele dazu, Esc bricht ab.
+GRID           Tabelle: ein Modulator auf mehrere Ziele. Klick ins leere Feld = +40 %,
+               ziehen ändert, Umschalt ist feiner, Doppelklick löscht.
+RANDOM         Mischt 2 bis 5 Modulatoren neu, GAIN bleibt außen vor
+CLEAR          Alle Stärken auf null, Formen, Tempi und Ziele bleiben
+HIT und DICE lösen am Anfang jedes Kurvendurchlaufs aus, mit RETRIGGER auf Audio bei
+jedem erkannten Anschlag.
+
+TAPE-STOP
+CHARACTER auf Tape, RANGE auf 36 oder mehr. Ab -24 Halbtönen bremst das Band, bei -36
+steht es.
