@@ -4,7 +4,7 @@
 **RATE** (Time und LFO) stellt mit SYNC oben Notenwerte ein, mit SYNC unten Hertz.
 **ON** ist der Bypass: leuchtet, wenn der Effekt an ist. Die acht LEDs zeigen, wie weit die Tonhöhe gerade verschoben ist.
 
-**Kuh:** Sie schlendert in Ruhe über die Kurve. Hohe Stelle = Kalb, tiefe Stelle = Bulle, langsamer Tape-Stop = sie schläft. Beim Bearbeiten wird sie durchsichtig, Klicks gehen durch.
+**Landschaft:** Die Hügel hinter der Kurve wachsen mit hohem und schrumpfen mit tiefem Ton. FIELDS unten rechts im Display schaltet OFF, CALM oder LIVELY.
 
 **Kurve:** Im Display: Doppelklick setzt oder löscht einen Punkt. Linie nach oben oder unten ziehen biegt sie. Rechtsklick: Stufe, umdrehen, spiegeln. Alt ignoriert das Raster. DRAW zeichnet frei, STEPS malt Stufen.
 

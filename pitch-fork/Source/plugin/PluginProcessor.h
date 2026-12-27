@@ -50,6 +50,8 @@ public:
     /** Look: 1 Metall, 2 Holz, 3 Kuhfell. Steht im Projekt, ist aber weder Parameter noch Teil der Presets. */
     static constexpr int numLooks = 3;
     int look = 1;
+    /** Landschaft im Display: 0 aus, 1 ruhig, 2 lebhaft. Gespeichert wie der Look */
+    int fields = 1; void chooseFields (int);
     void chooseLook (int);    // merkt sich die Wahl auch fuer neue Instanzen
     bool shakeOpen = false;   // Schublade ausgeklappt
 

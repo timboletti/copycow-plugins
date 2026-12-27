@@ -1,6 +1,6 @@
 #pragma once
 #include "../plugin/PluginProcessor.h"
-#include "Cow.h"
+#include "Fields.h"
 
 /** Kurveneditor. Point: Punkte setzen/ziehen, Segmente biegen. Draw: frei zeichnen. Steps: Stufen malen. */
 class CurveEditor final : public juce::Component, public juce::SettableTooltipClient, private juce::ChangeListener, private juce::Timer
@@ -14,10 +14,10 @@ public:
     void refresh();                       // Kurve neu aus dem Prozessor holen
     void updatePlayhead();                // von timerCallback; auch fuer Tests aufrufbar
 
-    void throwHay() { cow.throwHay(); }   // RANDOMIZE
-    const Cow& animal() const { return cow; }
+    void setFields (int mode);            // Landschaft: aus, ruhig, lebhaft
+    const Fields& landscape() const { return fields; }
 
-    void resized() override { still.setBounds (getLocalBounds()); moving.setBounds (getLocalBounds()); }
+    void resized() override { fields.setBounds (plot().toNearestInt().withTop (getHeight() * 5 / 8)); fieldsKey.setBounds (getWidth() - 14 - 112, getHeight() - 21, 112, 20); still.setBounds (getLocalBounds()); moving.setBounds (getLocalBounds()); }
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
     void mouseDown (const juce::MouseEvent&) override;
@@ -28,7 +28,7 @@ public:
 private:
     void changeListenerCallback (juce::ChangeBroadcaster*) override { refresh(); }
     void timerCallback() override { updatePlayhead(); }
-    juce::Rectangle<float> plot() const { return getLocalBounds().toFloat().withTrimmedLeft (62).withTrimmedRight (14).withTrimmedTop (14).withTrimmedBottom (12); }
+    juce::Rectangle<float> plot() const { return getLocalBounds().toFloat().withTrimmedLeft (62).withTrimmedRight (14).withTrimmedTop (14).withTrimmedBottom (23); }
     float px (float x) const { return plot().getX() + x * plot().getWidth(); }
     float py (float y) const { return plot().getCentreY() - y * plot().getHeight() * .5f; }
     float ux (float p) const { return juce::jlimit (0.0f, 1.0f, (p - plot().getX()) / plot().getWidth()); }
@@ -57,12 +57,12 @@ private:
     float valueAt (float x) const;
     void redraw() { still.repaint(); moving.repaint(); }
 
-    PitchForkProcessor& proc; Cow cow; float cowAlpha = 1; juce::Point<float> mouse { -1000, -1000 };
+    PitchForkProcessor& proc; Fields fields; juce::TextButton fieldsKey;
     Layer still { *this, true }, moving { *this, false };
     pitchfork::Curve curve;
     Tool tool = Tool::point;
     int grid = 16, dragPoint = -1, dragSeg = -1, hoverPoint = -1, hoverSeg = -1;
     float dragStartTension = 0;
     std::array<float, 48> scratch {}; int lastScratch = -1;
-    float shownPhase = -1, shownL = 0, shownR = 0, shownRange = -1, shownMutate = -1, shownDepth = -1, shownMix = -1, shownDrift = -1; bool shownFreeze = false, shownTape = false; int shownSeed = -1; bool shownActive = true;
+    float shownPhase = -1, shownL = 0, shownR = 0, shownRange = -1, shownMutate = -1, shownDepth = -1; int shownSeed = -1; bool shownActive = true;
 };

@@ -5,6 +5,8 @@ using namespace juce;
 using namespace pitchfork;
 
 static int validLook (int n) { return n >= 1 && n <= PitchForkProcessor::numLooks ? n : 1; }
+static File fieldsFile() { return userPresetFolder().getParentDirectory().getChildFile ("PITCHFORK Felder.txt"); }
+static int validFields (int n) { return n >= 0 && n <= 2 ? n : 1; }
 static File lookFile() { return userPresetFolder().getParentDirectory().getChildFile ("PITCHFORK Gehaeuse.txt"); }
 
 PitchForkProcessor::PitchForkProcessor()
@@ -12,6 +14,7 @@ PitchForkProcessor::PitchForkProcessor()
       state (*this, nullptr, "PITCHFORK", createLayout()), reader (state)
 {
     const auto last = lookFile().loadFileAsString().trim(); look = last == "wood" ? 2 : validLook (last.getIntValue()); // "wood" schrieb 1.4.0
+    if (const auto f = fieldsFile().loadFileAsString().trim(); f.isNotEmpty()) fields = validFields (f.getIntValue());
     storeCurve (curveFromString (factoryPresets()[0].curve));
     startTimerHz (20);
 }
@@ -94,6 +97,7 @@ void PitchForkProcessor::randomiseCurve()
 }
 
 //==============================================================================
+void PitchForkProcessor::chooseFields (int n) { fields = validFields (n); if (fieldsFile().getParentDirectory().createDirectory()) fieldsFile().replaceWithText (String (fields)); }
 void PitchForkProcessor::chooseLook (int n) { look = validLook (n); if (lookFile().getParentDirectory().createDirectory()) lookFile().replaceWithText (String (look)); }
 
 //==============================================================================
@@ -220,7 +224,7 @@ void PitchForkProcessor::getStateInformation (MemoryBlock& mb)
     t.setProperty ("curve", curveToString (getCurve()), nullptr);
     t.setProperty ("preset", getPresetName(), nullptr);
     t.setProperty ("version", 3, nullptr);
-    t.setProperty ("shakeOpen", shakeOpen, nullptr); t.setProperty ("look", look, nullptr);
+    t.setProperty ("shakeOpen", shakeOpen, nullptr); t.setProperty ("look", look, nullptr); t.setProperty ("fields", fields, nullptr);
     for (int m = 1; m <= milkshake::kMods; ++m) t.setProperty ("target" + String (m), state.getParameter (id::mod (m, "Target"))->getCurrentValueAsText(), nullptr); // als Name, falls sich die Liste einmal aendert
     t.setProperty ("w", editorSize.x, nullptr); t.setProperty ("h", editorSize.y, nullptr); t.setProperty ("sizing", 2, nullptr);
     if (auto x = t.createXml()) copyXmlToBinary (*x, mb);
@@ -243,7 +247,7 @@ void PitchForkProcessor::setStateInformation (const void* data, int size)
     { const ScopedLock sl (curveLock); presetName = t.getProperty ("preset", "Init").toString(); }
     editorSize = { jlimit (480, 1800, (int) t.getProperty ("w", 864)), jlimit (380, 2100, (int) t.getProperty ("h", 693)) };
     if ((int) t.getProperty ("sizing", 1) < 2 && (editorSize.x == 1080 || editorSize.x == 1200)) editorSize = { 864, 693 }; // bis 1.6.2 die Startgroesse, nicht selbst gewaehlt
-    shakeOpen = t.getProperty ("shakeOpen", false); look = validLook (t.getProperty ("look", (bool) t.getProperty ("wood", false) ? 2 : 1));
+    shakeOpen = t.getProperty ("shakeOpen", false); look = validLook (t.getProperty ("look", (bool) t.getProperty ("wood", false) ? 2 : 1)); fields = validFields (t.getProperty ("fields", 1));
     // Fehlende Parameter (Projekt aus einer aelteren Version) ausdruecklich auf Standard setzen
     for (auto* p : getParameters())
         if (auto* r = dynamic_cast<RangedAudioParameter*> (p); r != nullptr && ! t.getChildWithProperty ("id", r->paramID).isValid())

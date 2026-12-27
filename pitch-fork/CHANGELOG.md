@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 (2026-12-27)
+
+- Neu hinter der Kurve: Felder und Hügel, die ruhig mit dem Pitch wachsen und schrumpfen
+- FIELDS unten rechts im Display schaltet die Landschaft auf OFF, CALM oder LIVELY
+- Kuh und Heugabel sind wieder draußen
+
 ## 1.7.1 (2026-12-27)
 
 - Die Kuh ist viel ruhiger: Sie schlendert in eigenem Tempo über die Kurve, statt mit jedem Durchlauf durchs Bild zu rennen, und dreht am Rand um
