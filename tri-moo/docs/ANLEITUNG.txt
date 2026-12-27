@@ -1,0 +1,68 @@
+COPYCOW TRI-MOO 1.0.0
+Three is a herd
+
+INSTALLIEREN
+"CC TRI-MOO 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+SOFORT LOSLEGEN
+TRI-MOO als Instrument auf eine MIDI-Spur ziehen und in Ableton Play druecken: Die drei
+Sequencer laufen synchron mit. Ohne Play ist Ruhe. Eine gehaltene Taste transponiert
+den Sequencer, C3 (Note 60) ist die Mitte.
+
+DREI KUEHE: BULL (tief), COW (Mitte), CALF (hoch)
+SOUND     waehlt aus 24 Klaengen, oder im Display auf das Klangbild klicken
+HARMO, TIMBRE, MORPH   die drei Klangregler, bei jedem Klang etwas anderes
+TUNE      Tonhoehe in Halbtoenen
+DECAY     Laenge. Ganz rechts haelt der Ton, solange die Taste gedrueckt ist
+AUX       blendet auf die zweite Fassung des Klangs ueber
+LEVEL     Lautstaerke
+ON, SEQ   Kuh an oder aus, Sequencer an oder aus. Mit SEQ aus spielst du sie
+          ueber MIDI oder auf den Tasten im Display
+
+SLOTS
+Jede Kuh hat vier Slots mit je einem Klang. Klick auf den Namen waehlt den Slot, der rote
+Punkt schaltet ihn an oder aus. Der pinke Balken unter einem Schritt springt zum naechsten
+eingeschalteten Slot (nur zu sehen, wenn mehr als einer an ist).
+
+SCHRITTE
+Klick: an, nochmal: Akzent, nochmal: aus. Hoch und runter ziehen: Tonhoehe.
+Gedrueckt halten: Schritt auswaehlen, dann bekommt er eigene Werte fuer HARMO, TIMBRE
+und MORPH. CLEAR STEP nimmt sie wieder weg.
+>>>, <<<, > <, DRUNK   Laufrichtung
+X1 und Nachbarn        halbes, normales, doppeltes Tempo oder Triolen
+CUD       kaut das Muster langsam um
+LOCK      schuetzt die Kuh vor RANDOM und CUD
+FREE, FILL GAPS, ANSWER   spielt frei, nur in die Luecken oder als Antwort (nur bei SPLIT)
+- 16 +    Laenge
+
+ZUSAMMENSPIEL
+STACK     alle drei spielen zusammen die Schritte der ersten eingeschalteten Kuh
+SPLIT     jede spielt ihr eigenes Muster, Akkorde von der Tastatur werden verteilt
+PASS      die Kuehe reichen sich die Schritte weiter
+FILTER, DRIVE   auf der Summe
+CHASE     jeder Schlag vom BULL duckt die anderen beiden
+SWING     Shuffle
+RUN       haelt alle Sequencer an
+Rechts oben im Display: Grundton und Tonleiter.
+
+PRESETS
+Name im Display anklicken: 420 Presets. RANDOM wuerfelt.
+
+DX7-BAENKE
+FM6 BASS, FM6 KEYS und FM6 BELL haben je 32 Klaenge auf HARMO. Eigene Bank laden: in der
+Klangliste LOAD DX7 BANK, oder eine .syx mit 32 Klaengen auf das Display ziehen. Sie wird
+im Ableton-Projekt mitgespeichert.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+BULL HIT, COW HIT und CALF HIT sind Huellkurven, die jeder Schlag dieser Kuh ausloest.
+Das Ziel COLOR macht den Ausklang heller oder dunkler.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+LIZENZEN
+Klangkern: Open-Source-Code von Emilie Gillet (MIT-Lizenz, siehe LICENSE-MutableInstruments.txt),
+fuer TRI-MOO angepasst. TRI-MOO ist kein Produkt von Mutable Instruments.
+JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
