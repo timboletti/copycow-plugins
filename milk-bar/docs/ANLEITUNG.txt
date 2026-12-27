@@ -1,0 +1,48 @@
+MILK-BAR 1.0.0
+Serves the whole herd
+
+WAS DU BRAUCHST
+Ableton Live Suite, oder Live Standard mit Max for Live. MILK-BAR ist ein Max-MIDI-Effekt.
+MIDI laeuft unveraendert durch.
+
+SOFORT LOSLEGEN
+1. "CC MILK-BAR.amxd" auf eine MIDI-Spur ziehen, vor das Instrument.
+2. Bei einem Modulator auf MAP klicken. Im Display blinkt CLICK A KNOB.
+3. Irgendeinen Regler in Live anklicken. Er bewegt sich jetzt mit 40 %.
+
+JE MODULATOR
+Kurve    Anklicken: Form waehlen.
+SYNC     Anklicken: im Songtakt oder FREE (0,02 bis 40 Hz).
+Zielname Anklicken: Ziel aus der Liste, RELEASE gibt den Regler frei. Hoch und runter ziehen
+         aendert BASE, den Ruhepunkt. Mit Umschalttaste feiner.
+ON       Aus und an, alle Einstellungen bleiben stehen.
+MAP      Hauptziel zuweisen. Nochmal klicken bricht ab.
++        Weiteres Ziel dazu. Die Zahl dahinter zeigt, wie viele es sind.
+RATE     Tempo. Bei HIT und VELO die Abklingzeit.
+DEPTH    Staerke, -100 bis +100 %. Negativ dreht die Form um.
+
+DIE FORMEN
+SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE
+RANDOM   Springt bei jedem Durchlauf auf einen neuen Wert.
+WANDER   Gleitet weich von Wert zu Wert.
+HIT      Schlaegt bei jeder Note voll aus und klingt ab.
+VELO     Wie HIT, aber so stark wie der Anschlag.
+DICE     Wuerfelt bei jeder Note einen neuen Wert und haelt ihn.
+
+FUER ALLE
+SHAKE    Staerke aller Modulatoren zusammen, 0 bis 200 %.
+HIT      Loest HIT, VELO und DICE von Hand aus.
+RANDOM   Neue Formen, Tempi, Staerken und ein Name. Mappings und BASE bleiben.
+CLEAR    Alle Staerken auf 0. Hauptziele, Formen und Tempi bleiben, Zusatzziele fallen weg.
+GRID     Tabelle: Zeilen sind Modulatoren, Spalten sind Regler. Klick setzt +40 %, ziehen
+         aendert, Doppelklick loescht. Unterste Zeile: BASE.
+NEXT RATE und NEXT DEPTH bewegen Tempo und Staerke des naechsten Modulators.
+
+GUT ZU WISSEN
+Bis zu 12 verschiedene Regler. Ein gemappter Regler laesst sich nicht von Hand drehen, und
+Live laesst nur ein Device je Regler zu, also nicht gleichzeitig OCHS und MILK-BAR.
+
+ANSICHT
+SIZE - zeigt die schmale Ansicht, + wieder alles. LOOKS: 1 Metall, 2 Holz, 3 Kuhfell.
+
+VT323 steht unter der SIL Open Font License.
