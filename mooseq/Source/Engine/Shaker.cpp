@@ -1,0 +1,82 @@
+#include "Shaker.h"
+#include "Marbles.h"
+
+namespace copycow
+{
+using namespace milkshake;
+
+bool Shaker::isActive (const Settings& s) noexcept
+{
+    for (auto& slot : s.slot)
+        for (int t = 0; t < numTargets + 2; ++t)
+            if (std::abs (amount (slot, t)) >= 0.004f)
+                return true;
+    return false;
+}
+
+void Shaker::key (int velocity) noexcept
+{
+    state.hit.fill (1.0f);
+    state.follow.fill ((float) velocity / 127.0f);
+}
+
+Shake Shaker::step (double number, double stepLength, double bpm, const Settings& settings) noexcept
+{
+    const auto clamp01 = [] (float x) { return std::min (1.0f, std::max (0.0f, x)); };
+    const auto random = [] (double place, int i) { return 2.0f * randomValue (0x6d6f6f, (uint32_t) (int64_t) place, (uint32_t) i, 11) - 1.0f; };
+
+    Shake r;
+    const double ppq = number * stepLength, seconds = stepLength * 60.0 / bpm;
+    float left = state.last;                                 // 8 feeds 1, one step later
+
+    for (int i = 0; i < kMods; ++i)
+    {
+        const auto n = (size_t) i;
+        const auto& s = settings.slot[i];
+        const auto& before = settings.slot[(i + kMods - 1) % kMods];
+        const float rate = clamp01 (s.rate + amount (before, numTargets) * left * 0.5f);
+        const float push = amount (before, numTargets + 1) * left;
+
+        const double beats = kNoteBeats[noteIndex (rate)], period = s.sync ? beats * 60.0 / bpm : 1.0 / rateHz (rate);
+        const double position = s.sync ? ppq / beats : state.phase[n];
+        const double cycle = std::floor (position + 1.0e-7);
+        const float x = clamp01 ((float) (position - cycle));
+
+        float v = 0;
+        switch (s.shape)
+        {
+            case Sine:     v = std::sin (6.2831853f * x); break;
+            case Triangle: v = x < 0.25f ? 4 * x : x < 0.75f ? 2 - 4 * x : 4 * x - 4; break;
+            case SawUp:    v = 2 * x - 1; break;
+            case SawDown:  v = 1 - 2 * x; break;
+            case Square:   v = x < 0.5f ? 1.0f : -1.0f; break;
+            case Random:   v = random (cycle, i); break;
+            case Wander:   { const float a = random (cycle, i), b = random (cycle + 1, i); v = a + (b - a) * (0.5f - 0.5f * std::cos (3.1415927f * x)); break; }
+            case Follow:   v = state.follow[n]; break;
+            case Hit:      v = state.hit[n]; break;
+            case Dice:     v = random (number, i + kMods); break;
+            default: break;
+        }
+
+        float most = 0;
+        for (int t = 0; t < numTargets + 2; ++t)
+        {
+            float a = amount (s, t);
+            a = std::min (1.0f, std::max (-1.0f, t == s.target ? a + push : a * std::max (0.0f, 1 + push)));
+            most = std::max (most, std::abs (a));
+            if (t < numTargets && std::abs (a) >= 0.004f)
+                r.offset[(size_t) t] += v * a * (isUnipolar (s.shape) ? 1.0f : 0.5f);
+        }
+        r.out[n] = most < 0.004f ? 0.0f : v;
+        r.phase[n] = x;
+
+        const auto fall = (float) std::exp (-3.0 * seconds / period);   // 95 % gone after one period
+        state.hit[n] *= fall;
+        state.follow[n] *= fall;
+        state.phase[n] = std::fmod (state.phase[n] + seconds / period, 1.0e6);
+        left = v;
+    }
+    state.last = left;
+    return r;
+}
+}

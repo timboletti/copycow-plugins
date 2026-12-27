@@ -1,0 +1,104 @@
+COPYCOW MOOSEQ 0.5.0
+Feed the pattern
+
+16-Step-Arpeggiator mit Murmeln. Akkord halten, Steps laufen lassen, Murmeln
+reinwerfen.
+
+INSTALLIEREN
+"CC MOOSEQ 0.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+IN ABLETON EINRICHTEN
+MOOSEQ macht selbst keinen Ton, es schickt Noten an deinen Synth. Das braucht zwei
+Spuren:
+1. MIDI-Spur A: CC MOOSEQ laden (liegt bei den Instrumenten, Hersteller COPYCOW).
+   Hier spielst du, oder hier liegt der Clip mit den Akkorden.
+2. MIDI-Spur B: dein Synth.
+3. Auf Spur B unter "MIDI From" Spur A waehlen, darunter CC MOOSEQ.
+4. Monitor auf Spur B auf In stellen.
+Bleibt Spur B still, obwohl die Steps laufen: "MIDI From" und Monitor pruefen.
+
+DISPLAY
+NOTE       Klick setzt eine Note, Klick auf eine Note loescht sie, Ziehen malt. Die
+           Zeilen sind die Toene deines Akkords, danach geht es eine Oktave hoeher
+           weiter.
+VELOCITY   Lautstaerke je Step, Balken ziehen.
+LENGTH     Laenge je Step. 100 % = wie GATE, bis 200 %.
+CHANCE     Wie oft der Step spielt.
+1 bis 16   Klick auf die Zahl setzt ein Schloss: Murmeln und RANDOM lassen den Step
+           in Ruhe.
+< Name >   Pattern wechseln. Klick auf den Namen zeigt alle: 24 fertige und deine
+           eigenen. Aenderst du ein fertiges, entsteht von selbst eine Kopie.
+HOLD       Der Akkord klingt weiter, bis du einen neuen spielst.
+Unten      Die Werte der Regler. Klick auf ARP oder RATE oeffnet die Liste, bei den
+           anderen kannst du eine Zahl eintippen.
+Gelb = Murmel, leerer Rahmen = dort liegt dein Original.
+
+REGLER
+Hoch und runter ziehen.
+ARP        Reihenfolge der Toene:
+           DRAWN     wie gezeichnet
+           UP, DOWN, UP DOWN, DOWN UP     die Klassiker
+           OUT IN, IN OUT     von aussen nach innen und umgekehrt
+           THUMB, PINKY     der tiefste oder hoechste Ton kommt immer dazwischen
+           PLAYED     in der Reihenfolge, in der du die Tasten gedrueckt hast
+           DICE     gewuerfelt
+           Bei allen ausser DRAWN gibt dein Pattern nur den Rhythmus vor. Ein Klick
+           ins Raster schaltet Steps dann an und aus, deine Toene bleiben erhalten.
+RATE       Notenwert eines Steps, 1/1 bis 1/64, auch punktiert (D) und triolisch (T).
+GATE       Notenlaenge.
+SWING      Verzoegert jeden zweiten Step. 67 % = Triolen-Shuffle.
+WILD       Wie viele Steps die Murmeln uebernehmen und wie weit sie springen.
+MEMORY     Wie viel aus der letzten Runde wiederkommt. 100 % = eingefroren, 0 % =
+           jede Runde neu.
+Die Murmeln waehlen nur Toene aus deinem Akkord.
+
+SCHALTER UND KNOEPFE
+FIX / MARBLE   FIX spielt dein Pattern, MARBLE laesst die Murmeln rollen. Zurueck auf
+               FIX ist dein Pattern wieder da.
+SKIP MUTED     Leere Steps werden uebersprungen statt als Pause gespielt. Mit 13
+               aktiven Steps laeuft eine 13er-Schleife.
+KEEP           Macht die Runde, die du gerade hoerst, zu einem neuen Pattern. Danach
+               steht der Schalter auf FIX, ARP auf DRAWN, MILK-SHAKE ist leer.
+RANDOM         Neues Pattern mit neuem Namen. Das alte erreichst du mit <.
+LEDs           Wie stark die Murmeln gerade eingreifen.
+SIZE           Fenstergroesse. Klick auf das Wort stellt 90 % ein.
+LOOKS          1 Metall, 2 Holz, 3 Kuhfell.
+MOD            Klappt MILK-SHAKE auf.
+Plakette       Maus drauf: Versionsnummer.
+
+MILK-SHAKE, DIE MODULATION
+Acht Modulatoren bewegen die Regler von selbst. Der tuerkise Bogen zeigt, wo die
+Modulation einen Regler gerade hat.
+RATE       Tempo des Modulators.
+DEPTH      Staerke nach oben oder unten, Mitte = keine Wirkung. Doppelklick: 0.
+SHAPE      Form: SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM, WANDER, FOLLOW
+           (folgt deiner Anschlagstaerke), HIT (schlaegt aus, wenn du eine Taste
+           drueckst), DICE (wuerfelt fuer jeden Step).
+TIMING     SYNC laeuft im Takt, FREE frei.
+TARGET     Ziel: NOTE (bleibt im Akkord), VELOCITY, GATE, SWING, CHANCE, WILD, MEMORY,
+           dazu NEXT RATE und NEXT DEPTH fuer den naechsten Modulator. WILD und
+           MEMORY wirken nur auf MARBLE.
+ON         Schaltet einen Modulator aus, ohne seine Einstellungen zu verlieren.
+MAP        Danach auf einen Regler mit Ring klicken: schon ist er das Ziel. NOTE,
+           VELOCITY, LENGTH (= GATE) und CHANCE klickst du im Display an. Mit
+           Umschalt kommen weitere Ziele dazu, Esc oder ein Klick daneben bricht ab.
+GRID       Alles als Tabelle, dort kann ein Modulator mehrere Ziele haben. Klick setzt
+           +40 %, Ziehen aendert, Doppelklick loescht.
+PRESET     12 fertige und deine eigenen, Klick auf den Namen zeigt alle.
+RANDOM     Wuerfelt 2 bis 5 Modulatoren.
+CLEAR      Setzt alle Staerken auf 0.
+
+AUTOMATISIEREN
+Arp, Rate, Gate, Swing, Marble, Wild, Memory, Hold, Skip Muted, Bypass und alle
+Einstellungen von MILK-SHAKE. Pattern und eigene Presets liegen im Projekt.
+
+GRENZEN
+Aus Akkorden mit mehr als sechs Toenen spielen die sechs tiefsten. Ausgabe auf
+MIDI-Kanal 1; Pitchbend, Aftertouch und CCs gehen nicht durch. Es gibt nur VST3, weil
+Ableton von AU-Plugins kein MIDI annimmt.
+
+LIZENZEN
+JUCE 9 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
+Die Murmeln sind von Mutable Instruments Marbles inspiriert, der Code ist eigenstaendig.

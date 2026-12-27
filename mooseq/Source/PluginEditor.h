@@ -1,0 +1,85 @@
+#pragma once
+#include "DeviceParts.h"
+#include "MapOverlay.h"
+#include "MilkshakeDrawer.h"
+#include "StepScreen.h"
+
+/** The COPYCOW device at 100 %: housing and lettering are one rendered picture per look
+    (see design/), the moving parts sit on top. */
+/** The MOD switch. Lever down: the drawer is open. */
+class ModSwitch final : public juce::Button
+{
+public:
+    ModSwitch();
+    void showLook (int);
+    void paintButton (juce::Graphics&, bool, bool) override;
+
+private:
+    juce::Image down;
+};
+
+class DevicePanel final : public juce::Component
+{
+public:
+    static constexpr int width = 960, height = 650, numLooks = 3;
+
+    explicit DevicePanel (MooseqProcessor&);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void refresh (bool jump);
+    void showLook (int);                // 1..numLooks
+    int currentLook() const             { return look; }
+
+    std::array<HotSpot, numLooks> looks { HotSpot { "Metal" }, HotSpot { "Wood" }, HotSpot { "Cowhide" } };
+    HotSpot smaller { "Smaller" }, larger { "Larger" }, normal { "Size 90 %" };
+    ModSwitch mod;
+    StepScreen screen;
+
+private:
+    static juce::Image picture (int look);
+
+    MooseqProcessor& processor;
+    juce::Image housing;
+    int look = 1;
+    HotSpot badge { "MOOSEQ " JucePlugin_VersionString };
+
+    DeviceKnob arp, rate, gate, swing, wild, memory;
+    DeviceButton marble, skip, keep, random;
+    std::array<DeviceLed, 8> leds;
+
+    using State = juce::AudioProcessorValueTreeState;
+    std::array<std::unique_ptr<State::SliderAttachment>, 6> knobAttachments;
+    std::unique_ptr<State::ButtonAttachment> marbleAttachment, skipAttachment;
+};
+
+class MooseqEditor final : public juce::AudioProcessorEditor, private juce::Timer
+{
+public:
+    explicit MooseqEditor (MooseqProcessor&);
+    void paint (juce::Graphics& g) override     { g.fillAll (juce::Colours::black); }
+    void resized() override                     {}
+
+    static constexpr int gap = 8;           // between the device and its drawer
+    DevicePanel panel;
+    MilkshakeDrawer drawer;
+    MapOverlay deviceMap, drawerMap;
+
+    /** MAP for a modulator; -1 ends it. */
+    void startMapping (int modulator);
+    int mappedModulator() const             { return mapping; }
+
+private:
+    void timerCallback() override;
+    void chooseLook (int);
+    void chooseSize (int percent);
+    void openDrawer (bool);
+    void applySaved (bool jump);
+
+    MooseqProcessor& processor;
+    juce::TooltipWindow tooltips { this, 700 };
+    int size = 100, sizeWhenClosed = 0;     // 0: opening the drawer didn't have to shrink the window
+    int mapping = -1;
+    uint32_t seenLoads = 0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MooseqEditor)
+};
