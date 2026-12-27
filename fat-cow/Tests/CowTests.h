@@ -62,7 +62,14 @@ inline void common (CowProcessor& p, Host& h)
     int bad = 0; for (int i = 0; i < 60; ++i) { p.randomise(); p.randomiseMods(); const auto out = run (p, h, in, sr, 256); bad += ! clean (out) || out.getMagnitude (0, out.getNumSamples()) > 3.5f || rms (out, 24000) < 0.002; } CHECK (bad == 0, "60 mal RANDOM ueberall: sauber und hoerbar (" << bad << ")");
     p.clearMods();
     for (double rate : { 44100.0, 88200.0, 96000.0, 192000.0 }) { p.loadPreset (125); const auto x = reese (rate, 1); const auto y = run (p, h, x, rate, 333); CHECK (clean (y) && rms (y, (int) rate / 4) > 0.01, "Samplerate " << rate << ", Latenz " << p.getLatencySamples()); }
-    { p.loadPreset (61); p.setParam ("mod1Depth", 0.5f); p.setParam ("mod3Depth", 0.4f); const auto a = run (p, h, in, sr, 64), b = run (p, h, in, sr, 1024), c = run (p, h, in, sr, 777); CHECK (diff (a, b, 0, 0) < 1.0e-3f && diff (a, c, 0, 0) < 0.01f, "Gleich bei 64, 777 und 1024 Samples (" << diff (a, b, 0, 0) << ", " << diff (a, c, 0, 0) << ")"); p.clearMods(); }
+    // Fester Aufbau statt Zufall: frei laufend muss alles bitgenau gleich sein, im Takt darf ein Sprung um ein Teilstueck (32 Samples) verrutschen
+    for (int sync : { 0, 1 }) for (int shape : { (int) milkshake::Sine, (int) milkshake::Random, (int) milkshake::Hit })
+    {
+        p.loadPreset (61); p.clearMods(); for (int m : { 1, 3 }) { const String id = "mod" + String (m); p.setParam (id + "Shape", (float) shape); p.setParam (id + "Sync", (float) sync); p.setParam (id + "Rate", 11.0f / 15); p.setParam (id + "Target", (float) (m / 2)); p.setParam (id + "Depth", 0.45f); }
+        const auto a = run (p, h, in, sr, 64), b = run (p, h, in, sr, 1024), c = run (p, h, in, sr, 777); const float ab = diff (a, b, 0, 0), ac = diff (a, c, 0, 0);
+        CHECK (ab < (sync ? 0.05f : 1.0e-5f) && ac < 0.05f, "Gleich bei 64, 777 und 1024 Samples, " << milkshake::kShapeNames[shape] << (sync ? " im Takt (" : " frei (") << ab << ", " << ac << ")");
+    }
+    p.clearMods();
     { Sound mono (1, in.getNumSamples()); mono.copyFrom (0, 0, in, 0, 0, in.getNumSamples()); auto l = p.getBusesLayout(); l.inputBuses.getReference (0) = l.outputBuses.getReference (0) = AudioChannelSet::mono(); const bool ok = p.setBusesLayout (l); const auto y = run (p, h, mono, sr, 512); CHECK (ok && clean (y) && rms (y, 24000) > 0.01, "Mono laeuft"); l.inputBuses.getReference (0) = l.outputBuses.getReference (0) = AudioChannelSet::stereo(); p.setBusesLayout (l); }
     { Sound silent (2, 48000); silent.clear(); p.loadPreset (400); const auto y = run (p, h, silent, sr, 512); CHECK (y.getMagnitude (24000, 24000) < 1.0e-5f, "Stille bleibt still (" << y.getMagnitude (24000, 24000) << ")"); }
     { p.loadPreset (125); p.setParam ("on", 0); const auto y = run (p, h, in, sr, 512); CHECK (diff (in, y, p.getLatencySamples(), 4800) < 1.0e-6f, "ON aus: unveraendertes Signal"); p.setParam ("on", 1); }

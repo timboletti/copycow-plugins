@@ -11,7 +11,7 @@ struct FatEditor::Scope : Screen
     void tick() override
     {
         time += 1.0f / 30; const auto s = proc.liveSettings(); const float f = s.multi ? (s.band[0].fat + s.band[1].fat + s.band[2].fat) / 3 : s.band[1].fat; fatShown += (f - fatShown) * 0.25f;
-        // Ist Stille, zeigt ein Testton durch denselben Klangkern, was die Einstellung macht
+        // Ist Stille, zeigt ein stummes Vorschausignal durch denselben Klangkern, was die Einstellung macht
         const int now = proc.engine.tapPos.load(); float top0 = 0; const int first = s.multi ? 0 : 3, last = s.multi ? 2 : 3; for (int b = first; b <= last; ++b) for (int i = 1; i < 2048; i += 5) top0 = jmax (top0, std::abs (proc.engine.dry[b].get (now - i)));
         quiet = now == lastPos || top0 < 0.004f ? jmin (quiet + 1, 20) : 0; lastPos = now; live = quiet < 8;
         if (live) return; auto t = s; t.on = true;
@@ -36,7 +36,7 @@ struct FatEditor::Scope : Screen
     }
     void paintMain (Graphics& g) override
     {
-        const auto s = proc.liveSettings(); const int chosen = proc.shownBand(); header (g, 560, s.multi ? "BAND " + String (fat::kBandNames[chosen]) : live ? String ("IN / OUT") : String ("TEST TONE"));
+        const auto s = proc.liveSettings(); const int chosen = proc.shownBand(); header (g, 560, s.multi ? "BAND " + String (fat::kBandNames[chosen]) : live ? String ("IN / OUT") : String());
         auto tag = [&] (const String& t, float x, float y, Colour c, int align = 0) { const float w = widthOf (pixel (18), t), x0 = align == 2 ? x - w : x; g.setColour (dark.withAlpha (0.82f)); g.fillRect (x0 - 4, y - 14, w + 8, 18.0f); text (g, t, x0, y, c, 18); };
         if (! s.multi) scope (g, 3, { left, top, wide, high }, 2400, s, false);
         else for (int b = 0; b < 3; ++b)

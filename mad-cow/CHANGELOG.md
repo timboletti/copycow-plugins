@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2026-12-27)
+
+- Hinweis TEST TONE im Display entfernt
+
 ## 1.2.0 (2026-12-27)
 
 - Klick auf den Namen eines Pedals oeffnet eine Liste mit allen fuenf Effekten, im Display und auf der Platte

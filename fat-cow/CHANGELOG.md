@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 (2026-12-27)
+
+- Hinweis TEST TONE im Display entfernt
+
 ## 1.1.0 (2026-12-27)
 
 - Drei Tiere im Display: Kalb, Kuh und Bulle fuer CALF, COW und BULL

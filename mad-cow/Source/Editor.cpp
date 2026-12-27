@@ -40,12 +40,12 @@ struct MadEditor::Chain : Screen
     void tick() override
     {
         time += 1.0f / 30; const int now = proc.engine.tapPos.load(); float top = 0; for (int i = 1; i < 2048; i += 5) top = jmax (top, std::abs (proc.engine.tap[0].get (now - i))); quiet = now == lastPos || top < 0.004f ? jmin (quiet + 1, 20) : 0; lastPos = now; live = quiet < 8; if (live) return;
-        auto s = proc.liveSettings(); s.on = true;   // Stille: Testton durch denselben Klangkern
+        auto s = proc.liveSettings(); s.on = true;   // Stille: stummes Vorschausignal durch denselben Klangkern, nur fuers Bild
         for (int at = 0; at < 1600; at += 32) { float l[32], r[32]; for (int i = 0; i < 32; ++i) { phase += 110.0 / 48000; if (phase > 1) phase -= 1; const double p = phase * MathConstants<double>::twoPi; l[i] = r[i] = (float) (0.4 * std::sin (p) + 0.16 * std::sin (2 * p + 0.6) + 0.08 * std::sin (5 * p)); } demo.process (l, r, 32, s); }
     }
     void paintMain (Graphics& g) override
     {
-        const auto s = proc.liveSettings(); header (g, 862, live ? "IN  > > >  OUT" : "TEST TONE  > > >"); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
+        const auto s = proc.liveSettings(); header (g, 862, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
         for (int i = 0; i < kSlots; ++i)
         {
             const float x0 = left (i), x1 = right (i), w = x1 - x0; const auto& p = s.pedal[i]; const bool held = grab == i; g.setColour (held ? Colour (0xff2b1f5c) : Colour (0xff120e30)); g.fillRect (x0, 36.0f, w, 82.0f); g.setColour (Colour (0xff3b2f78)); g.drawLine (x0, 77.5f, x1 - 62, 77.5f); if (held) { g.setColour (yellow); g.drawRect (x0, 36.0f, w, 82.0f, 2.0f); }
