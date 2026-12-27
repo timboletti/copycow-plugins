@@ -2,32 +2,37 @@
 
 namespace fs
 {
-void Engine::prepare (double sampleRate, int maxBlockSize, int)
+void Engine::prepare (double sampleRate, int maxBlockSize, bool hqOn)
 {
     rate = sampleRate > 0 ? sampleRate : 44100.0;
     maxBlock = std::max (1, maxBlockSize);
 
-    // 2x oversampling keeps saturation clean. At 88.2 kHz and above it is not needed.
-    const size_t order = rate < 80000.0 ? 1 : 0;
-    osFactor = 1 << order;
-    oversampling = std::make_unique<juce::dsp::Oversampling<float>> (
-        2, order, juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple, true, true);
-    oversampling->initProcessing ((size_t) maxBlock);
-    latency = juce::roundToInt (oversampling->getLatencyInSamples());
+    // Normal: 2x, and none at 88.2 kHz and above. HQ: 8x, 4x and 2x, so the filter always runs at 352.8 kHz or more
+    // (from 44.1 kHz up).
+    const size_t orders[] = { rate < 80000.0 ? 1u : 0u, rate < 80000.0 ? 3u : rate < 160000.0 ? 2u : 1u };
+    for (size_t q = 0; q < 2; ++q)
+    {
+        factors[q] = 1 << orders[q];
+        oversamplers[q] = std::make_unique<juce::dsp::Oversampling<float>> (
+            2, orders[q], juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple, true, true);
+        oversamplers[q]->initProcessing ((size_t) maxBlock);
+        latencies[q] = juce::roundToInt (oversamplers[q]->getLatencyInSamples());
+    }
+    hq = hqOn;
 
     wet.setSize (2, maxBlock);
-    dryDelay.setSize (2, latency + maxBlock + 1);
+    dryDelay.setSize (2, std::max (latencies[0], latencies[1]) + maxBlock + 1);
     controls.resize ((size_t) maxBlock);
-    for (auto& f : filters) f.prepare (rate * osFactor);
     reset();
 }
 
 void Engine::reset()
 {
-    if (oversampling) oversampling->reset();
+    for (auto& o : oversamplers) if (o) o->reset();
+    swapFade = 1.0f; swapHold = 0;
     dryDelay.clear();
     delayPos = 0;
-    for (auto& f : filters) f.reset();
+    for (auto& f : filters) f.prepare (rate * factors[hq ? 1 : 0]);
     sequencer.restart();
     wasPlaying = false; first = true; frozen = true;
     freeSteps = 0; tickCounter = 0;
@@ -123,7 +128,14 @@ void Engine::updateTargets (const EngineParams& p, const PatternStore& store, do
     if (! running || p.rest == RestMode::Hold) targetGate = 1.0f;
     else targetGate = stepPlays && (gateLength >= 0.995f || progress < (double) gateLength) ? 1.0f : 0.0f;
 
-    character.approach (Character::of (p.character), first ? 1.0f : pole (15.0) * (float) kTick);
+    const float settle = first ? 1.0f : pole (15.0) * (float) kTick;
+    character.approach (Character::of (p.character), settle);
+    if (hq)
+    {
+        hqCharacter.approach (HqCharacter::of (p.character), settle);
+        hqSvf    += (HqCharacter::svfMatch (p.character) - hqSvf) * settle;
+        hqLadder += (HqCharacter::ladderMatch (p.character, smooth.resonance) - hqLadder) * settle;
+    }
 
     display.cutoff.store (target.cutoff, std::memory_order_relaxed);
     display.morph.store (effectiveMorph, std::memory_order_relaxed);
@@ -135,7 +147,7 @@ void Engine::process (juce::AudioBuffer<float>& buffer, int channels, const Engi
 {
     const int total = buffer.getNumSamples();
     channels = std::min ({ channels, buffer.getNumChannels(), 2 });
-    if (total == 0 || channels == 0 || oversampling == nullptr) return;
+    if (total == 0 || channels == 0 || oversamplers[0] == nullptr) return;
 
     transport = host;
     if (! (transport.bpm > 1.0 && transport.bpm < 2000.0)) transport.bpm = 120.0;
@@ -168,6 +180,21 @@ void Engine::process (juce::AudioBuffer<float>& buffer, int channels, const Engi
 void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, int channels,
                            const EngineParams& p, const PatternStore& store)
 {
+    // Quality changes while nothing is heard: fade out, swap, wait until the new path has filled, fade in.
+    if (p.hq != hq && (first || swapFade <= 0.0f))
+    {
+        hq = p.hq;
+        const size_t q = hq ? 1 : 0;
+        oversamplers[q]->reset();
+        for (auto& f : filters) f.prepare (rate * factors[q]);
+        hqCharacter.approach (HqCharacter::of (p.character), 1.0f);
+        hqSvf = HqCharacter::svfMatch (p.character); hqLadder = HqCharacter::ladderMatch (p.character, smooth.resonance);
+        if (! first) swapHold = latencies[q] + (int) (0.005 * rate);
+    }
+    auto& oversampling = *oversamplers[hq ? 1 : 0];
+    const int latency = latencies[hq ? 1 : 0], osFactor = factors[hq ? 1 : 0];
+    const auto& shapeOf = hq ? hqCharacter.base : character;
+
     // Host sync follows the transport. Without any host position (standalone) an internal clock runs.
     const bool running = p.run && (p.freeRunning || ! transport.available || transport.playing);
     const bool wrapLoop = wasPlaying && transport.looping && transport.loopEnd > transport.loopStart + 0.001
@@ -250,7 +277,7 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
         auto& c = controls[(size_t) i];
         const float r = smooth.resonance, d = smooth.drive;
         c.g       = std::tan (3.14159265f * std::min (normToHz (smooth.cutoff), maxHz) / osRate);
-        c.k       = 1.4142f * std::exp2 (std::log2 (character.minK / 1.4142f) * r);
+        c.k       = 1.4142f * std::exp2 (std::log2 (shapeOf.minK / 1.4142f) * r);
         c.ladderK = 3.9f * r;
         c.bpGain  = std::pow (c.k, 0.65f);
         c.comp    = 1.0f / (1.0f + 0.45f * r * r);
@@ -263,6 +290,12 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
         c.wetMix = mix; c.outGain = outGain;
         c.restDry = restDry;
         c.mix = smooth.mix;
+        if (hq)
+        {
+            const auto tuned = LadderTuning::at (std::min (normToHz (smooth.cutoff), maxHz), osRate);
+            c.hqG = tuned.g; c.hqK = tuned.k * hqCharacter.resonance * std::min (1.0f, r);
+            c.hqSvf = hqSvf; c.hqLadder = hqLadder;
+        }
         usesSvf    |= std::abs (c.mix.lp) + std::abs (c.mix.hp) + std::abs (c.mix.bp) > 1.0e-4f;
         usesLadder |= std::abs (c.mix.ladder) > 1.0e-4f;
 
@@ -281,12 +314,26 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
     if (channels < 2) wet.clear (1, 0, n);
     if (bypassFade < 0.9999f || ! p.bypass)
     {
-        auto up = oversampling->processSamplesUp (block);
+        auto up = oversampling.processSamplesUp (block);
         for (int ch = 0; ch < channels; ++ch)
         {
             auto& f = filters[(size_t) ch];
             auto* d = up.getChannelPointer ((size_t) ch);
-            for (int i = 0; i < n; ++i)
+            if (hq)
+                for (int i = 0; i < n; ++i)
+                {
+                    const auto& c = controls[(size_t) i];
+                    for (int o = 0; o < osFactor; ++o)
+                    {
+                        float& s = d[i * osFactor + o];
+                        const float driven = ChannelFilter::colour (f.saturate (s, c, hqCharacter.base), hqCharacter);
+                        float y = 0.0f;
+                        if (usesSvf)    y += f.svf (driven, c, hqCharacter.base) * c.hqSvf;
+                        if (usesLadder) y += f.hqLadder (driven, c, hqCharacter) * c.hqLadder;
+                        s = y * c.gate + s * (1.0f - c.gate) * c.restDry;
+                    }
+                }
+            else for (int i = 0; i < n; ++i)
             {
                 const auto& c = controls[(size_t) i];
                 for (int o = 0; o < osFactor; ++o)
@@ -303,18 +350,26 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
             if (! usesLadder) f.resetLadder();
             if (! f.healthy()) { f.reset(); juce::FloatVectorOperations::clear (d, n * osFactor); }
         }
-        oversampling->processSamplesDown (block);
+        oversampling.processSamplesDown (block);
     }
 
     // ---- 3. mix, output, bypass --------------------------------------------------------
     const int size = dryDelay.getNumSamples();
     const float bypassTarget = p.bypass ? 1.0f : 0.0f, safetyTarget = p.safety ? 1.0f : 0.0f;
+    const bool swapping = p.hq != hq || swapHold > 0 || swapFade < 1.0f;
+    const float swapStep = (float) (1.0 / (0.004 * rate));
+    float caught = 0.0f;
     float inNow = inGain;   // smoothed input trim is also applied to the dry part of Mix
     for (int i = 0; i < n; ++i)
     {
         const float mixNow = controls[(size_t) i].wetMix, outNow = controls[(size_t) i].outGain;
         bypassFade += (bypassTarget - bypassFade) * cGain;
         safety     += (safetyTarget - safety) * cGain;
+        if (swapping)
+        {
+            if (swapHold > 0) --swapHold;
+            else swapFade = std::clamp (swapFade + (p.hq != hq ? -swapStep : swapStep), 0.0f, 1.0f);
+        }
         for (int ch = 0; ch < channels; ++ch)
         {
             auto* ring = dryDelay.getWritePointer (ch);
@@ -325,17 +380,23 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
             // Safety: untouched up to 0 dBFS, then a soft knee towards +3 dBFS.
             const float a = std::abs (y);
             if (a > 1.0f)
+            {
+                caught = std::max (caught, a - 1.0f);
                 y += safety * (std::copysign (1.0f + 0.4125f * softClip ((a - 1.0f) / 0.4125f), y) - y);
+            }
 
             io[ch][i] = y + (dry - y) * bypassFade;
+            if (swapping) io[ch][i] *= swapFade;
         }
         delayPos = (delayPos + 1) % size;
     }
+    if (caught > 0.0f && p.safety && ! p.bypass)
+        display.safety.store (std::max (display.safety.load (std::memory_order_relaxed), std::min (1.0f, 0.5f + 2.0f * caught)), std::memory_order_relaxed);
     if (p.bypass && bypassFade > 0.9999f)
     {
         bypassFade = 1.0f;
         for (auto& f : filters) f.reset();
-        oversampling->reset();
+        oversampling.reset();
     }
 }
 } // namespace fs

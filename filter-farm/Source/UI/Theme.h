@@ -108,6 +108,11 @@ inline const juce::Image& drawerStates (int look = 0)
     return i[look];
 }
 /** The lever that opens MILKSHAKE, with its shadow. */
+inline const juce::Image& lamp (bool on)
+{
+    static const juce::Image i[] = { FF_PICTURE (led_off_png), FF_PICTURE (led_on_png) };
+    return i[on ? 1 : 0];
+}
 inline const juce::Image& toggle (bool down)
 {
     static const juce::Image i[] = { FF_PICTURE (toggle_up_png), FF_PICTURE (toggle_down_png) };

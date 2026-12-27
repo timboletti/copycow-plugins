@@ -1,6 +1,12 @@
 # Changelog
 
-Aktuelle Version: **1.8.0**
+## 1.9.0 (2026-12-28)
+### New
+- HQ button on the display: cleaner highs, and a ladder filter that saturates in every stage. Clean, Warm, Acid and Grit now sound clearly different
+- HQ is as loud as normal quality, so you can compare them fairly. It needs more CPU and is saved with the project. Presets leave it alone
+- A small red lamp next to SAFETY: it glows while SAFETY is on and flashes when it catches a peak
+### Changed
+- With HQ off, everything sounds exactly as before. Old projects load with HQ off
 
 ## 1.8.0 (2026-12-27)
 

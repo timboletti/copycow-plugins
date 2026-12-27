@@ -134,6 +134,35 @@ public:
     juce::String printed;
 };
 
+/** Small red LED next to the SAFETY lever: glows while the switch is on and lights up fully when it catches a peak. */
+class SafetyLamp : public juce::Component
+{
+public:
+    SafetyLamp() { setInterceptsMouseClicks (false, false); }
+    void place (float x, float y) { setBounds (juce::Rectangle<int> (44, 44).withCentre (juce::Point<float> (x, y).roundToInt())); }
+    /** caught: 0..1 since the last call. */
+    void update (bool on, float caught)
+    {
+        flash = juce::jmax (on ? caught : 0.0f, flash * 0.86f - 0.005f, 0.0f);
+        const float next = on ? 0.5f + 0.5f * flash : 0.0f;
+        if (std::abs (next - light) > 0.004f || (next != light && (next == 0.0f || next == 0.5f))) { light = next; repaint(); }
+    }
+    float brightness() const { return light; }
+    void paint (juce::Graphics& g) override
+    {
+        const auto c = getLocalBounds().toFloat().getCentre();
+        const auto area = juce::Rectangle<float> (24, 24).withCentre (c);
+        juce::ColourGradient shade (juce::Colours::black.withAlpha (0.55f), c.translated (2.0f, 2.6f), juce::Colours::transparentBlack, c.translated (13.0f, 2.6f), true);
+        shade.addColour (0.62, juce::Colours::black.withAlpha (0.35f));
+        g.setGradientFill (shade); g.fillEllipse (juce::Rectangle<float> (24, 24).withCentre (c.translated (2.0f, 2.6f)));
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.setOpacity (1.0f); g.drawImage (theme::lamp (false), area);
+        if (light > 0.0f) { g.setOpacity (juce::jmin (1.0f, light * 1.2f)); g.drawImage (theme::lamp (true), area); g.setOpacity (1.0f); theme::drawGlow (g, c, 13.0f + 8.0f * flash, 0.5f * light + 0.9f * flash); }
+    }
+private:
+    float light = 0.0f, flash = 0.0f;
+};
+
 /** Small button in the footer. The housing picture holds the button itself, black or lit red; this adds the character and the mouse. */
 class MiniButton : public juce::Button
 {

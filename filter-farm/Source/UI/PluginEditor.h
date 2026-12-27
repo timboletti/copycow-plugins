@@ -113,7 +113,7 @@ private:
 
     // ---- display, first line
     juce::TextButton prev { "<" }, next { ">" }, save { "SAVE" }, open { "OPEN" }, undo { "UNDO" }, redo { "REDO" };
-    juce::TextButton toA { "HEAR A" }, toB { "HEAR B" };
+    juce::TextButton toA { "HEAR A" }, toB { "HEAR B" }, hqButton { "HQ" };
     PresetField presetBox { "Preset", "Opens the preset list." };
     PresetBrowser browser;
     MapLayer mapLayer { proc };
@@ -148,7 +148,8 @@ private:
     Knob morph { "Morph", "MORPH", "Blends every step value from pattern A to pattern B. Can be automated." };
     Knob cutOff { "Cutoff All", "CUTOFF", "Moves the cutoff of all steps." }, resOff { "Resonance All", "RESONANCE", "Moves the resonance of all steps." }, drvOff { "Drive All", "DRIVE", "Moves the drive of all steps." };
     Knob input { "Input", "INPUT" }, output { "Output", "OUTPUT" }, mix { "Mix", "MIX" };
-    LeverSwitch safety { "Safety", "SAFETY", "Up: gently rounds off peaks above 0 dB." };
+    LeverSwitch safety { "Safety", "SAFETY", "Up: gently rounds off peaks above 0 dB. The lamp flashes when it catches one." };
+    SafetyLamp safetyLamp;
     PushButton on { "On", "ON", "Lit: the effect is on. Off passes the untouched signal through." };
 
     struct Print { juce::String text; float x, y, size, width; };

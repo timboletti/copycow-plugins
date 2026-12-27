@@ -8,7 +8,7 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
         content.addAndMakeVisible (c);
 
     for (auto* c : std::initializer_list<juce::Component*> {
-            &prev, &presetBox, &next, &save, &open, &undo, &redo, &toA, &toB,
+            &prev, &presetBox, &next, &save, &open, &undo, &redo, &toA, &toB, &hqButton,
             &division, &feel, &direction, &startFrom, &transition, &restMode, &character, &grid,
             &editA, &editB, &copyAB, &swapAB, &rndStyle, &seedBox, &seedLock, &followBox })
         content.addAndMakeVisible (c);
@@ -38,6 +38,8 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     put (length, cell (5), 700, 27, 744, 17, 82);    put (glide, cell (6), 700, 27, 744, 17, 82);    put (release, cell (7), 700, 27, 744, 17, 82);
     put (input, cell (8), 700, 27, 744, 17, 82);     put (output, cell (9), 700, 27, 744, 17, 82);   put (mix, cell (10), 700, 34, 744, 18, 82);
     put (safety, cell (11), 700, 0, 744, 16, 82);    put (on, cell (12), 700, 27, 744, 19, 50);
+
+    content.addAndMakeVisible (safetyLamp); safetyLamp.place (1112, 686);
 
     targetKnobs = { &cutOff, &resOff, &drvOff, &morph, &glide, &release, &mix, &output };
 
@@ -79,6 +81,8 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     redo.onClick = [this] { proc.redo(); };  redo.setTooltip ("Redoes changes to patterns A and B");
     toA.onClick = [this] { setMorph (0.0f); };    toA.setTooltip ("Turns Morph fully to pattern A");
     toB.onClick = [this] { setMorph (100.0f); };  toB.setTooltip ("Turns Morph fully to pattern B");
+    links.push_back (std::make_unique<ButtonLink> (p, "hq", hqButton, false));
+    hqButton.setTooltip ("Finer sound: 8x oversampling and saturation in every ladder stage. Needs more CPU. Stays as it is when you change presets.");
     reset.onClick = [this] { proc.engine.requestReset(); };
 
     // ---- selected step
@@ -453,6 +457,7 @@ void FilterFarmEditor::timerCallback()
     updateLook();
     for (auto* b : pushButtons) b->animate();
     const auto& d = proc.engine.display;
+    safetyLamp.update (safety.getToggleState() && ! glass.dimmed, proc.engine.display.safety.exchange (0.0f));
     leds.update (d.step, d.running && ! glass.dimmed, d.stepPlays);
 
     editA.setToggleState (proc.editPattern == 0, juce::dontSendNotification);
@@ -495,6 +500,7 @@ void FilterFarmEditor::layout()
     for (auto* b : { &save, &open }) put (*b, textW (*b), 4);
     x += 10; for (auto* b : { &undo, &redo }) put (*b, textW (*b), 4);
     x += 10; for (auto* b : { &toA, &toB }) put (*b, textW (*b), 4);
+    x += 10; put (hqButton, textW (hqButton), 4);
     statusArea = { left + width - 250, 135, 250, h };
     valueEntry.setBounds (statusArea);
 

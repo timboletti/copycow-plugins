@@ -5,11 +5,11 @@
 #include "PresetManager.h"
 #include "OldModulation.h"
 
-class FilterFarmProcessor : public juce::AudioProcessor
+class FilterFarmProcessor : public juce::AudioProcessor, private juce::AudioProcessorValueTreeState::Listener, private juce::AsyncUpdater
 {
 public:
     FilterFarmProcessor();
-    ~FilterFarmProcessor() override = default;
+    ~FilterFarmProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -85,7 +85,10 @@ private:
     enum Id { pRun, pReset, pSync, pFreeRate, pDivision, pFeel, pSwing, pLength, pDirection, pRestart, pTransition, pGlide,
               pRest, pRelease, pSkip, pMorph, pCharacter, pCutOff, pResOff, pDrvOff,
               pFollowSens,
-              pInput, pOutput, pMix, pSafety, pBypass, kCount };
+              pInput, pOutput, pMix, pSafety, pBypass, pHq, kCount };
+    // HQ changes the latency; the host is told on the message thread.
+    void parameterChanged (const juce::String&, float) override { triggerAsyncUpdate(); }
+    void handleAsyncUpdate() override { setLatencySamples (engine.latencySamples (raw[pHq]->load() > 0.5f)); }
     static const char* const ids[kCount];
     std::array<std::atomic<float>*, kCount> raw {};
     struct RawMod { std::atomic<float> *shape, *rate, *depth, *target, *sync, *on; std::array<std::atomic<float>*, fs::kNumTargets> cell; };

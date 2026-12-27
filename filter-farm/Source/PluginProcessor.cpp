@@ -5,7 +5,7 @@ const char* const FilterFarmProcessor::ids[kCount] = {
     "run", "reset", "sync", "freeRate", "division", "feel", "swing", "length", "direction", "restart", "transition", "glide",
     "rest", "release", "skipMuted", "morph", "character", "cutoffOffset", "resOffset", "driveOffset",
     "envSens",
-    "input", "output", "mix", "safety", "bypass" };
+    "input", "output", "mix", "safety", "bypass", "hq" };
 
 static int lookFromNumber (int n) { return n >= 1 && n <= 3 ? n - 1 : 0; }     // stored as 1, 2, 3; more may follow
 
@@ -40,6 +40,13 @@ FilterFarmProcessor::FilterFarmProcessor()
     const auto start = [] (fs::CharacterStyle style) { auto p = fs::generateCharacter (style, 1); for (auto& step : p) step.drive = 0.0f; return p; };
     patterns.set (0, start (fs::CharacterStyle::Groove));
     patterns.set (1, start (fs::CharacterStyle::Liquid));
+    apvts.addParameterListener (ids[pHq], this);
+}
+
+FilterFarmProcessor::~FilterFarmProcessor()
+{
+    apvts.removeParameterListener (ids[pHq], this);
+    cancelPendingUpdate();
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout FilterFarmProcessor::createLayout()
@@ -114,6 +121,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout FilterFarmProcessor::createL
     // New in 1.6: last in the list and with a higher version hint, so existing automation stays where it is.
     for (int m = 0; m < milkshake::kMods; ++m)
         l.add (std::make_unique<AudioParameterBool> (ParameterID { modId (m, "On"), 2 }, "Mod " + String (m + 1) + " On", true));
+    // New in 1.9: sound quality. Not for automation, because it changes the latency.
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { ids[pHq], 3 }, "HQ", false, AudioParameterBoolAttributes().withAutomatable (false)));
     return l;
 }
 
@@ -144,7 +153,7 @@ fs::EngineParams FilterFarmProcessor::snapshot() const noexcept
     p.cutoffOffsetSt = v (pCutOff); p.resonanceOffset = pc (pResOff); p.driveOffset = pc (pDrvOff);
     p.followGain = db (pFollowSens);
     p.inputGain = db (pInput); p.outputGain = db (pOutput); p.mix = pc (pMix);
-    p.safety = on (pSafety); p.bypass = on (pBypass);
+    p.safety = on (pSafety); p.bypass = on (pBypass); p.hq = on (pHq);
     p.outputDb = v (pOutput);
     p.mod = modulation();
     fs::silence (p.mod, modsOn());
@@ -223,8 +232,9 @@ void FilterFarmProcessor::setModulation (const milkshake::Settings& s)
 
 void FilterFarmProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    engine.prepare (sampleRate, samplesPerBlock, getTotalNumOutputChannels());
-    setLatencySamples (engine.latencySamples());
+    const bool hq = raw[pHq]->load() > 0.5f;
+    engine.prepare (sampleRate, samplesPerBlock, hq);
+    setLatencySamples (engine.latencySamples (hq));
 }
 
 bool FilterFarmProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -278,7 +288,7 @@ std::unique_ptr<juce::XmlElement> FilterFarmProcessor::toXml (bool asPreset) con
 
     auto* params = xml->createNewChildElement ("PARAMS");
     for (int i = 0; i < kCount; ++i)
-        if (i != pReset && ! (asPreset && i == pBypass))
+        if (i != pReset && ! (asPreset && (i == pBypass || i == pHq)))        // presets leave the quality as it is
             params->setAttribute (ids[i], (double) raw[(size_t) i]->load());
 
     // Shapes and targets are stored by name, so files stay readable if a list ever changes.
@@ -341,7 +351,7 @@ bool FilterFarmProcessor::fromXml (const juce::XmlElement& xml, bool asPreset)
     if (const auto* params = xml.getChildByName ("PARAMS"))
         for (int i = 0; i < kCount; ++i)
         {
-            if (i == pReset || (asPreset && i == pBypass)) continue;
+            if (i == pReset || (asPreset && (i == pBypass || i == pHq))) continue;
             auto* p = apvts.getParameter (ids[i]);
             const float fallback = p->convertFrom0to1 (p->getDefaultValue());
             const auto value = (float) params->getDoubleAttribute (ids[i], fallback);

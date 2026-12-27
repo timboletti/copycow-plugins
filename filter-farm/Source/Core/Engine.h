@@ -28,7 +28,7 @@ struct EngineParams
     float inputGain = 1.0f, outputGain = 1.0f, mix = 1.0f;
     float outputDb = 0.0f;
     milkshake::Settings mod;
-    bool  safety = true, bypass = false;
+    bool  safety = true, bypass = false, hq = false;
     int   auditionStep = 0;        // step that is heard while the sequencer is stopped
 };
 
@@ -47,6 +47,7 @@ struct Display
     std::atomic<int> step { 0 }, cycle { 16 };
     std::atomic<bool> running { false }, stepPlays { true };
     std::atomic<float> cutoff { 0 }, level { 0 }, morph { 0 };
+    std::atomic<float> safety { 0 };                             // how hard SAFETY has caught a peak, 0..1; the interface takes it down
     std::atomic<double> beat { 0 }, bpm { 120 };                 // song position for the drawer's idle curves
     std::array<std::atomic<float>, kNumOwnTargets> modded {};   // knob position 0..1 including MILKSHAKE
     std::array<std::atomic<float>, milkshake::kMods> modOut {};
@@ -55,10 +56,10 @@ struct Display
 class Engine
 {
 public:
-    void prepare (double sampleRate, int maxBlockSize, int numChannels);
+    void prepare (double sampleRate, int maxBlockSize, bool hqOn);
     void reset();
     void process (juce::AudioBuffer<float>&, int numChannels, const EngineParams&, const Transport&, const PatternStore&);
-    int  latencySamples() const noexcept { return latency; }
+    int  latencySamples (bool hqOn) const noexcept { return latencies[hqOn ? 1 : 0]; }
     void requestReset() noexcept { resetRequested.store (true); }
 
     Display display;
@@ -76,14 +77,20 @@ private:
     float pole (double ms) const noexcept { return 1.0f - (float) std::exp (-1000.0 / (ms * rate)); }
 
     double rate = 44100.0;
-    int maxBlock = 0, latency = 0, osFactor = 1;
-    std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
+    int maxBlock = 0;
+    // [0] normal quality, [1] HQ. Both are ready all the time, so switching needs no memory.
+    std::array<std::unique_ptr<juce::dsp::Oversampling<float>>, 2> oversamplers;
+    std::array<int, 2> latencies {}, factors { 1, 1 };
+    bool hq = false;
+    float swapFade = 1.0f; int swapHold = 0;      // switching fades out, changes over and fades in again
     juce::AudioBuffer<float> wet, dryDelay;
     std::vector<Control> controls;
     int delayPos = 0;
 
     std::array<ChannelFilter, 2> filters;
     Character character = Character::of (0);
+    HqCharacter hqCharacter = HqCharacter::of (0);
+    float hqSvf = 1.0f, hqLadder = 1.0f;
 
     Sequencer sequencer;
     Transport transport;

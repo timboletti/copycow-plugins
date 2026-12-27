@@ -1,4 +1,4 @@
-# COPYCOW FILTER-FARM 1.8
+# COPYCOW FILTER-FARM 1.9
 
 **Cultivate Your Groove**
 
@@ -52,7 +52,18 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 | MOD | Opens **MILK-SHAKE**, the modulation section below the device |
 | - SIZE + | Window size. New instances open at 90 % (1116 x 736); a click on the word returns to it. The size is saved with the project. |
 | Seed, Lock | The same seed and style always give the same pattern. Lock keeps the seed. |
+| HQ | Finer sound, see below. Off in new instances and old projects. Presets leave it alone. |
+| Safety | On from the start. Rounds off peaks above 0 dB. Its lamp glows while it is on and flashes when it catches one. |
 | All steps | Cutoff, Resonance and Drive move all steps together. Made for automation. |
+
+### HQ
+
+- The filter runs at 352.8 kHz or more: 8x oversampling at 44.1 and 48 kHz, 4x at 88.2 and 96 kHz, 2x at 176.4 and 192 kHz.
+- The ladder saturates in each of its four stages (after Huovilainen, DAFx 2004). Its coefficients are solved so that the resonance stays on the cutoff: in the tests the peak is at most 40 cents low, and closer near full resonance.
+- Resonance stops just below self-oscillation, so it always dies away.
+- Clean stays clean. Warm adds even harmonics, Acid has a sharp peak, thinner bass and an 18 dB slope, Grit clips hard. This works even with Drive at 0.
+- Loudness is matched to normal quality: over 140 presets the mean difference is 0.2 dB, the largest 2.2 dB.
+- Latency at 48 kHz: 65 samples instead of 49. Live compensates for it. HQ is not automatable, because switching changes the latency.
 
 ### MILK-SHAKE
 
@@ -77,7 +88,7 @@ The 26 presets from earlier versions are unchanged. The others are written by `T
 
 ## Not included or different from the brief
 
-- **Single step values are not host parameters.** That would add over 200 entries to Live's list. Automate Morph and the All Steps knobs instead. All 26 global controls and all MILK-SHAKE settings are automatable.
+- **Single step values are not host parameters.** That would add over 200 entries to Live's list. Automate Morph and the All Steps knobs instead. All 26 global controls (not HQ) and all MILK-SHAKE settings are automatable.
 - **Randomize cannot be triggered by automation.** It is a button, and undoable.
 - **Character Generator and Stitch are part of Randomize** since version 1.1: the characters are styles, and Stitch is what happens when Amount is below 100 %. Limiting it to a section of steps was dropped.
 - **Undo covers patterns,** not global knobs or MILK-SHAKE.
@@ -86,7 +97,7 @@ The 26 presets from earlier versions are unchanged. The others are written by `T
 
 ## Testing
 
-134 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
+148 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
 
 `FilterFarmTests --look folder` runs only the interface checks and saves screenshots. `FilterFarmTests --pictures folder` makes the pictures in `docs/screenshots`.
 

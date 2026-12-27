@@ -538,6 +538,113 @@ static void testEditor (const juce::String& folder)
     r.p.editorBeingDeleted (ed.get()); ed.reset();
 }
 
+/** Strength of one frequency, Hann window. */
+static double tone (const Buf& b, int from, double f, double sr)
+{
+    double re = 0, im = 0; const int n = b.getNumSamples() - from;
+    for (int i = 0; i < n; ++i) { const double h = 0.5 - 0.5 * std::cos (juce::MathConstants<double>::twoPi * i / n), w = juce::MathConstants<double>::twoPi * f * i / sr; re += h * b.getSample (0, from + i) * std::cos (w); im += h * b.getSample (0, from + i) * std::sin (w); }
+    return 4.0 * std::sqrt (re * re + im * im) / n;
+}
+
+static void testHq()
+{
+    section ("HQ and SAFETY");
+    const char* names[] = { "Clean", "Warm", "Acid", "Grit" };
+    { Rig r; check (r.p.apvts.getRawParameterValue ("safety")->load() > 0.5f, "SAFETY is on in a new instance"); check (r.p.apvts.getRawParameterValue ("hq")->load() < 0.5f, "HQ is off in a new instance"); }
+    {   // tuning: which steady tone comes out loudest?
+        juce::String line; double worst = 0;
+        for (double sr : { 44100.0, 48000.0, 96000.0, 192000.0 }) for (int c = 0; c < 4; ++c) for (float hz : { 60.0f, 150.0f, 440.0f, 1500.0f, 5000.0f, 10000.0f, 15000.0f })
+        {
+            double level[13]; int best = 0;
+            for (int k = 0; k < 13; ++k)
+            {
+                const double f = hz * std::exp2 ((k - 6) * 10.0 / 1200.0), secs = std::max (0.03, 60.0 / hz);
+                Rig r (sr); fs::Step s; s.cutoff = fs::hzToNorm (hz); s.resonance = 0.95f; s.type = 4; r.flat (s); r.set ("character", (float) c); r.set ("hq", 1); r.restart();
+                auto b2 = sine (f, sr, secs * 2, 0.0005f); r.run (b2); level[k] = tone (b2, b2.getNumSamples() / 2, f, sr); if (level[k] > level[best]) best = k;
+            }
+            const double cents = (best - 6) * 10.0; if (std::abs (cents) > std::abs (worst)) { worst = cents; line = juce::String (names[c]) + " at " + juce::String (hz) + " Hz, " + juce::String (sr); }
+        }
+        check (std::abs (worst) <= 40, "HQ ladder: resonance sits on the cutoff from 60 Hz to 15 kHz, 44.1-192 kHz (largest error " + juce::String (worst, 0) + " cents, " + line + ")");
+    }
+    {   // aliasing: a 5 kHz tone may only produce multiples of itself. Everything else is folded back.
+        juce::String line; bool ok = true;
+        for (int type : { 0, 4 }) for (int c = 1; c < 4; ++c)
+        {
+            double junk[2];
+            for (int h = 0; h < 2; ++h)
+            {
+                Rig r; fs::Step s; s.cutoff = 0.93f; s.resonance = 0.3f; s.drive = 0.8f; s.type = type; r.flat (s); r.set ("character", (float) c); r.set ("hq", (float) h); r.restart();
+                auto b = sine (5000, 48000, 1.0, 0.5f); r.run (b); double sum = 0; const double main = tone (b, 24000, 5000, 48000);
+                for (double f = 250; f < 20000; f += 250) if (std::abs (f - 5000 * std::round (f / 5000)) > 1) { const double m = tone (b, 24000, f, 48000); sum += m * m; }
+                junk[h] = db ((float) (std::sqrt (sum) / main));
+            }
+            ok &= junk[1] < junk[0] - 15 || junk[1] < -90; line << names[c] << (type == 4 ? " ladder " : " lowpass ") << juce::String (junk[0], 0) << " > " << juce::String (junk[1], 0) << " dB  ";
+        }
+        check (ok, "HQ removes folded overtones: " + line);
+    }
+    {   // stability: full resonance, 1/32 steps, all eight modulators, hot input
+        float worst = 0; bool ok = true;
+        for (double sr : { 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (int c = 0; c < 4; ++c) for (int k = 0; k < 3; ++k)
+        {
+            Rig r (sr, k == 1 ? 37 : 300); r.set ("hq", 1); r.set ("character", (float) c); r.set ("division", 5); r.set ("safety", 0); r.set ("transition", (float) k); r.set ("resOffset", 100);
+            auto pat = fs::randomize (fs::RandomStyle::Chaotic, (uint64_t) (c + 4 * k) + 1); if (k > 0) for (auto& s : pat) s.type = 4; r.p.patterns.set (0, pat);
+            auto m = fs::randomModulation ((uint64_t) (c + 7 * k) + 3); m.slot[3].shape = milkshake::Random; m.slot[3].target = fs::mtCutoff; m.slot[3].depth = 1; m.slot[3].sync = false; m.slot[3].rate = 1.0f; r.p.setModulation (m);
+            auto b = noise (sr, 1.5, 4.0f, c + k); r.run (b); ok &= finite (b); worst = std::max (worst, b.getMagnitude (0, b.getNumSamples()));
+        }
+        check (ok && worst < 60, "HQ stays stable at full resonance with 1/32 steps and random modulation, +12 dBFS noise, 22-192 kHz (peak " + juce::String (db (worst), 1) + " dBFS without Safety)");
+        float hum = 0; for (int c = 0; c < 4; ++c) { Rig r; fs::Step s; s.cutoff = 0.5f; s.resonance = 1; s.type = 4; r.flat (s); r.set ("hq", 1); r.set ("character", (float) c); r.restart(); auto b = noise (48000, 3); for (int ch = 0; ch < 2; ++ch) b.clear (ch, 24000, b.getNumSamples() - 24000); r.run (b); hum = std::max (hum, b.getMagnitude (0, 120000, 24000)); }
+        check (db (hum) < -80, "Full resonance dies away when the input stops (" + juce::String (db (hum), 0) + " dBFS after 2 s)");
+    }
+    {   // loudness over the factory presets
+        Rig list; const int n = (int) list.p.presets.entries().size(); std::vector<float> d; juce::String far; const auto src = drums (48000, 4);
+        for (int i = 0; i < n; i += 3) { float v[2]; for (int h = 0; h < 2; ++h) { Rig r; r.set ("hq", (float) h); r.p.presets.load (i); r.restart(); Buf b (src); r.run (b); v[h] = db (b.getRMSLevel (0, 0, b.getNumSamples())); } d.push_back (v[1] - v[0]); if (std::abs (d.back()) > 2) far << list.p.presets.entries()[(size_t) i].name << " " << juce::String (d.back(), 1) << ", "; }
+        auto s = d; std::sort (s.begin(), s.end()); float mean = 0; for (float x : d) mean += x / (float) d.size();
+        check (std::abs (mean) < 0.5f && s.front() > -3 && s.back() < 3, "HQ is as loud as normal: " + juce::String (d.size()) + " presets, mean " + juce::String (mean, 2) + " dB, from " + juce::String (s.front(), 1) + " to " + juce::String (s.back(), 1) + " dB. " + far);
+    }
+    {   // the four characters: what is left after matching the level of each pair
+        for (int type : { 0, 4 })
+        {
+            juce::String line; float least[2] = { 99, 99 };
+            for (int h = 0; h < 2; ++h)
+            {
+                std::vector<Buf> out; for (int c = 0; c < 4; ++c) { Rig r; fs::Step s; s.cutoff = 0.62f; s.resonance = 0.6f; s.type = type; r.flat (s); r.set ("hq", (float) h); r.set ("character", (float) c); r.restart(); Buf b (2, 48000); for (int i = 0; i < 48000; ++i) { float v = 0; for (int k = 1; k < 100; ++k) v += std::sin (6.2831853f * 110.0f * (float) (k * i % 48000) / 48000.0f) / (float) k; b.setSample (0, i, 0.2f * v); b.setSample (1, i, 0.2f * v); } r.run (b); out.push_back (b); }
+                for (int a = 0; a < 4; ++a) for (int b = a + 1; b < 4; ++b)
+                {
+                    double xx = 0, xy = 0, yy = 0; for (int i = 24000; i < 48000; ++i) { const double x = out[(size_t) a].getSample (0, i), y = out[(size_t) b].getSample (0, i); xx += x * x; xy += x * y; yy += y * y; }
+                    const float left = db ((float) std::sqrt (std::max (1e-20, 1 - xy * xy / (xx * yy)))); least[h] = std::min (least[h], left); if (h == 1) line << names[a] << "/" << names[b] << " " << juce::String (left, 0) << "  ";
+                }
+            }
+            check (least[1] > -26 && least[1] > least[0] - 1, juce::String (type == 4 ? "Ladder" : "Lowpass") + ": characters differ in HQ without any drive, difference in dB: " + line + "(closest pair, normal: " + juce::String (least[0], 0) + ")");
+        }
+    }
+    {   // switching while playing
+        Rig r; fs::Step s; s.cutoff = 0.9f; s.resonance = 0; r.flat (s); r.restart(); const int l0 = r.p.getLatencySamples();
+        auto b = sine (200, 48000, 1.5); int k = 0; float jump = 0; heapCalls = 0;
+        r.run (b, [&] (int) { if (++k == 90) { watchHeap = false; r.set ("hq", 1); } if (k == 180) r.set ("hq", 0); if (k == 181) r.set ("hq", 1); });
+        for (int i = 2001; i < b.getNumSamples(); ++i) jump = std::max (jump, std::abs (b.getSample (0, i) - b.getSample (0, i - 1)));
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (50); const int l1 = r.p.getLatencySamples();
+        check (jump < 0.012f && heapCalls == 0, "HQ switches while playing without a click (largest sample step " + juce::String (jump, 4) + ")");
+        Buf in = noise (48000, 1), out (in); Rig q; q.set ("hq", 1); q.set ("bypass", 1); q.restart(); q.run (out); float err = 0; const int l2 = q.p.getLatencySamples(); for (int i = 5000; i < 48000; ++i) err = std::max (err, std::abs (out.getSample (0, i) - in.getSample (0, i - l2)));
+        check (l1 == l2 && l1 != l0 && err < 1e-5f, "Latency is reported: " + juce::String (l0) + " samples, " + juce::String (l1) + " in HQ");
+    }
+    {   // stored with the project, left alone by presets, off in old projects
+        Rig a, b; a.set ("hq", 1); juce::MemoryBlock m; a.p.getStateInformation (m); b.p.setStateInformation (m.getData(), (int) m.getSize());
+        const auto on = [] (Rig& r) { return r.p.apvts.getRawParameterValue ("hq")->load() > 0.5f; }; const bool kept = on (b); b.p.presets.load (5); const bool still = on (b);
+        auto xml = b.p.toXml (false); xml->getChildByName ("PARAMS")->removeAttribute ("hq"); b.p.fromXml (*xml, false);
+        check (kept && still && ! on (b) && ! b.p.apvts.getParameter ("hq")->isAutomatable(), "HQ is saved with the project, presets leave it alone, projects from before 1.9 load with HQ off");
+    }
+    {   // cost
+        const auto cost = [] (int h, int type) { Rig r (48000, 256); fs::Step s; s.type = type; s.resonance = 0.6f; s.drive = 0.5f; r.flat (s); r.set ("hq", (float) h); r.restart(); auto b = noise (48000, 10); const auto t0 = juce::Time::getMillisecondCounterHiRes(); r.run (b); return (juce::Time::getMillisecondCounterHiRes() - t0) / 100.0; };
+        const double a = cost (0, 4), l = cost (1, 0), h = cost (1, 4); check (h < 30, "CPU, one core: normal " + juce::String (a, 1) + " %, HQ lowpass " + juce::String (l, 1) + " %, HQ ladder " + juce::String (h, 1) + " %");
+    }
+    {   // the lamp
+        Rig r; r.set ("output", 24); auto b = noise (48000, 0.3f, 1); r.run (b); const float hot = r.p.engine.display.safety.exchange (0); r.set ("output", -12); r.run (b); r.p.engine.display.safety.exchange (0); auto quiet = noise (48000, 0.2f, 0.1f); r.run (quiet); const float calm = r.p.engine.display.safety.exchange (0);
+        r.set ("safety", 0); r.set ("output", 24); auto c = noise (48000, 0.3f, 1); r.run (c); r.p.engine.display.safety.exchange (0); r.run (c); const float off = r.p.engine.display.safety.exchange (0);
+        SafetyLamp lamp; lamp.update (true, 0); const float steady = lamp.brightness(); lamp.update (true, 1); const float flash = lamp.brightness(); for (int i = 0; i < 60; ++i) lamp.update (true, 0); const float back = lamp.brightness(); lamp.update (false, 1); const float dark = lamp.brightness();
+        check (hot > 0.9f && calm == 0 && off == 0 && steady == 0.5f && flash == 1 && back == 0.5f && dark == 0, "SAFETY lamp: glows when on, flashes when it catches a peak, dark when off");
+    }
+}
+
 /** The pictures for docs/screenshots, twice the normal size. */
 static void takePictures (const juce::File& folder)
 {
@@ -641,9 +748,25 @@ static void projectFile (bool save, const juce::File& state, const juce::File& l
     list.replaceWithText (out.joinIntoString ("\n") + "\n");
 }
 
+/** Fingerprints of rendered presets, to prove that a change left the sound alone. */
+static int hashes()
+{
+    for (double sr : { 44100.0, 96000.0 })
+    {
+        Rig r (sr); const int n = (int) r.p.presets.entries().size();
+        for (int i = 0; i < n; i += 7)
+        {
+            Rig q (sr); q.p.presets.load (i); q.restart(); auto b = drums (sr, 2); q.run (b);
+            std::cout << sr << " " << i << " " << q.p.getLatencySamples() << " " << juce::String::toHexString (juce::MemoryBlock (b.getReadPointer (0), (size_t) b.getNumSamples() * sizeof (float)).toBase64Encoding().hashCode64()) << "\n";
+        }
+    }
+    return 0;
+}
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    if (argc > 1 && juce::String (argv[1]) == "--hashes") return hashes();
     if (argc > 2 && juce::String (argv[1]) == "--presets") { dumpPresets (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--levels") { dumpLevels (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--pictures") { takePictures (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
@@ -651,8 +774,9 @@ int main (int argc, char** argv)
     if (argc > 4 && juce::String (argv[1]) == "--project") { const auto cwd = juce::File::getCurrentWorkingDirectory(); projectFile (juce::String (argv[2]) == "save", cwd.getChildFile (argv[3]), cwd.getChildFile (argv[4])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--demo") { renderDemo (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     const auto finish = [] { std::cout << "\n" << checks - failures << " of " << checks << " checks passed" << std::endl; return failures == 0 ? 0 : 1; };
+    if (argc > 1 && juce::String (argv[1]) == "--hq") { testHq(); return finish(); }
     if (argc > 2 && juce::String (argv[1]) == "--look") { testEditor (argv[2]); return finish(); }      // interface only
-    testFilter(); testRouting(); testSequencer(); testClicks(); testGenerators(); testMilkshake(); testOldModulation(); testState(); testRealtime();
+    testFilter(); testHq(); testRouting(); testSequencer(); testClicks(); testGenerators(); testMilkshake(); testOldModulation(); testState(); testRealtime();
     testEditor (argc > 1 ? argv[1] : "");
     return finish();
 }
