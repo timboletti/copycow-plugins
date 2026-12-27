@@ -3,7 +3,7 @@
 # Fuer alle Plugins dieselbe Datei. Welches gebaut wird, sagt der Name des Ordners, in dem sie liegt
 # (z. B. "COPYCOW Plugins/FILTER-FARM"). Sie holt den Quellcode von GitHub, baut und prueft in einem
 # Zwischenordner, installiert das Plugin, legt den neuen Installer hierher, loescht den alten Installer
-# dieses Plugins und raeumt danach alles wieder weg.
+# dieses Plugins und raeumt danach alles wieder weg, am Ende auch sich selbst.
 set -o pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; NAME="$(basename "$HERE")"; P="$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')"
 LOG="$HERE/Fehlerprotokoll.txt"
@@ -68,5 +68,6 @@ if [ -n "$DOPPELT" ]; then
 fi
 echo; echo "FERTIG: $(basename "$NEU" " Installer.pkg")"
 [ $OK = 1 ] && echo "Das Plugin ist installiert."
-echo "Der neue Installer liegt hier im Ordner, alles andere ist wieder weg."
+echo "Der neue Installer liegt hier im Ordner, alles andere ist wieder weg, auch diese Bau-Datei."
 echo "In Ableton: Einstellungen > Plug-Ins > neu scannen."
+rm -f "$HERE/$(basename "$0")"; exit 0

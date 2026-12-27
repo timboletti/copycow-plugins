@@ -13,11 +13,14 @@ Tims eigene Handschrift-Font darf mit hinein.
 ## Regel fuer Tims Mac
 
 Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt wie das Plugin
-(`FILTER-FARM`, `PITCH-FORK` ...). Darin nur zwei Dateien:
+(`FILTER-FARM`, `PITCH-FORK` ...). Darin liegt genau eine Datei:
 
-- der aktuelle Installer, `CC <NAME> <VERSION> Installer.pkg`. Kommt ein neuer, wird der alte geloescht.
-- `Neu bauen.command`, fuer alle Plugins dieselbe Datei aus `werkzeug/`. Sie holt den Quellcode von
-  hier, baut in einem Zwischenordner, installiert, tauscht den Installer aus und raeumt alles andere weg.
+- **Normalfall:** der aktuelle Installer, `CC <NAME> <VERSION> Installer.pkg`. Kommt ein neuer, wird
+  der alte geloescht. Der Chat baut ihn selbst, ueber GitHub oder im Hintergrund auf dem Mac.
+- **Nur wenn das nicht geklappt hat:** `Neu bauen.command` aus `werkzeug/`, fuer alle Plugins dieselbe
+  Datei. Sie holt den Quellcode von hier, baut in einem Zwischenordner, installiert, legt den Installer
+  in den Ordner und loescht danach alles andere, auch sich selbst.
+  Liegt ein aktueller Installer da, gehoert sie nicht dazu.
 
 Bei Max-for-Live-Devices (`OCHS`) liegt dort statt dessen nur die aktuelle `.amxd`.
 
