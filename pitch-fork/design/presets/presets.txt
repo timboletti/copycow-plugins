@@ -1,0 +1,418 @@
+# Name | Kurve | Einstellungen. Bedeutung der Kuerzel: siehe build.py
+[BASICS]
+Smooth Sine|sin|R12 r6
+Triangle Walk|tri|R12 r6
+Saw Up|up|R12 r6
+Saw Down|down|R12 r6
+Octave Switch|s:0 12|r7
+Octave Below|s:0 -12|r7
+Fifth Switch|s:0 7|r7
+Fourth Switch|s:0 5|r7
+Half Step Trill|s:0 1|r9
+Whole Step Trill|s:0 2|r9
+Up And Back|hump|R12 r6
+Down And Back|dip|R12 r6
+Slow Hill|hump|R7 r5
+Slow Valley|dip|R7 r5
+Major Third Lift|s:0*3 4|r6
+Minor Third Dip|s:0*3 -3|r6
+Quick Zap|zap|R12 r8
+Quick Scoop|scoop|R12 r8
+Constant Octave Up|p:0 1, 1 1|R12
+Constant Octave Down|p:0 -1, 1 -1|R12
+Constant Fifth Up|p:0 1, 1 1|R7
+Power Chord|p:0 1, 1 1|R7 mx50
+Octave Double|p:0 -1, 1 -1|R12 mx50
+Glide Up Hold|g:0 12 12|r6
+Glide Down Hold|g:0 -12 -12|r6
+Four On The Floor|zap|R7 r8 sm5
+Stairway|s:0 2 4 5 7 9 11 12|r5
+[SUBTLE]
+Breathing|sin|R1 D15 r5 so60
+Micro Chorus|sin|R1 D12 sy0 fr0.6 so120 sp8 mx50
+Wide Detune|p:0 0, 1 0|R1 sp14 dr15 mx60
+Old Friend|sin|R1 D10 sy0 fr0.35 hu40 dr30
+Vinyl Off Center|sin|R1 D22 sy0 fr0.55 hu10 dr15
+Slightly Seasick|sin|R1 D30 r5 dr40 so30
+Humid Air|sin|R1 D8 sy0 fr0.2 dr45 so90 mx70
+Two Cows One Tone|sin|R1 D10 sy0 fr0.4 so180 mx50
+Loose Strings|sin|R1 D14 sy0 fr0.9 hu70 dr25 so45
+Barely There|sin|R1 D5 sy0 fr0.5 so90
+Lean In|scoop|R1 D45 r7 sm30
+Lean Back|zap|R1 D40 r7 sm30
+Soft Pulse|hump|R1 D35 r8 sm25
+Warm Tubes|sin|R1 D8 sy0 fr0.3 dv30 dr20
+Morning Dew|sin|R1 D12 r4 so120 sp6 mx60
+Paper Cone|sin|R1 D10 sy0 fr1.7 fo-0.8 link0 dv15
+Slow Shimmer|sin|R1 D9 sy0 fr0.25 so150 mx50 m:Wander,tSpread,0.25,1
+Pasture Breeze|sin|R1 D14 r4 m:Wander,tDepth,-0.4,2
+Quiet Neighbours|tri|R1 D7 sy0 fr3.2 hu50 so70
+Loose Belt|sin|R1 D16 ch1 sy0 fr0.7 dr35
+Nudge On Two|p:0 0 0 1, 0.25 -0.4 0.2, 0.4 0, 1 0|R1 r6 sm15
+Tired Piano|sin|R1 D18 sy0 fr0.28 dr60 hu30
+Velvet Rub|sin|R1 D11 sy0 fr0.45 so90 fo0.6 link0 mx80
+Dust And Light|p:0 0, 1 0|R1 dr55 sp5
+Living Pad|sin|R1 D16 r3 so100 m:Sine,tSpread,0.12,1
+Follow The Player|sin|R1 D10 sy0 fr4.8 m:Follow,tDepth,0.15,f0.2
+Half Asleep|sin|R1 D20 r4 dr50 sm80
+Seven Eighths Drift|sin|R1 D18 r5 Fd so50 dr20
+[VIBRATO]
+Classic Vibrato|sin|R1 D25 sy0 fr5.5
+Opera Cow|sin|R1 D60 sy0 fr6 hu20
+Slow Singer|sin|R1 D35 sy0 fr4.2 hu35
+Nylon Finger|hump|R1 D30 sy0 fr5
+Whammy Shake|sin|R2 D50 sy0 fr6.5
+Eighth Shake|sin|R1 D40 r9
+Sixteenth Shake|sin|R1 D35 r10
+Triplet Shake|sin|R1 D40 r9 Ft
+Dotted Shake|sin|R1 D45 r9 Fd
+Rotary Slow|sin|R1 D18 sy0 fr0.8 so180 mx65
+Rotary Fast|sin|R1 D22 sy0 fr6.7 so180 mx65
+Rotary Takes Off|sin|R1 D25 sy0 fr5.8 so180 mx65 m:SawUp,tDepth,0.3,1
+Fades In|sin|R1 D25 sy0 fr5.6 m:SawUp,tDepth,0.25,2
+Nervous Violin|sin|R1 D45 sy0 fr7.4 hu60 dr20
+Theremin Hands|sin|R1 D55 sy0 fr5.2 dr45 hu30
+Alien Choir|sin|R1 D50 sy0 fr6.3 so90 sp12 fo2 link0
+Square Trill|s:0 1|R1 sy0 fr6 sm4
+Sharp Only|hump|R1 D50 sy0 fr6
+Flat Only|dip|R1 D50 sy0 fr6
+Goat Bleat|tri|R1 D90 sy0 fr9 fo2 link0
+Double Speed|sin|R1 D30 r9 lf15 lr9
+Shiver|tri|R1 D25 sy0 fr12 hu50
+Loud Means Wide|sin|R1 D15 sy0 fr5.4 m:Follow,tDepth,0.5,f0.35
+Vibrato On Hits|sin|R1 D5 sy0 fr6 m:Hit,tDepth,0.6,4 tr1 th-30
+Swaying Lead|sin|R1 D30 sy0 fr5 m:Sine,tDepth,0.2,2
+Metal Tremble|sin|R1 D70 sy0 fr18
+Ghost Vibrato|sin|R1 D40 sy0 fr4.6 mx45 so120
+Broken Leslie|sin|R1 D30 sy0 fr3.1 so180 dr50 hu60 dv20
+Barn Organ|sin|R1 D20 sy0 fr6.1 dv35 sp6
+[WOBBLE & BASS]
+Eighth Wobble|sin|R3 r9
+Quarter Wobble|sin|R5 r8
+Triplet Wobble|sin|R4 r8 Ft
+Dotted Wobble|sin|R4 r8 Fd
+Heavy Hooves|dip|R12 r8 dv35
+Sub Bounce|dip|R12 r8 sm12
+Bass Octaves|s:0 12 0 12|r7
+Rolling Bass|s:0 0 12 0 0 7 0 12|r6 sm3
+Reese Lean|sin|R1 D35 r7 sp25 dv40
+Growl Lift|hump|R7 r8 dv55 fo-3 link0
+Mud Wrestler|sin|R2 r8 dv60 fo-4 link0 dr30
+Rubber Boots|p:0 1 -0.4, 0.4 -0.4 0.2, 0.7 0.2, 1 0|R5 r8
+Tractor Start|tri|R4 sy0 fr8 dv45 m:SawUp,tDepth,0.5,2
+Slow Tractor|sin|R3 r7 dv40 ch1
+Eight Oh Eight Glide|g:0 0 0 -5|r6 sm20
+Slide To Root|scoop|R7 r7
+Low Rider|g:-12 -12 0 0|r5 sm40
+Fifth Down Groove|s:0*3 -5 0*2 -5 -7|r6 sm5
+Acid Udder|s:0 0 12 0 3 0 10 7|r6 sm18 dv30
+Acid Milk|s:0 12 0 0 15 0 7 3 0 12 0 5 0 0 10 0|r6 sm22 dv40
+Jelly Floor|sin|R5 r9 Ft sm10 so30
+Speaker Killer|dip|R12 r6 dv70
+Half Time Lurch|p:0 0 0 1, 0.5 0 0.4, 0.8 -1 -0.3, 1 0|R7 r5
+Wobble Speeds Up|p:0 0, 0.25 1, 0.5 0, 0.625 1, 0.75 0, 0.8125 1, 0.875 0, 0.9375 1, 1 0|R5 r6
+Wobble Slows Down|p:0 0, 0.0625 1, 0.125 0, 0.1875 1, 0.25 0, 0.375 1, 0.5 0, 0.75 1, 1 0|R5 r6
+Shaken Wobble|sin|R4 r8 dv20 m:Random,tDepth,-0.6,8 m:Hit,tDrive,0.5,8
+Talking Bass|sin|R2 r8 link0 dv35 m:Sine,tFormant,0.5,5
+Breathing Sub|sin|R1 D60 r6 m:Wander,tDrive,0.35,3
+Pumped Low End|scoop|R5 r8 dv25 m:SawDown,tDrive,0.4,8
+[MELODY]
+Minor Tale|s:0 3 7 3 5 3 2 0|r5
+Major Smile|s:0 4 7 4 5 4 2 0|r5
+Pentatonic Stroll|s:0 3 5 7 10 7 5 3|r5
+Lullaby|s:0 4 7 12 7 4 5 2|r5 at40 re60
+Question|s:0 0 3 5 7*2 10*2|r5
+Answer|s:10 7 5 3 0*4|r5
+Question And Answer|s:0 3 5 7 10*2 7*2 10 7 5 3 0*4|r4
+Call Of The Herd|s:0*3 7 5*2 3 0|r5 at50 re50
+Dorian Road|s:0 2 3 5 7 9 10 12|r5
+Phrygian Gate|s:0 1 4 5 7 5 4 1|r5
+Lydian Field|s:0 4 6 7 11 7 6 4|r5
+Blues Barn|s:0 3 5 6 7 10 7 3|r5 sm15
+Whole Tone Dream|s:0 2 4 6 8 10 8 4|r5 sm20
+Two Bar Hook|s:0*2 3 0 7 5 3 0*2 3 5 3 -2 0*3|r5
+Techno Riff|s:0 0 3 0 0 5 0 3 0 0 3 0 -2 0 -2 -5|r6
+Peak Time Lead|s:0 0 7 0 8 7 0 3 0 0 7 0 10 8 7 3|r6
+Glide Tale|g:0 3 7 3 5 3 2 0|r5
+Sitting On The Fence|s:0 5 0 5 7 5 3 0|r5 sm30
+Descending Hymn|s:12 11 9 7 5 4 2 0|r5 at30
+Climbing Hymn|s:0 2 4 5 7 9 11 12|r5 at30
+Second Voice Thirds|s:4 3 3 4 4 3 3 4|r5 mx50
+Second Voice Fifths|s:7 7 5 7 8 7 5 7|r5 mx50
+Low Voice|s:-12 -9 -5 -7 -12 -9 -8 -10|r5 mx50
+Never The Same Tune|s:0 3 7 10 7 5 3 0|r5 sc4 mu45 hu10
+Improvising Cow|s:0 3 5 7 10 7 5 0|r5 sc3 mu70 st25
+Scale Dice|p:0 0, 1 0|R12 r6 sc4 m:Random,tPitch,0.7,8
+Slow Dice Melody|p:0 0, 1 0|R12 r6 sc4 at40 m:Random,tPitch,0.8,5
+Theme And Variation|s:0 0 7 5 3 0 -2 0|r5 sc3 m:Wander,tMutate,0.4,1
+Folk Dance|s:0 4 7 4 9 7 4 2 0 4 7 9 7 4 2 0|r5 Ft
+[ARP]
+Major Up|s:0 4 7 12|r7
+Minor Up|s:0 3 7 12|r7
+Major Down|s:12 7 4 0|r7
+Minor Down|s:12 7 3 0|r7
+Major Up Down|s:0 4 7 12 7 4|r7 Ft
+Minor Up Down|s:0 3 7 12 7 3|r7 Ft
+Minor Seven|s:0 3 7 10|r7
+Major Seven|s:0 4 7 11|r7
+Minor Nine|s:0 3 7 10 14 10 7 3|r6
+Major Nine|s:0 4 7 11 14 11 7 4|r6
+Sus Four|s:0 5 7 12|r7
+Sus Two|s:0 2 7 12|r7
+Diminished Panic|s:0 3 6 9 12 9 6 3|r7
+Augmented Trip|s:0 4 8 12 8 4|r7 Ft
+Octave Run|s:0 12 24 12|r7
+Fifth Tower|s:0 7 12 19 24 19 12 7|r6
+Chiptune Major|s:0 4 7|r9
+Chiptune Minor|s:0 3 7|r9
+Chiptune Octaves|s:0 12|r10
+Fast Sus|s:0 5 7 12|r9
+Trance Gate Minor|s:0 0 3 0 7 0 12 0 0 7 0 3 0 12 7 3|r6
+Three Against Four|s:0 7 12|r8 Fd
+Broken Chord|s:0 7 3 12 7 15 12 7|r6
+Pedal Point|s:0 12 0 10 0 7 0 3|r6
+Two Chords|s:0 3 7 3 0 3 7 3 -4 0 3 0 -4 0 3 0|r5
+Four Chords|s:0 3 7 12 -4 0 3 8 -9 -5 -2 3 -2 2 5 10|r4
+Soft Harp|s:0 4 7 11 14 16 14 11|r6 at15 re25 mx60
+Glass Arp|s:0 7 12 19|r8 so90 mx55
+Shuffled Cards|s:0 3 7 12 7 3 10 7|r6 sc3 st40
+Arp Takes A Turn|s:0 3 7 12|r7 sc3 m:Random,tPitch,0.35,3 m:Wander,tMutate,0.3,2
+[RHYTHM]
+Octave Gate|s:0 12 0 0 12 0 12 0|r6
+Tresillo|s:12 0 0 12 0 0 12 0|r7
+Son Clave|s:12 0 0 12 0 0 12 0 0 0 12 0 12 0 0 0|r6
+Rumba Clave|s:12 0 0 12 0 0 0 12 0 0 12 0 12 0 0 0|r6
+Offbeat Fifth|s:0 7|r8
+Offbeat Octave|s:0 12|r8
+Euclid Five|s:7 0 0 7 0 7 0 0 7 0 7 0 0 7 0 0|r6
+Euclid Seven|s:12 0 12 0 12 0 0 12 0 12 0 12 0 0 12 0|r6
+Backbeat Drop|p:0 0 0 1, 0.25 -1 -0.4, 0.45 0 0 1, 0.75 -1 -0.4, 0.95 0, 1 0|R7 r6
+Last Sixteenth|s:0*15 12|r6
+Last Eighth Down|s:0*7 -12|r6
+Every Second Bar Fill|s:0*4 12 7 5 0|r6 ev2
+Turnaround|s:0*12 7 5 3 -2|r5
+Galloping|s:0 0 7 7|r8 Ft
+Hoofbeat|s:0 -5 -5|r8 Ft
+Shuffle Hop|s:0*2 5|r8 Ft
+Stutter Fifths|s:0 7 0 7 0 0 0 0|r7
+Quarter Pump|scoop|R9 r8 sm10 dv15
+Half Bar Pump|scoop|R12 r7 mx75
+Dotted Pump|scoop|R7 r8 Fd
+Bouncing Quarter|zap|R12 r8 mx60
+Polymeter Five|s:0 0 7 0 12|r8 len2
+Polymeter Seven|s:0 0 3 0 7 0 5|r7 len2
+Syncopated Third|s:0 3 0 0 3 0 3 0|r7
+March Of The Cows|s:0 0 -5 0 0 0 -5 -7|r6
+Human Clap|s:0*4 5 0*3|r6 hu60 sm8
+Gate With Teeth|s:0 12 0 12 12 0 12 0|r7 m:Hit,tDrive,0.6,8
+Loose Grid|s:0 7 0 0 5 0 7 0|r6 hu50 m:Random,tDepth,-0.5,8
+[RISE & FALL]
+Octave Riser|p:0 0 0.3, 1 1|R12 r5
+Two Octave Riser|p:0 0 0.3, 1 1|R24 r4
+Eight Bar Riser|p:0 0 0.4, 1 1|R24 r3
+Four Octave Rocket|p:0 0 0.6, 1 1|R48 r4
+Fifth Riser|p:0 0, 1 1|R7 r5
+Stepped Riser|s:0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15|r5
+Pentatonic Riser|s:0 3 5 7 10 12 15 17 19 22 24 27|r4
+Riser With Wobble|p:0 0 0.3, 1 1|R12 r4 lf12 lr6
+Tense Riser|p:0 0 0.3, 1 1|R12 r4 m:SawUp,tDrive,0.5,1
+Riser Then Drop|p:0 0 0.35, 0.94 1, 0.95 -1 -0.3, 1 0|R12 r4
+False Start|p:0 0 0.2, 0.45 0.8, 0.5 0, 1 1|R12 r4
+Octave Fall|p:0 0 0.3, 1 -1|R12 r5
+Two Octave Fall|p:0 0 0.3, 1 -1|R24 r4
+Slow Sinking|p:0 0, 1 -1|R12 r3 dr20
+Fast Drop|p:0 0 -0.5, 1 -1|R24 r7
+Falling From The Roof|p:0 0 0.55, 0.9 -1, 1 -1|R36 r6
+Stepped Fall|s:12 11 10 9 8 7 6 5 4 3 2 1|r5
+Falling Leaves|p:0 1, 0.15 0.6, 0.25 0.75, 0.4 0.3, 0.5 0.45, 0.65 0, 0.75 0.15, 1 0|R12 r5
+From Above|p:0 1 -0.4, 0.7 0, 1 0|R12 r6
+From Below|p:0 -1 -0.4, 0.7 0, 1 0|R12 r6
+Parachute|p:0 1 -0.7, 1 0|R24 r4
+Airplane|p:0 0 0.2, 0.4 1, 0.6 1 0.2, 1 0|R12 r4
+Milk Spill|p:0 0 0 1, 0.75 0 0.4, 1 -1|R24 r6
+Drop On Eight|p:0 0 0.2, 1 -1|R24 r6 ev8
+Lift On Four|p:0 0 0.2, 1 1|R12 r6 ev4
+Endless Climb|up|R12 r5 mx50
+Endless Fall|down|R12 r5 mx50
+Haunted Elevator|p:0 0 0.2, 0.4 0.6, 0.5 0.6, 0.7 -0.6, 0.85 -0.6, 1 0|R12 r4 dr40 so40
+[TAPE]
+Tape Stop Quarter|p:0 0 0.1, 1 -1|ch1 R36 r8 ev4
+Tape Stop Half|p:0 0 0.1, 1 -1|ch1 R36 r7 ev4
+Tape Stop Bar|p:0 0 0.1, 1 -1|ch1 R48 r6 ev4
+Power Cut|p:0 0 0 1, 0.75 0 0.05, 1 -1|ch1 R48 r5
+Power Back On|p:0 -1 -0.3, 0.4 0, 1 0|ch1 R48 r5
+Quick Spin Up|p:0 -1 -0.45, 0.8 0, 1 0|ch1 R24 r7 ev2
+Stop And Go|p:0 0 0.1, 0.35 -1, 0.5 -1 -0.4, 0.75 0, 1 0|ch1 R36 r6
+Cassette|sin|ch1 R1 D14 sy0 fr0.6 dr45 hu20
+Worn Cassette|sin|ch1 R1 D30 sy0 fr0.8 dr75 hu50 dv15
+Dying Walkman|sin|ch1 R2 D45 sy0 fr0.4 dr100 hu70 dv20
+Reel To Reel|sin|ch1 R1 D8 sy0 fr0.25 dr20 dv20
+Warped Record|sin|ch1 R1 D45 sy0 fr0.55
+Finger On The Reel|p:0 0, 0.5 0 0 0, 0.6 -1 -0.3, 0.8 0, 1 0|ch1 R5 r6
+DJ Brake|p:0 0 0 1, 0.5 0 -0.2, 1 -1|ch1 R36 r6
+Backspin Feel|p:0 1 -0.6, 0.3 -1 -0.2, 0.8 0, 1 0|ch1 R12 r7 ev4
+Slow Machine|p:0 -1, 1 -1|ch1 R2 dr25
+Chewed Tape|p:0 0, 0.2 -0.3, 0.26 0.2, 0.4 0, 0.55 -0.7, 0.6 0, 0.8 0.15, 0.86 -0.5, 1 0|ch1 R4 r5 hu60 dr50
+Sticky Capstan|p:0 0 0.3, 0.3 -0.6 -0.3, 0.38 0, 1 0|ch1 R3 r7 hu30
+Tape Wobble Eighths|sin|ch1 R1 D60 r9
+Tape Wobble Bars|sin|ch1 R2 D60 r6
+Tired Motor|sin|ch1 R1 D35 r5 dr60 m:Wander,tDepth,0.5,3
+Motor With Moods|sin|ch1 R1 D25 sy0 fr0.7 dr40 m:Wander,tDrift,0.5,2 m:Wander,tDrive,0.25,1
+Summer Holiday 1987|sin|ch1 R1 D28 sy0 fr0.5 dr65 dv25 so25
+Dictaphone|sin|ch1 R1 D25 sy0 fr1.3 dr55 fo1.5 link0 dv40
+Splice Jump|s:0 0 0 2 0 0 -3 0|ch1 r5
+Half Speed Dive|p:0 0 0 1, 0.5 -1 0 1, 1 0|ch1 R12 r5
+Melting Vinyl|p:0 0 0.2, 0.7 -0.5 0.3, 1 -1|ch1 R12 r4 dr45 hu20
+[DRUMS]
+Snare Dive|zap|R12 AU fr6
+Snare Lift|scoop|R7 AU fr6
+Tom Fall|zap|R7 AU fr3
+Long Tom Fall|p:0 0.4 -0.2, 1 -1|R12 AU fr2
+Kick Click|zap|R36 AU fr12
+Deep Kick|p:0 1 -0.7, 0.4 0, 1 0|R12 AU fr4 dv20
+Laser Hats|zap|R24 AU fr9
+Laser Snare|zap|R36 AU fr5 mx70
+Upside Down Laser|p:0 -1 -0.6, 1 0|R24 AU fr6
+Conga Bend|hump|R3 AU fr5
+Tabla Bend|p:0 0 -0.3, 0.4 0.8 0.2, 1 0.5|R5 AU fr3
+Timpani Pedal|p:0 0 0.2, 0.6 1, 1 1|R5 AU fr1.5
+Bouncing Ball|p:0 1 -0.3, 0.3 0 -0.2, 0.45 0.55 0.25, 0.6 0, 0.7 0.3, 0.8 0, 0.88 0.12, 1 0|R12 AU fr1.5
+Rubber Snare|p:0 0.8, 0.2 -0.5, 0.4 0.3, 0.6 -0.15, 0.8 0.05, 1 0|R7 AU fr4
+Every Hit Different|p:0 0, 1 0|R12 AU fr4 m:Dice,tPitch,0.8,8
+Tuned Percussion|p:0 0, 1 0|R12 AU fr4 sc4 m:Dice,tPitch,1,8 mx80
+Random Dive Depth|zap|R24 AU fr6 D50 m:Dice,tDepth,0.9,8
+Hits Get Dirty|zap|R7 AU fr6 m:Hit,tDrive,0.7,8
+Loop Octave Fill|s:0*12 12 12 -12 -12|r6
+Loop Down Fill|s:0*12 0 -3 -7 -12|r6
+Break Chopper|s:0 0 -12 0 0 12 0 -5|r6
+Break Shuffler|s:0 0 -5 0 0 7 0 -12|r6 st20 hu15
+Jungle Pitch|s:0*8 3 3 5 5 7 7 12 12|r5
+Drum Bus Sway|sin|R1 D40 r6 dv20
+Half Speed Fill|p:0 0 0 1, 0.75 -1 0 1, 1 0|ch1 R12 r6 ev2
+Gated Toms|s:0 -5 0 -7|r7 sm8
+Snare Roll Riser|p:0 0 0.2, 1 1|R12 r6 ev2
+Trash Can|zap|R12 AU fr8 dv65 fo-4 link0
+Little Robots|s:0 12 5 17 7 0 10 -5|r7 mx70
+[VOCALS]
+Little Calf|p:0 1, 1 1|R5 fo3 link0
+Big Bull|p:0 -1, 1 -1|R5 fo-3.5 link0
+Tiny Voice|p:0 1, 1 1|R12 fo5 link0
+Giant Voice|p:0 -1, 1 -1|R12 fo-3
+Octave Choir|p:0 -1, 1 -1|R12 mx45 sp12
+Third Harmony|p:0 1, 1 1|R4 link0 mx50
+Minor Third Harmony|p:0 1, 1 1|R3 link0 mx50
+Fifth Harmony|p:0 1, 1 1|R7 link0 mx45
+Same Note New Throat|p:0 0, 1 0|fo4 link0
+Deeper Throat|p:0 0, 1 0|fo-4 link0
+Talking Formants|p:0 0, 1 0|link0 m:Sine,tFormant,0.6,5
+Slow Vowels|p:0 0, 1 0|link0 m:Wander,tFormant,0.7,3
+Vowel Steps|p:0 0, 1 0|link0 m:Random,tFormant,0.7,8
+Vocal Chop Octaves|s:0 12 0 7 0 12 5 0|r6
+Vocal Chop Minor|s:0 0 3 0 7 3 0 -2|r6
+Vocal Chop High|s:7 7 5 7 10 7 3 5|r6
+Future Chop|s:0 12 10 12 7 12 3 5|r6 fo-4 sm8
+Slide Into Note|scoop|R3 AU fr2 link0
+Fall Off The Note|p:0 0 0.5, 1 -1|R5 AU fr1 link0
+Pop Double|sin|R1 D8 sy0 fr0.4 sp10 so90 mx50
+Wide Backing|p:0 0, 1 0|R1 sp22 dr25 fo1 link0 mx55
+Robot Farmer|p:0 0, 1 0|R12 sc1 lf6 lr30 ls3 link0
+Yodel|s:0 9 0 7|r7 sm12
+Moo|p:0 -0.3 -0.2, 0.2 0.3, 0.6 0.2 0.2, 1 -1|R7 r5 fo-3 link0
+Ghost In The Barn|sin|R2 D40 r5 fo-2 link0 so90 mx45 dr40
+Radio Preacher|sin|R1 D8 sy0 fr0.5 fo1.5 link0 dv60
+Loud Gets Small|p:0 0, 1 0|link0 m:Follow,tFormant,0.5,f0.4
+Drunk Karaoke|sin|R2 D55 r5 dr80 hu60 link0
+Whisper Choir|sin|R1 D20 sy0 fr0.6 so180 sp30 fo2.5 link0 mx50
+Gender Swing|sin|R4 r5 link0 m:Sine,tFormant,0.35,2
+[GLITCH]
+Skipping Disc|s:0 0 0 0 7 7 7 7 0 0 -5 -5 0 0 12 0|r6
+Broken Robot|s:0 12 -12 7 0 -5 24 0|r7 st30
+Random Octaves|p:0 0, 1 0|R24 r6 sc5 m:Random,tPitch,1,8 st30
+Sixteenth Dice|p:0 0, 1 0|R12 r6 m:Random,tPitch,1,13
+Thirtysecond Dice|p:0 0, 1 0|R12 r6 m:Random,tPitch,0.7,15 mx70
+Data Error|s:0 24 0 -24 12 0 0 -12|r8 mx70
+Fax Machine|s:0 12 5 17 24 7 12 0|r9
+Modem Cow|s:0 7 24 12 19 5 24 0|r8 dv40
+Stutter Up|s:0*4 2 2 5 5 7 7 7 12 12 12 12 24|r6
+Stutter Down|s:0*4 -2 -2 -5 -5 -7 -7 -7 -12 -12 -12 -12 -24|r6
+Bit Of Everything|s:0 7 0 12 0 -5 0 3|r6 mu60 st40 hu30
+Melting Grid|s:0 7 0 12 0 -5 0 3|r6 sm60 dr60 hu40
+Nervous Breakdown|p:0 0.2, 0.09 -0.6, 0.18 0.7, 0.3 -0.3, 0.4 0.9, 0.52 -0.8, 0.61 0.3, 0.73 -0.5, 0.85 0.6, 1 0.2|R12 r7 hu80
+Cable Fault|p:0 0 0 1, 0.4 -1 0 1, 0.42 0 0 1, 0.6 1 0 1, 0.63 0 0 1, 0.9 -0.5 0 1, 0.92 0, 1 0|R12 r7 hu70
+Hiccup|p:0 0 0 1, 0.6 1 -0.3, 0.7 0, 1 0|R12 r7 hu40
+Sneeze|p:0 0 0 1, 0.8 1 -0.5, 0.95 -0.3, 1 0|R24 r5 hu20
+Ring Of Flies|sin|R3 sy0 fr20
+Buzz Saw|up|R7 sy0 fr18 dv40
+Morse|s:12 0 12 0 12 12 12 0 12 12 12 0 12 0 12 0|r7
+Left Right Chaos|s:0 7 -5 12 0 3 -7 5|r6 so180
+Scratch Finger|p:0 0, 0.15 1, 0.3 -1, 0.42 0.8, 0.55 -0.8, 0.7 0.5, 0.82 -0.3, 1 0|ch1 R7 r7 ev2
+Dropped Laptop|p:0 0 0 1, 0.5 1 -0.5, 0.7 -1 0 1, 0.8 0.4 0 1, 0.9 -0.4 0 1, 1 0|R24 r6 ev4
+Drunk Sequencer|s:0 3 7 0 12 0 5 7|r6 mu80 hu70
+Seed Roulette|s:0 5 7 12 3 0 10 -5|r6 st70 sc4
+Chain Reaction|s:0 7 0 5|r7 m:Random,tNextRate,0.6,8 m:Square,tDepth,-0.8,11
+Mad Milker|tri|R12 r8 m:Random,tPhase,0.8,11 m:Random,tDepth,-0.7,8
+Gated Destruction|s:0 -12 0 12|r7 m:Square,tMix,-0.7,11 m:Random,tDrive,0.6,8
+Crushed Hooves|s:0 -12 -5 0|r8 dv90
+Cow In A Blender|tri|R24 sy0 fr7 mu50 hu60 dv35 mx70
+[SPACE]
+Slow Orbit|sin|R2 D50 r4 so120
+Eight Bar Tide|sin|R5 r3 so60
+Weightless|sin|R1 D60 r3 so180 dr40 mx60
+Northern Lights|sin|R12 r3 so90 mx40 at200
+Octave Fog|p:0 1, 1 1|R12 mx35 dr30 sp10
+Sub Fog|p:0 -1, 1 -1|R12 mx40 dr30 sp10
+Fifth Halo|p:0 1, 1 1|R7 mx30 sp15 dr20
+Glass Ceiling|p:0 1, 1 1|R24 mx20 dr25 sp12
+Distant Herd|sin|R3 r4 dr70 so100 fo-2 link0 mx55
+Fog Horn|p:0 0 0 1, 0.4 -1 0.2, 0.8 -1 0.2, 1 0|R5 r4 at150 re300
+Whale Song|p:0 0 0.2, 0.2 0.7 -0.2, 0.45 -0.4 0.2, 0.6 0.3, 0.85 -1 0.2, 1 0|R12 r4 sm120
+Slow Chords|s:0 -4 3 -2|r3 at250 re250
+Sleeping Chords|s:0 5 -3 -5|r3 at400 re400 mx70
+Suspended Time|s:0 5 7 5|r4 at300 re300 mx60
+Glacier|p:0 0 0.1, 1 -1|R5 r3 dr25
+Wandering Star|p:0 0, 1 0|R12 sm200 m:Wander,tPitch,0.06,2 dr30
+Aimless Cloud|sin|R2 r4 m:Wander,tDepth,0.6,1 m:Wander,tSpread,0.3,2
+Breath Of The Barn|sin|R1 D30 r5 m:Sine,tMix,-0.4,2 so90
+Cosmic Milk|sin|R7 r3 so180 mx45 m:Wander,tFormant,0.3,1
+Milky Way|up|R12 r3 mx35 so90 at80
+Black Hole|p:0 0 0.5, 1 -1|R48 r3 mx60 dr30
+Event Horizon|down|R24 r3 mx40 so120
+Frozen Lake|p:0 0, 1 0|R1 sp25 dr40 fo2 link0 mx55
+Solar Wind|tri|R3 r4 dr80 so150 sm150
+Moon Pasture|s:0 7 12 7|r3 at300 re500 mx45
+Underwater|sin|R1 D80 r5 so60 dr50 fo-1.5 link0 dv10
+Deep Sea Cable|sin|R2 D70 r4 fo-3 link0 dv25 dr40
+Half Remembered|sin|R1 D45 r4 ch1 dr80 hu40 mx75
+Gravity Waves|p:0 0, 0.1 0.2, 0.2 -0.3, 0.35 0.5, 0.5 -0.7, 0.7 1, 0.85 -0.4, 1 0|R4 r3 sm200 so90
+Sunrise|p:0 -1 0.1, 1 0|R12 r3 mx50 so60
+[MILK-SHAKE]
+Vanilla|sin|R5 r6 m:Sine,tDepth,-0.5,2
+Strawberry|s:0 7 12 7|r7 m:Wander,tFormant,0.35,4 m:Hit,tDrive,0.4,8
+Chocolate|dip|R12 r8 dv25 m:Sine,tDrive,0.4,3 m:Random,tDepth,-0.4,5
+Banana Split|s:0 12 0 7|r7 m:Square,tMix,-0.5,8 m:Sine,tSpread,0.3,2
+Double Thick|sin|R3 r8 dv45 m:SawDown,tDrive,0.4,8 m:Sine,tFormant,-0.4,3 link0
+Extra Cream|sin|R1 D30 r5 so90 m:Wander,tSpread,0.35,2 m:Wander,tPhase,0.4,1
+Sprinkles|s:0 0 12 0|r7 sc4 m:Random,tPitch,0.5,11
+Cherry On Top|p:0 0 0 1, 0.875 1 0 1, 1 0|R12 r6 m:Dice,tPitch,0.5,8 sc4
+Shaken Not Stirred|tri|R7 r8 m:Random,tPhase,0.7,8 m:Random,tDepth,-0.6,8
+Stirred Not Shaken|sin|R5 r6 m:Wander,tPhase,0.5,2 m:Wander,tDepth,-0.5,3
+Brain Freeze|s:0 12 24 12|r8 m:Hit,tDrive,0.6,8 m:Random,tFormant,0.7,8
+Straw Bubbles|zap|R12 r9 m:Random,tDepth,-0.9,11 mx70
+Two Straws|s:0 5 7 12|r7 so90 m:Sine,tPhase,0.4,4 m:Triangle,tSpread,0.4,2
+Blender On Low|tri|R3 r8 m:Sine,tNextRate,0.3,2 m:Sine,tDepth,-0.6,5
+Blender On High|tri|R7 r9 m:Sine,tNextRate,0.5,3 m:Random,tDepth,-0.8,11 dv25
+Lactose Intolerant|s:0 7 -5 12|r7 mu30 m:Random,tMutate,0.6,3 m:Hit,tDrive,0.7,8
+Milk Moustache|sin|R1 D40 r6 m:Follow,tFormant,0.4,f0.3 link0
+Farm Fresh|s:0 4 7 12|r7 sc2 m:Wander,tMutate,0.4,2
+Sour Milk|sin|R2 r7 dr50 m:Wander,tDrift,0.5,2 m:Random,tDrive,0.4,8
+Condensed|sin|R1 D50 r8 dv30 m:Hit,tDepth,0.5,8 m:Follow,tDrive,0.4,f0.3
+Skimmed|p:0 0, 1 0|m:Sine,tFormant,0.35,5 link0 mx60 sp10
+Curdled|s:0 1 -1 3|r7 dr60 hu40 m:Wander,tFormant,0.6,8
+Churned Butter|sin|R5 r5 sm80 m:Sine,tSmooth,0.4,3 m:Triangle,tDepth,-0.5,2
+Night Milking|sin|R2 r4 so120 dr40 m:Wander,tMix,-0.5,1 m:Wander,tFormant,-0.3,2 link0
+Stampede|s:0 -5 0 -7 0 -5 0 12|r7 dv35 m:SawUp,tDrive,0.5,2 m:Random,tDepth,-0.5,8
+Eight Udders|sin|R3 r6 m:Sine,tDepth,-0.3,2 m:Wander,tFormant,0.2,1 m:Hit,tDrive,0.25,8 m:Random,tMutate,0.2,5 m:Wander,tDrift,0.3,2 m:Sine,tPhase,0.2,3 m:Wander,tSpread,0.2,1 m:Random,tPitch,0.2,4 sc4
+Grass Fed Groove|s:0 0 7 0 5 0 3 0|r6 m:Random,tDepth,-0.7,5 m:Sine,tMix,-0.3,3
+Build And Break|sin|R12 r7 m:SawUp,tDepth,-0.9,0 m:SawUp,tDrive,0.6,0
+Self Playing Cow|p:0 0, 1 0|R12 sc4 m:Random,tPitch,0.8,8 m:Random,tNextDepth,0.5,3 m:Wander,tFormant,0.3,3
+Last Call|s:12 7 3 0|r6 ch1 dr40 m:Wander,tDrift,0.4,2 m:SawDown,tMix,-0.4,1

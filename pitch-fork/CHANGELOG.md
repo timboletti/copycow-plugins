@@ -1,0 +1,78 @@
+# Changelog
+
+## 1.6.2 (2026-12-27)
+
+- Die Schublade heißt MILK-SHAKE
+- Neue Instanzen öffnen mit 90 %, ein Klick auf SIZE stellt diese Größe wieder ein
+
+## 1.6.1 (2026-12-27)
+
+- MAP erreicht jetzt alle Ziele der Tabelle. RATE und DEPTH des nächsten Modulators leuchten in der Schublade
+- Neues Ziel RATE: im Takt von Notenwert zu Notenwert, bei Sync aus stufenlos
+- RANGE lässt sich beim Zuweisen anklicken und weist DEPTH zu, die Wirkung ist dieselbe
+
+## 1.6.0 (2026-12-27)
+
+- MILKSHAKE: jeder Modulator lässt sich mit ON aus- und einschalten, Einstellungen bleiben dabei stehen
+- MILKSHAKE: MAP und dann einen Regler anklicken weist das Ziel zu. Mit Umschalt kommen weitere dazu
+- Ziele heißen wie die Regler: DRY WET statt MIX, GAIN statt LEVEL
+
+## 1.5.2 (2026-12-27)
+
+- Heißt in der DAW jetzt CC PITCH-FORK. Alte Projekte finden es weiterhin
+- Looks wechseln sofort, ohne Überblendung
+- Mauszeiger über der Plakette zeigt Name und Version
+
+## 1.5.1 (2026-12-27)
+
+- Eigene Presets lassen sich auch speichern, wenn der übliche Preset-Ordner gesperrt ist
+- Das Fenster öffnet kleiner: 80 % statt 92 %
+
+## 1.5.0 (2026-12-26)
+
+- Drei Looks: Metall, Holz und Kuhfell mit Leder. Wahl unten in der Mitte über LOOKS
+- Fußzeile mit SIZE, LOOKS und MOD, Kopfzeile und Plakette nach den neuen Grundregeln
+- 420 Presets in 14 Kategorien, die 17 bisherigen unverändert
+- Klang und Parameter unverändert
+
+## 1.4.0 (2026-12-26)
+
+- Gehäuse in Metall oder Nussbaum, umschaltbar neben der Plakette. MILKSHAKE wechselt mit
+- Plakette mit Kuhkopf, Untertitel unter dem Namen, Schrift auf dem Gehäuse in Weiß
+- Schrauben nur noch auf der Aluplatte
+- Drehregler etwas größer
+- Klang, Parameter und Presets unverändert
+
+## 1.3.0 (2026-12-26)
+
+- MILKSHAKE: acht Modulatoren mit zehn Formen bewegen elf Ziele, dazu Tempo und Stärke des nächsten Modulators. Aufklappen mit MOD
+- GRID-Tabelle: ein Modulator auf mehrere Ziele
+- Leuchtbogen am Regler zeigt, wohin die Modulation ihn gerade bewegt
+- Wichtige Regler groß, Feineinstellungen klein (Zwischenstand der Gestaltung)
+- Fenstergröße über SIZE − / +, 50 bis 150 %
+- Alte Projekte und Presets klingen unverändert, dort ist MILKSHAKE aus
+
+## 1.2.1 (2026-12-26)
+
+- Hersteller heißt jetzt COPYCOW wie bei den anderen Plugins, damit PITCHFORK in Ableton im selben Ordner steht
+
+## 1.2.0 (2026-12-26)
+
+- Formant: Stimmcharakter um ±12 Halbtöne verschieben, mit Link-Schalter
+- Drive: Röhrensättigung auf dem gepitchten Signal
+- LED-Reihe sitzt jetzt zwischen Display und Platte
+- Titel PITCH-FORK, Untertitel ohne Punkt
+
+## 1.1.0 (2026-12-26)
+
+- Range in ganzen Halbtönen von −48 bis +48
+- Offset heißt jetzt Fine und geht von −100 bis +100 Cent
+- Rate bis 64 Takte, auch beim LFO
+- Titel ohne Schlagschatten
+- Projekte und Presets aus 1.0 werden beim Laden übersetzt
+
+## 1.0.0 (2026-12-25)
+
+Erste vollständige Version: Clean- und Tape-Engine, drei Qualitätsstufen, Kurveneditor, Sync mit Notenwerten, Hüllkurve, Randomize, Mutate, Humanize, Drift, Freeze, Stereo, LFO, Scale Snap, Every, Audio-Trigger, 17 Presets und eigene Presets.
+
+Aus PITCHRIDE wurde PITCHFORK. Neue Oberfläche im gemeinsamen Copycow-Design.

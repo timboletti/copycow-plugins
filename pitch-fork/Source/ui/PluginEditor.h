@@ -1,0 +1,53 @@
+#pragma once
+#include "CurveEditor.h"
+#include "Milkshake.h"
+
+class PitchForkEditor final : public juce::AudioProcessorEditor, private juce::ChangeListener, private juce::AudioProcessorValueTreeState::Listener, private juce::AsyncUpdater, private juce::Timer
+{
+public:
+    static constexpr int baseW = layout::width, baseH = layout::height;
+    explicit PitchForkEditor (PitchForkProcessor&);
+    ~PitchForkEditor() override;
+    void paint (juce::Graphics& g) override { g.fillAll (colours::bg); }
+    void resized() override;
+    void updateLights();                  // vom Timer; auch fuer Tests aufrufbar
+    void setDrawerOpen (bool);
+    void setLook (int number);
+    void setScale (float);                // 1 = 1200 Punkte breit
+    void stepScale (int direction);       // 0 = Standardgroesse 90 %
+
+private:
+    hw::Knob& knob (const char* pid, const juce::String& tip, const char* layoutID = nullptr);
+    void toggle (const char* pid, float upValue, const juce::String& tip);
+    juce::TextButton& lcd (const juce::String& text, int x, int w, const juce::String& tip, const char* style = "");
+    void changeListenerCallback (juce::ChangeBroadcaster*) override;
+    void parameterChanged (const juce::String&, float) override { triggerAsyncUpdate(); }
+    void handleAsyncUpdate() override;
+    void timerCallback() override { updateLights(); }
+    void showPresetMenu(); void showGridMenu(); void stepPreset (int); void askPresetName();
+    float raw (const char* pid) const { return proc.state.getRawParameterValue (pid)->load(); }
+    static int heightFor (bool open) { return open ? baseH + 8 + layout::shakeHeight : baseH; }
+    float fittingScale (float wanted, bool open) const;
+    int valueIndex (const char* pid) const { for (int i = 0; i < values.size(); ++i) if (values[i]->getComponentID() == pid) return i; jassertfalse; return 0; }
+
+    PitchForkProcessor& proc;
+    CopycowLook look;
+    juce::Component content, display;     // display = alles im grossen Bildschirm, wird bei Bypass gedimmt
+    hw::Case panel;
+    CurveEditor curve;
+    juce::OwnedArray<hw::Knob> knobs; juce::OwnedArray<hw::Value> values; juce::OwnedArray<hw::Toggle> toggles;
+    hw::LampButton randomize, freeze, on; std::unique_ptr<juce::ParameterAttachment> freezeAtt, onAtt;
+    hw::Badge badge; hw::Leds leds; hw::Scanlines scan;
+    ShakeDrawer drawer; MapOverlay overlay; juce::OwnedArray<hw::Arc> arcs; milkshake::Settings shakeNow;
+    static juce::Rectangle<int> mini (int x) { return { x - 16, layout::footerY - 17, 32, 34 }; }
+    hw::FooterButton smaller { "Smaller", "Make the window smaller", mini (108) }, larger { "Larger", "Make the window larger", mini (140) }, normalSize { "Size", "Back to the standard size (90 %)", { 42, layout::footerY - 17, 48, 34 } },
+        mod { "Mod", "MILK-SHAKE: eight modulators that move the knobs for you", { 1062, layout::footerY - 28, 112, 56 } };
+    hw::FooterButton looks[3] { { "Look 1", "Metal", mini (603) }, { "Look 2", "Wood", mini (635) }, { "Look 3", "Cowhide", mini (667) } };
+    int shownLook = 0; float closedScale = 0, autoScale = 0;
+    juce::OwnedArray<juce::TextButton> lcdButtons;
+    juce::TextButton *presetName = nullptr, *grid = nullptr, *undo = nullptr, *redo = nullptr, *tools[3] {};
+    float flash = 0; int gridSize = 16;
+    std::unique_ptr<juce::AlertWindow> nameWindow;
+    juce::TooltipWindow tooltips { this, 600 };
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PitchForkEditor)
+};
