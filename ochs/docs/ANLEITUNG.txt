@@ -6,11 +6,9 @@ Ableton Live Suite, oder Live Standard mit Max for Live. OCHS ist ein Max-MIDI-E
 kein VST. MIDI laeuft unveraendert durch.
 
 INSTALLIEREN
-"COPYCOW OCHS 1.2.0 Installer.pkg" oeffnen. Das Device liegt danach in der User Library
-unter MIDI Effects, Max MIDI Effect. Blockiert macOS den Installer: Systemeinstellungen,
-Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
-Liegt deine User Library woanders oder nutzt du Windows: die Datei "COPYCOW OCHS.amxd"
-aus dem ZIP nehmen und in die User Library oder direkt auf eine MIDI-Spur ziehen.
+Die Datei "COPYCOW OCHS.amxd" direkt auf eine MIDI-Spur in Ableton ziehen. Damit sie
+immer im Browser liegt, in Live links auf User Library ziehen. Einen Installer gibt es
+nicht, er ist nicht noetig.
 
 SOFORT LOSLEGEN
 1. OCHS auf eine MIDI-Spur ziehen, vor das Instrument.
