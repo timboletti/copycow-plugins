@@ -1,11 +1,11 @@
-COPYCOW PITCH-FORK 1.6.3
+COPYCOW PITCH-FORK 1.7.0
 Pitch happens
 
 Rhythmischer Pitch-Effekt: Eine Kurve bewegt die Tonhöhe im Takt.
 VST3 und AU für macOS, Apple-Chips und Intel.
 
 INSTALLIEREN
-"CC PITCH-FORK 1.6.3 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
+"CC PITCH-FORK 1.7.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
 scannen lassen. Blockiert macOS den Installer: Systemeinstellungen, Datenschutz &
 Sicherheit, ganz unten "Trotzdem öffnen" (je nach Version "Dennoch öffnen").
 
@@ -30,6 +30,18 @@ STEPS          Stufen malen
 GRID           Raster: 4, 6, 8, 12, 16, 24 oder 32
 SINE, TRI, SAW, SQUARE, RANDOM, STEP   Fertige Kurvenformen
 UNDO, REDO     Rückgängig und wiederholen
+
+DIE KUH
+Sie läuft an der Abspielposition über die Kurve und zeigt, was gerade passiert.
+Hoher Ton      Sie wird zum Kalb
+Tiefer Ton     Sie wird zum Bullen
+RANDOMIZE      Eine Heugabel wirft Heu durchs Display
+FREEZE         Sie bleibt stehen
+DRIFT          Sie torkelt
+DRY WET        Je weniger, desto durchsichtiger
+EVERY          In den Pausen senkt sie den Kopf und frisst
+Tape-Stop      Sie legt sich hin und schläft
+Beim Bearbeiten der Kurve wird sie durchsichtig. Klicks gehen durch sie hindurch.
 
 PITCH
 RANGE          Ausschlag der Kurve in Halbtönen, -48 bis +48. Negativ stellt die Kurve
@@ -110,7 +122,8 @@ SHAPE          SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM, WANDER, FOLLOW,
 TIMING         SYNC mit Notenwerten oder FREE in Hertz
 TARGET         PITCH, DEPTH, SMOOTH, MUTATE, DRIFT, PHASE, SPREAD, FORMANT, DRIVE,
                DRY WET, GAIN, RATE, NEXT RATE, NEXT DEPTH
-ON             Modulator aus und an, Einstellungen bleiben stehen
+ON             Modulator aus und an, Einstellungen bleiben stehen. Steht DEPTH auf 0,
+               startet der Klick mit +40 %.
 MAP            Danach einen leuchtenden Regler anklicken, er wird das Ziel. Klick ins
                Display = PITCH, RANGE = DEPTH, RATE oder DEPTH des nächsten Modulators =
                NEXT RATE oder NEXT DEPTH. Umschalt nimmt weitere Ziele dazu, Esc bricht ab.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 (2026-12-27)
+
+- Eine Kuh läuft über die Kurve: Kalb bei hohen, Bulle bei tiefen Tönen. Sie torkelt mit DRIFT, wird mit DRY WET durchsichtig, bleibt bei FREEZE stehen, frisst in den Pausen von EVERY und schläft beim Tape-Stop
+- RANDOMIZE wirft mit der Heugabel Heu durchs Display
+- MILK-SHAKE: nur ausgeschaltete Modulatoren sind gedimmt, alle anderen zeigen ihre laufende Kurve
+- MILK-SHAKE: ON startet mit +40 %, wenn der Modulator noch keine Wirkung hat
+
 ## 1.6.3 (2026-12-27)
 
 - Fenster kleiner: SIZE 100 % ist jetzt 960 breit wie bei den anderen Plugins, neue Instanzen öffnen mit 864 x 693 statt 1080 x 866

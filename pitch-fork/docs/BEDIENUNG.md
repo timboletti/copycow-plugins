@@ -4,6 +4,8 @@
 **RATE** (Time und LFO) stellt mit SYNC oben Notenwerte ein, mit SYNC unten Hertz.
 **ON** ist der Bypass: leuchtet, wenn der Effekt an ist. Die acht LEDs zeigen, wie weit die Tonhöhe gerade verschoben ist.
 
+**Kuh:** Sie läuft an der Abspielposition mit. Hoher Ton = Kalb, tiefer Ton = Bulle, Tape-Stop = sie schläft. Beim Bearbeiten wird sie durchsichtig, Klicks gehen durch.
+
 **Kurve:** Im Display: Doppelklick setzt oder löscht einen Punkt. Linie nach oben oder unten ziehen biegt sie. Rechtsklick: Stufe, umdrehen, spiegeln. Alt ignoriert das Raster. DRAW zeichnet frei, STEPS malt Stufen.
 
 | Bereich | Regler | Wirkung |
@@ -38,7 +40,7 @@
 | SHAPE anklicken | Form wählen |
 | TIMING anklicken | SYNC (Notenwerte) oder FREE (Hertz) |
 | TARGET anklicken | Ziel wählen |
-| ON | Modulator aus- und einschalten, Einstellungen bleiben stehen |
+| ON | Modulator aus- und einschalten, Einstellungen bleiben stehen. Ohne Wirkung startet der Klick mit +40 % |
 | MAP | Danach einen leuchtenden Regler anklicken, er wird das Ziel. Klick ins Display = Pitch, RANGE = DEPTH, RATE oder DEPTH des nächsten Modulators = NEXT RATE oder NEXT DEPTH. Mit Umschalt kommen weitere Ziele dazu. Esc oder ein Klick daneben bricht ab |
 | GRID | Tabelle: ein Modulator auf mehrere Ziele. Klick ins leere Feld = +40 %, ziehen ändert, Umschalt = fein, Doppelklick löscht |
 | RANDOM | mischt 2 bis 5 Modulatoren neu. Regler bleiben stehen, GAIN bleibt außen vor |

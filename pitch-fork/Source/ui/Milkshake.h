@@ -30,7 +30,8 @@ private:
 
     PitchForkProcessor& proc;
     int waiting = -1; std::array<bool, milkshake::kMods> on {};
-    bool live (int i) const { return on[(size_t) i] && active (now.slot[i]); }
+    bool live (int i) const { return on[(size_t) i]; }   // nur ausgeschaltete sind gedimmt
+    milkshake::Engine preview; float lastPhase = 0;      // laesst die Kurve auch ohne Wirkung laufen, nur fuer die Anzeige
     milkshake::Settings now;
     enum class View { normal, picker, grid } view = View::normal, before = View::normal;
     int pickSlot = 0; bool pickTarget = false;

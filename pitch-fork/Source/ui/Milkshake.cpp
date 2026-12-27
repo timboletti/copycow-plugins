@@ -9,7 +9,7 @@ static const Colour violetDark (0xff33205f), violetKey (0xff5b2f9c), blue (0xff3
 ShakeScreen::ShakeScreen (PitchForkProcessor& p) : proc (p)
 {
     setTooltip ("Click a shape, timing or target to change it. ON switches a modulator, MAP lets you click the knob it should move. GRID sends one modulator to several targets.");
-    proc.readShake (now);
+    proc.readShake (now); preview.prepare (kOwnTargets);
 }
 bool ShakeScreen::active (const ms::Slot& s) { for (int t = 0; t < kAllTargets; ++t) if (std::abs (amount (s, t)) >= .004f) return true; return false; }
 
@@ -17,10 +17,11 @@ void ShakeScreen::tick (const ms::Settings& s, bool changed)
 {
     now = s; for (int i = 0; i < ms::kMods; ++i) if (const bool o = proc.modOn (i); o != on[(size_t) i]) { on[(size_t) i] = o; changed = true; }
     tracePos = (tracePos + 1) & 63; bool any = false;
+    { auto shown = s; for (auto& q : shown.slot) { q.depth = 1; q.target = 0; for (auto& e : q.extra) e = 0; } const float ph = proc.core.uiPhase; if (ph < lastPhase) preview.hit(); lastPhase = ph; preview.process (1 / 30.0, shown, { false, 0, proc.hostBpm.load() }, 0); }
     for (int i = 0; i < ms::kMods; ++i)
     {
         const bool lit = live (i); any = any || lit;
-        const float o = proc.core.shake.out[i].load (std::memory_order_relaxed);
+        const float o = (active (s.slot[i]) ? proc.core.shake.out[i] : preview.out[i]).load (std::memory_order_relaxed);
         trace[(size_t) i][(size_t) ((tracePos + 63) & 63)] = lit ? (s.slot[i].depth < 0 ? -o : o) : 0.0f;
     }
     if (changed) repaint(); else if (view == View::normal && any) repaint (0, 0, getWidth(), rows[1]);
@@ -146,7 +147,12 @@ void ShakeScreen::mouseDown (const MouseEvent& e)
     {
         const float x = std::fmod (p.x - head, ((float) getWidth() - head) / ms::kMods); int more = 0;
         for (int t = 0; t < kAllTargets; ++t) if (t != now.slot[s].target && std::abs (amount (now.slot[s], t)) >= .004f) ++more;
-        if (x < 44) proc.setParam (id::mod (s + 1, "On"), proc.modOn (s) ? 0.0f : 1.0f);
+        if (x < 44)
+        {   // ohne Wirkung startet der Klick mit +40 %, sonst schaltet er nur um
+            const bool idle = ! active (now.slot[s]), was2 = proc.modOn (s); if (idle) proc.setParam (id::mod (s + 1, "Depth"), .4f);
+            if (! idle || ! was2) proc.setParam (id::mod (s + 1, "On"), was2 ? 0.0f : 1.0f);
+            on[(size_t) s] = proc.modOn (s); proc.readShake (now); repaint();
+        }
         else if (x < 90) { if (was != s) setMapping (s); }
         else if (more > 0) { view = View::grid; repaint(); }
     }

@@ -1,6 +1,6 @@
 #pragma once
 #include "../plugin/PluginProcessor.h"
-#include "LookAndFeel.h"
+#include "Cow.h"
 
 /** Kurveneditor. Point: Punkte setzen/ziehen, Segmente biegen. Draw: frei zeichnen. Steps: Stufen malen. */
 class CurveEditor final : public juce::Component, public juce::SettableTooltipClient, private juce::ChangeListener, private juce::Timer
@@ -13,6 +13,9 @@ public:
     void setGrid (int g) { grid = g; redraw(); }
     void refresh();                       // Kurve neu aus dem Prozessor holen
     void updatePlayhead();                // von timerCallback; auch fuer Tests aufrufbar
+
+    void throwHay() { cow.throwHay(); }   // RANDOMIZE
+    const Cow& animal() const { return cow; }
 
     void resized() override { still.setBounds (getLocalBounds()); moving.setBounds (getLocalBounds()); }
     void mouseMove (const juce::MouseEvent&) override;
@@ -54,12 +57,12 @@ private:
     float valueAt (float x) const;
     void redraw() { still.repaint(); moving.repaint(); }
 
-    PitchForkProcessor& proc;
+    PitchForkProcessor& proc; Cow cow; float cowAlpha = 1; juce::Point<float> mouse { -1000, -1000 };
     Layer still { *this, true }, moving { *this, false };
     pitchfork::Curve curve;
     Tool tool = Tool::point;
     int grid = 16, dragPoint = -1, dragSeg = -1, hoverPoint = -1, hoverSeg = -1;
     float dragStartTension = 0;
     std::array<float, 48> scratch {}; int lastScratch = -1;
-    float shownPhase = -1, shownL = 0, shownR = 0, shownRange = -1, shownMutate = -1, shownDepth = -1; int shownSeed = -1; bool shownActive = true;
+    float shownPhase = -1, shownL = 0, shownR = 0, shownRange = -1, shownMutate = -1, shownDepth = -1, shownMix = -1, shownDrift = -1; bool shownFreeze = false, shownTape = false; int shownSeed = -1; bool shownActive = true;
 };

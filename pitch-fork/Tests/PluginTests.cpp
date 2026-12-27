@@ -144,6 +144,8 @@ int main (int argc, char** argv)
                 expect (PitchForkCore::shakeActive (p.currentParams().shake), "Modulator an"); click (col (3, 20)); expect (! p.modOn (3) && ! PitchForkCore::shakeActive (p.currentParams().shake) && std::abs (v (id::mod (4, "Depth")) - .4f) < 1e-3f, "Aus: wirkt nicht, Einstellungen bleiben");
                 MemoryBlock mb; p.getStateInformation (mb); PitchForkProcessor z; z.setStateInformation (mb.getData(), (int) mb.getSize()); expect (! z.modOn (3) && z.modOn (2), "An/Aus im Projekt gespeichert"); ss->setMapping (-1); click (col (3, 60)); hit (at (id::drive), false); expect (p.modOn (3), "Zuweisen schaltet ein"); click (col (3, 20));
                 p.loadFactoryPreset (4); expect (p.modOn (3), "Werkspreset schaltet alle ein");
+                click (col (2, 20)); expect (p.modOn (2) && std::abs (v (id::mod (3, "Depth")) - .4f) < 1e-3f, "ON ohne Wirkung startet mit +40 %"); click (col (2, 20)); expect (! p.modOn (2) && std::abs (v (id::mod (3, "Depth")) - .4f) < 1e-3f, "ON mit Wirkung schaltet nur um");
+                p.setParam (id::mod (3, "Depth"), 0); click (col (2, 20)); expect (p.modOn (2) && std::abs (v (id::mod (3, "Depth")) - .4f) < 1e-3f, "Einschalten ohne Wirkung startet mit +40 %"); p.loadFactoryPreset (4);
                 auto t = z.state.copyState(); for (int i = t.getNumChildren(); --i >= 0;) if (const auto pid = t.getChild (i)["id"].toString(); pid.startsWith ("mod") && pid.endsWith ("On")) t.removeChild (i, nullptr); t.setProperty ("target4", "MIX", nullptr); MemoryBlock o; AudioProcessor::copyXmlToBinary (*t.createXml(), o); z.setStateInformation (o.getData(), (int) o.getSize()); expect (z.modOn (3) && z.state.getRawParameterValue (id::mod (4, "Target"))->load() == tMix, "Projekt aus 1.5: an, Ziel MIX erkannt");
             }
             ss->mouseDown (sev ({ 20, 150 }, { 20, 150 }, 1)); ss->mouseDown (sev (cell (1, tDrive), cell (1, tDrive), 1)); ss->mouseUp (sev (cell (1, tDrive), cell (1, tDrive), 1)); expect (v (id::mod (2, "Target")) == tDrive && std::abs (v (id::mod (2, "Depth")) - .4f) < 1e-3f, "Tabelle: erstes Feld wird Hauptziel");
@@ -172,12 +174,27 @@ int main (int argc, char** argv)
             sp (1, milkshake::Sine, tDepth, -.6f, 2); sp (2, milkshake::Wander, tFormant, .45f, 5); sp (3, milkshake::Hit, tDrive, .55f, 5); sp (4, milkshake::Random, tMutate, .4f, 8); p.setParam (id::modTo (1, tFormant), .2f); p.setParam (id::modTo (3, tMix), -.35f); p.shakeOpen = true; head.ppq = 0;
             for (int g = 0; g < 2; ++g) { x.reset (p.createEditor()); auto* pe = dynamic_cast<PitchForkEditor*> (x.get()); pe->setScale (1); if (g) { std::function<void (Component*)> f = [&] (Component* c) { if (auto* q = dynamic_cast<ShakeScreen*> (c)) q->mouseDown (MouseEvent (Desktop::getInstance().getMainMouseSource(), { 20, 150 }, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, q, q, Time::getCurrentTime(), { 20, 150 }, Time::getCurrentTime(), 1, false)); for (auto* d : c->getChildren()) f (d); }; f (x.get()); }
                 for (int i = 0; i < 80; ++i) { play (p, head, 3); pe->updateLights(); } shot (*x, dir.getChildFile (g ? "grid.png" : "shake.png")); if (g == 0) { p.setParam (id::mod (4, "On"), 0); std::function<void (Component*)> f = [&] (Component* c) { if (auto* q = dynamic_cast<ShakeScreen*> (c)) q->setMapping (2); for (auto* d : c->getChildren()) f (d); }; pe->updateLights(); f (x.get()); for (int i = 0; i < 12; ++i) pe->updateLights(); shot (*x, dir.getChildFile ("map.png")); p.setParam (id::mod (4, "On"), 1); pe->setDrawerOpen (true); } if (g == 0) { for (int l = 1; l <= 3; ++l) { pe->setLook (l); shot (*x, dir.getChildFile ("look" + String (l) + ".png")); } pe->setLook (1); } }
+            {   // Die Kuh auf der Kurve: jede Lage einmal pruefen und zeichnen
+                const File zoo = dir.getChildFile ("kuh"); zoo.createDirectory(); const Rectangle<float> r (62, 14, 1044, 200);
+                struct Pose { const char* name; float st, drift, mix; bool frozen, resting, tape, hay; Cow::Kind kind; };
+                const Pose poses[] = { { "kuh", 1, 0, 1, false, false, false, false, Cow::Kind::cow }, { "kalb", 11, 0, 1, false, false, false, false, Cow::Kind::calf }, { "bulle", -11, 0, 1, false, false, false, false, Cow::Kind::bull }, { "schlaeft", -36, 0, 1, false, false, true, false, Cow::Kind::bull },
+                    { "torkelt", 2, 1, 1, false, false, false, false, Cow::Kind::cow }, { "geist", 2, 0, 0, false, false, false, false, Cow::Kind::cow }, { "frisst", 0, 0, 1, false, true, false, false, Cow::Kind::cow }, { "heu", 3, 0, 1, false, false, false, true, Cow::Kind::cow } };
+                Image sheet (Image::ARGB, 1120, 226 * 4, true); Graphics sg (sheet); sg.fillAll (colours::display); int n = 0;
+                for (auto& q : poses)
+                {
+                    Cow c; for (int i = 0; i < 60; ++i) { if (q.hay && i == 42) c.throwHay(); const float x = 62 + (float) i * 4, y = 114 - jlimit (-1.0f, 1.0f, q.st / 12) * 100; c.tick ({ { x, y }, q.st, q.drift, q.mix, q.frozen, q.resting, q.tape }, r); }
+                    expect (c.kind() == q.kind && c.asleep() == q.tape, String ("Kuh: ") + q.name); Graphics::ScopedSaveState save (sg); sg.addTransform (AffineTransform::translation (n % 2 ? 560.0f : 0.0f, (float) (n / 2 * 226))); ++n; sg.reduceClipRegion (0, 0, 560, 226); sg.setColour (colours::zero); sg.fillRect (0, 114, 560, 1); c.paint (sg, 1); c.paintHay (sg, { 62, 14, 480, 200 });
+                }
+                Cow c; const Cow::State still { { 300, 60 }, 5, 0, 1, true, false, false }; for (int i = 0; i < 60; ++i) c.tick (still, r); expect (! c.busy(), "Kuh ruht, wenn die Kurve steht");
+                const File f = zoo.getChildFile ("alle.png"); f.deleteFile(); FileOutputStream o (f); PNGImageFormat().writeImageToStream (sheet, o);
+            }
             // Bilder fuer docs/screenshots: SIZE 100 % in 2-facher Aufloesung
             const auto docs = dir.getChildFile ("screenshots"); docs.createDirectory();
             for (int open = 0; open < 2; ++open)
             {
                 x.reset(); p.shakeOpen = open > 0; head.ppq = 0; x.reset (p.createEditor()); auto* pe = dynamic_cast<PitchForkEditor*> (x.get()); pe->setScale ((float) PitchForkEditor::fullW / (float) PitchForkEditor::baseW); pe->setLook (1); pump();
-                for (int i = 0; i < 40; ++i) { play (p, head, 3); pe->updateLights(); }
+                std::function<void (Component*)> walk = [&] (Component* c) { if (auto* q = dynamic_cast<CurveEditor*> (c)) q->updatePlayhead(); for (auto* d : c->getChildren()) walk (d); };
+                for (int i = 0; i < 52; ++i) { play (p, head, 3); pe->updateLights(); walk (x.get()); }
                 if (open) { shot (*x, docs.getChildFile ("milkshake.png")); break; }
                 static const char* names[] = { "metall.png", "holz.png", "fell.png" };
                 for (int l = 1; l <= 3; ++l) { pe->setLook (l); shot (*x, docs.getChildFile (names[l - 1])); }

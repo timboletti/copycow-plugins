@@ -53,7 +53,7 @@ void PitchForkProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
     if (auto* ph = getPlayHead())
         if (const auto pos = ph->getPosition())
         {
-            if (const auto b = pos->getBpm(); b && *b > 0) t.bpm = lastBpm = *b;
+            if (const auto b = pos->getBpm(); b && *b > 0) { t.bpm = lastBpm = *b; hostBpm.store (*b, std::memory_order_relaxed); }
             if (const auto s = pos->getTimeSignature(); s && s->numerator > 0 && s->denominator > 0) beatsPerBar.store (4.0 * s->numerator / s->denominator, std::memory_order_relaxed);
             if (const auto q = pos->getPpqPosition(); q && pos->getIsPlaying()) { t.playing = true; t.ppq = *q; }
         }

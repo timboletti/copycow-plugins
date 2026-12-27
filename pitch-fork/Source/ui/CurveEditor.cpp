@@ -18,9 +18,14 @@ void CurveEditor::updatePlayhead()
 {
     // Nur neu zeichnen, wenn sich Sichtbares geaendert hat
     const float ph = proc.core.uiPhase, l = proc.core.uiSemiL, r = proc.core.uiSemiR, ra = value (id::range), mu = value (id::mutate), de = value (id::depth); const int se = (int) value (id::seed); const bool ac = proc.core.uiActive;
-    if (ph == shownPhase && l == shownL && r == shownR && ra == shownRange && mu == shownMutate && se == shownSeed && de == shownDepth && ac == shownActive) return;
+    // Die Kuh weicht der Maus: beim Bearbeiten wird sie durchsichtig
+    const float near = dragPoint >= 0 || dragSeg >= 0 || lastScratch >= 0 || mouse.getDistanceFrom (cow.position().translated (0, -24)) < 60 ? .25f : 1.0f; const bool fading = std::abs (near - cowAlpha) > .01f; if (fading) cowAlpha += (near - cowAlpha) * .35f;
+    const float mix = value (id::mix), dr = value (id::drift); const bool fr = value (id::freeze) > .5f, tp = value (id::character) > .5f;
+    const bool awake = cow.busy() || fading || mix != shownMix || dr != shownDrift || fr != shownFreeze || tp != shownTape;
+    if (! awake && ph == shownPhase && l == shownL && r == shownR && ra == shownRange && mu == shownMutate && se == shownSeed && de == shownDepth && ac == shownActive) return;
     if (ra != shownRange || mu != shownMutate || se != shownSeed || de != shownDepth) still.repaint();
-    shownPhase = ph; shownL = l; shownR = r; shownRange = ra; shownMutate = mu; shownSeed = se; shownDepth = de; shownActive = ac;
+    shownPhase = ph; shownL = l; shownR = r; shownRange = ra; shownMutate = mu; shownSeed = se; shownDepth = de; shownActive = ac; shownMix = mix; shownDrift = dr; shownFreeze = fr; shownTape = tp;
+    const auto area = plot(); cow.tick ({ { px (jlimit (0.0f, 1.0f, ph)), jlimit (area.getY(), area.getBottom(), py (ra == 0 ? 0.0f : jlimit (-1.0f, 1.0f, l / ra))) }, l, dr * .01f, mix * .01f, fr, ! ac, tp }, area);
     moving.repaint();
 }
 
@@ -118,6 +123,7 @@ void CurveEditor::paintMoving (Graphics& g)
     const bool split = std::abs (shownL - shownR) > .001f;
     if (split) mark (shownR, name);
     mark (shownL, dot);
+    cow.paint (g, cowAlpha); cow.paintHay (g, r);
     auto label = [] (float st) { return (st > 0.005f ? "+" : "") + String (std::abs (st) < .005f ? 0.0f : st, 2) + " st"; };
     auto readout = [&] (const String& t, float y, Colour c) { const auto b = Rectangle<float> (r.getRight() - 158, r.getY() + y, 150, 26); g.setColour (display.withAlpha (.7f)); g.fillRect (b.withTrimmedLeft (30)); g.setColour (c); g.setFont (CopycowLook::font (30)); g.drawText (t, b, Justification::centredRight); };
     readout ((split ? "L " : "") + label (shownL), 3, colours::value);
@@ -131,12 +137,12 @@ void CurveEditor::paintMoving (Graphics& g)
 
 void CurveEditor::mouseMove (const MouseEvent& e)
 {
-    const int hp = tool == Tool::point ? pointAt (e.position) : -1; int hs = -1;
+    mouse = e.position; const int hp = tool == Tool::point ? pointAt (e.position) : -1; int hs = -1;
     if (tool == Tool::point && hp < 0 && plot().contains (e.position)) { const float x = ux (e.position.x); if (std::abs (py (curve.evaluate (x)) - e.position.y) < 14 && ! curve.pts[(size_t) segmentAt (x)].step) hs = segmentAt (x); }
     setMouseCursor (hp >= 0 ? MouseCursor::DraggingHandCursor : hs >= 0 ? MouseCursor::UpDownResizeCursor : tool == Tool::point ? MouseCursor::NormalCursor : MouseCursor::CrosshairCursor);
     if (hp != hoverPoint || hs != hoverSeg) { hoverPoint = hp; hoverSeg = hs; redraw(); }
 }
-void CurveEditor::mouseExit (const MouseEvent&) { hoverPoint = hoverSeg = -1; redraw(); }
+void CurveEditor::mouseExit (const MouseEvent&) { mouse = { -1000, -1000 }; hoverPoint = hoverSeg = -1; redraw(); }
 
 void CurveEditor::mouseDown (const MouseEvent& e)
 {
