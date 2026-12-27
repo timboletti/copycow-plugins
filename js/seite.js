@@ -26,7 +26,7 @@
   var tipp = matchMedia('(hover: none)').matches;
   function satz(id) { var d = C.geraete[id], t = document.getElementById('i-toy'), l = document.getElementById('i-lupe'); if (!t) return; t.textContent = tipp ? d.satz.replace('Hover over', 'Tap') : d.satz; l.hidden = !d.echt; document.getElementById('i-bald').hidden = !!d.echt; if (d.echt) { l.href = d.echt; l.querySelector('img').src = d.echt; l.querySelector('img').alt = 'Show the real ' + d.name + ' in large'; } }
   /* Geräte ohne Demo: das echte Bild, auf dem nur LOOKS geht. Zahlen: Mitte der drei Taster in Prozent */
-  var KN = { 'milk-bar': [[13.2, 14.9, 16.5], 93.6], 'tri-moo': [[50.2, 52.7, 55.2], 96.7], 'hay-wire': [[50.2, 53.1, 55.9], 96.3] };
+  var KN = { 'milky-way': [[50.2, 52.7, 55.2], 96.7], 'rumi-nate': [[50.2, 53.1, 55.9], 96.4], 'milk-bar': [[13.2, 14.9, 16.5], 93.6], 'tri-moo': [[50.2, 52.7, 55.2], 96.7], 'hay-wire': [[50.2, 53.1, 55.9], 96.3] };
   function Bild(id) {
     var e = document.createElement('div'), i = document.createElement('img'), o = this; e.className = 'echtbild ' + id; e.appendChild(i); stand.textContent = ''; stand.appendChild(e);
     this.m = { direkt: true }; this.on = false; this.schalte = function () {}; this.weg = function () { e.remove(); };
@@ -36,13 +36,13 @@
   }
   function waehle(id) {
     if (g) g.weg(); R.style.setProperty('--lack', C.geraete[id].lack); g = C.aktiv = C.geraete[id].ohne ? new Bild(id) : new C.Geraet(stand, id, look);
-    document.getElementById('i-titel').textContent = C.geraete[id].ohne ? 'PICTURE OF THE REAL PLUGIN' : 'ONLINE DEMO VERSION - PLUGIN DIFFERS'; document.querySelectorAll('[data-zettel]').forEach(function (z) { z.hidden = true; });
+    document.getElementById('i-titel').textContent = C.geraete[id].ohne ? 'PICTURE OF THE REAL PLUGIN' : 'ONLINE DEMO VERSION - PLUGIN DIFFERS';
     satz(id); document.querySelectorAll('[data-manual]').forEach(function (m) { m.hidden = m.dataset.manual !== id; }); document.getElementById('i-man').textContent = C.geraete[id].name; document.querySelectorAll('[data-name]').forEach(function (m) { m.textContent = C.geraete[id].name; }); var k = document.getElementById('i-kurz'); if (k) { k.querySelector('b').textContent = C.geraete[id].art; k.querySelector('span').textContent = C.geraete[id].kurz; document.getElementById('i-mehr').href = id + '.html'; knopf(document.querySelector('.info .laden'), id); }
     document.querySelectorAll('[data-waehle]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.waehle === id); });
   }
   document.querySelectorAll('[data-spende]').forEach(function (a) { if (window.COPYCOW_SPENDE) { a.href = window.COPYCOW_SPENDE; a.hidden = false; } });
   document.querySelectorAll('[data-heu]').forEach(function (a) { a.hidden = !window.COPYCOW_SPENDE; });
-  document.querySelectorAll('[data-laden]').forEach(function (a) { knopf(a, a.dataset.laden); a.addEventListener('click', function () { var z = a.nextElementSibling; if (a.hasAttribute('href') && window.COPYCOW_SPENDE && z) z.hidden = false; }); });
+  document.querySelectorAll('[data-laden]').forEach(function (a) { knopf(a, a.dataset.laden); });
   document.querySelectorAll('[data-waehle]').forEach(function (b) { b.addEventListener('click', function () { var an = g && g.on; waehle(b.dataset.waehle); if (an && !g.m.direkt) g.schalte(true); }); });
   document.querySelectorAll('[data-look][type=button]').forEach(function (b) { b.addEventListener('click', function () { C.look(b.dataset.look); stand.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
   /* Links zur Anleitung klappen sie auf, der zur Change History auch das Fach darin */
