@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0 (2026-12-27)
+
+- Neue Weide mit 64 Feldern, jedes mit eigenem Pattern. In den Ecken vier Genres nach Wahl aus 16
+- Acht Genres nach Aufnahmen echter Schlagzeuger, Techno, House, Electro, Trap und HipHop an echte Loops angeglichen
+- Elf Kanäle in der Reihenfolge der TR-8S: drei Toms, Rim, Clap, offene Hat, Crash und Ride sind neu
+- Neue eingebaute Klänge, 808 oder 909 je Kanal, Kippschalter für alle
+- Ausgang TR-8S: Kanal 10 mit den passenden Noten
+- Der Beat wechselt erst auf dem nächsten Schlag, das spielende Feld leuchtet
+- 420 neue Presets in 14 Gruppen
+- Rechtsklick auf einen Kanal: Note, Klang, Solo und mehr
+- Projekte aus 1.x laden, klingen aber anders
+
 ## 1.5.0 (2026-12-27)
 
 - Auf der Weide steht jetzt die ganze Kuh wie in HAY-WIRE und TRI-MOO: Sie frisst im Stehen, läuft bei WANDER,

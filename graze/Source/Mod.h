@@ -4,13 +4,15 @@
 #include "milkshake.h"
 
 namespace graze {
-constexpr int kOwnTargets = 9, kTargets = kOwnTargets + 2, kTicksPerQuarter = 16;
-inline const char* const kTargetNames[kTargets] = { "KICK", "SNARE", "HATS", "PERC", "BELL", "CHAOS", "SWING", "COW X", "COW Y", "NEXT RATE", "NEXT DEPTH" };
+constexpr int kOwnTargets = kLanes + 4, kTargets = kOwnTargets + 2, kTicksPerQuarter = 16;
+inline const char* const kTargetNames[kTargets] = { "KICK", "SNARE", "LO TOM", "MID TOM", "HI TOM", "RIM", "CLAP", "CL HAT", "OP HAT", "CRASH", "RIDE", "CHAOS", "SWING", "COW X", "COW Y", "NEXT RATE", "NEXT DEPTH" };
+inline const char* const kTargetShort[kTargets] = { "KICK", "SNARE", "LO TM", "MD TM", "HI TM", "RIM", "CLAP", "CL HT", "OP HT", "CRASH", "RIDE", "CHAOS", "SWING", "COW X", "COW Y", "RATE", "DEPTH" };
+constexpr int kChaos = kLanes, kSwing = kLanes + 1, kCowX = kLanes + 2, kCowY = kLanes + 3;
 
 inline void addOffsets (Settings& s, const float* o)
 {
     for (int i = 0; i < kLanes; ++i) s.density[i] = clamp01 (s.density[i] + o[i]);
-    s.chaos = clamp01 (s.chaos + o[5]); s.swing = clamp01 (s.swing + o[6]); s.x = clamp01 (s.x + o[7]); s.y = clamp01 (s.y + o[8]);
+    s.chaos = clamp01 (s.chaos + o[kChaos]); s.swing = clamp01 (s.swing + o[kSwing]); s.x = clamp01 (s.x + o[kCowX]); s.y = clamp01 (s.y + o[kCowY]);
 }
 
 struct Modulator

@@ -56,33 +56,39 @@ public:
     int look = 0, sizePercent = 90;
 
     // --- Anzeige, vom Audio-Thread geschrieben ---
-    std::atomic<float> cowX { 0 }, cowY { 1 };
+    std::atomic<float> cowX { 0 }, cowY { 1 }, beatX { 0 }, beatY { 1 };   // beat = Feld, das gerade spielt
     std::atomic<double> cowPhase { 0 }, cowPpq { 0 };
     std::atomic<juce::int64> playStep { 0 };
     std::atomic<bool> playing { false };
-    std::array<std::atomic<float>, 5> flash {};
+    std::array<std::atomic<float>, graze::kLanes> flash {};
 
-    static const juce::StringArray knobIds;
+    static const juce::StringArray knobIds;        // elf Spuren, dann CHAOS SWING DRUNK STEPS HUMAN RANGE SPEED LOOP
+    enum Output { Sound, MidiOnly, Tr8s };
+    int output() const { return juce::jlimit (0, 2, juce::roundToInt (outMode->load())); }
+    bool kit909 (int lane) const { return kits[(size_t) lane]->load() > 0.5f; }
+    int kitsOn909() const { int n = 0; for (int l = 0; l < graze::kLanes; ++l) n += kit909 (l); return n; }
     static constexpr int clipBars = 4;
 
 private:
-    struct Event { int samples; int note; float velocity; int lane; };   // velocity 0 = Note aus
+    struct Event { int samples; int note; float velocity; int lane; int channel; };   // velocity 0 = Note aus
     void push (Event);
     void allNotesOff (juce::MidiBuffer&, int sample);
 
-    std::array<std::atomic<int8_t>, 80> locks {};
-    std::array<std::atomic<float>*, 10> knobs {};
-    std::atomic<float>*x = nullptr, *y = nullptr, *drunk = nullptr, *euclid = nullptr, *fill = nullptr, *on = nullptr, *sound = nullptr, *range = nullptr, *speed = nullptr, *loop = nullptr;
-    std::array<std::atomic<float>*, 5> notes {}, laneOn {}, shifts {};
+    std::array<std::atomic<int8_t>, graze::kLanes * 16> locks {};
+    std::array<std::atomic<float>*, graze::kLanes> dens {};
+    std::atomic<float>*x = nullptr, *y = nullptr, *chaos = nullptr, *swing = nullptr, *roam = nullptr, *steps = nullptr, *human = nullptr, *outMode = nullptr, *drunk = nullptr, *euclid = nullptr, *fill = nullptr, *on = nullptr, *range = nullptr, *speed = nullptr, *loop = nullptr;
+    std::array<std::atomic<float>*, graze::kLanes> notes {}, laneOn {}, shifts {}, kits {};
+    std::array<std::atomic<float>*, 4> corners {};
+    graze::Stepper stepper;
 
     struct ModParams { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on, *extra[graze::kTargets]; };
     std::array<ModParams, 8> modParams {};
     std::array<std::atomic<float>, graze::kOwnTargets> modOffsets {};
     double idleSeconds = 0;
 
-    std::array<Event, 256> queue {};
+    std::array<Event, 512> queue {};
     int queued = 0;
-    std::array<int, 128> held {};
+    std::array<int, 128> held {}, heldChannel {};
     double sampleRate = 44100, expectedPpq = -1.0e9, phase = 0;
     bool wasPlaying = false;
     graze::Drums drums;

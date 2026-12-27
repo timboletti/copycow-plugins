@@ -1,19 +1,19 @@
-COPYCOW GRAZE 1.5.0
+COPYCOW GRAZE 2.0.0
 Let the beat wander
 
-GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber eine Weide mit sechs Grooves, und
-je nachdem wo sie steht, mischt sich der Beat. Er kommt als MIDI heraus und auf Wunsch
-auch ueber eingebaute Drumsounds.
+GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber eine Weide mit 64 Feldern, und jedes
+Feld hat sein eigenes Pattern. In den vier Ecken stehen Genres, die du selbst waehlst.
+Der Beat kommt als MIDI heraus und auf Wunsch auch ueber eingebaute 808- und 909-Klaenge.
 
 
 INSTALLIEREN
-"CC GRAZE 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC GRAZE 2.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 
 SOFORT HOEREN
-CC GRAZE auf eine MIDI-Spur ziehen und Play druecken. SOUND im Display ist an.
+CC GRAZE auf eine MIDI-Spur ziehen und Play druecken. Im Display steht SOUND.
 GRAZE spielt nur, wenn der Song laeuft, und haengt fest am Songtakt.
 
 
@@ -22,7 +22,16 @@ DEIN DRUM RACK SPIELEN
 2. Drum Rack auf MIDI-Spur B laden.
 3. Auf Spur B unter "MIDI From" Spur A waehlen, darunter CC GRAZE.
 4. Monitor auf Spur B auf In stellen, Play druecken.
-Ab Werk: Kick C1, Snare D1, Hats F#1, Perc C#1, Bell D#2.
+Ab Werk: Kick C1, Snare D1, Lo Tom G1, Mid Tom B1, Hi Tom D2, Rim C#1, Clap D#1,
+Closed Hat F#1, Open Hat A#1, Crash C#2, Ride D#2.
+
+
+DIE TR-8S SPIELEN
+1. Im Display so oft auf SOUND klicken, bis dort TR-8S steht. GRAZE schickt dann auf Kanal
+   10 und benutzt die Noten, auf die die elf Fader ab Werk hoeren.
+2. In Ableton eine zweite MIDI-Spur anlegen: "MIDI From" die Spur mit GRAZE, darunter CC
+   GRAZE, Monitor auf In. "MIDI To" die TR-8S, Kanal 10.
+3. Spielt ein Instrument nicht mit, an der TR-8S die MIDI-Noten der Spuren pruefen.
 
 
 ALLE REGLER BEDIENEN
@@ -30,15 +39,16 @@ Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stel
 zurueck. Der Wert steht beim Drehen im Display.
 
 
-OBERE PLATTE: DIE FUENF SPUREN
-KICK, SNARE, HATS, PERC, BELL
-  Wie viel die Spur spielt. Links nichts, rechts fast jeder Schritt.
+OBERE PLATTE: DIE ELF SPUREN
+KICK, SNARE, LO TOM, MID TOM, HI TOM, RIM, CLAP, CL HAT, OP HAT, CRASH, RIDE
+  Wie viel die Spur spielt. Links nichts, Mitte wie auf der Weide zu sehen, rechts viel.
+  Die Reihenfolge ist die der Fader an der TR-8S. CRASH kommt nur alle vier Takte.
   Im EUCLID-Modus: wie viele Schlaege gleichmaessig verteilt werden, z. B. 5/16.
-LED neben jedem Regler
+LED ueber jedem Regler
   Klick schaltet die Spur aus und an. Glimmt = an, hell = Schlag, dunkel = aus.
   Bleibt beim Presetwechsel so, wie du es gestellt hast.
 RANDOM
-  Wuerfelt Ort der Kuh und Regler neu und vergibt einen Namen.
+  Wuerfelt die vier Genres, den Ort der Kuh und die Regler neu und vergibt einen Namen.
   STEPS, EUCLID, WANDER und die Modulation bleiben, wie sie sind.
 FILL
   Solange du drueckst, wird der Beat dichter. Laesst sich automatisieren.
@@ -59,6 +69,9 @@ HUMAN
 EUCLID
   Hebel unten = an. Statt der Grooves werden die Schlaege jeder Spur moeglichst
   gleichmaessig verteilt. Siehe unten.
+808/909
+  Hebel oben = 808, unten = 909, fuer alle Spuren zugleich. Einzeln geht es im Display.
+  RIDE ist bei 808 eine Kuhglocke, bei 909 ein Becken.
 
 
 PLATTE UNTEN RECHTS: WANDER
@@ -78,19 +91,26 @@ LOOP
 
 DISPLAY: DIE WEIDE
 Kuh ziehen
-  Mischt die Grooves stufenlos.
-  Links gerade (STRAIGHT), rechts gebrochen (BROKEN).
-  Oben sparsam (SPARSE), unten dicht (BUSY).
-  Oben: TECHNO, DUB, HIPHOP. Unten: HOUSE, CUMBIA, BREAKS.
+  Jedes der 64 Felder ist ein eigenes Pattern. Oben sind sie sparsam, unten voll.
+  Der Beat wechselt auf dem naechsten Schlag: Das leuchtende Feld spielt gerade, das duenn
+  umrandete kommt als naechstes.
+Genre in einer Ecke anklicken
+  Waehlt eins von 16: TECHNO, HOUSE, ELECTRO, TRAP, GARAGE, JUNGLE, BREAKS, HIPHOP, DUB,
+  DISCO, AFRO, DEMBOW, CUMBIA, SAMBA, BOSSA, 2ND LINE. Laesst sich automatisieren.
+Dunklere Felder in der Mitte
+  Grenzland. Dort bringt jede Spur ihr eigenes Genre mit, zum Beispiel die Kick aus TECHNO
+  und die Hats aus BREAKS. Oben im Display steht, was gerade zusammenkommt.
+Die Punkte in den Feldern
+  Gelb Kick, rosa Snare und Clap, tuerkis Hats, darunter Toms und Rim.
 Was die Kuh zeigt
   Sie frisst im Stehen und laeuft, wenn der Beat wandert. Mit viel DRUNK schwankt sie.
   Bei jeder Kick geht das Maul auf. Der Ring unter ihr ist pink, solange WANDER an ist.
 Gestrichelter Kreis und Linie
   Nur bei WANDER: der Auslauf der Kuh und ihr Weg in den naechsten vier Takten.
 Im EUCLID-Modus
-  Fuenf Ringe, einer je Spur.
-  Kuh nach rechts (ROTATED): Die Spuren verdrehen sich gegeneinander, die Kick bleibt.
-  Kuh nach unten (SHORTER): HATS, PERC und BELL werden kuerzer und laufen gegeneinander.
+  Elf Ringe, einer je Spur, aussen die Kick. Die Genres haben hier keine Wirkung.
+  Kuh nach rechts: Die Spuren verdrehen sich gegeneinander, die Kick bleibt.
+  Kuh nach unten: Toms, Rim, Hats und Ride werden kuerzer und laufen gegeneinander.
 
 
 DISPLAY: DAS PATTERN
@@ -98,14 +118,14 @@ Schritt kurz anklicken
   Fest an, fest aus, wieder automatisch. Feste Schritte haben einen gelben Rahmen.
 Zeile nach links oder rechts ziehen
   SHIFT: verschiebt die Spur um bis zu 8 Schritte. Feste Schritte bleiben stehen.
-<0> unter dem Spurnamen
-  Zeigt den Versatz. < und > aendern ihn um einen Schritt, Doppelklick stellt auf 0.
 Spurname anklicken
   Spur aus und an, wie die LED.
-Note unter dem Spurnamen anklicken, z. B. C1
-  Waehlt, welche MIDI-Note die Spur spielt.
-SOUND / MIDI
-  SOUND: eingebaute Drumsounds und MIDI. MIDI: nur MIDI.
+808 oder 909 neben dem Namen anklicken
+  Wechselt den Klang nur dieser Spur.
+Rechtsklick auf eine Spur
+  MIDI-Note waehlen, Klang, Versatz auf 0, feste Schritte loesen, Solo, alle Spuren an.
+SOUND / MIDI / TR-8S
+  SOUND: eingebaute Klaenge und MIDI. MIDI: nur MIDI. TR-8S: nur MIDI, siehe oben.
 DRAG MIDI
   In einen Clip-Slot ziehen: 4 Takte als MIDI-Clip, mit Modulation und Wanderung.
   Bei Zufallsformen in MILK-SHAKE kann der Clip etwas anders ausfallen als gehoert.
@@ -113,14 +133,15 @@ DRAG MIDI
 
 420 PRESETS
 Presetname anklicken oeffnet die Liste, < und > blaettern. Ein * am Namen heisst, du
-hast etwas veraendert. Je 50 fuer TECHNO, DUB, HIPHOP, HOUSE, CUMBIA und BREAKS, 70 fuer
-BETWEEN (zwischen zwei Grooves), 50 fuer EUCLID.
+hast etwas veraendert. 14 Gruppen mit je 30 Presets: TECHNO, HOUSE, ELECTRO, GARAGE,
+JUNGLE, BREAKS, HIPHOP, TRAP, DUB, DISCO, AFRO, LATIN, CARNIVAL, EUCLID.
 Das erste Wort sagt, wie es klingt:
   NAKED reduziert, STEADY ausgewogen, ROLLING treibend, SHAKY viele Hats, RINGING viel
-  Bell, WOODEN perkussiv, LAZY viel Swing, LIMPING krumme Takte, TIPSY Kuh laeuft
+  Ride, WOODEN Toms und Rim, LAZY viel Swing, LIMPING krumme Takte, TIPSY Kuh laeuft
   betrunken, STUFFED randvoll.
-Ein Preset setzt SHIFT, feste Schritte und die Modulation zurueck. Spuren an/aus, Noten
-und SOUND bleiben.
+Das zweite Wort ist die Weide mit ihren vier Genres.
+Ein Preset setzt Genres, 808/909, SHIFT, feste Schritte und die Modulation. Spuren an/aus,
+Noten und SOUND bleiben.
 
 
 FUSSZEILE
@@ -137,8 +158,8 @@ COPYCOW-Logo
 MILK-SHAKE, DIE MODULATION
 Acht Modulatoren bewegen Regler von selbst. Ein tuerkiser Bogen am Regler zeigt, wie
 weit er gerade ausschlaegt.
-Ziele: KICK, SNARE, HATS, PERC, BELL, CHAOS, SWING, COW X, COW Y, dazu NEXT RATE und
-NEXT DEPTH (Tempo und Staerke des naechsten Modulators).
+Ziele: alle elf Spuren, CHAOS, SWING, COW X, COW Y, dazu NEXT RATE und NEXT DEPTH
+(Tempo und Staerke des naechsten Modulators).
 
 DEPTH
   Staerke von -100 bis +100 %, Mitte = aus.
@@ -168,6 +189,18 @@ CLEAR
   Stellt alle Staerken auf 0.
 
 
+PROJEKTE AUS GRAZE 1.x
+Laden weiter, klingen aber anders: Die Weide ist neu und aus fuenf Spuren wurden elf. PERC
+wird zu RIM, BELL zu RIDE. Noten, feste Schritte und Modulation starten neu.
+
+
 LIZENZEN
 JUCE 8 (juce.com), VT323 (SIL Open Font License).
-Patterns und Code sind eigenstaendig, kein Code von Mutable Instruments.
+BREAKS, HIPHOP, DUB, DISCO, AFRO, SAMBA, BOSSA und 2ND LINE sind ausgezaehlt aus dem Groove
+MIDI Dataset von Google LLC (Gillick, Roberts, Engel, Eck, Bamman 2019), CC BY 4.0,
+magenta.tensorflow.org/datasets/groove, bearbeitet.
+TECHNO, HOUSE, ELECTRO, TRAP und HIPHOP sind abgeglichen mit Hoerbeispielen der WaivOps-
+Datensaetze EDM-TECH, EDM-HSE, EDM-TR8, HH-TRP und HH-LFBB von Patchbanks, CC BY 4.0,
+github.com/patchbanks. Lizenztext: creativecommons.org/licenses/by/4.0
+Alles andere ist eigenstaendig, kein Code von Mutable Instruments, keine Samples. TR-8S,
+808 und 909 sind Bezeichnungen von Roland, GRAZE gehoert nicht zu Roland.

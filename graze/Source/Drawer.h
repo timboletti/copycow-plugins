@@ -15,11 +15,11 @@ struct GrazeEditor::Drawer : Component
         Mini (Drawer& d, int s, int w) : drawer (d), slot (s), what (w), radius (w == Rate ? 15.5f : 22.5f), param (*d.proc.apvts.getParameter (id (s, w))) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (id (s, w)); }
         void paint (Graphics& g) override
         {
-            if (drawer.canMap (slot)) { const auto c = std::abs (milkshake::amount (drawer.proc.modSettings().slot[drawer.ed.mapping], what == Rate ? 9 : 10)) > 0.004f ? yellow : Colour (0xff2df5d0); g.setColour (c.withAlpha (0.2f)); g.fillEllipse (getLocalBounds().toFloat()); g.setColour (c); g.drawEllipse (getLocalBounds().toFloat().reduced (1.5f), 2.5f); }
+            if (drawer.canMap (slot)) { const auto c = std::abs (milkshake::amount (drawer.proc.modSettings().slot[drawer.ed.mapping], what == Rate ? graze::kOwnTargets : graze::kOwnTargets + 1)) > 0.004f ? yellow : Colour (0xff2df5d0); g.setColour (c.withAlpha (0.2f)); g.fillEllipse (getLocalBounds().toFloat()); g.setColour (c); g.drawEllipse (getLocalBounds().toFloat().reduced (1.5f), 2.5f); }
             const float w = jmax (3.0f, radius * 0.12f); Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * radius, w, 0.35f * radius, w * 0.5f);
             g.setColour (cream); g.fillPath (p, AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * param.getValue())).translated (getLocalBounds().toFloat().getCentre()));
         }
-        void mouseDown (const MouseEvent& e) override { held = ! drawer.canMap (slot); if (! held) { drawer.ed.assign (what == Rate ? 9 : 10, e.mods.isShiftDown()); return; } start = param.getValue(); param.beginChangeGesture(); drawer.tell (slot, what); }
+        void mouseDown (const MouseEvent& e) override { held = ! drawer.canMap (slot); if (! held) { drawer.ed.assign (what == Rate ? graze::kOwnTargets : graze::kOwnTargets + 1, e.mods.isShiftDown()); return; } start = param.getValue(); param.beginChangeGesture(); drawer.tell (slot, what); }
         void mouseDrag (const MouseEvent& e) override { if (held) set (start - (float) e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 1200.0f : 220.0f)); }
         void mouseUp (const MouseEvent&) override { if (held) param.endChangeGesture(); held = false; }
         void mouseDoubleClick (const MouseEvent&) override { if (held) set (param.getDefaultValue()); }
@@ -33,7 +33,7 @@ struct GrazeEditor::Drawer : Component
     struct Panel : Component
     {
         explicit Panel (Drawer& d) : drawer (d) { setMouseCursor (MouseCursor::PointingHandCursor); }
-        static constexpr float gx = 64, mw = 102, gg = 78, gc = (880 - 78) / 11.0f, gh = 24, gr = 17.5f;
+        static constexpr float gx = 64, mw = 102, gg = 80, gc = (880 - 80) / (float) graze::kTargets, gh = 24, gr = 17.5f;
 
         void paint (Graphics& g) override
         {
@@ -84,7 +84,7 @@ struct GrazeEditor::Drawer : Component
         {
             const Colour panel (0xff33205f); g.setColour (panel.withAlpha (0.7f)); g.fillRect (3.0f, 3.0f, 874.0f, gh - 3);
             g.setColour (Colour (0xff5b2f9c)); g.fillRect (5.0f, 4.0f, gg - 9, gh - 5); text (g, "BACK", gg * 0.5f, 19, mint, 18, 1);
-            for (int t = 0; t < graze::kTargets; ++t) text (g, graze::kTargetNames[t], gg + ((float) t + 0.5f) * gc, 18, yellow, 16, 1);
+            for (int t = 0; t < graze::kTargets; ++t) text (g, graze::kTargetShort[t], gg + ((float) t + 0.5f) * gc, 18, yellow, 15, 1);
             for (int s = 0; s < 8; ++s)
             {
                 const auto& q = m.slot[s]; const float y0 = gh + (float) s * gr; const bool isOn = drawer.proc.modOn (s), act = active (q) && isOn;

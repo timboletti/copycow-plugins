@@ -2,7 +2,7 @@
 #include <map>
 #include "Processor.h"
 
-// Alle Masse bei 100 %: Geraet 960 x 774
+// Alle Masse bei 100 %: Geraet 960 x 856
 class GrazeEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, private juce::Timer
 {
 public:
@@ -36,7 +36,7 @@ private:
     std::unique_ptr<Drawer> drawer;
     std::unique_ptr<MapLayer> mapLayer;
     juce::TooltipWindow tooltips { this, 400 };
-    float glow[5] {}, pulse = 0.85f;
+    float glow[graze::kLanes] {}, pulse = 0.85f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GrazeEditor)
 };
