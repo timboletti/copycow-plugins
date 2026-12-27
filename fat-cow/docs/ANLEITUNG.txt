@@ -1,0 +1,34 @@
+COPYCOW FAT-COW 1.0.0
+Full fat distortion
+
+INSTALLIEREN
+"CC FAT-COW 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+SOFORT LOSLEGEN
+FAT aufdrehen. Darunter liegt alles andere:
+FOLD, DIODE, TAPE, OCTAVE, GLUE   im Display: die Art der Verzerrung
+CALF, COW, BULL                   weich, kraeftig, brutal
+TILT      was verzerrt wird: links die Tiefen, rechts die Hoehen
+BIAS      schief verzerren, fuer Growls
+TONE      der verzerrte Klang dunkler oder heller
+SUB KEEP  laesst alles unter dieser Frequenz unverzerrt
+MIX, OUT  Anteil und Lautstaerke
+AUTO GAIN haelt die Lautheit gleich, damit lauter nicht mit besser verwechselt wird
+
+3 BANDS
+LOW, MID und HIGH bekommen je ein eigenes FAT, eine eigene Art und Haerte. Band im
+Display anklicken, dann drehen. Die Zahlen zwischen den Baendern lassen sich ziehen.
+
+PRESETS
+Name im Display anklicken: 420 Presets. RANDOM wuerfelt, der Sub bleibt geschuetzt.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.

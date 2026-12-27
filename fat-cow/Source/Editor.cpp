@@ -1,0 +1,113 @@
+#include "Editor.h"
+using namespace cowui;
+
+//==============================================================================
+struct FatEditor::Scope : Screen
+{
+    Scope (FatEditor& e) : Screen (e.fatProc, 220), ed (e), proc (e.fatProc) { demo.prepare (48000); }
+    using Settings = fat::Settings;
+    static constexpr float left = 14, top = 38, wide = 546, high = 134;
+
+    void tick() override
+    {
+        time += 1.0f / 30; const auto s = proc.liveSettings(); const float f = s.multi ? (s.band[0].fat + s.band[1].fat + s.band[2].fat) / 3 : s.band[1].fat; fatShown += (f - fatShown) * 0.25f;
+        // Ist Stille, zeigt ein Testton durch denselben Klangkern, was die Einstellung macht
+        const int now = proc.engine.tapPos.load(); float top0 = 0; const int first = s.multi ? 0 : 3, last = s.multi ? 2 : 3; for (int b = first; b <= last; ++b) for (int i = 1; i < 2048; i += 5) top0 = jmax (top0, std::abs (proc.engine.dry[b].get (now - i)));
+        quiet = now == lastPos || top0 < 0.004f ? jmin (quiet + 1, 20) : 0; lastPos = now; live = quiet < 8;
+        if (live) return; auto t = s; t.on = true;
+        for (int at = 0; at < 1600; at += 32)
+        {
+            float l[32], r[32]; for (int i = 0; i < 32; ++i) { phase += 55.0 / 48000; if (phase > 1) phase -= 1; const double p = phase * MathConstants<double>::twoPi; l[i] = r[i] = (float) (0.36 * std::sin (p) + 0.15 * std::sin (2 * p + 0.8) + 0.1 * std::sin (7 * p) * std::sin (p) + 0.06 * std::sin (40 * p)); } demo.process (l, r, 32, t);
+        }
+    }
+    void scope (Graphics& g, int band, Rectangle<float> box, int window, const Settings& s, bool chosen)
+    {
+        const auto& e = live ? proc.engine : demo; const auto& d = e.dry[band]; const auto& w = e.wet[band]; const int end = e.tapPos.load() - 8, reach = 2600; int start = end - window - reach; float smooth = 0, before = 0, best = 0, peak = 0.02f;
+        for (int i = 0; i < reach; ++i)   // steigender Nulldurchgang nach dem groessten Hub, damit das Bild steht
+        { smooth += (d.get (end - window - reach + i) - smooth) * 0.08f; if (smooth > 0 && before <= 0) candidate = end - window - reach + i; if (smooth > best * 1.02f && smooth > before) { best = smooth; start = candidate; } before = smooth; }
+        start = jlimit (end - window - reach, end - window, start); for (int i = 0; i < window; ++i) peak = jmax (peak, std::abs (d.get (start + i)), std::abs (w.get (start + i)));
+        auto& z = zoom[band]; const float want = 0.92f / peak; z += (want - z) * (want < z ? 0.6f : 0.08f); const float mid = box.getCentreY(), amp = box.getHeight() * 0.5f;
+        Path grid; for (int k = 0; k <= 4; ++k) grid.addLineSegment ({ box.getX(), box.getY() + box.getHeight() * (float) k / 4, box.getRight(), box.getY() + box.getHeight() * (float) k / 4 }, 1); for (float x = 0; x <= box.getWidth(); x += 45.5f) grid.addLineSegment ({ box.getX() + x, box.getY(), box.getX() + x, box.getBottom() }, 1);
+        g.setColour (Colour (0xff3b2f78).withAlpha (0.55f)); g.fillPath (grid);
+        Graphics::ScopedSaveState save (g); g.reduceClipRegion (box.toNearestInt());
+        auto line = [&] (const cow::Tap& t) { Path p; const int points = (int) box.getWidth(); for (int i = 0; i <= points; ++i) { const int a = start + i * window / points, b = jmax (a + 1, start + (i + 1) * window / points); float v = 0; for (int k = a; k < b; ++k) if (std::abs (t.get (k)) > std::abs (v)) v = t.get (k); const float y = mid - jlimit (-1.0f, 1.0f, v * z) * amp; if (i) p.lineTo (box.getX() + (float) i, y); else p.startNewSubPath (box.getX(), y); } return p; };
+        const Path in = line (d), out = line (w); const float dash[] = { 5, 4 }; Path dashed; PathStrokeType (1.4f).createDashedStroke (dashed, in, dash, 2); g.setColour (Colour (0xff9a84ff)); g.fillPath (dashed);
+        g.setColour (teal.withAlpha (0.22f)); g.strokePath (out, PathStrokeType (7, PathStrokeType::curved)); g.setColour (mint); g.strokePath (out, PathStrokeType (2.4f, PathStrokeType::curved)); ignoreUnused (s, chosen);
+    }
+    void paintMain (Graphics& g) override
+    {
+        const auto s = proc.liveSettings(); const int chosen = proc.shownBand(); header (g, 560, s.multi ? "BAND " + String (fat::kBandNames[chosen]) : live ? String ("IN / OUT") : String ("TEST TONE"));
+        auto tag = [&] (const String& t, float x, float y, Colour c, int align = 0) { const float w = widthOf (pixel (18), t), x0 = align == 2 ? x - w : x; g.setColour (dark.withAlpha (0.82f)); g.fillRect (x0 - 4, y - 14, w + 8, 18.0f); text (g, t, x0, y, c, 18); };
+        if (! s.multi) scope (g, 3, { left, top, wide, high }, 2400, s, false);
+        else for (int b = 0; b < 3; ++b)
+        {
+            const Rectangle<float> box (left + 183 * (float) b, top, 180, high); const int window[] = { 1900, 640, 190 }; scope (g, b, box, window[b], s, b == chosen); g.setColour (b == chosen ? pink : Colour (0xff3b2f78)); g.drawRect (box, b == chosen ? 2.5f : 1.0f);
+            tag (fat::kBandNames[b], box.getX() + 9, box.getY() + 18, b == chosen ? yellow : pale); tag (String (fat::kTypeNames[s.band[b].type]) + " " + fat::kCowNames[s.band[b].cow] + " " + String (roundToInt (s.band[b].fat * 100)), box.getX() + 9, box.getBottom() - 7, mint);
+            if (b < 2) { const float f = b ? s.splitHigh : s.splitLow; const String t = f < 1000 ? String (roundToInt (f)) : String (f / 1000, 1) + "K"; const float w = widthOf (pixel (18), t) + 10, x = box.getRight() + 1.5f; g.setColour (hoverSplit == b ? purple : night); g.fillRect (x - w / 2, 95.0f, w, 20.0f); g.setColour (violet); g.drawRect (x - w / 2, 95.0f, w, 20.0f, 1.0f); text (g, t, x, 110, mint, 18, 1); }
+        }
+        for (int i = 0; i < 5; ++i) { const float x = left + 110 * (float) i; const bool on = s.band[chosen].type == i; g.setColour (on ? pink : night); g.fillRect (x, 181.0f, 106.0f, 28.0f); text (g, fat::kTypeNames[i], x + 53, 202, on ? dark : mint, 23, 1); }
+        g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 586, 198, 866, 198 }, dash, 2, 1.2f); paintCow (g, 712, 197, fatShown, time);
+    }
+    void paintCow (Graphics& g, float x, float ground, float f, float t)
+    {
+        const float shake = f > 0.85f ? std::sin (t * 60) * (f - 0.85f) * 9 : 0, breath = std::sin (t * 2.2f) * 1.5f, rx = 42 + f * 46 + breath, ry = 24 + f * 40 + breath * 0.7f, leg = 24 - f * 11, cy = ground - leg - ry; x += shake;
+        auto stroke = [&] (const Path& p, Colour c = mint, float w = 3) { g.setColour (c.withAlpha (0.2f)); g.strokePath (p, PathStrokeType (w + 6, PathStrokeType::curved, PathStrokeType::rounded)); g.setColour (c); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded)); };
+        auto dot = [&] (float cx, float cy2, float a, float b, Colour c) { g.setColour (c); g.fillEllipse (cx - a, cy2 - b, 2 * a, 2 * b); };
+        const float at[] = { -0.6f, -0.36f, 0.3f, 0.54f }; for (int i = 0; i < 4; ++i) { const float w = std::sin (t * 3 + (float) i * 2) * 1.5f, x0 = x + rx * at[i], y0 = cy + ry * std::sqrt (1 - at[i] * at[i]) - 3; Path p; p.startNewSubPath (x0 - 4, y0); p.lineTo (x0 - 4 + w, ground); p.lineTo (x0 + 4 + w, ground); p.lineTo (x0 + 4, y0); stroke (p); }
+        { const float s = std::sin (t * 4) * 9; Path p; p.startNewSubPath (x - rx + 3, cy - ry * 0.3f); p.quadraticTo (x - rx - 18, cy - ry * 0.4f, x - rx - 14 + s * 0.4f, cy + 16); stroke (p); dot (x - rx - 14 + s * 0.4f, cy + 19, 4, 4, mint); }
+        dot (x - rx * 0.12f, cy + ry - 1, 11 + f * 7, 7 + f * 4, rose); Path body; body.addEllipse (x - rx, cy - ry, 2 * rx, 2 * ry); g.setColour (plum); g.fillPath (body);
+        { Graphics::ScopedSaveState save (g); g.reduceClipRegion (body); const float m[4][4] = { { -0.55f, -0.5f, 0.38f, 0.42f }, { 0.12f, 0.1f, 0.3f, 0.36f }, { 0.3f, -0.85f, 0.34f, 0.34f }, { -0.35f, 0.75f, 0.3f, 0.3f } }; for (auto& q : m) dot (x + q[0] * rx, cy + q[1] * ry, q[2] * rx, q[3] * ry, pink); } stroke (body);
+        if (f > 0.8f) for (int i = 0; i < 6; ++i) { const float a = -2.5f + (float) i * 0.37f, q = 6 + (f - 0.8f) * 45; g.setColour (yellow); g.drawLine (x + std::cos (a) * (rx + 6), cy + std::sin (a) * (ry + 6), x + std::cos (a) * (rx + q), cy + std::sin (a) * (ry + q), 2); }
+        const float hx = x + rx * 0.9f + 10, hy = cy - ry * 0.42f + std::sin (t * 2.2f) * 2; Path horns; horns.startNewSubPath (hx - 6, hy - 14); horns.lineTo (hx - 11, hy - 25); horns.startNewSubPath (hx + 8, hy - 14); horns.lineTo (hx + 14, hy - 25); horns.startNewSubPath (hx - 11, hy - 9); horns.lineTo (hx - 23, hy - 6); horns.lineTo (hx - 12, hy - 1); stroke (horns);
+        Path headShape; headShape.addRoundedRectangle (hx - 13, hy - 15, 29, 29, 9); g.setColour (plum); g.fillPath (headShape); stroke (headShape); Path nose; nose.addEllipse (hx - 8, hy + 5, 30, 18); g.setColour (rose); g.fillPath (nose); stroke (nose, mint, 2.4f); dot (hx + 2, hy + 13, 2, 2, dark); dot (hx + 12, hy + 13, 2, 2, dark);
+        const float eye = f > 0.7f ? 5.5f : 3.6f; const bool blink = std::fmod (t, 4.3f) < 0.12f; for (float ex : { hx - 3, hx + 8 }) { dot (ex, hy - 4, eye, blink ? 0.8f : eye, yellow); if (! blink) dot (ex + 1, hy - 4, 1.8f, 1.8f, dark); }
+    }
+    int splitAt (Point<float> p) const { if (browser || proc.value ("multi") < 0.5f || p.y < 38 || p.y > 172) return -1; for (int b = 0; b < 2; ++b) if (std::abs (p.x - (left + 183 * (float) (b + 1) - 1.5f)) < 16 && p.y > 88 && p.y < 122) return b; return -1; }
+    void clickMain (const MouseEvent& e) override
+    {
+        const auto p = e.position; dragSplit = splitAt (p);
+        if (dragSplit >= 0) { auto* q = proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow"); q->beginChangeGesture(); start = q->getValue(); return; }
+        if (p.y >= 179 && p.x >= left && p.x < left + 550) { const int t = jlimit (0, 4, (int) ((p.x - left) / 110)); proc.setParam (FatProcessor::bandId ("type", proc.shownBand()), (float) t); proc.dirty = true; message ("TYPE", fat::kTypeNames[t]); return; }
+        if (proc.value ("multi") > 0.5f && p.y > 36 && p.y < 174 && p.x < 562) { proc.band = jlimit (0, 2, (int) ((p.x - left) / 183)); message ("BAND", fat::kBandNames[proc.band]); ed.redraw(); }
+    }
+    void mouseDrag (const MouseEvent& e) override { if (dragSplit < 0 || browser) return; auto* q = proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow"); q->setValueNotifyingHost (jlimit (0.0f, 1.0f, start + (float) (e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY()) / 260.0f)); proc.dirty = true; message (dragSplit ? "SPLIT HIGH" : "SPLIT LOW", String (roundToInt (proc.value (dragSplit ? "splitHigh" : "splitLow"))) + " HZ"); }
+    void mouseUp (const MouseEvent&) override { if (dragSplit >= 0) proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow")->endChangeGesture(); dragSplit = -1; }
+    void mouseMove (const MouseEvent& e) override { const int s = splitAt (e.position); if (s != hoverSplit) { hoverSplit = s; setMouseCursor (s >= 0 ? MouseCursor::LeftRightResizeCursor : MouseCursor::PointingHandCursor); } }
+    FatEditor& ed; FatProcessor& proc; fat::Engine demo; double phase = 0; float time = 0, fatShown = 0.4f, start = 0; float zoom[4] { 1, 1, 1, 1 }; int quiet = 20, lastPos = 0, candidate = 0, dragSplit = -1, hoverSplit = -1; bool live = false;
+};
+
+//==============================================================================
+#define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
+FatEditor::FatEditor (FatProcessor& p) : CowEditor (p, 712, "FAT-COW", "FULL FAT DISTORTION", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "FAT-COW"), fatProc (p)
+{
+    setScreen (std::make_unique<Scope> (*this), 130);
+    auto add = [this] (const char* label, std::function<String()> id, float x, float y, float r, float ly, float font, int target) { addKnob ({ [label] { return String (label); }, std::move (id), x, y, r, ly, font, target, label }); };
+    auto fix = [] (const char* id) { return [id] { return String (id); }; };
+    add ("FAT", [&p] { return FatProcessor::bandId ("fat", p.shownBand()); }, 134, 488, 84, 601, 40, 0);
+    add ("TILT", fix ("tilt"), 424, 438, 40, 498, 25, 1); add ("BIAS", fix ("bias"), 536, 438, 40, 498, 25, 2); add ("TONE", fix ("tone"), 648, 438, 40, 498, 25, 3);
+    add ("SUB KEEP", fix ("sub"), 424, 562, 40, 622, 25, 4); add ("MIX", fix ("mix"), 536, 562, 40, 622, 25, 5); add ("OUT", fix ("out"), 648, 562, 40, 622, 25, 6);
+    for (int i = 0; i < 3; ++i) addPress ({ 244, 406 + 58 * i, 116, 52 }, fat::kCowNames[i], [this, i] { proc.setParam (FatProcessor::bandId ("cow", fatProc.shownBand()), (float) i); proc.dirty = true; say ("COW", fat::kCowNames[i]); });
+    addPress ({ 726, 418, 72, 90 }, "Auto Gain", [this] { toggle ("auto", "AUTO GAIN"); }); addPress ({ 836, 418, 72, 90 }, "3 Bands", [this] { toggle ("multi", "3 BANDS"); });
+    addPress ({ 724, 542, 76, 76 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 834, 542, 76, 76 }, "On", [this] { toggle ("on", "FAT-COW"); });
+    finish();
+}
+int FatEditor::lights() const { auto b = [this] (const char* id) { return proc.value (id) > 0.5f ? 1 : 0; }; return b ("auto") | b ("multi") << 1 | b ("on") << 2 | roundToInt (proc.value (FatProcessor::bandId ("cow", fatProc.shownBand()))) << 3 | fatProc.shownBand() << 5; }
+String FatEditor::knobText (int i) const
+{
+    const auto s = fatProc.settings(); auto pc = [] (float v) { return String (roundToInt (v * 100)) + "%"; }; auto pm = [] (float v) { const int n = roundToInt ((v - 0.5f) * 200); return (n > 0 ? "+" : "") + String (n); };
+    switch (i) { case 0: return pc (s.band[fatProc.shownBand()].fat); case 1: return pm (s.tilt); case 2: return pm (s.bias); case 3: return pm (s.tone); case 4: return s.sub < 0.03f ? String ("OFF") : String (roundToInt (fat::subHz (s.sub))) + " HZ"; case 5: return pc (s.mix); default: return String ((s.out - 0.5f) * 24, 1) + " DB"; }
+}
+void FatEditor::paintPanel (Graphics& g)
+{
+    const int cow = roundToInt (proc.value (FatProcessor::bandId ("cow", fatProc.shownBand())));
+    for (int i = 0; i < 3; ++i) { handText (g, fat::kCowNames[i], 296, 432 + 58 * (float) i, 25, 0, ink); if (i == cow) light (g, { 250, 414 + 58 * (float) i, 36, 36 }, 1, true, 9); }
+    for (int i = 0; i < 5; ++i) light (g, { 723 + 36 * (float) i, 392, 20, 20 }, led[i], true, 9);
+    if (proc.value ("auto") > 0.5f) light (g, { 728, 412, 68, 96 }, 1, false, 0); if (proc.value ("multi") > 0.5f) light (g, { 838, 412, 68, 96 }, 1, false, 0);
+    if (flash > 0) light (g, { 728, 546, 68, 68 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 838, 546, 68, 68 }, 1, true, 12);
+    handText (g, "AUTO GAIN", 762, 523, 20, 1, ink); handText (g, "3 BANDS", 872, 523, 20, 1, ink); handText (g, "RANDOM", 762, 634, 25, 1, ink); handText (g, "ON", 872, 634, 25, 1, ink);
+}
+void FatEditor::tickPanel()
+{
+    const float z = fatProc.engine.level.load(), want = proc.value ("on") > 0.5f && z > 0.01f ? jlimit (0.0f, 1.0f, 0.2f + 0.8f * std::log2 (jmax (z, 0.5f) * 2) / 6) : 0; glow += (want - glow) * (want > glow ? 0.7f : 0.2f);
+    bool changed = false; for (int i = 0; i < 5; ++i) { const float v = jlimit (0.0f, 1.0f, glow * 5 - (float) i); if (std::abs (v - led[i]) > 0.03f || (v == 0 && led[i] != 0)) { led[i] = v; changed = true; } } if (changed) redraw ({ 710, 382, 200, 42 });
+}
