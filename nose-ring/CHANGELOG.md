@@ -1,6 +1,10 @@
 # Changelog
 
-Aktuelle Version: **1.10.0**
+Aktuelle Version: **1.10.1**
+
+## 1.10.1 (2026-12-27)
+
+- MILK-SHAKE: Prozentzeichen am Schieber in der Handschrift
 
 ## 1.10.0 (2026-12-27)
 

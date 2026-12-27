@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.10.0
+COPYCOW NOSE-RING 1.10.1
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.10.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.10.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
