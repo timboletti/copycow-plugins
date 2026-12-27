@@ -1,8 +1,8 @@
-COPYCOW GRAZE 1.3.1
+COPYCOW GRAZE 1.4.0
 Let the beat wander
 
 INSTALLIEREN
-"CC GRAZE 1.3.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC GRAZE 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -25,6 +25,8 @@ Spur an/aus: LED neben dem Regler oder Spurname im Display anklicken.
 WANDER laesst die Kuh laufen. RANGE = wie weit, SPEED = wie schnell, DRUNK = wie
 wackelig, LOOP = nach so vielen Takten ist sie wieder zu Hause.
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+SHIFT: Zeile einer Spur nach links oder rechts ziehen, das Pattern rutscht mit. Der
+Versatz steht unter dem Spurnamen, < und > aendern ihn, Doppelklick stellt auf 0.
 Schritt anklicken: fest an, fest aus, wieder automatisch.
 Presetname anklicken: Liste mit 420 Presets.
 FILL gilt, solange du drueckst, und laesst sich automatisieren.

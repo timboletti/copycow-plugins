@@ -139,6 +139,7 @@ struct GrazeEditor::Screen : Component
             String t; t << graze::kSpots[n[a]].name << " " << roundToInt (w[a] * 100) << "%"; if (w[b] > 0.12f) t << "  " << graze::kSpots[n[b]].name << " " << roundToInt (w[b] * 100) << "%";
             text (g, t, gx, 30, mint, 20);
         }
+        if (now >= msgUntil && hoverLane >= 0) { g.setColour (dark); g.fillRect (gx - 2, 12.0f, 318.0f, 25.0f); text (g, "DRAG = SHIFT   CLICK = LOCK", gx, 30, rose, 20); }
         const bool snd = proc.apvts.getRawParameterValue ("sound")->load() > 0.5f;
         chip (g, 668, 86, snd ? "SOUND" : "MIDI", snd); chip (g, 764, 98, "DRAG MIDI");
 
@@ -154,6 +155,9 @@ struct GrazeEditor::Screen : Component
             text (g, laneNames[l], gx - 10, top + 20, live ? rose : Colour (0xff77708f), 19, 2);
             if (! live) { const float nw = widthOf (pixel (19), laneNames[l]); g.setColour (Colour (0xff77708f)); g.fillRect (gx - 11 - nw, top + 13, nw + 2, 2.0f); }
             text (g, proc.noteName (l), gx - 10, top + 34, Colour (0xff9a8fd0), 15, 2);
+            const int sh = s.shift[l]; const bool near = l == hoverLane;   // Versatz, immer sichtbar
+            text (g, "<" + shiftText (sh) + ">", gx - 34, top + 34, near ? Colours::white : sh ? mint : Colour (0xff6a5bb0), 15, 2);
+            if (near) { g.setColour (mint.withAlpha (0.10f)); g.fillRect (gx, top + 1, gw, lh - 2); }
             for (int t = 0; t < 16; ++t)
             {
                 const auto o = graze::cellAt (s, cow, l, t, run ? loop : 0);
@@ -307,21 +311,53 @@ struct GrazeEditor::Screen : Component
         }
         const int l = (int) ((p.y - gy) / (gh / 5));
         if (l < 0 || l >= kLanes) return;
-        if (p.x < gx - 4) { if (p.y - gy - (float) l * gh / 5 < 23) toggleLane (l); else chooseNote (l); return; }
+        if (p.x < gx - 4)
+        {
+            if (p.y - gy - (float) l * gh / 5 < 23) toggleLane (l);
+            else if (p.x < gx - 33) setShift (l, shiftOf (l) + (p.x < gx - 46 ? -1 : 1));
+            else chooseNote (l);
+            return;
+        }
         const int t = (int) ((p.x - gx) / (gw / 16));
-        if (p.x >= gx && t < 16) { proc.cycleLock (l, t); const char* n[] = { "AUTO", "LOCK ON", "LOCK OFF" }; message (String (laneNames[l]) + " " + String (t + 1), n[proc.getLock (l, t)]); }
+        // erst beim Loslassen entscheiden: kurz geklickt = Schritt festhalten, gezogen = Spur verschieben
+        if (p.x >= gx && t < 16) { pressLane = l; pressStep = t; shiftStart = shiftOf (l); shifting = false; }
     }
     void mouseDrag (const MouseEvent& e) override
     {
         if (draggingCow) moveCow (e.position);
+        else if (pressLane >= 0)
+        {
+            const float dx = e.position.x - e.mouseDownPosition.x; auto* p = proc.apvts.getParameter ("shift" + String (pressLane + 1));
+            if (! shifting && std::abs (dx) > 8) { shifting = true; p->beginChangeGesture(); }
+            if (shifting) { p->setValueNotifyingHost (p->convertTo0to1 ((float) jlimit (-8, 8, shiftStart + roundToInt (dx / (gw / 16))))); proc.dirty = true; tellShift (pressLane); }
+        }
         else if (dragMidi && e.getDistanceFromDragStart() > 6)
         {
             dragMidi = false; const auto f = proc.writeMidiClip();
             if (f.existsAsFile()) DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
         }
     }
+    int shiftOf (int l) const { return proc.currentSettings().shift[l]; }
+    static String shiftText (int n) { return (n > 0 ? "+" : "") + String (n); }
+    void tellShift (int l) { message (String (laneNames[l]) + " SHIFT", shiftText (shiftOf (l))); }
+    void setShift (int l, int n) { proc.setParam ("shift" + String (l + 1), (float) jlimit (-8, 8, n)); proc.dirty = true; tellShift (l); }
+    int laneAt (Point<float> p) const { const int l = (int) std::floor ((p.y - gy) / (gh / 5)); return ! browser && p.x >= gx && p.x < gx + gw && l >= 0 && l < kLanes ? l : -1; }
+    void mouseMove (const MouseEvent& e) override { const int l = laneAt (e.position); if (l != hoverLane) { hoverLane = l; setMouseCursor (l >= 0 ? MouseCursor::LeftRightResizeCursor : MouseCursor::PointingHandCursor); repaint(); } }
+    void mouseExit (const MouseEvent&) override { hoverLane = -1; repaint(); }
+    void mouseDoubleClick (const MouseEvent& e) override
+    {
+        const int l = (int) std::floor ((e.position.y - gy) / (gh / 5));
+        if (! browser && l >= 0 && l < kLanes && e.position.x >= gx - 62 && e.position.x < gx - 33 && e.position.y - gy - (float) l * gh / 5 >= 23) setShift (l, 0);
+    }
     void mouseUp (const MouseEvent&) override
     {
+        if (pressLane >= 0)
+        {
+            const int l = pressLane, t = pressStep; pressLane = -1;
+            if (shifting) proc.apvts.getParameter ("shift" + String (l + 1))->endChangeGesture();
+            else { proc.cycleLock (l, t); const char* n[] = { "AUTO", "LOCK ON", "LOCK OFF" }; message (String (laneNames[l]) + " " + String (t + 1), n[proc.getLock (l, t)]); }
+            shifting = false; repaint(); return;
+        }
         if (draggingCow) { proc.apvts.getParameter ("x")->endChangeGesture(); proc.apvts.getParameter ("y")->endChangeGesture(); draggingCow = false; }
     }
 
@@ -337,7 +373,7 @@ struct GrazeEditor::Screen : Component
     }
 
     GrazeEditor& ed; GrazeProcessor& proc; std::unique_ptr<Drawable> head;
-    uint32 eaten[25][18] {}; uint32 msgUntil = 0; String msgA, msgB; int bank = 3; bool browser = false, draggingCow = false, dragMidi = false;
+    uint32 eaten[25][18] {}; uint32 msgUntil = 0; String msgA, msgB; int bank = 3; bool browser = false, draggingCow = false, dragMidi = false, shifting = false; int hoverLane = -1, pressLane = -1, pressStep = 0, shiftStart = 0;
 };
 
 //==============================================================================

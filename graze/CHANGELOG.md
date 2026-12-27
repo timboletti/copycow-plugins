@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 (2026-12-27)
+
+- SHIFT je Spur: Zeile ziehen verschiebt das Pattern, normal und im EUCLID-Modus, automatisierbar
+
 ## 1.3.1 (2026-12-27)
 
 - Beschriftung EUCLID bleibt sichtbar, wenn der Schalter umgelegt ist

@@ -89,6 +89,20 @@ int main (int argc, char** argv)
           CHECK (near (a1, a2) && ! a1.empty(), "LOOP " << graze::kLoopBars[l] << ": Beat wiederholt sich genau"); }
         p.setParam ("loop", 0); int differ = 0; const auto base = run (p, h, 44100, 512, 0, 64, open); for (auto* k : { "range", "speed", "roam" }) { const float old = p.apvts.getRawParameterValue (k)->load(); p.setParam (k, 0.15f); differ += ! near (base, run (p, h, 44100, 512, 0, 64, open)); p.setParam (k, old); } CHECK (differ == 3, "RANGE, SPEED und DRUNK wirken alle");
     }
+    // SHIFT
+    {
+        auto row = [&] (int l) { const auto s = p.currentSettings(); const graze::Pos c { s.x, s.y }; String r; for (int t = 0; t < graze::laneLength (s, c, l); ++t) r << (graze::cellAt (s, c, l, t, 0).hit ? "x" : "."); return r; };
+        int wrongShift = 0; for (int i : { graze::kBankStart[3] + 5, graze::kBankStart[2] + 10, graze::kBankStart[3] + 37, graze::kBankStart[7] + 5, graze::kBankStart[7] + 24 })
+            for (int l = 0; l < 5; ++l) for (int k : { -8, -3, 1, 2, 7 })
+            {
+                p.loadPreset (i); p.setParam ("chaos", 0); for (int t = 0; t < 16; ++t) while (p.getLock (l, t)) p.cycleLock (l, t);
+                const auto before = row (l); p.setParam ("shift" + String (l + 1), (float) k); const auto after = row (l); const int n = before.length(); String wanted; for (int t = 0; t < n; ++t) wanted << String::charToString (before[graze::wrap (t - k, n)]); wrongShift += wanted != after;
+            }
+        CHECK (wrongShift == 0, "SHIFT dreht jede Spur richtig, normal und EUCLID (" << wrongShift << " Fehler)");
+        p.loadPreset (graze::kBankStart[3] + 5); p.setParam ("human", 0); p.setParam ("swing", 0); p.setParam ("shift1", 1); const auto moved = run (p, h, 48000, 512, 0, 8, open); double q0 = -1; for (auto& n : moved) if (n.note == 36) { q0 = (double) n.at / 48000 * h.bpm / 60; break; }
+        CHECK (std::abs (q0 - 0.25) < 0.001 && open == 0, "KICK SHIFT +1 kommt genau ein 16tel spaeter"); p.cycleLock (0, 0); CHECK (row (0)[0] == 'x', "Feste Schritte bleiben stehen");
+        p.loadPreset (3); CHECK (p.currentSettings().shift[0] == 0, "Neues Preset: SHIFT wieder 0");
+    }
     // MILKSHAKE
     {
         auto P = [&] (const char* id, float v) { p.setParam (id, v); };
@@ -140,6 +154,10 @@ int main (int argc, char** argv)
         p.sizePercent = 100; h.play = true; auto prime = [&] (double beat) { p.setPlayHead (&h); p.prepareToPlay (44100, 512); AudioBuffer<float> b (2, 512); MidiBuffer m; h.play = true; h.ppq = beat; p.processBlock (b, m); };
         p.look = 1; p.loadPreset (graze::kBankStart[3] + 5); p.setParam ("lane4", 0); prime (1); shot ("aus.png"); p.setParam ("lane4", 1); p.setParam ("x", 0.45f); p.setParam ("y", 0.55f); p.setParam ("drunk", 0); prime (1); shot ("wander_aus.png"); p.setParam ("drunk", 1); prime (22); shot ("metall.png");
         p.setParam ("euclid", 1); p.setParam ("fill", 1); prime (3); shot ("alles_an.png"); p.setParam ("fill", 0);
+        p.setParam ("shift2", 2); p.setParam ("shift5", -3); shot ("shift.png", [&] (AudioProcessorEditor& e) { auto* c = e.getChildComponent (0)->getChildComponent (0); const auto src = Desktop::getInstance().getMainMouseSource(); auto ev = [&] (Point<float> a, Point<float> b) { return MouseEvent (src, a, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), b, Time(), 1, true); };
+            const Point<float> a (420, 140), b (420 + 2 * 32.25f, 140); c->mouseDown (ev (a, a)); c->mouseDrag (ev (b, a)); c->mouseUp (ev (b, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 2) == 0, "Zeile ziehen verschiebt, ohne einen Schritt festzuhalten");
+            c->mouseDown (ev (a, a)); c->mouseUp (ev (a, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 2) == 1, "Kurzer Klick haelt weiterhin fest"); p.cycleLock (2, 2); p.cycleLock (2, 2);
+            c->mouseDown (ev ({ 288, 77 }, { 288, 77 })); c->mouseUp (ev ({ 288, 77 }, { 288, 77 })); c->mouseMove (ev (a, a)); MessageManager::getInstance()->runDispatchLoopUntil (1700); });
         p.look = 2; p.loadPreset (graze::kBankStart[7] + 21); prime (2); shot ("holz.png");
         p.look = 3; p.loadPreset (graze::kBankStart[4] + 41); prime (3); shot ("fell.png");
         { p.look = 1; p.modOpen = true; p.loadPreset (graze::kBankStart[3] + 6); for (int i = 0; i < 6; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.4f : 0.5f); p.setParam (GrazeProcessor::cellId (0, 8), 0.3f); p.setParam (GrazeProcessor::cellId (2, 5), -0.2f); p.dirty = true;

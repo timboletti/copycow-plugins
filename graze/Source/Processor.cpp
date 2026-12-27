@@ -34,6 +34,8 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "range", 2 }, "Range", NormalisableRange<float> (0, 1), 0.4f, percent));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "speed", 2 }, "Speed", NormalisableRange<float> (0, 1), 0.6f, percent));
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "loop", 2 }, "Loop", StringArray { "Off", "1 Bar", "2 Bars", "4 Bars", "8 Bars", "16 Bars" }, 0));
+    for (int i = 0; i < 5; ++i)
+        layout.add (std::make_unique<AudioParameterInt> (ParameterID { "shift" + String (i + 1), 3 }, String (names[i]) + " Shift", -8, 8, 0));
 
     // MILKSHAKE
     StringArray shapes, targets; for (auto* n : milkshake::kShapeNames) shapes.add (n); for (auto* n : graze::kTargetNames) targets.add (n);
@@ -60,7 +62,7 @@ GrazeProcessor::GrazeProcessor()
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     for (int i = 0; i < 10; ++i) knobs[(size_t) i] = raw (knobIds[i]);
     x = raw ("x"); y = raw ("y"); drunk = raw ("drunk"); euclid = raw ("euclid"); fill = raw ("fill"); on = raw ("on"); sound = raw ("sound"); range = raw ("range"); speed = raw ("speed"); loop = raw ("loop");
-    for (int i = 0; i < 5; ++i) { notes[(size_t) i] = raw ("note" + String (i + 1)); laneOn[(size_t) i] = raw ("lane" + String (i + 1)); }
+    for (int i = 0; i < 5; ++i) { notes[(size_t) i] = raw ("note" + String (i + 1)); laneOn[(size_t) i] = raw ("lane" + String (i + 1)); shifts[(size_t) i] = raw ("shift" + String (i + 1)); }
     for (int s = 0; s < 8; ++s)
     {
         const String id = "mod" + String (s + 1); auto& m = modParams[(size_t) s];
@@ -79,7 +81,7 @@ bool GrazeProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 graze::Settings GrazeProcessor::currentSettings() const
 {
     graze::Settings s;
-    for (size_t i = 0; i < 5; ++i) { s.density[i] = knobs[i]->load(); s.lane[i] = laneOn[i]->load() > 0.5f; }
+    for (size_t i = 0; i < 5; ++i) { s.density[i] = knobs[i]->load(); s.lane[i] = laneOn[i]->load() > 0.5f; s.shift[i] = jlimit (-8, 8, roundToInt (shifts[i]->load())); }
     s.chaos = knobs[5]->load(); s.swing = knobs[6]->load(); s.roam = knobs[7]->load(); s.range = range->load(); s.speed = speed->load(); s.loop = jlimit (0, 5, roundToInt (loop->load()));
     s.steps = jlimit (5, 16, roundToInt (knobs[8]->load())); s.human = knobs[9]->load();
     s.x = x->load(); s.y = y->load();
@@ -257,6 +259,7 @@ void GrazeProcessor::loadPreset (int index)
     setParam ("range", 0.4f); setParam ("speed", 0.6f); setParam ("loop", 0); setParam ("steps", q.steps); setParam ("human", q.human); setParam ("x", q.x); setParam ("y", q.y);
     setParam ("drunk", q.drunk ? 1.0f : 0.0f); setParam ("euclid", q.euclid ? 1.0f : 0.0f);
     for (auto& l : locks) l = 0;
+    for (int i = 1; i < 6; ++i) setParam ("shift" + String (i), 0);
     for (int i = 0; i < q.nLocks; ++i) locks[(size_t) (q.lock[i][0] * 16 + q.lock[i][1])] = 1;
     clearMods(); for (int i = 1; i < 9; ++i) setParam ("mod" + String (i) + "On", 1);
     presetName = q.name; dirty = false;
@@ -271,6 +274,7 @@ void GrazeProcessor::randomise()
     setParam ("kick", in (0.5f, 0.75f)); setParam ("snare", in (0.4f, 0.7f)); setParam ("hats", in (0.35f, 0.85f)); setParam ("perc", in (0.2f, 0.75f)); setParam ("bell", in (0.05f, 0.7f));
     setParam ("chaos", random.nextFloat() < 0.5f ? 0.0f : in (0.05f, 0.35f)); setParam ("swing", in (0, 0.7f)); setParam ("roam", in (0, 0.8f)); setParam ("range", in (0.15f, 0.7f)); setParam ("speed", in (0.35f, 0.85f)); setParam ("human", in (0, 0.4f));
     for (auto& l : locks) l = 0;
+    for (int i = 1; i < 6; ++i) setParam ("shift" + String (i), 0);
     presetName = first[random.nextInt (first.size())] + " " + second[random.nextInt (second.size())]; dirty = false;
 }
 

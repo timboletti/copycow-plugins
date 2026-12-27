@@ -20,6 +20,7 @@ struct Settings
     float x = 0, y = 1;                 // Ausgangspunkt der Kuh
     bool drunk = false, euclid = false, fill = false, on = true;
     bool lane[kLanes] = { true, true, true, true, true };   // Spur an/aus
+    int shift[kLanes] {};               // SHIFT: Versatz je Spur in Schritten, + = spaeter
     int8_t lock[kLanes][kSteps] {};     // 0 automatisch, 1 fest an, 2 fest aus
 };
 
@@ -83,7 +84,7 @@ inline Cell cellAt (const Settings& s, Pos p, int lane, int step, int64_t loop)
     if (s.euclid)
     {
         static constexpr float turn[kLanes] = { 0, 8, 4, 6, 14 };
-        const int n = laneLength (s, p, lane), k = euclidHits (s, p, lane), i = wrap (step - roundInt (turn[lane] * p.x), n);
+        const int n = laneLength (s, p, lane), k = euclidHits (s, p, lane), i = wrap (step - s.shift[lane] - roundInt (turn[lane] * p.x), n);
         bool hit = (i * k) % n < k;
         const float v = hit ? (i ? 5.5f : 8.5f) : 2.0f;
         if (std::abs (z) > 1.0f - s.chaos * 0.6f) hit = ! hit;
@@ -93,12 +94,13 @@ inline Cell cellAt (const Settings& s, Pos p, int lane, int step, int64_t loop)
     // doppelt genau, weil viele Schwellen exakt auf einem Schlag liegen
     const double X = (double) p.x * 2.0, y = p.y; const int i = std::min (1, (int) X); const double a = X - i;
     const int n[4] = { i, i + 1, i + 3, i + 4 }; const double w[4] = { (1 - a) * (1 - y), a * (1 - y), (1 - a) * y, a * y };
+    const int source = s.shift[lane] != 0 && step < s.steps ? wrap (step - s.shift[lane], s.steps) : step;   // feste Schritte bleiben stehen
     double v = 0, top = 0;
     for (int t = 0; t < kSteps; ++t)
     {
         double sum = 0;
         for (int q = 0; q < 4; ++q) sum += kSpots[n[q]].v[lane][t] * w[q];
-        if (t == step) v = sum;
+        if (t == source) v = sum;
         top = std::max (top, sum);
     }
     static constexpr double full[kLanes] = { 9, 9, 9, 6, 6 };
@@ -130,6 +132,7 @@ inline void applyPreset (Settings& s, const Preset& q)
     for (int i = 0; i < kLanes; ++i) s.density[i] = q.knob[i];
     s.chaos = q.knob[5]; s.swing = q.knob[6]; s.roam = q.knob[7]; s.range = 0.4f; s.speed = 0.6f; s.loop = 0; s.steps = q.steps; s.human = q.human;
     s.x = q.x; s.y = q.y; s.drunk = q.drunk; s.euclid = q.euclid;
+    for (auto& x : s.shift) x = 0;
     for (auto& l : s.lock) for (auto& c : l) c = 0;
     for (int i = 0; i < q.nLocks; ++i) s.lock[q.lock[i][0]][q.lock[i][1]] = 1;
 }

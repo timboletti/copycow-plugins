@@ -73,7 +73,7 @@ private:
     std::array<std::atomic<int8_t>, 80> locks {};
     std::array<std::atomic<float>*, 10> knobs {};
     std::atomic<float>*x = nullptr, *y = nullptr, *drunk = nullptr, *euclid = nullptr, *fill = nullptr, *on = nullptr, *sound = nullptr, *range = nullptr, *speed = nullptr, *loop = nullptr;
-    std::array<std::atomic<float>*, 5> notes {}, laneOn {};
+    std::array<std::atomic<float>*, 5> notes {}, laneOn {}, shifts {};
 
     struct ModParams { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on, *extra[graze::kTargets]; };
     std::array<ModParams, 8> modParams {};
