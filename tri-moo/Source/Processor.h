@@ -8,8 +8,7 @@ public:
     TriProcessor();
     static const juce::StringArray& own();                                   // BULL TUNE, BULL HARMO ... FILTER, DRIVE
     static juce::String cid (int cow, const char* what) { return "c" + juce::String (cow + 1) + what; }
-    static juce::String slotId (int cow, int slot) { return "c" + juce::String (cow + 1) + "Sound" + juce::String (slot + 1); }
-    static juce::String activeId (int cow, int slot) { return "c" + juce::String (cow + 1) + "Slot" + juce::String (slot + 1); }
+    static juce::String soundId (int cow) { return "c" + juce::String (cow + 1) + "Sound1"; }   // die 1 bleibt, damit alte Projekte passen
 
     void prepareToPlay (double, int) override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
@@ -36,10 +35,9 @@ public:
     void patternTouched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     trimoo::Engine engine;
-    std::array<std::atomic<int>, 3> slot {};                                   // der Slot, den das SOUND-Rad stellt
     juce::MidiKeyboardState keyboard;                                         // Tasten im Display
 private:
-    struct { std::atomic<float>*sound[4], *active[4], *v[trimoo::kPerCow], *on, *seq, *cud, *lock, *dir, *speed, *ear, *length; } p[3];
+    struct { std::atomic<float>*sound, *v[trimoo::kPerCow], *on, *seq, *cud, *lock, *dir, *speed, *ear, *length; } p[3];
     std::atomic<float>*filter, *drive, *chase, *swing, *wide, *pan[3], *mode, *scale, *root, *run, *on;
     std::vector<std::unique_ptr<std::array<juce::uint8, 4096>>> bankStore; std::array<juce::String, 3> bankText;
     void setBank (int bank, const juce::uint8* data);

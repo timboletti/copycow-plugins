@@ -1,4 +1,4 @@
-// Das Display: drei Kuehe mit ihrem Klangbild, Slots, Schritte, Klangwahl und Tonleiter. Masse 1200 x 296
+// Das Display: drei Kuehe mit ihrem Klangbild, Schritte, Klangwahl und Tonleiter. Masse 1200 x 296
 #pragma once
 #include "Editor.h"
 #include "Icons.h"
@@ -7,7 +7,7 @@ using namespace juce;
 struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
 {
     using Settings = trimoo::Settings; using CowSettings = trimoo::CowSettings; using Cell = trimoo::Cell;
-    static constexpr int panelX[3] = { 8, 415, 822 }, PW = 370; static constexpr float stepW = PW / 8.0f, slotW = 93;
+    static constexpr int panelX[3] = { 8, 415, 822 }, PW = 370; static constexpr float stepW = PW / 8.0f, stepTop = 173, stepGap = 59, stepH = 55;
     enum View { Main, Sounds, Scales };
 
     explicit Stage (TriEditor& e) : Screen (e.tri, 296), ed (e), proc (e.tri)
@@ -146,7 +146,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     static String shortSpeed (int d) { const char* n[] = { "X1/2", "X1", "X2", "TRIP" }; return n[d]; }
     void paintPanelOf (Graphics& g, int c, const Settings& all)
     {
-        using namespace cowui; const auto& s = all.cow[c]; const auto k0 = (size_t) c; const int shown = s.seq && proc.engine.running ? proc.engine.shownSlot[k0].load() : s.slot, sound = s.sound[shown]; const float X = (float) panelX[c]; const Colour cl = col (c); const bool ribbon = ribbonCow == c && Time::getMillisecondCounter() < ribbonUntil;
+        using namespace cowui; const auto& s = all.cow[c]; const auto k0 = (size_t) c; const int sound = s.sound; const float X = (float) panelX[c]; const Colour cl = col (c); const bool ribbon = ribbonCow == c && Time::getMillisecondCounter() < ribbonUntil;
         paintScene (g, c, s, sound);
         { const String n = trimoo::kSoundNames[sound]; const float w = widthOf (pixel (24), n) + 62; nameW[c] = w; g.setColour (night); g.fillRect (X + 5, 47.0f, w, 25.0f); g.setColour (Colour (0xff6a58c4)); g.drawRect (X + 5, 47.0f, w, 25.0f, 1.0f); icon (g, sound, X + 20, 59.5f, 0.72f, cl, false); text (g, n, X + 38, 67, Colours::white, 24); Path tr; tr.addTriangle (X + w - 14, 56, X + w - 2, 56, X + w - 8, 64); g.setColour (cl); g.fillPath (tr); }
         auto tag = [&] (const String& n, float y, bool on, float x = PW - 52, float w = 47) { g.setColour (on ? cl : night.withAlpha (0.92f)); g.fillRect (X + x, y, w, 19.0f); text (g, n, X + x + w / 2, y + 15, on ? dark : Colour (0xffd0c7f7), 19, 1); };
@@ -157,41 +157,35 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
             g.setColour (night.withAlpha (0.92f)); g.fillRect (X + PW - 75, 141.0f, 70.0f, 20.0f); text (g, "-", X + PW - 66, 156, cl, 21, 1); text (g, String (s.length), X + PW - 40, 156, Colours::white, 20, 1); text (g, "+", X + PW - 14, 156, cl, 21, 1); if (ed.stepCow == c) tag ("CLEAR STEP", 141, false, 6, 96);
         }
         else tag ("LOCK", 72, s.lock);
-        for (int k = 0; k < 4; ++k)
-        {
-            const float x = X + (float) k * slotW; const bool on = s.active[k], cur = k == shown && on, edit = k == s.slot; g.setColour (cur ? cl : night); g.fillRect (x, 171.0f, 91.0f, 28.0f); if (edit && ! cur) { g.setColour (cl); g.drawRect (x, 171.0f, 91.0f, 28.0f, 1.5f); }
-            g.setColour (on ? Colour (0xffff2a1a) : dark); g.fillEllipse (x + 5, 180, 10, 10); g.setColour (on ? Colour (0xffffb0a0) : Colour (0xff6a58c4)); g.drawEllipse (x + 5, 180, 10, 10, 1.4f); text (g, trimoo::kSoundNames[s.sound[k]], x + 20, 191, cur ? dark : on ? Colours::white : Colour (0xff8478bd), 18);
-        }
-        if (ribbon) { paintRibbon (g, c, s.sound[s.slot]); return; }
+        if (ribbon) { paintRibbon (g, c, sound); return; }
         if (! s.seq)
         {
-            g.setColour (Colour (0xff0f0b2a)); g.fillRect (X, 205.0f, (float) PW, 82.0f); auto down = [&] (int n) { for (int o = 0; o < 11; ++o) if (proc.keyboard.isNoteOnForChannels (0xffff, o * 12 + n) && (n < 12 || o == mouseOctave)) return true; return false; };
-            for (int k = 0; k < 14; ++k) { g.setColour (down (white (k)) ? cl : Colour (0xffcfc8ee)); g.fillRect (keyX (X, k), 211.0f, 22.0f, 46.0f); } for (int k = 0; k < 14; ++k) if (hasBlack (k)) { g.setColour (down (white (k) + 1) ? pink : dark); g.fillRect (keyX (X, k) + 16, 211.0f, 14.0f, 28.0f); } text (g, "PLAYS FROM YOUR KEYS, TAP HERE FOR SEQ", X + PW / 2.0f, 278, cl, 19, 1); return;
+            g.setColour (Colour (0xff0f0b2a)); g.fillRect (X, 173.0f, (float) PW, 114.0f); auto down = [&] (int n) { for (int o = 0; o < 11; ++o) if (proc.keyboard.isNoteOnForChannels (0xffff, o * 12 + n) && (n < 12 || o == mouseOctave)) return true; return false; };
+            for (int k = 0; k < 14; ++k) { g.setColour (down (white (k)) ? cl : Colour (0xffcfc8ee)); g.fillRect (keyX (X, k), 180.0f, 22.0f, 76.0f); } for (int k = 0; k < 14; ++k) if (hasBlack (k)) { g.setColour (down (white (k) + 1) ? pink : dark); g.fillRect (keyX (X, k) + 16, 180.0f, 14.0f, 46.0f); } text (g, "PLAYS FROM YOUR KEYS, TAP HERE FOR SEQ", X + PW / 2.0f, 278, cl, 19, 1); return;
         }
         // Schritte
-        int lead = -1; for (int i = 2; i >= 0; --i) if (all.cow[i].on && all.cow[i].seq) lead = i; const bool follows = all.mode == trimoo::Stack && s.on && lead >= 0 && lead != c, multi = std::count (s.active, s.active + 4, true) > 1; const int now = proc.engine.position[k0];
+        int lead = -1; for (int i = 2; i >= 0; --i) if (all.cow[i].on && all.cow[i].seq) lead = i; const bool follows = all.mode == trimoo::Stack && s.on && lead >= 0 && lead != c; const int now = proc.engine.position[k0];
         for (int k = 0; k < 16; ++k)
         {
-            const Cell a = proc.engine.pattern.get (c, k); const float x = X + (float) (k % 8) * stepW + 1, y = 205 + (float) (k / 8) * 43, w = stepW - 2, al = k < s.length ? (follows ? 0.4f : 1.0f) : 0.16f, hh = 4 + (float) a.note / (trimoo::kNotes - 1) * 24; const bool act = k == now;
-            g.setColour ((act ? Colour (0xff4a2a70) : k % 4 ? Colour (0xff120e30) : Colour (0xff1d164a)).withMultipliedAlpha (al)); g.fillRect (x, y, w, 30.0f);
-            if (a.on) { g.setColour ((act ? pink : cl).withMultipliedAlpha (al * (act ? 1.0f : a.accent ? 0.95f : 0.38f))); g.fillRect (x + 2, y + 30 - hh, w - 4, hh); g.setColour ((act ? Colours::white : cl).withMultipliedAlpha (al)); g.fillRect (x + 2, y + 30 - hh, w - 4, 3.0f); if (a.accent) { Path q; q.addTriangle (x + w / 2 - 5, y + 28, x + w / 2, y + 22, x + w / 2 + 5, y + 28); g.setColour (Colours::white.withMultipliedAlpha (al)); g.fillPath (q); } }
-            else { g.setColour (Colour (0xff4c3b96).withMultipliedAlpha (al)); g.fillRect (x + w / 2 - 3, y + 25, 6.0f, 2.0f); }
-            g.setColour (Colour (0xffff9d3d)); for (int q = 0; q < 3; ++q) if (a.lock >> q & 1) g.fillRect (x + 3 + (float) q * 8, y + 2, 6.0f, 5.0f); if (ed.stepCow == c && ed.step == k) { g.setColour (Colours::white); g.drawRect (x, y, w, 30.0f, 2.5f); }
-            if (multi) { const float q = k < s.length ? 1.0f : 0.16f; g.setColour ((a.hop ? pink : Colour (0xff231a52)).withMultipliedAlpha (q)); g.fillRect (x, y + 32, w, 8.0f); if (a.hop) { Path r; r.addTriangle (x + w / 2 - 3, y + 33, x + w / 2 + 4, y + 36, x + w / 2 - 3, y + 39); g.setColour (dark.withMultipliedAlpha (q)); g.fillPath (r); } }
+            const Cell a = proc.engine.pattern.get (c, k); const float x = X + (float) (k % 8) * stepW + 1, y = stepTop + (float) (k / 8) * stepGap, w = stepW - 2, al = k < s.length ? (follows ? 0.4f : 1.0f) : 0.16f, hh = 5 + (float) a.note / (trimoo::kNotes - 1) * (stepH - 9); const bool act = k == now;
+            g.setColour ((act ? Colour (0xff4a2a70) : k % 4 ? Colour (0xff120e30) : Colour (0xff1d164a)).withMultipliedAlpha (al)); g.fillRect (x, y, w, stepH);
+            if (a.on) { g.setColour ((act ? pink : cl).withMultipliedAlpha (al * (act ? 1.0f : a.accent ? 0.95f : 0.38f))); g.fillRect (x + 2, y + stepH - hh, w - 4, hh); g.setColour ((act ? Colours::white : cl).withMultipliedAlpha (al)); g.fillRect (x + 2, y + stepH - hh, w - 4, 3.0f); if (a.accent) { Path q; q.addTriangle (x + w / 2 - 7, y + stepH - 3, x + w / 2, y + stepH - 12, x + w / 2 + 7, y + stepH - 3); g.setColour (Colours::white.withMultipliedAlpha (al)); g.fillPath (q); } }
+            else { g.setColour (Colour (0xff4c3b96).withMultipliedAlpha (al)); g.fillRect (x + w / 2 - 4, y + stepH - 6, 8.0f, 2.0f); }
+            g.setColour (Colour (0xffff9d3d)); for (int q = 0; q < 3; ++q) if (a.lock >> q & 1) g.fillRect (x + 3 + (float) q * 8, y + 2, 6.0f, 5.0f); if (ed.stepCow == c && ed.step == k) { g.setColour (Colours::white); g.drawRect (x, y, w, stepH, 2.5f); }
         }
-        if (follows) { g.setColour (dark.withAlpha (0.85f)); g.fillRect (X + PW / 2.0f - 65, 210.0f, 130.0f, 22.0f); text (g, "FOLLOWS " + String (trimoo::kCowNames[lead]), X + PW / 2.0f, 227, cl, 20, 1); }
+        if (follows) { g.setColour (dark.withAlpha (0.85f)); g.fillRect (X + PW / 2.0f - 65, 189.0f, 130.0f, 22.0f); text (g, "FOLLOWS " + String (trimoo::kCowNames[lead]), X + PW / 2.0f, 206, cl, 20, 1); }
     }
     static int white (int k) { const int n[] = { 0, 2, 4, 5, 7, 9, 11 }; return n[k % 7] + 12 * (k / 7); } static bool hasBlack (int k) { return k % 7 != 2 && k % 7 != 6; } static float keyX (float X, int k) { return X + (PW - 14 * 24) / 2.0f + (float) k * 24; }
     void paintRibbon (Graphics& g, int c, int sound)
     {
-        using namespace cowui; const float X = (float) panelX[c]; ribbonAt = ribbonShown == c ? ribbonAt + ((float) sound - ribbonAt) * 0.4f : (float) sound; ribbonShown = c; Graphics::ScopedSaveState save (g); g.reduceClipRegion (panelX[c], 203, PW, 88); g.fillAll (Colour (0xff0b0820)); g.setColour (pink); g.fillRect (X + PW / 2.0f - 46, 205.0f, 92.0f, 82.0f);
-        for (int k = 0; k < 24; ++k) { const float d = (float) k - ribbonAt, x = X + PW / 2.0f + d * 90; if (std::abs (d) > 2.8f) continue; const bool on = k == sound; icon (g, k, x, 237, on ? 1.35f : 1.0f, col (c), on); text (g, trimoo::kSoundNames[k], x, 280, on ? dark : Colour (0xffd9d0ff), 18, 1); }
+        using namespace cowui; const float X = (float) panelX[c]; ribbonAt = ribbonShown == c ? ribbonAt + ((float) sound - ribbonAt) * 0.4f : (float) sound; ribbonShown = c; Graphics::ScopedSaveState save (g); g.reduceClipRegion (panelX[c], 172, PW, 119); g.fillAll (Colour (0xff0b0820)); g.setColour (pink); g.fillRect (X + PW / 2.0f - 46, 174.0f, 92.0f, 113.0f);
+        for (int k = 0; k < 24; ++k) { const float d = (float) k - ribbonAt, x = X + PW / 2.0f + d * 90; if (std::abs (d) > 2.8f) continue; const bool on = k == sound; icon (g, k, x, 220, on ? 1.7f : 1.2f, col (c), on); text (g, trimoo::kSoundNames[k], x, 274, on ? dark : Colour (0xffd9d0ff), 18, 1); }
     }
     int dxBank() const { const int e = trimoo::kEngineOf[soundOf (which)]; return e >= 2 && e <= 4 ? e - 2 : -1; }
-    int soundOf (int c) const { const auto s = proc.settings(); return s.cow[c].sound[s.cow[c].slot]; }
+    int soundOf (int c) const { return proc.settings().cow[c].sound; }
     void paintSounds (Graphics& g)
     {
-        using namespace cowui; const int cur = soundOf (which); text (g, "SOUND FOR " + String (trimoo::kCowNames[which]) + " SLOT " + String (proc.slot[(size_t) which].load() + 1), 14, 28, yellow, 24); text (g, "CLOSE", 1182, 28, mint, 22, 2);
+        using namespace cowui; const int cur = soundOf (which); text (g, "SOUND FOR " + String (trimoo::kCowNames[which]), 14, 28, yellow, 24); text (g, "CLOSE", 1182, 28, mint, 22, 2);
         for (int r = 0; r < 4; ++r) { const float y = 42 + (float) r * 61.5f; text (g, trimoo::kGroupNames[r], 14, y + 37, col (which), 23); for (int k = 0; k < 6; ++k) { const int i = r * 6 + k; const float x = 90 + (float) k * 184; const bool on = i == cur; g.setColour (on ? pink : night); g.fillRect (x, y + 2, 180.0f, 57.0f); icon (g, i, x + 32, y + 30.5f, 1.25f, col (which), on); text (g, trimoo::kSoundNames[i], x + 66, y + 38, on ? dark : Colours::white, 23); } }
         if (dxBank() >= 0) { g.setColour (purple); g.fillRect (930.0f, 9.0f, 170.0f, 26.0f); text (g, "LOAD DX7 BANK", 1015, 28, Colours::white, 21, 1); }
     }
@@ -212,7 +206,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     //==========================================================================
     void toggle (int c, const char* id, const String& name, const String& on = "ON", const String& off = "OFF") { const auto q = TriProcessor::cid (c, id); const bool was = proc.value (q) > 0.5f; proc.setParam (q, was ? 0.0f : 1.0f); proc.dirty = true; message (String (trimoo::kCowNames[c]) + " " + name, was ? off : on); }
     void toggleSeq (int c) { proc.switchSeq (c); message (String (trimoo::kCowNames[c]) + " SEQ", proc.seqOn (c) ? "ON" : "OFF, PLAY YOUR KEYS"); }
-    void setSound (int c, int sound) { proc.setParam (TriProcessor::slotId (c, proc.slot[(size_t) c]), (float) sound); proc.dirty = true; proc.hear (c); message (trimoo::kCowNames[c], trimoo::kSoundNames[sound]); }
+    void setSound (int c, int sound) { proc.setParam (TriProcessor::soundId (c), (float) sound); proc.dirty = true; proc.hear (c); message (trimoo::kCowNames[c], trimoo::kSoundNames[sound]); }
     void clearStep() { ed.stepCow = ed.step = -1; ed.redraw(); }
     void clickMain (const MouseEvent& e) override
     {
@@ -243,19 +237,12 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
             if (ed.stepCow == c && p.y > 138 && u < 106) { Cell a = proc.engine.pattern.get (c, ed.step); a.lock = 0; proc.engine.pattern.set (c, ed.step, a); proc.patternTouched(); message ("STEP " + String (ed.step + 1), "CLEARED"); clearStep(); return; }
             openSounds (c); return;
         }
-        if (p.y < 202)
-        {
-            const int k = jlimit (0, 3, (int) (u / slotW)); const float z = u - (float) k * slotW; const auto id = TriProcessor::activeId (c, k); proc.dirty = true; const int active = (int) std::count (q.active, q.active + 4, true);
-            if (z < 20) { if (q.active[k] && active < 2) { message ("SLOT " + String (k + 1), "LAST ONE STAYS ON"); return; } proc.setParam (id, q.active[k] ? 0.0f : 1.0f); if (q.active[k] && q.slot == k) proc.slot[(size_t) c] = q.nextSlot (k) == k ? 0 : q.nextSlot (k); message ("SLOT " + String (k + 1), q.active[k] ? "OFF" : "ON"); ed.redraw(); return; }
-            if (q.slot == k && q.active[k]) { openSounds (c); return; } proc.setParam (id, 1); proc.slot[(size_t) c] = k; proc.hear (c); message (name + " SLOT " + String (k + 1), trimoo::kSoundNames[q.sound[k]]); ed.redraw(); return;
-        }
         if (! q.seq)
         {
-            if (p.y > 258) { toggleSeq (c); ed.redraw(); return; } const float a = p.x - keyX ((float) panelX[c], 0); const int k = (int) (a / 24); if (a < 0 || k > 13) return; int n = white (k); if (p.y < 240) { const float in = a - (float) k * 24; if (in > 15 && hasBlack (k)) ++n; else if (in < 6 && k > 0 && hasBlack (k - 1)) --n; }
+            if (p.y > 258) { toggleSeq (c); ed.redraw(); return; } const float a = p.x - keyX ((float) panelX[c], 0); const int k = (int) (a / 24); if (a < 0 || k > 13) return; int n = white (k); if (p.y < 226) { const float in = a - (float) k * 24; if (in > 15 && hasBlack (k)) ++n; else if (in < 6 && k > 0 && hasBlack (k - 1)) --n; }
             mouseOctave = 4; keyNote = 48 + n; proc.keyboard.noteOn (1, keyNote, 0.8f); return;
         }
-        const int row = p.y < 246 ? 0 : 1, k = row * 8 + jlimit (0, 7, (int) (u / stepW)); const float ly = p.y - (205 + (float) row * 43); if (ly < 0 || ly > 41) return; Cell a = proc.engine.pattern.get (c, k);
-        if (ly > 30 && std::count (q.active, q.active + 4, true) > 1) { a.hop = ! a.hop; proc.engine.pattern.set (c, k, a); proc.patternTouched(); message ("STEP " + String (k + 1), a.hop ? "NEXT SLOT" : "STAY"); return; }
+        if (p.y < stepTop) return; const int row = p.y < stepTop + stepGap ? 0 : 1, k = row * 8 + jlimit (0, 7, (int) (u / stepW)); const float ly = p.y - (stepTop + (float) row * stepGap); if (ly > stepH) return; Cell a = proc.engine.pattern.get (c, k);
         downAt = Time::getMillisecondCounter(); if (downAt == 0) downAt = 1; downCow = c; downStep = k; downNote = a.note; moved = held = false;
     }
     void mouseDrag (const MouseEvent& e) override

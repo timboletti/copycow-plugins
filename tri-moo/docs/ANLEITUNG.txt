@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 1.1.3
+COPYCOW TRI-MOO 1.2.0
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 1.1.3 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -25,11 +25,6 @@ LEVEL     Lautstaerke
 PAN       links, Mitte, rechts. Doppelklick: Ausgangslage
 ON, SEQ   Kuh an oder aus, Sequencer an oder aus. Mit SEQ aus spielst du sie
           ueber MIDI oder auf den Tasten im Display
-
-SLOTS
-Jede Kuh hat vier Slots mit je einem Klang. Klick auf den Namen waehlt den Slot, der rote
-Punkt schaltet ihn an oder aus. Der pinke Balken unter einem Schritt springt zum naechsten
-eingeschalteten Slot (nur zu sehen, wenn mehr als einer an ist).
 
 SCHRITTE
 Klick: an, nochmal: Akzent, nochmal: aus. Hoch und runter ziehen: Tonhoehe.

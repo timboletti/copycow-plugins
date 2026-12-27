@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-27)
+
+- Ein Klang je Kuh, die vier Klangfaecher sind weg
+- Schritte und Tasten im Display fast doppelt so hoch
+- Drei Preset-Teile an den einen Klang angepasst
+
 ## 1.1.3 (2026-12-27)
 
 - Presets und RANDOM lassen STACK, SPLIT und PASS so, wie sie eingestellt sind
