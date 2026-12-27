@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3 (2026-12-27)
+
+- MILK-SHAKE: Etikett sitzt besser, Schrift kleiner mit Abstand zur Naht, Leder tiefer und kürzer
+
 ## 1.1.2 (2026-12-27)
 
 - MILK-SHAKE im Kuhfell-Look: kürzeres Leder, passend zur Schrift, Schrift etwas höher
