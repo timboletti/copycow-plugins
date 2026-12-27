@@ -164,4 +164,5 @@ def woff(f,uni=None):
 b=lambda f:base64.b64encode(open(f,'rb').read()).decode()
 bar=T+'f_fontsource-barlow-6.0.1.tgz/package/files/barlow-latin-%s-normal.woff2'
 w('css/schriften.css','/* Tim = eigene Handschrift. Display = VT323, Text = Barlow, beide SIL Open Font License. */\n'+''.join(f"@font-face{{font-family:{n};font-weight:{g_};font-display:block;src:url(data:font/woff2;base64,{d}) format('woff2')}}\n" for n,g_,d in (('Tim',400,woff(kit['541efcd7'])),('Display',400,woff(kit['4542fb89'],list(range(32,256))+[0x2013])),('Text',400,b(bar%400)),('Text',600,b(bar%600)))))
+HP.frisch(Z)
 print('Seiten ok')

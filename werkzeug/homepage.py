@@ -9,7 +9,7 @@ SEITE ist ein Klon des Zweigs gh-pages. Eintraege kommen aus <plugin>/CHANGELOG.
 das Werkzeug ab, ohne etwas zu aendern. Dann erst den Eintrag in CHANGELOG.md uebersetzen.
 Neue Plugins und Anleitungstexte kann es nicht, die brauchen Handarbeit. Braucht Pillow.
 """
-import html, os, re, sys
+import hashlib, html, os, re, sys
 MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 n = lambda v: tuple(int(x) for x in v.split('.'))
 
@@ -32,6 +32,15 @@ def eintraege(datei):
 def lies(p): return open(p, encoding='utf8').read()
 def schreib(p, s): open(p, 'w', encoding='utf8').write(s)
 def stand(seite): return dict(re.findall(r"'([a-z-]+)': \{ version: '([\d.]*)'", lies(seite + '/js/downloads.js')))
+
+def frisch(seite):
+    """Haengt an CSS und JS eine Pruefsumme, damit Browser nach einer Aenderung nichts Altes zeigen"""
+    def q(m):
+        return m[1] + '?v=' + hashlib.sha256(open(f'{seite}/{m[1]}', 'rb').read()).hexdigest()[:8] + '"'
+    for x in os.listdir(seite):
+        if x.endswith('.html'):
+            s = lies(f'{seite}/{x}'); t = re.sub(r'(?<=")((?:css|js)/[\w.-]+\.(?:css|js))(?:\?v=\w+)?"', q, s)
+            if t != s: schreib(f'{seite}/{x}', t)
 
 def neu(seite, plugin, version):
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); alt = stand(seite)
@@ -57,6 +66,7 @@ def neu(seite, plugin, version):
         for h in seiten:
             s = lies(h); t = re.sub(rf'(src="{re.escape(b)}" alt="[^"]*") width="\d+" height="\d+"', rf'\1 width="{im.width}" height="{im.height}"', s)
             if t != s: schreib(h, t)
+    frisch(seite)
     print(f'{plugin}: {alt[plugin]} -> {version}, neue Eintraege: {", ".join(dazu) or "keine"}')
 
 if __name__ == '__main__':
