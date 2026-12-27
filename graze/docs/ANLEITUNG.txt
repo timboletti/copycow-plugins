@@ -1,0 +1,44 @@
+COPYCOW GRAZE 1.3.0
+Let the beat wander
+
+INSTALLIEREN
+"CC GRAZE 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+SOFORT HOEREN
+CC GRAZE auf eine MIDI-Spur ziehen und Play druecken. SOUND im Display ist an.
+
+DEIN DRUM RACK SPIELEN
+1. GRAZE bleibt auf Spur A. Im Display auf SOUND klicken, bis dort MIDI steht.
+2. Drum Rack auf MIDI-Spur B laden.
+3. Auf Spur B unter "MIDI From" Spur A waehlen, darunter CC GRAZE.
+4. Monitor auf Spur B auf In stellen, Play druecken.
+Kick C1, Snare D1, Hats F#1, Perc C#1, Bell D#2. Zum Aendern links im Display
+auf die kleine Note unter dem Spurnamen klicken.
+
+PATTERN ALS CLIP
+DRAG MIDI im Display in einen Clip-Slot ziehen. Es kommen 4 Takte.
+
+BEDIENUNG
+Spur an/aus: LED neben dem Regler oder Spurname im Display anklicken.
+WANDER laesst die Kuh laufen. RANGE = wie weit, SPEED = wie schnell, DRUNK = wie
+wackelig, LOOP = nach so vielen Takten ist sie wieder zu Hause.
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Schritt anklicken: fest an, fest aus, wieder automatisch.
+Presetname anklicken: Liste mit 420 Presets.
+FILL gilt, solange du drueckst, und laesst sich automatisieren.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. Acht Modulatoren bewegen KICK, SNARE,
+HATS, PERC, BELL, CHAOS, SWING, COW X und COW Y von selbst.
+DEPTH aufdrehen schaltet einen Modulator ein. SHAPE, TIMING und TARGET im Display
+anklicken. GRID zeigt alles als Tabelle, dort kann ein Modulator mehrere Ziele haben.
+HIT und DICE reagieren auf jede Kick. FOLLOW folgt der Lautstaerke der Schlaege.
+ON schaltet einen Modulator aus und wieder ein. MAP anklicken und dann einen Regler:
+schon ist er das Ziel, mit Umschalt kommen weitere dazu, Esc bricht ab.
+CLEAR schaltet alles aus. Ein neues Preset ebenfalls, RANDOM am Hauptgeraet nicht.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.
+Patterns und Code sind eigenstaendig, kein Code von Mutable Instruments.

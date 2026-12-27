@@ -1,0 +1,16 @@
+# Changelog
+
+## 1.3.0 (2026-12-27)
+
+- WANDER hat eine eigene Platte: Leuchttaster, DRUNK, RANGE, SPEED und LOOP
+- Weide zeigt Auslauf und Weg der Kuh
+- MILK-SHAKE: ON je Modulator, MAP weist Ziele per Klick zu
+- Neue Instanzen oeffnen mit 90 %, ein Klick auf SIZE stellt diese Groesse wieder ein
+
+## 1.2.0 (2026-12-27)
+
+- Kanaele einzeln an und aus, Achsen beschriftet, DRUNK-Regler, MILK-SHAKE
+
+## 1.0.1 (2026-12-27)
+
+- Erste Version
