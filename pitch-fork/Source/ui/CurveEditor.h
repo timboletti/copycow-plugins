@@ -18,7 +18,7 @@ public:
     const Fields& landscape() const { return fields; }
     void shakeFields() { fields.burst (1); fields.burst (1); }   // RANDOMIZE
 
-    void resized() override { fields.setBounds (plot().toNearestInt().withTop (getHeight() * 2 / 5)); fieldsKey.setBounds (getWidth() - 14 - 112, getHeight() - 21, 112, 20); still.setBounds (getLocalBounds()); moving.setBounds (getLocalBounds()); }
+    void resized() override { fields.setBounds (plot().toNearestInt().withTop (1)); fieldsKey.setBounds (getWidth() - 14 - 112, getHeight() - 21, 112, 20); still.setBounds (getLocalBounds()); moving.setBounds (getLocalBounds()); }
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
     void mouseDown (const juce::MouseEvent&) override;

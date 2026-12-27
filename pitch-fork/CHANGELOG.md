@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1 (2026-12-27)
+
+- Die Farm blubbert viel heftiger: höhere Beulen, mehr und größere Blasen durchs ganze Display, und zwischen den Ereignissen brodelt es weiter
+
 ## 1.9.0 (2026-12-27)
 
 - Die Farm blubbert: Bei neuem Durchlauf, erkanntem Anschlag, Pitch-Sprung und RANDOMIZE beulen sich die Felder hoch, wabbeln nach und spucken Blasen, die Scheune hüpft mit

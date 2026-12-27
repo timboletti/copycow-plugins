@@ -25,21 +25,24 @@ bool Fields::boiling() const
     return false;
 }
 
+void Fields::bubble (float x, float power)
+{
+    // Viele kleine, wenige richtig dicke. Kleine steigen schneller
+    const float big = dice.nextFloat(), r = 3 + big * big * (8 + 13 * power), rise = (float) getHeight() * (.35f + .5f * dice.nextFloat()) * (1.25f - r / 60);
+    bubbles[(size_t) nextBubble] = { x, hill (2, x) + r, r, (dice.nextFloat() - .5f) * 40, -rise, -dice.nextFloat() * .3f, .7f + dice.nextFloat() * 1.1f, dice.nextInt (3) };
+    nextBubble = (nextBubble + 1) % (int) bubbles.size();
+}
+
 void Fields::burst (float strength, float where)
 {
     if (mode == off || strength < .03f) return;
-    const float power = strength * (mode == lively ? 1.0f : .5f), w = (float) getWidth();
-    auto place = [&] { return where < 0 ? (.04f + .92f * dice.nextFloat()) * w : where * w + (dice.nextFloat() - .5f) * 60; };
-    const int beulen = where < 0 ? 3 : 1;
+    const float power = strength * (mode == lively ? 1.7f : .95f), w = (float) getWidth();
+    const int beulen = where < 0 ? (mode == lively ? 5 : 3) : 2;
     for (int i = 0; i < beulen; ++i)
     {
-        const float x = place(); bumps[(size_t) nextBump] = { x, 34 + dice.nextFloat() * 52, power * (30 + dice.nextFloat() * 26), 0 }; nextBump = (nextBump + 1) % (int) bumps.size();
-        for (int n = roundToInt (power * 5 + dice.nextFloat() * .8f); --n >= 0;)
-        {
-            const float r = 2.5f + dice.nextFloat() * (3 + 7 * power), bx = x + (dice.nextFloat() - .5f) * 70;
-            bubbles[(size_t) nextBubble] = { bx, hill (2, bx) + r, r, (dice.nextFloat() - .5f) * 26, -(34 + dice.nextFloat() * 75 * (.5f + power * .5f)), -dice.nextFloat() * .28f, .6f + dice.nextFloat() * .9f, dice.nextInt (3) };
-            nextBubble = (nextBubble + 1) % (int) bubbles.size();
-        }
+        const float x = where < 0 ? ((float) i + dice.nextFloat()) / (float) beulen * w : where * w + (dice.nextFloat() - .5f) * 110;
+        bumps[(size_t) nextBump] = { x, 38 + dice.nextFloat() * 50, power * (34 + dice.nextFloat() * 30), 0 }; nextBump = (nextBump + 1) % (int) bumps.size();
+        for (int n = roundToInt (power * (5 + dice.nextFloat() * 4)); --n >= 0;) bubble (x + (dice.nextFloat() - .5f) * 100, jmin (1.0f, power * .6f));
     }
 }
 
@@ -57,7 +60,9 @@ void Fields::tick (float pitch, float phase, bool moving, float mix)
         }
         // Kommen die Ereignisse dicht, wird jedes kleiner: dann koechelt es durchgehend, statt zu flackern
         const bool start = phase < lastPhase - .02f; const float jump = std::abs (pitch - lastPitch);
-        if (start || jump > .2f) { const float room = jlimit (.12f, 1.0f, quiet / .45f) * mix; burst (room * (start ? 1.0f : jlimit (.3f, 1.0f, jump)), start ? -1.0f : phase); quiet = 0; }
+        if (start || jump > .2f) { const float room = jlimit (.3f, 1.0f, quiet / .35f) * mix; burst (room * (start ? 1.0f : jlimit (.3f, 1.0f, jump)), start ? -1.0f : phase); quiet = 0; }
+        // Dazwischen brodelt es weiter, je weiter der Ton verschoben ist, desto mehr
+        if (dice.nextFloat() < std::abs (pitch) * (mode == lively ? .55f : .2f)) bubble (dice.nextFloat() * (float) getWidth(), .25f + std::abs (pitch) * .4f);
     }
     lastPhase = phase; lastPitch = pitch;
     const bool busy = boiling(); for (auto& b : bumps) b.age += dt;
@@ -74,7 +79,8 @@ float Fields::swell (int i, float x) const
         const float d = (x - b.x) / b.width; if (std::abs (d) > 2.6f) continue;
         sum += b.size * std::exp (-2.4f * t) * std::sin (10 * t) * 1.35f * std::exp (-d * d);
     }
-    return sum * (.7f + .15f * (float) i);
+    const float room = (float) getHeight() * .62f; sum *= .7f + .15f * (float) i;
+    return sum > 0 ? room * std::tanh (sum / room) : sum * .6f;   // nie ueber den Rand hinaus, nach unten nur halb so tief
 }
 
 float Fields::hill (int i, float x) const
