@@ -64,7 +64,8 @@ struct MadEditor::Chain : Screen
         auto L = [&] (std::initializer_list<Point<float>> p, Colour c, float s = 2) { Path q; bool first = true; for (auto& k : p) { if (first) q.startNewSubPath (k); else q.lineTo (k); first = false; } g.setColour (c); g.strokePath (q, PathStrokeType (s, PathStrokeType::curved, PathStrokeType::rounded)); };
         const float breath = std::sin (t * (awake ? 3.0f : 1.4f)) * 0.8f; const bool zap = type == mad::Zap && wild > 0.05f, moo = type == mad::Moo && wild > 0.05f;
         const float legs[] = { -12, -7, 7, 12 }; for (int i = 0; i < 4; ++i) L ({ { legs[i], -10 }, { legs[i] + (zap ? std::sin (t * 40 + (float) i) * 2 * wild : 0), 0 } }, line);
-        L ({ { -17, -22 }, { -23, -17 }, { -22 + std::sin (t * (awake ? 4.0f : 1.0f)) * 2.5f, zap ? -26.0f : -11.0f } }, line);
+        if (zap) { Path tail; tail.startNewSubPath (-17, -21); tail.quadraticTo (-24, -23, -24 + std::sin (t * 20) * 1.5f, -33); g.setColour (line); g.strokePath (tail, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); }   // steht glatt nach oben, nie geknickt
+        else L ({ { -17, -22 }, { -23, -17 }, { -22 + std::sin (t * (awake ? 4.0f : 1.0f)) * 2.5f, -11 } }, line);
         g.setColour (dark); g.fillRoundedRectangle (-17, -27 - breath, 34, 18 + breath, 8); g.setColour (line); g.drawRoundedRectangle (-17, -27 - breath, 34, 18 + breath, 8, 2); g.setColour (fill); g.fillEllipse (-11, -26, 10, 8); g.fillEllipse (1, -17.4f, 10, 6.8f);
         if (zap) for (int i = 0; i < 6; ++i) { const float x = -13 + (float) i * 5; L ({ { x, -29 }, { x + std::sin (t * 30 + (float) i * 2) * 2, -32 - 5 * wild } }, line, 1.4f); }   // Fell steht zu Berge
         const float hy = awake ? 0.0f : 7.0f; Graphics::ScopedSaveState head (g); g.addTransform (AffineTransform::rotation (moo ? -0.22f * wild * (0.6f + 0.4f * std::sin (t * 5)) : 0, 18, -26).translated (0, hy));
@@ -91,7 +92,12 @@ struct MadEditor::Chain : Screen
             case mad::Smear: for (int k = 5; k > 0; --k) at (-(float) k * 9 * a * (0.8f + 0.2f * std::sin (t * 3)), 0.17f); at (0, 1, 1 + 0.12f * a, 1); break;
             case mad::Crush: if (a < 0.04f) { at (0, 1); break; } { const float z = 1 + a * 4.2f; Image im (Image::ARGB, jmax (8, (int) (84 / z)), jmax (6, (int) (60 / z)), true); { Graphics q (im); q.addTransform (AffineTransform::translation (42, 56).scaled (1 / z)); drawCow (q, p.type, true, a, std::floor (t * 6) / 6); } g.setImageResamplingQuality (Graphics::lowResamplingQuality); g.setOpacity (1); g.drawImage (im, Rectangle<float> (x - 42, ground - 56, 84, 60)); } break;
             case mad::Zap: for (int k = 2; k > 0; --k) if (a > 0.05f) at (-(float) k * (22 - 12 * p.character), 0.42f - (float) k * 0.13f); at (std::sin (t * 45) * 1.6f * a, 1);
-                if (a > 0.05f) for (int k = 0; k < 2; ++k) { const int f = (int) (t * 12) + k * 7; const float bx = x - 24 + (float) ((f * 37) % 50), by = ground - 62; Path b; b.startNewSubPath (bx, by); b.lineTo (bx - 4, by + 8); b.lineTo (bx + 3, by + 8); b.lineTo (bx - 2, by + 18 * (0.5f + 0.5f * a)); g.setColour (mint.withAlpha (0.35f + 0.65f * a)); g.strokePath (b, PathStrokeType (1.8f)); } break;
+                if (a > 0.05f)   // Funken als Sternchen und ein Bogen zwischen den Hoernern. Bewusst keine gezackten Blitze: zwei nebeneinander sehen aus wie Runen
+                {
+                    const float glow = 0.45f + 0.55f * a, wob = std::sin (t * 31) * 2.5f; Path arc; arc.startNewSubPath (x + 15, ground - 43); arc.quadraticTo (x + 22 + wob, ground - 53 - 4 * a + wob, x + 30, ground - 43); g.setColour (mint.withAlpha (0.25f * glow)); g.strokePath (arc, PathStrokeType (5)); g.setColour (mint.withAlpha (glow)); g.strokePath (arc, PathStrokeType (1.6f));
+                    const Point<float> spots[] = { { -20, -40 }, { -6, -50 }, { 6, -42 }, { -28, -28 } };
+                    for (int k = 0; k < 4; ++k) { const float age = std::fmod (t * 2.3f + (float) k * 0.29f, 1.0f), r = (2 + 4 * a) * std::sin (age * MathConstants<float>::pi); const auto q = spots[k].translated (x, ground - 3 * age); g.setColour (mint.withAlpha (glow)); g.drawLine (q.x - r, q.y, q.x + r, q.y, 1.4f); g.drawLine (q.x, q.y - r, q.x, q.y + r, 1.4f); g.fillEllipse (q.x - r * 0.35f, q.y - r * 0.35f, r * 0.7f, r * 0.7f); }
+                } break;
             default: at (0, 1); break;
         }
         if (p.type == mad::Moo && a > 0.05f) { const String m = "M" + String::repeatedString ("O", 1 + roundToInt (a * 4)); const float w = widthOf (pixel (18), m) + 8, bx = cell.getRight() - w - 3; g.setColour (yellow); g.fillRect (bx, cell.getY() + 3, w, 16.0f); text (g, m, bx + 4, cell.getY() + 16, dark, 18); }

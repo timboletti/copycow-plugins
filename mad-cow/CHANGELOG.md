@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 (2026-12-27)
+
+- ZAP: Funken und Lichtbogen statt gezackter Blitze
+
 ## 1.2.1 (2026-12-27)
 
 - Hinweis TEST TONE im Display entfernt
