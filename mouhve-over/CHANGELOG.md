@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3 (2026-12-27)
+
+- ATTACK steht bei neuen Instanzen auf 2 ms statt 5 ms. Projekte und die übrigen Presets bleiben, wie sie sind
+
 ## 0.7.2 (2026-12-27)
 
 - Der Zaun reagiert allein auf den Sidechain, auch wenn auf der eigenen Spur gerade nichts klingt

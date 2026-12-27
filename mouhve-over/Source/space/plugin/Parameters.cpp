@@ -12,7 +12,7 @@ AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     const NormalisableRange<float> percent (0.0f, 100.0f, 0.1f);
 
     layout.add (makeFloat (ids::amount, "Amount", percent, 45.0f, percentText, number));
-    layout.add (makeFloat (ids::attack, "Attack", logRange (1.0f, 250.0f), 5.0f, msText, timeNumber));
+    layout.add (makeFloat (ids::attack, "Attack", logRange (1.0f, 250.0f), 2.0f, msText, timeNumber));
     layout.add (makeFloat (ids::release, "Release", logRange (10.0f, 2000.0f), 120.0f, msText, timeNumber));
     layout.add (makeFloat (ids::lowCut, "Low Cut", logRange (20.0f, 20000.0f), 20.0f, hzText, number));
     layout.add (makeFloat (ids::highCut, "High Cut", logRange (20.0f, 20000.0f), 20000.0f, hzText, number));
