@@ -33,9 +33,15 @@ section{padding-inline:var(--rand)}
 .schiene nav a{text-decoration:none;padding:6px 0}
 .schiene nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
 
+/* Eine Breite für alle Bereiche einer Seite: Gerät (--dw) + Tafel daneben. Das Gerät soll in die Fensterhöhe passen */
+main{--dw:970px}
+main:has(.start-b){--dw:clamp(690px,calc((100svh - 418px)*1.477),970px)}
+main:has(.einzel){--dw:clamp(690px,calc((100svh - 250px)*1.4),970px)}
+main:has([data-geraet=graze].stand):has(.einzel){--dw:clamp(690px,calc((100svh - 240px)*1.24),970px)}
+@media(max-width:1080px){main:has(.stand){--dw:900px}}
+
 /* Bühne */
-.buehne{--dw:clamp(620px,calc((100svh - 292px)*1.477),970px);padding-block:26px 90px;max-width:calc(var(--dw) + 350px + 2*var(--rand));margin-inline:auto}
-.einzel,.einzel~.klappe{--dw:clamp(620px,calc((100svh - 250px)*1.4),970px)}
+.buehne{padding-block:26px 90px;max-width:calc(var(--dw) + 350px + 2*var(--rand));margin-inline:auto}
 .schild{width:fit-content;padding:26px 34px 22px;max-width:100%}
 .buehne .schild{position:relative;z-index:2;margin:0 0 30px -10px;transform:rotate(-1.1deg);padding:24px 36px 18px}
 .buehne h1:not(.klein){font-size:clamp(33px,4.7vw,70px);margin-bottom:.1em}
@@ -59,7 +65,6 @@ section{padding-inline:var(--rand)}
 
 /* Startseite: Schild und Gerät links, Tafel rechts daneben */
 .start-b .stall{align-items:start}
-.start-b,.start-b~.klappe{--dw:clamp(620px,calc((100svh - 418px)*1.477),970px)}
 .start-b .wahl{padding:42px 28px 40px}
 @media(min-width:1081px){.buehne.start-b h1{font-size:calc(var(--dw)*.066)}.buehne.start-b .schild .hand{font-size:calc(var(--dw)*.0315);white-space:nowrap}}
 .start-b .tiere{margin-bottom:14px}.start-b .tiere button{font-size:22px;padding:2px 0}
@@ -91,8 +96,6 @@ section{padding-inline:var(--rand)}
 .dev-m svg{height:calc(11*var(--u));fill:#f6ecd0;max-width:calc(11*var(--u))}
 .dev-mod{pointer-events:none}
 
-body:has([data-geraet=graze]) .einzel,body:has([data-geraet=graze]) .einzel~.klappe{--dw:clamp(620px,calc((100svh - 240px)*1.24),970px)}
-@media(max-width:1080px){body:has([data-geraet=graze]) .einzel{--dw:900px}}
 
 /* Leiste unter dem Gerät: Spielzeug-Hinweis und kleines Bild vom echten Plugin */
 .leiste{display:flex;align-items:center;gap:20px;min-height:88px;margin-top:16px;padding:9px 22px 9px 14px;line-height:1.3}
@@ -113,7 +116,7 @@ body:has([data-geraet=graze]) .einzel,body:has([data-geraet=graze]) .einzel~.kla
 .drei.vier{grid-template-columns:repeat(4,minmax(0,1fr))}
 
 /* Herde */
-.herde,.bilder{padding-block:40px 60px;max-width:calc(var(--breit) + 2*var(--rand));margin-inline:auto}
+.herde,.bilder{padding-block:40px 60px;max-width:calc(var(--dw) + 350px + 2*var(--rand));margin-inline:auto}
 .herde .schild,.bilder .schild{margin-bottom:36px}
 .weide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px}
 .gruppe:not(.zwei){grid-column:1/-1}
@@ -131,7 +134,7 @@ body:has([data-geraet=graze]) .einzel,body:has([data-geraet=graze]) .einzel~.kla
 .tier b{font-weight:600;font-size:19px;line-height:1.3;display:block;margin-bottom:2px}
 #i-kurz b{font-weight:600;display:block}
 
-.milch,.einbau,.fragen,.anleitung{padding-block:44px;max-width:calc(var(--breit) + 2*var(--rand));margin-inline:auto}
+.milch,.einbau,.fragen,.anleitung{padding-block:44px;max-width:calc(var(--dw) + 350px + 2*var(--rand));margin-inline:auto}
 .milch .platte{display:grid;grid-template-columns:minmax(280px,5fr) 8fr;gap:44px;align-items:center;padding:52px 48px}
 .milch p{margin-bottom:12px}
 .milch img{border-radius:6px;filter:drop-shadow(6px 10px 14px #0008)}
@@ -174,7 +177,7 @@ body:has([data-geraet=graze]) .einzel,body:has([data-geraet=graze]) .einzel~.kla
 dl>div{display:grid;grid-template-columns:minmax(120px,2fr) 3fr;gap:16px;padding:8px 0;border-top:1px solid #0004}
 dt{font-weight:600}dd{margin:0}
 .tipp{width:fit-content;max-width:min(100%,74ch);padding:22px 30px}
-.weiter{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;padding:20px var(--rand) 60px;max-width:calc(var(--breit) + 2*var(--rand));margin-inline:auto}
+.weiter{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;padding:20px var(--rand) 60px;max-width:calc(var(--dw) + 350px + 2*var(--rand));margin-inline:auto}
 .weiter a{padding:20px 28px 16px;text-decoration:none}
 .weiter .hv{font-size:28px;margin:2px 0 0}
 .recht p{margin-bottom:16px;max-width:70ch}
@@ -183,7 +186,6 @@ dt{font-weight:600}dd{margin:0}
 .fuss nav{display:grid;gap:4px}
 
 @media(max-width:1080px){
- .buehne,.einzel,.start-b,.klappe,.start-b+.klappe,.einzel~.klappe{--dw:900px}
  .stall{grid-template-columns:minmax(0,1fr)}
  .wahl .tiere{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:20px}
  .drei.vier{grid-template-columns:repeat(2,minmax(0,1fr))}.gruppe,.gruppe.zwei{padding:42px 30px 34px;gap:20px}.weide{grid-template-columns:minmax(0,1fr)}
@@ -193,7 +195,7 @@ dt{font-weight:600}dd{margin:0}
 @media(max-width:720px){
  body{font-size:17px}
  .schiene{padding-block:8px}.schiene nav{font-size:19px;gap:14px}.logo img{height:28px}
- .buehne{padding-top:18px;padding-inline:10px}.buehne .schild{margin:0 0 14px;padding:20px 22px 14px}.stall{gap:20px}
+ .buehne{padding-top:18px}.buehne .schild{margin:0 0 14px;padding:20px 22px 14px}.stall{gap:20px}
  .gruppe,.gruppe.zwei,.gruppe:not(.zwei),.drei:not(.vier),.einbau ol{grid-template-columns:minmax(0,1fr)}
  .einbau .platte,.anleitung .platte,.milch .platte{padding:48px 26px 40px}
  .klappe summary{padding:22px 44px;flex-wrap:wrap}.klappe summary .hv{width:auto}.klappe summary .hand{order:3;width:100%}.klappe .innen{padding:6px 26px 40px}.leiste .bald{width:72px;height:58px}.leiste .lupe img{height:58px}.leiste b{font-size:23px}.leiste{gap:14px;padding-right:14px}.leiste p{font-size:16px}.teile{columns:1}.tier .leder{min-height:0}
@@ -203,9 +205,9 @@ dt{font-weight:600}dd{margin:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
 /* Ko-fi: Taster vor dem Fuß, kleiner Lederzettel nach dem Download */
-.heu{padding-block:20px 0;max-width:calc(var(--breit) + 2*var(--rand));margin-inline:auto}
+.heu{padding-block:20px 0;max-width:calc(var(--dw) + 350px + 2*var(--rand));margin-inline:auto}
 .heu[hidden],.zettel[hidden]{display:none}
-.heu .platte{display:flex;align-items:center;gap:14px 44px;width:fit-content;max-width:100%;margin-inline:auto;padding:34px 60px}
+.heu .platte{display:flex;align-items:center;gap:14px 44px;padding:34px 54px}
 .heu .laden{margin:0;flex:none}.heu .laden b{font-size:23px}
 .heu p{max-width:44ch}
 .zettel{padding:11px 20px;font-size:17px;font-weight:600;line-height:1.25;width:fit-content}
