@@ -26,7 +26,7 @@ private:
     static constexpr int nodes = 128;
     struct Bubble { float x = 0, y = 0, radius = 0, vx = 0, vy = 0, age = 0, life = 0; int tint = 0; };
     void bubble (float x, float size);
-    float reach() const { return (float) getHeight() * (mode == lively ? .62f : .36f); }
+    float reach() const { return (float) getHeight() * (mode == lively ? .62f : .19f); }
     void paintField (juce::Graphics&, int) const; void paintBarn (juce::Graphics&) const; void paintFence (juce::Graphics&) const; void paintBubbles (juce::Graphics&) const;
     std::array<float, nodes> height {}, speed {}; std::array<Bubble, 48> bubbles {}; std::array<float, 3> levels {};
     int mode = calm, skip = 0, nextBubble = 0; float drift = 0, energy = 0, barnLift = 0, barnSpeed = 0; bool flying = false; juce::Random dice { 7 };

@@ -182,8 +182,8 @@ int main (int argc, char** argv)
                 for (int i = 0; i < 400; ++i) f.tick (1, true); expect (std::abs (f.level (0) - 1) < .02f && ! f.bouncing(), "Huegel folgen dem Pitch"); for (int i = 0; i < 400; ++i) f.tick (0, true);
                 const float up = peak (.5f, 1, .5f), mid = peak (.5f, .5f, .5f), down = peak (.5f, -1, .5f), away = peak (.5f, 1, .8f);
                 std::printf ("Boden CALM: hoch %.1f, halb %.1f, tief %.1f, weit weg %.1f\n", up, mid, down, away);
-                expect (up > 25 && mid > 8 && mid < up * .85f && down < -14 && down > -24 && std::abs (away) < 3, "Genau das Stueck unter dem Step federt, so stark wie der Pitch"); calmDown(); expect (! f.bouncing() && f.bounce (522) == 0, "Boden kommt zur Ruhe");
-                f.setMode (Fields::lively); const float wild = peak (.5f, 1, .5f); expect (wild > up * 1.3f && wild < 188, "LIVELY federt staerker"); calmDown();
+                expect (up > 12 && up < 36 && mid > 5 && mid < up * .85f && down < -7 && down > -15 && std::abs (away) < 3, "Genau das Stueck unter dem Step federt, so stark wie der Pitch"); calmDown(); expect (! f.bouncing() && f.bounce (522) == 0, "Boden kommt zur Ruhe");
+                f.setMode (Fields::lively); const float wild = peak (.5f, 1, .5f); expect (wild > up * 2.5f && wild < 188, "LIVELY federt staerker"); calmDown();
                 for (int s = 0; s < 40; ++s) { const float x = ((float) (s % 16) + .5f) / 16, v = std::sin (x * 6.2832f); f.step (x, 1.0f / 16, v); for (int i = 0; i < 3; ++i) f.tick (v, true); if (s == 18 || s == 21 || s == 24 || s == 28 || s == 31) draw(); }
                 float high = 188; for (int s = 0; s < 600; ++s) { f.step (((float) (s % 32) + .5f) / 32, 1.0f / 32, 1); f.tick (1, true); for (float x = 0; x < 1044; x += 12) { const float y = f.hill (2, x); expect (std::isfinite (y), "Boden bleibt endlich"); high = jmin (high, y); } } expect (high > 0, "Auch schnellste Raten bleiben im Display");
                 f.shake(); f.tick (0, false); expect (f.bouncing(), "RANDOMIZE ruettelt alles durch"); for (int i = 0; i < 4; ++i) f.tick (0, false); draw();

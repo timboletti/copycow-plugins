@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.1 (2026-12-27)
+
+- FIELDS CALM ist deutlich ruhiger: Der Boden hebt sich nur halb so hoch, weicher und ohne Nachwippen, kaum noch Blasen. LIVELY bleibt wie es war
+
 ## 1.10.0 (2026-12-27)
 
 - Der Boden der Farm federt im Takt: Bei jedem Step wird genau das Stück darunter angestoßen, so stark wie der Pitch dort ist. Hohe Steps springen hoch, tiefe sacken ab, die Nachbarn schwingen mit

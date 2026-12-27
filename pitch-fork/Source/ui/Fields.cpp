@@ -33,10 +33,10 @@ void Fields::step (float centre, float width, float value)
     if (mode == off) return;
     value = jlimit (-1.0f, 1.0f, value); if (std::abs (value) < .07f) value = .07f;   // auch ein Step ohne Pitch tippt den Boden leicht an
     // Breite des Steps, mit weichem Rand. Schmale Steps brauchen mehr Schwung, weil die Nachbarn sie festhalten
-    const float half = jmax (width * .75f, 2.2f / (float) nodes), push = reach() * value * 16.0f * (1 + .035f / jmax (.03f, width));
+    const float half = jmax (width * .75f, 2.2f / (float) nodes), push = reach() * value * (mode == lively ? 16.0f : 10.5f) * (1 + .035f / jmax (.03f, width));
     for (int i = 0; i < nodes; ++i) if (const float d = std::abs (((float) i + .5f) / (float) nodes - centre) / half; d < 1) speed[(size_t) i] += push * (.5f + .5f * std::cos (d * MathConstants<float>::pi));
     energy = jmax (energy, 1.0f);
-    if (dice.nextFloat() < std::abs (value) * (mode == lively ? 1.1f : .4f)) bubble ((centre + (dice.nextFloat() - .5f) * width) * (float) getWidth(), std::abs (value));
+    if (dice.nextFloat() < std::abs (value) * (mode == lively ? 1.1f : .12f)) bubble ((centre + (dice.nextFloat() - .5f) * width) * (float) getWidth(), std::abs (value));
 }
 
 void Fields::shake() { for (int i = 0; i < 9; ++i) step (((float) i + dice.nextFloat()) / 9, .1f, .4f + .6f * dice.nextFloat()); }
@@ -54,7 +54,8 @@ void Fields::tick (float pitch, bool moving)
     if (was)
     {
         // Membran: jedes Stueck haengt an einer Feder und zieht seine Nachbarn mit
-        constexpr float stiff = 150, damp = 5.5f, pull = 900;
+        // CALM ist weicher aufgehaengt und schwingt kaum nach
+        const float stiff = mode == lively ? 150.0f : 70.0f, damp = mode == lively ? 5.5f : 9.0f; constexpr float pull = 900;
         const float barnAt = barnX / jmax (1.0f, (float) getWidth()) * (float) nodes - .5f; const int b = jlimit (1, nodes - 2, roundToInt (barnAt));
         for (int k = 0; k < sub; ++k)
         {
@@ -78,7 +79,7 @@ void Fields::tick (float pitch, bool moving)
 
 float Fields::bounce (float x) const
 {
-    const float p = jlimit (0.0f, (float) nodes - 1.001f, x / jmax (1.0f, (float) getWidth()) * (float) nodes - .5f); const int i = (int) p; const float f = p - (float) i, y = height[(size_t) i] + (height[(size_t) i + 1] - height[(size_t) i]) * f, room = y > 0 ? reach() * 1.15f : 23.0f;   // nach unten nur so tief, dass kein Loch entsteht
+    const float p = jlimit (0.0f, (float) nodes - 1.001f, x / jmax (1.0f, (float) getWidth()) * (float) nodes - .5f); const int i = (int) p; const float f = p - (float) i, y = height[(size_t) i] + (height[(size_t) i + 1] - height[(size_t) i]) * f, room = y > 0 ? reach() * 1.15f : mode == lively ? 23.0f : 14.0f;   // nach unten nur so tief, dass kein Loch entsteht
     return room * std::tanh (y / room);   // nie ueber den Rand hinaus
 }
 
