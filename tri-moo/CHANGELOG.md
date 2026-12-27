@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 (2026-12-27)
+
+- MILK-SHAKE-Schriftzug: Untertitel so breit wie der Name und kraeftiger, Leder im Kuhfell-Look passend dazu
+
 ## 1.1.1 (2026-12-27)
 
 - Startet mit den Tasten statt mit dem Sequencer. RUN oder SEQ schaltet ihn ein
