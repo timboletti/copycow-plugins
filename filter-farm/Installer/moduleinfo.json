@@ -1,0 +1,50 @@
+{
+  "Name": "CC FILTER-FARM",
+  "Version": "1.6.1",
+  "Factory Info": {
+    "Vendor": "COPYCOW",
+    "URL": "",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB43706377466C666D",
+      "Category": "Audio Module Class",
+      "Name": "CC FILTER-FARM",
+      "Vendor": "COPYCOW",
+      "Version": "1.6.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Filter",
+        "Modulation",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD43706377466C666D",
+      "Category": "Component Controller Class",
+      "Name": "CC FILTER-FARM",
+      "Vendor": "COPYCOW",
+      "Version": "1.6.1",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Filter",
+        "Modulation",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}

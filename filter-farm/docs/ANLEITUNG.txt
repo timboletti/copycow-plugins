@@ -1,0 +1,134 @@
+COPYCOW FILTER-FARM 1.6.1
+Cultivate Your Groove
+
+16-Step-Filter-Sequencer als Effekt (VST3 und AU, macOS ab 11, Apple Silicon und
+Intel). Jeder Step hat eigenen Cutoff, Resonanz, Filtertyp, Drive, Wahrscheinlichkeit
+und Gate.
+
+INSTALLIEREN
+"CC FILTER-FARM 1.6.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+SOFORT HOEREN
+CC FILTER-FARM auf eine Audiospur oder hinter ein Instrument ziehen, Play druecken,
+Presetname anklicken und aussuchen.
+
+REGLER BEDIENEN
+Hoch und runter ziehen. Doppelklick stellt zurueck, Rechtsklick tippt einen Wert ein.
+Der Wert des Reglers unter der Maus steht oben rechts im Display.
+
+
+DISPLAY, OBERE ZEILE
+< PRESET >        Name anklicken oeffnet die Liste mit 420 Presets, die Pfeile blaettern
+SAVE / OPEN       eigenes Preset speichern / Presetdatei oeffnen
+UNDO / REDO       Aenderungen an Muster A und B zurueck und wieder vor
+HEAR A / HEAR B   dreht MORPH ganz auf Muster A oder B
+IN                Pegel am Eingang
+rechts            Spielposition oder der Wert unter der Maus
+
+DISPLAY, ZWEITE ZEILE (anklicken und waehlen)
+STEP         Laenge eines Steps, 1/1 bis 1/32
+FEEL         Straight, Triplet (triolisch), Dotted (punktiert)
+DIRECTION    Forward, Reverse, Ping Pong, Random, Drunk (torkelt)
+START        Song Position: fest am Takt. Step 1 On Play: beginnt bei Step 1 und laeuft
+             ueber Loops hinweg weiter, krumme Laengen verschieben sich dann
+TRANSITION   Uebergang zwischen Steps: Instant (sofort), Smooth (weich), Glide (gleitend)
+OFF STEPS    Was in Pausen klingt: Dry (Original), Silence (Stille), Hold (Filter bleibt
+             stehen, Gates werden ignoriert)
+CHARACTER    Clean (neutral), Warm (rund), Acid (scharf), Grit (rau)
+
+DISPLAY, DIE 16 STEPS
+Ziehen aendert Werte, seitlich wischen malt ueber mehrere Steps, Doppelklick stellt
+zurueck. Rechtsklick: Step kopieren und einfuegen, Wert auf alle Steps, Muster
+verschieben, alle Steps an.
+Nummer       anklicken schaltet den Step an oder stumm
+CUTOFF       Filterfrequenz
+RESONANCE    Resonanz
+DRIVE        Verzerrung vor dem Filter
+PROBAB.      Wahrscheinlichkeit, dass der Step spielt
+GATE         wie lange der Step offen bleibt
+TYPE         Lowpass, Highpass, Bandpass, Notch, Ladder
+Tuerkise Linie = Cutoff nach MORPH, gelbe Marke = Cutoff in diesem Moment.
+
+DISPLAY, UNTERE ZEILE
+EDIT A / EDIT B   welches Muster man sieht und bearbeitet
+COPY > B          kopiert das bearbeitete Muster auf das andere
+SWAP              tauscht A und B
+RANDOMIZE         Stil fuer den Knopf RANDOMIZE: Surprise Me, Subtle, Groove, Rhythmic,
+                  Minimal, Hypnotic, Liquid, Acid, Broken, Industrial, Experimental, Chaos
+SEED / LOCK       gleiche Zahl und gleicher Stil ergeben immer dasselbe Muster, LOCK haelt
+                  die Zahl fest
+FOLLOW            wie stark die Form FOLLOW in MILK-SHAKE auf den Eingang reagiert
+
+
+REGLER: PATTERN
+RANDOMIZE     wuerfelt ein neues Muster samt Namen
+AMOUNT        100 % = ganz neu, weniger = das Muster bleibt und wird nur abgewandelt
+SKIP MUTED    leuchtet: stumme Steps zaehlen nicht mit. 16 Steps mit 3 stummen laufen als 13
+
+REGLER: ALL STEPS (Mitte = keine Aenderung, bei MORPH ganz links = A)
+CUTOFF        verschiebt den Cutoff aller Steps, bis 60 Halbtoene hoch oder runter
+RESONANCE     hebt oder senkt die Resonanz aller Steps
+DRIVE         hebt oder senkt den Drive aller Steps
+MORPH         blendet von Muster A nach B
+
+REGLER: EINZELNER STEP (rechts, mit kleinem Display darueber)
+< STEP >      waehlt den Step
+TYPE          Filtertyp dieses Steps
+ON / MUTED    Step an oder stumm
+CUTOFF, RESONANCE, DRIVE, PROBABILITY, GATE   die Werte dieses Steps
+
+REGLER: CLOCK
+RUN           startet und stoppt den Sequencer
+RESET         macht die aktuelle Position zu Step 1
+HOST SYNC     oben: folgt dem Song. Unten: laeuft frei
+RATE          mit HOST SYNC die Steplaenge, sonst das Tempo in Steps pro Sekunde
+SWING         50 % = gerade, 75 % = am staerksten
+LENGTH        Zahl der Steps, 1 bis 16
+GLIDE TIME    Anteil des Steps, den der Uebergang dauert
+RELEASE       wie schnell das Gate schliesst, 1 bis 500 ms
+
+REGLER: OUTPUT
+INPUT         Pegel vor dem Effekt, +/- 24 dB
+OUTPUT        Pegel nach dem Effekt, +/- 24 dB
+MIX           Anteil des Effekts
+SAFETY        oben: rundet Spitzen ueber 0 dB sanft ab
+ON            leuchtet: Effekt an. Aus: Signal geht unveraendert durch
+
+FUSSZEILE
+SIZE - +      Fenstergroesse von 50 bis 150 %, Klick auf das Wort = 90 %
+LOOKS 1 2 3   Metall, Holz, Kuhfell
+MOD           klappt MILK-SHAKE auf
+Zeigt man auf die Plakette oben rechts, erscheint die Version.
+
+
+MILK-SHAKE, DIE MODULATION
+Acht Modulatoren bewegen die Regler von selbst. Ein tuerkiser Bogen am Regler zeigt,
+wo er gerade steht, der Zeiger bleibt stehen.
+SHAPE     SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM (springt), WANDER (gleitet
+          zufaellig), FOLLOW (folgt der Lautstaerke), HIT (schlaegt bei jedem gespielten
+          Step aus), DICE (neuer Zufallswert bei jedem gespielten Step)
+TIMING    SYNC = im Takt, FREE = frei in Hz. Anklicken wechselt
+TARGET    CUTOFF, RESONANCE, DRIVE, MORPH, GLIDE TIME, RELEASE, MIX, OUTPUT, dazu
+          NEXT RATE und NEXT DEPTH: Tempo und Staerke des naechsten Modulators
+RATE      Tempo, bei FOLLOW und HIT die Abklingzeit
+DEPTH     Staerke, Mitte = keine Wirkung
+ON        schaltet den Modulator aus und ein, die Einstellungen bleiben
+MAP       anklicken, dann den Regler, der sich bewegen soll. Mit Umschalttaste kommen
+          weitere dazu, Esc oder ein Klick daneben bricht ab
+GRID      Tabelle mit allen Zielen: Feld anklicken = dazu, ziehen = Staerke, Doppelklick = 0
+RANDOM    mischt 2 bis 5 Modulatoren
+CLEAR     setzt alle Staerken auf 0
+Der grosse Knopf RANDOMIZE laesst MILK-SHAKE in Ruhe.
+
+
+GUT ZU WISSEN
+Eigene Presets liegen in Library/Audio/Presets/COPYCOW/FILTER-FARM im Benutzerordner.
+Automatisieren in Ableton: am Geraet auf Konfigurieren klicken und den Regler bewegen.
+Einzelne Stepwerte lassen sich nicht automatisieren, dafuer MORPH und ALL STEPS nehmen.
+UNDO gilt fuer die Muster, nicht fuer Regler und MILK-SHAKE.
+Fenstergroesse und Look werden im Projekt gespeichert, nicht in Presets.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License), Heavitas nur als Grafik.

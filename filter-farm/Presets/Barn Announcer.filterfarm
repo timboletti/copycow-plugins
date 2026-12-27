@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FILTERFARM version="1" name="Barn Announcer" category="Vocals">
+  <PARAMS transition="0" character="2" mix="70" output="3.3"/>
+  <MILKSHAKE>
+    <MOD shape="SQUARE" target="RESONANCE" sync="1" rate="0.8667" depth="0.12"/>
+    <MOD shape="SINE" target="CUTOFF" sync="1" rate="0.5333" depth="0"/>
+    <MOD shape="SINE" target="CUTOFF" sync="1" rate="0.5333" depth="0"/>
+    <MOD shape="SINE" target="CUTOFF" sync="1" rate="0.5333" depth="0"/>
+    <MOD shape="SINE" target="CUTOFF" sync="1" rate="0.5333" depth="0"/>
+    <MOD shape="SINE" target="CUTOFF" sync="1" rate="0.5333" depth="0"/>
+    <MOD shape="SINE" target="CUTOFF" sync="1" rate="0.5333" depth="0"/>
+    <MOD shape="SINE" target="CUTOFF" sync="1" rate="0.5333" depth="0"/>
+  </MILKSHAKE>
+  <PATTERN id="A">
+    <STEP on="1" cutoff="0.6084" reso="0.817" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.423" reso="0.7801" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.5536" reso="0.8187" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.5069" reso="0.7348" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6223" reso="0.7447" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.4308" reso="0.7966" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6084" reso="0.817" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.582" reso="0.7801" drive="0.35" type="4" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6539" reso="0.8187" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.4482" reso="0.7348" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.522" reso="0.7447" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.4895" reso="0.7966" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6084" reso="0.817" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.423" reso="0.7801" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6539" reso="0.8187" drive="0.35" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6073" reso="0.7348" drive="0.35" type="4" prob="1.0" gate="1.0"/>
+  </PATTERN>
+  <PATTERN id="B">
+    <STEP on="1" cutoff="0.6752" reso="0.7919" drive="0.55" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.4919" reso="0.7974" drive="0.55" type="3" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.5905" reso="0.8456" drive="0.55" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.5332" reso="0.7919" drive="0.55" type="3" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6926" reso="0.7974" drive="0.55" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.4902" reso="0.8456" drive="0.55" type="3" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6752" reso="0.7919" drive="0.55" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6509" reso="0.7974" drive="0.55" type="3" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6909" reso="0.8456" drive="0.55" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.4745" reso="0.7919" drive="0.55" type="3" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.5922" reso="0.7974" drive="0.55" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.5489" reso="0.8456" drive="0.55" type="3" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6752" reso="0.7919" drive="0.55" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.4919" reso="0.7974" drive="0.55" type="3" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6909" reso="0.8456" drive="0.55" type="2" prob="1.0" gate="1.0"/>
+    <STEP on="1" cutoff="0.6336" reso="0.7919" drive="0.55" type="3" prob="1.0" gate="1.0"/>
+  </PATTERN>
+  <EDITOR seed="584"/>
+</FILTERFARM>

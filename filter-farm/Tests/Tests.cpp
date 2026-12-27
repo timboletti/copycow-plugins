@@ -1,0 +1,646 @@
+/*  Automated tests: filter, sequencer, host sync, generators, state, presets, real-time safety, interface.
+    Usage: FilterFarmTests [folder for interface screenshots]
+           FilterFarmTests --demo example.wav */
+#include "PluginProcessor.h"
+#include "UI/PluginEditor.h"
+#include <iostream>
+#include <functional>
+#include <map>
+#include <set>
+#include <thread>
+
+static thread_local bool watchHeap = false;
+static std::atomic<int> heapCalls { 0 };
+#if JUCE_LINUX
+extern "C" {
+void* __real_malloc (size_t); void* __real_calloc (size_t, size_t); void* __real_realloc (void*, size_t);
+void* __wrap_malloc (size_t n)            { if (watchHeap) ++heapCalls; return __real_malloc (n); }
+void* __wrap_calloc (size_t a, size_t b)  { if (watchHeap) ++heapCalls; return __real_calloc (a, b); }
+void* __wrap_realloc (void* p, size_t n)  { if (watchHeap) ++heapCalls; return __real_realloc (p, n); }
+}
+void* operator new (size_t n)    { if (watchHeap) ++heapCalls; return __real_malloc (n ? n : 1); }
+void  operator delete (void* p) noexcept { std::free (p); }
+void  operator delete (void* p, size_t) noexcept { std::free (p); }
+#endif
+
+using Buf = juce::AudioBuffer<float>;
+static int failures = 0, checks = 0;
+static void check (bool ok, const juce::String& what)
+{
+    ++checks; if (! ok) ++failures;
+    std::cout << (ok ? "  ok    " : "  FAIL  ") << what << std::endl;
+}
+static void section (const char* s) { std::cout << "\n" << s << std::endl; }
+
+struct Host : juce::AudioPlayHead
+{
+    bool playing = true, looping = false, tellLoop = false; double ppq = 0, bpm = 120, loopStart = 0, loopEnd = 4;
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        PositionInfo i; i.setBpm (bpm); i.setPpqPosition (ppq); i.setIsPlaying (playing);
+        if (tellLoop) { i.setIsLooping (looping); i.setLoopPoints (LoopPoints { loopStart, loopEnd }); }
+        return i;
+    }
+};
+
+struct Rig
+{
+    FilterFarmProcessor p; Host host; double sr; int block;
+    explicit Rig (double rate = 48000, int blockSize = 256) : sr (rate), block (blockSize)
+    {
+        p.setPlayHead (&host); p.setRateAndBufferSizeDetails (sr, block); p.prepareToPlay (sr, block);
+    }
+    void set (const juce::String& id, float v) { auto* q = p.apvts.getParameter (id); q->setValueNotifyingHost (q->convertTo0to1 (v)); }
+    void flat (fs::Step s) { fs::Pattern q; q.fill (s); p.patterns.set (0, q); p.patterns.set (1, q); }
+    void restart() { p.prepareToPlay (sr, block); }
+    /** Runs a whole buffer in host-sized pieces; onBlock may inspect the display after each. */
+    void run (Buf& b, std::function<void (int)> onBlock = {})
+    {
+        juce::MidiBuffer m;
+        for (int s = 0; s < b.getNumSamples(); s += block)
+        {
+            const int n = std::min (block, b.getNumSamples() - s);
+            float* ch[2] = { b.getWritePointer (0, s), b.getNumChannels() > 1 ? b.getWritePointer (1, s) : nullptr };
+            Buf part (ch, b.getNumChannels(), n);
+            watchHeap = true; p.processBlock (part, m); watchHeap = false;
+            if (host.playing) host.ppq += n * host.bpm / (60.0 * sr);
+            if (onBlock) onBlock (s);
+        }
+    }
+};
+
+static Buf sine (double f, double sr, double secs, float amp = 0.25f)
+{
+    Buf b (2, (int) (sr * secs));
+    for (int i = 0; i < b.getNumSamples(); ++i) for (int c = 0; c < 2; ++c)
+        b.setSample (c, i, amp * (float) std::sin (juce::MathConstants<double>::twoPi * f * i / sr));
+    return b;
+}
+static Buf noise (double sr, double secs, float amp = 0.25f, int seed = 3)
+{
+    Buf b (2, (int) (sr * secs)); juce::Random r (seed);
+    for (int c = 0; c < 2; ++c) for (int i = 0; i < b.getNumSamples(); ++i) b.setSample (c, i, amp * (r.nextFloat() * 2 - 1));
+    return b;
+}
+/** Synthetic drum loop at 120 bpm: kick, snare, hats. */
+static Buf drums (double sr, double secs)
+{
+    Buf b (2, (int) (sr * secs)); juce::Random r (5);
+    const int s16 = (int) (sr * 0.125);
+    for (int i = 0; i < b.getNumSamples(); ++i)
+    {
+        const int st = i / s16; const double t = (i % s16) / sr;
+        double v = 0.18 * (r.nextFloat() * 2 - 1) * std::exp (-t * 60);
+        if (st % 4 == 0) v += 0.7 * std::sin (6.283 * (50 * t + 6 * (1 - std::exp (-t * 30)))) * std::exp (-t * 9);
+        if (st % 8 == 4) v += 0.4 * (r.nextFloat() * 2 - 1) * std::exp (-t * 18);
+        b.setSample (0, i, (float) v); b.setSample (1, i, (float) v);
+    }
+    return b;
+}
+static float db (float g) { return juce::Decibels::gainToDecibels (g, -200.0f); }
+static float rmsTail (const Buf& b) { const int n = b.getNumSamples() / 2; return b.getRMSLevel (0, n, n); }
+static bool finite (const Buf& b) { for (int c = 0; c < b.getNumChannels(); ++c) for (int i = 0; i < b.getNumSamples(); ++i) if (! std::isfinite (b.getSample (c, i))) return false; return true; }
+
+static float gainAt (int type, double f, float res, int character = 0, double sr = 48000, float cutHz = 1000)
+{
+    Rig r (sr); fs::Step s; s.cutoff = fs::hzToNorm (cutHz); s.resonance = res; s.type = type; r.flat (s);
+    r.set ("character", (float) character); r.restart();
+    auto b = sine (f, sr, 0.5, 0.05f); const float in = rmsTail (b); r.run (b);
+    return db (rmsTail (b) / in);
+}
+
+static void testFilter()
+{
+    section ("Filter");
+    const char* names[] = { "Lowpass", "Highpass", "Bandpass", "Notch", "Ladder" };
+    for (int t = 0; t < 5; ++t)
+    {
+        const float lo = gainAt (t, 60, 0.05f), mid = gainAt (t, 1000, 0.05f), hi = gainAt (t, 12000, 0.05f);
+        const bool ok = t == 0 ? lo > -1 && hi < -38 : t == 1 ? lo < -42 && hi > -1 : t == 2 ? mid > lo + 15 && mid > hi + 15 && mid > -6
+                      : t == 3 ? lo > -1 && hi > -1 && mid < -30 : lo > -2 && hi < -70;
+        check (ok, juce::String (names[t]) + ": 60 Hz " + juce::String (lo, 1) + " dB, 1 kHz " + juce::String (mid, 1) + " dB, 12 kHz " + juce::String (hi, 1) + " dB");
+    }
+    for (int c = 0; c < 4; ++c)
+    {
+        const float a = gainAt (0, 1000, 0.95f, c), l = gainAt (4, 1000, 0.95f, c);
+        check (a > 6 && a < 30 && l > 3 && l < 30, "Resonance peak, character " + juce::String (c) + ": lowpass " + juce::String (a, 1) + " dB, ladder " + juce::String (l, 1) + " dB");
+    }
+    for (double sr : { 44100.0, 96000.0, 192000.0 })
+        check (std::abs (gainAt (0, 1000, 0.05f, 0, sr) - gainAt (0, 1000, 0.05f, 0, 48000)) < 0.3f, "Same response at " + juce::String (sr) + " Hz");
+
+    // Random everything, very loud input.
+    float worst = 0; bool ok = true;
+    for (double sr : { 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 })
+        for (int c = 0; c < 4; ++c)
+        {
+            Rig r (sr, 300); r.set ("character", (float) c); r.set ("division", 5); r.set ("safety", 0); r.set ("transition", (float) (c % 3));
+            r.p.patterns.set (0, fs::randomize (fs::RandomStyle::Chaotic, (uint64_t) c + 1));
+            r.set ("resOffset", 100); { auto m = r.p.modulation(); m.slot[3].target = fs::mtCutoff; m.slot[3].depth = 1; m.slot[3].sync = false; m.slot[3].rate = 0.95f; m.slot[4].shape = milkshake::Follow; m.slot[4].target = fs::mtDrive; m.slot[4].depth = 1; r.p.setModulation (m); }
+            auto b = noise (sr, 2.0, 4.0f); r.run (b); ok &= finite (b); worst = std::max (worst, b.getMagnitude (0, b.getNumSamples()));
+        }
+    check (ok && worst < 60, "Stable at full resonance, +12 dBFS noise, 22-192 kHz (peak " + juce::String (db (worst), 1) + " dBFS without Safety)");
+    {
+        Rig r; r.set ("resOffset", 100); r.set ("output", 24); auto b = noise (48000, 1, 1); r.run (b);
+        check (b.getMagnitude (0, b.getNumSamples()) <= 1.4126f, "Safety keeps peaks below +3 dBFS");
+    }
+    {
+        Rig r; auto b = noise (48000, 0.2); for (int i = 100; i < 200; ++i) b.setSample (0, i, std::numeric_limits<float>::quiet_NaN());
+        r.run (b); check (finite (b) && rmsTail (b) > 0.001f, "Recovers from invalid input samples");
+    }
+}
+
+static void testRouting()
+{
+    section ("Routing, bypass, latency");
+    const auto src = noise (48000, 1);
+    const auto residual = [&] (Rig& r, const Buf& out, int from)
+    {
+        const int lat = r.p.getLatencySamples(); float e = 0, n = 0;
+        for (int i = std::max (from, lat); i < out.getNumSamples(); ++i) { const float d = out.getSample (0, i) - src.getSample (0, i - lat); e += d * d; n += src.getSample (0, i) * src.getSample (0, i); }
+        return db (std::sqrt (e / n));
+    };
+    { Rig r; r.set ("bypass", 1); r.restart(); Buf b (src); r.run (b); const float x = residual (r, b, 0);
+      check (x < -120, "Bypass is identical to the input, delayed by " + juce::String (r.p.getLatencySamples()) + " samples (" + juce::String (juce::roundToInt (x)) + " dB)"); }
+    { Rig r; r.set ("mix", 0); r.restart(); Buf b (src); r.run (b); const float x = residual (r, b, 0); check (x < -100, "Mix 0 % is identical to the input (" + juce::String (juce::roundToInt (x)) + " dB)"); }
+    { Rig r; fs::Step s; s.enabled = false; r.flat (s); Buf b (src); r.run (b); const float x = residual (r, b, 24000);
+      auto lowSrc = sine (1000, 48000, 1); Rig q; q.flat (s); Buf lb (lowSrc); q.run (lb);
+      check (std::abs (db (rmsTail (lb) / rmsTail (lowSrc))) < 0.05f && x < -20, "All steps off + Dry passes the signal through (noise residual " + juce::String (juce::roundToInt (x)) + " dB, top octave only)"); }
+    { Rig r; r.set ("rest", 1); fs::Step s; s.enabled = false; r.flat (s); Buf b (src); r.run (b); check (rmsTail (b) < 1e-5f, "All steps off + Silence is silent"); }
+    { Rig r; auto b = sine (200, 48000, 0.6); juce::MidiBuffer m; float maxJump = 0, last = 0; int k = 0;
+      r.run (b, [&] (int) { if (++k == 40) r.set ("bypass", 1); if (k == 80) r.set ("bypass", 0); });
+      for (int i = 2000; i < b.getNumSamples(); ++i) { const float j = std::abs (b.getSample (0, i) - last); if (i > 2000 && j > maxJump) maxJump = j; last = b.getSample (0, i); }
+      check (maxJump < 0.03f, "Bypass toggles without a jump (largest sample step " + juce::String (maxJump, 4) + ")"); }
+    for (auto [i, o] : { std::pair { 1, 1 }, { 1, 2 }, { 2, 2 } })
+    {
+        FilterFarmProcessor p; juce::AudioProcessor::BusesLayout l;
+        l.inputBuses.add (juce::AudioChannelSet::canonicalChannelSet (i)); l.outputBuses.add (juce::AudioChannelSet::canonicalChannelSet (o));
+        const bool set = p.setBusesLayout (l); p.prepareToPlay (48000, 256);
+        Buf b (std::max (i, o), 256); juce::MidiBuffer m; float e = 0; bool equal = true;
+        for (int k = 0; k < 100; ++k) { const auto x = noise (48000, 256.1 / 48000, 0.3f, k); for (int c = 0; c < b.getNumChannels(); ++c) b.copyFrom (c, 0, x, 0, 0, 256); p.processBlock (b, m); e += b.getRMSLevel (0, 0, 256);
+            if (o == 2) equal &= std::abs (b.getSample (0, 50) - b.getSample (1, 50)) < 1e-6f; }
+        check (set && e > 0.1f && equal, juce::String (i) + " in, " + juce::String (o) + " out");
+    }
+    { Rig r (48000, 64); Buf b (src); juce::MidiBuffer m; r.p.processBlock (b, m); check (finite (b) && rmsTail (b) > 0.001f, "Handles buffers larger than announced"); }
+}
+
+/** Step shown by the engine right after each block of 16 samples. */
+static std::vector<int> stepsHeard (Rig& r, double secs)
+{
+    std::vector<int> v; auto b = noise (r.sr, secs);
+    r.run (b, [&] (int) { const int s = r.p.engine.display.step; if (v.empty() || v.back() != s) v.push_back (s); });
+    return v;
+}
+static juce::String join (const std::vector<int>& v) { juce::String s; for (size_t i = 0; i < std::min<size_t> (v.size(), 18); ++i) s << (v[i] + 1) << " "; return s; }
+
+static void testSequencer()
+{
+    section ("Sequencer and host sync");
+    const auto rig = [] { return std::make_unique<Rig> (48000.0, 16); };
+    { auto r = rig(); auto v = stepsHeard (*r, 2.05); bool ok = v.size() >= 17; for (size_t i = 0; i < v.size() && ok; ++i) ok = v[i] == (int) i % 16; check (ok, "Forward, 1/16 at 120 bpm: " + join (v)); }
+    { auto r = rig(); r->set ("direction", 1); auto v = stepsHeard (*r, 0.9); check (v[0] == 15 && v[1] == 14 && v[2] == 13, "Reverse: " + join (v)); }
+    { auto r = rig(); r->set ("direction", 2); r->set ("length", 4); auto v = stepsHeard (*r, 1.2); check (v == std::vector<int> ({ 0, 1, 2, 3, 2, 1, 0, 1, 2, 3 }), "Ping Pong, length 4: " + join (v)); }
+    { auto r = rig(); r->set ("direction", 3); auto v = stepsHeard (*r, 8); std::map<int, int> h; for (int s : v) ++h[s];
+      check (h.size() >= 14 && v.size() == 64, "Random visits most steps and never repeats one directly: " + join (v)); }
+    { auto r = rig(); r->set ("direction", 4); auto v = stepsHeard (*r, 6); bool near = true; for (size_t i = 1; i < v.size(); ++i) { const int d = fs::wrap (v[i] - v[i - 1], 16); near &= d <= 2 || d == 15; } check (near, "Drunk moves in small steps: " + join (v)); }
+
+    // Step boundaries in samples
+    fs::SequencerSettings s; s.stepBeats = 0.25; s.swing = 0.66f;
+    const auto a = fs::Sequencer::locate (0.0, s), b = fs::Sequencer::locate (0.4, s);
+    check (std::abs (a.end - 0.33) < 1e-6 && b.index == 1 && std::abs (b.end - 0.5) < 1e-6, "Swing 66 %: off-steps start at 66 % of the pair, pairs stay on the grid");
+    check (fs::Sequencer::locate (-0.1, s).index == -1, "Count-in with negative position works");
+
+    { auto r = rig(); r->host.ppq = 2.5; auto v = stepsHeard (*r, 0.05); check (v[0] == 10, "Playback started at beat 3.5 begins on step 11"); }
+    { auto r = rig(); r->host.ppq = 2.5; r->set ("restart", 1); auto v = stepsHeard (*r, 0.3); check (v[0] == 0 && v[1] == 1, "Step 1 On Play begins on step 1 from the same place"); }
+    { auto r = rig(); stepsHeard (*r, 0.7); r->host.playing = false; stepsHeard (*r, 0.1); r->host.playing = true; r->host.ppq = 0; auto v = stepsHeard (*r, 0.3); check (v[0] == 0 && v[1] == 1, "Stop and restart from bar 1 is back on step 1"); }
+    { auto r = rig(); auto v1 = stepsHeard (*r, 0.5); r->host.bpm = 60; auto v2 = stepsHeard (*r, 0.5); const int before = (int) v1.size(), after = (int) v2.size(); check (before >= 4 && before <= 5 && after >= 2 && after <= 3 && r->p.engine.display.step == (int) std::floor ((r->host.ppq - 1e-3) * 4), "Tempo change 120 to 60 bpm keeps position (" + juce::String (before) + " / " + juce::String (after) + " steps per half second)"); }
+    {   // One-beat loop, host does not split buffers and announces its loop points
+        Rig r (48000, 512); r.host.tellLoop = r.host.looping = true; r.host.loopEnd = 1.0; bool ok = true; auto b2 = noise (48000, 4);
+        juce::MidiBuffer m;
+        for (int i = 0; i + 512 <= b2.getNumSamples(); i += 512) { float* c[] = { b2.getWritePointer (0, i), b2.getWritePointer (1, i) }; Buf q (c, 2, 512); r.p.processBlock (q, m);
+            const double lastPos = std::fmod (r.host.ppq + 511 * 120 / (60.0 * 48000), 1.0); ok &= r.p.engine.display.step == (int) std::floor (lastPos * 4 + 1e-9);
+            r.host.ppq = std::fmod (r.host.ppq + 512 * 120 / (60.0 * 48000), 1.0); }
+        check (ok, "Loop boundary inside a buffer lands on the right step");
+    }
+    { auto r = rig(); r->host.playing = false; auto v = stepsHeard (*r, 0.5); check (v.size() == 1 && ! r->p.engine.display.running, "Host stopped: sequencer waits"); }
+    { auto r = rig(); r->host.playing = false; r->set ("sync", 1); r->set ("freeRate", 10); auto v = stepsHeard (*r, 1.02); check (v.size() >= 10 && v.size() <= 11, "Free mode runs without transport (10 Hz: " + juce::String ((int) v.size()) + " steps per second)"); }
+    { auto r = rig(); r->set ("run", 0); auto v = stepsHeard (*r, 0.5); check (v.size() == 1, "Run off stops the sequencer"); }
+    { auto r = rig(); stepsHeard (*r, 0.7); r->p.engine.requestReset(); auto v = stepsHeard (*r, 0.01); check (v[0] == 0, "Reset makes the current position step 1"); }
+    for (auto [d, f, expect] : { std::tuple { 2, 0, 1.0 }, { 3, 1, 1.0 / 3 }, { 3, 2, 0.75 }, { 5, 0, 0.125 }, { 0, 0, 4.0 } })
+    { auto r = rig(); r->host.bpm = 960; r->set ("division", (float) d); r->set ("feel", (float) f); auto v = stepsHeard (*r, 0.5 * expect / 1.0 + 0.002);
+      check (v.size() == 9, "Division " + juce::String (expect, 3) + " beats per step"); }
+
+    // Skip muted steps
+    const auto mute = [] (Rig& r, std::initializer_list<int> off) { for (int pat = 0; pat < 2; ++pat) for (int i : off) { auto st = r.p.patterns.get (pat, i - 1); st.enabled = false; r.p.patterns.set (pat, i - 1, st); } };
+    { auto r = rig(); r->flat ({}); mute (*r, { 3, 7, 8 }); r->set ("skipMuted", 1); r->set ("length", 8); auto v = stepsHeard (*r, 1.3);
+      check (v == std::vector<int> ({ 0, 1, 3, 4, 5, 0, 1, 3, 4, 5, 0 }) && r->p.engine.display.cycle == 5, "Skip Muted: 8 steps with 3 muted run as a cycle of 5: " + join (v)); }
+    { auto r = rig(); r->flat ({}); mute (*r, { 2 }); r->set ("skipMuted", 1); r->set ("length", 4); r->set ("direction", 2); auto v = stepsHeard (*r, 1.1); check (v == std::vector<int> ({ 0, 2, 3, 2, 0, 2, 3, 2, 0 }), "Skip Muted with Ping Pong: " + join (v)); }
+    { auto r = rig(); r->flat ({}); for (int i = 1; i <= 16; ++i) mute (*r, { i }); r->set ("skipMuted", 1); auto v = stepsHeard (*r, 0.6); check (v.size() == 5 && ! r->p.engine.display.stepPlays, "All steps muted: no crash, keeps counting"); }
+    for (int mode : { 0, 1 })
+    {   // one-bar loop, cycle of 13
+        Rig r (48000, 48); r.flat ({}); mute (r, { 5, 9, 14 }); r.set ("skipMuted", 1); r.set ("restart", (float) mode); juce::MidiBuffer m; Buf q (2, 48); q.clear(); std::vector<int> v; int last = -1;
+        for (int round = 0; round < 3; ++round) for (int k = 0; k < 2000; ++k) { r.host.ppq = k * 48 * 120 / (60.0 * 48000); r.p.processBlock (q, m); const int slot = (int) std::floor (r.host.ppq * 4 + 1e-6); if (slot != last) { last = slot; v.push_back (r.p.engine.display.step); } }
+        const std::vector<int> order { 0, 1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 14, 15 }; bool on = v.size() == 48, again = on; for (size_t i = 0; i < v.size(); ++i) { on &= v[i] == order[i % 13]; again &= v[i] == order[(i % 16) % 13]; }
+        check (mode == 1 ? on : again, mode == 1 ? "13-step cycle in a one-bar loop: Step 1 On Play runs on through the loop" : "13-step cycle in a one-bar loop: Song Position starts over with the loop");
+    }
+
+    // Probability
+    { auto r = std::make_unique<Rig> (48000.0, 64); fs::Step st; st.probability = 0.5f; r->flat (st); r->host.bpm = 960; int plays = 0, all = 0, last = -1; auto b3 = noise (48000, 20);
+      r->run (b3, [&] (int) { const int q = (int) std::floor ((r->host.ppq - 1e-3) * 4); if (q != last) { last = q; ++all; plays += r->p.engine.display.stepPlays ? 1 : 0; } });
+      const float ratio = (float) plays / (float) all; check (std::abs (ratio - 0.5f) < 0.06f, "50 % probability plays " + juce::String (100 * ratio, 1) + " % of " + juce::String (all) + " steps"); }
+    { // loop of one bar: each round differs, but the same session is reproducible
+      const auto rounds = [] { std::vector<int> v; Rig r (48000, 64); fs::Step st; st.probability = 0.5f; r.flat (st); juce::MidiBuffer m; Buf q (2, 64); q.clear();
+          for (int round = 0; round < 6; ++round) { int bits = 0; for (r.host.ppq = 0; r.host.ppq < 4; r.host.ppq += 64 * 120 / (60.0 * 48000)) { r.p.processBlock (q, m); if (r.p.engine.display.stepPlays) bits |= 1 << r.p.engine.display.step; } v.push_back (bits); } return v; };
+      const auto x = rounds(), y = rounds(); check (std::set<int> (x.begin(), x.end()).size() >= 5 && x == y, "Probability varies between loop rounds and repeats exactly after a restart"); }
+
+    // Identical sound at any buffer size
+    const auto render = [] (int block) { Rig r (48000, block); r.set ("direction", 4); { auto m = r.p.modulation(); m.slot[0].depth = 0.3f; r.p.setModulation (m); } r.set ("swing", 60); auto b4 = drums (48000, 4); r.run (b4); return b4; };
+    const auto ref = render (64); float worst = -200;
+    for (int bs : { 1, 37, 512, 2048 }) { auto o = render (bs); o.addFrom (0, 0, ref, 0, 0, ref.getNumSamples(), -1.0f); worst = std::max (worst, db (o.getRMSLevel (0, 0, o.getNumSamples()) / ref.getRMSLevel (0, 0, ref.getNumSamples()))); }
+    check (worst < -60, "Sound does not depend on buffer size 1-2048 (difference " + juce::String (juce::roundToInt (worst)) + " dB)");
+}
+
+static void testClicks()
+{
+    section ("Click-free changes");
+    // A click is broadband. A 100 Hz sine must stay free of energy above 6 kHz while steps jump.
+    const auto highEnergy = [] (int transition, bool typesOnly)
+    {
+        Rig r; r.set ("transition", (float) transition); r.set ("character", 0); r.set ("rest", 2);
+        fs::Pattern p; for (int i = 0; i < 16; ++i) { auto& s = p[(size_t) i]; s.resonance = 0.2f; s.type = typesOnly ? i % 5 : 0; s.cutoff = fs::hzToNorm (typesOnly ? 1000.0f : i % 2 ? 300.0f : 6000.0f); }
+        r.p.patterns.set (0, p); auto b = sine (100, 48000, 2, 0.5f); r.run (b);
+        const auto c = juce::dsp::IIR::Coefficients<float>::makeHighPass (48000, 6000);
+        juce::dsp::IIR::Filter<float> f1 (c), f2 (c); float peak = 0;
+        for (int i = 0; i < b.getNumSamples(); ++i) { const float y = f2.processSample (f1.processSample (b.getSample (0, i))); if (i > 4800) peak = std::max (peak, std::abs (y)); }
+        return db (peak);
+    };
+    const char* names[] = { "Instant", "Smooth", "Glide" };
+    for (int t = 0; t < 3; ++t) { const float c = highEnergy (t, false), y = highEnergy (t, true); check (c < -45 && y < -45, juce::String (names[t]) + ": cutoff jumps " + juce::String (juce::roundToInt (c)) + " dBFS, type changes " + juce::String (juce::roundToInt (y)) + " dBFS above 6 kHz"); }
+    { Rig r; auto b = sine (100, 48000, 1, 0.5f); int k = 0; r.run (b, [&] (int) { ++k; r.set ("character", (float) (k / 10 % 4)); r.set ("morph", k / 7 % 2 ? 100.0f : 0.0f); r.set ("mix", k / 5 % 2 ? 100.0f : 30.0f); });
+      check (finite (b) && b.getMagnitude (0, b.getNumSamples()) < 1.42f, "Rapid character, morph and mix changes stay clean"); }
+}
+
+static float distance (const fs::Pattern& a, const fs::Pattern& b)
+{
+    float d = 0; for (size_t i = 0; i < 16; ++i) d += std::abs (a[i].cutoff - b[i].cutoff) + 0.3f * std::abs (a[i].resonance - b[i].resonance) + (a[i].type != b[i].type ? 0.15f : 0) + (a[i].enabled != b[i].enabled ? 0.2f : 0); return d / 16;
+}
+static void testGenerators()
+{
+    section ("Generators, morph, modulation");
+    bool same = true, valid = true, differ = true; 
+    const auto good = [] (const fs::Pattern& p) { int on = 0; for (auto s : p) { auto t = s; t.sanitise(); if (! (t == s)) return false; on += s.enabled; } return on >= 8; };
+    for (int st = 0; st < 5; ++st) for (uint64_t s = 1; s <= 200; ++s) { const auto a = fs::randomize ((fs::RandomStyle) st, s); same &= a == fs::randomize ((fs::RandomStyle) st, s); valid &= good (a); differ &= ! (a == fs::randomize ((fs::RandomStyle) st, s + 1)); }
+    for (int st = 0; st < 8; ++st) for (uint64_t s = 1; s <= 200; ++s) { const auto a = fs::generateCharacter ((fs::CharacterStyle) st, s); same &= a == fs::generateCharacter ((fs::CharacterStyle) st, s); valid &= good (a); differ &= ! (a == fs::generateCharacter ((fs::CharacterStyle) st, s + 1)); }
+    check (same, "Same seed gives the same pattern (13 styles, 200 seeds each)"); check (differ, "Different seeds give different patterns"); check (valid, "All generated patterns are valid and at least half full");
+
+    float dist[4] = {}, unrelated = 0; const float amt[] = { 0, 0.2f, 0.5f, 1.0f }; bool inside = true;
+    for (uint64_t s = 1; s <= 200; ++s) { const auto src = fs::generateCharacter ((fs::CharacterStyle) (s % 8), s); for (int k = 0; k < 4; ++k) dist[k] += distance (src, fs::stitch (src, amt[k], 0, 15, s)) / 200;
+        unrelated += distance (src, fs::generateCharacter ((fs::CharacterStyle) ((s + 3) % 8), s + 7)) / 200; const auto part = fs::stitch (src, 1, 4, 7, s); for (size_t i = 0; i < 16; ++i) if (i < 4 || i > 7) inside &= part[i] == src[i]; }
+    check (dist[0] <= 0 && dist[1] > 0 && dist[1] < dist[2] && dist[2] < dist[3] && dist[3] < unrelated, "Stitch grows with Variation and stays closer than a foreign pattern: " + juce::String (dist[1], 3) + " / " + juce::String (dist[2], 3) + " / " + juce::String (dist[3], 3) + " vs " + juce::String (unrelated, 3));
+    check (inside, "Stitch changes only the chosen section");
+    { bool same2 = true, ok2 = true, full = true; float dd[5] = {}; std::set<std::string> names; std::set<int> hits; size_t longest = 0;
+      for (uint64_t s = 1; s <= 300; ++s) for (int st = 0; st < fs::kNumStyles; ++st) { const auto src = fs::generateCharacter ((fs::CharacterStyle) (s % 8), s); const float am[] = { 0, 0.25f, 0.5f, 0.75f, 1 };
+          for (int k = 0; k < 5; ++k) { const auto g = fs::grow (src, st, am[k], s + 1); same2 &= g == fs::grow (src, st, am[k], s + 1); dd[k] += distance (src, g) / (300.0f * fs::kNumStyles); int onCount = 0; for (auto x : g) onCount += x.enabled; ok2 &= onCount >= 5; if (k == 4) full &= g == fs::grow ({}, st, 1, s + 1); }
+          const auto n = fs::funkyName (st, s); names.insert (n); longest = std::max (longest, n.size()); same2 &= n == fs::funkyName (st, s); }
+      check (same2 && ok2 && full, "Randomize: 12 styles, reproducible, full amount ignores the old pattern"); check (dd[0] <= 0 && dd[1] < dd[2] && dd[2] < dd[3] && dd[3] < dd[4] && dd[1] > 0, "Amount 0 / 25 / 50 / 75 / 100 % changes " + juce::String (dd[0], 2) + " / " + juce::String (dd[1], 2) + " / " + juce::String (dd[2], 2) + " / " + juce::String (dd[3], 2) + " / " + juce::String (dd[4], 2));
+      check (names.size() > 2500 && longest <= 30, juce::String ((int) names.size()) + " different names in 3600, longest " + juce::String ((int) longest) + " characters: " + fs::funkyName (0, 1) + ", " + fs::funkyName (0, 2) + ", " + fs::funkyName (0, 3) + ", " + fs::funkyName (0, 4) + ", " + fs::funkyName (0, 5)); }
+
+    const auto level = [] (float morph, std::function<void (Rig&)> extra = {}, float amp = 0.1f) { Rig r; r.set ("character", 0); fs::Step a, b; a.cutoff = fs::hzToNorm (200); b.cutoff = fs::hzToNorm (12800); a.resonance = b.resonance = 0;
+        fs::Pattern pa, pb; pa.fill (a); pb.fill (b); r.p.patterns.set (0, pa); r.p.patterns.set (1, pb); r.set ("morph", morph); if (extra) extra (r); auto x = sine (1600, 48000, 1, amp); const float in = rmsTail (x); r.run (x); return db (rmsTail (x) / in); };
+    const float m0 = level (0), m50 = level (50), m100 = level (100); check (m0 < -30 && m50 < -1.5f && m50 > -5 && m100 > -0.5f, "Morph 0 / 50 / 100 %: " + juce::String (m0, 1) + " / " + juce::String (m50, 1) + " / " + juce::String (m100, 1) + " dB (50 % sits at the octave midpoint)");
+    const auto follow = [] (int target) { return [target] (Rig& r) { auto m = r.p.modulation(); m.slot[0].shape = milkshake::Follow; m.slot[0].sync = false; m.slot[0].rate = 0.6f; m.slot[0].target = target; m.slot[0].depth = target == fs::mtMorph ? 1.0f : 0.5f; r.p.setModulation (m); r.set ("envSens", 20); }; };
+    const float e = level (0, follow (fs::mtCutoff)), em = level (0, follow (fs::mtMorph)), quiet = level (0, follow (fs::mtCutoff), 0.001f);
+    check (e > m0 + 15 && em > m0 + 25 && quiet < m0 + 3, "FOLLOW opens cutoff (" + juce::String (e, 1) + " dB) and morph (" + juce::String (em, 1) + " dB), quiet input does not (" + juce::String (quiet, 1) + " dB)");
+}
+
+static void testMilkshake()
+{
+    section ("MILKSHAKE");
+    using namespace milkshake;
+    const auto src = drums (48000, 4);
+    const auto render = [&] (std::function<void (Settings&)> change, int block = 256, std::function<void (Rig&)> extra = {})
+    {
+        Rig r (48000, block); fs::Pattern p = fs::generateCharacter (fs::CharacterStyle::Groove, 3); for (auto& s : p) { s.gate = 0.5f; s.resonance = 0.5f; } r.p.patterns.set (0, p);
+        r.p.patterns.set (1, fs::generateCharacter (fs::CharacterStyle::Industrial, 3)); r.set ("transition", 2); if (extra) extra (r);
+        auto s = r.p.modulation(); change (s); r.p.setModulation (s); r.restart(); Buf x (src); r.run (x); return x;
+    };
+    const auto diff = [] (const Buf& a, const Buf& b) { Buf d (a); float n = a.getRMSLevel (0, 0, a.getNumSamples()); d.addFrom (0, 0, b, 0, 0, b.getNumSamples(), -1.0f); return db (d.getRMSLevel (0, 0, d.getNumSamples()) / n); };
+    const auto plain = render ([] (Settings&) {});
+    check (diff (plain, render ([] (Settings& s) { for (auto& m : s.slot) { m.shape = Random; m.rate = 0.9f; } })) <= -199, "All depths at 0: shapes and rates change nothing, bit for bit");
+    juce::StringArray quiet;
+    for (int t = 0; t < fs::kNumOwnTargets; ++t) { const auto o = render ([t] (Settings& s) { s.slot[0].target = t; s.slot[0].shape = Wander; s.slot[0].rate = 8.0f / 15; s.slot[0].depth = t == fs::mtMix ? -1.0f : 0.8f; }); if (diff (plain, o) < -30 || ! finite (o)) quiet.add (fs::kTargetNames[t]); }
+    check (quiet.isEmpty(), "Every target changes the sound " + quiet.joinIntoString (", "));
+    quiet.clear(); for (int sh = 0; sh < kNumShapes; ++sh) if (diff (plain, render ([sh] (Settings& s) { s.slot[2].target = fs::mtCutoff; s.slot[2].shape = sh; s.slot[2].depth = 0.6f; })) < -25) quiet.add (kShapeNames[sh]);
+    check (quiet.isEmpty(), "Every shape changes the sound " + quiet.joinIntoString (", "));
+    { const auto direct = render ([] (Settings& s) { s.slot[0].target = fs::mtDrive; s.slot[0].depth = 0.5f; }), cell = render ([] (Settings& s) { s.slot[0].target = fs::mtCutoff; s.slot[0].extra[fs::mtDrive] = 0.5f; }); check (diff (direct, cell) <= -199, "A table field works exactly like the main target"); }
+    { const auto one = [] (Settings& s) { s.slot[0].target = fs::mtCutoff; s.slot[0].depth = 0.6f; s.slot[0].shape = Sine; }; const auto a = render (one); check (diff (a, render ([&] (Settings& s) { one (s); s.slot[7].target = fs::kNumOwnTargets + 1; s.slot[7].depth = 1; s.slot[7].shape = Square; s.slot[7].rate = 0.6f; })) > -30, "NEXT DEPTH: modulator 8 moves modulator 1"); }
+    { const auto busy = [] (Settings& s) { s = fs::randomModulation (11); s.slot[5].shape = Hit; s.slot[5].target = fs::mtRelease; s.slot[5].depth = 0.7f; s.slot[6].shape = Dice; s.slot[6].target = fs::mtOutput; s.slot[6].depth = 0.5f; s.slot[1].sync = false; }; const auto ref = render (busy, 64); float w = -200; for (int bs : { 1, 37, 512, 2048 }) w = std::max (w, diff (ref, render (busy, bs))); check (w < -45, "Modulated sound does not depend on buffer size beyond single-sample rounding (difference " + juce::String (juce::roundToInt (w)) + " dB)"); }
+    { // SYNC phase follows the song position
+      Rig r (48000, 32); auto s = r.p.modulation(); s.slot[0].shape = SawUp; s.slot[0].rate = 3.0f / 15; s.slot[0].depth = 1; r.p.setModulation (s); r.restart(); bool ok = true; juce::MidiBuffer m; Buf q (2, 32); q.clear();
+      for (double at : { 0.0, 9.0, 2.5, 101.25 }) for (double bpm : { 120.0, 174.0 }) { r.host.bpm = bpm; r.host.ppq = at; for (int k = 0; k < 40; ++k) { r.p.processBlock (q, m); r.host.ppq += 32 * bpm / (60 * 48000.0); } const double ph = std::fmod (r.host.ppq, 4.0) / 4; ok &= std::abs (r.p.engine.display.modOut[0].load() - (float) (2 * ph - 1)) < 0.03f; }
+      check (ok, "SYNC stays on the song position after jumps and tempo changes"); }
+    { Rig r (48000, 16); auto s = r.p.modulation(); s.slot[2].shape = Hit; s.slot[2].rate = 13.0f / 15; s.slot[2].depth = 1; r.p.setModulation (s); fs::Step st; r.flat (st); auto odd = r.p.patterns.get (0); for (size_t i = 1; i < 16; i += 2) odd[i].enabled = false; r.p.patterns.set (0, odd); r.restart(); int hits = 0; float last = 0; auto b = noise (48000, 2); r.run (b, [&] (int) { const float v = r.p.engine.display.modOut[2]; if (v > last + 0.3f) ++hits; last = v; }); check (hits == 8, "HIT fires once per played step, not on muted ones (" + juce::String (hits) + " of 8)"); }
+    { Rig a; a.p.setModulation (fs::randomModulation (5)); auto s = a.p.modulation(); s.slot[3].extra[fs::mtMix] = -0.35f; s.slot[3].extra[8] = 0.2f; a.p.setModulation (s); a.p.modOpen = true; a.p.uiScale = 0.8f; juce::MemoryBlock mb; a.p.getStateInformation (mb); Rig b; b.p.setStateInformation (mb.getData(), (int) mb.getSize()); const auto q = b.p.modulation(); bool ok = b.p.modOpen && std::abs (b.p.uiScale - 0.8f) < 0.001f;
+      for (int m = 0; m < kMods; ++m) { const auto &x = s.slot[m], &y = q.slot[m]; ok &= x.shape == y.shape && x.target == y.target && x.sync == y.sync && std::abs (x.rate - y.rate) < 1e-4f && std::abs (x.depth - y.depth) < 1e-4f; for (int t = 0; t < fs::kNumTargets; ++t) ok &= std::abs (x.extra[t] - y.extra[t]) < 1e-4f; } check (ok, "Modulators, table, drawer and window size survive saving");
+      const bool before = fs::isActive (b.p.modulation().slot[3]); for (size_t i = 0; i < b.p.presets.entries().size(); ++i) if (b.p.presets.entries()[i].name == "Metal Shop") b.p.presets.load ((int) i); bool any = false; for (const auto& m : b.p.modulation().slot) any |= fs::isActive (m); check (before && ! any, "Older presets without MILKSHAKE switch the modulation off"); }
+    {   // ON: off sounds as if the modulator were not there, also when the left one pushes its depth
+        const auto two = [] (Settings& s) { s.slot[0].target = fs::mtCutoff; s.slot[0].depth = 0.7f; s.slot[0].extra[fs::mtDrive] = 0.4f; s.slot[7].shape = Square; s.slot[7].target = fs::kNumOwnTargets + 1; s.slot[7].depth = 1; };
+        const auto off = render (two, 256, [] (Rig& r) { r.p.setModOn (0, false); }), on = render (two);
+        check (diff (plain, off) <= -199 && diff (plain, on) > -30, "ON off: no effect at all, bit for bit");
+        Rig a; auto s = a.p.modulation(); two (s); a.p.setModulation (s); a.p.setModOn (0, false); a.p.setModOn (4, false); juce::MemoryBlock mb; a.p.getStateInformation (mb); Rig b; b.p.setStateInformation (mb.getData(), (int) mb.getSize()); const auto q = b.p.modulation().slot[0];
+        const bool kept = ! b.p.modsOn()[0] && b.p.modsOn()[1] && ! b.p.modsOn()[4] && std::abs (q.depth - 0.7f) < 1e-4f && std::abs (q.extra[fs::mtDrive] - 0.4f) < 1e-4f;
+        auto old = b.p.toXml (false); for (auto* e : old->getChildByName ("MILKSHAKE")->getChildIterator()) e->removeAttribute ("on"); b.p.fromXml (*old, false); bool all = true; for (bool o : b.p.modsOn()) all &= o;
+        a.p.presets.load (0); bool preset = true; for (bool o : a.p.modsOn()) preset &= o;
+        check (kept && all && preset, "ON survives saving and keeps the settings; missing in older projects and presets means on");
+    }
+    { bool ok = true, moves = true; for (uint64_t k = 1; k < 400; ++k) { const auto s = fs::randomModulation (k); int n = 0; std::set<int> used; for (const auto& m : s.slot) if (fs::isActive (m)) { ++n; used.insert (m.target); ok &= m.target != fs::mtOutput; } ok &= n >= 2 && n <= 5 && (int) used.size() == n; moves &= n > 0; } check (ok && moves, "RANDOM: 2 to 5 modulators on different targets, output level left alone"); }
+    { heapCalls = 0; Rig r; r.p.setModulation (fs::randomModulation (3)); r.restart(); heapCalls = 0; auto b = noise (48000, 10); const auto t0 = juce::Time::getMillisecondCounterHiRes(); r.run (b); const double ms = juce::Time::getMillisecondCounterHiRes() - t0; check (heapCalls == 0, "No heap use with modulation, CPU " + juce::String (ms / 100, 2) + " %"); }
+    { float worst = -200; for (int t : { (int) fs::mtOutput, (int) fs::mtMix, (int) fs::mtCutoff }) { Rig r; r.flat ({}); r.set ("character", 0); auto s = r.p.modulation(); s.slot[0].target = t; s.slot[0].shape = Square; s.slot[0].rate = 8.0f / 15; s.slot[0].depth = t == fs::mtOutput ? 0.25f : 0.5f; r.p.setModulation (s); r.restart(); auto b = sine (100, 48000, 2, 0.4f); r.run (b); const auto c = juce::dsp::IIR::Coefficients<float>::makeHighPass (48000, 6000); juce::dsp::IIR::Filter<float> f1 (c), f2 (c); float pk = 0; for (int i = 0; i < b.getNumSamples(); ++i) { const float y = f2.processSample (f1.processSample (b.getSample (0, i))); if (i > 4800) pk = std::max (pk, std::abs (y)); } worst = std::max (worst, db (pk)); }
+      check (worst < -45, "Square modulation does not click (" + juce::String (juce::roundToInt (worst)) + " dBFS above 6 kHz)"); }
+}
+
+static void testOldModulation()
+{
+    section ("LFO and envelope settings from older versions");
+    const auto convert = [] (const juce::String& attributes) { auto m = fs::defaultModulation(); fs::importOldModulation (*juce::parseXML ("<PARAMS " + attributes + "/>"), m); return m; };
+    { const auto m = convert ("lfoShape='2' lfoDiv='5' lfoCutoff='40' lfoRes='-25'"); const auto& s = m.slot[0]; check (s.shape == milkshake::SawDown && s.sync && milkshake::noteIndex (s.rate) == 8 && s.target == fs::mtCutoff && std::abs (s.depth - 0.4f) < 1e-5f && std::abs (s.extra[fs::mtResonance] + 0.25f) < 1e-5f && ! fs::isActive (m.slot[1]), "Synced LFO on two targets becomes one modulator"); }
+    { const auto m = convert ("lfoSync='0' lfoRate='3' lfoMorph='80'"); check (! m.slot[0].sync && std::abs (milkshake::rateHz (m.slot[0].rate) - 3) < 0.01 && std::abs (m.slot[0].depth - 1) < 1e-5f && std::abs (m.slot[1].depth - 0.6f) < 1e-5f && m.slot[1].target == fs::mtMorph, "Free LFO, strong morph is shared by two modulators"); }
+    { const auto m = convert ("envCutoff='60' envRelease='200'"); check (m.slot[0].shape == milkshake::Follow && std::abs (m.slot[0].depth - 0.3f) < 1e-5f && std::abs (1.0 / milkshake::rateHz (m.slot[0].rate) - 0.6) < 0.01, "Envelope follower becomes FOLLOW"); }
+    { const auto m = convert ("lfoShape='3' envAttack='50' lfoRate='9'"); bool any = false; for (const auto& s : m.slot) any |= fs::isActive (s); check (! any, "Unused LFO and envelope leave nothing behind"); }
+}
+
+static void testState()
+{
+    section ("Project state and presets");
+    Rig a; juce::Random r (9); for (auto* p : a.p.getParameters()) p->setValueNotifyingHost (r.nextFloat());
+    a.p.patterns.set (0, fs::randomize (fs::RandomStyle::Chaotic, 5)); a.p.patterns.set (1, fs::generateCharacter (fs::CharacterStyle::Broken, 6)); a.p.selectedStep = 7; a.p.editPattern = 1; a.p.seed = 4242; a.p.seedLocked = true;
+    juce::MemoryBlock mb; a.p.getStateInformation (mb); Rig b; b.p.setStateInformation (mb.getData(), (int) mb.getSize());
+    bool eq = true; for (int i = 0; i < a.p.getParameters().size(); ++i) { auto* q = a.p.getParameters()[i]; if (q->getName (20) == "Reset") continue; const bool sw = q->getNumSteps() == 2; const float va = q->getValue(), vb = b.p.getParameters()[i]->getValue(); if (sw ? (va > 0.5f) != (vb > 0.5f) : std::abs (va - vb) > 2e-3f) { eq = false; std::cout << "     " << q->getName (30) << std::endl; } }
+    check (eq, "All " + juce::String (a.p.getParameters().size() - 1) + " parameters survive save and reload");
+    const auto near = [] (const fs::Pattern& x, const fs::Pattern& y) { return distance (x, y) < 1e-5f; };
+    check (near (a.p.patterns.get (0), b.p.patterns.get (0)) && near (a.p.patterns.get (1), b.p.patterns.get (1)) && b.p.selectedStep == 7 && b.p.editPattern == 1 && b.p.seed == 4242 && b.p.seedLocked, "Both patterns, seed and editor state survive");
+    { bool alive = true; for (int k = 0; k < 200; ++k) { auto broken = mb; for (int j = 0; j < 6; ++j) broken[r.nextInt ((int) broken.getSize())] = (char) r.nextInt (256); if (k % 3 == 0) broken.setSize ((size_t) r.nextInt ((int) broken.getSize())); b.p.setStateInformation (broken.getData(), (int) broken.getSize()); auto n = noise (48000, 0.02); b.run (n); alive &= finite (n); } check (alive, "200 damaged project states cause neither crash nor bad audio"); }
+
+    Rig p; const auto n = p.p.presets.entries().size(); int factory = 0; for (const auto& e : p.p.presets.entries()) factory += e.factory; check (factory == 420, juce::String (factory) + " factory presets");
+    const auto src = drums (48000, 8); const float srcRms = src.getRMSLevel (0, 0, src.getNumSamples()); juce::StringArray bad; float lo = 99, hi = -99;
+    for (size_t i = 0; i < n; ++i)
+    {
+        Rig q; q.p.presets.load ((int) i); float l[2];
+        for (int m = 0; m < 2; ++m) { if (m) q.set ("morph", 100); Buf x (src); q.restart(); q.host.ppq = 0; q.run (x); l[m] = db (x.getRMSLevel (0, 0, x.getNumSamples()) / srcRms);
+            float diff = 0; const int lat = q.p.getLatencySamples(); for (int k = lat; k < x.getNumSamples(); ++k) { const float d = x.getSample (0, k) - src.getSample (0, k - lat); diff += d * d; }
+            const float change = db (std::sqrt (diff / (float) x.getNumSamples()) / srcRms);
+            if (! finite (x) || l[m] < -26 || l[m] > 7 || change < -36) bad.add (p.p.presets.entries()[i].name + (m ? " B " : " A ") + juce::String (l[m], 1) + "/" + juce::String (change, 1)); }
+        lo = std::min (lo, l[0]); hi = std::max (hi, l[0]);
+    }
+    check (bad.isEmpty(), "Every preset sounds, on A and on B; level on drums " + juce::String (lo, 1) + " to " + juce::String (hi, 1) + " dB. " + bad.joinIntoString (", "));
+    { const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("fs test.filterfarm"); Rig s; s.p.presets.load (3); s.set ("glide", 33); check (s.p.presets.save (f), "User preset saved"); Rig t; check (t.p.presets.loadFile (f) && near (s.p.patterns.get (0), t.p.patterns.get (0)) && std::abs (t.p.apvts.getRawParameterValue ("glide")->load() - 33) < 0.01f, "User preset loads back identically"); f.deleteFile(); }
+    { Rig u; const auto before = u.p.patterns.get (0); u.p.randomizePattern(); const auto after = u.p.patterns.get (0); u.p.undo(); const bool x = u.p.patterns.get (0) == before; u.p.redo(); check (x && u.p.patterns.get (0) == after && ! (after == before), "Undo and redo"); }
+}
+
+static void testRealtime()
+{
+    section ("Real-time behaviour");
+   #if JUCE_LINUX
+    { heapCalls = 0; watchHeap = true; { std::vector<int> v (100); juce::ignoreUnused (v); } watchHeap = false; const bool works = heapCalls > 0; heapCalls = 0;
+      Rig r; r.set ("direction", 3); auto b = noise (48000, 4); r.run (b); check (works && heapCalls == 0, "No heap use in the audio callback (" + juce::String (heapCalls.load()) + " calls in 750 blocks)"); }
+   #endif
+    for (double sr : { 48000.0, 96000.0 })
+    {
+        Rig r (sr, 128); r.p.patterns.set (0, fs::randomize (fs::RandomStyle::Chaotic, 3)); auto b = noise (sr, 30);
+        const auto t0 = juce::Time::getMillisecondCounterHiRes(); r.run (b); const double ms = juce::Time::getMillisecondCounterHiRes() - t0; check (ms < 1500, "CPU at " + juce::String (sr / 1000) + " kHz: " + juce::String (ms / 300.0, 2) + " % of one core on this machine");
+        Buf z (2, (int) (sr * 30)); z.clear(); const auto t1 = juce::Time::getMillisecondCounterHiRes(); r.run (z); const double mz = juce::Time::getMillisecondCounterHiRes() - t1; check (mz < ms * 1.5, "Silence costs no extra CPU, so no denormals (" + juce::String (mz / 300.0, 2) + " %)");
+    }
+    {   // Interface thread edits everything while audio runs
+        Rig r; std::atomic<bool> stop { false }; bool ok = true;
+        std::thread audio ([&] { while (! stop) { auto b = noise (48000, 0.1); r.run (b); ok &= finite (b); } });
+        for (int i = 0; i < 1500; ++i) { r.p.randomStyle = i % fs::kNumStyles; r.p.randomAmount = (float) (i % 5) * 0.25f; r.p.randomizePattern(); r.set ("skipMuted", (float) (i / 7 % 2)); if (i % 50 == 0) r.p.presets.load (i * 7 % 420); juce::MemoryBlock m; if (i % 20 == 0) r.p.getStateInformation (m); juce::Thread::sleep (1); }
+        stop = true; audio.join(); check (ok, "Audio stays valid while 1500 generator and preset actions run in parallel");
+    }
+}
+
+static void testEditor (const juce::String& folder)
+{
+    section ("Interface");
+    Rig r; for (size_t i = 0; i < r.p.presets.entries().size(); ++i) if (r.p.presets.entries()[i].name == "Three Three Two") r.p.presets.load ((int) i);
+    std::unique_ptr<juce::AudioProcessorEditor> ed (r.p.createEditorAndMakeActive());
+    const auto pump = [&] (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); };
+    const auto shot = [&] (const juce::String& name, float scale = 1.5f) { if (folder.isEmpty()) return; const auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, scale); juce::File f (juce::File::getCurrentWorkingDirectory().getChildFile (folder).getChildFile (name + ".png")); f.getParentDirectory().createDirectory(); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (img, o); };
+    auto b = noise (48000, 0.9); r.run (b); ed->setSize (theme::width, theme::height); pump (400); shot ("editor-A");
+    ed->setSize (theme::width, theme::height); pump (50); check (ed->getWidth() == theme::width, "Opens at " + juce::String (ed->getWidth()) + " x " + juce::String (ed->getHeight()));
+
+    juce::Component* content = ed->getChildComponent (0); StepGrid* grid = nullptr; std::map<juce::String, juce::Button*> buttons;
+    for (auto* c : content->getChildren()) { if (auto* g = dynamic_cast<StepGrid*> (c)) grid = g; if (auto* t = dynamic_cast<juce::Button*> (c)) buttons[t->getButtonText()] = t; }
+    const auto mouse = [&] (juce::Point<float> at, juce::Point<float> down) { const auto now = juce::Time::getCurrentTime(); return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, grid, grid, now, down, now, 1, false); };
+    const float w = (float) (grid->getWidth() - theme::gutter) / 16.0f; const auto x = [&] (int step) { return (float) theme::gutter + w * ((float) step + 0.5f); };
+
+    juce::Point<float> from { x (0), 118 }, to { x (9), 34 };
+    grid->mouseDown (mouse (from, from)); for (int k = 1; k <= 3; ++k) grid->mouseDrag (mouse (from + (to - from) * ((float) k / 3), from)); grid->mouseUp (mouse (to, from));
+    bool rising = true; const auto p = r.p.patterns.get (0); for (size_t i = 1; i < 10; ++i) rising &= p[i].cutoff > p[i - 1].cutoff; check (rising && r.p.selectedStep == 9, "One sweep draws a cutoff ramp across ten steps");
+    const bool was = p[4].enabled; juce::Point<float> head { x (4), 10 }; grid->mouseDown (mouse (head, head)); grid->mouseUp (mouse (head, head)); check (r.p.patterns.get (0, 4).enabled != was && r.p.selectedStep == 4, "Clicking a number switches the step and selects it");
+    r.p.undo(); r.p.undo(); const auto q = r.p.patterns.get (0); const auto oldName = r.p.presets.currentName(); for (int k = 0; k < 3; ++k) buttons["Randomize"]->onClick(); const auto funky = r.p.presets.currentName(); check (! (q == r.p.patterns.get (0)) && funky != oldName, "Randomize button, new name: " + funky); r.p.undo(); r.p.undo(); r.p.undo(); check (q == r.p.patterns.get (0) && r.p.presets.currentName() == oldName, "Three Randomize actions undone, name included");
+    const auto value = [&] (const char* id) { return r.p.apvts.getRawParameterValue (id)->load(); };
+    const auto press = [&] (const char* n) { auto* t = buttons[n]; t->setToggleState (! t->getToggleState(), juce::dontSendNotification); t->onClick(); };
+    press ("On"); const bool off = value ("bypass") > 0.5f; press ("On"); press ("Skip Muted"); const bool skip = value ("skipMuted") > 0.5f; press ("Skip Muted"); press ("Host Sync"); const bool freeRun = value ("sync") > 0.5f; press ("Host Sync");
+    check (off && skip && value ("bypass") < 0.5f && freeRun && value ("sync") < 0.5f, "ON, SKIP MUTED and HOST SYNC control the right parameters");
+    int clashes = 0, controls = 0; for (auto* a : content->getChildren()) { if (! a->isVisible() || (dynamic_cast<juce::ComboBox*> (a) == nullptr && dynamic_cast<juce::TextButton*> (a) == nullptr)) continue; ++controls; for (auto* c : content->getChildren()) if (c != a && c->isVisible() && (dynamic_cast<juce::ComboBox*> (c) != nullptr || dynamic_cast<juce::TextButton*> (c) != nullptr) && a->getBounds().intersects (c->getBounds())) ++clashes; }
+    check (clashes == 0 && controls > 20, juce::String (controls) + " display fields do not overlap");
+    { juce::Image img (juce::Image::ARGB, 1240, 812, true); const auto t0 = juce::Time::getMillisecondCounterHiRes(); for (int i = 0; i < 20; ++i) { juce::Graphics g (img); grid->paintEntireComponent (g, false); } check ((juce::Time::getMillisecondCounterHiRes() - t0) / 20 < 12.0, "Drawing the step grid takes " + juce::String ((juce::Time::getMillisecondCounterHiRes() - t0) / 20, 1) + " ms"); }
+    buttons["Randomize"]->onClick(); { auto z = r.p.patterns.get (0); z[2].enabled = z[6].enabled = z[13].enabled = false; r.p.patterns.set (0, z); } r.p.selectedStep = 6; r.set ("skipMuted", 1); r.set ("morph", 0); b = noise (48000, 0.6); r.run (b); r.set ("bypass", 0); pump (400); shot ("editor-B"); r.set ("bypass", 1); pump (400); shot ("editor-off");
+    r.set ("bypass", 0);
+    {   // drawer
+        buttons["Milkshake"]->onClick(); pump (60); Drawer* dr = nullptr; for (auto* c : content->getChildren()) if (auto* d = dynamic_cast<Drawer*> (c)) dr = d;
+        check (dr != nullptr && dr->isVisible() && r.p.modOpen && std::abs ((float) ed->getWidth() / (float) ed->getHeight() - 1240.0f / 1202.0f) < 0.01f, "MOD opens the drawer, window " + juce::String (ed->getWidth()) + " x " + juce::String (ed->getHeight()));
+        juce::Component* scr = nullptr; std::map<juce::String, juce::Button*> db2; for (auto* c : dr->getChildren()) { if (c->getTitle() == "Milkshake display") scr = c; if (auto* b2 = dynamic_cast<juce::Button*> (c)) db2[b2->getButtonText()] = b2; }
+        const auto ev = [&] (float px, float py, float dy = 0) { const auto now = juce::Time::getCurrentTime(); return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), { px, py }, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, scr, scr, now, { px, py + dy }, now, 1, dy != 0); };
+        const auto click = [&] (float px, float py) { scr->mouseDown (ev (px, py)); scr->mouseUp (ev (px, py)); };
+        click (64 + 137 * 1.5f, 80); const bool freeNow = ! r.p.modulation().slot[1].sync; click (64 + 137 * 1.5f, 50); click (1160.0f / 6 * 4.5f, 50);
+        check (freeNow && r.p.modulation().slot[1].shape == milkshake::Square, "Display: TIMING switches, SHAPE list picks SQUARE");
+        click (30, 150); const auto fx = [] (int t) { return 84.0f + 107.6f * ((float) t + 0.5f); }; const auto fy = [] (int m) { return 24.0f + 17.5f * ((float) m + 0.5f); };
+        click (fx (2), fy (0)); auto s0 = r.p.modulation().slot[0]; const bool main = s0.target == 2 && std::abs (s0.depth - 0.4f) < 0.01f; click (fx (6), fy (0)); scr->mouseDown (ev (fx (6), fy (0))); scr->mouseDrag (ev (fx (6), fy (0) + 88, -88)); scr->mouseUp (ev (fx (6), fy (0) + 88, -88)); s0 = r.p.modulation().slot[0];
+        check (main && std::abs (s0.extra[6] + 0.4f) < 0.02f, "Table: first field becomes the main target, second is an extra, dragging changes it");
+        scr->mouseDoubleClick (ev (fx (6), fy (0))); check (std::abs (r.p.modulation().slot[0].extra[6]) < 0.001f, "Table: double-click clears a field");
+        r.p.setModulation (fs::randomModulation (8)); auto sm = r.p.modulation(); sm.slot[0].extra[1] = 0.3f; sm.slot[2].extra[6] = -0.4f; r.p.setModulation (sm); ed->setSize (1240, 1202);
+        r.set ("skipMuted", 0); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer-table", 1.0f); click (30, 10); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer", 1.5f); click (64 + 60, 110); pump (40); shot ("drawer-pick", 1.0f); click (1150, 10);
+        {   // ON and MAP
+            MapLayer* map = nullptr; for (auto* c : content->getChildren()) if (auto* m = dynamic_cast<MapLayer*> (c)) map = m;
+            const auto colX = [] (int m, float in) { return 64.0f + 137.0f * (float) m + in; };
+            const auto press2 = [&] (juce::Point<float> at, bool shift) { const auto now = juce::Time::getCurrentTime(); const juce::ModifierKeys k (juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0)); map->mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, k, 1.0f, 0, 0, 0, 0, map, map, now, at, now, 1, false)); };
+            const auto backup = r.p.modulation(); click (colX (2, 20), 147); const bool off1 = ! r.p.modsOn()[2]; pump (80); shot ("drawer-off", 1.0f); click (colX (2, 20), 147); check (off1 && r.p.modsOn()[2], "ON switches a modulator off and on");
+            bool each = true, shifted = true, front = true; juce::StringArray missed;
+            for (int m = 0; m < 8; ++m) for (int t = 0; t < fs::kNumTargets; ++t)
+            {
+                r.p.setModulation (fs::defaultModulation()); r.p.setModOn (m, false);
+                click (colX (m, 60), 147); const auto at = map->spot (t).first; front &= content->getComponentAt (at) == map;
+                press2 (at, false); const auto s1 = r.p.modulation().slot[m]; if (s1.target != t || std::abs (s1.depth - 0.4f) > 0.01f || ! r.p.modsOn()[(size_t) m] || map->mod >= 0 || map->isVisible()) { each = false; missed.add (juce::String (m + 1) + fs::kTargetNames[t]); }
+                const int more = (t + 3) % fs::kNumTargets; click (colX (m, 60), 147); press2 (map->spot (more).first, true); const auto s2 = r.p.modulation().slot[m]; shifted &= s2.target == t && std::abs (s2.extra[more] - 0.4f) < 0.01f && map->mod == m;
+                press2 (map->spot (more).first, false); const auto s3 = r.p.modulation().slot[m]; shifted &= s3.target == more && std::abs (s3.extra[more]) < 0.001f;
+            }
+            check (each && front, "MAP reaches all 10 targets from all 8 modulators " + missed.joinIntoString (" ")); check (shifted, "MAP with Shift adds, a new main target does not count twice");
+            r.p.setModulation (backup); const auto same = [&] { const auto z = r.p.modulation(); bool k = true; for (int m = 0; m < 8; ++m) k &= z.slot[m].target == backup.slot[m].target && std::abs (z.slot[m].depth - backup.slot[m].depth) < 0.001f; return k; };
+            click (colX (2, 60), 147); const bool began = map->mod == 2; ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); const bool esc = map->mod < 0; click (colX (2, 60), 147); click (colX (2, 60), 147); const bool twice = map->mod < 0; click (colX (2, 60), 147); press2 ({ 600, 60 }, false); const bool beside = map->mod < 0;
+            click (colX (2, 60), 147); const bool drawerFree = content->getComponentAt (700, 1000) != map; check (began && esc && twice && beside && drawerFree && same(), "MAP ends with Esc, a second click or a click elsewhere, without changing anything");
+            r.p.assignTarget (2, fs::mtCutoff, false); r.p.assignTarget (2, fs::mtMix, true); map->mouseMove (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), map->spot (1).first, {}, 0.0f, 0, 0, 0, 0, map, map, juce::Time::getCurrentTime(), {}, juce::Time::getCurrentTime(), 0, false)); pump (100); shot ("map", 1.0f);
+            ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); r.p.setModulation (backup);
+        }
+        db2["Milkshake Clear"]->onClick(); bool any = false; for (const auto& m : r.p.modulation().slot) any |= fs::isActive (m); db2["Milkshake Random"]->onClick(); int now2 = 0; for (const auto& m : r.p.modulation().slot) now2 += fs::isActive (m); check (! any && now2 >= 2, "RANDOM and CLEAR buttons");
+        buttons["Milkshake"]->onClick(); pump (40); check (! dr->isVisible() && std::abs ((float) ed->getWidth() / (float) ed->getHeight() - 1240.0f / 818.0f) < 0.01f, "MOD closes it again"); ed->setSize (1116, 736); buttons["Smaller"]->onClick(); const int w1 = ed->getWidth(); buttons["Smaller"]->onClick(); buttons["Smaller"]->onClick(); buttons["Normal size"]->onClick(); check (w1 == 992 && ed->getWidth() == 1116, "SIZE buttons: " + juce::String (w1) + " wide, a click on the word: " + juce::String (ed->getWidth()));
+    }
+    ed->setSize (868, 573); pump (50); shot ("editor-small", 1.0f); check (ed->getWidth() == 868, "Scales down to 70 %");
+    {   // LOOKS
+        const int chosenBefore = Rig().p.look;                                     // the test must not change the user's setting
+        r.p.setLook (0); ed->setSize (1240, 818); pump (450);
+        const auto pixel = [&] (int px, int py) { return ed->createComponentSnapshot (ed->getLocalBounds()).getPixelAt (px, py); };
+        const auto metal = pixel (480, 20); buttons["Look 2"]->onClick(); const auto wood = pixel (480, 20); pump (100); const bool settled = pixel (480, 20) == wood; shot ("look-wood");
+        buttons["Look 3"]->onClick(); pump (450); const auto leather = pixel (400, 60); shot ("look-fur");
+        check (metal.getGreen() > metal.getRed() && wood.getRed() > wood.getGreen() && settled && leather.getRed() > leather.getBlue() + 40 && r.p.look == 2, "LOOKS 1, 2, 3 switch at once between paint, wood and cowhide");
+        buttons["Milkshake"]->onClick(); r.p.setModulation (fs::randomModulation (8)); ed->setSize (1240, 1202); for (int k = 0; k < 30; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("look-fur-drawer"); r.p.setLook (1); pump (450); shot ("look-wood-drawer"); r.p.setLook (2); buttons["Milkshake"]->onClick();
+        ed->setSize (1116, 736); juce::MemoryBlock state; r.p.getStateInformation (state); r.p.setLook (0);
+        Rig fresh; const bool newInMetal = fresh.p.look == 0; fresh.p.setStateInformation (state.getData(), (int) state.getSize()); const bool project = fresh.p.look == 2 && std::abs (fresh.p.uiScale - 0.9f) < 0.005f;
+        Rig after; const bool untouched = after.p.look == 0; r.p.setLook (2); Rig next; const bool last = next.p.look == 2;
+        check (newInMetal && project && untouched && last, "Look and window size come back with the project; new instances start with the last look");
+        next.p.presets.load (2); const bool kept = next.p.look == 2; const auto from = [&] (const char* key, const char* v) { auto x = next.p.toXml (false); auto* e = x->getChildByName ("EDITOR"); e->removeAttribute ("look"); if (key != nullptr) e->setAttribute (key, v); next.p.fromXml (*x, false); return next.p.look.load(); };
+        check (kept && from (nullptr, "") == 0 && from ("look", "9") == 0 && from ("housing", "wood") == 1 && ! next.p.toXml (true)->toString().contains ("look="), "Presets leave the look alone; missing or unknown means metal; wood from 1.4 stays wood");
+        r.p.setLook (chosenBefore);
+    }
+    {   // plaque
+        auto* at = content->getComponentAt (1085, 59); auto* tip = dynamic_cast<juce::TooltipClient*> (at); check (tip != nullptr && tip->getTooltip() == "FILTER-FARM " JucePlugin_VersionString, "Plaque shows " + (tip != nullptr ? tip->getTooltip() : juce::String ("nothing")));
+        check (r.p.getName() == "CC FILTER-FARM", "Name in the DAW: " + r.p.getName());
+    }
+    {   // preset list
+        r.p.setLook (0); ed->setSize (1240, 818); pump (450); PresetBrowser* br = nullptr; Field* pf = nullptr; for (auto* c : content->getChildren()) { if (auto* x2 = dynamic_cast<PresetBrowser*> (c)) br = x2; if (auto* f2 = dynamic_cast<PresetField*> (c)) pf = f2; }
+        const auto on = [&] (juce::Component* target, juce::Component* origin, juce::Point<int> at) { const auto now = juce::Time::getCurrentTime(); return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at.toFloat(), juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, target, origin, now, at.toFloat(), now, 1, false); };
+        const auto click = [&] (juce::Component* c, juce::Point<int> at) { const auto e = on (c, c, at); c->mouseDown (e); pump (300); const bool whileDown = br->isVisible(); c->mouseUp (e); pump (300); return whileDown; };
+        const bool held = click (pf, { 120, 11 }), stays = br->isVisible(); check (held && stays, "PRESET opens the list on a click, and it stays open after letting go");
+        click (br, br->groupArea (5).getCentre()); click (br, br->itemArea (3).getCentre()); const auto picked = r.p.presets.currentName(); check (br->isVisible() && r.p.presets.entries()[(size_t) r.p.presets.currentIndex()].category == "Dub", "A click in the list loads " + picked + ", the list stays open");
+        click (pf, { 120, 11 }); check (! br->isVisible(), "A second click on PRESET closes it"); click (pf, { 120, 11 });
+        if (const auto names = juce::SystemStats::getEnvironmentVariable ("FF_NAMES", {}); names.isNotEmpty())      // draft of the list, for the mockup
+        {
+            std::vector<PresetManager::Entry> e; juce::StringArray lines; juce::File (names).readLines (lines);
+            for (const auto& l : lines) for (const auto& n : juce::StringArray::fromTokens (l.fromFirstOccurrenceOf (": ", false, false), ",", "")) if (n.trim().isNotEmpty()) e.push_back ({ n.trim(), l.upToFirstOccurrenceOf (":", false, false), true, {}, {} });
+            br->show (e, 5); pump (60); shot ("presets");
+        }
+        else shot ("presets");
+        pf->showPopup();
+    }
+    {   // a new instance without a preset
+        Rig n; std::unique_ptr<juce::AudioProcessorEditor> e2 (n.p.createEditorAndMakeActive()); const auto* screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay(); const bool small = screen != nullptr && (screen->userBounds.getWidth() < 1190 || screen->userBounds.getHeight() < 800); check ((e2->getWidth() == 1116 && e2->getHeight() == 736) || (small && e2->getWidth() < 1116), "A new instance opens at " + juce::String (e2->getWidth()) + " x " + juce::String (e2->getHeight())); float most = std::abs (n.p.apvts.getRawParameterValue ("driveOffset")->load()); for (int k = 0; k < 32; ++k) most = std::max (most, n.p.patterns.get (k / 16, k % 16).drive); check (most == 0.0f, "A new instance starts without drive"); pump (200); std::swap (ed, e2); shot ("new-instance"); std::swap (ed, e2); n.p.editorBeingDeleted (e2.get());
+    }
+    r.p.editorBeingDeleted (ed.get()); ed.reset();
+}
+
+/** The pictures for docs/screenshots, twice the normal size. */
+static void takePictures (const juce::File& folder)
+{
+    Rig r; for (size_t i = 0; i < r.p.presets.entries().size(); ++i) if (r.p.presets.entries()[i].name == "Shaken Not Milked") r.p.presets.load ((int) i);
+    r.p.look = 0; r.p.modOpen = false; folder.createDirectory();
+    std::unique_ptr<juce::AudioProcessorEditor> ed (r.p.createEditorAndMakeActive());
+    const auto take = [&] (const char* name, int height)
+    {
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (200);      // opening the drawer may resize the window
+        ed->setSize (theme::width, height);
+        for (int k = 0; k < 90; ++k) { auto b = drums (48000, 0.033); r.run (b); juce::MessageManager::getInstance()->runDispatchLoopUntil (34); }
+        const auto f = folder.getChildFile (name); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), o);
+    };
+    take ("metall.png", theme::height); r.p.look = 1; take ("holz.png", theme::height); r.p.look = 2; take ("fell.png", theme::height);
+    r.p.look = 0; r.p.modOpen = true; take ("milkshake.png", theme::height + 8 + Drawer::height);
+    r.p.editorBeingDeleted (ed.get()); ed.reset();
+}
+
+/** Renders a short listening example: each source dry, then through a few presets. */
+static void renderDemo (const juce::File& file)
+{
+    const double sr = 48000; const int bar2 = (int) (sr * 4);
+    Buf bass (2, bar2), pad (2, bar2); const int notes[] = { 33, 33, 45, 33, 36, 33, 33, 48, 33, 33, 45, 40, 36, 33, 43, 45 }; const int chord[] = { 45, 52, 57, 60, 64, 67 };
+    double ph = 0; for (int i = 0; i < bar2; ++i) { const int st = i / 6000; const double t = (i % 6000) / 6000.0, f = 440 * std::pow (2.0, (notes[st % 16] - 69) / 12.0); ph = std::fmod (ph + f / sr, 1.0);
+        const float v = (float) (0.35 * (2 * ph - 1) * std::min (1.0, t * 60) * std::min (1.0, (1 - t) * 12)); bass.setSample (0, i, v); bass.setSample (1, i, v);
+        for (int c = 0; c < 2; ++c) { double y = 0; for (int n = 0; n < 6; ++n) y += 2 * std::fmod (440 * std::pow (2.0, (chord[n] - 69 + (c ? 0.07 : -0.07) * (n % 3 - 1)) / 12.0) * i / sr + n * 0.17, 1.0) - 1; pad.setSample (c, i, (float) (0.07 * y)); } }
+    const auto drum = drums (sr, 4);
+    const std::vector<std::pair<const Buf*, std::vector<juce::String>>> plan = { { &drum, { "", "Offbeat Opener", "Three Three Two", "Metal Shop" } }, { &bass, { "", "Silver Box", "Triplet Growl" } }, { &pad, { "", "Trance Gate Soft", "Seven Against Eight", "Drunk Cow" } } };
+    std::vector<Buf> parts; for (const auto& [src, names] : plan) for (const auto& n : names) { Buf x (*src); if (n.isNotEmpty()) { Rig r; for (size_t i = 0; i < r.p.presets.entries().size(); ++i) if (r.p.presets.entries()[i].name == n) r.p.presets.load ((int) i); r.restart(); r.run (x); } parts.push_back (x); }
+    Buf all (2, bar2 * (int) parts.size()); for (size_t k = 0; k < parts.size(); ++k) for (int c = 0; c < 2; ++c) { all.copyFrom (c, (int) k * bar2, parts[k], c, 0, bar2); all.applyGainRamp (c, (int) k * bar2, 200, 0, 1); all.applyGainRamp (c, (int) (k + 1) * bar2 - 200, 200, 1, 0); }
+    all.applyGain (std::min (1.0f, 0.95f / all.getMagnitude (0, all.getNumSamples())));
+    file.deleteFile(); std::unique_ptr<juce::OutputStream> o = std::make_unique<juce::FileOutputStream> (file);
+    if (auto w = juce::WavAudioFormat().createWriterFor (o, juce::AudioFormatWriterOptions().withSampleRate (sr).withNumChannels (2).withBitsPerSample (24))) w->writeFromAudioSampleBuffer (all, 0, all.getNumSamples());
+}
+
+static void dumpPresets (const juce::File& dir)
+{
+    dir.createDirectory(); const auto src = drums (48000, 8);
+    Rig list; for (size_t i = 0; i < list.p.presets.entries().size(); ++i) for (int m = 0; m < 2; ++m)
+    { Rig r; r.p.presets.load ((int) i); if (m) r.set ("morph", 100); r.restart(); Buf x (src); r.run (x); juce::File f (dir.getChildFile (list.p.presets.entries()[i].name + (m ? " B" : " A") + ".raw")); f.replaceWithData (x.getReadPointer (0), (size_t) x.getNumSamples() * sizeof (float)); }
+}
+
+/** Loudness of every preset against the dry signal, on drums, chords and bass. For Tools/more_presets.py. */
+static void dumpLevels (const juce::File& file)
+{
+    auto src = drums (48000, 8); src.applyGain (0.7f);
+    for (int i = 0; i < src.getNumSamples(); ++i) { float v = 0; for (float f : { 55.0f, 220.0f, 277.18f, 329.63f, 440.0f }) { const float ph = std::fmod ((float) i / 48000.0f * f, 1.0f); v += (2 * ph - 1) * (f < 100 ? 0.10f : 0.035f); } for (int c = 0; c < src.getNumChannels(); ++c) src.addSample (c, i, v); }
+    const float dry = src.getRMSLevel (0, 0, src.getNumSamples()); juce::StringArray out; Rig list; const auto n = list.p.presets.entries().size();
+    for (size_t i = 0; i < n; ++i)
+    {
+        juce::String line = list.p.presets.entries()[i].name;
+        for (int m = 0; m < 2; ++m) { Rig r; r.p.presets.load ((int) i); if (m) r.set ("morph", 100); r.restart(); r.host.ppq = 0; Buf x (src); r.run (x); line << "\t" << juce::String (db (x.getRMSLevel (0, 0, x.getNumSamples()) / dry), 2) << "\t" << juce::String (x.getMagnitude (0, x.getNumSamples()), 3); }
+        out.add (line);
+    }
+    file.replaceWithText (out.joinIntoString ("\n") + "\n");
+}
+
+/** Which host parameter does every control move? One line per control, to compare versions. */
+static void dumpMap (const juce::File& file)
+{
+    Rig r; std::unique_ptr<juce::AudioProcessorEditor> ed (r.p.createEditorAndMakeActive()); juce::StringArray out;
+    r.set ("sync", 0); juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+    const auto values = [&] { std::vector<float> v; for (auto* p : r.p.getParameters()) v.push_back (p->getValue()); return v; };
+    const auto steps = [&] { juce::String s; for (int p = 0; p < 2; ++p) for (int i = 0; i < 16; ++i) { const auto t = r.p.patterns.get (p, i); s << (t.enabled ? 1 : 0) << t.cutoff << "," << t.resonance << "," << t.drive << "," << t.type << "," << t.probability << "," << t.gate << ";"; } return s; };
+    const auto note = [&] (const juce::String& name, std::function<void()> act)
+    {
+        const auto a = values(); const auto pa = steps(); act(); const auto b = values(); juce::String line = name + " ->"; int i = 0;
+        for (auto* p : r.p.getParameters()) { if (std::abs (a[(size_t) i] - b[(size_t) i]) > 1e-4f) line << " " << dynamic_cast<juce::AudioProcessorParameterWithID*> (p)->paramID << "=" << juce::String (b[(size_t) i], 3); ++i; }
+        if (pa != steps()) line << " pattern:" << juce::String (steps().hashCode64()); out.add (line);
+    };
+    std::function<void (juce::Component&)> walk = [&] (juce::Component& c)
+    {
+        for (auto* k : c.getChildren())
+        {
+            if (auto* s = dynamic_cast<juce::Slider*> (k)) { note ("knob " + s->getTitle(), [s] { s->setValue (s->proportionOfLengthToValue (0.37), juce::sendNotificationSync); }); continue; }
+            if (auto* b = dynamic_cast<juce::ComboBox*> (k)) { if (b->getTitle() != "Preset") note ("field " + b->getTitle(), [b] { b->setSelectedId (b->getSelectedId() == 2 ? 1 : 2, juce::sendNotificationSync); }); continue; }
+            if (auto* b = dynamic_cast<juce::Button*> (k)) { if (b->getClickingTogglesState()) note ("button " + b->getTitle(), [b] { b->setToggleState (! b->getToggleState(), juce::dontSendNotification); if (b->onClick) b->onClick(); }); continue; }
+            walk (*k);
+        }
+    };
+    walk (*ed); out.sort (false); file.replaceWithText (out.joinIntoString ("\n") + "\n"); r.p.editorBeingDeleted (ed.get());
+}
+
+/** "save" writes a project state with every setting changed, "load" reads one; both list all values, to compare versions. */
+static void projectFile (bool save, const juce::File& state, const juce::File& list)
+{
+    Rig r;
+    if (save)
+    {
+        juce::Random rnd (77); for (auto* p : r.p.getParameters()) p->setValueNotifyingHost (rnd.nextFloat());
+        r.p.patterns.set (0, fs::randomize (fs::RandomStyle::Chaotic, 5)); r.p.patterns.set (1, fs::generateCharacter (fs::CharacterStyle::Broken, 6));
+        r.p.selectedStep = 7; r.p.editPattern = 1; r.p.seed = 4242; r.p.seedLocked = true; r.p.presets.setCurrentName ("Old Project"); r.p.modOpen = true; r.p.uiScale = 0.8f;
+        juce::MemoryBlock m; r.p.getStateInformation (m); state.replaceWithData (m.getData(), m.getSize());
+    }
+    else { juce::MemoryBlock m; state.loadFileAsData (m); r.p.setStateInformation (m.getData(), (int) m.getSize()); }
+    juce::StringArray out; for (auto* p : r.p.getParameters()) { const auto id = dynamic_cast<juce::AudioProcessorParameterWithID*> (p)->paramID; if (id != "reset") out.add (id + " " + p->getName (60) + " = " + p->getText (p->getValue(), 40)); }
+    for (int k = 0; k < 2; ++k) for (int i = 0; i < 16; ++i) { const auto s = r.p.patterns.get (k, i); out.add ("step " + juce::String (s.enabled ? 1 : 0) + " " + juce::String (s.cutoff, 4) + " " + juce::String (s.resonance, 4) + " " + juce::String (s.drive, 4) + " " + juce::String (s.type) + " " + juce::String (s.probability, 4) + " " + juce::String (s.gate, 4)); }
+    out.add ("editor " + juce::String (r.p.selectedStep.load()) + " " + juce::String (r.p.editPattern.load()) + " " + juce::String (r.p.seed.load()) + " " + juce::String (r.p.seedLocked ? 1 : 0) + " " + r.p.presets.currentName() + " " + juce::String (r.p.modOpen ? 1 : 0) + " " + juce::String (r.p.uiScale.load(), 2));
+    const auto src = drums (48000, 4); r.restart(); r.set ("bypass", 0); r.set ("run", 1); Buf x (src); r.run (x); out.add ("audio " + juce::String::toHexString (juce::MemoryBlock (x.getReadPointer (0), (size_t) x.getNumSamples() * sizeof (float)).toBase64Encoding().hashCode64()));
+    list.replaceWithText (out.joinIntoString ("\n") + "\n");
+}
+
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    if (argc > 2 && juce::String (argv[1]) == "--presets") { dumpPresets (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
+    if (argc > 2 && juce::String (argv[1]) == "--levels") { dumpLevels (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
+    if (argc > 2 && juce::String (argv[1]) == "--pictures") { takePictures (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
+    if (argc > 2 && juce::String (argv[1]) == "--map") { dumpMap (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
+    if (argc > 4 && juce::String (argv[1]) == "--project") { const auto cwd = juce::File::getCurrentWorkingDirectory(); projectFile (juce::String (argv[2]) == "save", cwd.getChildFile (argv[3]), cwd.getChildFile (argv[4])); return 0; }
+    if (argc > 2 && juce::String (argv[1]) == "--demo") { renderDemo (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
+    const auto finish = [] { std::cout << "\n" << checks - failures << " of " << checks << " checks passed" << std::endl; return failures == 0 ? 0 : 1; };
+    if (argc > 2 && juce::String (argv[1]) == "--look") { testEditor (argv[2]); return finish(); }      // interface only
+    testFilter(); testRouting(); testSequencer(); testClicks(); testGenerators(); testMilkshake(); testOldModulation(); testState(); testRealtime();
+    testEditor (argc > 1 ? argv[1] : "");
+    return finish();
+}

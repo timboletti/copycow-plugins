@@ -1,0 +1,108 @@
+#pragma once
+#include <juce_dsp/juce_dsp.h>
+#include "Filter.h"
+#include "Sequencer.h"
+#include "ModTargets.h"
+
+namespace fs
+{
+enum class Transition : int { Instant = 0, Smooth, Glide };
+enum class RestMode : int { Dry = 0, Silence, Hold };
+
+/** Plain snapshot of all global controls, taken once per block. */
+struct EngineParams
+{
+    bool run = true, freeRunning = false, restartOnPlay = false, skipMuted = false;
+    float freeRateHz = 4.0f;
+    SequencerSettings seq;
+    Transition transition = Transition::Smooth;
+    float glide = 0.5f;            // fraction of the step used for the transition
+    RestMode rest = RestMode::Dry;
+    float releaseMs = 15.0f;
+    float morph = 0.0f;
+    int   character = 0;
+    float cutoffOffsetSt = 0, resonanceOffset = 0, driveOffset = 0;
+
+    float followGain = 2.0f;       // input sensitivity of the FOLLOW shape
+
+    float inputGain = 1.0f, outputGain = 1.0f, mix = 1.0f;
+    float outputDb = 0.0f;
+    milkshake::Settings mod;
+    bool  safety = true, bypass = false;
+    int   auditionStep = 0;        // step that is heard while the sequencer is stopped
+};
+
+struct Transport
+{
+    bool available = false;        // host delivers a musical position
+    bool playing = false;
+    double ppq = 0.0, bpm = 120.0;
+    bool looping = false;
+    double loopStart = 0.0, loopEnd = 0.0;
+};
+
+/** Written by the audio thread, read by the interface. */
+struct Display
+{
+    std::atomic<int> step { 0 }, cycle { 16 };
+    std::atomic<bool> running { false }, stepPlays { true };
+    std::atomic<float> cutoff { 0 }, level { 0 }, morph { 0 };
+    std::array<std::atomic<float>, kNumOwnTargets> modded {};   // knob position 0..1 including MILKSHAKE
+    std::array<std::atomic<float>, milkshake::kMods> modOut {};
+};
+
+class Engine
+{
+public:
+    void prepare (double sampleRate, int maxBlockSize, int numChannels);
+    void reset();
+    void process (juce::AudioBuffer<float>&, int numChannels, const EngineParams&, const Transport&, const PatternStore&);
+    int  latencySamples() const noexcept { return latency; }
+    void requestReset() noexcept { resetRequested.store (true); }
+
+    Display display;
+
+private:
+    static constexpr int kTick = 16;   // control interval in samples, independent of host buffer size
+
+    struct Voice { float cutoff = 0.75f, resonance = 0.2f, drive = 0.0f; TypeMix mix; };
+
+    void processChunk (juce::AudioBuffer<float>&, int start, int n, int channels, const EngineParams&, const PatternStore&);
+    void beginStep (const EngineParams&, const PatternStore&);
+    void updateTargets (const EngineParams&, const PatternStore&, double progress, bool running);
+    Voice readStep (const PatternStore&, int step, float& chance, float& gate) const noexcept;
+    void applyModulation (const EngineParams&, float seconds);
+    float pole (double ms) const noexcept { return 1.0f - (float) std::exp (-1000.0 / (ms * rate)); }
+
+    double rate = 44100.0;
+    int maxBlock = 0, latency = 0, osFactor = 1;
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
+    juce::AudioBuffer<float> wet, dryDelay;
+    std::vector<Control> controls;
+    int delayPos = 0;
+
+    std::array<ChannelFilter, 2> filters;
+    Character character = Character::of (0);
+
+    Sequencer sequencer;
+    Transport transport;
+    bool wasPlaying = false, first = true, frozen = true;
+    double expectedPpq = 0.0, position = 0.0, increment = 0.0, freeSteps = 0.0;
+    double seqBeats = 0.0;
+    int tickCounter = 0, heldStep = 0;
+    bool stepPlays = true;
+
+    Voice glideFrom, base, target;      // step values before modulation
+    float targetGate = 1.0f, gate = 1.0f, restDry = 1.0f;
+    Voice smooth;                       // after modulation, de-clicked
+    float effectiveMorph = 0.0f;
+    float inGain = 1.0f, outGain = 1.0f, mix = 1.0f, bypassFade = 0.0f, safety = 1.0f;
+
+    milkshake::Engine shaker;           // MILKSHAKE; its result is a modulated copy of the parameters
+    EngineParams live;
+    int sinceShake = 0;
+    float followPeak = 0.0f;
+
+    std::atomic<bool> resetRequested { false };
+};
+} // namespace fs

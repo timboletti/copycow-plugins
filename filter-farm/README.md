@@ -1,0 +1,106 @@
+# COPYCOW FILTER-FARM 1.6
+
+**Cultivate Your Groove**
+
+A 16-step filter sequencer for macOS (VST3 and AU, Apple Silicon and Intel). Every step has its own cutoff, resonance, filter type, drive, probability and gate.
+
+![Metal](docs/screenshots/metall.png)
+
+More pictures: [wood](docs/screenshots/holz.png), [cowhide](docs/screenshots/fell.png), [MILK-SHAKE](docs/screenshots/milkshake.png). Deutsche Anleitung: [docs/ANLEITUNG.txt](docs/ANLEITUNG.txt)
+
+## Get the installer
+
+Download `CC FILTER-FARM <version> Installer.pkg` from the Releases of this repository, or build it on a Mac:
+
+```
+./scripts/build_mac.sh
+```
+
+This needs Apple's Command Line Tools. CMake and JUCE are downloaded if they are missing. It builds VST3 and AU, runs the tests, writes the installer to `dist` and opens it. With `--no-install` it stops after packing.
+
+## Install and use in Ableton Live
+
+1. Double-click the `.pkg`. It is not signed with a paid Apple certificate, so macOS blocks it at first. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. Anyone you send it to has to do the same.
+2. In Live, open **Settings > Plug-Ins**. Switch on **Use VST3 Plug-In System Folders** (and **Use Audio Units v3/v2** if you want the AU), then click **Rescan**.
+3. In the browser, go to **Plug-Ins > VST3 > COPYCOW** and drag FILTER-FARM onto an audio track, or behind an instrument.
+4. Press play. In Host Sync the sequencer moves only while Live plays.
+
+Manual install: copy the `.vst3` to `/Library/Audio/Plug-Ins/VST3` and the `.component` to `/Library/Audio/Plug-Ins/Components`.
+
+**Automation:** click **Configure** on the device in Live, move a control in FILTER-FARM, and it appears in Live's list.
+
+## Quick guide
+
+Everything that has a value is shown on the display. Point at a knob to see its value at the top right. Drag to turn it, double-click to reset it, right-click to type a value.
+
+| Area | What it does |
+| --- | --- |
+| Step grid (display) | Drag to change a value, sweep sideways to draw across steps. Click the number to switch a step on or off. Click the type to choose a filter. Double-click resets a value. Right-click to copy, paste, shift, or apply a value to all steps. |
+| Pink and cyan text (display) | Click to choose: step length, feel, direction, transition, filter character and so on |
+| Cyan line / yellow marker | Cutoff after Morph / cutoff right now, including modulation |
+| Red LEDs | Current step. A dim LED means the step was skipped. |
+| Off Steps | What you hear when a step is off, skipped by probability, or its gate has closed: **Dry**, **Silence** or **Hold** (filter stays where it was, gates are ignored) |
+| Start | **Song Position** keeps the pattern locked to the bars. **Step 1 On Play** begins at step 1 when you press play and runs on through loops. |
+| Transition, Glide time | Instant, Smooth (eased, up to half a step) or Glide (straight line, up to the whole step) |
+| Host Sync | Up: follows the song, and Rate sets the step length. Down: runs freely, and Rate sets the speed. |
+| Edit A / Edit B | Chooses the pattern you see. **Morph** decides which one you hear. |
+| Randomize, Amount | One button for new patterns. Choose a style on the display, or let **Surprise Me** decide. Amount 100 %: completely new. Lower: your pattern stays and is varied. Each result gets its own name, which Save suggests as the preset name. |
+| Mini display | The step that the knobs below it edit: number, pattern, filter type, on or muted. The arrows move to the next step. |
+| Skip Muted | Muted steps are left out of the count. 16 steps with 3 muted become a cycle of 13. |
+| Odd lengths in a loop | Set Start to **Step 1 On Play**. The pattern then runs on through Live's loop and shifts against it. With **Song Position** it starts over with every loop. |
+| MOD | Opens **MILK-SHAKE**, the modulation section below the device |
+| - SIZE + | Window size. New instances open at 90 % (1116 x 736); a click on the word returns to it. The size is saved with the project. |
+| Seed, Lock | The same seed and style always give the same pattern. Lock keeps the seed. |
+| All steps | Cutoff, Resonance and Drive move all steps together. Made for automation. |
+
+### MILK-SHAKE
+
+Eight modulators move the knobs for you. A cyan arc around a knob shows where it is right now; the knob itself stays put.
+
+- **Shape:** SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM, WANDER, FOLLOW (input level), HIT (kicks in on every played step), DICE (a new value on every played step). Click the name to choose.
+- **Timing:** SYNC follows the song, FREE runs in Hz. Click to switch. RATE sets the speed.
+- **Target:** Cutoff, Resonance, Drive, Morph, Glide Time, Release, Mix, Output. NEXT RATE and NEXT DEPTH move the neighbour on the right; 8 moves 1.
+- **DEPTH:** middle = no effect.
+- **ON:** switches a modulator off and on. Its settings stay.
+- **MAP:** click it, then the knob that should move. Hold Shift to add more knobs. Esc or a click elsewhere cancels.
+- **GRID:** one modulator, many targets. Click a field to add it, drag up or down, double-click for 0.
+- **RANDOM** mixes a new shake, **CLEAR** turns everything off. The big RANDOMIZE button leaves MILK-SHAKE alone.
+
+**FOLLOW** on the main display sets how strongly the FOLLOW shape reacts to the input, IN shows the level.
+
+Up to version 1.2 the device had its own LFO and envelope follower. MILK-SHAKE has replaced them. Older projects and presets are converted when they load. Two things differ: S&H rolls other random values, and the follower always reacts within 5 ms. Live automation of the old LFO and envelope controls no longer has an effect.
+
+Your own presets are stored in `~/Library/Audio/Presets/COPYCOW/FILTER-FARM`. The 420 factory presets are built into the plugin: 35 each in Acid, Bass, Broken, Chords, Drums, Dub, Experimental, Mix, Odd Time, Pads, Shaken (with MILK-SHAKE) and Vocals. Click the preset name to open the list on the display. It stays open while you try sounds.
+
+The 26 presets from earlier versions are unchanged. The others are written by `Tools/make_presets.py` from the names in `Tools/preset_names.txt` and the recipes in `Tools/more_presets.py`.
+
+## Not included or different from the brief
+
+- **Single step values are not host parameters.** That would add over 200 entries to Live's list. Automate Morph and the All Steps knobs instead. All 26 global controls and all MILK-SHAKE settings are automatable.
+- **Randomize cannot be triggered by automation.** It is a button, and undoable.
+- **Character Generator and Stitch are part of Randomize** since version 1.1: the characters are styles, and Stitch is what happens when Amount is below 100 %. Limiting it to a section of steps was dropped.
+- **Undo covers patterns,** not global knobs or MILK-SHAKE.
+- **Swing and Rate are not MILK-SHAKE targets.** Moving them while a step plays can trigger steps twice.
+- **Copy protection, notarisation and a Windows build** were not requested and are not included.
+
+## Testing
+
+130 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
+
+`FilterFarmTests --look folder` runs only the interface checks and saves screenshots. `FilterFarmTests --pictures folder` makes the pictures in `docs/screenshots`.
+
+`Installer/` holds the scripts that build the Mac plugin without a Mac compiler, in a Linux workspace with Apple's SDK.
+
+## Design
+
+In the DAW and as a file the plugin is called `CC FILTER-FARM` (since 1.5.2; before that `COPYCOW FILTER-FARM`). Its plugin code, bundle ID and parameter IDs are unchanged, so older projects find it. Remove the old file, or the plugin shows up twice. Pointing at the plaque shows name and version.
+
+The footer has SIZE (window size), LOOKS (1 painted metal, 2 wood, 3 cowhide with leather) and MOD (opens MILK-SHAKE). Look and window size are saved with the project, never in presets, and are not host parameters. Looks switch at once. New instances start with the last look. A missing or unknown look means metal.
+
+All housings are 3D renders. `Design/layout.json` and `Design/drawer.json` hold the positions, `Design/render_device.py` renders them, and `Design/make_assets.py` turns the renders into the pictures in `Design/assets`. Positions in `Source/UI/PluginEditor.cpp` and `Source/UI/Drawer.cpp` must match the layout files. The title is set in Heavitas and stored as an outline (`Design/make_title.py`), so the font file is not included.
+
+## Licence note
+
+VT323 is under the SIL Open Font License (`Design/licences`). The handwriting font and the logo belong to COPYCOW.
+
+The plugin uses JUCE 8. Before you sell or publicly share it, choose a JUCE licence at [juce.com](https://juce.com/get-juce/): either the open-source AGPLv3 (your source must be public too) or one of JUCE's own licences.

@@ -1,0 +1,40 @@
+# Changelog
+
+Aktuelle Version: **1.6.1**
+
+## 1.6.1 (2026-12-27)
+
+- Neue Instanzen starten ohne Drive: alle Steps in Muster A und B stehen auf 0
+- Presets und Projekte bleiben unverändert
+
+## 1.6.0 (2026-12-27)
+
+- MILK-SHAKE: ON schaltet jeden Modulator aus und ein, seine Einstellungen bleiben stehen
+- MAP weist Ziele per Klick auf den Regler zu, mit Umschalttaste kommen weitere dazu
+- Neue Instanzen öffnen mit 90 % (1116 x 736), ein Klick auf SIZE stellt diese Größe wieder ein
+- Der Installer entfernt auch die alte COPYCOW FILTER-FARM
+
+## 1.5.3 (2026-12-27)
+
+- Kleinere Startgröße, die Modulations-Schublade heißt jetzt MILK-SHAKE
+
+## 1.5.2 (2026-12-27)
+
+- Name in der DAW und als Datei: CC FILTER-FARM. Alte Projekte finden das Plugin weiter
+- Looks wechseln sofort, die Plakette zeigt beim Zeigen Name und Version
+
+## 1.5.1 (2026-12-27)
+
+- Presetliste bleibt nach dem Loslassen der Maus offen, kein doppelter Text mehr bei PRESET
+
+## 1.5.0 (2026-12-26)
+
+- Drei Looks: Metall, Holz und Kuhfell. Fußzeile mit SIZE, LOOKS und MOD
+- 420 Presets in 12 Kategorien
+
+## 1.0 bis 1.4 (25. und 26.12.2026)
+
+- 1.4: Gehäuse wahlweise in Holz
+- 1.3: MILK-SHAKE ersetzt den eigenen LFO und Envelope Follower. Alte Projekte und Presets werden beim Laden umgerechnet
+- 1.1: Ein Randomize-Knopf mit eigenen Namen, stumme Steps lassen sich überspringen
+- 1.0: Erste Version, damals FILTERSTEP
