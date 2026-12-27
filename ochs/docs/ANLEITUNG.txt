@@ -1,0 +1,54 @@
+COPYCOW OCHS 1.2.0
+Eight stomachs, no sync
+
+WAS DU BRAUCHST
+Ableton Live Suite, oder Live Standard mit Max for Live. OCHS ist ein Max-MIDI-Effekt,
+kein VST. MIDI laeuft unveraendert durch.
+
+INSTALLIEREN
+"COPYCOW OCHS 1.2.0 Installer.pkg" oeffnen. Das Device liegt danach in der User Library
+unter MIDI Effects, Max MIDI Effect. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+Liegt deine User Library woanders oder nutzt du Windows: die Datei "COPYCOW OCHS.amxd"
+aus dem ZIP nehmen und in die User Library oder direkt auf eine MIDI-Spur ziehen.
+
+SOFORT LOSLEGEN
+1. OCHS auf eine MIDI-Spur ziehen, vor das Instrument.
+2. In einem Slot MAP druecken. Im Display steht CLICK A KNOB.
+3. Irgendeinen Regler in Live anklicken. Er bewegt sich jetzt.
+Noch einmal MAP druecken loest die Verbindung. Ein gemappter Regler laesst sich nicht von
+Hand drehen, das geht ueber BASE und DEPTH.
+
+REGLER FUER ALLES
+RATE    Tempo von LFO 1, 0,05 bis 40 Hz. Die anderen sieben folgen, jeder langsamer als
+        der davor. LFO 8 ist rund 76-mal langsamer als LFO 1.
+DRIFT   Ein LFO bremst und beschleunigt alle acht. -100 bis +100 %, Mitte = aus.
+BY      Im kleinen Display unten rechts anklicken: welcher LFO den DRIFT macht.
+HOLD    Haelt alle LFOs an, bis du wieder drueckst.
+RANDOM  Wuerfelt RATE, DRIFT, die Quellen aller Slots und einen Namen. Mappings, DEPTH
+        und BASE bleiben.
+
+REGLER JE SLOT (8 STUECK)
+Quelle  Kurvenname oben im Display anklicken, siehe unten.
+DEPTH   Wie weit der gemappte Regler ausschlaegt. -100 bis +100 %. Negativ dreht die
+        Kurve um.
+BASE    Ruhepunkt, 0 bis 100 % des Reglerwegs. Beim Mappen uebernimmt BASE die aktuelle
+        Stellung des Reglers.
+MAP     Verbinden und loesen. Leuchtet, wenn der Slot verbunden ist.
+LED     Zeigt den momentanen Wert.
+
+DIE 24 QUELLEN
+LFO 1 bis 8       Dreieck, schwingt um BASE.
+RECT 1 3 5 7      Gleichgerichtet, geht von BASE nur in eine Richtung.
+MAX, MIN          Der hoehere oder tiefere Wert zweier LFOs (2+3 oder 6+7).
+TRIG              Kurzer Impuls von etwa 50 ms, wenn ein beteiligter LFO neu beginnt.
+RND               Stufige Zufallsspannung aus vier LFOs.
+
+ANSICHT
+SIZE    - zeigt die schmale Ansicht, + wieder alles. Alle Slots laufen weiter.
+LOOKS   1 Metall, 2 Holz, 3 Kuhfell mit Leder.
+Beides wird im Projekt und in Presets gespeichert.
+
+LIZENZEN
+VT323 (SIL Open Font License), Heavitas nur als Grafik.
+Kein Code von Instruo oder DivKid.
