@@ -17,11 +17,14 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 
 mkdir -p "$BUILD"
+# Zwischenspeicher des Compilers im Projektordner lassen, nicht im Benutzerordner
+export ZIG_GLOBAL_CACHE_DIR="$BUILD/zig" ZIG_LOCAL_CACHE_DIR="$BUILD/zig"
 PY="$BUILD/venv/bin/python3"
 if ! "$PY" -m ziglang version >/dev/null 2>&1; then
   echo "== Compiler laden (bleibt im Projektordner) =="
   python3 -m venv --clear "$BUILD/venv"
-  "$PY" -m pip install --quiet --disable-pip-version-check --only-binary :all: --require-hashes -r scripts/ziglang.txt
+  laden() { "$PY" -m pip install --quiet --disable-pip-version-check --no-cache-dir --only-binary :all: --require-hashes -r scripts/ziglang.txt; }
+  laden || { echo "Zweiter Versuch mit neuerem pip ..."; "$PY" -m pip install --quiet --upgrade pip; laden; }
 fi
 
 echo "== Bauen, das dauert einige Minuten =="
@@ -61,6 +64,7 @@ pkgbuild --root "$STAGE/pkg" --component-plist "$STAGE/components.plist" --ident
 ditto "$VST3" "$STAGE/zip/$NAME.vst3"
 cp docs/ANLEITUNG.txt "$STAGE/zip/"
 ditto -c -k --norsrc "$STAGE/zip" "$DIST/$NAME $VERSION macOS.zip"
+rm -rf "${STAGE:?}"
 
 if [ $INSTALL = 1 ]; then
   echo "== Installieren fuer diesen Benutzer =="
