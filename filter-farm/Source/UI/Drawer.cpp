@@ -62,8 +62,8 @@ void Drawer::Housing::paint (juce::Graphics& g)
     g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
     g.drawImage (theme::drawerHousing (look), getLocalBounds().toFloat());
     const auto colour = theme::letteringFor (look);
-    theme::drawTitle (g, DesignData::title_milkshake_svg, DesignData::title_milkshake_svgSize, { 40, 14, 210, 21.9f }, colour);
-    theme::drawHandAt (g, "SHAKES THE WHOLE COW", 41, 46.5f, 17.0f, colour);
+    theme::drawTitle (g, DesignData::title_milkshake_svg, DesignData::title_milkshake_svgSize, { 40, 12, 210, 21.9f }, colour);
+    theme::drawHandAt (g, "SHAKES THE WHOLE COW", 41, 44.5f, 17.0f, colour);
     theme::drawHandAt (g, "RANDOM", 1040, 34, 18.0f, colour, true);
     theme::drawHandAt (g, "CLEAR", 1150, 34, 18.0f, colour, true);
     for (int m = 0; m < kMods; ++m)
@@ -106,7 +106,8 @@ void Drawer::tick (bool dimmed)
 Drawer::Screen::Screen (FilterFarmProcessor& p) : proc (p)
 {
     setTitle ("Milkshake display");
-    setTooltip ("Click a shape or target to choose another one, SYNC or FREE to switch. ON switches a modulator off and on. MAP: then click the knob it should move. GRID shows all targets: click a field, drag up or down, double-click for 0.");
+    idle.prepare (1);
+    setTooltip ("Click a shape or target to choose another one, SYNC or FREE to switch. ON switches a modulator off and on, and starts it at +40 % if it has no depth yet. MAP: then click the knob it should move. GRID shows all targets: click a field, drag up or down, double-click for 0.");
 }
 
 juce::RangedAudioParameter* Drawer::Screen::cellParam (int m, int t) const { return proc.apvts.getParameter (FilterFarmProcessor::cellId (m, t)); }
@@ -120,10 +121,17 @@ void Drawer::Screen::tick (bool dimmed)
 {
     const auto s = proc.modulation();
     tracePos = (tracePos + 1) & 63; blink = (blink + 1) % 16;
+    const auto& d = proc.engine.display;
+    const auto on = proc.modsOn();
+    auto full = s;
+    for (auto& m : full.slot) { m.depth = 1; m.target = 0; for (auto& e : m.extra) e = 0; }
+    if (const int step = d.running ? d.step.load() : -1; step != idleStep) { idleStep = step; if (step >= 0 && d.stepPlays) idle.hit(); }
+    idle.process (1.0 / 30.0, full, { d.running, d.beat, d.bpm }, d.level);
     for (int m = 0; m < kMods; ++m)
     {
-        const float o = proc.engine.display.modOut[(size_t) m].load();
-        trace[(size_t) m][(size_t) ((tracePos + 63) & 63)] = fs::isActive (s.slot[m]) ? (s.slot[m].depth < 0 ? -o : o) : 0.0f;
+        const bool active = fs::isActive (s.slot[m]);
+        const float o = active ? d.modOut[(size_t) m].load() : idle.out[m].load();
+        trace[(size_t) m][(size_t) ((tracePos + 63) & 63)] = ! on[(size_t) m] ? 0.0f : active && s.slot[m].depth < 0 ? -o : o;
     }
     if (dim != dimmed) { dim = dimmed; repaint(); }
     else if (pick < 0) repaint();
@@ -155,7 +163,7 @@ void Drawer::Screen::paintColumns (juce::Graphics& g, const Settings& set)
     {
         const auto& s = set.slot[m];
         const float x0 = headW + colW * (float) m, tx = x0 + 9;
-        const bool lit = switched[(size_t) m], on = lit && fs::isActive (s);
+        const bool lit = switched[(size_t) m], on = lit;            // only modulators that are switched off are dimmed
         const float a = on ? 1.0f : 0.42f;
         g.setColour (theme::barDark.withAlpha (on ? 0.42f : 0.2f)); g.fillRect (x0 + 2, 3.0f, colW - 5, 158.0f);
         g.setColour ((on ? theme::violet : theme::raster).withAlpha (0.9f)); g.fillRect (x0 + 2, 3.0f, colW - 5, 1.5f);
@@ -164,12 +172,12 @@ void Drawer::Screen::paintColumns (juce::Graphics& g, const Settings& set)
         juce::Path line;
         for (int k = 0; k < 64; ++k)
         {
-            const float x = tx + 15 + (float) k * 1.05f, y = 18.0f - trace[(size_t) m][(size_t) ((tracePos + k) & 63)] * 11.0f;
+            const float x = tx + 15 + (float) k * 0.85f, y = 18.0f - trace[(size_t) m][(size_t) ((tracePos + k) & 63)] * 11.0f;
             if (k == 0) line.startNewSubPath (x, y); else line.lineTo (x, y);
         }
         g.setColour (theme::neon.withAlpha (a)); g.strokePath (line, juce::PathStrokeType (1.7f));
         if (on) { g.setColour (theme::yellow); g.fillEllipse (juce::Rectangle<float> (5, 5).withCentre (line.getCurrentPosition())); }
-        put (percent (s.depth) + "%", x0, 0, 18, theme::pinkText.withAlpha (a), colW - 8, juce::Justification::centredRight);
+        put (percent (s.depth) + " %", x0, 0, 18, theme::pinkText.withAlpha (a), colW - 8, juce::Justification::centredRight);
 
         put (kShapeNames[s.shape], tx, 1, 20, theme::neon.withAlpha (a));
         float x = tx;
@@ -282,7 +290,7 @@ void Drawer::Screen::mouseDown (const juce::MouseEvent& e)
     else
     {
         const float in = x - headW - colW * (float) m;
-        if (in < onX + onW + 2) proc.setModOn (m, ! proc.modsOn()[(size_t) m]);
+        if (in < onX + onW + 2) proc.clickModOn (m);
         else if (in < mapX + mapW + 4) { if (onMap) onMap (m); }
         else for (int t = 0; t < fs::kNumTargets; ++t) if (t != set.slot[m].target && std::abs (amount (set.slot[m], t)) > 0.004f) { showTable (true); break; }
     }

@@ -60,7 +60,12 @@ void StepGrid::refresh()
     // What is actually heard: the morphed cutoff, drawn as a thin marker.
     auto h = proc.patterns.get (0);
     const auto b = proc.patterns.get (1);
-    for (size_t i = 0; i < 16; ++i) h[i].cutoff += (b[i].cutoff - h[i].cutoff) * m;
+    for (size_t i = 0; i < 16; ++i)
+    {
+        h[i].cutoff += (b[i].cutoff - h[i].cutoff) * m;
+        h[i].resonance += (b[i].resonance - h[i].resonance) * m;
+        h[i].drive += (b[i].drive - h[i].drive) * m;
+    }
 
     if (now != shown || h != heard || pat != pattern || sel != selected || act != activeStep || len != length
         || run != running || pl != plays || (run && std::abs (cut - liveCutoff) > 0.002f))
@@ -84,7 +89,7 @@ void StepGrid::paint (juce::Graphics& g)
     // Raster behind the cutoff lane: one line per decade region
     const auto cut = laneArea (Cutoff).withTrimmedLeft (gutter).toFloat();
     g.setColour (theme::raster.withAlpha (0.55f));
-    for (float f : { 100.0f, 1000.0f, 10000.0f }) { const float y = cut.getBottom() - cut.getHeight() * fs::hzToNorm (f); g.fillRect (cut.getX(), y, cut.getWidth(), 1.0f); }
+    for (float f : { 100.0f, 1000.0f, 10000.0f }) { const float y = cutoffY (fs::hzToNorm (f)); g.fillRect (cut.getX(), y, cut.getWidth(), 1.0f); }
     for (int i = 0; i <= 16; i += 4) g.fillRect (cut.getX() + cut.getWidth() * (float) i / 16.0f - 0.5f, cut.getY(), 1.0f, (float) laneArea (Type).getBottom() - cut.getY());
 
     for (int i = 0; i < 16; ++i)
@@ -109,7 +114,7 @@ void StepGrid::paint (juce::Graphics& g)
             const bool vertical = l == Cutoff || l == Reso;
             g.setColour (theme::barDark.withAlpha (0.30f * alpha));
             g.fillRect (c);
-            const auto filled = vertical ? c.withTop (c.getBottom() - juce::jmax (2.0f, c.getHeight() * v)) : c.withWidth (juce::jmax (1.5f, c.getWidth() * v));
+            const auto filled = vertical ? c.withTop (l == Cutoff ? juce::jmin (c.getBottom() - 2.0f, cutoffY (v)) : c.getBottom() - juce::jmax (2.0f, c.getHeight() * v)) : c.withWidth (juce::jmax (1.5f, c.getWidth() * v));
             if (hot && l == Cutoff) g.setColour (theme::pink);
             else if (vertical)      g.setGradientFill (juce::ColourGradient (colour.withMultipliedAlpha (alpha), 0, c.getY(), colour.interpolatedWith (theme::barDark, 0.55f).withMultipliedAlpha (alpha), 0, c.getBottom(), false));
             else                    g.setColour (theme::bar.interpolatedWith (theme::barDark, 0.35f).withMultipliedAlpha (alpha));
@@ -137,7 +142,7 @@ void StepGrid::paint (juce::Graphics& g)
 
     // What you hear: the morphed cutoffs as one glowing line
     juce::Path line;
-    const auto yOf = [&] (float v) { return cut.getBottom() - cut.getHeight() * v; };
+    const auto yOf = [&] (float v) { return cutoffY (v); };
     for (int i = 0; i < length; ++i)
     {
         const auto c = cell (Cutoff, i).toFloat();
@@ -164,7 +169,8 @@ void StepGrid::write (int step, int lane, int y)
     const auto c = cell (lane, step);
     auto s = proc.patterns.get (pattern, step);
     float v = 0;
-    if (lane == Cutoff || lane == Reso) v = 1.0f - (float) (y - c.getY()) / (float) c.getHeight();
+    if (lane == Cutoff) v = ((float) c.getBottom() - (float) y) / ((float) c.getHeight() - headroom);
+    else if (lane == Reso) v = 1.0f - (float) (y - c.getY()) / (float) c.getHeight();
     else v = (float) y;   // horizontal lanes pass a ready value * 1000
     if (lane != Cutoff && lane != Reso) v *= 0.001f;
     setValue (s, lane, juce::jlimit (0.0f, 1.0f, v));

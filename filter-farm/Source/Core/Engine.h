@@ -47,6 +47,7 @@ struct Display
     std::atomic<int> step { 0 }, cycle { 16 };
     std::atomic<bool> running { false }, stepPlays { true };
     std::atomic<float> cutoff { 0 }, level { 0 }, morph { 0 };
+    std::atomic<double> beat { 0 }, bpm { 120 };                 // song position for the drawer's idle curves
     std::array<std::atomic<float>, kNumOwnTargets> modded {};   // knob position 0..1 including MILKSHAKE
     std::array<std::atomic<float>, milkshake::kMods> modOut {};
 };

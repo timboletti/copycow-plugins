@@ -55,6 +55,7 @@ public:
 
     std::array<bool, milkshake::kMods> modsOn() const noexcept;      // ON buttons; modulation() ignores them
     void setModOn (int mod, bool on);
+    void clickModOn (int mod);             // ON button: a modulator without effect starts at +40 % instead of switching off
     /** MAP: makes a target the modulator's main target, or adds it at +40 %. Switches the modulator on. */
     void assignTarget (int mod, int target, bool add);
 

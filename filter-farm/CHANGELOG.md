@@ -1,6 +1,13 @@
 # Changelog
 
-Aktuelle Version: **1.6.1**
+Aktuelle Version: **1.7.0**
+
+## 1.7.0 (2026-12-27)
+
+- Eine Kuh läuft über die Cutoff-Linie: springt über stumme Steps, torkelt bei Drunk, wird rot bei viel Drive und grast bei Stopp
+- MILK-SHAKE: Klick auf ON startet mit +40 %, wenn der Modulator noch keine Wirkung hat
+- MILK-SHAKE: nur ausgeschaltete Modulatoren sind gedimmt, die Kurven laufen auch bei DEPTH 0
+- Kuhfell: Lederstücke der Schublade sitzen gleichmäßiger um die Schrift
 
 ## 1.6.1 (2026-12-27)
 

@@ -432,7 +432,7 @@ static void testEditor (const juce::String& folder)
     const auto mouse = [&] (juce::Point<float> at, juce::Point<float> down) { const auto now = juce::Time::getCurrentTime(); return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, grid, grid, now, down, now, 1, false); };
     const float w = (float) (grid->getWidth() - theme::gutter) / 16.0f; const auto x = [&] (int step) { return (float) theme::gutter + w * ((float) step + 0.5f); };
 
-    juce::Point<float> from { x (0), 118 }, to { x (9), 34 };
+    juce::Point<float> from { x (0), 118 }, to { x (9), 58 };
     grid->mouseDown (mouse (from, from)); for (int k = 1; k <= 3; ++k) grid->mouseDrag (mouse (from + (to - from) * ((float) k / 3), from)); grid->mouseUp (mouse (to, from));
     bool rising = true; const auto p = r.p.patterns.get (0); for (size_t i = 1; i < 10; ++i) rising &= p[i].cutoff > p[i - 1].cutoff; check (rising && r.p.selectedStep == 9, "One sweep draws a cutoff ramp across ten steps");
     const bool was = p[4].enabled; juce::Point<float> head { x (4), 10 }; grid->mouseDown (mouse (head, head)); grid->mouseUp (mouse (head, head)); check (r.p.patterns.get (0, 4).enabled != was && r.p.selectedStep == 4, "Clicking a number switches the step and selects it");
@@ -464,7 +464,9 @@ static void testEditor (const juce::String& folder)
             MapLayer* map = nullptr; for (auto* c : content->getChildren()) if (auto* m = dynamic_cast<MapLayer*> (c)) map = m;
             const auto colX = [] (int m, float in) { return 64.0f + 137.0f * (float) m + in; };
             const auto press2 = [&] (juce::Point<float> at, bool shift) { const auto now = juce::Time::getCurrentTime(); const juce::ModifierKeys k (juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0)); map->mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, k, 1.0f, 0, 0, 0, 0, map, map, now, at, now, 1, false)); };
-            const auto backup = r.p.modulation(); click (colX (2, 20), 147); const bool off1 = ! r.p.modsOn()[2]; pump (80); shot ("drawer-off", 1.0f); click (colX (2, 20), 147); check (off1 && r.p.modsOn()[2], "ON switches a modulator off and on");
+            const auto backup = r.p.modulation(); click (colX (2, 20), 147); const bool off1 = ! r.p.modsOn()[2]; pump (80); shot ("drawer-off", 1.0f); click (colX (2, 20), 147); check (off1 && r.p.modsOn()[2], "ON switches a modulator off and on, its settings stay");
+            r.p.setModulation (fs::defaultModulation()); click (colX (5, 20), 147); const bool wakes = r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f; click (colX (5, 20), 147); const bool thenOff = ! r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f; r.p.setModulation (fs::defaultModulation()); click (colX (5, 20), 147); check (wakes && thenOff && r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f, "ON without effect starts at +40 %, with effect it only switches");
+            r.p.setModulation (fs::defaultModulation()); for (int k = 0; k < 60; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer-idle", 1.0f);
             bool each = true, shifted = true, front = true; juce::StringArray missed;
             for (int m = 0; m < 8; ++m) for (int t = 0; t < fs::kNumTargets; ++t)
             {
@@ -500,6 +502,20 @@ static void testEditor (const juce::String& folder)
         next.p.presets.load (2); const bool kept = next.p.look == 2; const auto from = [&] (const char* key, const char* v) { auto x = next.p.toXml (false); auto* e = x->getChildByName ("EDITOR"); e->removeAttribute ("look"); if (key != nullptr) e->setAttribute (key, v); next.p.fromXml (*x, false); return next.p.look.load(); };
         check (kept && from (nullptr, "") == 0 && from ("look", "9") == 0 && from ("housing", "wood") == 1 && ! next.p.toXml (true)->toString().contains ("look="), "Presets leave the look alone; missing or unknown means metal; wood from 1.4 stays wood");
         r.p.setLook (chosenBefore);
+    }
+    {   // the cow
+        Cow* cow = nullptr; for (auto* c : content->getChildren()) if (auto* k = dynamic_cast<Cow*> (c)) cow = k;
+        r.set ("direction", 0); r.set ("division", 3); r.set ("length", 16); r.set ("morph", 0); r.set ("skipMuted", 0); r.set ("bypass", 0); r.set ("cutoffOffset", 0);
+        auto pt = r.p.patterns.get (0); for (size_t i = 0; i < 16; ++i) { pt[i] = {}; pt[i].cutoff = 0.4f + 0.035f * (float) i; pt[i].gate = 1; } pt[5].enabled = pt[10].enabled = false; r.p.patterns.set (0, pt); r.p.patterns.set (1, pt); ed->setSize (1240, 818);
+        const auto play = [&] (int ticks, std::function<void()> each) { for (int k = 0; k < ticks; ++k) { auto bb = drums (48000, 0.034); r.run (bb); pump (34); if (each) each(); } };
+        int near = 0, all = 0; float airMuted = 0, airPlain = 0; bool inside = true, shotDone = false;
+        play (140, [&] { const int st = r.p.engine.display.step; const float want = grid->stepX (st), w16 = (float) (grid->getWidth() - theme::gutter) / 16.0f; ++all; near += std::abs (cow->x - want) < w16 * 1.1f; if (st == 5 || st == 10) airMuted = std::max (airMuted, cow->height); if (st == 3 || st == 8) airPlain = std::max (airPlain, cow->height); inside &= cow->x > -60 && cow->x < (float) grid->getWidth() + 60; if (! shotDone && st == 5 && cow->height > 12) { shot ("cow-leap"); shotDone = true; } });
+        check (near > all * 0.85 && inside && ! cow->facesLeft, "Cow keeps up with the steps (" + juce::String (near) + " of " + juce::String (all) + ")"); check (airMuted > 10 && airPlain < 4, "Cow leaps over muted steps");
+        r.set ("direction", 1); play (30, {}); check (cow->facesLeft, "Reverse: cow turns around"); r.set ("direction", 4); r.set ("driveOffset", 80); r.set ("resOffset", 60); play (25, {}); check (cow->drunk, "Drunk: cow staggers"); shot ("cow-drunk"); r.set ("cutoffOffset", 0); r.set ("driveOffset", 0); r.set ("resOffset", 0); r.set ("direction", 0);
+        r.set ("division", 5); near = all = 0; play (60, [&] { ++all; near += cow->x > -60; }); shot ("cow-fast"); check (near == all, "Fast patterns: cow gallops on"); r.set ("division", 4);
+        r.host.playing = false; r.p.selectedStep = 12; play (30, {}); check (! cow->running && std::abs (cow->x - grid->stepX (12)) < 2 && cow->height < 1, "Stopped: cow grazes on the selected step"); shot ("cow-graze"); r.host.playing = true;
+        auto* under = content->getComponentAt (theme::gridArea.getX() + (int) cow->x, theme::gridArea.getY() + 60); check (under == grid, "Cow does not catch the mouse");
+        const auto c0 = grid->lineY (grid->stepX (0)); check (c0 > 50 && c0 < 124, "Steps leave room for the cow");
     }
     {   // plaque
         auto* at = content->getComponentAt (1085, 59); auto* tip = dynamic_cast<juce::TooltipClient*> (at); check (tip != nullptr && tip->getTooltip() == "FILTER-FARM " JucePlugin_VersionString, "Plaque shows " + (tip != nullptr ? tip->getTooltip() : juce::String ("nothing")));
@@ -540,6 +556,7 @@ static void takePictures (const juce::File& folder)
         for (int k = 0; k < 90; ++k) { auto b = drums (48000, 0.033); r.run (b); juce::MessageManager::getInstance()->runDispatchLoopUntil (34); }
         const auto f = folder.getChildFile (name); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), o);
     };
+    r.set ("division", 3);
     take ("metall.png", theme::height); r.p.look = 1; take ("holz.png", theme::height); r.p.look = 2; take ("fell.png", theme::height);
     r.p.look = 0; r.p.modOpen = true; take ("milkshake.png", theme::height + 8 + Drawer::height);
     r.p.editorBeingDeleted (ed.get()); ed.reset();

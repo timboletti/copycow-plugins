@@ -185,6 +185,13 @@ static void putParameter (juce::AudioProcessorValueTreeState& state, const juce:
 
 void FilterFarmProcessor::setModOn (int m, bool on) { putParameter (apvts, modId (m, "On"), on ? 1.0f : 0.0f); }
 
+void FilterFarmProcessor::clickModOn (int m)
+{
+    if (fs::isActive (modulation().slot[m])) { setModOn (m, ! modsOn()[(size_t) m]); return; }
+    putParameter (apvts, modId (m, "Depth"), 0.4f);
+    setModOn (m, true);
+}
+
 void FilterFarmProcessor::assignTarget (int m, int t, bool add)
 {
     const auto s = modulation().slot[m];

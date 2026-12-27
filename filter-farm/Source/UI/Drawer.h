@@ -53,6 +53,8 @@ private:
 
         FilterFarmProcessor& proc;
         std::array<std::array<float, 64>, milkshake::kMods> trace {};
+        milkshake::Engine idle;                    // draws the curve of modulators that are on but have no depth yet
+        int idleStep = -1;
         int blink = 0, tracePos = 0, pick = -1;               // pick: 2 * modulator + (0 shape, 1 target)
         bool table = false, dim = false;
         juce::RangedAudioParameter* dragged = nullptr;

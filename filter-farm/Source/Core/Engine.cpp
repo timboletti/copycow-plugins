@@ -43,6 +43,7 @@ void Engine::applyModulation (const EngineParams& p, float seconds)
     display.level.store (std::max (followPeak, display.level.load (std::memory_order_relaxed) * std::exp (-seconds / 0.12f)), std::memory_order_relaxed);
     followPeak = 0.0f;
     live = p;
+    display.beat.store (position, std::memory_order_relaxed); display.bpm.store (transport.bpm, std::memory_order_relaxed);
 
     static const float skew = std::log (0.5f) / std::log (39.0f / 499.0f);      // same curve as the Release knob
     const auto move = [this] (int which, float normalised, auto&& write)

@@ -3,6 +3,7 @@
 #include "Drawer.h"
 #include "PresetBrowser.h"
 #include "MapLayer.h"
+#include "Cow.h"
 
 class FilterFarmEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -124,6 +125,7 @@ private:
     Field restMode { "Off Steps", "What you hear on skipped steps and after a step's gate has closed. Hold keeps the last filter setting and ignores gates." };
     Field character { "Character", "Clean: transparent. Warm: rounded. Acid: sharp and squelchy. Grit: rough and overdriven." };
     StepGrid grid;
+    Cow cow { proc, grid };
     // ---- display, last line
     juce::TextButton editA { "EDIT A" }, editB { "EDIT B" }, copyAB { "COPY > B" }, swapAB { "SWAP" }, seedLock { "LOCK" };
     Field rndStyle { "Randomize" };
