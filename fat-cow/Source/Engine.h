@@ -36,7 +36,7 @@ public:
             case Diode:  return cow == 0 ? std::tanh (z) : cow == 1 ? z / std::pow (1 + std::pow (std::abs (z), 6.0), 1.0 / 6) : z > 0 ? std::tanh (1.6 * z) : 0.5 * std::tanh (3.2 * z);
             case Tape:   return cow == 0 ? z / std::sqrt (1 + z * z) : cow == 1 ? std::tanh (z + 0.22 * std::tanh (z) * std::tanh (z)) : 2 / cow::pi * std::atan (cow::pi / 2 * (1.5 * z + 0.35 * std::tanh (z) * std::tanh (z)));
             case Octave: return cow == 0 ? std::tanh (1.5 * (z + std::sqrt (z * z + 0.0025)) * 0.5) : cow == 1 ? std::tanh (1.4 * std::sqrt (z * z + 0.0009)) : tri (1.6 * std::abs (z));
-            default:     { const double c = cow::clamp (z, -1, 1); return cow == 2 ? c : 1.5 * c - 0.5 * c * c * c; }
+            default:     { const double c = cow::clamp (z, -1, 1); return cow == 2 ? c : cow == 1 ? 1.5 * c - 0.5 * c * c * c : Preamp::still (z); }
         }
     }
     double value (int id, double z) const { double u; const Node* n = find (id, z, u); return n[0].f + (n[1].f - n[0].f) * u; }
@@ -101,16 +101,16 @@ private:
 // Ein Verzerrer mit allem, was er sich merkt. Je Kanal zwei davon, damit ein Wechsel ueberblenden kann
 struct Cell
 {
-    enum Kind { Curve, Circuit, Magnet }; Shaper shaper; DiodeCircuit diode; TapeCore tape; cow::Lag lag; int kind = Curve, delay = 0; double last = 0;
-    void prepare (double fs) { diode.prepare (fs); tape.prepare (fs); shaper = {}; lag = {}; kind = Curve; delay = 0; last = 0; }
+    enum Kind { Curve, Circuit, Magnet, Iron }; Preamp iron; Shaper shaper; DiodeCircuit diode; TapeCore tape; cow::Lag lag; int kind = Curve, delay = 0; double last = 0;
+    void prepare (double fs) { diode.prepare (fs); tape.prepare (fs); iron.prepare (fs); shaper = {}; lag = {}; kind = Curve; delay = 0; last = 0; }
     // total = Verzoegerung, die alle Wege haben. Der Kondensator bringt einen Teil davon selbst mit
-    void start (int id, bool hq, int total, double fs, double from)
+    void start (int id, bool hq, int total, double fs, double from, double offset)
     {
-        const int type = id / 3, cow = id % 3; kind = hq && type == Diode ? Circuit : hq && type == Tape ? Magnet : Curve; last = from; lag = {}; delay = total;
+        const int type = id / 3, cow = id % 3; kind = type == Glue && cow == 0 ? Iron : hq && type == Diode ? Circuit : hq && type == Tape ? Magnet : Curve; last = from; lag = {}; delay = total;
         if (kind == Circuit) { diode.set (cow); delay = total - std::min (total, (int) std::lround (0.5 * fs / (2 * cow::pi * diodeSpec (cow).corner()))); }
-        else if (kind == Magnet) { tape.set (cow); delay = total - std::min (total, (int) std::lround (0.000013 * fs)); } else { shaper.id = -1; shaper.last = from; shaper.set (id); }
+        else if (kind == Magnet) { tape.set (cow); delay = total - std::min (total, (int) std::lround (0.000013 * fs)); } else if (kind == Iron) iron.reset (offset); else { shaper.id = -1; shaper.last = from; shaper.set (id); }
     }
-    double tick (double z) { last = z; const double y = kind == Curve ? shaper.tick (z) : kind == Circuit ? diode.tick (z) : tape.tick (z); return delay ? lag.tick (y, delay) : y; }
+    double tick (double z) { last = z; const double y = kind == Curve ? shaper.tick (z) : kind == Circuit ? diode.tick (z) : kind == Iron ? iron.tick (z) : tape.tick (z); return delay ? lag.tick (y, delay) : y; }
 };
 
 // Werte eines Bandes, einmal je 32 Samples berechnet, dazwischen linear
@@ -138,7 +138,7 @@ public:
     {
         auto& rs = quality[gate.hq]; rs.reset(); fs = sr * rs.factor; hold = gate.hq ? spare : 0; ironFor = 0; peak = 0;
         subSplit = {}; lowSplit = {}; highSplit = {}; lowAlign = subLow = subHigh = {}; for (auto& t : tone) t = {}; for (auto& e : ear) e = {}; for (auto& f : flat) f = {}; match.in = match.out = 0;
-        for (int b = 0; b < 4; ++b) { fading[b] = 0; for (auto& c : ch[(size_t) b]) { c.prepare (fs); c.cell[0].start (to[b].id, gate.hq, hold, fs, 0); } }
+        for (int b = 0; b < 4; ++b) { fading[b] = 0; for (auto& c : ch[(size_t) b]) { c.prepare (fs); c.cell[0].start (to[b].id, gate.hq, hold, fs, 0, to[b].offset); } }
         cTilt = cow::Shelf::coef (900, fs); cTone = cow::Shelf::coef (900, fs); cIron = cow::Shelf::coef (170, fs); cDc = cow::Shelf::coef (12, fs); cEarL = cow::Shelf::coef (80, fs); cEarH = cow::Shelf::coef (1500, fs);
         up = 1 - std::exp (-1 / (0.0004 * fs)); down = 1 - std::exp (-1 / (0.02 * fs)); slowC = 1 - std::exp (-1 / (0.045 * fs));
     }
@@ -219,10 +219,10 @@ private:
         for (int b = 0; b < 4; ++b)
         {
             const Band& w = s.band[b == 3 ? 1 : b]; auto& B = to[b]; const int id = w.type * 3 + w.cow; const bool changed = id != B.id, still = gate.hq && (w.type == Diode || w.type == Tape); auto curve = [&] (double z) { return still ? StillCurves::get().value (w.type, w.cow, z) : Curves::get().value (id, z); };
-            if (! started) { for (auto& c : ch[(size_t) b]) c.cell[c.cur].start (id, gate.hq, hold, fs, 0); fatNow[b] = w.fat; }
-            else if (changed) { for (auto& c : ch[(size_t) b]) { const double from = c.cell[c.cur].last; c.cur ^= 1; c.cell[c.cur].start (id, gate.hq, hold, fs, from); } oldRest[b] = B.rest; fading[b] = (int) fadeLength; }
+            if (! started) { for (auto& c : ch[(size_t) b]) c.cell[c.cur].start (id, gate.hq, hold, fs, 0, 0); fatNow[b] = w.fat; }
+            else if (changed) { for (auto& c : ch[(size_t) b]) { const double from = c.cell[c.cur].last; c.cur ^= 1; c.cell[c.cur].start (id, gate.hq, hold, fs, from, B.offset); } oldRest[b] = B.rest; fading[b] = (int) fadeLength; }
             B.id = id; B.type = w.type; B.cow = w.cow; go (fatNow[b], w.fat); const float f = (float) fatNow[b];
-            go (driveNow[b], driveDb (f, w.type, w.cow)); B.gain = cow::db (driveNow[b]); B.offset = (S.bias - 0.5) * 1.5 * std::pow (B.gain, 0.75); B.rest = curve (B.offset);
+            go (driveNow[b], driveDb (f, w.type, w.cow)); B.gain = cow::db (driveNow[b]); B.offset = (S.bias - 0.5) * 1.5 * std::pow (B.gain, 0.75); B.rest = id == Glue * 3 ? 0 : curve (B.offset); if (! started) for (auto& c : ch[(size_t) b]) c.cell[c.cur].iron.reset (B.offset);
             const double fadeIn = cow::clamp (f / (w.type == Octave ? 0.7 : 0.08), 0, 1); B.blend = fadeIn * fadeIn * (3 - 2 * fadeIn);
             go (B.low, w.type == Tape && w.cow == 1 ? 1 + 1.2 * f : 1); B.damp = cow::Shelf::coef (19000 * std::pow (w.cow == 0 ? 0.42 : 0.6, f), fs); go (B.wear, w.type == Tape ? std::min (1.0, f / 0.1) : 0); go (B.punch, w.type == Glue && w.cow == 1 ? 1.6 * f : 0);
             // Erwartete Lautstaerke sofort ausgleichen, den Rest misst der Matcher

@@ -34,6 +34,17 @@ int main (int argc, char** argv)
       const double moved = jump (run (p, h, x, sr, 128, true, [&] (int k) { if (k % 40 == 0) { P ("type", (float) (k / 40 % 5)); P ("cow", (float) (k / 200 % 3)); } if (k % 170 == 0) P ("multi", (float) (k / 170 % 2)); if (k % 230 == 0) P ("on", (float) (k / 230 % 3 != 1)); }), 4800); CHECK (moved < still * 1.6 + 0.02, "Umschalten im Betrieb ohne Knacken (" << moved << " gegen " << still << " im Stand)"); P ("on", 1); }
     { p.loadPreset (60 + 9 * 6); double lo = 99, hi = -99; const double ref = ear (in, sr, 24000); for (float f : { 0.05f, 0.3f, 0.6f, 1.0f }) { P ("fat", f); const double d = ear (run (p, h, in, sr, 512), sr, 24000) - ref; lo = jmin (lo, d); hi = jmax (hi, d); } CHECK (hi - lo < 4, "AUTO GAIN: FAT von 5 bis 100 aendert die Lautheit um " << hi - lo << " dB"); }
 
+    // GLUE CALF: Transistor-Preamp mit Uebertrager
+    for (int q : { 0, 1 })
+    {
+        const String hq = q ? "HQ " : ""; p.loadPreset (60); P ("hq", (float) q); P ("multi", 0); P ("sub", 0); P ("bias", 0.5f); P ("tilt", 0.5f); P ("tone", 0.5f); P ("auto", 0); P ("type", 4); P ("cow", 0); P ("mix", 1); p.prepareToPlay (sr, 512); const int lat = p.getLatencySamples();
+        P ("fat", 0); { const double d = toDb (diff (in, run (p, h, in, sr, 512), lat, 9600)); CHECK (d < -45, hq << "GLUE CALF: FAT 0 ist das Original (" << d << " dB)"); }
+        P ("fat", 0.3f); double third[2]; int k = 0; for (double hz : { 40.0, 400.0 }) { const auto y = run (p, h, sine (sr, 2, hz, 0.3f), sr, 512); third[k++] = 20 * std::log10 (std::abs (tone (y, sr, 3 * hz, 48000, lat)) / std::abs (tone (y, sr, hz, 48000, lat))); } CHECK (third[0] > third[1] + 3, hq << "GLUE CALF: Bass saettigt frueher (3. Oberton bei 40 Hz " << String (third[0], 1) << ", bei 400 Hz " << String (third[1], 1) << " dB)");
+        double loss = 0, phase = 0; for (float f : { 0.12f, 0.4f, 0.9f }) for (double hz : { 40.0, 80.0, 200.0, 1000.0, 3000.0 }) { P ("fat", f); P ("mix", 1); const auto x = sine (sr, 2, hz, 0.3f); const auto w = tone (run (p, h, x, sr, 512), sr, hz, 48000, lat); const double deg = std::arg (w) * 180 / MathConstants<double>::pi; if (std::abs (deg) > std::abs (phase)) phase = deg; P ("mix", 0.5f); loss = jmin (loss, 20 * std::log10 (std::abs (tone (run (p, h, x, sr, 512), sr, hz, 48000, lat)) / (0.5 * (0.3 + std::abs (w))))); }
+        CHECK (std::abs (phase) < 25 && loss > -0.5, hq << "GLUE CALF: Phase gegen das Original hoechstens " << String (phase, 1) << " Grad, MIX 50 verliert " << String (loss, 2) << " dB");
+        P ("mix", 1); P ("auto", 1); P ("bias", 0.85f); P ("fat", 0.8f); { Sound silent (2, 96000); silent.clear(); const auto y = run (p, h, silent, sr, 512); CHECK (y.getMagnitude (0, 96000) < 1.0e-3f, hq << "GLUE CALF mit BIAS: kein Rumsen in der Stille (" << y.getMagnitude (0, 96000) << ")"); } P ("hq", 0);
+    }
+
     // HQ: 8-fach, DIODE als Schaltung, TAPE als Magnetband
     {
         p.loadPreset (60); p.prepareToPlay (sr, 512); const int l0 = p.getLatencySamples(); P ("hq", 1); p.prepareToPlay (sr, 512); CHECK (l0 == p.getLatencySamples(), "HQ an und aus: gleiche Latenz (" << l0 << " Samples)");

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (2026-12-28)
+
+### Changed
+
+- GLUE CALF is now a transistor preamp with an output transformer: two uneven stages, and bass saturates earlier than highs. It works with HQ on or off
+- Presets and projects that use GLUE CALF sound slightly different. Everything else stays the same
+
 ## 1.2.0 (2026-12-28)
 
 ### New

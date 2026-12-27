@@ -1,8 +1,8 @@
-COPYCOW FAT-COW 1.2.0
+COPYCOW FAT-COW 1.3.0
 Full fat distortion
 
 INSTALLIEREN
-"CC FAT-COW 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC FAT-COW 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -10,6 +10,7 @@ SOFORT LOSLEGEN
 FAT aufdrehen. Darunter liegt alles andere:
 FOLD, DIODE, TAPE, OCTAVE, GLUE   im Display: die Art der Verzerrung
 CALF, COW, BULL                   weich, kraeftig, brutal
+GLUE CALF ist ein Transistor-Preamp mit Uebertrager: Baesse saettigen frueher als Hoehen.
 TILT      was verzerrt wird: links die Tiefen, rechts die Hoehen
 BIAS      schief verzerren, fuer Growls
 TONE      der verzerrte Klang dunkler oder heller

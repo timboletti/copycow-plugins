@@ -1,4 +1,4 @@
-// FAT-COW, HQ: Verzerrer mit Gedaechtnis.
+// FAT-COW: Verzerrer mit Gedaechtnis. DIODE und TAPE nur mit HQ, der Preamp (GLUE CALF) immer.
 // DIODE: Diodenklipper als Schaltung (Widerstand, Kondensator, zwei Diodenzweige) in Wellendigitaltechnik mit chowdsp_wdf (BSD).
 // TAPE:  magnetische Hysterese nach Jiles und Atherton, beschrieben in J. Chowdhury, "Real-time Physical Modelling for
 //        Analog Tape Machines", DAFx 2019. Eigene Umsetzung mit eigenem Loesungsweg, kein uebernommener Code.
@@ -99,5 +99,28 @@ private:
         l.h = to; return l.m;
     }
     const Langevin& curve = Langevin::get(); const TapeSpec* spec = &tapeSpec (0); Layer layer[2]; double bs = 0, bc = 1, cw = 0, sw = 1; int turn = 0;
+};
+
+// GLUE CALF: Transistor-Preamp mit Uebertrager. Zwei gegenphasige, unsymmetrische Stufen mit Koppelkondensatoren, dahinter ein
+// Eisenkern. Dessen Fluss folgt dem Integral der Spannung, tiefe Toene saettigen ihn darum frueher als hohe.
+class Preamp
+{
+public:
+    void prepare (double sampleRate) { constexpr double w = 6.283185307179586; hp = 1 - std::exp (-w * 1.5 / sampleRate); leak = std::exp (-w * 3 / sampleRate); turn = w * 150 / sampleRate; charge = 1 - std::exp (-1 / (0.025 * sampleRate)); reset (0); }
+    void reset (double offset) { shift = lean (offset); c1 = first (offset, std::min (0.35, shift)); c2 = flux = 0; }   // Kondensator schon auf Ruhelage geladen, sonst rumst es bei BIAS
+    static double still (double z) { return second (first (z, 0)); }                // Kennlinie ohne Gedaechtnis, fuer die erwartete Lautheit
+    double tick (double z) noexcept
+    {
+        shift += (lean (z) - shift) * charge;      // laute Stellen verschieben den Arbeitspunkt
+        double a = first (z, std::min (0.35, shift)); c1 += (a - c1) * hp; a -= c1; double b = second (a); c2 += (b - c2) * hp; b -= c2;
+        flux = flux * leak + b * turn; const double f2 = flux * flux, pull = 0.30 * flux * f2 / (1 + 0.12 * f2);   // Magnetisierungsstrom steigt steil, sobald der Kern voll ist
+        flux -= pull * turn; return b - 0.30 * pull;
+    }
+private:
+    static double stage (double x, double lean) { const double b = std::tanh (lean); return (std::tanh (x + lean) - b) / (1 - b * b); }
+    static double lean (double z) { return std::max (0.0, std::abs (z) - 0.8) * 0.12; }
+    static double first (double z, double more) { return -stage (0.8 * z, 0.62 + more); }
+    static double second (double a) { return -stage (1.3 * a, 0.06) / 1.04; }
+    double hp = 0, leak = 0, turn = 0, charge = 0, c1 = 0, c2 = 0, flux = 0, shift = 0;
 };
 } // namespace fat
