@@ -18,11 +18,22 @@ void CurveEditor::setFields (int m) { fields.setMode (m); fieldsKey.setButtonTex
 
 void CurveEditor::refresh() { if (fieldsKey.getButtonText() != Fields::name (proc.fields)) setFields (proc.fields); if (dragPoint < 0 && dragSeg < 0 && lastScratch < 0) { curve = proc.getCurve(); hoverPoint = hoverSeg = -1; } redraw(); }
 
+void CurveEditor::bounceFields (float phase, float wet)
+{
+    // Jeder Step, den die Abspielposition erreicht, stoesst sein Stueck Boden an. Bei schnellen Raten koennen es mehrere pro Bild sein
+    const int now = jlimit (0, grid - 1, (int) (phase * (float) grid)); const bool again = phase < lastPhase; lastPhase = phase;
+    if (now == lastStep && ! again) return;
+    int from = lastStep < 0 || lastStep >= grid ? now : (lastStep + 1) % grid; if (again && now == lastStep) from = now;
+    const float amount = value (id::depth) * .01f * value (id::motion) * .01f * wet * (value (id::range) < 0 ? -1.0f : 1.0f) * (value (id::range) == 0 ? 0.0f : 1.0f);
+    if (proc.core.uiActive) for (int s = from, n = 0; n < grid; s = (s + 1) % grid, ++n) { const float x = ((float) s + .5f) / (float) grid; fields.step (x, 1.0f / (float) grid, valueAt (x) * amount); if (s == now) break; }
+    lastStep = now;
+}
+
 void CurveEditor::updatePlayhead()
 {
     // Nur neu zeichnen, wenn sich Sichtbares geaendert hat
     const float ph = proc.core.uiPhase, l = proc.core.uiSemiL, r = proc.core.uiSemiR, ra = value (id::range), mu = value (id::mutate), de = value (id::depth); const int se = (int) value (id::seed); const bool ac = proc.core.uiActive;
-    if (const float wet = value (id::mix) * .01f; value (id::bypass) < .5f) fields.tick (l / jmax (3.0f, std::abs (ra)) * wet, ph, ph != shownPhase, wet);
+    if (const float wet = value (id::mix) * .01f; value (id::bypass) < .5f) { if (ph != shownPhase) bounceFields (ph, wet); fields.tick (l / jmax (3.0f, std::abs (ra)) * wet, ph != shownPhase); }
     if (ph == shownPhase && l == shownL && r == shownR && ra == shownRange && mu == shownMutate && se == shownSeed && de == shownDepth && ac == shownActive) return;
     if (ra != shownRange || mu != shownMutate || se != shownSeed || de != shownDepth) still.repaint();
     shownPhase = ph; shownL = l; shownR = r; shownRange = ra; shownMutate = mu; shownSeed = se; shownDepth = de; shownActive = ac;

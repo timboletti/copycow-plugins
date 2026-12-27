@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0 (2026-12-27)
+
+- Der Boden der Farm federt im Takt: Bei jedem Step wird genau das Stück darunter angestoßen, so stark wie der Pitch dort ist. Hohe Steps springen hoch, tiefe sacken ab, die Nachbarn schwingen mit
+- Blasen steigen aus dem Boden des Steps, statt zufällig aufzuploppen. Die Scheune wird hochgeworfen und fällt zurück
+
 ## 1.9.2 (2026-12-27)
 
 - MILK-SHAKE im Kuhfell-Look: kürzeres Leder, passend zur Schrift, Schrift etwas höher

@@ -16,7 +16,7 @@ public:
 
     void setFields (int mode);            // Landschaft: aus, ruhig, lebhaft
     const Fields& landscape() const { return fields; }
-    void shakeFields() { fields.burst (1); fields.burst (1); }   // RANDOMIZE
+    void shakeFields() { fields.shake(); }   // RANDOMIZE
 
     void resized() override { fields.setBounds (plot().toNearestInt().withTop (1)); fieldsKey.setBounds (getWidth() - 14 - 112, getHeight() - 21, 112, 20); still.setBounds (getLocalBounds()); moving.setBounds (getLocalBounds()); }
     void mouseMove (const juce::MouseEvent&) override;
@@ -58,6 +58,8 @@ private:
     float valueAt (float x) const;
     void redraw() { still.repaint(); moving.repaint(); }
 
+    void bounceFields (float phase, float wet);
+    int lastStep = -1; float lastPhase = 0;
     PitchForkProcessor& proc; Fields fields; juce::TextButton fieldsKey;
     Layer still { *this, true }, moving { *this, false };
     pitchfork::Curve curve;

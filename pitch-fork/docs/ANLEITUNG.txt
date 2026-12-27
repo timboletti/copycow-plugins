@@ -1,11 +1,11 @@
-COPYCOW PITCH-FORK 1.9.2
+COPYCOW PITCH-FORK 1.10.0
 Pitch happens
 
 Rhythmischer Pitch-Effekt: Eine Kurve bewegt die Tonhöhe im Takt.
 VST3 und AU für macOS, Apple-Chips und Intel.
 
 INSTALLIEREN
-"CC PITCH-FORK 1.9.2 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
+"CC PITCH-FORK 1.10.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
 scannen lassen. Blockiert macOS den Installer: Systemeinstellungen, Datenschutz &
 Sicherheit, ganz unten "Trotzdem öffnen" (je nach Version "Dennoch öffnen").
 
@@ -31,13 +31,14 @@ GRID           Raster: 4, 6, 8, 12, 16, 24 oder 32
 SINE, TRI, SAW, SQUARE, RANDOM, STEP   Fertige Kurvenformen
 UNDO, REDO     Rückgängig und wiederholen
 
-DIE LANDSCHAFT
-Hinter der Kurve liegen Felder mit Scheune und Zaun. Hoher Ton lässt die Hügel wachsen,
-tiefer Ton macht sie flach. Bei jedem Ereignis blubbert die Farm: neuer Durchlauf der
-Kurve, erkannter Anschlag (RETRIGGER auf Audio), Sprung im Pitch und RANDOMIZE. Je weniger DRY WET, desto weniger bewegen sie sich. Bei
-FREEZE und wenn der Song steht, bleiben sie stehen.
+DIE FARM
+Hinter der Kurve liegen Felder mit Scheune und Zaun. Der Boden federt: Bei jedem Step
+wird genau das Stück darunter angestoßen, so stark wie der Pitch dort ist. Hohe Steps
+springen hoch, tiefe sacken ab, die Nachbarn schwingen mit. Wie viele Steps es sind,
+bestimmt GRID. Weniger DRY WET, DEPTH oder MOTION heißt weniger Bewegung. RANDOMIZE
+rüttelt alles durch. Bei FREEZE und wenn der Song steht, kommt der Boden zur Ruhe.
 FIELDS         Unten rechts im Display, Klick schaltet weiter: OFF aus, CALM
-               blubbert, LIVELY kocht über. Steht im Projekt, neue Instanzen starten mit der
+               federt, LIVELY springt richtig hoch. Steht im Projekt, neue Instanzen starten mit der
                letzten Wahl.
 
 PITCH
