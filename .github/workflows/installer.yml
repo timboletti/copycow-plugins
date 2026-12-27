@@ -10,6 +10,9 @@ on:
       plugin:
         description: 'Ordnername des Effekts, z. B. pitch-fork (leer = alle)'
         default: ''
+      rechner:
+        description: 'macos-15-intel nehmen, wenn die normalen Macs bei GitHub ausgebucht sind'
+        default: macos-latest
 permissions:
   contents: write
 jobs:
@@ -38,7 +41,7 @@ jobs:
   mac:
     needs: auswahl
     if: needs.auswahl.outputs.liste != '[]'
-    runs-on: macos-latest
+    runs-on: ${{ inputs.rechner || 'macos-latest' }}
     # je Effekt eine Warteschlange, damit sich verschiedene Effekte nicht gegenseitig abbrechen
     concurrency:
       group: installer-${{ matrix.plugin }}
