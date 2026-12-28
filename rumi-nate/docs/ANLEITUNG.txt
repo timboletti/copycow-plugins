@@ -1,13 +1,13 @@
-COPYCOW RUMI-NATE 1.3.0
+COPYCOW RUMI-NATE 1.4.0
 Four stomachs, no hurry
 
 INSTALLIEREN
-"CC RUMI-NATE 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC RUMI-NATE 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 DIE VIER MAEGEN
-Im Display anklicken, in der Kuh oder rechts in der Liste:
+Mit dem Drehschalter STOMACH waehlen oder im Display in der Kuh anklicken:
 RUMEN      Weltall, riesig und weich
 RETICULUM  Feder, scheppert und zieht sich bei jedem Anschlag auseinander
 OMASUM     Platte, dicht und glatt
@@ -21,7 +21,8 @@ GAS        Dichte und Bewegung
 MOOD       dunkel bis hell
 LOW CUT    schneidet die Baesse aus dem Hall, 20 bis 1000 Hz. Ganz links ist er aus
 HIGH CUT   schneidet die Hoehen aus dem Hall, 20 bis 1 kHz. Ganz rechts ist er aus
-           Beide sitzen ganz unten und lassen dein Signal in Ruhe
+           Beide sitzen auf dem Blech EQ und lassen dein Signal in Ruhe
+LEVEL      Lautstaerke der ganzen Summe, -24 bis +12 dB, Mitte 0 dB. Presets lassen ihn stehen
 HOLD IT IN friert den Hall ein. Was du danach spielst, bleibt trocken darueber.
            Solange er haelt, laesst sich der Magen nicht wechseln
 
@@ -35,6 +36,11 @@ HERD       mehrere verstimmte Halle, breit verteilt
 NIGHT      Rueckwaertshall, atmet auf den naechsten Schlag zu
 TIP THE COW oder ein Klick auf die Kuh: Sie faellt um und der Hall leiert herunter. Geht auch als
 Automation, der Parameter heisst "Tip The Cow".
+
+ANZEIGE
+Der Pegel rechts neben dem Display zeigt IN und OUT, OUT ist die Summe nach LEVEL.
+COWS unten rechts im Display haelt Kuh und Kugeln an, Pegel und Leuchten laufen weiter.
+Mit der Maus kurz stehen bleiben: Jeder Regler erklaert sich.
 
 PRESETS
 Name im Display anklicken: die Presets in sieben Gruppen. RANDOM wuerfelt.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0 (2026-12-28)
+### New
+- New layout: one plate for each job, with a rotary switch for the four stomachs
+- Every knob says what it really does, in small letters below its name
+- LEVEL sets the volume of everything that comes out. Presets and RANDOM leave it alone
+- Level meter in its own window next to the display: IN on the left, OUT on the right
+- The COWS switch in the display lets them move or stand still. The meters and the glow go on
+- Hover over a knob, a button or the display for a short explanation
+### Changed
+- In older projects, modulators that point at NEXT RATE or NEXT DEPTH need to be set again
+- The sound itself is unchanged
+
 ## 1.3.0 (2026-12-28)
 ### New
 - LOW CUT and HIGH CUT at the bottom. They cut only the reverb, your dry signal stays as it is. Both can be modulated
