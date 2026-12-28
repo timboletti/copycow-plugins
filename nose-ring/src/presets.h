@@ -5,10 +5,11 @@
 // v: normalised values for the parameters a preset owns (everything except Level, Pluck, Bypass, Pitch Bend, MIDI Note).
 struct Preset { std::string name; float v[kNumParams]; bool factory; int cat=0; };
 constexpr float kStdScale=.9f;   // every plugin opens at SIZE 90 %
-constexpr int kCats=12, kPerCat=35;
+constexpr int kCats=12;
 inline const char* const kCatNames[kCats]={"DRUMS","BELLS","PLUCKS","STRINGS","DRONES","CHORDS","BASS","FM","RHYTHM","SPACE","WOBBLE","FREAKY"};
 inline bool inPreset(int id){ return id!=pLevel&&id!=pPluck&&id!=pBypass&&id!=pBend&&id!=pMidi; }
-const std::vector<Preset>& factoryPresets();                // sorted by category, kPerCat each
+const std::vector<Preset>& factoryPresets();                // sorted by category
+int catStart(int c);                                        // index of the first preset in a category; catStart(kCats) is the number of presets
 std::string presetDir();                                    // ~/Library/Audio/Presets/COPYCOW/NOSE RING
 std::vector<Preset> userPresets();
 std::string cleanName(const std::string& s);                // safe as a file name, at most 31 bytes

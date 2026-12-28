@@ -27,10 +27,29 @@ if ! "$PY" -m ziglang version >/dev/null 2>&1; then
   laden || { echo "Zweiter Versuch mit neuerem pip ..."; "$PY" -m pip install --quiet --upgrade pip; laden; }
 fi
 
+CMAKE=$(command -v cmake || true)
+[ -z "$CMAKE" ] && [ -x /Applications/CMake.app/Contents/bin/cmake ] && CMAKE=/Applications/CMake.app/Contents/bin/cmake
+if [ -z "$CMAKE" ]; then
+  V=3.31.6; SUM=330b9514f5112e5ed4fb08b8b05803b776fd9b539a6ae12927d14dcc0ee2ba8d; T="$BUILD/tools"
+  CMAKE="$T/cmake-$V-macos-universal/CMake.app/Contents/bin/cmake"
+  if [ ! -x "$CMAKE" ]; then
+    echo "Lade CMake $V (bleibt im Projektordner) ..."
+    mkdir -p "$T"
+    curl -fL --progress-bar -o "$T/cmake.tar.gz" "https://github.com/Kitware/CMake/releases/download/v$V/cmake-$V-macos-universal.tar.gz"
+    echo "$SUM  $T/cmake.tar.gz" | shasum -a 256 -c -
+    tar xzf "$T/cmake.tar.gz" -C "$T"
+  fi
+fi
+echo "== Update-Lampe bauen (laedt beim ersten Mal JUCE) =="
+"$CMAKE" -S lampe -B "$BUILD/lampe" -DCMAKE_BUILD_TYPE=Release
+"$CMAKE" --build "$BUILD/lampe" --config Release --target updatelamp --parallel "$(sysctl -n hw.ncpu)"
+
 echo "== Bauen, das dauert einige Minuten =="
 rm -rf "${BUILD:?}/mac"
 VST3="$BUILD/mac/$NAME.vst3"; C="$VST3/Contents"
-mkdir -p "$C/MacOS" "$C/Resources" "$BUILD/test"
+mkdir -p "$C/MacOS" "$C/Resources" "$C/Frameworks" "$BUILD/test"
+cp "$BUILD/lampe/updatelamp.dylib" "$C/Frameworks/"
+strip -x "$C/Frameworks/updatelamp.dylib"
 for A in aarch64 x86_64; do
   "$PY" -m ziglang c++ -target $A-macos.11.0 $FLAGS $QUELLEN "-Wl,-install_name,@loader_path/$NAME" -o "$BUILD/mac/$A.dylib"
 done
@@ -41,7 +60,8 @@ printf 'BNDL????' > "$C/PkgInfo"
 
 echo "== Signieren (ad hoc) =="
 xattr -cr "$VST3"
-codesign --force --deep --sign - --identifier com.copycow.nosering "$VST3"
+codesign --force --sign - --identifier com.copycow.nosering.updatelamp "$C/Frameworks/updatelamp.dylib"
+codesign --force --sign - --identifier com.copycow.nosering "$VST3"
 codesign --verify --deep --strict "$VST3"
 
 echo "== Tests =="
@@ -50,6 +70,11 @@ HOST=$(uname -m); [ "$HOST" = arm64 ] && HOST=aarch64
 "$PY" -m ziglang c++ -target $HOST-macos.11.0 $TESTFLAGS test/plugin.cpp -o "$BUILD/test/plugin"
 (cd "$BUILD/test" && ./ui)
 "$BUILD/test/plugin" "$C/MacOS/$NAME"
+# Oeffnet kurz echte Fenster, deshalb nur auf GitHub
+if [ -n "${CI:-}" ]; then
+  clang++ -std=c++17 -fobjc-arc -Wno-deprecated-declarations -DRELEASE=1 -Idsp test/fenster.mm -framework Cocoa -framework QuartzCore -o "$BUILD/test/fenster"
+  "$BUILD/test/fenster" "$C/MacOS/$NAME" "$BUILD/test"
+fi
 
 echo "== Verpacken =="
 rm -rf "${DIST:?}"
@@ -60,7 +85,17 @@ ditto "$VST3" "$STAGE/pkg/Library/Audio/Plug-Ins/VST3/$NAME.vst3"
 # Ohne diese Datei wuerde der Installer eine vorhandene Kopie an anderer Stelle ueberschreiben
 pkgbuild --analyze --root "$STAGE/pkg" "$STAGE/components.plist" >/dev/null
 plutil -replace 0.BundleIsRelocatable -bool NO "$STAGE/components.plist"
-pkgbuild --root "$STAGE/pkg" --component-plist "$STAGE/components.plist" --identifier com.copycow.nosering.pkg --version "$VERSION" --install-location / "$DIST/$NAME $VERSION Installer.pkg"
+# Eine Kopie im Benutzerordner waere sonst doppelt da
+mkdir -p "$STAGE/scripts"
+cat > "$STAGE/scripts/postinstall" <<'S'
+#!/bin/sh
+U="$(stat -f %Su /dev/console 2>/dev/null)"
+H="$(dscl . -read "/Users/$U" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: //')"
+[ -n "$H" ] && [ -d "$H/Library/Audio/Plug-Ins" ] && rm -rf "$H/Library/Audio/Plug-Ins/VST3/CC NOSE-RING.vst3"
+exit 0
+S
+chmod 755 "$STAGE/scripts/postinstall"
+pkgbuild --root "$STAGE/pkg" --component-plist "$STAGE/components.plist" --identifier com.copycow.nosering.pkg --version "$VERSION" --scripts "$STAGE/scripts" --install-location / "$DIST/$NAME $VERSION Installer.pkg"
 ditto "$VST3" "$STAGE/zip/$NAME.vst3"
 cp docs/ANLEITUNG.txt "$STAGE/zip/"
 ditto -c -k --norsrc "$STAGE/zip" "$DIST/$NAME $VERSION macOS.zip"

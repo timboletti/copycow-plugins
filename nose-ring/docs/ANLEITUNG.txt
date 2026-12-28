@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.10.1
+COPYCOW NOSE-RING 1.11.0
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.10.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.11.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
@@ -131,9 +131,9 @@ vibriert, solange es klingt. Klick auf den Ring zupft an, wie PLUCK.
 Ist das Plugin aus, schlaeft er. Was MILK-SHAKE bewegt, bewegt sich auch am Bullen.
 
 
-420 PRESETS
+PRESETS
 Presetname anklicken oeffnet die Liste, die Pfeile blaettern. Ein * am Namen heisst, du
-hast etwas veraendert. Zwoelf Kategorien mit je 35 Presets:
+hast etwas veraendert. Zwoelf Kategorien:
   DRUMS, BELLS, PLUCKS, STRINGS, DRONES, CHORDS, BASS, FM, RHYTHM, SPACE, WOBBLE, FREAKY
 Die Liste bleibt beim Anklicken offen, damit du durchhoeren kannst. CLOSE schliesst sie.
 Die Presets sind unterschiedlich laut, also leise anfangen.
@@ -141,6 +141,13 @@ SAVE
   Speichert die Einstellung unter einem eigenen Namen.
 MY PRESETS
   Deine eigenen. X loescht nach einer Rueckfrage, SHOW FOLDER zeigt den Ordner.
+
+
+UPDATE-LAMPE
+Gibt es eine neuere Version, leuchtet links neben der COPYCOW-Plakette eine rote Lampe.
+Ein Klick auf Lampe oder Plakette zeigt, was neu ist. DOWNLOAD oeffnet die Homepage, LATER
+blendet die Lampe bis zur naechsten Version aus. Installiert wird nichts von selbst.
+Nachgeschaut wird hoechstens einmal am Tag. Rechtsklick auf die Plakette schaltet das ab.
 
 
 FUSSZEILE
