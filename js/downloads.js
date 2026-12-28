@@ -8,7 +8,7 @@ window.COPYCOW_SPENDE = 'https://ko-fi.com/timboletti';   // Ko-fi-Link, leer = 
 window.COPYCOW_DOWNLOADS = {
   'electric-cowbell': { version: '2.3.0', datei: 'https://drive.google.com/uc?export=download&id=13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK' },
   'nose-ring': { version: '1.10.1', datei: 'https://drive.google.com/uc?export=download&id=1GAim0q6OMUTBJ9CXJWUkofqdfprinto9' },
-  'tri-moo': { version: '2.0.0', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO' },
+  'tri-moo': { version: '2.0.1', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO' },
   'milky-way': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT' },
   'graze': { version: '2.1.0', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY' },
   'mooseq': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
