@@ -16,7 +16,7 @@ RumiProcessor::RumiProcessor() : CowProcessor (makeLayout(), "RUMINATE", own())
 {
     for (int k = 0; k < rumi::kKnobs; ++k) p.knob[(size_t) k] = apvts.getRawParameterValue (knobId (k));
     p.room = apvts.getRawParameterValue ("room"); p.hold = apvts.getRawParameterValue ("hold"); p.tip = apvts.getRawParameterValue ("tip"); p.on = apvts.getRawParameterValue ("on");
-    loadPreset (4 * perBank);
+    loadPreset (findPreset ("FRESH ORBIT"));
 }
 rumi::Settings RumiProcessor::settings (const float* o) const
 {
@@ -25,7 +25,8 @@ rumi::Settings RumiProcessor::settings (const float* o) const
 }
 
 //==============================================================================
-// 420 Presets: erstes Wort = Laune (10), Rest = Rezept (7 Baenke zu 6)
+// Erstes Wort = Laune (10), Rest = Rezept (7 Gruppen zu 6). Von allen Kombinationen gibt es nur die in kept,
+// ausgesucht nach Klangvergleich. Nummer = Gruppe * 60 + Laune * 6 + Rezept, sie steht fest
 namespace
 {
 using namespace rumi;
@@ -84,12 +85,22 @@ const Bank banks[7] = {
 struct Mood { const char* name; float gulp, belly, digest, gas, mood, extra; int add; float addBy; };
 const Mood moods[10] = { { "FRESH", 0, 0, 0, 0, 0, 1, Chew, 0 }, { "WARM", 0, .03f, .02f, .05f, -.16f, 1, Herd, .08f }, { "SLEEPY", .04f, .08f, .10f, .15f, -.12f, .85f, Herd, .12f }, { "HOLY", .05f, .14f, .13f, .10f, .10f, 1, Moo, .18f }, { "BLOATED", .08f, .22f, .06f, .12f, -.05f, 1, Burp, .45f },
  { "MOONLIT", .05f, .06f, .08f, .05f, .05f, 1, Night, .32f }, { "GRUMPY", .02f, -.08f, -.04f, -.15f, -.22f, 1, Moo, .30f }, { "VELVET", -.04f, .02f, .03f, .20f, -.08f, .8f, Herd, .2f }, { "TIPSY", .04f, .04f, .02f, .18f, .04f, 1, Hiccup, .3f }, { "ENDLESS", .06f, .12f, .24f, .10f, .03f, 1, Chew, .22f } };
+const short kept[] = {
+    0, 1, 3, 5, 8, 16, 30, 37,
+    60, 62, 63, 77, 88, 92, 99, 116,
+    120, 122, 123, 125, 127, 154, 157, 178,
+    180, 182, 183, 187, 196, 213,
+    240, 242, 243, 247, 256, 277, 296,
+    300, 301, 302, 303, 304, 305, 322, 339,
+    360, 361, 362, 363, 364, 365, 391, 396, 416, 419,
+};
 }
+int RumiProcessor::bankStart (int b) const { int n = 0; for (int k : kept) n += k < b * 60; return n; }
 String RumiProcessor::bankName (int b) const { return banks[b].name; }
-String RumiProcessor::presetTitle (int i) const { return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].r[i % 6].name; }
+String RumiProcessor::presetTitle (int i) const { const int k = kept[i]; return String (moods[k % 60 / 6].name) + " " + banks[k / 60].r[k % 6].name; }
 void RumiProcessor::applyPreset (int i)
 {
-    const auto& r = banks[i / perBank].r[i % 6]; const auto& m = moods[i % perBank / 6]; auto v = r.v; const float move[] = { m.gulp, m.belly, m.digest, m.gas, m.mood };
+    const int k0 = kept[i]; const auto& r = banks[k0 / 60].r[k0 % 6]; const auto& m = moods[k0 % 60 / 6]; auto v = r.v; const float move[] = { m.gulp, m.belly, m.digest, m.gas, m.mood };
     for (size_t k = 0; k < 5; ++k) v[k] = jlimit (0.02f, 1.0f, v[k] + move[k]); for (size_t k = Chew; k < kKnobs; ++k) v[k] *= m.extra; auto& a = v[(size_t) m.add]; a = jlimit (0.0f, 1.0f, a + m.addBy);
     setParam ("room", (float) r.room); for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (v[(size_t) k] * 100) / 100); setParam ("hold", 0);
 }

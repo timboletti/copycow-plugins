@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+### New
+- A small red light next to the COPYCOW badge tells you when there is an update, and what is new
+### Changed
+- Fewer presets, but every one of them is different. Your projects and your own presets stay as they are
+
 ## 1.1.0 (2026-12-28)
 ### New
 - TIP THE COW has its own button at the bottom right

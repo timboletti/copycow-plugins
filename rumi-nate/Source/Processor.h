@@ -15,7 +15,8 @@ public:
     rumi::Settings liveSettings() const { float o[rumi::kKnobs]; for (int i = 0; i < rumi::kKnobs; ++i) o[i] = liveOffset (i); return settings (o); }
     double getTailLengthSeconds() const override { const auto s = settings(); return s.hold ? std::numeric_limits<double>::infinity() : rumi::decaySeconds (s.v[rumi::Digest], s.room) * 1.3 + 4; }
 
-    int numBanks() const override { return bankCount; }
+    int numBanks() const override { return 7; }
+    int bankStart (int) const override;
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;

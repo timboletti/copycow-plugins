@@ -1,8 +1,8 @@
-COPYCOW RUMI-NATE 1.1.0
+COPYCOW RUMI-NATE 1.2.0
 Four stomachs, no hurry
 
 INSTALLIEREN
-"CC RUMI-NATE 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC RUMI-NATE 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -34,7 +34,7 @@ TIP THE COW oder ein Klick auf die Kuh: Sie faellt um und der Hall leiert herunt
 Automation, der Parameter heisst "Tip The Cow".
 
 PRESETS
-Name im Display anklicken: 420 Presets in sieben Gruppen. RANDOM wuerfelt.
+Name im Display anklicken: die Presets in sieben Gruppen. RANDOM wuerfelt.
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
