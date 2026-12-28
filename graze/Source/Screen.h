@@ -34,12 +34,18 @@ struct GrazeEditor::Screen : Component, TooltipClient
         text (g, proc.presetName + (proc.dirty ? " *" : ""), mx + mw * 0.5f, 29, yellow, 22, 1);
         if (now < msgUntil) { text (g, msgA, nameX, 29, rose, 21); text (g, msgB, nameX + 9 + widthOf (pixel (21), msgA), 29, mint, 21); }
         else if (hoverLane >= 0) text (g, hoverName ? "ON / OFF   RIGHT CLICK: MORE" : "DRAG = SHIFT  CLICK = LOCK", nameX, 29, rose, 19);
-        else text (g, s.euclid ? String ("EUCLID") : blend (s), nameX, 29, mint, 21);
+        else text (g, headline (s), nameX, 29, mint, 21);
         const char* outs[] = { "SOUND", "MIDI", "TR-8S" }; const int o = proc.output(); chip (g, 752, 84, outs[o], o == 0 ? mint : yellow); chip (g, 846, 98, "DRAG MIDI");
 
         paintMeadow (g, s, cow, beat, now, step, run); paintPattern (g, s, beat, step, run);
         if (menu >= 0) paintMenu (g, s);
     }
+
+    static String headline (const graze::Settings& s, const String& genres)
+    {
+        StringArray t; if (s.tipsy > 0.03f) t.add ("DRUNK"); if (s.stoned > 0.03f) t.add ("STONED"); if (s.spaced > 0.03f) t.add ("SPACED OUT"); if (s.euclid) t.add ("EUCLID"); return t.isEmpty() ? genres : t.joinIntoString (" + ");
+    }
+    String headline (const graze::Settings& s) const { return headline (s, blend (s)); }
 
     // Aus welchen Genres besteht das Feld, das gerade spielt?
     String blend (const graze::Settings& s) const
@@ -60,6 +66,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
             if (s.shift[l]) text (g, shiftText (s.shift[l]), gx - 33, top + 19, Colours::white, 16, 2);
             text (g, nine ? "909" : "808", gx - 6, top + 19, ! live ? off : nine ? yellow : mint, 16, 2);
             if (l == hoverLane && ! hoverName) { g.setColour (mint.withAlpha (0.10f)); g.fillRect (gx, top + 1, gw, lh - 2); }
+            const bool moody = live && s.on && (s.stoned > 0 || s.spaced > 0); const int64 round = run ? step - cur : 0;
             for (int t = 0; t < 16; ++t)
             {
                 const auto o = graze::cellAt (s, playing, beat, l, t, run ? loop : 0);
@@ -67,7 +74,12 @@ struct GrazeEditor::Screen : Component, TooltipClient
                 const bool act = run && t == cur, in = t < n, rests = l == graze::kCrash && run && graze::crashRests (s, t, loop); const float al = (in ? 1.0f : 0.2f) * (live ? 1.0f : 0.3f);
                 g.setColour ((act ? Colour (0xff2b1f5c) : t % 4 ? Colour (0xff120e30) : Colour (0xff1f184e)).withMultipliedAlpha (al)); g.fillRect (r);
                 const auto bar = r.withTop (r.getBottom() - jlimit (0.15f, 1.0f, o.v / 9.0f) * r.getHeight());
-                if (o.hit && in)
+                if (const auto m = moody && in ? graze::hitAt (s, playing, beat, l, round + t) : graze::Hit(); m.gone || m.echo)   // MOOD: gestrichelt = vergessen, tuerkis = Echo
+                {
+                    if (m.echo) { g.setColour (act ? pink : Colour (0xff1d8f88)); g.fillRect (r.withTop (r.getBottom() - m.velocity * r.getHeight())); }
+                    else { Path p, q; p.addRectangle (bar.reduced (0.5f)); const float dash[] = { 2.5f, 2.5f }; PathStrokeType (1.2f).createDashedStroke (q, p, dash, 2); g.setColour (Colour (0xff9a6ae8)); g.fillPath (q); }
+                }
+                else if (o.hit && in)
                 {
                     const bool hot = act && live && ! rests; g.setColour ((hot ? pink : Colour (0xff7d49cf)).withMultipliedAlpha (al * (rests ? 0.45f : 1.0f))); g.fillRect (bar);
                     g.setColour ((hot ? Colours::white : mint).withMultipliedAlpha (al * (rests ? 0.45f : 1.0f))); g.fillRect (bar.withHeight (2));
@@ -218,12 +230,16 @@ struct GrazeEditor::Screen : Component, TooltipClient
         glide (w.walk, moving ? jlimit (0.35f, 1.0f, speed / 40.0f) : 0.0f, 0.15f); glide (w.graze, moving || draggingCow || s.drunk ? 0.0f : 1.0f, 0.35f);
         if (std::abs (dx) > 0.12f) w.face = dx > 0 ? 1.0f : -1.0f; w.step += dt * jlimit (4.0f, 16.0f, 4 + speed * 0.12f) * (moving ? 1.0f : 0.0f);
 
-        const float t = (float) (now % 1000000) / 1000.0f, z = 0.42f; const bool tipsy = s.drunk && s.roam > 0.35f;
-        const float lean = s.drunk && run ? std::sin (t * 2.3f) * 0.2f * s.roam : 0.0f;
+        const float t = (float) (now % 1000000) / 1000.0f, z = 0.42f; const float wobble = jmax (s.tipsy, s.drunk ? s.roam : 0.0f); const bool tipsy = wobble > 0.35f;
+        const float lean = run ? std::sin (t * 2.3f) * 0.2f * wobble : 0.0f;
         const float rx = 46 * z, ry = 11 * z; g.setColour (dark.withAlpha (0.55f)); g.fillEllipse (kx - rx * 1.15f, foot - ry * 1.3f, rx * 2.3f, ry * 2.6f);
         g.setColour (s.drunk ? pink : Colour (0xff9a8fd0)); g.drawEllipse (kx - rx, foot - ry, rx * 2, ry * 2, 1.8f);   // pink = WANDER ist an
-        CowPose o; o.time = t; o.step = w.step; o.walk = w.walk; o.graze = w.graze; o.sing = run ? jmin (1.0f, ed.glow[0] * 1.2f) : 0.0f; o.tipsy = tipsy; o.blink = std::fmod (t * 0.7f, 3.0f) < 0.1f; o.col = Colour (0xffc9b3ff); o.fill = Colour (0xff2a1a55);
+        CowPose o; o.time = t; o.step = w.step; o.walk = w.walk; o.graze = w.graze; o.sing = run ? jmin (1.0f, ed.glow[0] * 1.2f) : 0.0f; o.tipsy = tipsy; o.stoned = s.stoned; o.blink = std::fmod (t * 0.7f, 3.0f) < 0.1f; o.col = Colour (0xffc9b3ff); o.fill = Colour (0xff2a1a55);
         { Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (lean).scaled (w.face * z, z).translated (kx - w.face * 5 * z, foot)); drawCow (g, o); }
+        if (s.spaced > 0.03f) for (int k = 0; k < 6; ++k)   // Sterne kreisen um sie
+        {
+            const float a = (run ? t * 0.9f : 0.0f) + (float) k * 1.047f, X = kx + std::cos (a) * 30, Y = foot - 20 + std::sin (a) * 9; g.setColour ((k % 2 ? yellow : mint).withAlpha (jmin (1.0f, 0.3f + s.spaced) * (0.6f + 0.4f * std::sin ((run ? t * 5 : 0.0f) + (float) k * 2)))); g.fillRect (X - 1, Y - 3, 2.0f, 6.0f); g.fillRect (X - 3, Y - 1, 6.0f, 2.0f);
+        }
         if (tipsy && run && std::fmod (t, 7.0f) < 0.9f)   // Schluckauf
         {
             const float X = jlimit (mx + 20, mx + mw - 20, kx + w.face * 44 * z), Y = jmax (my + 16, foot - 84 * z); g.setColour (cream); g.fillRoundedRectangle (X - 17, Y - 13, 34, 17, 5); text (g, "HIC", X, Y, dark, 17, 1);

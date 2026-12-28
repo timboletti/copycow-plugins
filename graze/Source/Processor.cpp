@@ -3,7 +3,7 @@
 
 using namespace juce;
 const StringArray GrazeProcessor::knobIds { "kick", "snare", "ltom", "mtom", "htom", "rim", "clap", "hats", "ohat", "crash", "ride",
-                                                   "chaos", "swing", "roam", "steps", "human", "range", "speed", "loop",
+                                                   "swing", "steps", "range", "speed", "loop", "tipsy", "stoned", "spaced",
                                                    "level1", "level2", "level3", "level4", "level5", "level6", "level7", "level8", "level9", "level10", "level11" };
 
 String GrazeProcessor::levelText (float v) { const float d = 20.0f * std::log10 (jmax (1.0e-4f, 2.0f * v)); return v < 0.004f ? String ("OFF") : std::abs (d) < 0.05f ? String ("0 DB") : (d > 0 ? "+" : "") + String (d, 1) + " DB"; }
@@ -11,15 +11,16 @@ String GrazeProcessor::levelText (float v) { const float d = 20.0f * std::log10 
 static AudioProcessorValueTreeState::ParameterLayout makeLayout()
 {
     AudioProcessorValueTreeState::ParameterLayout layout;
-    const char* names[] = { "Kick", "Snare", "Low Tom", "Mid Tom", "High Tom", "Rim", "Clap", "Closed Hat", "Open Hat", "Crash", "Ride", "Chaos", "Swing", "Drunk", "Steps", "Human" };
+    const char* names[] = { "Kick", "Snare", "Low Tom", "Mid Tom", "High Tom", "Rim", "Clap", "Closed Hat", "Open Hat", "Crash", "Ride", "Chaos (old)", "Swing", "Drunk (old)", "Steps", "Human (old)" };
+    const char* ids[] = { "kick", "snare", "ltom", "mtom", "htom", "rim", "clap", "hats", "ohat", "crash", "ride", "chaos", "swing", "roam", "steps", "human" };   // (old): ohne Regler, damit alte Projekte klingen wie vorher
     const auto percent = AudioParameterFloatAttributes().withLabel ("%")
         .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)); })
         .withValueFromStringFunction ([] (const String& t) { return t.getFloatValue() / 100.0f; });
     for (int i = 0; i < 16; ++i)
     {
-        const ParameterID id { GrazeProcessor::knobIds[i], 1 };
+        const ParameterID id { ids[i], 1 };
         if (i == 14) layout.add (std::make_unique<AudioParameterInt> (id, names[i], 5, 16, 16));
-        else        layout.add (std::make_unique<AudioParameterFloat> (id, names[i], NormalisableRange<float> (0, 1), i < 11 ? 0.5f : i == 13 ? 0.3f : i == 11 ? 0.0f : 0.1f, percent));
+        else        layout.add (std::make_unique<AudioParameterFloat> (id, names[i], NormalisableRange<float> (0, 1), i < 11 ? 0.5f : i == 12 ? 0.1f : 0.0f, percent));
     }
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "x", 1 }, "Cow X", NormalisableRange<float> (0, 1), 0.0f, percent));
     layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "y", 1 }, "Cow Y", NormalisableRange<float> (0, 1), 1.0f, percent));
@@ -64,6 +65,8 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
         layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "level" + String (i + 1), 4 }, String (names[i]) + " Level", NormalisableRange<float> (0, 1), 0.5f,
             AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return GrazeProcessor::levelText (v); })
                 .withValueFromStringFunction ([] (const String& t) { return t.containsIgnoreCase ("off") ? 0.0f : jlimit (0.0f, 1.0f, 0.5f * std::pow (10.0f, t.getFloatValue() / 20.0f)); })));
+    const char* moods[] = { "tipsy", "Drunk", "stoned", "Stoned", "spaced", "Spaced Out" };
+    for (int i = 0; i < 3; ++i) layout.add (std::make_unique<AudioParameterFloat> (ParameterID { moods[2 * i], 5 }, moods[2 * i + 1], NormalisableRange<float> (0, 1), 0.0f, percent));
     return layout;
 }
 
@@ -73,7 +76,7 @@ GrazeProcessor::GrazeProcessor()
 {
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     x = raw ("x"); y = raw ("y"); chaos = raw ("chaos"); swing = raw ("swing"); roam = raw ("roam"); steps = raw ("steps"); human = raw ("human"); outMode = raw ("out");
-    drunk = raw ("drunk"); euclid = raw ("euclid"); fill = raw ("fill"); on = raw ("on"); range = raw ("range"); speed = raw ("speed"); loop = raw ("loop");
+    drunk = raw ("drunk"); euclid = raw ("euclid"); fill = raw ("fill"); on = raw ("on"); range = raw ("range"); speed = raw ("speed"); loop = raw ("loop"); tipsy = raw ("tipsy"); stoned = raw ("stoned"); spaced = raw ("spaced"); early.fill (std::numeric_limits<int64>::min());
     for (int i = 0; i < graze::kLanes; ++i)
     {
         const String n (i + 1); const auto k = (size_t) i;
@@ -101,7 +104,7 @@ graze::Settings GrazeProcessor::currentSettings() const
     for (size_t i = 0; i < graze::kLanes; ++i) { s.density[i] = dens[i]->load(); s.lane[i] = laneOn[i]->load() > 0.5f; s.shift[i] = jlimit (-8, 8, roundToInt (shifts[i]->load())); }
     for (size_t i = 0; i < 4; ++i) s.corner[i] = jlimit (0, graze::kGenres - 1, roundToInt (corners[i]->load()));
     s.chaos = chaos->load(); s.swing = swing->load(); s.roam = roam->load(); s.range = range->load(); s.speed = speed->load(); s.loop = jlimit (0, 5, roundToInt (loop->load()));
-    s.steps = jlimit (5, 16, roundToInt (steps->load())); s.human = human->load();
+    s.steps = jlimit (5, 16, roundToInt (steps->load())); s.human = human->load(); s.tipsy = tipsy->load(); s.stoned = stoned->load(); s.spaced = spaced->load();
     s.x = x->load(); s.y = y->load();
     s.drunk = drunk->load() > 0.5f; s.euclid = euclid->load() > 0.5f; s.fill = fill->load() > 0.5f; s.on = on->load() > 0.5f;
     for (int l = 0; l < graze::kLanes; ++l) for (int t = 0; t < 16; ++t) s.lock[l][t] = locks[(size_t) (l * 16 + t)].load();
@@ -175,12 +178,13 @@ void GrazeProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     midi.clear(); audio.clear();
     const int numSamples = audio.getNumSamples();
 
-    double bpm = 120, ppq = 0; bool isPlaying = false;
+    double bpm = 120, ppq = 0, loopStart = 0, loopEnd = 0; bool isPlaying = false;
     if (auto* ph = getPlayHead())
         if (auto p = ph->getPosition())
         {
             if (auto b = p->getBpm()) bpm = jlimit (10.0, 999.0, *b);
             if (auto q = p->getPpqPosition()) { ppq = *q; isPlaying = p->getIsPlaying(); }
+            if (p->getIsLooping()) if (auto q = p->getLoopPoints()) { loopStart = q->ppqStart; loopEnd = q->ppqEnd; }
         }
 
     const bool tr8s = output() == Tr8s; const int channel = tr8s ? 10 : 1;   // TR-8S: Kanal und Noten ab Werk
@@ -197,11 +201,17 @@ void GrazeProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     }
     else if (numSamples > 0)
     {
-        if (! wasPlaying) modulator.prepare();
+        if (! wasPlaying) { modulator.prepare(); early.fill (std::numeric_limits<int64>::min()); }
         if (std::abs (ppq - expectedPpq) > 0.02) { phase = ppq * graze::wanderRate (s); stepper.restart(); }   // Start, Sprung oder Loop
         // LOOP rechnet direkt aus der Songposition, sonst laeuft die Phase weiter, damit SPEED keinen Sprung macht
         auto phaseAt = [&] (double q) { return s.loop > 0 ? graze::loopPpq (s, q) * graze::wanderRate (s) : phase + (q - ppq) * graze::wanderRate (s); };
 
+        auto play = [&] (const graze::Hit& h, int l, double base)
+        {
+            const int at = jmax (0, roundToInt ((base - ppq + graze::offGrid (h, bpm)) / ppqPerSample)), off = jmax (1, roundToInt (0.11 / ppqPerSample)), note = tr8s ? graze::kLaneNotes[l] : roundToInt (notes[(size_t) l]->load());
+            push ({ at, note, h.velocity, l, channel }); push ({ at + off, note, 0.0f, l, channel });
+            if (h.again) { const int q = at + roundToInt (0.125 / ppqPerSample); push ({ q, note, h.velocity * 0.5f, l, channel }); push ({ q + off, note, 0.0f, l, channel }); }
+        };
         // Alle 64tel in diesem Block bewegen die Modulation, jedes vierte ist ein Schritt
         for (auto tick = (int64) std::ceil (ppq * graze::kTicksPerQuarter - 1.0e-6); (double) tick / graze::kTicksPerQuarter < end - 1.0e-7; ++tick)
         {
@@ -214,11 +224,14 @@ void GrazeProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             {
                 const auto h = graze::hitAt (s, stepper.pad, pos, l, g);
                 if (! h.on) continue;
-                modulator.played (l, h.velocity);
-                const int at = jmax (0, roundToInt ((base - ppq + h.delayPpq) / ppqPerSample + h.delaySeconds * sampleRate));
-                const int note = tr8s ? graze::kLaneNotes[l] : roundToInt (notes[(size_t) l]->load());
-                push ({ at, note, h.velocity, l, channel });
-                push ({ at + jmax (1, roundToInt (0.11 / ppqPerSample)), note, 0.0f, l, channel });
+                modulator.played (l, h.velocity); if (early[(size_t) l] != g) play (h, l, base);
+            }
+            if (s.tipsy > 0)   // DRUNK ist manchmal zu frueh: solche Schlaege des naechsten Schritts jetzt schon einplanen
+            {
+                const bool turns = loopEnd > loopStart && base < loopEnd - 1.0e-6 && base + 0.25 >= loopEnd - 1.0e-6;   // danach geht es am Loop-Anfang weiter
+                const int64 n = turns ? (int64) std::llround (loopStart * 4) : g + 1; auto ahead = stepper; if (turns) ahead.restart(); ahead.step (s, graze::cowAt (s, phaseAt ((double) n * 0.25)), n);
+                for (int l = 0; l < graze::kLanes; ++l)
+                    if (const auto h = graze::hitAt (s, ahead.pad, ahead.held, l, n); h.on && graze::offGrid (h, bpm) < 0) { play (h, l, base + 0.25); early[(size_t) l] = n; }
             }
             playStep = g;
         }
@@ -242,13 +255,13 @@ void GrazeProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
                { return a.samples != b.samples ? a.samples < b.samples : (a.velocity <= 0) > (b.velocity <= 0); });
 
     for (int l = 0; l < graze::kLanes; ++l) drums.setLevel (l, levelOf (l));
-    int next = 0; const bool audible = output() == Sound;
+    int next = 0; const bool audible = output() == Sound; float loud = 0;
     auto fire = [&] (const Event& e)
     {
         auto& count = held[(size_t) e.note];
         if (e.velocity > 0)
         {
-            const float gain = levelOf (e.lane); const bool sounds = gain > 0.008f;   // LEVEL ganz links: auch keine MIDI-Note
+            const float gain = levelOf (e.lane); const bool sounds = gain > 0.008f; if (! audible) loud = jmax (loud, jmin (1.0f, e.velocity * gain));   // LEVEL ganz links: auch keine MIDI-Note
             if (sounds && count > 0) midi.addEvent (MidiMessage::noteOff (heldChannel[(size_t) e.note], e.note), e.samples);   // gleiche Note neu anschlagen
             if (sounds) { midi.addEvent (MidiMessage::noteOn (e.channel, e.note, jlimit (1.0f / 127.0f, 1.0f, e.velocity * gain)), e.samples); ++count; heldChannel[(size_t) e.note] = e.channel; }
             flash[(size_t) e.lane] = e.velocity;
@@ -259,9 +272,10 @@ void GrazeProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     for (int n = 0; n < numSamples; ++n)
     {
         while (next < numDue && due[(size_t) next].samples <= n) fire (due[(size_t) next++]);
-        const float v = drums.next();
+        const float v = drums.next(); if (audible) loud = jmax (loud, std::abs (v));
         for (int c = 0; c < audio.getNumChannels(); ++c) audio.setSample (c, n, v);
     }
+    if (loud > peak.load()) peak = loud;
 }
 
 //==============================================================================
@@ -280,7 +294,7 @@ void GrazeProcessor::loadPreset (int index)
     const auto& q = graze::kPresets[presetIndex];
     for (int i = 0; i < 4; ++i) setParam ("corner" + String (i + 1), (float) q.corner[i]);
     for (int i = 0; i < graze::kLanes; ++i) { const String n (i + 1); setParam (knobIds[i], q.density[i]); setParam ("shift" + n, 0); setParam ("kit" + n, q.kit909 ? 1.0f : 0.0f); }
-    setParam ("chaos", q.chaos); setParam ("swing", q.swing); setParam ("roam", q.drunk); setParam ("human", q.human); setParam ("steps", q.steps); setParam ("x", q.x); setParam ("y", q.y);
+    setParam ("swing", q.swing); setParam ("tipsy", q.tipsy); setParam ("stoned", q.stoned); setParam ("spaced", q.spaced); for (auto* old : { "chaos", "roam", "human" }) setParam (old, 0); setParam ("steps", q.steps); setParam ("x", q.x); setParam ("y", q.y);
     setParam ("range", 0.4f); setParam ("speed", 0.6f); setParam ("loop", 0); setParam ("drunk", q.wander ? 1.0f : 0.0f); setParam ("euclid", q.euclid ? 1.0f : 0.0f);
     for (auto& l : locks) l = 0;
     clearMods(); for (int i = 1; i < 9; ++i) setParam ("mod" + String (i) + "On", 1);
@@ -297,7 +311,8 @@ void GrazeProcessor::randomise()
     for (int i = 0; i < graze::kLanes; ++i) setParam (knobIds[i], in (low[i], high[i]));
     int g[graze::kGenres]; for (int i = 0; i < graze::kGenres; ++i) g[i] = i; for (int i = graze::kGenres - 1; i > 0; --i) std::swap (g[i], g[random.nextInt (i + 1)]);
     for (int i = 0; i < 4; ++i) setParam ("corner" + String (i + 1), (float) g[i]);
-    setParam ("chaos", random.nextFloat() < 0.5f ? 0.0f : in (0.05f, 0.35f)); setParam ("swing", in (0, 0.7f)); setParam ("roam", in (0, 0.8f)); setParam ("range", in (0.15f, 0.7f)); setParam ("speed", in (0.35f, 0.85f)); setParam ("human", in (0, 0.4f));
+    setParam ("swing", in (0, 0.7f)); setParam ("range", in (0.15f, 0.7f)); setParam ("speed", in (0.35f, 0.85f)); for (auto* old : { "chaos", "roam", "human" }) setParam (old, 0);
+    const char* moods[] = { "tipsy", "stoned", "spaced" }; const int mood = random.nextInt (5); for (int i = 0; i < 3; ++i) setParam (moods[i], i == mood ? in (0.15f, 0.55f) : 0.0f);   // oft nuechtern, sonst eine Laune
     for (auto& l : locks) l = 0;
     for (int i = 0; i < graze::kLanes; ++i) setParam ("shift" + String (i + 1), 0);
     presetName = first[random.nextInt (first.size())] + " " + second[random.nextInt (second.size())]; dirty = false;
@@ -331,11 +346,12 @@ File GrazeProcessor::writeMidiClip() const
             const auto h = graze::hitAt (t, walk.pad, pos, l, g);
             if (! h.on) continue;
             shaker.played (l, h.velocity);
-            const double at = (i * 0.25 + h.delayPpq + h.delaySeconds * bpm / 60.0) * tpq;
+            const double at = jmax (0.0, i * 0.25 + graze::offGrid (h, bpm)) * tpq;
             const int note = output() == Tr8s ? graze::kLaneNotes[l] : roundToInt (notes[(size_t) l]->load());
             const float gain = levelOf (l); if (gain < 0.008f) continue;
             seq.addEvent (MidiMessage::noteOn (1, note, jlimit (1.0f / 127.0f, 1.0f, h.velocity * gain)).withTimeStamp (std::round (at)));
             seq.addEvent (MidiMessage::noteOff (1, note).withTimeStamp (std::round (at + 0.11 * tpq)));
+            if (h.again) { const double q = at + 0.125 * tpq; seq.addEvent (MidiMessage::noteOn (1, note, jlimit (1.0f / 127.0f, 1.0f, h.velocity * 0.5f * gain)).withTimeStamp (std::round (q))); seq.addEvent (MidiMessage::noteOff (1, note).withTimeStamp (std::round (q + 0.11 * tpq))); }
         }
         for (int k = 1; k < 4; ++k) shaker.run (g * 4 + k, true, bpm, mods);
     }
@@ -354,7 +370,7 @@ void GrazeProcessor::getStateInformation (MemoryBlock& data)
     auto state = apvts.copyState();
     String l; for (auto& c : locks) l << (int) c.load();
     state.setProperty ("locks", l, nullptr); state.setProperty ("v", 2, nullptr); state.setProperty ("preset", presetIndex, nullptr); state.setProperty ("presetName", presetName, nullptr);
-    state.setProperty ("dirty", dirty, nullptr); state.setProperty ("look", look, nullptr); state.setProperty ("modOpen", modOpen, nullptr); state.setProperty ("size", sizePercent, nullptr); state.setProperty ("cows", cows, nullptr);
+    state.setProperty ("dirty", dirty, nullptr); state.setProperty ("look", look, nullptr); state.setProperty ("size", sizePercent, nullptr); state.setProperty ("cows", cows, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, data);
 }
 
@@ -383,7 +399,6 @@ void GrazeProcessor::setStateInformation (const void* data, int size)
     presetIndex = 0; for (int i = 0; i < graze::kNumPresets; ++i) if (presetName == graze::kPresets[i].name) presetIndex = i;   // ueber den Namen, Nummern aendern sich. Fehlt er: vorn anfangen
     dirty = state.getProperty ("dirty", false);
     look = jlimit (0, 3, (int) state.getProperty ("look", 1));
-    modOpen = state.getProperty ("modOpen", false);
     cows = jlimit (0, 1, (int) state.getProperty ("cows", 1));
     sizePercent = jlimit (50, 150, (int) state.getProperty ("size", 90));
 }

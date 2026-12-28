@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.0 (2026-12-28)
+### New
+- MOOD: three knobs that change how the beat behaves. DRUNK staggers and stumbles, STONED drags and forgets hits, SPACED OUT adds quiet echoes and jumps to far fields. Mix them as you like
+- The pattern shows what happens: dashed hits were forgotten, green ones are echoes
+- A small level display next to the big one. With MIDI or TR-8S it shows how hard the notes hit
+### Changed
+- MILK-SHAKE, CHAOS and HUMAN are gone, WANDER and MOOD do that job now. Projects made with them still sound the same
+- Some presets use the new moods instead of CHAOS and HUMAN and sound a little different
+- New plates with more room, and the plug-in is a little wider
+
 ## 2.3.0 (2026-12-28)
 ### New
 - A small LEVEL knob for each of the eleven sounds. It also makes the MIDI notes softer or louder, so it works with your own drums and a TR-8S

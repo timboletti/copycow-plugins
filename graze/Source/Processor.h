@@ -44,7 +44,6 @@ public:
     static juce::String cellId (int slot, int target);
     float liveOffset (int target) const { return modOffsets[(size_t) target].load(); }
     graze::Modulator modulator;
-    bool modOpen = false;
     juce::File writeMidiClip() const;              // 4 Takte
     void setParam (const juce::String& id, float realValue);
     juce::String noteName (int lane) const;
@@ -61,8 +60,9 @@ public:
     std::atomic<juce::int64> playStep { 0 };
     std::atomic<bool> playing { false };
     std::array<std::atomic<float>, graze::kLanes> flash {};
+    std::atomic<float> peak { 0 };                 // hoechster Pegel seit dem letzten Blick, bei MIDI die staerkste Note
 
-    static const juce::StringArray knobIds;        // elf Spuren, dann CHAOS SWING DRUNK STEPS HUMAN RANGE SPEED LOOP, dann elf LEVEL
+    static const juce::StringArray knobIds;        // elf Spuren, dann SWING STEPS RANGE SPEED LOOP DRUNK STONED SPACED OUT, dann elf LEVEL
     enum Output { Sound, MidiOnly, Tr8s };
     float levelOf (int lane) const { return 2.0f * levels[(size_t) lane]->load(); }   // Mitte = 1
     static juce::String levelText (float value);
@@ -78,10 +78,10 @@ private:
 
     std::array<std::atomic<int8_t>, graze::kLanes * 16> locks {};
     std::array<std::atomic<float>*, graze::kLanes> dens {};
-    std::atomic<float>*x = nullptr, *y = nullptr, *chaos = nullptr, *swing = nullptr, *roam = nullptr, *steps = nullptr, *human = nullptr, *outMode = nullptr, *drunk = nullptr, *euclid = nullptr, *fill = nullptr, *on = nullptr, *range = nullptr, *speed = nullptr, *loop = nullptr;
+    std::atomic<float>*x = nullptr, *y = nullptr, *chaos = nullptr, *swing = nullptr, *roam = nullptr, *steps = nullptr, *human = nullptr, *outMode = nullptr, *drunk = nullptr, *euclid = nullptr, *fill = nullptr, *on = nullptr, *range = nullptr, *speed = nullptr, *loop = nullptr, *tipsy = nullptr, *stoned = nullptr, *spaced = nullptr;
     std::array<std::atomic<float>*, graze::kLanes> notes {}, laneOn {}, shifts {}, kits {}, levels {};
     std::array<std::atomic<float>*, 4> corners {};
-    graze::Stepper stepper;
+    graze::Stepper stepper; std::array<juce::int64, graze::kLanes> early {};   // early: dieser Schritt ist schon vorgezogen gespielt
 
     struct ModParams { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on, *extra[graze::kTargets]; };
     std::array<ModParams, 8> modParams {};

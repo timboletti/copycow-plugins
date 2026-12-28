@@ -65,14 +65,14 @@ const B = [
 const C = [
  ['NAKED',   [.5, .45, 0, 0, 0, .2, .45, .4, .45, 0, 0], 0, {}],
  ['STEADY',  [.5, .5, .35, .35, .35, .45, .5, .5, .5, .5, .4], 1, {}],
- ['ROLLING', [.55, .5, .45, .45, .45, .5, .5, .66, .52, .5, .55], 2, { human: .15 }],
- ['SHAKY',   [.5, .42, .2, .2, .2, .35, .4, .85, .6, .5, .62], 1, { human: .3 }],
+ ['ROLLING', [.55, .5, .45, .45, .45, .5, .5, .66, .52, .5, .55], 2, { mood: [.05, 0, 0] }],
+ ['SHAKY',   [.5, .42, .2, .2, .2, .35, .4, .85, .6, .5, .62], 1, { mood: [.1, 0, 0] }],
  ['RINGING', [.5, .45, .3, .3, .3, .5, .45, .3, .45, .55, .85], 1, {}],
- ['WOODEN',  [.5, .32, .68, .7, .66, .78, .3, .4, .35, .4, .35], 1, { human: .2 }],
- ['LAZY',    [.48, .55, .35, .3, .35, .45, .5, .45, .45, .45, .4], 0, { swing: .4, human: .45 }],
+ ['WOODEN',  [.5, .32, .68, .7, .66, .78, .3, .4, .35, .4, .35], 1, { mood: [.07, 0, 0] }],
+ ['LAZY',    [.48, .55, .35, .3, .35, .45, .5, .45, .45, .45, .4], 0, { swing: .4, mood: [0, .25, 0] }],
  ['LIMPING', [.52, .5, .45, .4, .45, .5, .5, .55, .5, .4, .45], 1, { odd: 1 }],
- ['TIPSY',   [.52, .5, .45, .45, .45, .5, .5, .55, .5, .45, .5], 1, { drunk: 1, chaos: .1, human: .3 }],
- ['STUFFED', [.6, .6, .62, .6, .62, .62, .55, .72, .6, .6, .66], 2, { chaos: .05 }]
+ ['TIPSY',   [.52, .5, .45, .45, .45, .5, .5, .55, .5, .45, .5], 1, { drunk: 1, mood: [.4, 0, 0] }],
+ ['STUFFED', [.6, .6, .62, .6, .62, .62, .55, .72, .6, .6, .66], 2, {}]
 ];
 const ODD = [15, 14, 12], out = [], exp = [], seen = new Map(), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), F = x => { const t = String(+x.toFixed(3)); return (t.includes('.') ? t : t + '.0') + 'f'; };
 const SC = [.9, .5, .5, .5, .5, 1, .4, 2, .9, .25, 1.6], TURN = [0, 8, 11, 9, 7, 3, 4, 0, 2, 0, 6], SHORT = [0, 0, 3, 4, 5, 2, 0, 1, 3, 0, 5], r5 = v => Math.floor(v + .5);
@@ -83,7 +83,7 @@ function row(p) {
 }
 let nudged = 0;
 B.forEach((b, bi) => C.forEach(([cn, den, dy, o], ci) => b[3].forEach(([noun, cor, q], k) => {
-  const right = q & 1, low = q >> 1, p = { name: cn + ' ' + noun, bank: bi, euclid: bi === 13, drunk: !!o.drunk, corners: cor.split(',').map(gi), steps: o.odd ? ODD[k] : 16, d: den.slice(), chaos: o.chaos || 0, swing: Math.min(1, b[1] + (o.swing || 0)), roam: o.drunk ? .5 : .3, human: o.human || .08, kit: b[2] === 909 ? 1 : 0 };
+  const right = q & 1, low = q >> 1, p = { name: cn + ' ' + noun, bank: bi, euclid: bi === 13, drunk: !!o.drunk, corners: cor.split(',').map(gi), steps: o.odd ? ODD[k] : 16, d: den.slice(), swing: Math.min(1, b[1] + (o.swing || 0)), mood: o.mood || [0, 0, 0], kit: b[2] === 909 ? 1 : 0 };
   let cx = (right ? 6 : 1) + [0, 1, -1, 1, 0, -1, 0, 1, -1, 0][ci], cy = (low ? 5 : 0) + dy; if (!low) cy = Math.min(2, dy + (dy ? 0 : 0)) + (dy === 2 ? 1 : 0);
   if (p.euclid) { cx = [0, 3, 6][k] + ci % 2; cy = [0, 3, 6][(k + ci) % 3]; }
   p.x = (cx + .5) / 8; p.y = (cy + .5) / 8;
@@ -116,7 +116,7 @@ exp.splice(0, exp.length, ...out.map((p, i) => [p, exp[i]]).filter(q => KEEP.inc
 console.log(list.length, 'von', out.length, 'Presets, verschieden', seen.size, 'nachgestellt', nudged, 'Schlaege min/max', Math.min(...hits), Math.max(...hits), 'Namen', new Set(out.map(p => p.name)).size);
 let h = `// Automatisch erzeugt (design/make_presets.js).\n// BREAKS, HIPHOP, DUB, DISCO, AFRO, SAMBA, BOSSA, 2ND LINE: ausgezaehlt aus dem Groove MIDI Dataset, Google LLC, CC BY 4.0, bearbeitet.\n// TECHNO, HOUSE, ELECTRO, TRAP, HIPHOP: abgeglichen mit Hoerbeispielen der WaivOps-Datensaetze, Patchbanks, CC BY 4.0. Rest eigenstaendig.\n#pragma once\n#include <cstdint>\nnamespace graze {\nconstexpr int kGenres = ${GN.length};\nstatic constexpr const char* kGenreNames[kGenres] = { ${GN.map(g => `"${g}"`).join(', ')} };\n// [Genre][Spur][gerade, gebrochen]: 9 = traegt das Genre, kleine Zahlen wachsen erst weiter unten dazu\nstatic constexpr const char* kGenreData[kGenres][11][2] = {\n`;
 GN.forEach(g => { h += `  { ${GENRES[g].map(([a, b]) => `{ "${a.join('')}", "${b.join('')}" }`).join(', ')} },   // ${g}\n`; });
-h += `};\nstruct Preset { const char* name; uint8_t bank; bool euclid, wander, kit909; uint8_t corner[4]; float x, y, density[11], chaos, swing, drunk, human; uint8_t steps; };\nstatic constexpr Preset kPresets[] = {\n`;
-list.forEach(p => { h += `  { "${p.name}", ${p.bank}, ${p.euclid}, ${p.drunk}, ${!!p.kit}, {${p.corners}}, ${p.x}f, ${p.y}f, {${p.d.map(F).join(', ')}}, ${F(p.chaos)}, ${F(p.swing)}, ${F(p.roam)}, ${F(p.human)}, ${p.steps} },\n`.replace(/(?<![\d.])(\d+)f/g, '$1.0f'); });
+h += `};\nstruct Preset { const char* name; uint8_t bank; bool euclid, wander, kit909; uint8_t corner[4]; float x, y, density[11], swing, tipsy, stoned, spaced; uint8_t steps; };\nstatic constexpr Preset kPresets[] = {\n`;
+list.forEach(p => { h += `  { "${p.name}", ${p.bank}, ${p.euclid}, ${p.drunk}, ${!!p.kit}, {${p.corners}}, ${p.x}f, ${p.y}f, {${p.d.map(F).join(', ')}}, ${F(p.swing)}, ${p.mood.map(F).join(', ')}, ${p.steps} },\n`.replace(/(?<![\d.])(\d+)f/g, '$1.0f'); });
 h += `};\nconstexpr int kNumPresets = ${list.length}, kNumBanks = ${B.length}, kStartPreset = ${list.findIndex(p => p.name === 'STEADY BARN')};\nstatic constexpr int kBankStart[kNumBanks + 1] = { ${start.join(', ')} };   // Gruppen sind verschieden gross\nstatic constexpr const char* kBanks[kNumBanks] = { ${B.map(b => `"${b[0]}"`).join(', ')} };\n}\n`;
 fs.writeFileSync(process.argv[2] + '/PresetData.h', h); fs.writeFileSync(process.argv[3] + '/expected.txt', exp.join('\n') + '\n');

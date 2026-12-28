@@ -19,7 +19,8 @@ inline int wrap (int64_t v, int n) { return (int) (((v % n) + n) % n); }
 
 struct Settings
 {
-    float density[kLanes] {}, chaos = 0, swing = 0, roam = 0, human = 0, range = 0.4f, speed = 0.6f;   // roam = Regler DRUNK
+    float density[kLanes] {}, chaos = 0, swing = 0, roam = 0, human = 0, range = 0.4f, speed = 0.6f;   // chaos, roam, human: nur noch fuer Projekte bis 2.3
+    float tipsy = 0, stoned = 0, spaced = 0;   // MOOD: die Regler DRUNK, STONED, SPACED OUT
     int loop = 0, steps = 16;
     int corner[4] = { 0, 7, 1, 6 };     // Genre oben links, oben rechts, unten links, unten rechts
     float x = 0, y = 1;                 // Ausgangspunkt der Kuh
@@ -31,7 +32,7 @@ struct Settings
 
 struct Pos { float x = 0, y = 0; };
 struct Cell { float v = 0; bool hit = false; };
-struct Hit { bool on = false; float velocity = 0; double delayPpq = 0, delaySeconds = 0; };
+struct Hit { bool on = false; float velocity = 0; double delayPpq = 0, delaySeconds = 0; bool again = false, gone = false, echo = false; };   // again: stolpert, gone: vergessen
 
 // Fester Zufall je Songposition: gleicher Songabschnitt klingt immer gleich
 inline float rnd (int64_t a, int b, int c)
@@ -81,7 +82,7 @@ struct Pad
 inline double limit (int row, double density) { return 8.6 - row / 7.0 * 4.2 - (density - 0.5) * 11.0; }   // je tiefer die Kuh steht, desto mehr waechst
 
 //==============================================================================
-// WANDER: RANGE = wie weit, SPEED = wie schnell, DRUNK = wie wackelig, LOOP = nach so vielen Takten wieder zu Hause
+// WANDER: RANGE = wie weit, SPEED = wie schnell, DRUNK und SPACED OUT siehe MOOD, LOOP = nach so vielen Takten wieder zu Hause
 constexpr int kLoopBars[6] = { 0, 1, 2, 4, 8, 16 };
 inline double wanderRate (const Settings& s) { return 0.02 * std::pow (40.0, (double) s.speed); }   // Phase je Viertel
 
@@ -95,7 +96,7 @@ inline double loopPpq (const Settings& s, double ppq)
 inline Pos cowAt (const Settings& s, double phase)
 {
     if (! s.drunk) return { s.x, s.y };
-    const double r = s.range * 0.6, wobble = 0.9 * s.roam;
+    const double r = s.range * 0.6, wobble = 0.9 * std::max (s.roam, s.tipsy);
     // startet immer genau am Ausgangspunkt
     const double fx = std::sin (phase * 0.7) + 0.4 * std::sin (phase * 1.7) + wobble * (0.6 * std::sin (phase * 5.3) + 0.4 * std::sin (phase * 11.9));
     const double fy = std::sin (phase * 0.9) + 0.4 * std::sin (phase * 1.3) + wobble * (0.6 * std::sin (phase * 4.7) + 0.4 * std::sin (phase * 13.1));
@@ -149,20 +150,48 @@ inline Hit hitAt (const Settings& s, const Pad& pad, Pos p, int lane, int64_t g)
     if (! s.on || ! s.lane[lane]) return h;
     const int n = laneLength (s, p, lane), step = wrap (g, n);
     const int64_t loop = (int64_t) std::floor ((double) g / s.steps);
-    const auto c = cellAt (s, pad, p, lane, step, loop);
-    if (! c.hit || (lane == kCrash && crashRests (s, step, loop))) return h;
+    const auto c = cellAt (s, pad, p, lane, step, loop); const int lock = s.lock[lane][step]; const bool one = lane == 0 && step == 0;
+    if (! c.hit || (lane == kCrash && crashRests (s, step, loop)))
+    {
+        // SPACED OUT: Echo drei und sechs Schritte spaeter, nur wo sonst nichts ist. Kick und Crash haben keins
+        if (s.spaced <= 0 || lock == 2 || lane == 0 || lane == kCrash) return h;
+        for (int back : { 3, 6 })
+        {
+            const int64_t q = g - back;
+            if (! cellAt (s, pad, p, lane, wrap (q, n), (int64_t) std::floor ((double) q / s.steps)).hit || rnd (g, lane, 310 + back) >= s.spaced * (back == 3 ? 0.55f : 0.35f)) continue;
+            h.on = h.echo = true; h.velocity = back == 3 ? 0.5f : 0.3f; h.delayPpq = wrap (g, 2) == 1 ? s.swing * 0.125 : 0.0; h.delaySeconds = 0.006; return h;
+        }
+        return h;
+    }
+    // STONED vergisst Schlaege, in jeder Runde andere. Die Kick auf der Eins und feste Schritte nie
+    if (s.stoned > 0 && lock != 1 && ! one && rnd (g, lane, 301) < s.stoned * (lane == 0 ? 0.22f : 0.42f)) { h.gone = true; return h; }
     h.on = true;
     h.velocity = std::min (1.0f, std::max (0.25f, c.v / 9.0f)) * (1.0f - rnd (g, lane, 101) * s.human * 0.4f);
     h.delayPpq = wrap (g, 2) == 1 ? s.swing * 0.125 : 0.0;
     h.delaySeconds = rnd (g, lane, 202) * s.human * 0.022;
+    if (s.tipsy > 0 || s.stoned > 0)
+    {
+        // DRUNK torkelt um den Schlag herum und stolpert, STONED schleppt hinterher
+        const double ms = s.tipsy * ((rnd (g, lane, 302) - 0.5) * 62 + std::sin ((double) wrap (g, 4096) * 0.55) * 16) + s.stoned * (lane == 0 ? 14.0 : 24.0 + 22.0 * rnd (g, lane, 303));
+        h.delaySeconds += ms * (one ? 0.0003 : 0.001); h.velocity *= 1.0f - 0.12f * s.stoned * rnd (g, lane, 304); h.again = lane != kCrash && rnd (g, lane, 305) < s.tipsy * 0.22f;
+    }
     return h;
 }
+
+// Wie weit neben dem Raster, in Vierteln. Nie frueher als knapp ein 16tel
+inline double offGrid (const Hit& h, double bpm) { return std::max (-0.24, h.delayPpq + h.delaySeconds * bpm / 60.0); }
 
 // Die Kuh laeuft fliessend, der Beat wechselt erst auf dem naechsten Schlag
 struct Stepper
 {
     Pos held; Pad pad; bool fresh = true;
     void restart() { fresh = true; }
-    void step (const Settings& s, Pos now, int64_t g) { if (fresh || wrap (wrap (g, s.steps), 4) == 0) held = now; fresh = false; pad.make (s, held); }
+    // SPACED OUT: ab und zu fuer einen Schlag auf ein weit entferntes Feld, nie auf der Eins
+    void jump (const Settings& s, int64_t g)
+    {
+        const auto q = (int64_t) std::floor ((double) g / 4.0); if (s.spaced <= 0 || s.euclid || wrap (q, 4) == 0 || rnd (q, 5, 77) >= s.spaced * 0.28f) return;
+        held = { ((float) ((Pad::padIndex (held.x) + 3 + (int) (rnd (q, 6, 78) * 3)) % kPads) + 0.5f) / kPads, ((float) ((Pad::padIndex (held.y) + 2 + (int) (rnd (q, 7, 79) * 4)) % kPads) + 0.5f) / kPads };
+    }
+    void step (const Settings& s, Pos now, int64_t g) { if (fresh || wrap (wrap (g, s.steps), 4) == 0) { held = now; jump (s, g); } fresh = false; pad.make (s, held); }
 };
 } // namespace graze

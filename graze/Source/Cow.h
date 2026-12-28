@@ -6,6 +6,7 @@ struct CowPose
     float time = 0, step = 0;      // step = Schrittphase der Beine
     float walk = 0, graze = 0;     // 0..1: laeuft, frisst
     float sing = 0;                // 0..1: Maul auf bei jedem Kick
+    float stoned = 0;              // 0..1: Lider haengen
     bool tipsy = false, blink = false;
     Colour col { 0xffb79bff }, fill { 0xff33205f };
 };
@@ -43,5 +44,6 @@ inline void drawCow (Graphics& g, const CowPose& o)
     {
         const float r = o.tipsy ? 4.4f : 3.6f; dot (-2, -3, r, r, Colours::white); dot (9, -3, r, r, Colours::white);
         dot (o.tipsy ? -4.0f : -1.5f, o.graze > 0.5f ? -1.4f : -2.4f, 1.8f, 1.8f, dark); dot (o.tipsy ? 10.5f : 9.5f, o.tipsy ? -4.5f : o.graze > 0.5f ? -1.4f : -2.4f, 1.8f, 1.8f, dark); if (o.tipsy) dot (-7, 5, 3, 2, pink.withAlpha (0.7f));
+        if (o.stoned > 0.15f) { const float lid = 2.5f + o.stoned * 3.2f; g.setColour (dk); g.fillRect (-7.5f, -8.5f, 21.5f, lid); line ({ -6, -8.5f + lid, 2, -8.5f + lid }, 1.6f); line ({ 5, -8.5f + lid, 13, -8.5f + lid }, 1.6f); }
     }
 }
