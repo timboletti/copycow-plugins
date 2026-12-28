@@ -208,6 +208,7 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     const float saved = proc.uiScale;
     applySize (saved > 0.0f ? saved : juce::jmin (theme::startScale, largestScale (drawer.isVisible())));
     startTimerHz (30);
+    updates.attach (content, plaque, theme::screenArea, theme::lcd (20).getTypefacePtr(), "filter-farm", "FILTER-FARM", JucePlugin_VersionString);
 }
 
 FilterFarmEditor::~FilterFarmEditor() { stopTimer(); setLookAndFeel (nullptr); }

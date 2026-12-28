@@ -6,7 +6,7 @@ if(NOT DEFINED CMAKE_OSX_ARCHITECTURES)
     set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 endif()
 
-project(COPYCOW_FILTERFARM VERSION 1.9.0 LANGUAGES C CXX)
+project(COPYCOW_FILTERFARM VERSION 1.10.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -88,7 +88,8 @@ if(FS_BUILD_TESTS)
     juce_add_console_app(FilterFarmTests PRODUCT_NAME "FilterFarmTests")
     target_sources(FilterFarmTests PRIVATE ${FS_SOURCES} Tests/Tests.cpp)
     target_include_directories(FilterFarmTests PRIVATE Source)
-    target_compile_definitions(FilterFarmTests PRIVATE ${FS_DEFINES} JUCE_MODAL_LOOPS_PERMITTED=1
+    option(FS_TEST_UPDATE_LAMP "Test program reads updates-test.json, for pictures of the update lamp" OFF)
+    target_compile_definitions(FilterFarmTests PRIVATE ${FS_DEFINES} JUCE_MODAL_LOOPS_PERMITTED=1 COPYCOW_UPDATES_OFF=$<IF:$<BOOL:${FS_TEST_UPDATE_LAMP}>,0,1>
         JucePlugin_Name="CC FILTER-FARM" JucePlugin_VersionString="${PROJECT_VERSION}")
     target_link_libraries(FilterFarmTests
         PRIVATE FilterFarmPresets FilterFarmDesign juce::juce_audio_utils juce::juce_dsp

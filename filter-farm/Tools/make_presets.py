@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Writes the factory presets to Presets/: the 26 originals below, and the others from more_presets.py. Run it, then rebuild the plugin."""
+"""Writes the factory presets to Presets/: the 26 originals below, and the others from more_presets.py. Run it, then rebuild the plugin.
+Only the names in preset_keep.txt are written. compare_presets.py shows which ones sound alike. Do not shorten preset_names.txt:
+the place in that list decides the recipe of a preset."""
 import math, os, sys
 from xml.sax.saxutils import quoteattr
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Presets")
@@ -137,7 +139,9 @@ for f in os.listdir(OUT):
     if f.endswith(".filterfarm"): os.remove(os.path.join(OUT, f))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import more_presets
+keep = {n for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "preset_keep.txt"), encoding="utf-8") for n in line.strip().split(": ", 1)[1].split(", ")}
 for cat, name, a, b, params, mods in [(*p, []) for p in P] + list(more_presets.build()):
+    if name not in keep: continue
     x = [f'<?xml version="1.0" encoding="UTF-8"?>\n<FILTERFARM version="1" name={quoteattr(name)} category={quoteattr(cat)}>']
     x.append("  <PARAMS " + " ".join(f'{k}="{v}"' for k, v in params.items()) + "/>")
     if mods:
@@ -150,4 +154,5 @@ for cat, name, a, b, params, mods in [(*p, []) for p in P] + list(more_presets.b
         x.append("  </PATTERN>")
     x.append(f'  <EDITOR seed="{len(name) * 37 + ord(name[0])}"/>\n</FILTERFARM>\n')
     open(os.path.join(OUT, name + ".filterfarm"), "w").write("\n".join(x))
-print(len(os.listdir(OUT)), "presets")
+assert sorted(f[:-11] for f in os.listdir(OUT)) == sorted(keep), "a name in preset_keep.txt does not exist"
+print(len(keep), "presets")

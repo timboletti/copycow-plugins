@@ -380,7 +380,7 @@ static void testState()
     check (near (a.p.patterns.get (0), b.p.patterns.get (0)) && near (a.p.patterns.get (1), b.p.patterns.get (1)) && b.p.selectedStep == 7 && b.p.editPattern == 1 && b.p.seed == 4242 && b.p.seedLocked, "Both patterns, seed and editor state survive");
     { bool alive = true; for (int k = 0; k < 200; ++k) { auto broken = mb; for (int j = 0; j < 6; ++j) broken[r.nextInt ((int) broken.getSize())] = (char) r.nextInt (256); if (k % 3 == 0) broken.setSize ((size_t) r.nextInt ((int) broken.getSize())); b.p.setStateInformation (broken.getData(), (int) broken.getSize()); auto n = noise (48000, 0.02); b.run (n); alive &= finite (n); } check (alive, "200 damaged project states cause neither crash nor bad audio"); }
 
-    Rig p; const auto n = p.p.presets.entries().size(); int factory = 0; for (const auto& e : p.p.presets.entries()) factory += e.factory; check (factory == 420, juce::String (factory) + " factory presets");
+    Rig p; const auto n = p.p.presets.entries().size(); int factory = 0; for (const auto& e : p.p.presets.entries()) factory += e.factory; { juce::StringArray names; std::map<juce::String, int> perCategory; for (const auto& e : p.p.presets.entries()) if (e.factory) { names.add (e.name); ++perCategory[e.category]; } const int all = names.size(); names.removeDuplicates (true); int fewest = 999; for (const auto& c : perCategory) fewest = std::min (fewest, c.second); check (factory > 0 && names.size() == all && fewest >= 5, juce::String (factory) + " factory presets, no name twice, " + juce::String ((int) perCategory.size()) + " categories with at least " + juce::String (fewest)); }
     const auto src = drums (48000, 8); const float srcRms = src.getRMSLevel (0, 0, src.getNumSamples()); juce::StringArray bad; float lo = 99, hi = -99;
     for (size_t i = 0; i < n; ++i)
     {
@@ -648,7 +648,7 @@ static void testHq()
 /** The pictures for docs/screenshots, twice the normal size. */
 static void takePictures (const juce::File& folder)
 {
-    Rig r; for (size_t i = 0; i < r.p.presets.entries().size(); ++i) if (r.p.presets.entries()[i].name == "Shaken Not Milked") r.p.presets.load ((int) i);
+    Rig r; for (size_t i = 0; i < r.p.presets.entries().size(); ++i) if (r.p.presets.entries()[i].name == "Shaky Hands") r.p.presets.load ((int) i);
     r.p.look = 0; r.p.modOpen = false; folder.createDirectory();
     std::unique_ptr<juce::AudioProcessorEditor> ed (r.p.createEditorAndMakeActive());
     const auto take = [&] (const char* name, int height)
@@ -686,6 +686,17 @@ static void dumpPresets (const juce::File& dir)
     dir.createDirectory(); const auto src = drums (48000, 8);
     Rig list; for (size_t i = 0; i < list.p.presets.entries().size(); ++i) for (int m = 0; m < 2; ++m)
     { Rig r; r.p.presets.load ((int) i); if (m) r.set ("morph", 100); r.restart(); Buf x (src); r.run (x); juce::File f (dir.getChildFile (list.p.presets.entries()[i].name + (m ? " B" : " A") + ".raw")); f.replaceWithData (x.getReadPointer (0), (size_t) x.getNumSamples() * sizeof (float)); }
+}
+
+/** Every preset on the same drums, bass, chord and noise, pattern A and B, 4 bars. Tools/compare_presets.py finds the ones that sound alike. */
+static void dumpCompare (const juce::File& dir)
+{
+    dir.createDirectory(); auto src = drums (48000, 8); src.applyGain (0.5f); juce::Random r (5);
+    for (int i = 0; i < src.getNumSamples(); ++i) { float v = 0.03f * (r.nextFloat() * 2 - 1); for (float f : { 55.0f, 220.0f, 277.18f, 329.63f, 440.0f }) { const float ph = std::fmod ((float) i / 48000.0f * f, 1.0f); v += (2 * ph - 1) * (f < 100 ? 0.10f : 0.05f); } for (int c = 0; c < src.getNumChannels(); ++c) src.addSample (c, i, v); }
+    const auto write = [&dir] (const juce::String& name, const Buf& x) { dir.getChildFile (name + ".raw").replaceWithData (x.getReadPointer (0), (size_t) x.getNumSamples() * sizeof (float)); };
+    write ("dry", src); Rig list;
+    for (size_t i = 0; i < list.p.presets.entries().size(); ++i) for (int m = 0; m < 2; ++m)
+    { Rig q; q.p.presets.load ((int) i); if (m) q.set ("morph", 100); q.restart(); q.host.ppq = 0; Buf x (src); q.run (x); write (list.p.presets.entries()[i].name + (m ? " B" : " A"), x); }
 }
 
 /** Loudness of every preset against the dry signal, on drums, chords and bass. For Tools/more_presets.py. */
@@ -763,10 +774,34 @@ static int hashes()
     return 0;
 }
 
+/** save: loads a preset and stores it like a project. load: opens that project. Both print name and fingerprint of the sound. */
+static int presetProject (bool save, const juce::File& state, const juce::String& preset)
+{
+    Rig r; juce::MemoryBlock m;
+    if (save) { for (size_t i = 0; i < r.p.presets.entries().size(); ++i) if (r.p.presets.entries()[i].name == preset) r.p.presets.load ((int) i); r.p.getStateInformation (m); state.replaceWithData (m.getData(), m.getSize()); }
+    else { state.loadFileAsData (m); r.p.setStateInformation (m.getData(), (int) m.getSize()); }
+    r.restart(); r.host.ppq = 0; auto b = drums (48000, 8); r.run (b);
+    std::cout << r.p.presets.currentName() << " | " << juce::String::toHexString (juce::MemoryBlock (b.getReadPointer (0), (size_t) b.getNumSamples() * sizeof (float)).toBase64Encoding().hashCode64()) << std::endl;
+    std::cerr << "in the list: " << (r.p.presets.currentIndex() >= 0 ? "yes" : "no") << std::endl;
+    return 0;
+}
+
+/** The update lamp and its list. Needs FS_TEST_UPDATE_LAMP and an updates-test.json. */
+static void takeUpdatePictures (const juce::File& folder)
+{
+    Rig r; folder.createDirectory(); std::unique_ptr<juce::AudioProcessorEditor> ed (r.p.createEditorAndMakeActive()); ed->setSize (theme::width, theme::height);
+    const auto take = [&] (const char* name) { juce::MessageManager::getInstance()->runDispatchLoopUntil (300); const auto f = folder.getChildFile (name); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.5f), o); };
+    take ("lamp.png"); dynamic_cast<FilterFarmEditor&> (*ed).updates.showPanel (true); take ("list.png");
+    r.p.editorBeingDeleted (ed.get()); ed.reset();
+}
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    if (argc > 4 && juce::String (argv[1]) == "--preset-project") return presetProject (juce::String (argv[2]) == "save", juce::File::getCurrentWorkingDirectory().getChildFile (argv[3]), argv[4]);
+    if (argc > 2 && juce::String (argv[1]) == "--update-lamp") { takeUpdatePictures (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     if (argc > 1 && juce::String (argv[1]) == "--hashes") return hashes();
+    if (argc > 2 && juce::String (argv[1]) == "--compare") { dumpCompare (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--presets") { dumpPresets (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--levels") { dumpLevels (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--pictures") { takePictures (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
@@ -774,6 +809,7 @@ int main (int argc, char** argv)
     if (argc > 4 && juce::String (argv[1]) == "--project") { const auto cwd = juce::File::getCurrentWorkingDirectory(); projectFile (juce::String (argv[2]) == "save", cwd.getChildFile (argv[3]), cwd.getChildFile (argv[4])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--demo") { renderDemo (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     const auto finish = [] { std::cout << "\n" << checks - failures << " of " << checks << " checks passed" << std::endl; return failures == 0 ? 0 : 1; };
+    if (argc > 1 && juce::String (argv[1]) == "--state") { testState(); return finish(); }
     if (argc > 1 && juce::String (argv[1]) == "--hq") { testHq(); return finish(); }
     if (argc > 2 && juce::String (argv[1]) == "--look") { testEditor (argv[2]); return finish(); }      // interface only
     testFilter(); testHq(); testRouting(); testSequencer(); testClicks(); testGenerators(); testMilkshake(); testOldModulation(); testState(); testRealtime();

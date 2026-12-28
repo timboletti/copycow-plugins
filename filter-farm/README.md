@@ -1,4 +1,4 @@
-# COPYCOW FILTER-FARM 1.9
+# COPYCOW FILTER-FARM 1.10
 
 **Cultivate Your Groove**
 
@@ -82,9 +82,13 @@ Eight modulators move the knobs for you. A cyan arc around a knob shows where it
 
 Up to version 1.2 the device had its own LFO and envelope follower. MILK-SHAKE has replaced them. Older projects and presets are converted when they load. Two things differ: S&H rolls other random values, and the follower always reacts within 5 ms. Live automation of the old LFO and envelope controls no longer has an effect.
 
-Your own presets are stored in `~/Library/Audio/Presets/COPYCOW/FILTER-FARM`. The 420 factory presets are built into the plugin: 35 each in Acid, Bass, Broken, Chords, Drums, Dub, Experimental, Mix, Odd Time, Pads, Shaken (with MILK-SHAKE) and Vocals. Click the preset name to open the list on the display. It stays open while you try sounds.
+Your own presets are stored in `~/Library/Audio/Presets/COPYCOW/FILTER-FARM`. The factory presets are built into the plugin, sorted into Acid, Bass, Broken, Chords, Drums, Dub, Experimental, Mix, Odd Time, Pads, Shaken (with MILK-SHAKE) and Vocals. A project made with a preset that is no longer in the list keeps its name and its sound. Click the preset name to open the list on the display. It stays open while you try sounds.
 
-The 26 presets from earlier versions are unchanged. The others are written by `Tools/make_presets.py` from the names in `Tools/preset_names.txt` and the recipes in `Tools/more_presets.py`.
+The 26 presets from earlier versions are unchanged. The others are written by `Tools/make_presets.py` from the names in `Tools/preset_names.txt` and the recipes in `Tools/more_presets.py`. Only the ones in `Tools/preset_keep.txt` go into the plugin: `Tools/compare_presets.py` measures which presets sound alike.
+
+### Updates
+
+A red light next to the COPYCOW badge comes on when there is a newer version. Click it to see what is new. The plugin looks at most once a day, for all COPYCOW plugins together, and never downloads or installs anything by itself. Right-click the badge to switch this off.
 
 ## Not included or different from the brief
 

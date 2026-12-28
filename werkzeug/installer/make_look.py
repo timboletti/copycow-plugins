@@ -9,7 +9,7 @@ P={ # Name: Ausschnitt fuers kleine Display (x,y,b bei 490 Breite), Ueberschrift
 'PITCH-FORK':((176,66,122),'Pitch happens.','Draw a curve and it bends the pitch in time, from a slight wobble to a full tape stop. 420 presets are already in the trough.',''),
 'PUMP-HOUSE':((342,86,118),'Udderly rhythmic.','It pumps in time with your song along a curve you pick or draw. No kick track, no sidechain. 420 presets are already in the trough.',''),
 'MOUHVE-OVER':((155,85,110),'Stop fighting, start mixing.','It listens to one track and turns down only the frequencies that are in its way on the other. 420 presets are already in the trough.',''),
-'FILTER-FARM':((108,74,72),'Cultivate your groove.','Sixteen milk bottles, one per step: the fuller the bottle, the more open the filter. And if it all sounds too tidy, there is DRUNK. 420 presets are already in the trough.',''),
+'FILTER-FARM':((108,74,72),'Cultivate your groove.','Sixteen milk bottles, one per step: the fuller the bottle, the more open the filter. And if it all sounds too tidy, there is DRUNK. Plenty of presets are already in the trough.',''),
 'ELECTRIC-COWBELL':((70,46,70),'Zappel beeple blub blub boink.','Two percussion channels and one big red button that rolls everything again. No samples. 420 presets are already in the trough.',''),
 'MOUH-SAIC':((14,56,88),'Harvests sound into grains.','It mows down whatever comes in and bales it up again: dense, scattered, slow or frozen. 420 presets are already in the trough.',''),
 'NOSE-RING':((340,65,118),'Ring my bull.','Half string, half tin can. As an effect it makes your tracks ring, as a synth you play it directly. 420 presets are already in the trough.',''),

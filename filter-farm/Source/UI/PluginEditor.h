@@ -3,6 +3,7 @@
 #include "Drawer.h"
 #include "PresetBrowser.h"
 #include "MapLayer.h"
+#include "updatelamp.h"
 
 class FilterFarmEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -167,6 +168,9 @@ private:
     fs::Step shownStep;
     int shownIndex = -1, shownPattern = -1, presetCount = -1;
     float levelMeter = 0;
+
+public:
+    copycow::UpdateLamp updates;            // red lamp next to the plaque. Has to stay the last member
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FilterFarmEditor)
 };
