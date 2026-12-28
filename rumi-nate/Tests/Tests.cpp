@@ -23,6 +23,18 @@ int main (int argc, char** argv)
         p.sizePercent = 100; for (int look : { 1, 3 }) { p.look = look; std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& u = static_cast<RumiEditor&> (*e).updates; u.read ("{\"plugins\":{\"rumi-nate\":{\"version\":\"99.0.0\",\"changes\":[{\"version\":\"99.0.0\",\"new\":[\"Test\"]}]}}}"); u.showPanel (look == 3); const File d (argv[1]); d.createDirectory(); save (d.getChildFile (look == 3 ? "liste.png" : "lampe.png"), e->createComponentSnapshot (e->getLocalBounds(), true, 1.0f)); }
         return 0;
     }
+    // "CowTests ordner bild": das ganze Geraet beim Spielen in allen Looks, dazu einmal mit stehender Deko
+    if (argc > 2 && String (argv[2]) == "bild")
+    {
+        const File dir (argv[1]); dir.createDirectory(); p.sizePercent = 100; p.prepareToPlay (44100, 1470); const Sound in = plucks (44100, 4, 0.33, 4);
+        for (int n = 0; n < 4; ++n)
+        {
+            p.look = n == 3 ? 1 : n + 1; p.motion = n < 3; p.loadPreset (p.findPreset (n == 1 ? "FRESH TIN ROOF" : "FRESH ORBIT")); P ("gulp", 0.5f); P ("chew", 0.35f); P ("herd", 0.35f); std::unique_ptr<AudioProcessorEditor> e (p.createEditor());
+            for (int i = 0; i < 75; ++i) { Sound b (2, 1470); for (int c = 0; c < 2; ++c) b.copyFrom (c, 0, in, c, i * 1470, 1470); h.ppq += 1470 / 44100.0 * h.bpm / 60; MidiBuffer m; p.processBlock (b, m); MessageManager::getInstance()->runDispatchLoopUntil (33); }
+            save (dir.getChildFile (String (n == 3 ? "still" : n == 2 ? "fell" : n ? "holz" : "metall") + ".png"), e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f));
+        }
+        return 0;
+    }
     // "CowTests ordner film": nur Bilder ueber die Zeit, je Magen eine Sekunde Anschlaege, dann Stille
     if (argc > 2)
     {

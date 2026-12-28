@@ -39,7 +39,8 @@ struct CowEditor::Device : Component
     {
         g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = look == 3 ? black : Colours::white; const float fy = (float) ed.H - 29;
         g.drawImage (look == 3 ? ed.pics.fur : look == 2 ? ed.pics.wood : ed.pics.metal, getLocalBounds().toFloat());
-        if (auto& t = title[look == 3 ? 1 : 0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 878, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        if (auto& t = title[look == 3 ? 1 : 0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f, AffineTransform::translation (0, (float) ed.H - 828));   // gezeichnet fuer 828 hoch
+        handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 878, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
         handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", 543, fy, 22, 2, name, 0.5f); handText (g, "MOD", 1028, fy, 22, 2, name, 0.5f);
         g.setOpacity (1.0f); g.drawImage (ed.proc.modOpen ? down : up, Rectangle<float> (1032, fy - 33, 56, 66));
         ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
@@ -102,23 +103,23 @@ struct CowEditor::Drawer : Component
     //==========================================================================
     struct Panel : Component
     {
-        explicit Panel (Drawer& d) : drawer (d), gc ((SW - 78.0f) / (float) d.total()) { setMouseCursor (MouseCursor::PointingHandCursor); }
-        static constexpr float gx = 64, mw = (SW - gx) / 8, gg = 78, gh = 24, gr = 17.5f;
+        explicit Panel (Drawer& d) : drawer (d), gc ((DW - 78.0f) / (float) d.total()) { setMouseCursor (MouseCursor::PointingHandCursor); }
+        static constexpr float gx = 64, mw = (DW - gx) / 8, gg = 78, gh = 24, gr = 17.5f;
 
         void paint (Graphics& g) override
         {
-            g.setColour (dark); g.fillRect (3, 3, SW - 6, 158);
+            g.setColour (dark); g.fillRect (3, 3, DW - 6, 158);
             const auto m = drawer.proc.modSettings();
             if (pick >= 0) paintPick (g, m); else if (grid) paintGrid (g, m); else paintNormal (g, m);
-            g.setColour (Colours::black.withAlpha (0.3f)); for (int y = 3; y < 161; y += 3) g.fillRect (3, y, SW - 6, 1);
+            g.setColour (Colours::black.withAlpha (0.3f)); for (int y = 3; y < 161; y += 3) g.fillRect (3, y, DW - 6, 1);
         }
         void paintPick (Graphics& g, const milkshake::Settings& m)
         {
             const bool target = pick & 1; const int s = pick / 2, n = target ? drawer.total() : (int) milkshake::kNumShapes, cur = target ? m.slot[s].target : m.slot[s].shape;
-            text (g, "MOD " + String (s + 1) + (target ? " TARGET" : " SHAPE"), 14, 24, yellow, 22); text (g, "CLOSE", SW - 16, 24, mint, 22, 2);
+            text (g, "MOD " + String (s + 1) + (target ? " TARGET" : " SHAPE"), 14, 24, yellow, 22); text (g, "CLOSE", DW - 16, 24, mint, 22, 2);
             for (int i = 0; i < n; ++i)
             {
-                const float w = SW / 6.0f, x = (float) (i % 6) * w, y = 36 + (float) (i / 6) * 39;
+                const float w = DW / 6.0f, x = (float) (i % 6) * w, y = 36 + (float) (i / 6) * 39;
                 if (i == cur) { g.setColour (pink.withAlpha (0.55f)); g.fillRect (x + 6, y, w - 12, 31.0f); }
                 text (g, target ? drawer.proc.targets[i] : milkshake::kShapeNames[i], x + 14, y + 22, i == cur ? Colours::white : mint, 22);
             }
@@ -153,7 +154,7 @@ struct CowEditor::Drawer : Component
         String shortName (const String& t) const { return gc > 60 ? t : t == "NEXT RATE" ? String ("N.RATE") : t == "NEXT DEPTH" ? String ("N.DEP") : t.removeCharacters (" "); }
         void paintGrid (Graphics& g, const milkshake::Settings& m)
         {
-            const Colour panel = plum; g.setColour (panel.withAlpha (0.7f)); g.fillRect (3.0f, 3.0f, SW - 6.0f, gh - 3);
+            const Colour panel = plum; g.setColour (panel.withAlpha (0.7f)); g.fillRect (3.0f, 3.0f, DW - 6.0f, gh - 3);
             g.setColour (Colour (0xff5b2f9c)); g.fillRect (5.0f, 4.0f, gg - 9, gh - 5); text (g, "BACK", gg * 0.5f, 19, mint, 18, 1);
             for (int t = 0; t < drawer.total(); ++t) text (g, shortName (drawer.proc.targets[t]), gg + ((float) t + 0.5f) * gc, 18, yellow, 16, 1);
             for (int s = 0; s < 8; ++s)
@@ -178,8 +179,8 @@ struct CowEditor::Drawer : Component
             if (pick >= 0)
             {
                 const bool target = pick & 1; const int s = pick / 2;
-                if (y < 32) { if (x > SW - 100) pick = -1; repaint(); return; }
-                const int i = (int) ((y - 34) / 39) * 6 + jlimit (0, 5, (int) (x / (SW / 6.0f)));
+                if (y < 32) { if (x > DW - 100) pick = -1; repaint(); return; }
+                const int i = (int) ((y - 34) / 39) * 6 + jlimit (0, 5, (int) (x / (DW / 6.0f)));
                 if (i < (target ? drawer.total() : (int) milkshake::kNumShapes)) { if (target) proc.setParam (drawer.cell (s, i), 0); proc.setParam (id (s, target ? Target : Shape), (float) i); pick = -1; }
                 repaint(); return;
             }
@@ -220,7 +221,7 @@ struct CowEditor::Drawer : Component
         shots[0] = e.drawerPics.metal; shots[1] = e.drawerPics.wood; shots[2] = e.drawerPics.fur; lit = e.drawerPics.lit;
         title = vector (BinaryData::ms_titel_svg, BinaryData::ms_titel_svgSize); titleBlack = vector (BinaryData::ms_titel_svg, BinaryData::ms_titel_svgSize); if (titleBlack) titleBlack->replaceColour (Colours::white, black); numbers = picture (BinaryData::prozent_png, BinaryData::prozent_pngSize);
         for (int s = 0; s < 8; ++s) { auto* x = ranges.add (new Range (*this, s)); addAndMakeVisible (x); x->setBounds (roundToInt (slotX (s)) - 43, 342, 86, 18); }
-        addAndMakeVisible (panel); panel.setBounds (40, 76, SW, 164);
+        addAndMakeVisible (panel); panel.setBounds (40, 76, DW, 164);
         for (int s = 0; s < 8; ++s) for (int w : { (int) Rate, (int) Depth })
         {
             auto* k = minis.add (new Mini (*this, s, w)); addAndMakeVisible (k); const float cx = slotX (s) + (w == Rate ? -25.0f : 18.0f), cy = w == Rate ? 311.0f : 304.0f;
@@ -305,6 +306,7 @@ CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures 
 CowEditor::~CowEditor() { stopTimer(); }
 void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
+void CowEditor::place (Component& c, Rectangle<int> r) { device->addAndMakeVisible (c); c.setBounds (r); }
 void CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f) { auto* b = device->presses.add (new Press (n, std::move (f))); b->setTooltip (n); b->setBounds (r); device->addAndMakeVisible (b); }
 void CowEditor::redraw() { device->repaint(); }
 void CowEditor::redraw (Rectangle<int> r) { device->repaint (r); }
