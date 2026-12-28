@@ -12,7 +12,7 @@ window.COPYCOW_DOWNLOADS = {
   'milky-way': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT' },
   'graze': { version: '2.1.0', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY' },
   'mooseq': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
-  'hay-wire': { version: '1.0.1', datei: 'https://drive.google.com/uc?export=download&id=1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR' },
+  'hay-wire': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR' },
   'ochs': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll' },
   'milk-bar': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE' },
   'pitch-fork': { version: '1.11.0', datei: 'https://drive.google.com/uc?export=download&id=13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd' },

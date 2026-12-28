@@ -376,8 +376,36 @@
    ]
   },
   "hay-wire": {
-   "version": "1.0.1",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "A clean view with plain notes, without cows and hay. Switch it at the top right of the display",
+      "Four built-in sounds: PLUCK, BASS, KEYS and BELL. Click the sound in the display",
+      "Every knob, switch and part of the display explains itself when you hover over it"
+     ],
+     "changed": [
+      "The arrows for the next and previous preset stay in one place while you click",
+      "The lower controls sit on four labelled plates: PATH, TIME, MOOD and PLAY",
+      "The update light next to the badge is always there, dark when you are up to date"
+     ]
+    },
+    {
+     "version": "1.1.1",
+     "changed": [
+      "SPEED now turns the natural way: slow on the left, fast on the right. Presets and projects sound the same as before"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.0.1",
      "changed": [
