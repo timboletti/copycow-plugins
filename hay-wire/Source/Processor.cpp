@@ -122,9 +122,10 @@ void HayProcessor::setParam (const String& id, float v)
 }
 void HayProcessor::setHop (int k, int j, int v) { hopStates[(size_t) (k * 8 + j)] = (int8_t) v; dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
-void HayProcessor::loadPreset (int i)
+void HayProcessor::loadPreset (int i) { presetIndex = hay::wrap (i, hay::kNumPresets); applyPreset (hay::makePreset (presetIndex)); }
+void HayProcessor::applyPreset (const hay::Preset& p)
 {
-    presetIndex = hay::wrap (i, hay::kNumPresets); const auto p = hay::makePreset (presetIndex); const auto& s = p.s; auto b = [] (bool x) { return x ? 1.0f : 0.0f; };
+    const auto& s = p.s; auto b = [] (bool x) { return x ? 1.0f : 0.0f; };
     for (int k = 0; k < 8; ++k) { const auto& a = s.stack[k]; setParam (sid (k, "Note"), (float) a.note); setParam (sid (k, "Hops"), (float) a.hops); setParam (sid (k, "Hold"), b (a.hold)); setParam (sid (k, "Skip"), b (a.skip)); for (int j = 0; j < 8; ++j) hopStates[(size_t) (k * 8 + j)] = (int8_t) a.hop[j]; }
     setParam ("route", (float) s.route); setParam ("speed", (float) s.speed); setParam ("home", (float) s.home); setParam ("wire", s.wire); setParam ("length", s.length); setParam ("swing", s.swing);
     setParam ("drunk", b (s.drunk)); setParam ("stoned", b (s.stoned)); setParam ("spaced", b (s.spaced)); setParam ("key", (float) s.key); setParam ("scale", (float) s.scale); setParam ("octave", (float) s.octave);
@@ -170,7 +171,9 @@ void HayProcessor::setStateInformation (const void* data, int size)
 {
     auto x = getXmlFromBinary (data, size); if (x == nullptr || ! x->hasTagName (apvts.state.getType())) return; auto s = ValueTree::fromXml (*x); apvts.replaceState (s); const auto h = s["hopStates"].toString();
     for (int i = 0; i < 64; ++i) hopStates[(size_t) i] = (int8_t) (i < h.length() ? jlimit (0, 2, (int) (h[i] - '0')) : 0);
-    seed = (uint32) (int) s.getProperty ("seed", 1); presetIndex = jlimit (0, hay::kNumPresets - 1, (int) s.getProperty ("preset", 0)); presetName = s.getProperty ("presetName", "HAY-WIRE").toString(); dirty = s.getProperty ("dirty", false);
+    seed = (uint32) (int) s.getProperty ("seed", 1); presetName = s.getProperty ("presetName", "HAY-WIRE").toString();
+    presetIndex = 0; for (int i = 0; i < hay::kNumPresets; ++i) if (presetName == String (hay::makePreset (i).name)) presetIndex = i;      // gibt es das Preset nicht mehr, bleiben Name und Klang
+    dirty = s.getProperty ("dirty", false);
     look = jlimit (0, 3, (int) s.getProperty ("look", 1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90));
 }
 AudioProcessorEditor* HayProcessor::createEditor() { return new HayEditor (*this); }

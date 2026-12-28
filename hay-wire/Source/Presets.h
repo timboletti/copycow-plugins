@@ -1,15 +1,29 @@
-// 420 Presets: 7 Baenke zu 60. Jede Bank mischt von Hand gewaehlte Tonfolgen, Huepfer und Betonungen.
+// Jede der 7 Baenke mischt von Hand gewaehlte Tonfolgen, Huepfer und Betonungen. Gewuerfelt werden 60 je Bank,
+// in der Liste stehen nur die aus kKept, die sich deutlich unterscheiden.
 #pragma once
 #include <string>
 #include "Engine.h"
 
 namespace hay
 {
-constexpr int kBanks = 7, kPerBank = 60, kNumPresets = kBanks * kPerBank;
+constexpr int kBanks = 7, kPerBank = 60;
 inline const char* kBankNames[] = { "BASS", "ROLLING", "ARPS", "MELODY", "ODD LOOPS", "SPARSE", "GONE" };
 struct Preset { std::string name; Settings s; };
 
-inline Preset makePreset (int index)
+// Feste Wuerfelnummern der behaltenen Presets, aufsteigend, eine Zeile je Bank. Name und Klang haengen an der Nummer
+constexpr int kKept[] = {
+    0, 15, 21, 31, 40, 42, 43, 46, 53,
+    63, 67, 82, 87, 91, 101, 119,
+    122, 127, 134, 136, 141, 144, 148, 167, 169, 173,
+    187, 189, 195, 212, 215, 226, 228, 230, 232, 234, 235, 239,
+    245, 253, 262, 263, 267, 272, 279, 282, 284, 286, 294,
+    300, 306, 309, 316, 335, 338, 344, 347, 349, 355, 358,
+    362, 365, 371, 394, 396, 399, 404, 405, 408, 409, 411, 412 };
+constexpr int kNumPresets = (int) (sizeof (kKept) / sizeof (kKept[0]));
+constexpr int bankOf (int preset) { return kKept[preset] / kPerBank; }
+constexpr int bankStart (int bank) { int i = 0; while (i < kNumPresets && kKept[i] < bank * kPerBank) ++i; return i; }      // bankStart (kBanks) = Ende
+
+inline Preset rollPreset (int index)
 {
     static const char* first[] = { "DIZZY", "TIPSY", "ITCHY", "LOOSE", "SUNBURNT", "RUSTY", "WOBBLY", "GIDDY", "CROOKED", "SNEEZY", "GRUMPY", "SPOTTED", "LAZY", "MUDDY", "NOSY", "SHAGGY", "CHEEKY", "BAREFOOT", "SLEEPY", "SALTY" };
     static const char* second[kBanks][3] = { { "BULL", "TRACTOR", "BARN DOOR" }, { "HAYRIDE", "STAMPEDE", "BALER" }, { "LADDER", "HOPSCOTCH", "SWALLOW" }, { "HOEDOWN", "MILKMAID", "SUNSET" }, { "TUMBLE", "SCARECROW", "FENCE" }, { "MEADOW", "WINDMILL", "SIESTA" }, { "HANGOVER", "MOONWALK", "FEVER" } };
@@ -35,7 +49,7 @@ inline Preset makePreset (int index)
     static const int beats[kBanks][3] = { { 0, 5, 3 }, { 3, 0, 5 }, { 3, 3, 0 }, { 6, 4, 3 }, { 0, 4, 2 }, { 6, 4, 7 }, { 2, 7, 0 } };
     static const int scales[] = { 0, 0, 1, 2, 3 }, keys[] = { 9, 4, 5, 7, 2, 0 };
 
-    index = wrap (index, kNumPresets); const int bank = index / kPerBank, i = index % kPerBank, v = i / 6; Preset p; auto& s = p.s;
+    index = wrap (index, kBanks * kPerBank); const int bank = index / kPerBank, i = index % kPerBank, v = i / 6; Preset p; auto& s = p.s;
     const int* t = tone[bank][i % 6]; const int* h = hops[bank][(i + v) % 5]; const int b = beats[bank][(i / 3 + v) % 3];
     for (int k = 0; k < kStacks; ++k)
     {
@@ -61,4 +75,5 @@ inline Preset makePreset (int index)
     }
     s.seed = 1000u + (uint32_t) index; p.name = std::string (first[i % 20]) + " " + second[bank][i / 20]; return p;
 }
+inline Preset makePreset (int i) { return rollPreset (kKept[wrap (i, kNumPresets)]); }
 } // namespace hay

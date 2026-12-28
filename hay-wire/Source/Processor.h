@@ -28,7 +28,7 @@ public:
     void setStateInformation (const void*, int) override;
 
     // --- fuer die Oberflaeche ---
-    void loadPreset (int);
+    void loadPreset (int); void applyPreset (const hay::Preset&);
     void randomise();
     hay::Settings settings() const;
     void setHop (int stack, int hop, int state);

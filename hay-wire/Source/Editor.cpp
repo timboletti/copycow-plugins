@@ -192,12 +192,12 @@ struct HayEditor::Screen : Component
     }
 
     // ---------------------------------------------------------------- Presetliste
-    static constexpr int cols = 6; static constexpr float listX = 122, cellW = 152, rowH = 22;
+    static constexpr int cols = 3; static constexpr float listX = 122, cellW = 304, rowH = 31.5f;
     void paintBrowser (Graphics& g)
     {
         text (g, proc.presetName, 14, 26, yellow, 22); text (g, String (proc.presetIndex + 1) + "/" + String (hay::kNumPresets), 300, 26, rose, 20); text (g, "CLOSE", 1026, 26, mint, 22, 2);
         for (int i = 0; i < hay::kBanks; ++i) { const float y = 38 + (float) i * 31.5f; if (i == bank) { g.setColour (Colour (0xff5b2f9c)); g.fillRect (10.0f, y, listX - 20, 30.0f); } text (g, hay::kBankNames[i], 16, y + 21, i == bank ? Colours::white : rose, 20); }
-        for (int q = 0; q < hay::kPerBank; ++q) { const int i = bank * hay::kPerBank + q; const float x = listX + (float) (q % cols) * cellW, y = 38 + (float) (q / cols) * rowH; const bool on = i == proc.presetIndex; if (on) { g.setColour (pink); g.fillRect (x, y, cellW - 4, rowH - 2); } text (g, names (i), x + 5, y + 15, on ? dark : mint, 18); }
+        for (int q = 0; q < hay::bankStart (bank + 1) - hay::bankStart (bank); ++q) { const int i = hay::bankStart (bank) + q; const float x = listX + (float) (q % cols) * cellW, y = 38 + (float) (q / cols) * rowH; const bool on = names (i) == proc.presetName; if (on) { g.setColour (pink); g.fillRect (x, y, cellW - 4, rowH - 2); } text (g, names (i), x + 6, y + 21, on ? dark : mint, 22); }
     }
     static const String& names (int i) { static const StringArray all = [] { StringArray a; for (int n = 0; n < hay::kNumPresets; ++n) a.add (String (hay::makePreset (n).name)); return a; }(); return all.getReference (i); }
 
@@ -212,11 +212,11 @@ struct HayEditor::Screen : Component
         if (browser)
         {
             if (p.y < 34) { if (p.x > 960) browser = false; } else if (p.x < listX - 6) bank = jlimit (0, hay::kBanks - 1, (int) ((p.y - 38) / 31.5f));
-            else { const int c = (int) ((p.x - listX) / cellW), r = (int) ((p.y - 38) / rowH); if (c >= 0 && c < cols && r >= 0 && r < hay::kPerBank / cols) proc.loadPreset (bank * hay::kPerBank + r * cols + c); } repaint(); return;
+            else { const int c = (int) ((p.x - listX) / cellW), r = (int) ((p.y - 38) / rowH); if (c >= 0 && c < cols && r >= 0 && hay::bankStart (bank) + r * cols + c < hay::bankStart (bank + 1)) proc.loadPreset (hay::bankStart (bank) + r * cols + c); } repaint(); return;
         }
         if (p.y < 34)
         {
-            if (p.x < 30) proc.loadPreset (proc.presetIndex - 1); else if (p.x < nameEnd) { browser = true; bank = proc.presetIndex / hay::kPerBank; } else if (p.x < nameEnd + 20) proc.loadPreset (proc.presetIndex + 1);
+            if (p.x < 30) proc.loadPreset (proc.presetIndex - 1); else if (p.x < nameEnd) { browser = true; bank = hay::bankOf (proc.presetIndex); } else if (p.x < nameEnd + 20) proc.loadPreset (proc.presetIndex + 1);
             else if (p.x >= 420 && p.x < 460) cycle ("key", 12, "KEY", hay::kKeys); else if (p.x >= 460 && p.x < 508) cycle ("octave", 6, "OCTAVE", nullptr, -1); else if (p.x >= 508 && p.x < 612) cycle ("scale", hay::kScales, "SCALE", hay::kScaleNames);
             else if (p.x >= 618 && p.x < 684) { const bool on = proc.value ("sound") > 0.5f; proc.setParam ("sound", on ? 0.0f : 1.0f); message ("SOUND", on ? "OFF, MIDI ONLY" : "ON"); } else if (p.x >= 684 && p.x < 780) { mode = Clip; message ("DRAG", "INTO A CLIP SLOT"); } repaint(); return;
         }
@@ -251,7 +251,7 @@ struct HayEditor::Device : Component
         for (auto& l : levers) add ({ l.x - 38, 662, 76, 84 }, l.label, [this, l] { const bool on = proc.value (l.id) > 0.5f; proc.setParam (l.id, on ? 0.0f : 1.0f); if (String (l.id) != "run") proc.dirty = true; screen.message (l.label, on ? "OFF" : l.on); repaint(); });
         add ({ 994, 672, 64, 64 }, "Random", [this] { proc.randomise(); rnd = 6; screen.browser = false; repaint(); });
         add ({ 30, 798, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; ed.applySize(); screen.message ("SIZE", "90%"); }); add ({ 92, 798, 32, 34 }, "Smaller", [this] { ed.stepSize (-1); }); add ({ 124, 798, 32, 34 }, "Bigger", [this] { ed.stepSize (1); });
-        add ({ 850, 26, 230, 66 }, "HAY-WIRE " JucePlugin_VersionString, {}); presses.getLast()->setMouseCursor (MouseCursor::NormalCursor); const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) add ({ 547 + 32 * i, 798, 32, 34 }, looks[i], [this, i] { ed.setLook (i + 1); });
+        add ({ 850, 26, 230, 66 }, "HAY-WIRE " JucePlugin_VersionString, {}); badge = presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) add ({ 547 + 32 * i, 798, 32, 34 }, looks[i], [this, i] { ed.setLook (i + 1); });
     }
     void knob (Knob::Spec s) { addAndMakeVisible (knobs.add (new Knob (ed, s))); }
     void add (Rectangle<int> r, const String& n, std::function<void()> f) { auto* b = presses.add (new Press (n, std::move (f))); b->setBounds (r); addAndMakeVisible (b); }
@@ -270,7 +270,7 @@ struct HayEditor::Device : Component
         for (auto* k : knobs) handText (g, k->spec.label, k->spec.x, k->spec.labelY, k->spec.font, 1, ink); for (auto& l : levers) handText (g, l.label, (float) l.x, 758, l.font, 1, ink); handText (g, "RANDOM", 1020, 758, 17, 1, ink);
         if (rnd > 0) light (g, { 996, 674, 60, 60 }, 1, true, 12); for (int k = 0; k < 8; ++k) light (g, { 147 + 128 * (float) k, 574, 20, 20 }, led[k], true, 9);
     }
-    HayEditor& ed; HayProcessor& proc; Screen screen; OwnedArray<Knob> knobs; OwnedArray<Press> presses; Image shots[3], lit; std::unique_ptr<Drawable> title, minis, logo; Colour shown { 0xff111111 }; int rnd = 0, state = -1; float led[8] {};
+    HayEditor& ed; HayProcessor& proc; Screen screen; OwnedArray<Knob> knobs; OwnedArray<Press> presses; Press* badge = nullptr; Image shots[3], lit; std::unique_ptr<Drawable> title, minis, logo; Colour shown { 0xff111111 }; int rnd = 0, state = -1; float led[8] {};
 };
 
 void HayEditor::Knob::tell()
@@ -285,6 +285,7 @@ HayEditor::HayEditor (HayProcessor& p) : AudioProcessorEditor (p), proc (p)
 {
     if (proc.look == 0) { ApplicationProperties a; a.setStorageParameters (prefs()); proc.look = jlimit (1, 3, a.getUserSettings()->getIntValue ("look", 1)); }
     device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false); applySize(); startTimerHz (30);
+    updates.attach (*device, *device->badge, device->screen.getBounds().reduced (3), pixelFace(), "hay-wire", "HAY-WIRE", JucePlugin_VersionString);
 }
 HayEditor::~HayEditor() { stopTimer(); }
 void HayEditor::resized() { if (device) device->setTransform (AffineTransform::scale ((float) proc.sizePercent / 100.0f)); }

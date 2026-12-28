@@ -1,5 +1,6 @@
 #pragma once
 #include "Processor.h"
+#include "updatelamp.h"
 
 // Alle Masse bei 100 %: Geraet 1120 x 846
 class HayEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, private juce::Timer
@@ -14,5 +15,6 @@ private:
     void timerCallback() override;
     void setLook (int); void stepSize (int); void applySize();
     HayProcessor& proc; std::unique_ptr<Device> device; juce::TooltipWindow tooltips { this, 400 };
+    copycow::UpdateLamp updates;      // immer als letztes
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HayEditor)
 };
