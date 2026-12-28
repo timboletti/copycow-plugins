@@ -102,8 +102,37 @@
    ]
   },
   "nose-ring": {
-   "version": "1.10.1",
+   "version": "1.13.0",
    "changes": [
+    {
+     "version": "1.13.0",
+     "new": [
+      "STONED: notes sink while they ring, darker and longer, and AUTO comes late",
+      "SPACED OUT: echoes in time with your song that swap sides and climb by octaves",
+      "A level meter for left and right next to the display",
+      "BULL switch in the display: turn him off and you see the overtones instead",
+      "Rest the mouse on any control and it tells you what you will hear"
+     ],
+     "changed": [
+      "New layout with more room: every group of knobs has its own metal plate with a label, and RANDOM has one to itself",
+      "SOURCE is a proper toggle switch now"
+     ]
+    },
+    {
+     "version": "1.12.0",
+     "new": [
+      "AUTO GAIN in the display of the effect: it stays about as loud as your dry signal, whatever preset or knob you choose. On in new instances, off in your old projects, so your mixes stay as they are"
+     ]
+    },
+    {
+     "version": "1.11.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.10.0",
      "new": [
@@ -172,21 +201,6 @@
      ],
      "fixed": [
       "The sound no longer drops out when you change MODE"
-     ]
-    },
-    {
-     "version": "1.2.0",
-     "new": [
-      "Preset list and your own presets"
-     ],
-     "changed": [
-      "DRIVE is much stronger"
-     ]
-    },
-    {
-     "version": "1.0.0",
-     "new": [
-      "First version"
      ]
     }
    ]
@@ -318,8 +332,17 @@
    ]
   },
   "graze": {
-   "version": "2.1.0",
+   "version": "2.2.0",
    "changes": [
+    {
+     "version": "2.2.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "2.1.0",
      "changed": [
@@ -391,8 +414,17 @@
    ]
   },
   "mooseq": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [
@@ -487,8 +519,17 @@
    ]
   },
   "pitch-fork": {
-   "version": "1.11.0",
+   "version": "1.12.0",
    "changes": [
+    {
+     "version": "1.12.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.11.0",
      "changed": [
@@ -570,16 +611,6 @@
      "changed": [
       "The drawer is now called MILK-SHAKE",
       "New instances open at 90 %, a click on SIZE brings that size back"
-     ]
-    },
-    {
-     "version": "1.6.1",
-     "new": [
-      "New target RATE: moves from note value to note value in sync, continuously when sync is off"
-     ],
-     "changed": [
-      "MAP now reaches every target of the grid. RATE and DEPTH of the next modulator light up in the drawer",
-      "RANGE can be clicked while mapping and assigns DEPTH, the effect is the same"
      ]
     }
    ]
@@ -706,8 +737,17 @@
    ]
   },
   "mouh-saic": {
-   "version": "1.7.2",
+   "version": "1.8.0",
    "changes": [
+    {
+     "version": "1.8.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.7.2",
      "changed": [
@@ -780,8 +820,29 @@
    ]
   },
   "cow-rus": {
-   "version": "1.0.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "The display tells you when a knob needs I, II or TWINS switched on to do anything"
+     ],
+     "changed": [
+      "Plain knob names: WIDTH, DEPTH, DETUNE, MIX, RATE, DELAY and PUNCH instead of STRETCH, SWAY, TUG, CREAM, TROT, DAWDLE and KICK",
+      "DETUNE is much stronger, up to 60 cents each way instead of 25. Sounds with TWINS are detuned more than before, in saved projects too",
+      "The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your own presets stay as they are",
+      "The DRUMS presets are properly wide now, KICK used to keep almost everything dry"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
@@ -799,8 +860,23 @@
    ]
   },
   "herd-again": {
-   "version": "1.1.0",
+   "version": "1.2.1",
    "changes": [
+    {
+     "version": "1.2.1",
+     "changed": [
+      "The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new"
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [
@@ -846,8 +922,27 @@
    ]
   },
   "deja-moo": {
-   "version": "1.0.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "GLIDE has its own knob, so echoes can slide from note to note and still stay in the scale"
+     ],
+     "changed": [
+      "STEPS is now NOTES and does one thing only: any note, scale, chord or octaves. Presets sound the same, older projects are converted when you open them. If you automated STEPS, draw that automation again",
+      "The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
@@ -936,8 +1031,17 @@
    ]
   },
   "pump-house": {
-   "version": "0.7.1",
+   "version": "0.8.0",
    "changes": [
+    {
+     "version": "0.8.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "0.7.1",
      "new": [
@@ -981,8 +1085,17 @@
    ]
   },
   "mouhve-over": {
-   "version": "0.7.3",
+   "version": "0.8.0",
    "changes": [
+    {
+     "version": "0.8.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "0.7.3",
      "changed": [
@@ -1033,8 +1146,33 @@
    ]
   },
   "fat-cow": {
-   "version": "1.3.0",
+   "version": "1.5.1",
    "changes": [
+    {
+     "version": "1.5.1",
+     "fixed": [
+      "No more short loud burst when playback starts or continues after a pause, which could happen with some RANDOM settings",
+      "The presets CROOKED BUFFALO and CROOKED RIBEYE had the same burst. All other presets sound exactly the same"
+     ]
+    },
+    {
+     "version": "1.5.0",
+     "new": [
+      "The display now shows every main knob: TILT slopes the meadow, BIAS makes the cow lean, TONE brings out the moon or the sun, SUB KEEP puts earth under her hooves and MIX fades her out"
+     ],
+     "changed": [
+      "The curve in the display now includes TONE and OUT. The sound is the same as before"
+     ]
+    },
+    {
+     "version": "1.4.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.3.0",
      "changed": [
@@ -1089,8 +1227,23 @@
    ]
   },
   "mad-cow": {
-   "version": "1.3.0",
+   "version": "1.5.0",
    "changes": [
+    {
+     "version": "1.5.0",
+     "new": [
+      "The display now shows the knobs at the bottom too: DIRT covers the cows in mud, SUB KEEP puts earth under their hooves, MIX fades them out and OUT makes the curves taller or flatter. The sound is the same as before"
+     ]
+    },
+    {
+     "version": "1.4.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.3.0",
      "new": [
