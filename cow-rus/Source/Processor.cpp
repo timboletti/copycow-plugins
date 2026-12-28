@@ -12,9 +12,9 @@ static CowProcessor::Layout makeLayout()
     P::knob (l, "mix", "Mix", 0.5f);
     shown ("rate", "Rate", 0.5f, "x", [] (float v) { return String (rus::rateOf (v), 2); });
     shown ("delay", "Delay", 0.35f, "ms", [] (float v) { return String (rus::delayMs (v), 1); });
-    P::knob (l, "drunk", "Amount", 0.5f);
+    P::knob (l, "drunk", "Drunk Amount", 0.5f);
     shown ("sub", "Mono Sub", 0.55f, "Hz", [] (float v) { return v < 0.02f ? String ("Off") : String (roundToInt (rus::subHz (v))); });
-    P::knob (l, "dust", "Dust", 0.1f); P::knob (l, "punch", "Punch", 0.0f);
+    P::knob (l, "dust", "Dust", 0.1f); P::knob (l, "punch", "Punch", 0.0f); P::knob (l, "stonedby", "Stoned Amount", 0.5f); P::knob (l, "spacedby", "Spaced Out Amount", 0.5f);
     P::flag (l, "one", "I", true); P::flag (l, "two", "II", false); P::flag (l, "twins", "Twins", false);
     P::flag (l, "mono", "Mono Check", false); P::flag (l, "safe", "Safe", false); P::flag (l, "on", "On", true); P::flag (l, "hq", "HQ", false); P::flag (l, "boing", "Boing", false); P::flag (l, "tipsy", "Drunk", false); P::flag (l, "stoned", "Stoned", false); P::flag (l, "spaced", "Spaced Out", false);
     P::addMods (l, RusProcessor::own(), { 0, 1, 6, 2, 5, 3, 9, 4 });
@@ -31,7 +31,7 @@ RusProcessor::RusProcessor() : CowProcessor (makeLayout(), "COWRUS", own())
 rus::Settings RusProcessor::settings (const float* o) const
 {
     float v[count]; for (int i = 0; i < count; ++i) v[i] = jlimit (0.0f, 1.0f, knobs[i]->load() + (o ? o[i] : 0.0f)); if (knobs[Sub]->load() < 0.02f) v[Sub] = 0;
-    rus::Settings s; s.width = v[Width]; s.sway = v[Sway]; s.detune = v[Detune]; s.mix = v[Mix]; s.rate = v[Rate]; s.delay = v[Delay]; s.amount = v[Amount]; s.sub = v[Sub]; s.dust = v[Dust]; s.punch = v[Punch];
+    rus::Settings s; s.width = v[Width]; s.sway = v[Sway]; s.detune = v[Detune]; s.mix = v[Mix]; s.rate = v[Rate]; s.delay = v[Delay]; s.drunkBy = v[DrunkBy]; s.stonedBy = v[StonedBy]; s.spacedBy = v[SpacedBy]; s.sub = v[Sub]; s.dust = v[Dust]; s.punch = v[Punch];
     auto b = [] (std::atomic<float>* p) { return p->load() > 0.5f; }; s.one = b (one); s.two = b (two); s.twins = b (twins); s.mono = b (mono); s.safe = b (safe); s.on = b (on); s.hq = b (hq); s.boing = b (boing); s.drunk = b (tipsy); s.stoned = b (stoned); s.spaced = b (spaced); s.echo = rus::echoSeconds (bpmNow.load (std::memory_order_relaxed)); return s;
 }
 
@@ -41,7 +41,7 @@ namespace
 {
 enum { I = 1, II = 2, T = 4, Drunk = 8, Stoned = 16, Spaced = 32 };
 enum { Slim, Fresh, Silky, Faraway, Plain };
-struct Preset { int bank, mood; const char* name; int mode; float v[RusProcessor::count]; };   // WIDTH SWAY DETUNE MIX RATE DELAY AMOUNT SUB DUST PUNCH
+struct Preset { int bank, mood; const char* name; int mode; float v[10]; };   // v[6] gilt fuer alle drei Zustaende. WIDTH SWAY DETUNE MIX RATE DELAY AMOUNT SUB DUST PUNCH
 const char* const banks[8] = { "POLY", "KEYS", "STRINGS", "VOICE", "DRUMS", "BASS", "WOBBLE", "TRIPPY" };
 const Preset presets[] = {   // nach Bank sortiert
  { 0, Fresh, "PASTURE", I, { .55f, .50f, .36f, .50f, .50f, .35f, .50f, .50f, .15f, 0 } },
@@ -104,7 +104,7 @@ const Preset presets[] = {   // nach Bank sortiert
  { 7, Plain, "BAD DECISIONS", I | T | Drunk | Stoned | Spaced, { .80f, .60f, .40f, .55f, .40f, .50f, .70f, .52f, .10f, 0 } },
 };
 // Verschiebung: WIDTH SWAY DETUNE MIX RATE DELAY AMOUNT SUB DUST PUNCH
-struct Mood { const char* name; float d[RusProcessor::count]; };
+struct Mood { const char* name; float d[10]; };
 const Mood moods[5] = {
  { "SLIM",  { -.14f, -.10f, -.08f, -.08f, 0, -.08f, 0, 0, 0, 0 } }, { "FRESH", {} },
  { "SILKY", { .03f, -.14f, -.10f, .06f, -.10f, .04f, 0, 0, .06f, 0 } }, { "FARAWAY", { .08f, .04f, .06f, .16f, -.08f, .22f, 0, .03f, .14f, -.05f } }, { "", {} } };
@@ -117,15 +117,23 @@ String RusProcessor::presetTitle (int i) const { const String m = moods[presets[
 void RusProcessor::applyPreset (int i)
 {
     const auto& r = presets[i]; const auto& m = moods[r.mood];
-    for (int k = 0; k < count; ++k) { const bool untouched = k == Punch && r.v[k] < 0.01f; setParam (ids[k], untouched ? 0.0f : jlimit (0.0f, 1.0f, r.v[k] + m.d[k])); }
-    setParam ("one", r.mode & I ? 1.0f : 0.0f); setParam ("two", r.mode & II ? 1.0f : 0.0f); setParam ("twins", r.mode & T ? 1.0f : 0.0f);
+    for (int k = 0; k < 10; ++k) { const bool untouched = k == Punch && r.v[k] < 0.01f; setParam (ids[k], untouched ? 0.0f : jlimit (0.0f, 1.0f, r.v[k] + m.d[k])); }
+    setParam ("one", r.mode & I ? 1.0f : 0.0f); setParam ("two", r.mode & II ? 1.0f : 0.0f); setParam ("twins", r.mode & T ? 1.0f : 0.0f); setParam ("stonedby", r.v[DrunkBy]); setParam ("spacedby", r.v[DrunkBy]);
     setParam ("tipsy", r.mode & Drunk ? 1.0f : 0.0f); setParam ("stoned", r.mode & Stoned ? 1.0f : 0.0f); setParam ("spaced", r.mode & Spaced ? 1.0f : 0.0f);
 }
-// Bis 1.2.0 war DRUNK ein eigener Regler. Alte Projekte klingen so weiter wie vorher
+// Alte Projekte klingen so weiter wie vorher. Bis 1.2.0 war DRUNK ein Regler ohne Schalter, in 1.3.0 gab es einen AMOUNT fuer alle drei Zustaende
 void RusProcessor::convert (ValueTree& s)
 {
-    if (s.getChildWithProperty ("id", "tipsy").isValid()) return; auto d = s.getChildWithProperty ("id", "drunk"); const bool on = d.isValid() && (float) d.getProperty ("value") > 0.005f;
-    auto put = [&s] (const char* id, float v) { ValueTree p ("PARAM"); p.setProperty ("id", id, nullptr); p.setProperty ("value", v, nullptr); s.appendChild (p, nullptr); }; put ("tipsy", on ? 1.0f : 0.0f); put ("stoned", 0); put ("spaced", 0); if (! on && d.isValid()) d.setProperty ("value", 0.5f, nullptr);
+    auto get = [&s] (const String& id, float def) { auto c = s.getChildWithProperty ("id", id); return c.isValid() ? (float) c.getProperty ("value") : def; };
+    auto put = [&s] (const String& id, float v) { auto c = s.getChildWithProperty ("id", id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
+    if (! s.getChildWithProperty ("id", "tipsy").isValid()) { const bool on = get ("drunk", 0) > 0.005f; put ("tipsy", on ? 1.0f : 0.0f); put ("stoned", 0); put ("spaced", 0); if (! on) put ("drunk", 0.5f); }
+    if (s.getChildWithProperty ("id", "stonedby").isValid()) return;
+    for (auto* id : { "stonedby", "spacedby" }) put (id, get ("drunk", 0.5f)); const bool high[] = { get ("tipsy", 0) > 0.5f, get ("stoned", 0) > 0.5f, get ("spaced", 0) > 0.5f }; const int goal[] = { DrunkBy, StonedBy, SpacedBy };
+    for (int m = 0; m < 8; ++m)
+    {   // NEXT RATE und NEXT DEPTH sind um zwei Plaetze gerutscht, wer AMOUNT bewegt hat, bewegt jetzt die Regler der eingeschalteten Zustaende
+        const String id = "mod" + String (m + 1); const int t = roundToInt (get (id + "Target", 0)); const float extra = get (cellId (m, DrunkBy), 0);
+        if (t >= 10) put (id + "Target", (float) (t + 2)); int main = -1; for (int k = 0; k < 3; ++k) if (high[k]) { if (t == DrunkBy && main < 0) { main = goal[k]; put (id + "Target", (float) main); } else put (cellId (m, goal[k]), t == DrunkBy ? get (id + "Depth", 0) : extra); }
+    }
 }
 
 void RusProcessor::randomise()
@@ -133,7 +141,7 @@ void RusProcessor::randomise()
     static const StringArray a { "STRETCHED", "SUNNY", "VELVET", "DOUBLE", "FOGGY", "SEASICK", "GOLDEN", "WOBBLY", "SLEEPY", "FLUFFY", "SWAYING", "HONEST" }, n { "HEIFER", "BARN", "DACHSHUND COW", "TWINS", "HIPS", "TAPE DECK", "BOVINE", "CREAM", "PANORAMA", "LIMOUSINE", "HAMMOCK", "MOO" };
     const int m = 1 + random.nextInt (7); setParam ("one", m & I ? 1.0f : 0.0f); setParam ("two", m & II ? 1.0f : 0.0f); setParam ("twins", m & T ? 1.0f : 0.0f);
     const int g = random.nextFloat() < .4f ? 1 + random.nextInt (7) : 0; setParam ("tipsy", g & 1 ? 1.0f : 0.0f); setParam ("stoned", g & 2 ? 1.0f : 0.0f); setParam ("spaced", g & 4 ? 1.0f : 0.0f);
-    const float v[count] = { in (.42f, .8f), in (.25f, .85f), in (.12f, .65f), in (.32f, .64f), in (.22f, .7f), in (.05f, .75f), in (.3f, .8f), in (.45f, .72f), random.nextFloat() < .5f ? in (.05f, .6f) : 0.0f, random.nextFloat() < .35f ? in (.2f, .8f) : 0.0f };
+    const float v[count] = { in (.42f, .8f), in (.25f, .85f), in (.12f, .65f), in (.32f, .64f), in (.22f, .7f), in (.05f, .75f), in (.3f, .8f), in (.45f, .72f), random.nextFloat() < .5f ? in (.05f, .6f) : 0.0f, random.nextFloat() < .35f ? in (.2f, .8f) : 0.0f, in (.3f, .8f), in (.3f, .8f) };
     for (int k = 0; k < count; ++k) setParam (ids[k], v[k]); presetName = a[random.nextInt (a.size())] + " " + n[random.nextInt (n.size())]; dirty = false;
 }
 

@@ -36,8 +36,8 @@ public:
     static void flag (Layout& l, const juce::String& id, const juce::String& name, bool def) { l.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, def)); }
     static void choice (Layout& l, const juce::String& id, const juce::String& name, const juce::StringArray& c, int def) { l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, 1 }, name, c, def)); }
     static juce::String cellIdFor (int slot, const juce::String& target)
-    {   // bis 1.1.0 hiessen die Regler anders, AMOUNT war bis 1.2.0 DRUNK. Die IDs bleiben, sonst verlieren Projekte ihre Modulation
-        static const juce::StringArray now { "WIDTH", "DEPTH", "DETUNE", "MIX", "RATE", "DELAY", "PUNCH", "AMOUNT" }, then { "STRETCH", "SWAY", "TUG", "CREAM", "TROT", "DAWDLE", "KICK", "DRUNK" };
+    {   // bis 1.1.0 hiessen die Regler anders. Die IDs bleiben, sonst verlieren Projekte ihre Modulation
+        static const juce::StringArray now { "WIDTH", "DEPTH", "DETUNE", "MIX", "RATE", "DELAY", "PUNCH" }, then { "STRETCH", "SWAY", "TUG", "CREAM", "TROT", "DAWDLE", "KICK" };
         const int i = now.indexOf (target); return "mod" + juce::String (slot + 1) + "To" + (i < 0 ? target.removeCharacters (" ") : then[i]);
     }
     static void addMods (Layout& l, const juce::StringArray& own, const std::array<int, 8>& firstTarget)

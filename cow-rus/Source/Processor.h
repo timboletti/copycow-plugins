@@ -6,10 +6,10 @@ class RusProcessor : public CowProcessor
 {
 public:
     RusProcessor();
-    enum { Width, Sway, Detune, Mix, Rate, Delay, Amount, Sub, Dust, Punch, count };
-    static constexpr const char* ids[count] = {   // "drunk" ist seit 1.3.0 AMOUNT fuer alle drei Zustaende
-        "width", "sway", "detune", "mix", "rate", "delay", "drunk", "sub", "dust", "punch" };
-    static const juce::StringArray& own() { static const juce::StringArray a { "WIDTH", "DEPTH", "DETUNE", "MIX", "RATE", "DELAY", "AMOUNT", "MONO SUB", "DUST", "PUNCH" }; return a; }
+    enum { Width, Sway, Detune, Mix, Rate, Delay, DrunkBy, Sub, Dust, Punch, StonedBy, SpacedBy, count };
+    static constexpr const char* ids[count] = {   // "tipsy", "stoned", "spaced" sind die Schalter dazu
+        "width", "sway", "detune", "mix", "rate", "delay", "drunk", "sub", "dust", "punch", "stonedby", "spacedby" };
+    static const juce::StringArray& own() { static const juce::StringArray a { "WIDTH", "DEPTH", "DETUNE", "MIX", "RATE", "DELAY", "DRUNK", "MONO SUB", "DUST", "PUNCH", "STONED", "SPACED OUT" }; return a; }
 
     void prepareEngine (double sr) override { engine.prepare (sr); setLatencySamples (engine.latency()); }
     void render (float* l, float* r, int n, const float* o) override { engine.process (l, r, n, settings (o)); }

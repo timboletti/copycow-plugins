@@ -1,8 +1,8 @@
-COPYCOW COW-RUS 1.3.0
+COPYCOW COW-RUS 1.4.0
 Say no to mono
 
 INSTALLIEREN
-"CC COW-RUS 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COW-RUS 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -26,9 +26,10 @@ DELAY     wie weit sie hinterherhinken
 I, II und TWINS lassen sich frei kombinieren. DEPTH und RATE wirken nur mit I oder II,
 DETUNE und DELAY nur mit TWINS. Fehlt der Knopf, steht es beim Drehen im Display.
 
-SPRING
-BOING     halten: alles wird Mono. Loslassen: es federt in die Breite und wackelt aus.
+SQUEEZE, beide machen den Klang mono
+BOING     nur solange du haeltst. Loslassen: es federt in die Breite und wackelt aus.
           Laesst sich in Ableton als "Boing" automatisieren, gut vor einem Drop
+MONO      klein in der Ecke, bleibt an. Zum Pruefen der Mischung, danach wieder ausschalten!
 
 LUCK
 RANDOM    wuerfelt einen ganz neuen Klang
@@ -38,15 +39,11 @@ WIDTH     Breite. 100 % laesst sie, wie sie ist, 0 % ist Mono. Geht auch direkt 
 MONO SUB  alles unter dieser Frequenz kommt in die Mitte, auch Stereo-Bass aus dem Eingang
 PUNCH     Anschlaege bleiben trocken in der Mitte, breit wird nur, was danach kommt
 
-MOOD, drei Kippschalter, frei kombinierbar. Hebel unten = an
+MOOD, frei kombinierbar. Hebel unten = an, das Drehrad daneben regelt die Staerke
 DRUNK      Tonhoehe und Zeit torkeln
 STONED     langsam und dumpf, der Ton sackt ab, der Chorus bleibt immer wieder haengen
 SPACED OUT Echos springen im Tempo des Songs von Seite zu Seite und steigen dabei etwas
-AMOUNT     wie stark alle drei wirken
 Sie veraendern nur den Effekt, nie das Original. Es muss also I, II oder TWINS an sein.
-
-MONO, allein auf seinem Blech
-MONO      in Mono abhoeren. Danach wieder ausschalten!
 
 OUTPUT
 MIX       Anteil von Chorus und Zwillingen

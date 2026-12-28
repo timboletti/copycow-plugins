@@ -12,7 +12,7 @@ namespace rus {
 
 struct Settings
 {
-    float width = .5f, sway = .5f, detune = .36f, mix = .5f, rate = .5f, delay = .35f, amount = .5f, sub = .55f, dust = 0, punch = 0;
+    float width = .5f, sway = .5f, detune = .36f, mix = .5f, rate = .5f, delay = .35f, drunkBy = .5f, stonedBy = .5f, spacedBy = .5f, sub = .55f, dust = 0, punch = 0;
     bool one = true, two = false, twins = false, mono = false, safe = false, on = true, hq = false, boing = false, drunk = false, stoned = false, spaced = false; double echo = 0.31;   // echo: Sekunden zwischen den Wiederholungen
 };
 inline double subHz (double v) { return v < 0.02 ? 0.0 : 20 * std::pow (25.0, v); }
@@ -238,7 +238,7 @@ private:
     {
         const double k = started ? 1 - std::exp (-n / (0.012 * sr)) : 1; auto go = [k] (double& v, double w) { v += (w - v) * k; if (std::abs (v - w) < 1.0e-6) v = w; };
         const bool ch = s.one || s.two, both = s.one && s.two, any = ch || s.twins; const double share = ch && s.twins ? 0.74 : 1.0, m = any ? s.mix : 0;
-        go (Q.dry, std::cos (m * cow::pi / 2)); go (Q.wet, std::sin (m * cow::pi / 2)); go (Q.chorus, ch ? share * 1.12 : 0); go (Q.twins, s.twins ? share : 0); go (Q.width, s.width * 2); go (Q.sub, subHz (s.sub) > 0 ? 1 : 0); go (Q.punch, s.punch); go (Q.safe, s.safe ? 1 : 0); go (Q.stereo, s.mono ? 0 : 1); go (Q.on, s.on ? 1 : 0); go (Q.drunk, s.drunk ? std::pow (s.amount, 1.4) : 0); go (Q.stoned, s.stoned ? s.amount : 0); go (Q.spaced, s.spaced && any ? s.amount : 0); go (Q.woozy, s.stoned ? 1 : 0); go (Q.afloat, s.spaced && any ? 1 : 0); farTo = s.echo; if (! started) far = farTo; coStone.set (19000 * std::pow (0.07, Q.stoned), sr, 0.6); go (Q.hiss, any ? s.dust * s.dust * 0.03 : 0); go (Q.drive, 0.45 + 1.5 * s.dust);
+        go (Q.dry, std::cos (m * cow::pi / 2)); go (Q.wet, std::sin (m * cow::pi / 2)); go (Q.chorus, ch ? share * 1.12 : 0); go (Q.twins, s.twins ? share : 0); go (Q.width, s.width * 2); go (Q.sub, subHz (s.sub) > 0 ? 1 : 0); go (Q.punch, s.punch); go (Q.safe, s.safe ? 1 : 0); go (Q.stereo, s.mono ? 0 : 1); go (Q.on, s.on ? 1 : 0); go (Q.drunk, s.drunk ? std::pow (s.drunkBy, 1.4) : 0); go (Q.stoned, s.stoned ? s.stonedBy : 0); go (Q.spaced, s.spaced && any ? s.spacedBy : 0); go (Q.woozy, s.stoned ? 1 : 0); go (Q.afloat, s.spaced && any ? 1 : 0); farTo = s.echo; if (! started) far = farTo; coStone.set (19000 * std::pow (0.07, Q.stoned), sr, 0.6); go (Q.hiss, any ? s.dust * s.dust * 0.03 : 0); go (Q.drive, 0.45 + 1.5 * s.dust);
         const double goal = (both ? 9.75 : s.two ? 0.863 : 0.513) * rateOf (s.rate), kf = started ? 1 - std::exp (-n / (0.08 * sr)) : 1; if (ch || ! started) logF += (std::log (goal) - logF) * kf; freq = std::exp (logF); if (ch || ! started) depthTo = (both ? 0.2 : 1.845) * 2 * s.sway; if (! started) depth = depthTo;
         const double cents = centsOf (s.detune); go (detune, cents); driftUp = 1 - std::pow (2.0, detune / 1200); driftDown = 1 - std::pow (2.0, -detune / 1200);
         const double base = 0.0015 + 0.001 * delayMs (s.delay); waitTo[0] = base * 0.72 * sr; waitTo[1] = base * sr; if (! started) { wait[0] = waitTo[0]; wait[1] = waitTo[1]; }

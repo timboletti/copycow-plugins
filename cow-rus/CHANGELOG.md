@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 (2026-12-29)
+### New
+- DRUNK, STONED and SPACED OUT each have their own knob next to the switch, instead of one AMOUNT for all three. MILK-SHAKE can move each one on its own
+### Changed
+- BOING and MONO share a plate now, it is called SQUEEZE. Both make the sound mono: BOING while you hold it, MONO until you switch it off
+- Your projects sound the same as before
+
 ## 1.3.0 (2026-12-28)
 ### New
 - DRUNK, STONED and SPACED OUT, to be mixed as you like. AMOUNT sets how far gone they are
