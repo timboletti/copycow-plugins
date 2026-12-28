@@ -50,6 +50,19 @@ def frisch(seite):
             s = lies(f'{seite}/{x}'); t = re.sub(r'(?<=")((?:css|js)/[\w.-]+\.(?:css|js))(?:\?v=\w+)?"', q, s)
             if t != s: schreib(f'{seite}/{x}', t)
 
+ZAHL = 'ZERO ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE THIRTEEN FOURTEEN FIFTEEN SIXTEEN SEVENTEEN EIGHTEEN NINETEEN'.split()
+def zahlwort(x):
+    z = 'TWENTY THIRTY FORTY FIFTY SIXTY SEVENTY EIGHTY NINETY'.split()
+    return ZAHL[x] if x < 20 else z[x // 10 - 2] + ('-' + ZAHL[x % 10] if x % 10 else '')
+
+def uebersicht(seite):
+    """Die Startseite zeigt nur die Karten der Herde. Sie entstehen hier aus einer Plugin-Seite, index.html also nie von Hand aendern"""
+    muster = r'<div class="weide">.*?</div></section>'
+    w = re.search(muster, lies(f'{seite}/ochs.html'), re.S)[0].replace('class="tier hier"', 'class="tier"').replace(' aria-current="page"', '')
+    z = zahlwort(len(set(re.findall(r'<a class="tier" href="([\w-]+)\.html"', w)))); s = lies(f'{seite}/index.html')
+    t = re.sub(r'[A-Z]+(-[A-Z]+)? BOXES FOR', z + ' BOXES FOR', re.sub(muster, lambda m: w, s, count=1, flags=re.S))
+    if t != s: schreib(f'{seite}/index.html', t)
+
 def lampe(seite):
     """Versionen und Neuerungen von der Homepage nach updates.json, fuer die Update-Lampe in den Plugins"""
     import json
@@ -75,7 +88,7 @@ def neu(seite, plugin, version):
     for v in dazu:
         if not any(L[v][1].values()) or not L[v][0]: sys.exit(f'{plugin} {v}: Eintrag ohne New, Changed, Fixed oder ohne Datum. Erst in CHANGELOG.md auf Englisch umschreiben.')
     block = ''.join(zeile(v, *L[v]) for v in dazu); marke = f'<!--verlauf {plugin}-->'; seiten = [f'{seite}/{x}' for x in os.listdir(seite) if x.endswith('.html')]
-    ziele = [f'{seite}/index.html', f'{seite}/{plugin}.html']
+    ziele = [f'{seite}/{plugin}.html']
     for p in ziele:
         if lies(p).count(marke) != 1: sys.exit(f'Marke fehlt in {p}')
     for p in ziele: schreib(p, lies(p).replace(marke, marke + block))
@@ -90,7 +103,7 @@ def neu(seite, plugin, version):
         for h in seiten:
             s = lies(h); t = re.sub(rf'(src="{re.escape(b)}" alt="[^"]*") width="\d+" height="\d+"', rf'\1 width="{im.width}" height="{im.height}"', s)
             if t != s: schreib(h, t)
-    frisch(seite); lampe(seite)
+    uebersicht(seite); frisch(seite); lampe(seite)
     print(f'{plugin}: {alt[plugin]} -> {version}, neue Eintraege: {", ".join(dazu) or "keine"}')
 
 if __name__ == '__main__':
