@@ -20,36 +20,51 @@ aussen. Jeder leuchtet auf, wenn sein Echo klingt.
 COWS, kleiner Schalter oben rechts im Display
 Aus: keine Kuehe, nur die Echos als Kreise. Der Klang bleibt gleich.
 Abstand der Kreise = Zeit, Helligkeit = Lautstaerke. Ein Kreis leuchtet genau dann, wenn
-sein Echo klingt, und verblasst mit ihm. Die Perle auf dem Kreis zeigt die Tonhoehe, hohle
-Perlen laufen rueckwaerts. Der Ring in der Mitte ist, was du spielst: gefuellt, solange etwas
-davon trocken zu hoeren ist.
+sein Echo klingt, und verblasst mit ihm. Der Ring in der Mitte ist, was du spielst: gefuellt,
+solange etwas davon trocken zu hoeren ist.
 
 IM BILD ZIEHEN
 Linke oder rechte Seite: nach aussen TIME laenger, hoch und runter PITCH.
 Mitte: nach aussen WIDE, hoch und runter REPEATS. Doppelklick auf eine Seite: PITCH gerade.
 
-DIE HAUPTREGLER
+DIE PLATTEN
+Jede Platte ist eine Gruppe, oben links steht, wofuer sie da ist.
+
+ROUTE
+MODE       wie die beiden Delays zusammenarbeiten
+
+ECHO
 TIME A, B  Zeit der beiden Seiten. Mit SYNC in Notenwerten, sonst in Millisekunden
 REPEATS    wie viele Echos
-PITCH      die Echos ziehen nach oben oder unten weg, hinten immer staerker
 
-DIE KLEINEN REGLER
+BEND
+PITCH      die Echos ziehen nach oben oder unten weg, hinten immer staerker
 SPEED      links STAMPEDE: Echos werden immer schneller, rechts SIESTA: immer langsamer
+
+PLAY
+LOOP       haelt beide Seiten als Loop
+TAPE STOP  bremst das Band und laesst es wieder anlaufen
+
+SOUND
 DIRT       altes Band: leiert, wird dumpf und zerrt. Bei DIGI ist es Bitcrush
 SMEAR      hintere Echos verwischen zu einer Flaeche
 TONE       links dunkel, rechts duenn
+DIGI       sauber und genau statt Tape. Beim Drehen an TIME zieht der Ton nicht mit
+
+MOOD
+DRUNK      Echos torkeln in Zeit, Tonhoehe und Panorama
+STONED     jedes Echo spaeter, dunkler, tiefer
+SPACED OUT einzelne Echos rueckwaerts oder eine Oktave hoeher
+
+OUTPUT
 WIDE       Breite
 DUCK       Echos machen Platz, solange du spielst
 MIX        Anteil der Echos. Ganz rechts hoerst du nur Echos, auch wenn MILK-SHAKE an MIX
            zieht. Auf einer Return-Spur ganz aufdrehen
+ON         Effekt an oder aus. Die Lampen zeigen, wie laut die Echos sind
 
-TASTER UND SCHALTER
-LOOP       haelt beide Seiten als Loop
-TAPE STOP  bremst das Band und laesst es wieder anlaufen
-DRUNK      Echos torkeln in Zeit, Tonhoehe und Panorama
-STONED     jedes Echo spaeter, dunkler, tiefer
-SPACED OUT einzelne Echos rueckwaerts oder eine Oktave hoeher
-DIGI       sauber und genau statt Tape. Beim Drehen an TIME zieht der Ton nicht mit
+LUCK
+RANDOM     wuerfelt einen neuen Klang
 
 UNTEN IM DISPLAY, links fuer A, rechts fuer B
 LOOP       nur diese Seite laeuft weiter, auf der anderen spielst du neu.

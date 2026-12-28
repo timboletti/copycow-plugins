@@ -123,6 +123,7 @@ public:
     void addPress (Rectangle<int>, const String& name, std::function<void()>, const String& tip = {});
     void finish();                                 // nach allen Reglern aufrufen
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
+    void tag (Graphics&, const String&, float x, float y);   // schwarzes Schild auf einer Platte
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
     void say (const String& a, const String& b) { screen->message (a, b); }
     void setMapping (int slot); void assign (int target, bool add);

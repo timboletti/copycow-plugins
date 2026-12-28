@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 (2026-12-28)
+### Changed
+- The controls sit on eight separate plates, each with a sign: ROUTE, ECHO, BEND, PLAY, SOUND, MOOD, OUTPUT and LUCK. The device is a little taller for that
+- With COWS off the rings light up on their own, without beads on them
+
 ## 1.3.0 (2026-12-28)
 ### New
 - COWS, a small switch in the display. Off shows only the echoes: one ring each, lit exactly while it sounds, fading with it. Beads on the rings show the pitch

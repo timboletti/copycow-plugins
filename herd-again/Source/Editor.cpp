@@ -224,7 +224,7 @@ for (auto& z : trips) if (const float a = time - z.t; a >= 0 && a < end) { const
     static Path half (float rad, bool right) { Path a; a.addCentredArc (right ? 523.0f : 517.0f, 147, rad, rad, 0, right ? 0.0f : pi, right ? pi : 2 * pi, true); return a; }
     // Wie viel eines Echos auf dieser Seite klingt: 1 = voll, 0 = nichts. In der Mitte sind beide Seiten voll
     static float share (const Echo& e, bool right) { const float a = (jlimit (-1.0f, 1.0f, e.p) + 1) * 0.785398f, l = std::cos (a), q = std::sin (a), x = std::pow ((right ? q : l) / jmax (l, q), 1.4f); return x < 0.12f ? 0.0f : x; }
-    // Ohne Kuehe: nur die Echos. Ein Kreis je Echo, Abstand = Zeit, Helligkeit und Staerke = Lautstaerke, die Perle zeigt die Tonhoehe
+    // Ohne Kuehe: nur die Echos. Ein Kreis je Echo, Abstand = Zeit, Helligkeit und Staerke = Lautstaerke
     void rings (Graphics& g)
     {
         const double at = (time - shift) * en.rate(), sr = en.rate(); const float dim = live.on ? 1.0f : 0.5f; const bool oneSide = live.mode == Moon;
@@ -234,26 +234,16 @@ for (auto& z : trips) if (const float a = time - z.t; a >= 0 && a < end) { const
             const double t = (x - 52) / 452 * span; const float v = jmax (en.levelAt (d, at - t * sr - span * sr * 0.02, at - t * sr), oneSide ? en.levelAt (1 - d, at - t * sr - span * sr * 0.02, at - t * sr) : 0.0f) * gainAt (oneSide || live.mode == Pong ? -1 : d, (float) t); if (v < 0.006f) continue;
             g.setColour ((d ? rose : mint).withAlpha (0.20f * dim * std::pow (jmin (1.0f, v), 0.45f))); g.strokePath (half (x, d == 1), PathStrokeType (9));
         }
-        for (int side = 0; side < 2; ++side)   // Linie durch die Perlen: so ziehen die Echos weg
-        {
-            std::vector<P> q; for (auto& e : echoes) if (e.g > 0 && share (e, side == 1) > 0.3f) q.push_back (bead (e, side == 1)); std::sort (q.begin(), q.end(), [] (P a, P b) { return std::abs (a.x - 520) < std::abs (b.x - 520); }); if (q.size() < 2) continue; Path p; p.startNewSubPath (side ? 575.0f : 465.0f, 147); for (auto& z : q) p.lineTo (z); g.setColour ((side ? rose : mint).withAlpha (0.22f * dim)); g.strokePath (p, PathStrokeType (1.5f));
-        }
         for (int k = kEchoes; --k >= 0;) for (bool right : { false, true })
         {
             const size_t i = (size_t) k; const auto& e = echoes[i]; if (e.g <= 0) continue; const float here = share (e, right), lit = ring[i] * dim * here, loud = std::sqrt (e.g * here); if (here <= 0) continue; const Colour c = e.d ? rose : mint, hot = c.interpolatedWith (Colours::white, lit * 0.6f); const Path a = half (radius (e.t) + sway ((float) e.i) * 3, right);
             if (lit > 0.02f) { g.setColour (c.withAlpha (0.16f * lit)); g.strokePath (a, PathStrokeType (26)); g.setColour (c.withAlpha (0.30f * lit)); g.strokePath (a, PathStrokeType (13)); } g.setColour (hot.withAlpha (jmin (1.0f, (0.08f + 0.34f * loud) * dim * jmin (1.0f, here * 1.5f) + 0.85f * lit))); g.strokePath (a, PathStrokeType (1.4f + 2.2f * loud + 2.5f * lit));
-        }
-        for (size_t i = 0; i < kEchoes; ++i) for (bool right : { false, true }) if (const auto& e = echoes[i]; e.g > 0 && share (e, right) > 0.3f)
-        {
-            const auto p = bead (e, right); const float here = share (e, right), lit = ring[i] * dim * here, z = 3 + 6 * std::sqrt (e.g * here) + 3 * lit; const Colour c = (e.d ? rose : mint).interpolatedWith (Colours::white, lit * 0.7f); if (lit > 0.03f) { g.setColour (c.withAlpha (0.3f * lit)); g.fillEllipse (p.x - z * 2, p.y - z * 2, z * 4, z * 4); }
-            g.setColour (dark); g.fillEllipse (p.x - z - 2, p.y - z - 2, 2 * z + 4, 2 * z + 4); g.setColour (c.withAlpha (jmin (1.0f, (0.3f + 0.4f * std::sqrt (e.g * here)) * dim + lit * 0.6f))); if (e.r) g.drawEllipse (p.x - z + 1, p.y - z + 1, 2 * z - 2, 2 * z - 2, 2); else g.fillEllipse (p.x - z, p.y - z, 2 * z, 2 * z);   // rueckwaerts: hohl
         }
         // Mitte: was du spielst. Voll, solange davon etwas trocken zu hoeren ist, bei MIX ganz rechts nur ein Ring
         const float dry = ! live.on ? 1.0f : live.wet ? 0.0f : 1 - live.v[Mix] * live.v[Mix], z = 24 + 6 * played; if (played > 0.02f) { g.setColour (cream.withAlpha (0.14f * played)); g.fillEllipse (520 - z * 1.5f, 147 - z * 1.5f, z * 3, z * 3); }
         g.setColour (cream.withAlpha (dry * (0.08f + 0.85f * played))); g.fillEllipse (520 - z, 147 - z, 2 * z, 2 * z); g.setColour (cream.withAlpha (0.35f + 0.6f * played)); g.drawEllipse (520 - z, 147 - z, 2 * z, 2 * z, 2);
         marks (g); if (const float k = time - stopped; k >= 0 && k < 1.35f) { const float q = k < 0.72f ? jmin (1.0f, k / 0.5f) : 1 - (k - 0.72f) / 0.63f; g.setColour (dark.withAlpha (jlimit (0.0f, 1.0f, q * 0.8f))); g.fillRect (0, 36, 1040, 222); }
     }
-    P bead (const Echo& e, bool right) const { const float rad = radius (e.t) + sway ((float) e.i) * 3, y = jlimit (-92.0f, 92.0f, -e.s * 3.8f); return { 520 + (right ? 1.0f : -1.0f) * (3 + std::sqrt (jmax (0.0f, rad * rad - y * y))), 147 + y }; }
 
     void scene (Graphics& g)
     {
@@ -336,13 +326,15 @@ String tipMain (P p) override
 
 //==============================================================================
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
-HerdEditor::HerdEditor (HerdProcessor& p) : CowEditor (p, 828, "HERD-AGAIN", "YOU HERD IT TWICE", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "HERD-AGAIN"), herdProc (p)
+// Wo die Regler sitzen, in der Reihenfolge der Parameter. Jede Platte ist eine Gruppe mit Schild
+namespace { struct Spot { float x, y, r, label, font; }; const Spot spots[kKnobs] { { 250, 536, 54, 609, 26 }, { 382, 536, 54, 609, 26 }, { 514, 536, 54, 609, 26 }, { 655, 536, 54, 609, 26 }, { 780, 536, 37, 609, 25 }, { 72, 738, 34, 792, 22 }, { 148, 738, 34, 792, 22 }, { 224, 738, 34, 792, 22 }, { 694, 738, 34, 792, 22 }, { 770, 738, 34, 792, 22 }, { 846, 738, 34, 792, 22 } }; const int leverX[] { 394, 480, 580, 302 }; }
+HerdEditor::HerdEditor (HerdProcessor& p) : CowEditor (p, 894, "HERD-AGAIN", "YOU HERD IT TWICE", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "HERD-AGAIN"), herdProc (p)
 {
     auto x = std::make_unique<Stage> (*this); stage = x.get(); if (p.cows < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); p.cows = a.getUserSettings()->getIntValue ("cows", 1) ? 1 : 0; } setScreen (std::move (x), 130);
-    addKnob ({ [] { return String ("MODE"); }, [] { return String ("mode"); }, 100, 526, 40, 598, 25, -1, "MODE", tipFor ("MODE") });
-    for (int k = 0; k < kKnobs; ++k) { const char* label = kKnobNames[k]; const String id = HP::knobId (k); const bool big = k < Speed; addKnob ({ [label] { return String (label); }, [id] { return id; }, big ? 228 + 132 * (float) k : 100 + 92 * (float) (k - Speed), big ? 526.0f : 686.0f, big ? 54.0f : 34.0f, big ? 598.0f : 743.0f, big ? 28.0f : 22.0f, k, label, tipFor (label) }); }
-    button ({ 706, 480, 92, 92 }, "LOOP", [this] { loopAll(); }); button ({ 806, 480, 92, 92 }, "TAPE STOP", [this] { tapeStop(); }); button ({ 916, 506, 68, 68 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 1006, 506, 68, 68 }, "ON", [this] { toggle ("on", "HERD-AGAIN"); });
-    const char* names[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; const int at[] = { 748, 848, 950, 1040 }; for (int i = 0; i < 4; ++i) { const String n (names[i]); const String id (HP::flagId (HP::Drunk + i)); button ({ at[i] - 36, 622, 72, 108 }, n, [this, id, n] { toggle (id, n); }); }
+    addKnob ({ [] { return String ("MODE"); }, [] { return String ("mode"); }, 99, 536, 40, 609, 25, -1, "MODE", tipFor ("MODE") });
+    for (int k = 0; k < kKnobs; ++k) { const char* label = kKnobNames[k]; const String id = HP::knobId (k); const Spot& q = spots[k]; addKnob ({ [label] { return String (label); }, [id] { return id; }, q.x, q.y, q.r, q.label, q.font, k, label, tipFor (label) }); }
+    button ({ 874, 490, 92, 92 }, "LOOP", [this] { loopAll(); }); button ({ 986, 490, 92, 92 }, "TAPE STOP", [this] { tapeStop(); }); button ({ 1002, 704, 68, 68 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 888, 704, 68, 68 }, "ON", [this] { toggle ("on", "HERD-AGAIN"); });
+    const char* names[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) { const String n (names[i]); const String id (HP::flagId (HP::Drunk + i)); button ({ leverX[i] - 36, 698, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
     finish(); updates.attach (content(), *badge, screen->getBounds().reduced (3), pixelFace(), "herd-again", "HERD-AGAIN", JucePlugin_VersionString);
 }
 void HerdEditor::pullForTest (int side, float x, float y) { stage->zone = side; stage->pull[0] = x; stage->pull[1] = y; }
@@ -362,13 +354,14 @@ String HerdEditor::knobText (int i) const
 }
 void HerdEditor::paintPanel (Graphics& g)
 {
-    const int l = lights(); for (int i = 0; i < 8; ++i) light (g, { 906 + 18 * (float) i, 472, 16, 16 }, led[i], true, 7);
-    if (l & 1) light (g, { 712, 486, 80, 80 }, 1, true, 14); if (stopOff > 0) light (g, { 812, 486, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 922, 512, 56, 56 }, 1, true, 12); if (l & 2) light (g, { 1012, 512, 56, 56 }, 1, true, 12); const float at[] = { 748, 848, 950, 1040 }; for (int i = 0; i < 4; ++i) if (l & 4 << i) light (g, { at[i] - 36, 622, 72, 108 }, 1, false, 0);
-    handText (g, "LOOP", 752, 598, 25, 1, ink); handText (g, "TAPE STOP", 852, 598, 20, 1, ink); handText (g, "RANDOM", 950, 598, 20, 1, ink); handText (g, "ON", 1040, 598, 22, 1, ink); const char* n[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) handText (g, n[i], at[i], 743, 20, 1, ink, 0.55f);
+    struct Sign { const char* text; float x, y; }; for (auto& t : { Sign { "ROUTE", 54, 445 }, { "ECHO", 214, 445 }, { "BEND", 620, 445 }, { "PLAY", 886, 445 }, { "SOUND", 54, 664 }, { "MOOD", 384, 664 }, { "OUTPUT", 678, 664 }, { "LUCK", 1003, 664 } }) tag (g, t.text, t.x, t.y);
+    const int l = lights(); for (int i = 0; i < 8; ++i) light (g, { 792 + 18 * (float) i, 665, 16, 16 }, led[i], true, 7);
+    if (l & 1) light (g, { 880, 496, 80, 80 }, 1, true, 14); if (stopOff > 0) light (g, { 992, 496, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 1006, 708, 60, 60 }, 1, true, 12); if (l & 2) light (g, { 892, 708, 60, 60 }, 1, true, 12); for (int i = 0; i < 4; ++i) if (l & 4 << i) light (g, { (float) leverX[i] - 36, 698, 72, 88 }, 1, false, 0);
+    handText (g, "LOOP", 920, 609, 22, 1, ink); handText (g, "TAPE STOP", 1032, 609, 22, 1, ink); handText (g, "RANDOM", 1036, 792, 22, 1, ink); handText (g, "ON", 922, 792, 22, 1, ink); const char* n[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) handText (g, n[i], (float) leverX[i], 792, 20, 1, ink);
 }
 void HerdEditor::tickPanel()
 {
-    if (stage == nullptr) return; if (stopOff > 0 && --stopOff == 0) { proc.setParam ("tapeStop", 0); redraw ({ 780, 460, 144, 130 }); } else if (stopOff == 7) redraw ({ 780, 460, 144, 130 });
+    if (stage == nullptr) return; if (stopOff > 0 && --stopOff == 0) { proc.setParam ("tapeStop", 0); redraw ({ 960, 464, 136, 144 }); } else if (stopOff == 7) redraw ({ 960, 464, 136, 144 });
     float level = 0; if (stage->live.on) { if (stage->running) level = jlimit (0.0f, 1.0f, std::sqrt (herdProc.engine.wetLevel.load()) * 1.35f); else for (size_t i = 0; i < kEchoes; ++i) level = jmax (level, stage->glow (i, 3) * std::sqrt (stage->echoes[i].g) * 0.8f); } meter += (level - meter) * (level > meter ? 0.6f : 0.2f);
-    bool change = false; for (int i = 0; i < 8; ++i) { const float w = jlimit (0.0f, 1.0f, meter * 8.6f - (float) i); if (std::abs (w - led[i]) > 0.03f || (w == 0 && led[i] != 0)) { led[i] = w; change = true; } } if (change) redraw ({ 892, 458, 164, 44 });
+    bool change = false; for (int i = 0; i < 8; ++i) { const float w = jlimit (0.0f, 1.0f, meter * 8.6f - (float) i); if (std::abs (w - led[i]) > 0.03f || (w == 0 && led[i] != 0)) { led[i] = w; change = true; } } if (change) redraw ({ 778, 651, 164, 44 });
 }
