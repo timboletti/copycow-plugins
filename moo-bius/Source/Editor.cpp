@@ -144,7 +144,7 @@ struct MooEditor::Stage : Screen
         }
         const bool notches = sb < 0.5f; text (g, notches ? "NOTCHES" : "SIDEBANDS", 648, 24, rose, 20); const float ly = 224 - 6 * k;
         if (notches && k > 0.5f) { text (g, "100", place (100), ly, pale, 18, 1); text (g, "1K", place (1000), ly, pale, 18, 1); text (g, "10K", place (10000), ly, pale, 18, 1); } else { text (g, notches ? "60" : "LOWER", x0 + 2, ly, pale, 18); text (g, notches ? "1K" : "IN", mid, ly, pale, 18, 1); text (g, notches ? "15K" : "HIGHER", x0 + wide - 2, ly, pale, 18, 2); }
-        const double f = shiftHz (live, bpm); text (g, ringing (live) ? "TUNED TO " + noteName (live) : f == 0 ? (T > 0.7f ? "TUNED TO " + noteName (live) : String ("FROZEN")) : live.v[Wide] > 0.5f ? String ("L AND R CROSSING") : f > 0 ? "RISING FOREVER" : "FALLING FOREVER", 721, 241, yellow, 18, 1);
+        const double f = shiftHz (live, bpm); text (g, ringing (live) ? "TUNED TO " + noteName (live) : f == 0 ? (T > 0.7f ? "TUNED TO " + noteName (live) : String ("STILL")) : live.v[Wide] > 0.5f ? String (f > 0 ? "L UP, R DOWN" : "L DOWN, R UP") : String (f > 0 ? "RISING" : "FALLING"), 721, 241, rose, 18, 1);
     }
 
     int zoneAt (P p) const { if (p.y < 218 || p.x > 632) return -1; const int i = roundToInt ((p.x - 64) / 168); return i >= 0 && i < 4 && std::abs (p.x - 64 - 168 * (float) i) < 45 ? i : -1; }

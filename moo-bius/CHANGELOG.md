@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2026-12-28)
+### Fixed
+- The words below the curve looked like a second preset name. Now they plainly say what the curve does: RISING, FALLING or STILL
+
 ## 1.2.0 (2026-12-28)
 ### New
 - Level meter in its own window next to the display: IN on the left, effect on the right

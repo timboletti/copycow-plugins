@@ -1,8 +1,8 @@
-COPYCOW MOO-BIUS 1.2.0
+COPYCOW MOO-BIUS 1.2.1
 What goes around cows around
 
 INSTALLIEREN
-"CC MOO-BIUS 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOO-BIUS 1.2.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -43,6 +43,7 @@ Ein Klick auf einen der vier Namen springt in die Zone.
 Rechts stehen die wandernden Kerben, ab SHIFT die verschobenen Toene.
 Der kleine Schalter COWS links oben klappt die Kuehe weg, dann fuellen die Kurven das ganze
 Display. Das Projekt merkt sich die Stellung.
+Rosa darunter steht, was die Kurve gerade macht: RISING, FALLING, STILL oder die Note.
 Das schmale Fenster daneben zeigt den Pegel: IN was hineingeht, FX den Effekt.
 
 DRUMS ALS SAITE
