@@ -40,6 +40,8 @@ private:
         void mouseUp (const juce::MouseEvent&) override;
         void mouseDoubleClick (const juce::MouseEvent&) override;
         void tick (bool dimmed);
+        juce::String getTooltip() override { return hintAt (getMouseXYRelative()); }
+        juce::String hintAt (juce::Point<int>) const;
         void showTable (bool b) { table = b; pick = -1; repaint(); }
         std::function<void (int)> onMap;
         int mapping = -1;
@@ -67,6 +69,6 @@ private:
     Leds leds;
     Screen screen;
     std::vector<std::unique_ptr<Knob>> owned;
-    PushButton random { "Milkshake Random", "RANDOM", "Mixes 2 to 5 modulations, mostly in time." };
-    PushButton clear { "Milkshake Clear", "CLEAR", "Turns all modulation off. Shapes, rates and targets stay." };
+    PushButton random { "Milkshake Random", "RANDOM", "Mixes 2 to 5 fresh movements, mostly in time with the song." };
+    PushButton clear { "Milkshake Clear", "CLEAR", "Stops all movement. Shapes, speeds and targets stay for later." };
 };

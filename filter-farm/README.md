@@ -1,4 +1,4 @@
-# COPYCOW FILTER-FARM 1.10
+# COPYCOW FILTER-FARM 1.11
 
 **Cultivate Your Groove**
 
@@ -6,7 +6,7 @@ A 16-step filter sequencer for macOS (VST3 and AU, Apple Silicon and Intel). Eve
 
 ![Metal](docs/screenshots/metall.png)
 
-More pictures: [wood](docs/screenshots/holz.png), [cowhide](docs/screenshots/fell.png), [MILK-SHAKE](docs/screenshots/milkshake.png). Deutsche Anleitung: [docs/ANLEITUNG.txt](docs/ANLEITUNG.txt)
+More pictures: [wood](docs/screenshots/holz.png), [cowhide](docs/screenshots/fell.png), [MILK-SHAKE](docs/screenshots/milkshake.png), [without bottles](docs/screenshots/no_milk.png). Deutsche Anleitung: [docs/ANLEITUNG.txt](docs/ANLEITUNG.txt)
 
 ## Get the installer
 
@@ -38,6 +38,8 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 | Step grid (display) | Drag to change a value, sweep sideways to draw across steps. Click the number to switch a step on or off. Click the type to choose a filter. Double-click resets a value. Right-click to copy, paste, shift, or apply a value to all steps. |
 | Pink and cyan text (display) | Click to choose: step length, feel, direction, transition, filter character and so on |
 | Milk bottles | One for each step. The milk stands as high as the cutoff and shakes when the step plays. Resonance makes bubbles, drive makes strawberry milk, a muted step is an empty bottle. |
+| MILK | Turns the bottles off. The cutoff then runs through the bar as one line. Steps, position and values stay, and so does the sound. Saved with the project, new instances start with your last choice. |
+| Level display | IN after the Input knob, OUT at the end. One bar is 2 dB, pink starts at 0 dB. |
 | Yellow arrows / cyan line | Cutoff right now, including modulation / what you hear when Morph has moved it away from the pattern you see |
 | Red LEDs | Current step. A dim LED means the step was skipped. |
 | Off Steps | What you hear when a step is off, skipped by probability, or its gate has closed: **Dry**, **Silence** or **Hold** (filter stays where it was, gates are ignored) |
@@ -50,7 +52,7 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 | Skip Muted | Muted steps are left out of the count. 16 steps with 3 muted become a cycle of 13. |
 | Odd lengths in a loop | Set Start to **Step 1 On Play**. The pattern then runs on through Live's loop and shifts against it. With **Song Position** it starts over with every loop. |
 | MOD | Opens **MILK-SHAKE**, the modulation section below the device |
-| - SIZE + | Window size. New instances open at 90 % (1116 x 736); a click on the word returns to it. The size is saved with the project. |
+| - SIZE + | Window size. New instances open at 90 % (1116 x 834); a click on the word returns to it. The size is saved with the project. |
 | Seed, Lock | The same seed and style always give the same pattern. Lock keeps the seed. |
 | HQ | Finer sound, see below. Off in new instances and old projects. Presets leave it alone. |
 | Safety | On from the start. Rounds off peaks above 0 dB. Its lamp glows while it is on and flashes when it catches one. |
@@ -78,7 +80,7 @@ Eight modulators move the knobs for you. A cyan arc around a knob shows where it
 - **GRID:** one modulator, many targets. Click a field to add it, drag up or down, double-click for 0.
 - **RANDOM** mixes a new shake, **CLEAR** turns everything off. The big RANDOMIZE button leaves MILK-SHAKE alone.
 
-**FOLLOW** on the main display sets how strongly the FOLLOW shape reacts to the input, IN shows the level.
+**FOLLOW** on the main display sets how strongly the FOLLOW shape reacts to the input.
 
 Up to version 1.2 the device had its own LFO and envelope follower. MILK-SHAKE has replaced them. Older projects and presets are converted when they load. Two things differ: S&H rolls other random values, and the follower always reacts within 5 ms. Live automation of the old LFO and envelope controls no longer has an effect.
 
@@ -101,7 +103,7 @@ A red light next to the COPYCOW badge comes on when there is a newer version. Cl
 
 ## Testing
 
-148 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
+152 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
 
 `FilterFarmTests --look folder` runs only the interface checks and saves screenshots. `FilterFarmTests --pictures folder` makes the pictures in `docs/screenshots`.
 

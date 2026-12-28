@@ -9,6 +9,8 @@ enum Target { Cutoff, Reso, Env, Decay, Sub, Punch, Drive, Pitch, Notes, Accents
 inline const char* const kTargetNames[kTargets] = { "CUTOFF", "RESO", "ENV", "DECAY", "SUB", "PUNCH", "DRIVE", "PITCH", "NOTES", "ACCENTS", "SLIDES", "SLIDE TIME", "SWING", "MUTATE", "DOSE", "PHASER", "LOW CUT", "ECHO", "REVERB", "REV TIME" };
 inline const char* const kIds[kTargets] = { "cut", "res", "env", "dec", "sub", "acc", "drv", "", "notes", "accs", "slides", "st", "swing", "ferm", "dose", "pa", "pl", "ea", "ra", "rt" };
 inline const char* const kCharNames[5] = { "FRESH", "CREAM", "KEFIR", "BLUE", "POWDER" }; inline const char* const kTypeNames[3] = { "WARM", "BITE", "FOLD" };
+// Raster: Schritte je Viertel. Gerade, Achteltriolen, Sechzehnteltriolen
+constexpr int kDivs = 3, kDiv[kDivs] = { 4, 3, 6 }; inline const char* const kDivNames[kDivs] = { "1/16", "1/8T", "1/16T" };
 // Taktwerte der Reihe nach, in Sechzehnteln. T = Triole, D = punktiert. kOld: Stellen aus 1.0.0, Presets und alte Projekte zaehlen so
 constexpr int kSweeps = 13, kEchos = 11;
 inline const char* const kSweepNames[kSweeps] = { "8 BARS", "4 BARS", "3 BARS", "2 BARS", "1 BAR", "1/2 DOTTED", "1 BAR TRIPLET", "1/2", "1/4 DOTTED", "1/2 TRIPLET", "1/4", "1/4 TRIPLET", "1/8" }; constexpr double kSweepSteps[kSweeps] = { 128, 64, 48, 32, 16, 12, 32.0 / 3, 8, 6, 16.0 / 3, 4, 8.0 / 3, 2 }; constexpr int kOldSweep[6] = { 0, 1, 3, 4, 7, 10 };
@@ -47,7 +49,7 @@ public:
     // Was gerade passiert, vom Audio-Thread zur Anzeige
     struct Show { enum Kind { StepNow, Changed } kind = StepNow; int pattern = 0, i = 0, ti = 0, base = 0, ghost = -1; bool on = false, acc = false, slide = false; };
     std::array<Show, 64> shows {}; juce::AbstractFifo fifo { 64 };
-    std::atomic<bool> running { false }; std::atomic<int> played { -1 }; std::atomic<double> bpmNow { 120 }, turnNow { 0 }; bool calm = false;   // calm: Deko im Bild steht still
+    std::atomic<bool> running { false }; std::atomic<int> played { -1 }; std::atomic<double> bpmNow { 120 }, turnNow { 0 };
     acid::Engine engine;
 
 private:
@@ -59,8 +61,8 @@ private:
     void touched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     std::array<std::atomic<float>*, acid::kTargets> knobs {};
-    struct { std::atomic<float>*square, *subSquare, *synth, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *drunk, *stoned, *spaced, *hold, *moo, *unit, *vol; } p {};
+    struct { std::atomic<float>*square, *subSquare, *synth, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *drunk, *stoned, *spaced, *hold, *moo, *unit, *vol, *div; } p {};
     mutable juce::SpinLock lock; acid::Bank bank, original;
     acid::Bank mine; acid::Runner runner; acid::Rng chance { 20261228 };   // mine: Stand des Audio-Threads
-    std::array<Event, 128> queue {}; int queued = 0, ids = 0, heldKey = -1; std::array<int, 128> sounding {}; juce::int64 clock = 0, nextStep = 0; double expected = -1e9; bool wasPlaying = false; int lastTotal = -1; double sweepAt = 0; float mutePeak = -1; juce::Array<int> keys; juce::MidiBuffer in;
+    std::array<Event, 128> queue {}; int queued = 0, ids = 0, heldKey = -1; std::array<int, 128> sounding {}; juce::int64 clock = 0, nextStep = 0; double expected = -1e9; bool wasPlaying = false; int lastTotal = -1; double sweepAt = 0; float mutePeak = -1; int div = 4; juce::Array<int> keys; juce::MidiBuffer in;
 };

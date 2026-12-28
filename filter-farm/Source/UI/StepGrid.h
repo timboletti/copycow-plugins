@@ -15,6 +15,9 @@ public:
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
+    juce::String getTooltip() override { return hintAt (getMouseXYRelative()); }
+    juce::String hintAt (juce::Point<int>) const;
+    static juce::Rectangle<int> milkSwitch() { return { 0, 0, gutter - 4, 20 }; }
 
     /** How strongly a bottle is shaking right now, 0 to 1. */
     float shake (int step) const { return shaking[(size_t) step]; }
@@ -30,6 +33,8 @@ private:
     float cutoffY (float value) const { const auto c = laneArea (Cutoff).toFloat(); return c.getBottom() - (c.getHeight() - headroom) * value; }
     void animate();
     void drawBottle (juce::Graphics&, int step, bool hot, float alpha) const;
+    void drawCurve (juce::Graphics&) const;
+    void drawNumber (juce::Graphics&, int step, float alpha) const;
     void write (int step, int lane, int y);
     void showMenu (int step, int lane);
     static float valueOf (const fs::Step&, int lane);

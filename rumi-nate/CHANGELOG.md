@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2 (2026-12-28)
+### Changed
+- Two screws per plate instead of four, and the small black signs match the other COPYCOW plugins
+
 ## 1.4.1 (2026-12-28)
 ### Changed
 - The window is a little wider, so there is more room on the plates and the small print is easier to read

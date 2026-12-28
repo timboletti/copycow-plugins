@@ -1,51 +1,70 @@
-COPYCOW COW-RUS 1.2.0
+COPYCOW COW-RUS 1.3.0
 Say no to mono
 
 INSTALLIEREN
-"CC COW-RUS 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COW-RUS 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 SOFORT LOSLEGEN
 Auf einen Synth legen, I druecken, WIDTH aufdrehen. Je breiter, desto laenger die Kuh.
 
-DIE DREI ROTEN KNOEPFE, frei kombinierbar
+Mit der Maus ueber einen Regler, Knopf oder das Display fahren: kurze Erklaerung.
+
+CHORUS
 I         langsamer Chorus nach dem Juno-60
 II        schnellerer Chorus. I und II zusammen: schnelles, flaches Flirren
-TWINS     zwei Kopien, links etwas hoeher, rechts etwas tiefer
-
-REGLER
-WIDTH     Breite. 100 % laesst sie, wie sie ist, 0 % ist Mono. Geht auch direkt an der Kuh
-DEPTH     Tiefe des Chorus. 50 % entspricht dem Juno-60
-DETUNE    wie weit die Zwillinge verstimmt sind, bis 60 Cent je Seite
-MIX       Anteil von Chorus und Zwillingen
-RATE      Tempo des Chorus. X1.00 entspricht dem Juno-60
-DELAY     wie weit die Zwillinge hinterherhinken
-DRUNK     alles eiert
-MONO SUB  alles unter dieser Frequenz kommt in die Mitte, auch Stereo-Bass aus dem Eingang
+DEPTH     Tiefe. 50 % entspricht dem Juno-60
+RATE      Tempo. X1.00 entspricht dem Juno-60
 DUST      Rauschen und dumpfer, rauscht nur mit, wenn etwas spielt
-PUNCH     Anschlaege bleiben trocken in der Mitte, breit wird nur, was danach kommt
-DEPTH und RATE wirken nur mit I oder II, DETUNE und DELAY nur mit TWINS.
-Fehlt der Knopf, steht es beim Drehen im Display.
 
-IM DISPLAY
+VOICES
+TWINS     zwei Kopien, links etwas hoeher, rechts etwas tiefer
+DETUNE    wie weit sie verstimmt sind, bis 60 Cent je Seite
+DELAY     wie weit sie hinterherhinken
+
+I, II und TWINS lassen sich frei kombinieren. DEPTH und RATE wirken nur mit I oder II,
+DETUNE und DELAY nur mit TWINS. Fehlt der Knopf, steht es beim Drehen im Display.
+
+SPRING
 BOING     halten: alles wird Mono. Loslassen: es federt in die Breite und wackelt aus.
           Laesst sich in Ableton als "Boing" automatisieren, gut vor einem Drop
+
+LUCK
+RANDOM    wuerfelt einen ganz neuen Klang
+
+STEREO
+WIDTH     Breite. 100 % laesst sie, wie sie ist, 0 % ist Mono. Geht auch direkt an der Kuh
+MONO SUB  alles unter dieser Frequenz kommt in die Mitte, auch Stereo-Bass aus dem Eingang
+PUNCH     Anschlaege bleiben trocken in der Mitte, breit wird nur, was danach kommt
+
+MOOD, drei Kippschalter, frei kombinierbar. Hebel unten = an
+DRUNK      Tonhoehe und Zeit torkeln
+STONED     langsam und dumpf, der Ton sackt ab, der Chorus bleibt immer wieder haengen
+SPACED OUT Echos springen im Tempo des Songs von Seite zu Seite und steigen dabei etwas
+AMOUNT     wie stark alle drei wirken
+Sie veraendern nur den Effekt, nie das Original. Es muss also I, II oder TWINS an sein.
+
+OUTPUT
+MIX       Anteil von Chorus und Zwillingen
+MONO      in Mono abhoeren. Danach wieder ausschalten!
+ON        Vergleich mit dem Original
+
+IM DISPLAY
+< >       Presets durchblaettern. Auf den Namen klicken: Liste mit acht Gruppen
+COWS      aus zeigt statt der Kuh einen Faecher: unten Bass, oben Hoehen, so breit, wie es klingt.
+          Rosa und blau sind die Zwillinge. Der Klang aendert sich dabei nicht
 SAFE      macht schmaler, bevor es in Mono duenn wird. Gelb heisst, es greift gerade ein
 HQ        bester Klang, braucht etwas mehr Rechenleistung
 IN MONO   wie gut der Klang Mono uebersteht
-
-KNOEPFE UNTEN
-MONO      in Mono abhoeren. Danach wieder ausschalten!
-RANDOM    wuerfelt
-ON        Vergleich mit dem Original
-
-PRESETS
-Name im Display anklicken. Sieben Gruppen von POLY bis WOBBLE.
+L R       Pegel am Ausgang
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+MOD unten rechts klappt die Schublade nach rechts auf. MAP anklicken, dann einen Regler.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
+
+FENSTER
+SIZE unten links oder an der Ecke unten rechts ziehen. Klick auf das Wort SIZE: 90 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 

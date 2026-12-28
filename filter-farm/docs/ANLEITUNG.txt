@@ -1,4 +1,4 @@
-COPYCOW FILTER-FARM 1.10.0
+COPYCOW FILTER-FARM 1.11.0
 Cultivate Your Groove
 
 16-Step-Filter-Sequencer als Effekt (VST3 und AU, macOS ab 11, Apple Silicon und
@@ -6,7 +6,7 @@ Intel). Jeder Step hat eigenen Cutoff, Resonanz, Filtertyp, Drive, Wahrscheinlic
 und Gate.
 
 INSTALLIEREN
-"CC FILTER-FARM 1.10.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC FILTER-FARM 1.11.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -24,7 +24,6 @@ DISPLAY, OBERE ZEILE
 SAVE / OPEN       eigenes Preset speichern / Presetdatei oeffnen
 UNDO / REDO       Aenderungen an Muster A und B zurueck und wieder vor
 HEAR A / HEAR B   dreht MORPH ganz auf Muster A oder B
-IN                Pegel am Eingang
 rechts            Spielposition oder der Wert unter der Maus
 
 DISPLAY, ZWEITE ZEILE (anklicken und waehlen)
@@ -49,11 +48,18 @@ DRIVE        Verzerrung vor dem Filter
 PROBAB.      Wahrscheinlichkeit, dass der Step spielt
 GATE         wie lange der Step offen bleibt
 TYPE         Lowpass, Highpass, Bandpass, Notch, Ladder
+
+PEGELANZEIGE
+Das schmale Display rechts zeigt den Pegel, der hineingeht (IN) und herauskommt (OUT).
+Gelb ist laut, Pink heisst 0 dB und mehr.
+
 DIE MILCHFLASCHEN
 Jeder Step ist eine Flasche, der Fuellstand ist der CUTOFF. Spielt ein Step, schwappt
 seine Milch. RESONANCE macht Blasen, DRIVE macht Erdbeermilch, ein stummer Step ist eine
 leere Flasche mit gestricheltem Strich. Gelbe Pfeile = Cutoff in diesem Moment. Tuerkiser
 Strich = was man hoert, wenn MORPH es vom gezeigten Muster wegbewegt.
+MILK links oben im Raster schaltet die Flaschen aus. Dann laeuft der CUTOFF als eine Linie
+durch den Takt, bedient wird alles gleich. Der Klang bleibt derselbe.
 
 DISPLAY, UNTERE ZEILE
 EDIT A / EDIT B   welches Muster man sieht und bearbeitet
@@ -140,7 +146,8 @@ Eigene Presets liegen in Library/Audio/Presets/COPYCOW/FILTER-FARM im Benutzeror
 Automatisieren in Ableton: am Geraet auf Konfigurieren klicken und den Regler bewegen.
 Einzelne Stepwerte lassen sich nicht automatisieren, dafuer MORPH und ALL STEPS nehmen.
 UNDO gilt fuer die Muster, nicht fuer Regler und MILK-SHAKE.
-Fenstergroesse und Look werden im Projekt gespeichert, nicht in Presets.
+Zeigt man kurz auf ein Bedienelement, steht dort auf Englisch, was es macht.
+Fenstergroesse, Look und MILK werden im Projekt gespeichert, nicht in Presets.
 
 LIZENZEN
 JUCE 8 (juce.com), VT323 (SIL Open Font License).

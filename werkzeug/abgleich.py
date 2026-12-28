@@ -103,7 +103,7 @@ def einig(seite):
     dort = lambda p: n(v[1].get(p, '0')) > n(v[0].get(p, '0'))                  # im Zweig ist dieses Plugin neuer
     for f in git(seite, 'diff', '--name-only', '--diff-filter=U').stdout.split('\n')[:-1]:
         b = re.match(r'img/echt/(.+?)(-holz|-fell|-shake|-gone|-grid)?\.webp$', f)
-        if f == 'updates.json': git(seite, 'checkout', '--ours', f)
+        if f in ('updates.json', 'index.html'): git(seite, 'checkout', '--ours', f)   # beide entstehen neu
         elif b and b[1] in v[0]: git(seite, 'checkout', '--theirs' if dort(b[1]) else '--ours', f)
         elif f == 'js/downloads.js':
             def zeilen(m):
@@ -154,7 +154,7 @@ def lauf(seite):
         elif n(v) < n(S[p]): warne(f'{p}: Homepage nennt {S[p]}, im Drive liegt nur {v}')
         q = quelle(p)
         if q and n(q) > n(D[p][0]): warne(f'{p}: neu ist {q}, im Drive liegt noch {D[p][0]}')
-    HP.frisch(seite); HP.lampe(seite)
+    HP.uebersicht(seite); HP.frisch(seite); HP.lampe(seite)
     S = HP.stand(seite)
     z = ['| Plugin | Quellcode | Drive | Homepage |', '|---|---|---|---|'] + [f'| {p} | {quelle(p) or "?"} | {D[p][0] if p in D else "-"} | {S.get(p, "-")} |' for p in plugins()]
     t = '\n'.join(z) + '\n\n' + ('\n'.join('- ' + w for w in warnungen) if warnungen else 'Alles auf demselben Stand.') + '\n'

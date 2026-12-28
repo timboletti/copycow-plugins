@@ -20,6 +20,7 @@ Zuerst in `OFFEN.md` nachsehen: Dort stehen neue Regeln, die diesem Plugin noch 
 5. Haben sich Regler oder Texte geaendert: Seite in einem Zweig `homepage-<plugin>-<version>` anpassen (von `gh-pages`
    abzweigen, erst `homepage.py neu` laufen lassen) und hochschieben. Er wird uebernommen, sobald die Version im Drive
    liegt. Dieselben Texte in `werkzeug/homepage-quelle/inhalt.py` nachtragen.
+   `index.html` nie anfassen: Die Startseite zeigt nur die Karten der Herde und entsteht im Abgleich von selbst.
 
 Was noch fehlt, steht unter Actions > Abgleich in der Uebersicht des letzten Laufs.
 Neue Plugins brauchen einmal von Hand eine eigene Seite und den Drive-Link in `js/downloads.js`.

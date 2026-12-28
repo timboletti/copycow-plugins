@@ -261,17 +261,17 @@ struct RumiEditor::Selector : Component, SettableTooltipClient
 namespace
 {
 struct Spot { float x, y, r; const char* sub; };   // sub: klein darunter, was der Regler wirklich macht
-const float nameY[] = { 619, 823 }, subY[] = { 643, 843 };
-const Spot spots[kKnobs] = { { 1024, 768, 38, "MIX" }, { 454, 544, 54, "SIZE" }, { 594, 544, 54, "DECAY" }, { 718, 550, 40, "DENSITY" }, { 816, 550, 40, "TONE" },
+const float nameY[] = { 621, 823 }, subY[] = { 645, 842 };
+const Spot spots[kKnobs] = { { 1024, 767, 35, "MIX" }, { 454, 540, 54, "SIZE" }, { 594, 540, 54, "DECAY" }, { 718, 550, 40, "DENSITY" }, { 816, 550, 40, "TONE" },
     { 78, 768, 32, "ECHO" }, { 510, 768, 32, "SWELL" }, { 610, 768, 32, "VOWELS" }, { 278, 768, 32, "GATE" }, { 178, 768, 32, "STUTTER" }, { 710, 768, 32, "DETUNE" }, { 378, 768, 32, "REVERSE" }, { 832, 768, 27, "CUT" }, { 908, 768, 27, "CUT" }, { 1124, 768, 32, "VOLUME" } };
 const Point<float> lamps[11] = { { 128, 566 }, { 161, 509 }, { 227, 509 }, { 260, 566 }, { 126, 744 }, { 558, 744 }, { 658, 744 }, { 326, 744 }, { 226, 744 }, { 758, 744 }, { 426, 744 } };   // erst die Maegen, dann CHEW bis NIGHT
-const Point<float> stomachs[kRooms] = { { 94, 604 }, { 94, 504 }, { 294, 504 }, { 294, 604 } };
+const Point<float> stomachs[kRooms] = { { 91, 604 }, { 91, 504 }, { 297, 504 }, { 297, 604 } };
 const char* const hints[kKnobs] = {
     "Left is only your signal, right is only reverb. On a return track turn it all the way to WET.", "Size of the room. Small sounds like a box, big like a hall.", "How long the reverb rings.", "Left you hear single echoes, right a thick cloud. It also makes the tail move more.", "Left the tail gets darker, right it stays bright.",
     "The reverb comes back in time with the song, quieter and darker each time. 0 is off.", "When you stop playing, the reverb swells up once and drops in pitch. 0 is off.", "The cow sings the reverb: it slowly opens and closes its mouth. 0 is off.", "Swishes the reverb away on every offbeat. 0 is off.", "Now and then the reverb gets stuck and stutters in time. More makes it happen more often. 0 is off.", "Several detuned reverbs, spread wide. 0 is off.", "The reverb plays backwards and breathes in towards the beat. 0 is off.",
     "Takes the lows out of the reverb only. All the way left is off.", "Takes the highs out of the reverb only. All the way right is off.", "Volume of everything that comes out, dry and wet. The middle is 0 dB. Presets leave it alone." };
 struct Tag { const char* name; float x, y; };
-const Tag tags[] = { { "STOMACH", 62, 466 }, { "ROOM", 414, 466 }, { "HANDS ON", 926, 466 }, { "IN TIME", 62, 710 }, { "COW", 494, 710 }, { "EQ", 826, 710 }, { "OUTPUT", 1002, 710 } };
+const Tag tags[] = { { "STOMACH", 34, 451 }, { "ROOM", 386, 451 }, { "HANDS ON", 898, 451 }, { "IN TIME", 34, 695 }, { "COW", 466, 695 }, { "EQ", 798, 695 }, { "OUTPUT", 974, 695 } };   // 10 und 5 px von der Plattenecke
 }
 RumiEditor::RumiEditor (RumiProcessor& p) : CowEditor (p, 938, "RUMI-NATE", "FOUR STOMACHS NO HURRY", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "RUMI-NATE"), rumiProc (p)
 {
@@ -300,10 +300,7 @@ void RumiEditor::paintPanel (Graphics& g)
     for (int i = 0; i < 11; ++i) light (g, Rectangle<float> (20, 20).withCentre (lamps[i]), led[i], true, 8);
     if (proc.value ("hold") > 0.5f) light (g, { 922, 504, 80, 80 }, 1, true, 14); if (tipping()) light (g, { 1052, 518, 64, 64 }, 1, true, 12); if (flash > 0) light (g, { 1161, 521, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1179, 741, 54, 54 }, 1, true, 12);
     constexpr float subSize = 16.5f; auto small = [&g] (const char* t, float x, float y) { handText (g, t, x, y, subSize, 1, ink.withAlpha (0.78f), 0.4f); };
-    for (auto& t : tags)   // geaetzte Schilder oben auf den Blechen
-    {
-        const Font f = tim (18); GlyphArrangement a; a.addLineOfText (f, t.name, 0, 0); const float w = a.getBoundingBox (0, -1, true).getWidth() + 18; g.setColour (Colours::white.withAlpha (0.35f)); g.fillRoundedRectangle (t.x, t.y - 9, w, 20, 2.5f); g.setColour (Colour (0xff17151a)); g.fillRoundedRectangle (t.x, t.y - 10, w, 20, 2.5f); handText (g, t.name, t.x + w * 0.5f, t.y, 18, 1, cream, 0.5f);
-    }
+    for (auto& t : tags) tag (g, t.name, t.x, t.y);
     for (int i = 0; i < kRooms; ++i) { handText (g, kRoomNames[i], stomachs[i].x, stomachs[i].y, 19, 1, ink); small (i == 0 ? "DEEP SPACE" : i == 1 ? "SPRING" : i == 2 ? "PLATE" : "DIGITAL", stomachs[i].x, stomachs[i].y + 19); }
     for (auto& s : spots) small (s.sub, s.x, subY[s.y > 700]);
     handText (g, "HOLD IT IN", 962, nameY[0], 22, 1, ink); small ("FREEZE", 962, subY[0]); handText (g, "TIP THE COW", 1084, nameY[0], 20, 1, ink); small ("TAPE STOP", 1084, subY[0]); handText (g, "RANDOM", 1190, nameY[0], 20, 1, ink); small ("DICE", 1190, subY[0]); handText (g, "ON", 1206, nameY[1], 21, 1, ink);

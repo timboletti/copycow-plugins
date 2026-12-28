@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 (2026-12-28)
+### New
+- DRUNK, STONED and SPACED OUT, to be mixed as you like. AMOUNT sets how far gone they are
+- Trippy presets for all three
+- COWS switch in the display: off shows a clean fan instead, bass at the bottom, highs at the top, as wide as it really sounds
+- Level meter for left and right in its own window next to the display
+- Hover over a knob, a button or the display for a short explanation
+### Changed
+- New layout: one plate for each job, each with its own label. BOING and RANDOM are proper buttons on their own plates
+- MILK-SHAKE opens on the right, each modulator sits next to its own knobs
+- The arrows for the presets stay next to each other, so you can click through without moving the mouse
+- The window can be resized by dragging its corner
+- DRUNK used to be a knob. In your projects it is switched on and AMOUNT takes over the old value, so they sound the same. Presets that were only a tiny bit drunk are sober now
+
 ## 1.2.0 (2026-12-28)
 ### New
 - The display tells you when a knob needs I, II or TWINS switched on to do anything

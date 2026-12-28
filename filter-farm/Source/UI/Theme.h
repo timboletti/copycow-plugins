@@ -15,19 +15,19 @@ const Colour barDark { 0xff33205f }, bar { 0xff5b2f9c }, pink { 0xffff3d8b }, pi
 // Housing
 const Colour lettering { 0xffffffff }, black { 0xff111111 }, ink { 0xff14110f }, pointer { 0xfff6ecd0 }, ledGlow { 0xffff2814 };
 
-constexpr int width = 1240, height = 818;
-constexpr float footerY = 789.0f;
+constexpr int width = 1240, height = 927;
+constexpr float footerY = 898.0f;
 constexpr float startScale = 0.9f;                // size of new instances: 1116 x 736. A click on SIZE returns to it
 constexpr int numLooks = 3;                       // 0 metal, 1 wood, 2 cowhide. Saved as 1, 2, 3
 constexpr const char* lookNames[] = { "Metal", "Wood", "Cowhide" };
 constexpr int gutter = 84;
-const juce::Rectangle<int> screenArea { 40, 130, 1160, 318 }, gridArea { 50, 187, 1140, 232 }, miniArea { 768, 513, 400, 25 };
+const juce::Rectangle<int> screenArea { 40, 130, 1084, 318 }, meterArea { 1160, 130, 40, 318 }, gridArea { 50, 187, 1064, 232 }, miniArea { 882, 511, 300, 25 };
 
 /** Name, subtitle and footer: white on paint and wood, black on leather. */
 inline Colour letteringFor (int look) { return look == 2 ? black : lettering; }
 
 inline float cellX (int i)  { return 36.0f + 89.8462f * ((float) i + 0.5f); }
-inline float ledX (int i)   { return 134.0f + 66.0f * ((float) i + 0.5f); }
+inline float ledX (int i)   { return 134.0f + 61.25f * ((float) i + 0.5f); }
 constexpr float ledY = 483.0f;
 
 inline juce::Typeface::Ptr face (const char* data, int size) { return juce::Typeface::createSystemTypefaceFor (data, (size_t) size); }
@@ -42,6 +42,20 @@ inline juce::Font hand (float px)
     return juce::Font (juce::FontOptions (f).withPointHeight (px));
 }
 inline float textWidth (const juce::Font& f, const juce::String& t) { return juce::GlyphArrangement::getStringWidth (f, t); }
+
+/** Black label with cream handwriting: names a plate. Same drawing as in MOO-BIUS. */
+inline void drawTag (juce::Graphics& g, const juce::String& t, float x, float y)
+{
+    const auto f = hand (18.0f); juce::GlyphArrangement a; float at = 0;
+    for (int i = 0; i < t.length(); ++i) { const juce::String c = t.substring (i, i + 1); a.addLineOfText (f, c, at, 0); at += textWidth (f, c) + 1.5f; }
+    juce::Path p; a.createPath (p); const auto b = p.getBounds(); const juce::Rectangle<float> r (x, y, b.getWidth() + 22, 23);
+    g.setColour (juce::Colours::black.withAlpha (0.2f)); g.fillRoundedRectangle (r.translated (1, 2).expanded (1), 3);
+    g.setColour (juce::Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (r.translated (1, 1.5f), 2);
+    g.setGradientFill (juce::ColourGradient (Colour (0xff2a272d), 0, r.getY(), Colour (0xff131116), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 2);
+    g.setColour (juce::Colours::white.withAlpha (0.18f)); g.fillRect (r.getX() + 1, r.getY(), r.getWidth() - 2, 1.0f);
+    p.applyTransform (juce::AffineTransform::translation (r.getCentreX() - b.getCentreX(), r.getCentreY() - b.getCentreY()));
+    g.setColour (Colour (0xfff6ecd0)); g.fillPath (p); g.strokePath (p, juce::PathStrokeType (0.5f));
+}
 
 /** The handwriting font is thin, so it gets a fine outline in its own colour. */
 inline void drawHand (juce::Graphics& g, const juce::String& text, juce::Rectangle<float> area, float px, Colour c,

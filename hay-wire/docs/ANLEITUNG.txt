@@ -1,4 +1,4 @@
-COPYCOW HAY-WIRE 1.2.0
+COPYCOW HAY-WIRE 1.3.0
 Hop till you drop
 
 HAY-WIRE erfindet Melodien und Basslinien. Eine Kuh huepft ueber acht Heustapel. Wie hoch
@@ -8,7 +8,7 @@ Die Noten kommen als MIDI heraus und auf Wunsch auch ueber einen eingebauten Kla
 
 
 INSTALLIEREN
-"CC HAY-WIRE 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HAY-WIRE 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -19,7 +19,7 @@ HAY-WIRE spielt nur, wenn der Song laeuft, und haengt fest an Tempo und Songposi
 
 
 DEINEN SYNTH SPIELEN
-1. HAY-WIRE bleibt auf Spur A. Im Display auf den Klang klicken (PLUCK), bis dort MIDI steht.
+1. HAY-WIRE bleibt auf Spur A. Im Display auf den Klang klicken (z. B. BASS), bis dort MIDI steht.
 2. Synth auf MIDI-Spur B laden.
 3. Auf Spur B unter "MIDI From" Spur A waehlen, darunter CC HAY-WIRE.
 4. Monitor auf Spur B auf In stellen, Play druecken.
@@ -39,10 +39,11 @@ HOLD            Verbindet die Huepfer zu einer langen Note, bis zur naechsten st
 SKIP            Die Kuh laesst den Stapel aus. Einstellungen bleiben erhalten.
 Presetname      Oeffnet die Liste mit den Presets, < und > blaettern.
 Tonart, Oktave, Tonleiter   Antippen schaltet weiter, mit Umschalt zurueck.
-Klang           PLUCK, BASS, KEYS, BELL oder MIDI (stumm, spielt nur deinen Synth).
-                Presets und RANDOM lassen ihn in Ruhe.
+Klang           PLUCK, BASS, KEYS, BELL oder MIDI (stumm, spielt nur deinen Synth), < und >
+                blaettern. Presets bringen ihren Klang mit, bei MIDI bleiben sie stumm.
 Kuh / Bloecke   Zwei Symbole oben rechts: Kuh und Heu oder nur Noten, Weg und
                 Abspielpunkt. Der Klang bleibt gleich.
+Lampen rechts   Pegel des eingebauten Klangs. Wird die oberste rot, MASTER zurueckdrehen.
 Oben rechts     Wie lang eine Runde ist, z. B. 18 HOPS = 1 BAR + 2/16.
 
 
@@ -83,6 +84,10 @@ HAYWIRE Schickt die Kuh auf andere Stapel, spaeter mit Doppelhuepfern eine Oktav
 PLAY
 RUN     Haelt HAY-WIRE an.
 RANDOM  Wuerfelt alles neu, auch den Zufall fuer HAYWIRE und die Launen.
+
+OUT
+MASTER  Lautstaerke des eingebauten Klangs, Doppelklick stellt 0 dB. Die MIDI-Noten,
+        Presets und RANDOM bleiben davon unberuehrt.
 
 Dieselbe Stelle im Song klingt immer gleich, auch mit HAYWIRE und DRUNK, beim Abspielen
 und beim Export. Erst RANDOM oder ein anderes Preset wuerfelt neu.

@@ -27,19 +27,20 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
         if (auto* l = dynamic_cast<LeverSwitch*> (&c)) { l->place (x, y); levers.push_back (l); text = l->printed; }
         if (&c != &freeRate) prints.push_back ({ text, x, labelY, labelSize, labelWidth });      // shares its place with stepRate
     };
-    const auto cell = [] (int i) { return theme::cellX (i); };
+    const auto clock = [] (int i) { return 72.0f + 91.0f * (float) i; };
 
-    put (rndGo, 92, 578, 36, 635, 20, 110);  put (rndAmount, 190, 578, 34, 635, 19, 80);  put (skipMuted, 282, 578, 27, 635, 18, 92);
-    { float x = 385; for (auto* k : { &cutOff, &resOff, &drvOff, &morph }) { put (*k, x, 572, 47, 635, 22, 102); x += 107; } }
-    { float x = 808.0f; for (auto* k : { &stCut, &stRes, &stDrv, &stProb, &stGate }) { put (*k, x, 586, 34, 635, 15.5f, 80); x += 82.5f; } }
+    put (rndGo, 88, 602, 36, 659, 20, 110);  put (rndAmount, 182, 602, 34, 659, 19, 80);  put (skipMuted, 269, 602, 27, 659, 18, 92);
+    { float x = 391; for (auto* k : { &cutOff, &resOff, &drvOff, &morph }) { put (*k, x, 596, 47, 659, 22, 104); x += 105; } }
+    { float x = 819; for (auto* k : { &stCut, &stRes, &stDrv, &stProb, &stGate }) { put (*k, x, 606, 34, 659, 16, 86); x += 88; } }
 
-    put (run, cell (0), 700, 27, 744, 17, 60);       put (reset, cell (1), 700, 27, 744, 17, 82);   put (hostSync, cell (2), 700, 0, 744, 16, 82);
-    put (freeRate, cell (3), 700, 34, 744, 18, 82);  put (stepRate, cell (3), 700, 34, 744, 18, 82); put (swing, cell (4), 700, 34, 744, 18, 82);
-    put (length, cell (5), 700, 27, 744, 17, 82);    put (glide, cell (6), 700, 27, 744, 17, 82);    put (release, cell (7), 700, 27, 744, 17, 82);
-    put (input, cell (8), 700, 27, 744, 17, 82);     put (output, cell (9), 700, 27, 744, 17, 82);   put (mix, cell (10), 700, 34, 744, 18, 82);
-    put (safety, cell (11), 700, 0, 744, 16, 82);    put (on, cell (12), 700, 27, 744, 19, 50);
+    put (run, clock (0), 785, 27, 829, 17, 60);       put (reset, clock (1), 785, 27, 829, 17, 82);   put (hostSync, clock (2), 785, 0, 829, 16, 84);
+    put (freeRate, clock (3), 785, 34, 829, 18, 82);  put (stepRate, clock (3), 785, 34, 829, 18, 82); put (swing, clock (4), 785, 34, 829, 18, 82);
+    put (length, clock (5), 785, 27, 829, 17, 82);    put (glide, clock (6), 785, 27, 829, 17, 84);    put (release, clock (7), 785, 27, 829, 17, 82);
+    put (input, 820, 785, 27, 829, 17, 82);           put (output, 910, 785, 27, 829, 17, 82);         put (mix, 1000, 785, 34, 829, 18, 82);
+    put (safety, 1090, 785, 0, 829, 16, 82);          put (on, 1172, 785, 27, 829, 19, 50);
 
-    content.addAndMakeVisible (safetyLamp); safetyLamp.place (1112, 686);
+    content.addAndMakeVisible (levels);
+    content.addAndMakeVisible (safetyLamp); safetyLamp.place (1130, 771);
 
     targetKnobs = { &cutOff, &resOff, &drvOff, &morph, &glide, &release, &mix, &output };
 
@@ -66,9 +67,9 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
         const int n = (int) proc.presets.entries().size(), i = proc.presets.currentIndex();
         if (n > 0) loadPreset (i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n);
     };
-    prev.onClick = [stepPreset] { stepPreset (-1); };  prev.setTooltip ("Previous preset");
-    next.onClick = [stepPreset] { stepPreset (1); };   next.setTooltip ("Next preset");
-    save.onClick = [this] { savePreset(); };           save.setTooltip ("Save as your own preset");
+    prev.onClick = [stepPreset] { stepPreset (-1); };  prev.setTooltip ("Previous preset.");
+    next.onClick = [stepPreset] { stepPreset (1); };   next.setTooltip ("Next preset.");
+    save.onClick = [this] { savePreset(); };           save.setTooltip ("Saves the sound as your own preset.");
     open.onClick = [this]
     {
         chooser = std::make_unique<juce::FileChooser> ("Open preset", PresetManager::userFolder(), "*.filterfarm");
@@ -76,13 +77,13 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
             [safe = SafePointer<FilterFarmEditor> (this)] (const juce::FileChooser& c)
             { if (safe != nullptr && c.getResult().existsAsFile()) safe->proc.presets.loadFile (c.getResult()); });
     };
-    open.setTooltip ("Open a preset file");
-    undo.onClick = [this] { proc.undo(); };  undo.setTooltip ("Undoes changes to patterns A and B");
-    redo.onClick = [this] { proc.redo(); };  redo.setTooltip ("Redoes changes to patterns A and B");
-    toA.onClick = [this] { setMorph (0.0f); };    toA.setTooltip ("Turns Morph fully to pattern A");
-    toB.onClick = [this] { setMorph (100.0f); };  toB.setTooltip ("Turns Morph fully to pattern B");
+    open.setTooltip ("Opens a preset file from your disk.");
+    undo.onClick = [this] { proc.undo(); };  undo.setTooltip ("Takes back the last change to pattern A or B.");
+    redo.onClick = [this] { proc.redo(); };  redo.setTooltip ("Brings back the change you just undid.");
+    toA.onClick = [this] { setMorph (0.0f); };    toA.setTooltip ("You hear pattern A only. Turns MORPH all the way left.");
+    toB.onClick = [this] { setMorph (100.0f); };  toB.setTooltip ("You hear pattern B only. Turns MORPH all the way right.");
     links.push_back (std::make_unique<ButtonLink> (p, "hq", hqButton, false));
-    hqButton.setTooltip ("Finer sound: 8x oversampling and saturation in every ladder stage. Needs more CPU. Stays as it is when you change presets.");
+    hqButton.setTooltip ("Cleaner highs and a richer ladder filter. Needs more CPU. Presets leave it as it is.");
     reset.onClick = [this] { proc.engine.requestReset(); };
 
     // ---- selected step
@@ -110,26 +111,26 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     // ---- patterns
     editA.onClick = [this] { proc.editPattern = 0; };
     editB.onClick = [this] { proc.editPattern = 1; };
-    editA.setTooltip ("Shows pattern A in the grid. Morph decides what you hear."); editB.setTooltip ("Shows pattern B in the grid. Morph decides what you hear.");
+    editA.setTooltip ("Shows pattern A for editing. MORPH decides what you hear."); editB.setTooltip ("Shows pattern B for editing. MORPH decides what you hear.");
     copyAB.onClick = [this] { const int e = proc.editPattern; proc.pushUndo(); proc.patterns.set (1 - e, proc.patterns.get (e)); proc.patternChanged(); };
-    copyAB.setTooltip ("Copies the pattern you are editing over the other one.");
+    copyAB.setTooltip ("Copies the pattern you see over the other one.");
     swapAB.onClick = [this] { const auto a = proc.patterns.get (0), b = proc.patterns.get (1); proc.pushUndo(); proc.patterns.set (0, b); proc.patterns.set (1, a); proc.patternChanged(); };
     swapAB.setTooltip ("Swaps patterns A and B.");
 
     // ---- mini display
     const auto moveStep = [this] (int d) { proc.selectedStep = (proc.selectedStep + d + 16) % 16; };
-    stepBack.onClick = [moveStep] { moveStep (-1); };  stepBack.setTooltip ("Previous step");
-    stepOn.onClick = [moveStep] { moveStep (1); };     stepOn.setTooltip ("Next step");
+    stepBack.onClick = [moveStep] { moveStep (-1); };  stepBack.setTooltip ("Previous step.");
+    stepOn.onClick = [moveStep] { moveStep (1); };     stepOn.setTooltip ("Next step.");
     for (int t = 0; t < fs::kNumTypes; ++t) stepType.addItem (theme::typeName (t), t + 1);
     stepType.onChange = [this] { proc.pushUndo(); editStep ([this] (fs::Step& s) { s.type = juce::jmax (0, stepType.getSelectedId() - 1); }); proc.patternChanged(); };
     stepMute.onClick = [this] { proc.pushUndo(); editStep ([] (fs::Step& s) { s.enabled = ! s.enabled; }); proc.patternChanged(); };
-    stepMute.setTooltip ("Switches this step on or mutes it.");
+    stepMute.setTooltip ("Switches this step on or off.");
 
     // ---- randomizer
     int id = 1;
     for (const auto* n : fs::kStyleNames) rndStyle.addItem (n, id++);
     rndStyle.onChange = [this] { proc.randomStyle = rndStyle.getSelectedId() - 1; };
-    rndStyle.setTooltip ("Style used by the Randomize button.");
+    rndStyle.setTooltip ("Which kind of pattern RANDOMIZE grows.");
     rndGo.onClick = [this] { proc.randomizePattern(); };
     rndAmount.setRange (0, 100, 1);
     rndAmount.setTextValueSuffix (" %");
@@ -139,10 +140,10 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     seedBox.setTitle ("Seed");
     seedBox.setFont (theme::lcd (FilterFarmLook::textSize));
     seedBox.setBorderSize ({ 0, 40, 0, 0 });   // room for the caption
-    seedBox.setTooltip ("Click to type a seed. The same seed and style always give the same pattern.");
+    seedBox.setTooltip ("Click to type a number. The same number and style always grow the same pattern.");
     seedBox.onTextChange = [this] { proc.seed = juce::jlimit (1, 99999, seedBox.getText().getIntValue()); proc.seedLocked = true; proc.patternChanged(); };
     seedLock.setClickingTogglesState (true);
-    seedLock.setTooltip ("Keeps the seed, so the same button always gives the same pattern.");
+    seedLock.setTooltip ("Lit: RANDOMIZE keeps this seed and grows the same pattern again.");
     seedLock.onClick = [this] { proc.seedLocked = seedLock.getToggleState(); };
 
     followBox.setEditable (true);
@@ -173,10 +174,10 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     // ---- window size and MILKSHAKE
     content.addChildComponent (drawer);
     for (auto* k : drawer.knobs) { knobs.push_back (k); k->onTypeValue = [this] (Knob& n) { typeValue (n); }; }
-    normalSize.setTitle ("Normal size"); normalSize.setTooltip ("Back to the normal size");
+    normalSize.setTitle ("Normal size"); normalSize.setTooltip ("Back to the normal window size.");
     for (auto* b : std::initializer_list<juce::Component*> { &smaller, &normalSize, &bigger, &modButton }) content.addAndMakeVisible (b);
-    normalSize.setBounds (36, 772, 54, 34); smaller.place (108); bigger.place (140);
-    modButton.setBounds (1144, 747, 72, 71 + 13);
+    normalSize.setBounds (36, 881, 54, 34); smaller.place (108); bigger.place (140);
+    modButton.setBounds (1144, 856, 72, 71 + 13);
     smaller.onClick = [this] { stepSize (-1); }; bigger.onClick = [this] { stepSize (1); }; normalSize.onClick = [this] { stepSize (0); };
     modButton.onClick = [this] { openDrawer (! drawer.isVisible()); };
 
@@ -380,7 +381,7 @@ void FilterFarmEditor::updateStepKnobs()
     if (pat != shownPattern || idx != shownIndex)
     {
         mini.number = juce::String (idx + 1).paddedLeft ('0', 2);
-        mini.pattern = pat == 0 ? "PATTERN A" : "PATTERN B";
+        mini.pattern = pat == 0 ? "A" : "B";
         mini.repaint();
     }
     stepType.setSelectedId (s.type + 1, juce::dontSendNotification);
@@ -419,9 +420,6 @@ void FilterFarmEditor::updateStatus()
             + (m == 0 ? "A" : m == 100 ? "B" : "A " + juce::String (100 - m) + " B " + juce::String (m));
     }
     if (n != statusName || val != statusValue) { statusName = n; statusValue = val; screen.repaint (statusArea.translated (-screen.getX(), -screen.getY())); }
-
-    const float level = proc.engine.display.level;
-    if (std::abs (level - levelMeter) > 0.01f) { levelMeter = level; screen.repaint (statusArea.withWidth (100).translated (-100 - screen.getX(), -screen.getY())); }
 }
 
 void FilterFarmEditor::Leds::update (int activeStep, bool running, bool plays)
@@ -459,6 +457,7 @@ void FilterFarmEditor::timerCallback()
     for (auto* b : pushButtons) b->animate();
     const auto& d = proc.engine.display;
     safetyLamp.update (safety.getToggleState() && ! glass.dimmed, proc.engine.display.safety.exchange (0.0f));
+    levels.update (proc.meterIn.exchange (0.0f), proc.meterOut.exchange (0.0f));
     leds.update (d.step, d.running && ! glass.dimmed, d.stepPlays);
 
     editA.setToggleState (proc.editPattern == 0, juce::dontSendNotification);
@@ -490,7 +489,8 @@ void FilterFarmEditor::layout()
         stepType.setBounds (m.removeFromRight (stepType.idealWidth()));
     }
     grid.setBounds (theme::gridArea);
-    browser.setBounds (44, 160, 1152, 284);
+    browser.setBounds (44, 160, 1076, 284);
+    levels.setBounds (theme::meterArea);
 
     const int left = theme::gridArea.getX(), width = theme::gridArea.getWidth(), h = 23;
     const auto textW = [] (const juce::TextButton& b) { return b.getButtonText().length() * 8 + 14; };
@@ -523,11 +523,11 @@ void FilterFarmEditor::paintScreen (juce::Graphics& g)
 {
     g.fillAll (theme::screen);
     g.setColour (theme::raster.withAlpha (0.35f));
-    for (int x = 34; x < screen.getWidth(); x += 66) g.fillRect (x, 0, 1, screen.getHeight());
+    for (float x = 32.75f; x < (float) screen.getWidth(); x += 61.25f) g.fillRect (juce::roundToInt (x), 0, 1, screen.getHeight());
     for (int y = 28; y < screen.getHeight(); y += 33) g.fillRect (0, y, screen.getWidth(), 1);
 
     const auto st = statusArea.translated (-screen.getX(), -screen.getY());
-    g.setColour (theme::screen.withAlpha (0.8f)); g.fillRect (st.withLeft (st.getX() - 100));
+    g.setColour (theme::screen.withAlpha (0.8f)); g.fillRect (st);
     const auto font = theme::lcd (FilterFarmLook::textSize);
     g.setFont (font);
     const float vw = theme::textWidth (font, statusValue);
@@ -540,15 +540,6 @@ void FilterFarmEditor::paintScreen (juce::Graphics& g)
     g.setColour (theme::pinkText);
     g.drawText ("SEED", sb.withTrimmedLeft (2), juce::Justification::centredLeft, false);
     g.drawText ("FOLLOW", followBox.getBounds().translated (-screen.getX(), -screen.getY()).withTrimmedLeft (2), juce::Justification::centredLeft, false);
-
-    const auto meter = [&] (int x, const char* n, float from, float to)
-    {
-        g.setColour (theme::pinkText); g.drawText (n, x, st.getY(), 30, st.getHeight(), juce::Justification::centredLeft, false);
-        const juce::Rectangle<float> m ((float) x + 30, (float) st.getCentreY() - 4, 56, 8);
-        g.setColour (theme::barDark); g.fillRect (m);
-        g.setColour (theme::neon); g.fillRect (m.withX (m.getX() + m.getWidth() * juce::jmin (from, to)).withWidth (juce::jmax (1.0f, m.getWidth() * std::abs (to - from))));
-    };
-    meter (st.getX() - 98, "IN", 0.0f, levelMeter);
 }
 
 void FilterFarmEditor::paintHousing (juce::Graphics& g, int look)
@@ -570,15 +561,7 @@ void FilterFarmEditor::paintHousing (juce::Graphics& g, int look)
     for (const auto& p : prints)
         theme::drawHand (g, p.text, juce::Rectangle<float> (p.width, 24).withCentre ({ p.x, p.y }), p.size, theme::ink);
 
-    // Group headings with an engraved line
-    struct Group { const char* title; float x0, x1, y; };
-    for (const auto& gr : { Group { "PATTERN", 62, 326, 514 }, { "ALL STEPS", 338, 752, 514 },
-                            { "CLOCK", 44, 750, 660 }, { "OUTPUT", 764, 1198, 660 } })
-    {
-        const juce::String t (gr.title);
-        const float tw = theme::textWidth (theme::hand (14.0f), t);
-        theme::drawHand (g, t, { gr.x0, gr.y - 10, tw + 10, 20 }, 14.0f, theme::ink, juce::Justification::centredLeft);
-        g.setColour (theme::ink.withAlpha (0.55f)); g.fillRect (gr.x0 + tw + 8, gr.y, gr.x1 - gr.x0 - tw - 8, 1.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.45f)); g.fillRect (gr.x0 + tw + 8, gr.y + 1, gr.x1 - gr.x0 - tw - 8, 1.0f);
-    }
+    // Black labels: one for each plate
+    theme::drawTag (g, "PATTERN", 38, 512);      theme::drawTag (g, "ALL STEPS", 346, 512);  theme::drawTag (g, "STEP", 789, 512);
+    theme::drawTag (g, "CLOCK", 38, 717);        theme::drawTag (g, "OUTPUT", 789, 717);
 }

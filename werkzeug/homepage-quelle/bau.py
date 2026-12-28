@@ -86,24 +86,17 @@ def unterteil(hier=''):
 <li><b>Rescan in Ableton</b><p>Settings, Plug-Ins, Rescan. Look under COPYCOW. The names start with CC, for example CC PITCH-FORK. OCHS and MILK-BAR need no installer, just drag the file onto a MIDI track.</p></li></ol></div></section>
 <section class="fragen" id="questions"><div class="schirm"><h2 class="pixel">Questions from the barn</h2>
 <details open><summary>What do they cost?</summary><p>Nothing. All plugins are free downloads, no sign-up. Donations welcome. <a data-spende hidden rel="noopener" target="_blank">Buy the cow some hay on Ko-fi</a></p></details>
-<details><summary>Do the real plugins sound like the devices on this page?</summary><p>They sound better. The devices on this page are online demos that your browser plays live. They show the idea with a handful of knobs. The real plugins have many more controls and their own sound engines.</p></details>
+<details><summary>Do the real plugins sound like the online demos?</summary><p>They sound better. Many plugin pages have an online demo that your browser plays live. It shows the idea with a handful of knobs. The real plugins have many more controls and their own sound engines.</p></details>
 <details><summary>Is there a Windows version?</summary><p>Not at the moment. The plugins run on the Mac as VST3, many of them also as AU. OCHS and MILK-BAR run inside Ableton Live with Max for Live.</p></details>
 <details><summary>What is MILK-SHAKE?</summary><p>A drawer with eight modulators that turn the knobs for you. In most of the real plugins you open it with the small MOD switch at the bottom right. Click MAP, then click a knob, and it moves. For every other knob in Ableton Live there is <a href="milk-bar.html">MILK-BAR</a>.</p></details>
 <details><summary>What are LOOKS 1, 2 and 3?</summary><p>Every device comes in metal, wood and cowhide. It does not change the sound. Press the small buttons at the bottom of the device and the whole page changes clothes too.</p></details>
 <details><summary>A plugin shows up twice in Ableton. Why?</summary><p>There is still an old version with an earlier name in your plug-in folder. Delete the old file, rescan, done.</p></details></div></section>
 '''
 def startseite():
-    von={g['id']:g for g in G}
-    liste=''.join(f'<li class="kat"><h2>{KAT[n]}</h2><ul>'+''.join(f'<li><button type="button" data-waehle="{x}"><i aria-hidden="true"></i>{von[x]["name"]}</button></li>' for x in z)+'</ul></li>' for n,z in enumerate(GRUPPEN))
-    return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Twenty-one free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
-<section class="buehne start-b">
-<div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">TWENTY-TWO BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
-<div id="geraet" class="stand" data-geraet="pitch-fork"></div>{leiste('pitch-fork')}</div>
-<aside class="platte wahl schraub"><ul class="tiere" aria-label="Pick a device">{liste}</ul>
-<div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">Open its page</a><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></div></aside></div>
-</section>
-{klappe(''.join(manual(g['id'],g['id']=='pitch-fork') for i,g in enumerate(G)),'PITCH-FORK')}
-'''+unterteil()+FUSS
+    # Nur zum Aussuchen: Schild und Herde. Karten und Zahl haelt homepage.py (uebersicht) aktuell
+    return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
+<section class="herde landing" id="herd"><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">TWENTY-TWO BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p><p>Pick one to see it up close, read the manual and get it.</p></div>
+'''+unterteil().split('</div>\n',1)[1]+FUSS
 def verlauf(id,erst=True):
     # CHANGELOG.md (nur Einträge mit New, Changed, Fixed) und die Übersetzungen aus verlauf.py, höchstens bis zur Version im Drive
     p=f'/home/claude/repo/copycow-plugins/{id}/CHANGELOG.md'; n=lambda v:tuple(int(x) for x in v.split('.')); L={v:(d,[('New',a),('Changed',b),('Fixed',c)]) for v,d,a,b,c in VERLAUF.get(id,[])}
@@ -118,7 +111,7 @@ def geraeteseite(i):
     form=FORMAT.get(id,'VST3 and AU')
     mehr='<h2 class="hand">'+('WHAT IT CAN DO' if g.get('ohne') else 'THE REAL ONE ADDS')+'</h2><ul class="kann">'+''.join(f'<li>{e(m)}</li>' for m in MEHR[id])+'</ul>' if id in MEHR else ''
     oben=f'''<section class="buehne einzel"><div class="stall"><div><div id="geraet" class="stand" data-geraet="{id}"></div>{leiste(id)}</div>
-<aside class="platte wahl schraub">{H(g['name'],'h1','klein')}<p class="art">{g['art'] if id in ('ochs','milk-bar') else g['art']+' for Mac'}, {form}</p><p>{e(g['lang'])}</p>{mehr}{KNOPF.format(id=id)}<p class="links"><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></aside></div></section>'''
+<aside class="platte wahl">{H(g['name'],'h1','klein')}<p class="art">{g['art'] if id in ('ochs','milk-bar') else g['art']+' for Mac'}, {form}</p><p>{e(g['lang'])}</p>{mehr}{KNOPF.format(id=id)}<p class="links"><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></aside></div></section>'''
     return kopf(f'{g["name"]} by COPYCOW',g['kurz'],id)+oben+klappe(manual(id),g['name'],True)+f'''
 '''+unterteil(id)+FUSS
 def recht(t,body): return kopf(t.title()+' | COPYCOW',t.title(),'')+f'<section class="anleitung"><div class="platte schraub recht">{H(t)}{body}</div></section>'+FUSS

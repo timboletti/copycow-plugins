@@ -5,7 +5,6 @@ namespace { const int laneHeights[] = { 20, 102, 28, 16, 17, 16, 20 }; const cha
 StepGrid::StepGrid (FilterFarmProcessor& p) : proc (p)
 {
     setTitle ("Step sequencer");
-    setTooltip ("Drag to change a value, sweep sideways to draw across steps. Click the number to switch a step on or off. Right-click for more.");
     refresh();
 }
 
@@ -48,6 +47,21 @@ juce::String StepGrid::valueText (const fs::Step& s, int lane)
     return lane == Cutoff ? theme::hz (s.cutoff) : juce::String (juce::roundToInt (valueOf (s, lane) * 100.0f));
 }
 
+juce::String StepGrid::hintAt (juce::Point<int> at) const
+{
+    if (milkSwitch().contains (at)) return "Milk bottles on or off. Off shows the cutoff as one line. The sound stays the same.";
+    switch (laneAt (at.y))
+    {
+        case Head:   return "Click: step on or off. Right-click: copy, paste, shift and more.";
+        case Cutoff: return juce::String (proc.milk ? "The fuller the bottle" : "The higher the line") + ", the higher the cutoff. Drag up or down, sweep across to draw, double-click to reset.";
+        case Reso:   return "Whistle at the cutoff. Drag up or down, sweep across to draw, double-click to reset.";
+        case Drive:  return "How dirty the step is. Drag left or right. 0 is off.";
+        case Prob:   return "How often the step plays. Drag left or right. 100 is always.";
+        case Gate:   return "How much of the step you hear the filter. Drag left or right.";
+        default:     return "Click to choose the filter type of this step.";
+    }
+}
+
 /** Only bottles that have just been played move. */
 void StepGrid::animate()
 {
@@ -56,7 +70,7 @@ void StepGrid::animate()
     lastClock = clock;
     const auto& d = proc.engine.display;
     const int now = d.running ? d.step.load() : -1;
-    if (now != lastPlayed) { lastPlayed = now; if (now >= 0 && d.stepPlays) shaking[(size_t) now] = 1.0f; }
+    if (now != lastPlayed) { lastPlayed = now; if (now >= 0 && d.stepPlays && proc.milk) shaking[(size_t) now] = 1.0f; }
     for (int i = 0; i < 16; ++i)
     {
         auto& s = shaking[(size_t) i];
@@ -142,6 +156,48 @@ void StepGrid::drawBottle (juce::Graphics& g, int i, bool hot, float alpha) cons
     }
 }
 
+void StepGrid::drawNumber (juce::Graphics& g, int i, float alpha) const
+{
+    const auto c = cell (Cutoff, i).toFloat(); const bool hover = (hoverStep == i && hoverLane == Cutoff) || (dragLane == Cutoff && lastStep == i);
+    g.setFont (theme::lcd (18.0f)); const auto r = juce::Rectangle<float> (c.getX(), c.getBottom() - 20.0f, c.getWidth(), 19.0f);
+    g.setColour (theme::screen.withAlpha (0.55f)); g.fillRect (r.reduced (12, 1));
+    g.setColour ((hover ? juce::Colours::white : theme::neon).withAlpha (alpha)); g.drawText (theme::hz (shown[(size_t) i].cutoff), r, juce::Justification::centred, false);
+}
+
+/** Without the bottles: the cutoff as one line through the bar, bent the way TRANSITION bends it. */
+void StepGrid::drawCurve (juce::Graphics& g) const
+{
+    const float w = (float) (getWidth() - gutter) / 16.0f, base = (float) laneArea (Cutoff).getBottom();
+    const int kind = juce::roundToInt (proc.apvts.getRawParameterValue ("transition")->load());
+    const float bend = kind == 0 ? 0.0f : kind == 1 ? 0.22f : 0.6f;
+    const auto xOf = [&] (int i) { return (float) gutter + w * (float) i; };
+    const auto line = [&] (const fs::Pattern& p, int i)
+    {
+        juce::Path path; const float x = xOf (i), y = cutoffY (p[(size_t) i].cutoff), from = cutoffY (p[(size_t) (i == 0 ? length - 1 : i - 1)].cutoff);
+        if (i == 0 || ! p[(size_t) i - 1].enabled) path.startNewSubPath (x, y); else { path.startNewSubPath (x, from); if (bend > 0) path.cubicTo (x + w * bend * 0.5f, from, x + w * bend * 0.5f, y, x + w * bend, y); else path.lineTo (x, y); }
+        path.lineTo (x + w, y); return path;
+    };
+    for (int i = 0; i < 16; ++i)
+    {
+        const auto& s = shown[(size_t) i]; const bool in = i < length, hot = running && i == activeStep && plays && in; const float x = xOf (i), y = cutoffY (s.cutoff);
+        if (! s.enabled || ! in) { const float dash[] = { 4.0f, 4.0f }; g.setColour (theme::violet.withAlpha (in ? 0.7f : 0.25f)); g.drawDashedLine ({ x + 3, y, x + w - 3, y }, dash, 2, 1.4f); drawNumber (g, i, in ? 0.42f : 0.22f); continue; }
+        auto path = line (shown, i); auto fill = path; fill.lineTo (x + w, base); fill.lineTo (x, base); fill.closeSubPath();
+        const float drive = juce::jlimit (0.0f, 1.0f, s.drive + driveOffset), res = juce::jlimit (0.0f, 1.0f, s.resonance + resonanceOffset);
+        const auto tint = hot ? theme::pink : theme::typeColour (s.type).interpolatedWith (juce::Colour (0xffff5a4e), drive * 0.8f);
+        g.setGradientFill (juce::ColourGradient (tint.withAlpha (hot ? 0.75f : 0.62f), 0, y, tint.withAlpha (0.08f), 0, base, false)); g.fillPath (fill);
+        const auto ink = hot ? juce::Colour (0xffffc2da) : theme::neon;
+        g.setColour (ink.withAlpha (0.14f + 0.16f * res)); g.strokePath (path, juce::PathStrokeType (5.0f + 12.0f * res, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+        g.setColour (ink); g.strokePath (path, juce::PathStrokeType (2.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        if (const float ear = cutoffY (heard[(size_t) i].cutoff); std::abs (ear - y) > 1.5f) { g.setColour (theme::yellow.withAlpha (0.8f)); g.strokePath (line (heard, i), juce::PathStrokeType (1.2f)); }
+        drawNumber (g, i, 1.0f);
+    }
+    if (running)
+    {
+        const juce::Point<float> p { xOf (activeStep) + w * 0.6f, cutoffY (liveCutoff) };
+        for (const auto [r, a] : { std::pair<float, float> { 9.0f, 0.25f }, { 4.6f, 1.0f } }) { g.setColour (theme::yellow.withAlpha (a)); g.fillEllipse (juce::Rectangle<float> (2 * r, 2 * r).withCentre (p)); }
+    }
+}
+
 void StepGrid::refresh()
 {
     animate();
@@ -202,7 +258,7 @@ void StepGrid::paint (juce::Graphics& g)
         g.setColour (hot ? juce::Colours::white : lit ? theme::neon : theme::neon.withAlpha (inRange ? 0.5f : 0.25f));
         g.drawText (s.enabled ? juce::String (i + 1) : juce::String (i + 1) + " MUTE", head, juce::Justification::centred);
 
-        drawBottle (g, i, hot, alpha);
+        if (proc.milk) drawBottle (g, i, hot, alpha);
         for (int l = Reso; l <= Gate; ++l)
         {
             const auto c = cell (l, i).toFloat();
@@ -235,8 +291,18 @@ void StepGrid::paint (juce::Graphics& g)
         }
     }
 
+    if (! proc.milk) drawCurve (g);
+
+    // The switch for the bottles
+    {
+        const bool milk = proc.milk; const auto r = milkSwitch().toFloat(); const auto box = juce::Rectangle<float> (r.getX(), r.getCentreY() - 7.5f, 28, 15);
+        g.setColour (milk ? theme::neon : juce::Colour (0xff5b4fa0)); g.drawRect (box, 2.0f);
+        g.setColour (milk ? theme::yellow : juce::Colour (0xffa79ad8)); g.fillRect (box.reduced (3.5f).withWidth (10).withX (milk ? box.getRight() - 13.5f : box.getX() + 3.5f));
+        g.setFont (font); g.setColour (milk ? theme::neon : juce::Colour (0xffa79ad8)); g.drawText ("MILK", r.withTrimmedLeft (35), juce::Justification::centredLeft, false);
+    }
+
     // Where the filter is right now, modulation included
-    if (running)
+    if (running && proc.milk)
     {
         const auto c = cell (Cutoff, activeStep).toFloat();
         const float y = cutoffY (liveCutoff);
@@ -266,6 +332,7 @@ void StepGrid::write (int step, int lane, int y)
 void StepGrid::mouseDown (const juce::MouseEvent& e)
 {
     const int step = stepAt (e.x), lane = laneAt (e.y);
+    if (milkSwitch().contains (e.getPosition()) && ! e.mods.isPopupMenu()) { proc.setMilk (! proc.milk); shaking.fill (0.0f); repaint(); return; }
     if (step < 0) return;
     proc.selectedStep = step;
 

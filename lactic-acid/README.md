@@ -7,6 +7,7 @@ Acid-Sequencer mit eigenem Synth (VST3, macOS). Spielt selbst, schickt Noten an 
 - `Source/Engine.h`: Klang. Saege oder Rechteck, Diodenleiter mit vierfacher Abtastung, eigene kurze Huellkurve fuer Accents, SUB an Filter und DRIVE vorbei mit eigener Huellkurve und 24 dB/Oktave ab 140 Hz, dann PHASER (nur ueber LOW CUT), ECHO, REVERB nach dem Griesinger-Aufbau aus Mutable Instruments (MIT-Lizenz, Text im Code). Lautheit je CHARACTER und TYPE steht in einer Tabelle, bei Aenderungen am DRIVE neu messen
 - `Source/Processor.cpp`: Noten werden eine Drittel-Sechzehntel im Voraus geplant, damit DRUNK auch zu frueh spielen kann. Gleichzeitig: erst die neue Note an, dann die alte aus, sonst binden Slides in anderen Synths nicht
 - Laeuft der Song, verschieben MIDI-Tasten die Line (C3 = unveraendert). Steht er, spielen sie den Synth
+- Raster (`div`): 4, 3 oder 6 Schritte je Viertel. Presets lassen es in Ruhe
 - MUTATE nimmt fuer die Modulation den hoechsten Stand der Runde. Sonst steht eine Welle im Takt genau am Rundenanfang auf null und es passiert nie etwas
 - Presets fassen Tonart, MASTER, MIDI/SYNTH und Exemplar nicht an. Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen
 - Ziele der Modulation (`Target`) nie umsortieren, neue ans Ende
@@ -16,3 +17,4 @@ Acid-Sequencer mit eigenem Synth (VST3, macOS). Spielt selbst, schickt Noten an 
 - Keine fremden Marken- oder Geraetenamen in Texten verwenden
 - Taktwerte von ECHO und PHASER: Presets zaehlen nach der alten Liste aus 1.0.0 (`kOldEcho`, `kOldSweep`), Projekte ohne `timings` werden beim Laden umgerechnet
 - Exemplare (`kUnit`): letzte Zahl ist der Lautheitsausgleich, nach Aenderungen neu messen
+- Kein Schalter fuer Animationen: Tim will hier keinen, die Kuh gehoert immer dazu (28.12.2026)

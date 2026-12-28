@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.1.0
+COPYCOW LACTIC-ACID 1.2.1
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.2.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -22,7 +22,7 @@ Nummern oben     Klick setzt die Laenge (STEPS). Der gruene Strich zeigt, wo TON
 DIE LEISTE IM DISPLAY
 Name             Presets in sechs Gruppen, die Pfeile blaettern
 A B C D          vier Lines. CHAIN spielt sie nacheinander
-MOTION           Deko im Bild an oder aus. Line, Schritte und Ton laufen weiter
+1/16             Raster: gerade 16tel, Achteltriolen (1/8T) oder 16tel-Triolen (1/16T)
 DRAG MIDI        in eine Spur ziehen: die Line wird ein MIDI-Clip
 A MINOR          Grundton und Tonleiter
 KEEP TONES, KEEP BEAT   RANDOM und MUTATE lassen Melodie oder Rhythmus stehen

@@ -11,7 +11,7 @@ public:
     void resized() override;
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff1d1e20)); }
 private:
-    struct Knob; struct Press; struct Screen; struct Device;
+    struct Knob; struct Press; struct Screen; struct Meter; struct Device;
     void timerCallback() override;
     void setLook (int); void setCows (bool); void stepSize (int); void applySize();
     HayProcessor& proc; std::unique_ptr<Device> device; 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 (2026-12-28)
+### Changed
+- Needs less than half the CPU, and next to nothing between the kicks. It sounds the same
+- HQ is 8 times oversampling now, 4 times when it is off. More made no audible difference. DRAG WAV still uses 16
+### Fixed
+- The first milliseconds after switching presets already use the new settings
+
 ## 1.1.1 (2026-12-28)
 ### Fixed
 - No more click at the end of very short kicks. SKIN was cut off while the drum skin was still ringing

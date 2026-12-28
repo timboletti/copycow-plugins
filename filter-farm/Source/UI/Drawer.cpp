@@ -29,7 +29,7 @@ Drawer::Drawer (FilterFarmProcessor& p) : proc (p), screen (p)
         {
             const bool depth = which == 1;
             auto k = std::make_unique<Knob> ("Mod " + juce::String (m + 1) + (depth ? " Depth" : " Rate"), "",
-                                             depth ? "How far the target moves. Middle = no effect." : "Speed. For HIT and FOLLOW: how long it takes to fall.");
+                                             depth ? "How far the target moves. In the middle nothing moves, left turns it around." : "How fast it moves. With HIT and FOLLOW: how long it takes to calm down.");
             k->attach (p, FilterFarmProcessor::modId (m, depth ? "Depth" : "Rate"));
             if (! depth)
                 k->textFromValueFunction = [this, m] (double v) { auto s = proc.modulation().slot[m]; s.rate = (float) v; return rateLabel (s); };
@@ -107,7 +107,6 @@ Drawer::Screen::Screen (FilterFarmProcessor& p) : proc (p)
 {
     setTitle ("Milkshake display");
     idle.prepare (1);
-    setTooltip ("Click a shape or target to choose another one, SYNC or FREE to switch. ON switches a modulator off and on, and starts it at +40 % if it has no depth yet. MAP: then click the knob it should move. GRID shows all targets: click a field, drag up or down, double-click for 0.");
 }
 
 juce::RangedAudioParameter* Drawer::Screen::cellParam (int m, int t) const { return proc.apvts.getParameter (FilterFarmProcessor::cellId (m, t)); }
@@ -250,6 +249,19 @@ void Drawer::Screen::paintPicker (juce::Graphics& g, const Settings& set)
         if (i == current) { g.setColour (theme::pink.withAlpha (0.55f)); g.fillRect (r); }
         g.setColour (theme::neon); g.drawText (target ? fs::kTargetNames[i] : kShapeNames[i], r.withTrimmedLeft (10), juce::Justification::centredLeft, false);
     }
+}
+
+juce::String Drawer::Screen::hintAt (juce::Point<int> at) const
+{
+    const auto x = (float) at.x, y = (float) at.y;
+    if (pick >= 0) return (pick & 1) != 0 ? "Click the knob this modulator should move." : "Click a shape. RANDOM and WANDER roam, FOLLOW hears the input, HIT and DICE react to every step.";
+    if (table) return x < tabHeadW ? (y < tabTop ? "Back to the normal view." : "Click to choose another shape.") : "Click a field to add a target. Drag up or down for more or less, double-click for 0.";
+    if (x < headW) return y >= rows[4] ? "Shows all targets at once, so one modulator can move several knobs." : juce::String();
+    if (y < rows[2]) return "Click to choose the shape of the movement.";
+    if (y < rows[3]) return "Click to switch: SYNC moves in time with the song, FREE runs on its own.";
+    if (y < rows[4]) return "What this modulator moves. Click to choose something else.";
+    const float in = std::fmod (x - headW, colW);
+    return in < onX + onW + 2 ? "Switches this modulator on or off. All its settings stay." : in < mapX + mapW + 4 ? "Click MAP, then the knob it should move. With Shift you can pick several." : juce::String();
 }
 
 void Drawer::Screen::mouseDown (const juce::MouseEvent& e)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.0 (2026-12-28)
+### New
+- MILK switch on the display: turn the bottles off and see the cutoff as one calm line. Your choice is saved with the project, and new instances start with your last one
+- Level display next to the big one, showing what goes in and what comes out
+- Every control now tells you what it does when you point at it
+### Changed
+- Five separate metal plates with black labels: PATTERN, ALL STEPS, STEP, CLOCK and OUTPUT
+- The window is a little taller. The sound and your projects stay as they are
+
 ## 1.10.0 (2026-12-28)
 ### New
 - A small red light next to the COPYCOW badge tells you when there is an update, and what is new
