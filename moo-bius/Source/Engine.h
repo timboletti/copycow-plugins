@@ -12,13 +12,12 @@
 
 namespace moo {
 
-enum Knob { Twist, Speed, Feedback, Mix, Wide, Tune, Echo, Follow, Amount, kKnobs };
-inline const char* const kKnobNames[kKnobs] = { "TWIST", "SPEED", "FEEDBACK", "MIX", "WIDE", "TUNE", "ECHO", "FOLLOW", "AMOUNT" };
+enum Knob { Twist, Speed, Feedback, Mix, Wide, Tune, Follow, Amount, kKnobs };
+inline const char* const kKnobNames[kKnobs] = { "TWIST", "SPEED", "FEEDBACK", "MIX", "WIDE", "TUNE", "FOLLOW", "AMOUNT" };
 inline const char* const kZones[4] = { "PHASE", "FLANGE", "SHIFT", "RING" };
 constexpr int kLowest = 24, kHighest = 84;                                       // TUNE: fuenf Oktaven, in Ableton C0 bis C5
-constexpr int kEchoes = 6; inline const double kEchoBeats[kEchoes] = { 0.125, 0.25, 0.5, 0.75, 1, 1.5 }; inline const char* const kEchoNames[kEchoes] = { "1/32", "1/16", "1/8", "1/8.", "1/4", "1/4." };
 
-struct Settings { std::array<float, kKnobs> v { 0, 0.62f, 0.4f, 0.5f, 0.15f, 0.42f, 0, 0, 0.6f }; bool sync = false, on = true, drunk = false, stoned = false, spaced = false; int key = -1; float bend = 0; };   // key: gespielte MIDI-Note, -1 = der Regler gilt
+struct Settings { std::array<float, kKnobs> v { 0, 0.62f, 0.4f, 0.5f, 0.15f, 0.42f, 0, 0.6f }; bool sync = false, on = true, drunk = false, stoned = false, spaced = false; int key = -1; float bend = 0; };   // key: gespielte MIDI-Note, -1 = der Regler gilt
 
 inline double zone (const Settings& s) { return s.v[Twist] * 3.0; }
 inline bool ringing (const Settings& s) { return zone (s) > 2.5; }
@@ -33,8 +32,8 @@ inline double wanderDepth (const Settings& s) { return std::pow (std::abs (swing
 // TUNE: bei PHASE stufenlos, sonst auf Noten. Eine MIDI-Note geht vor
 inline double noteOf (const Settings& s) { const double free = s.key >= 0 ? s.key : kLowest + (kHighest - kLowest) * (double) s.v[Tune], snap = std::round (free); return free + (snap - free) * cow::clamp (zone (s) * 3, 0, 1) + s.bend; }
 inline double toneOf (const Settings& s) { return 440 * std::pow (2.0, (noteOf (s) - 69) / 12); }
-inline int echoStep (const Settings& s, double bpm) { const double t = 0.75 * s.v[Echo] * s.v[Echo] * bpm / 60; int best = 0; for (int i = 1; i < kEchoes; ++i) if (std::abs (std::log (kEchoBeats[i] / t)) < std::abs (std::log (kEchoBeats[best] / t))) best = i; return best; }
-inline double echoSeconds (const Settings& s, double bpm) { if (s.v[Echo] < 0.03f) return 0; return s.sync ? std::min (2.0, kEchoBeats[echoStep (s, bpm)] * 60 / bpm) : 0.75 * s.v[Echo] * s.v[Echo]; }
+// Abstand der Wiederholungen bei SPACED OUT, rechts anderthalbmal so lang. Mit SYNC die Notenlaenge, die am naechsten liegt
+inline double spacedSeconds (const Settings& s, double bpm) { constexpr double free = 0.31; if (! s.sync) return free; double best = 60 / bpm; for (double b : { 0.5, 0.25, 0.125 }) if (std::abs (std::log (b * 60 / bpm / free)) < std::abs (std::log (best / free))) best = b * 60 / bpm; return std::min (best, 0.75); }
 inline int wideSemis (const Settings& s) { return (int) std::lround (s.v[Wide] * 12); }                                        // bei RING ist rechts um ganze Halbtoene hoeher
 
 //==============================================================================
@@ -90,7 +89,7 @@ public:
     void prepare (double sampleRate)
     {
         base = sampleRate; over = base < 60000; if (over) { rs.prepare (1); sr = base * 2; } else sr = base;
-        hil.design (30, sr); Tape::table(); for (auto& c : ch) { c = {}; c.comb.prepare ((int) (0.04 * sr)); c.loop.prepare ((int) (2.2 * sr)); c.space.prepare ((int) (0.5 * sr)); }
+        hil.design (30, sr); Tape::table(); for (auto& c : ch) { c = {}; c.comb.prepare ((int) (0.04 * sr)); c.loop.prepare ((int) (0.1 * sr)); c.space.prepare ((int) (1.2 * sr)); }
         for (auto& d : dryLine) d.fill (0); dryPos = 0; t = 0; env = 0; wander = 0; count = 0; fresh = true; level = 0; phaseL = 0; phaseR = 0; wetLevel = 0; inLevel = 0;
     }
 
@@ -117,11 +116,11 @@ public:
 
 private:
     struct Chan { std::array<double, 8> z {}; Hilbert::State h; Tape comb, loop, space; double ph = 0, inc = 0, a = 0, d = 0, lp = 0, dcX = 0, dcY = 0, outX = 0, outY = 0; };
-    struct Smooth { double twist = 0, hz = 0, most = 5, fb = 0, wide = 0, note = 60, echo = 0, still = 0, follow = 0, wob = 0, dep = 0, drunk = 0, stoned = 0, spaced = 0; };
+    struct Smooth { double twist = 0, hz = 0, most = 5, fb = 0, wide = 0, note = 60, far = 0.31, still = 0, follow = 0, wob = 0, dep = 0, drunk = 0, stoned = 0, spaced = 0; };
 
     void want (const Settings& s, double bpm, double beat, bool playing, int n)
     {
-        goal.twist = zone (s); goal.hz = shiftHz (s, bpm); goal.most = shiftMost (s); goal.fb = s.v[Feedback]; goal.wide = s.v[Wide]; goal.note = noteOf (s); goal.echo = echoSeconds (s, bpm); goal.still = swing (s) == 0 ? 1 : 0; goal.follow = s.v[Follow]; goal.wob = wanderHz (s, bpm); goal.dep = wanderDepth (s);
+        goal.twist = zone (s); goal.hz = shiftHz (s, bpm); goal.most = shiftMost (s); goal.fb = s.v[Feedback]; goal.wide = s.v[Wide]; goal.note = noteOf (s); goal.far = spacedSeconds (s, bpm); goal.still = swing (s) == 0 ? 1 : 0; goal.follow = s.v[Follow]; goal.wob = wanderHz (s, bpm); goal.dep = wanderDepth (s);
         const double a = s.v[Amount]; goal.drunk = s.drunk ? a : 0; goal.stoned = s.stoned ? a : 0; goal.spaced = s.spaced ? a : 0; mixGoal = s.on ? s.v[Mix] : 0; ringGoal = (1 + 0.35 * cow::clamp (goal.twist - 2, 0, 1)) * std::pow (1 - std::pow (goal.fb * 0.92, 2), 0.25);   // viel Rueckkopplung wird sonst zu laut
         if (fresh) { now = goal; mix = mixGoal; ringGain = ringGoal; fresh = false; }
         // Im Takt und beim Abspielen haengen langsame Umlaeufe an der Songposition: dieselbe Stelle klingt jedes Mal gleich
@@ -131,13 +130,12 @@ private:
     void coef()   // alle 16 Samples
     {
         const double fast = 1 - std::exp (-16 / (0.012 * sr)), slow = 1 - std::exp (-16 / (0.06 * sr)); auto go = [] (double& a, double b, double k) { a += (b - a) * k; if (std::abs (b - a) < 1.0e-9) a = b; };
-        go (now.twist, goal.twist, fast); go (now.hz, goal.hz, fast); go (now.most, goal.most, fast); go (now.fb, goal.fb, fast); go (now.wide, goal.wide, fast); go (now.note, goal.note, fast); go (now.echo, goal.echo, slow); go (now.still, goal.still, slow); go (now.follow, goal.follow, fast); go (now.wob, goal.wob, fast); go (now.dep, goal.dep, fast); go (now.drunk, goal.drunk, slow); go (now.stoned, goal.stoned, slow); go (now.spaced, goal.spaced, slow);
+        go (now.twist, goal.twist, fast); go (now.hz, goal.hz, fast); go (now.most, goal.most, fast); go (now.fb, goal.fb, fast); go (now.wide, goal.wide, fast); go (now.note, goal.note, fast); go (now.far, goal.far, slow); go (now.still, goal.still, slow); go (now.follow, goal.follow, fast); go (now.wob, goal.wob, fast); go (now.dep, goal.dep, fast); go (now.drunk, goal.drunk, slow); go (now.stoned, goal.stoned, slow); go (now.spaced, goal.spaced, slow);
         const double T = now.twist, u = std::min (1.0, T), dl = T < 1 ? T : std::max (0.0, 2 - T), sh = cow::clamp (T - 1, 0, 1), rg = std::max (0.0, T - 2), tone = 440 * std::pow (2.0, (now.note - 69) / 12); t += 16 / sr; q = 1 - rg;
         hold = now.still * q; fb = now.fb * 0.945 * (1 - now.spaced * 0.3);
         // STONED haengt immer wieder fest, wird dumpfer, und bei RING sackt der Ton ab
         const double hang = 1 - now.stoned * 0.94 * cow::clamp (0.5 + 1.4 * std::sin (t * 0.9), 0, 1), sag = now.stoned * (0.5 + 0.5 * std::sin (t * 0.37)); lk = 1 - std::exp (-2 * cow::pi * std::min (sr * 0.45, 19000 * std::pow (0.05, now.stoned)) / sr); if (now.stoned < 1.0e-4) lk = 1;
-        // Die Rueckkopplung hat zwei Koepfe: einen engen fuer die Resonanz auf der Note, einen fernen fuer ECHO
-        ld = 1 + sh * std::max (0.0, sr / tone - 1.76); le = 1 + now.echo * sr; far1 = 0.75 * std::min (1.0, now.echo * 40); wander += now.wob * hang * 16 / sr; wander -= std::floor (wander); const double saw = wander < 0.92 ? wander / 0.92 * 2 - 1 : 1 - (wander - 0.92) / 0.08 * 2;
+        ld = 1 + sh * std::max (0.0, sr / tone - 1.76); wander += now.wob * hang * 16 / sr; wander -= std::floor (wander); const double saw = wander < 0.92 ? wander / 0.92 * 2 - 1 : 1 - (wander - 0.92) / 0.08 * 2;
         const double e = std::min (1.0, env);
         for (int i = 0; i < 2; ++i)
         {
@@ -151,14 +149,14 @@ private:
     }
     void core (float* L, float* R, int n)
     {
-        const double att = 1 - std::exp (-1 / (0.005 * sr)), rel = 1 - std::exp (-1 / (0.17 * sr)), dc = std::exp (-2 * cow::pi * 6 / sr), slowDc = std::exp (-2 * cow::pi * 0.4 / sr),   // Gleichstrom raus. In der Schleife nur ganz tief, sonst verstimmt es die Resonanz
-             far = 0.31 * sr; float* x[2] = { L, R };
+        const double att = 1 - std::exp (-1 / (0.005 * sr)), rel = 1 - std::exp (-1 / (0.17 * sr)), dc = std::exp (-2 * cow::pi * 6 / sr), slowDc = std::exp (-2 * cow::pi * 0.4 / sr);   // Gleichstrom raus. In der Schleife nur ganz tief, sonst verstimmt es die Resonanz
+        float* x[2] = { L, R };
         for (int k = 0; k < n; ++k)
         {
             if (! (count++ & 15)) coef(); const double a = std::abs (L[k]) + std::abs (R[k]); env += (a - env) * (a > env ? att : rel); double out[2];
             for (size_t i = 0; i < 2; ++i)
             {
-                auto& c = ch[i]; double v = x[i][k]; if (fb > 1.0e-6) { const double b = far1 > 0 ? c.loop.read (ld - 1) * (1 - far1) + c.loop.read (le - 1) * far1 : c.loop.read (ld - 1); v += fb * std::tanh (b * 1.5) / 1.5; } if (now.spaced > 1.0e-4) v += now.spaced * 0.62 * std::tanh (ch[1 - i].space.at ((int) (far * (i ? 1.5 : 1))));   // SPACED OUT: springt auf die andere Seite und laeuft neu durch
+                auto& c = ch[i]; double v = x[i][k]; if (fb > 1.0e-6) v += fb * std::tanh (c.loop.read (ld - 1) * 1.5) / 1.5; if (now.spaced > 1.0e-4) v += now.spaced * 0.62 * std::tanh (ch[1 - i].space.read (now.far * sr * (i ? 1.5 : 1)));   // SPACED OUT: springt auf die andere Seite und laeuft neu durch
                 for (auto& z : c.z) { const double y = c.a * v + z; z = v - c.a * y; v = y; }
                 c.comb.put (v); if (c.d > 1.0e-6) v = c.comb.read (c.d);
                 double I, Q; hil.tick (c.h, v, I, Q); c.ph += c.inc; c.ph -= std::floor (c.ph); const double w = c.ph * 2 * cow::pi, y1 = I * std::cos (w) + q * Q * std::sin (w), y = y1 + (v - y1) * hold; c.lp += (y - c.lp) * lk;
@@ -169,6 +167,6 @@ private:
     }
 
     double base = 48000, sr = 96000; bool over = true; cow::Resampler rs; Hilbert hil; std::array<Chan, 2> ch; Smooth now, goal; std::array<std::array<float, 128>, 2> dryLine {}; int dryPos = 0; unsigned count = 0;
-    double t = 0, env = 0, wander = 0, q = 1, hold = 0, fb = 0, lk = 1, ld = 1, le = 1, far1 = 0, mix = 0, mixGoal = 0, ringGain = 1, ringGoal = 1, level = 0, lockAt = 0, lockStep = 0, lockDone = 0; bool fresh = true, locked = false;
+    double t = 0, env = 0, wander = 0, q = 1, hold = 0, fb = 0, lk = 1, ld = 1, mix = 0, mixGoal = 0, ringGain = 1, ringGoal = 1, level = 0, lockAt = 0, lockStep = 0, lockDone = 0; bool fresh = true, locked = false;
 };
 } // namespace moo

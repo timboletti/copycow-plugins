@@ -32,7 +32,8 @@ inline void handText (Graphics& g, const String& t, float x, float centreY, floa
 inline Image picture (const char* data, int size) { return ImageCache::getFromMemory (data, size); }
 inline std::unique_ptr<Drawable> vector (const char* data, int size) { auto xml = parseXML (String::fromUTF8 (data, size)); return xml ? Drawable::createFromSVG (*xml) : nullptr; }
 
-struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName; };
+struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName;
+    Image strip; int steps = 0; std::function<void()> next; };   // strip: Schalter mit Nase, 7 x 7 Bilder von links nach rechts. Klick = next, Ziehen rastet, mit Shift stufenlos
 
 class CowEditor;
 

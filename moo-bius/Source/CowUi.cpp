@@ -10,22 +10,33 @@ struct CowEditor::Knob : Component
     bool hitTest (int x, int y) override { return Point<float> ((float) x, (float) y).getDistanceFrom (getLocalBounds().toFloat().getCentre()) <= spec().r; }
     void paint (Graphics& g) override
     {
-        const float r = spec().r, w = jmax (3.6f, r * 0.12f), v = param().getValue(); const auto mid = getLocalBounds().toFloat().getCentre(); auto rad = [] (float x) { return degreesToRadians (-135.0f + 270.0f * x); };
+        const float r = spec().r, w = jmax (3.6f, r * 0.12f), v = param().getValue(); const auto mid = getLocalBounds().toFloat().getCentre(); const bool nose = spec().steps > 0; auto rad = [nose] (float x) { return degreesToRadians (nose ? -90.0f + 180.0f * x : -135.0f + 270.0f * x); };
+        if (nose) { const int f = roundToInt (jlimit (0.0f, 1.0f, drawn) * 48), z = spec().strip.getWidth() / 7; g.setImageResamplingQuality (Graphics::highResamplingQuality); const auto b = Rectangle<float> (2 * noseHalf, 2 * noseHalf).withCentre (mid).toNearestInt(); Graphics::ScopedSaveState save (g); Path round; round.addEllipse (b.toFloat().reduced (0.5f)); g.reduceClipRegion (round); g.setOpacity (1); g.drawImage (spec().strip, b.getX(), b.getY(), b.getWidth(), b.getHeight(), f % 7 * z, f / 7 * z, z, z); }
         if (modulated)   // Leuchtbogen: Reglerstellung bis momentaner Wert
         {
             const float b = jlimit (0.0f, 1.0f, v + shown), R = r * 0.98f; Path arc; arc.addCentredArc (mid.x, mid.y, R, R, 0, rad (jmin (v, b)), rad (jmax (v, b)), true); g.setColour (teal.withAlpha (0.9f)); g.strokePath (arc, PathStrokeType (3.2f, PathStrokeType::curved, PathStrokeType::rounded));
             const auto tip = mid.getPointOnCircumference (R, rad (b)); g.setColour (mint.withAlpha (0.3f)); g.fillEllipse (tip.x - 6, tip.y - 6, 12, 12); g.setColour (Colour (0xffe8fffa)); g.fillEllipse (tip.x - 3.2f, tip.y - 3.2f, 6.4f, 6.4f);
         }
-        Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); g.setColour (cream); g.fillPath (p, AffineTransform::rotation (rad (v)).translated (mid));
+        if (nose) return; Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); g.setColour (cream); g.fillPath (p, AffineTransform::rotation (rad (v)).translated (mid));
     }
-    void mouseDown (const MouseEvent&) override { held = &param(); start = held->getValue(); held->beginChangeGesture(); tell(); }
-    void mouseDrag (const MouseEvent& e) override { if (held) set (start + (float) -e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 900.0f : 180.0f)); }
-    void mouseUp (const MouseEvent&) override { if (held) held->endChangeGesture(); held = nullptr; }
-    void mouseDoubleClick (const MouseEvent&) override { auto& p = param(); p.beginChangeGesture(); set (p.getDefaultValue()); p.endChangeGesture(); }
-    void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { auto& p = param(); p.beginChangeGesture(); set (p.getValue() + d.deltaY * 0.25f); p.endChangeGesture(); }
+    void mouseDown (const MouseEvent&) override { held = &param(); start = held->getValue(); held->beginChangeGesture(); moved = false; tell(); }
+    void mouseDrag (const MouseEvent& e) override
+    {
+        if (held && spec().steps > 0) { const float d = (float) (e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY()); if (std::abs (d) > 5) moved = true; const float n = (float) spec().steps - 1, v = jlimit (0.0f, 1.0f, start + d / 170); if (moved) set (e.mods.isShiftDown() ? v : std::round (v * n) / n); return; }
+        if (held) set (start + (float) -e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 900.0f : 180.0f));
+    }
+    void mouseUp (const MouseEvent&) override { if (held) { held->endChangeGesture(); if (! moved && spec().next) spec().next(); } held = nullptr; }
+    void mouseDoubleClick (const MouseEvent&) override { if (spec().steps > 0) return; auto& p = param(); p.beginChangeGesture(); set (p.getDefaultValue()); p.endChangeGesture(); }
+    void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override
+    {
+        auto& p = param(); if (spec().steps > 0) { const auto now = Time::getMillisecondCounter(); if (std::abs (d.deltaY) < 0.02f || now - wheelAt < 250) return; wheelAt = now; const float n = (float) spec().steps - 1; p.beginChangeGesture(); set ((std::round (p.getValue() * n) + (d.deltaY > 0 ? 1.0f : -1.0f)) / n); p.endChangeGesture(); return; }
+        p.beginChangeGesture(); set (p.getValue() + d.deltaY * 0.25f); p.endChangeGesture(); }
+    // Die Nase dreht sich weich in die neue Stellung und folgt der Modulation
+    void glide() { if (spec().steps == 0) return; const float want = jlimit (0.0f, 1.0f, param().getValue() + (modulated ? shown : 0.0f)); if (std::abs (want - drawn) < 0.002f) { if (! approximatelyEqual (want, drawn)) { drawn = want; repaint(); } return; } drawn += (want - drawn) * 0.45f; repaint(); }
+    static constexpr float noseHalf = 74;
     void set (float v) { param().setValueNotifyingHost (jlimit (0.0f, 1.0f, v)); ed.proc.dirty = true; tell(); repaint(); }
     void tell() { ed.say (spec().mapName, ed.knobText (index)); }
-    CowEditor& ed; int index; RangedAudioParameter* held = nullptr; float start = 0, last = -1, shown = 0; bool modulated = false;
+    CowEditor& ed; int index; RangedAudioParameter* held = nullptr; float start = 0, last = -1, shown = 0, drawn = 0; bool modulated = false, moved = false; uint32 wheelAt = 0;
 };
 
 struct CowEditor::Device : Component
@@ -311,7 +322,7 @@ void CowEditor::redraw() { device->repaint(); }
 void CowEditor::redraw (Rectangle<int> r) { device->repaint (r); }
 void CowEditor::finish()
 {
-    for (int i = 0; i < (int) specs.size(); ++i) { auto& s = specs[(size_t) i]; auto* k = device->knobs.add (new Knob (*this, i)); device->addAndMakeVisible (k); k->setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (6).toNearestInt()); }
+    for (int i = 0; i < (int) specs.size(); ++i) { auto& s = specs[(size_t) i]; auto* k = device->knobs.add (new Knob (*this, i)); device->addAndMakeVisible (k); k->setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (s.steps > 0 ? Knob::noseHalf - s.r : 6).toNearestInt()); k->drawn = k->param().getValue(); }
     const int fy = H - 29; addPress ({ 30, fy - 17, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; applySize(); say ("SIZE", "90%"); }); addPress ({ 92, fy - 17, 32, 34 }, "Smaller", [this] { stepSize (-1); }); addPress ({ 124, fy - 17, 32, 34 }, "Bigger", [this] { stepSize (1); });
     addPress ({ 690, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); badge = device->presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); addPress ({ 872, fy - 33, 56, 62 }, "MILK-SHAKE", [this] { toggleDrawer(); });
     const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 467 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); });
@@ -357,7 +368,7 @@ void CowEditor::timerCallback()
     for (auto* k : device->knobs)
     {
         const int t = k->spec().target; bool on = false; if (t >= 0) for (int q = 0; q < 8; ++q) if (proc.modOn (q) && std::abs (milkshake::amount (m.slot[q], t)) > 0.004f) on = true;
-        const float v = k->param().getValue(), o = t >= 0 ? proc.liveOffset (t) : 0; if (! approximatelyEqual (k->last, v) || on != k->modulated || (on && std::abs (o - k->shown) > 0.002f)) { k->last = v; k->modulated = on; k->shown = o; k->repaint(); }
+        const float v = k->param().getValue(), o = t >= 0 ? proc.liveOffset (t) : 0; if (! approximatelyEqual (k->last, v) || on != k->modulated || (on && std::abs (o - k->shown) > 0.002f)) { k->last = v; k->modulated = on; k->shown = o; k->repaint(); } k->glide();
     }
     tickPanel(); drawer->tick(); screen->tick(); screen->repaint();
 }

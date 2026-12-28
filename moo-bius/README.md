@@ -5,7 +5,8 @@ Phaser, Flanger, Frequency Shifter und Ringmodulator in einer Kette (VST3, macOS
 - Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
 - `Source/Engine.h`: Klang. Allpass-Kette, Kamm-Delay, Frequency Shifter und Rueckkopplung liegen fest hintereinander, jede Zone macht nur einen Teil davon wirksam. Es wird nirgends zwischen Effekten ueberblendet. Eine Verschiebung um 0,2 Hz ergibt den endlosen Phaser (Barberpole), 5 bis 150 Hz den Shifter, hoch und runter zugleich den Ringmodulator
 - Unter 60 kHz laeuft die Kette doppelt so schnell, damit sich beim Verschieben nichts spiegelt. Das kostet 49 Samples Latenz, sie werden der DAW gemeldet und das Original wird mitverzoegert
-- Die Rueckkopplung hat zwei Koepfe: einen engen fuer die Resonanz auf der Note von TUNE, einen fernen fuer ECHO
+- Die Rueckkopplung liest auf der Note von TUNE. Wiederholungen gibt es nur bei SPACED OUT, mit SYNC im Takt
+- TWIST ist ein Klickschalter mit gerenderter Nase (`Assets/nase.jpg`, 7 x 7 Bilder, `steps`/`strip` in `CowUi.h`, gerendert mit `design/render_nase.py`). Der Parameter bleibt stufenlos, damit Modulation und Automation gleiten
 - TUNE ist bei PHASE stufenlos, sonst auf Halbtonschritte. Eine MIDI-Note geht vor und bleibt stehen, bis die naechste kommt oder jemand TUNE dreht
 - Mit SYNC haengen langsame Umlaeufe an der Songposition, dieselbe Stelle klingt beim Export wie beim Hoeren
 - `Source/Processor.cpp`: Parameter und Presets. Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen

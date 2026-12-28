@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (2026-12-28)
+### New
+- TWIST is a rotary switch now: click for the next effect, drag to pick one, hold SHIFT for everything in between
+- SPACED OUT follows the tempo when SYNC is on
+### Changed
+- New layout: SPEED sits next to SYNC, the moods next to AMOUNT, RANDOM and ON are bigger
+- ECHO is gone, SPACED OUT does the repeats. The presets that used it are reworked, ECHO UDDER is now CLIMBING UDDER and JET ECHO is JET STAIRS
+
 ## 1.0.0 (2026-12-28)
 ### New
 - First version: phaser, flanger, frequency shifter and ring modulator in one effect. TWIST turns one into the next without a jump
