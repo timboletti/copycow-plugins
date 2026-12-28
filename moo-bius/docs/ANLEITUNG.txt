@@ -1,0 +1,68 @@
+COPYCOW MOO-BIUS 1.0.0
+What goes around cows around
+
+INSTALLIEREN
+"CC MOO-BIUS 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+Phaser, Flanger, Frequency Shifter und Ringmodulator sind hier ein einziger Effekt.
+TWIST faehrt stufenlos hindurch. Die Bewegung steigt oder faellt endlos.
+Steht die Maus auf einem Regler oder Taster, erklaert ihn das Display oben rechts.
+
+DIE HAUPTREGLER
+TWIST      von PHASE ueber FLANGE und SHIFT bis RING
+SPEED      Mitte steht still, rechts steigt es, links faellt es.
+           Bei SHIFT ist das die Verschiebung, bei RING wandert damit der Ton
+FEEDBACK   von dezent bis singend
+MIX        Anteil des Effekts. PHASE und FLANGE sind in der Mitte am staerksten
+
+DIE KLEINEN REGLER
+WIDE       rechts laeuft anders als links, ganz auf laeuft es entgegengesetzt.
+           Bei RING wird rechts um Halbtoene hoeher gestimmt
+TUNE       Tonhoehe des Effekts. Bei PHASE stufenlos, sonst in Halbtoenen
+ECHO       Abstand der Wiederholungen, braucht FEEDBACK. Ganz links aus
+FOLLOW     je lauter der Eingang, desto mehr Bewegung
+AMOUNT     wie stark DRUNK, STONED und SPACED OUT wirken
+
+SCHALTER UND TASTER
+PHASE, FLANGE, SHIFT, RING   springen direkt in die Zone
+DRUNK      Tempo und Tonhoehe torkeln
+STONED     bleibt immer wieder haengen, wird dumpfer
+SPACED OUT Echos springen auf die andere Seite und laufen neu durch den Effekt
+SYNC       SPEED und ECHO im Takt des Songs
+RANDOM     neuer Sound
+ON         Effekt an und aus
+
+IM DISPLAY
+Quer ziehen dreht TWIST, hoch und runter ziehen dreht SPEED.
+Ein Klick auf einen der vier Namen springt in die Zone.
+Rechts stehen die wandernden Kerben, ab SHIFT die verschobenen Toene.
+
+DRUMS ALS SAITE
+FLANGE, SPEED in die Mitte, FEEDBACK fast ganz auf. TUNE ist dann der Ton.
+Presets dazu in der Gruppe STRINGS.
+
+MIT MIDI SPIELEN
+In Ableton eine MIDI-Spur anlegen, bei "MIDI To" die Spur mit MOO-BIUS waehlen und darunter
+CC MOO-BIUS. Monitor auf In oder einen Clip abspielen. Jede Note stimmt TUNE, die letzte
+bleibt stehen. Dreht man an TUNE, gilt wieder der Regler. Pitchbend geht zwei Halbtoene.
+
+PRESETS
+Name im Display anklicken: Presets in sechs Gruppen.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
+Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
+Ein Klick darauf zeigt die Neuerungen. MOO-BIUS schaut hoechstens einmal am Tag nach,
+Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License).
