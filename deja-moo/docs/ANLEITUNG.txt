@@ -1,8 +1,8 @@
-COPYCOW DEJA-MOO 1.1.0
+COPYCOW DEJA-MOO 1.2.0
 Heard this bull before
 
 INSTALLIEREN
-"CC DEJA-MOO 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC DEJA-MOO 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -16,12 +16,13 @@ DEJA MOO   links: jedes Echo wird neu gewuerfelt. Mitte: das Muster wiederholt s
            Rechts: dieselben Murmeln in anderer Reihenfolge
 TIME       Abstand der Echos. Mit SYNC in Notenwerten, sonst in Millisekunden
 SPREAD     wie weit die Tonhoehen streuen. Ganz links bleibt alles auf dem Original
-STEPS      SLIDE gleitet von Ton zu Ton, FREE laesst alles zu, danach rastet es auf
-           Tonleiter, Dreiklang und Oktaven
+NOTES      welche Toene erlaubt sind: alle, nur die Tonleiter, nur der Dreiklang
+           oder nur Oktaven
 
 DIE KLEINEN REGLER
 LENGTH     Laenge des Musters, 1 bis 16 Murmeln. Krumme Laengen laufen gegen den Takt
 JITTER     von genau im Raster bis stolpernd
+GLIDE      gleitet von Ton zu Ton, von aus bis lang. Geht mit jeder Stellung von NOTES
 BIAS       eher tiefe oder eher hohe Echos
 REPEATS    1 bis 14 Echos je Anschlag
 TONE       links glasklar, nach rechts immer weniger Bits
@@ -57,7 +58,7 @@ Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 
 UPDATES
-Gibt es eine neuere Version, leuchtet links neben der COPYCOW-Plakette eine rote Lampe.
+Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
 Ein Klick darauf zeigt die Neuerungen. DEJA-MOO schaut hoechstens einmal am Tag nach,
 Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
 

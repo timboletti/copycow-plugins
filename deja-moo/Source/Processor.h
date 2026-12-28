@@ -7,7 +7,7 @@ class DejaProcessor : public CowProcessor
 public:
     DejaProcessor();
     static const juce::StringArray& own() { static const juce::StringArray a (deja::kKnobNames, deja::kKnobs); return a; }
-    static const char* knobId (int k) { static const char* const id[deja::kKnobs] = { "time", "spread", "steps", "dejaMoo", "length", "jitter", "bias", "repeats", "tone", "wide", "mix" }; return id[k]; }
+    static const char* knobId (int k) { static const char* const id[deja::kKnobs] = { "time", "spread", "notes", "dejaMoo", "length", "jitter", "bias", "repeats", "tone", "wide", "mix", "glide" }; return id[k]; }
 
     void prepareEngine (double sr) override { if (deja::zoneOf (settings()) == deja::Same) engine.keep(); engine.prepare (sr); setLatencySamples (0); }
     void render (float* l, float* r, int n, const float* o) override { engine.process (l, r, n, settings (o), clockNow.bpm, clockNow.playing); bpmNow.store (clockNow.bpm, std::memory_order_relaxed); }
@@ -23,6 +23,7 @@ public:
     void randomise() override;
     void saveExtra (juce::ValueTree&) const override;
     void loadExtra (const juce::ValueTree&) override;
+    void convert (juce::ValueTree&) override;
     bool calmTarget (int t) const override { return t == deja::Mix || t == deja::Repeats || t == deja::Tone; }
     bool skipTarget (int t) const override { return t == deja::Timing; }
     juce::AudioProcessorEditor* createEditor() override;

@@ -12,15 +12,15 @@
 
 namespace deja {
 
-enum Knob { Timing, Spread, Steps, DejaMoo, Length, Jitter, Bias, Repeats, Tone, Wide, Mix, kKnobs };
-inline const char* const kKnobNames[kKnobs] = { "TIME", "SPREAD", "STEPS", "DEJA MOO", "LENGTH", "JITTER", "BIAS", "REPEATS", "TONE", "WIDE", "MIX" };
+enum Knob { Timing, Spread, Notes, DejaMoo, Length, Jitter, Bias, Repeats, Tone, Wide, Mix, Glide, kKnobs };
+inline const char* const kKnobNames[kKnobs] = { "TIME", "SPREAD", "NOTES", "DEJA MOO", "LENGTH", "JITTER", "BIAS", "REPEATS", "TONE", "WIDE", "MIX", "GLIDE" };
 constexpr int kNotes = 11; inline const char* const kNoteNames[kNotes] = { "1/32", "1/16T", "1/16", "1/8T", "1/16.", "1/8", "1/4T", "1/8.", "1/4", "1/4.", "1/2" };
 inline const double kNoteBeats[kNotes] = { 0.125, 1.0 / 6, 0.25, 1.0 / 3, 0.375, 0.5, 2.0 / 3, 0.75, 1, 1.5, 2 };
 constexpr int kScales = 4; inline const char* const kScaleNames[kScales] = { "MINOR", "MAJOR", "PENTA", "SUS" };
-enum Kind { Slide, Free, Scale, Chord, Octaves }; enum Zone { New, Same, Shuffle };
+enum Kind { Free, Scale, Chord, Octaves }; enum Zone { New, Same, Shuffle };
 constexpr int kMarbles = 16, kEchoes = 14; constexpr double kFarthest = 16;   // Sekunden bis zum letzten Echo
 
-struct Settings { std::array<float, kKnobs> v { 0.5f, 0.5f, 0.6f, 0.5f, 4.0f / 15, 0, 0.5f, 0.45f, 0, 0.8f, 0.5f }; int scale = 2; bool sync = true, on = true; };
+struct Settings { std::array<float, kKnobs> v { 0.5f, 0.5f, 0.375f, 0.5f, 4.0f / 15, 0, 0.5f, 0.45f, 0, 0.8f, 0.5f, 0 }; int scale = 2; bool sync = true, on = true; };
 struct Marble { float a = 0.5f, b = 0.5f, c = 0.5f, d = 0.5f; };      // Tonhoehe, Zeit, Ort, Lautstaerke, je 0 bis 1
 using Ring = std::array<Marble, kMarbles>;
 struct Dice { uint32_t s = 1; float next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (float) (s >> 8) / 16777216.0f; } Marble marble() { Marble m; m.a = next(); m.b = next(); m.c = next(); m.d = next(); return m; } };
@@ -32,7 +32,8 @@ inline int repeatsOf (const Settings& s) { return 1 + (int) std::lround (s.v[Rep
 inline float freshness (const Settings& s) { return std::clamp ((0.47f - s.v[DejaMoo]) / 0.47f, 0.0f, 1.0f); }    // Anteil neu gewuerfelter Echos
 inline float shuffling (const Settings& s) { return std::clamp ((s.v[DejaMoo] - 0.53f) / 0.47f, 0.0f, 1.0f); }    // Anteil Spruenge im Muster
 inline int zoneOf (const Settings& s) { return freshness (s) > 0 ? New : shuffling (s) > 0 ? Shuffle : Same; }
-inline int kindOf (const Settings& s) { const float x = s.v[Steps]; return x < 0.4f ? Slide : x < 0.5f ? Free : x < 0.72f ? Scale : x < 0.9f ? Chord : Octaves; }
+inline int kindOf (const Settings& s) { return std::clamp ((int) (s.v[Notes] * 4), 0, 3); }   // vier gleich breite Felder
+inline double glideOf (const Settings& s, double bpm) { return s.v[Glide] < 0.01f ? 0 : s.v[Glide] * 0.9 * std::min (seconds (s, bpm) * 1.4, 0.5); }   // Sekunden von Ton zu Ton
 inline float panOf (const Settings& s, const Marble& m) { return std::clamp ((m.c * 2 - 1) * 1.25f, -1.0f, 1.0f) * s.v[Wide]; }
 // Halbtoene gegen das Original
 inline float pitchOf (const Settings& s, const Marble& m)
@@ -112,7 +113,7 @@ private:
         since = 0; peak = std::max (peak * 0.5, (double) size); const double pre = (soft ? 0.03 : 0.0025) * sr; auto& last = takes[(size_t) take]; if ((double) t < last.end) { last.end = soft ? (double) t + 0.03 * sr : (double) t - pre; last.fadeOut = (soft ? 0.06 : 0.006) * sr; }
         take = (take + 1) % (int) takes.size(); auto& q = takes[(size_t) take]; q.at = t; q.start = std::max<int64_t> (0, t - (int64_t) pre); q.end = (double) t + 3.0 * sr; q.fadeIn = (soft ? 0.06 : 0.0015) * sr; q.fadeOut = 0.25 * sr; for (auto& v : voices) if (v.on && v.take == take) v.on = false;
         // Der Reihe nach Murmeln ziehen, jede wird ein Echo
-        const int length = lengthOf (s), reps = repeatsOf (s); const double T = seconds (s, bpm); const float fresh = freshness (s), jump = shuffling (s); const double glide = kindOf (s) == Slide ? (1 - s.v[Steps] / 0.4) * 0.9 * std::min (T * 1.4, 0.5) : 0; next %= length;
+        const int length = lengthOf (s), reps = repeatsOf (s); const double T = seconds (s, bpm); const float fresh = freshness (s), jump = shuffling (s); const double glide = glideOf (s, bpm); next %= length;
         const int e = numHits.load (std::memory_order_relaxed); auto& h = hits[(size_t) (e % kHits)]; int count = 0;
         for (int i = 1; i <= reps; ++i)
         {

@@ -61,6 +61,7 @@ public:
     virtual void randomise() = 0;
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
+    virtual void convert (juce::ValueTree&) {}                               // alte Projekte umschreiben, bevor sie geladen werden
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
     virtual int bankSize (int) const = 0;                                     // Baenke duerfen verschieden gross sein
@@ -163,7 +164,7 @@ public:
     void setStateInformation (const void* data, int size) override
     {
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
-        auto s = juce::ValueTree::fromXml (*xml); apvts.replaceState (s);
+        auto s = juce::ValueTree::fromXml (*xml); convert (s); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern koennen sich aendern
         dirty = s.getProperty ("dirty", false);
         look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);

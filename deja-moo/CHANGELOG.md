@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+### New
+- GLIDE has its own knob, so echoes can slide from note to note and still stay in the scale
+
+### Changed
+- STEPS is now NOTES and does one thing only: any note, scale, chord or octaves. Presets sound the same, older projects are converted when you open them. If you automated STEPS, draw that automation again
+- The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new
+
 ## 1.1.0 (2026-12-28)
 ### New
 - A small red light next to the COPYCOW badge tells you when there is an update, and what is new

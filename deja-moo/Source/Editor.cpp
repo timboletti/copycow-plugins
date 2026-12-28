@@ -9,7 +9,7 @@ namespace
 // Kurze Erklaerung im Display, solange die Maus darueber steht
 String hintFor (const String& n)
 {
-    static const std::map<String, String> h { { "DEJA MOO", "LEFT NEW, MIDDLE SAME, RIGHT SHUFFLE" }, { "TIME", "TIME BETWEEN THE ECHOES" }, { "SPREAD", "HOW FAR THE PITCHES SCATTER" }, { "STEPS", "SLIDE, FREE, SCALE, CHORD, OCTAVES" }, { "LENGTH", "MARBLES IN THE PATTERN, 1 TO 16" }, { "JITTER", "FROM STRAIGHT TO STUMBLING" }, { "BIAS", "MORE LOW OR MORE HIGH ECHOES" }, { "REPEATS", "HOW MANY ECHOES PER SOUND" }, { "TONE", "CRYSTAL CLEAR TO BROKEN BITS" }, { "WIDE", "STEREO WIDTH" }, { "MIX", "DRY AND ECHO" },
+    static const std::map<String, String> h { { "DEJA MOO", "LEFT NEW, MIDDLE SAME, RIGHT SHUFFLE" }, { "TIME", "TIME BETWEEN THE ECHOES" }, { "SPREAD", "HOW FAR THE PITCHES SCATTER" }, { "NOTES", "ANY NOTE, SCALE, CHORD OR OCTAVES" }, { "GLIDE", "SLIDES FROM NOTE TO NOTE" }, { "LENGTH", "MARBLES IN THE PATTERN, 1 TO 16" }, { "JITTER", "FROM STRAIGHT TO STUMBLING" }, { "BIAS", "MORE LOW OR MORE HIGH ECHOES" }, { "REPEATS", "HOW MANY ECHOES PER SOUND" }, { "TONE", "CRYSTAL CLEAR TO BROKEN BITS" }, { "WIDE", "STEREO WIDTH" }, { "MIX", "DRY AND ECHO" },
         { "KEEP IT", "LOCKS THE PATTERN YOU JUST HEARD" }, { "RANDOM", "ROLLS A WHOLE NEW SOUND" }, { "ON", "EFFECT ON OR OFF" }, { "SYNC", "FOLLOW THE TEMPO OR RUN FREE" }, { "SCALE", "WHICH NOTES ARE ALLOWED" }, { "ROLL ALL", "THROWS ALL MARBLES AGAIN" }, { "NEW", "EVERY ECHO IS A NEW THROW" }, { "SAME", "YOU HAVE HEARD THIS BEFORE" }, { "SHUFFLE", "SAME MARBLES, OTHER ORDER" }, { "MARBLE", "CLICK ROLLS ONLY THIS MARBLE" }, { "EMPTY", "CLICK MAKES THE PATTERN LONGER" } };
     const auto i = h.find (n); return i == h.end() ? String() : i->second;
 }
@@ -119,7 +119,7 @@ struct DejaEditor::Stage : Screen
     void clickMain (const MouseEvent& e) override
     {
         const auto p = e.position; if (const int z = zoneAt (p); z >= 0) { if (z != Same) proc.letGo = z == New ? 0.1f : 0.8f; proc.setParam ("dejaMoo", z == New ? 0.0f : z == Same ? 0.5f : 1.0f); proc.dirty = true; return; } if (p.y < 228) return;
-        if (p.x >= 14 && p.x < 66) ed.toggle ("sync", "SYNC"); else if (p.x >= 72 && p.x < 194) { const int s = (roundToInt (proc.value ("scale")) + 1) % kScales, kind = kindOf (proc.settings()); proc.setParam ("scale", (float) s); if (kind != Scale && kind != Chord) proc.setParam ("steps", 0.6f); proc.dirty = true; message ("SCALE", kScaleNames[s]); }
+        if (p.x >= 14 && p.x < 66) ed.toggle ("sync", "SYNC"); else if (p.x >= 72 && p.x < 194) { const int s = (roundToInt (proc.value ("scale")) + 1) % kScales, kind = kindOf (proc.settings()); proc.setParam ("scale", (float) s); if (kind != Scale && kind != Chord) proc.setParam ("notes", 0.375f); proc.dirty = true; message ("SCALE", kScaleNames[s]); }
         else if (p.x >= 784 && p.x < 866) ed.rollAll(); else if (const int k = cellAt (p); k >= 0) ed.roll (k);
     }
     String hintAt (P p) const { if (browser) return {}; if (const int z = zoneAt (p); z >= 0) return hintFor (zones[z]); if (p.y < 228) return {}; if (p.x >= 14 && p.x < 66) return hintFor ("SYNC"); if (p.x >= 72 && p.x < 194) return hintFor ("SCALE"); if (p.x >= 784 && p.x < 866) return hintFor ("ROLL ALL"); const int k = cellAt (p); return k < 0 ? String() : hintFor (k < lengthOf (live) ? "MARBLE" : "EMPTY"); }
@@ -132,9 +132,9 @@ struct DejaEditor::Stage : Screen
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
 DejaEditor::DejaEditor (DejaProcessor& p) : CowEditor (p, 773, "DEJA-MOO", "HEARD THIS BULL BEFORE", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "DEJA-MOO"), dejaProc (p)
 {
-    auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), 130); const int big[4] = { DejaMoo, Timing, Spread, Steps }, small[7] = { Length, Jitter, Bias, Repeats, Tone, Wide, Mix };
+    auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), 130); const int big[4] = { DejaMoo, Timing, Spread, Notes }, small[8] = { Length, Jitter, Bias, Glide, Repeats, Tone, Wide, Mix };
     auto put = [this] (int k, float kx, float ky, float r, float ly, float font) { const char* label = kKnobNames[k]; const String id = DP::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, font, k, label }); };
-    for (int i = 0; i < 4; ++i) put (big[i], 110 + 135 * (float) i, 500, 54, 573, 28); for (int i = 0; i < 7; ++i) put (small[i], 108 + 124 * (float) i, 636, 34, 689, 22);
+    for (int i = 0; i < 4; ++i) put (big[i], 110 + 135 * (float) i, 500, 54, 573, 28); for (int i = 0; i < 8; ++i) put (small[i], 102 + 108 * (float) i, 636, 34, 689, 22);
     button ({ 614, 462, 92, 92 }, "KEEP IT", [this] { keepIt(); }); button ({ 740, 470, 76, 76 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 840, 470, 76, 76 }, "ON", [this] { toggle ("on", "DEJA-MOO"); });
     finish(); attachLamp (updates, "deja-moo");
 }
@@ -158,7 +158,8 @@ String DejaEditor::knobText (int i) const
     const auto s = dejaProc.settings(); const int k = specs[(size_t) i].target; const float v = s.v[(size_t) k]; const String pc = String (roundToInt (v * 100)) + "%";
     switch (k)
     {
-        case Timing: return timeText (s); case Spread: return v < 0.01f ? String ("NO PITCH") : "+/- " + String (roundToInt (v * 24)) + " SEMI"; case Steps: { const int q = kindOf (s); return q == Slide ? "SLIDE " + String (roundToInt ((1 - v / 0.4f) * 100)) + "%" : q == Free ? String ("FREE") : q == Scale ? String (kScaleNames[s.scale]) : q == Chord ? String (kScaleNames[s.scale]) + " CHORD" : String ("OCTAVES"); }
+        case Timing: return timeText (s); case Spread: return v < 0.01f ? String ("NO PITCH") : "+/- " + String (roundToInt (v * 24)) + " SEMI"; case Notes: { const int q = kindOf (s); return q == Free ? String ("ANY NOTE") : q == Scale ? String (kScaleNames[s.scale]) + " SCALE" : q == Chord ? String (kScaleNames[s.scale]) + " CHORD" : String ("OCTAVES"); }
+        case Glide: { const double t = glideOf (s, dejaProc.bpmNow.load()); return t <= 0 ? String ("OFF") : String (roundToInt (t * 1000)) + " MS"; }
         case DejaMoo: { const int z = zoneOf (s); return z == Same ? String ("SAME AGAIN") : z == New ? "NEW " + String (roundToInt (freshness (s) * 100)) + "%" : "SHUFFLE " + String (roundToInt (shuffling (s) * 100)) + "%"; } case Length: { const int n = lengthOf (s); return String (n) + (n > 1 ? " MARBLES" : " MARBLE"); }
         case Bias: return std::abs (v - 0.5f) < 0.02f ? String ("EVEN") : String (v < 0.5f ? "LOW -" : "HIGH +") + String (roundToInt (std::abs (v - 0.5f) * 24)); case Repeats: return String (repeatsOf (s)) + (repeatsOf (s) > 1 ? " ECHOES" : " ECHO"); case Tone: return v < 0.01f ? String ("CRYSTAL") : String (roundToInt (16 - v * 11.5f)) + " BIT"; default: return v < 0.01f ? String ("OFF") : pc;
     }
