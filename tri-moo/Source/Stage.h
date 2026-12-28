@@ -12,6 +12,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
 
     explicit Stage (TriEditor& e) : Screen (e.tri, 296), ed (e), proc (e.tri)
     {
+        if (proc.moves < 0) { ApplicationProperties a; a.setStorageParameters (ed.prefs()); proc.moves = a.getUserSettings()->getBoolValue ("moves", true) ? 1 : 0; }
         demo.prepare (48000); for (int i = 0; i < 24; ++i) { iconLine[i] = Drawable::parseSVGPath (kIcons[i][0]); if (kIcons[i][1][0]) iconFill[i] = Drawable::parseSVGPath (kIcons[i][1]); } for (int c = 0; c < 3; ++c) seen[c] = proc.engine.hits[(size_t) c];
     }
     static Colour col (int c) { return c == 0 ? cowui::mint : c == 1 ? Colour (0xffb79bff) : cowui::yellow; }
@@ -21,13 +22,17 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     void closeAll() override { browser = false; view = Main; }
     void openSounds (int cow) { view = Sounds; which = cow; repaint(); }
     void spin (int cow, int ms) { ribbonCow = cow; ribbonUntil = Time::getMillisecondCounter() + (uint32) ms; view = Main; }
+    // Schieber oben rechts: aus haelt die Kuehe und ihre Deko an. Welle, Tasten und Pegel laufen weiter
+    static bool onSlider (Point<float> p) { return p.y < 36 && p.x > 1070; }
+    void slide() { proc.moves = proc.moves ? 0 : 1; ApplicationProperties a; a.setStorageParameters (ed.prefs()); a.getUserSettings()->setValue ("moves", proc.moves != 0); a.saveIfNeeded(); repaint(); }
+    void paintSlider (Graphics& g) { const bool on = proc.moves != 0; const Colour c = on ? cowui::mint : Colour (0xff6a58c4); const Rectangle<float> r (1146, 12.5f, 36, 16); g.setColour (on ? Colour (0xff12403f) : cowui::night); g.fillRoundedRectangle (r, 8); g.setColour (c); g.drawRoundedRectangle (r, 8, 1.5f); g.fillEllipse (on ? r.getRight() - 13.0f : r.getX() + 3.0f, r.getY() + 3, 10, 10); }
     void tick() override
     {
-        const float dt = 1.0f / 30; t += dt; const auto s = proc.settings();
+        const float dt = 1.0f / 30; if (proc.moves) t += dt; else t = 1; const auto s = proc.settings();
         for (int c = 0; c < 3; ++c)
         {
             const auto k = (size_t) c; const int h = proc.engine.hits[k]; glow[c] = jmax (0.0f, glow[c] - dt * (1.6f + (1 - s.cow[c].v[trimoo::Decay]) * 3)); duck[c] = jmax (0.0f, duck[c] - dt * 4);
-            if (h != seen[c]) { seen[c] = h; if (s.cow[c].on) { glow[c] = proc.engine.strength[k] > 0.8f ? 1.0f : 0.7f; if (c == 0) duck[1] = duck[2] = s.chase; } }
+            if (h != seen[c]) { seen[c] = h; if (s.cow[c].on) { glow[c] = proc.engine.strength[k] > 0.8f ? 1.0f : 0.7f; if (c == 0) for (int k : { 1, 2 }) duck[k] = s.cow[k].chase; } }
         }
     }
 
@@ -93,17 +98,18 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     // Jeder Klang hat seine eigene Szene. e = Nummer im Plaits-Kern
     void paintScene (Graphics& g, int c, const CowSettings& s, int sound)
     {
-        using namespace cowui; const int e = trimoo::kEngineOf[sound]; const float X = (float) panelX[c], cx = X + 160, gy = 160, mid = 84, gl = glow[c], sz = 1; ignoreUnused (sz); const Colour cl = col (c);
+        using namespace cowui; const int e = trimoo::kEngineOf[sound]; const float X = (float) panelX[c], cx = X + 160, gy = 160, mid = 84, ring = glow[c], gl = proc.moves ? ring : 0.0f, sz = 1;   // ring: Klang, gl: Deko
+        ignoreUnused (sz); const Colour cl = col (c);
         std::array<float, 4> v; for (int k = 0; k < 3; ++k) { v[(size_t) k] = jlimit (0.0f, 1.0f, s.v[(size_t) (k + 1)] + proc.liveOffset (c * 8 + 1 + k)); } v[3] = jlimit (0.0f, 1.0f, s.v[trimoo::Aux] + proc.liveOffset (c * 8 + trimoo::Aux)); const float h = v[0], tm = v[1], m = v[2];
-        const auto& w = wave (c, sound, v); const float amp = (0.35f + 0.65f * gl) * (0.25f + s.v[trimoo::Level] * 0.75f); Graphics::ScopedSaveState clip (g); g.reduceClipRegion (panelX[c], 42, PW, 124); g.setColour (Colour (0xff0f0b2a)); g.fillRect (panelX[c], 42, PW, 124);
+        const auto& w = wave (c, sound, v); const float amp = (0.35f + 0.65f * ring) * (0.25f + s.v[trimoo::Level] * 0.75f); Graphics::ScopedSaveState clip (g); g.reduceClipRegion (panelX[c], 42, PW, 124); g.setColour (Colour (0xff0f0b2a)); g.fillRect (panelX[c], 42, PW, 124);
         auto waveLine = [&] (float y, float a, float x0, float x1, int from) { Path p; for (int k = 0; k < 256; k += 2) { const float px = mix (x0, x1, (float) k / 254), py = y - w[(size_t) ((k + from) & 255)] * a; if (k) p.lineTo (px, py); else p.startNewSubPath (px, py); } return p; };
         // dahinter
         if (e == 5) for (int r = 6; r >= 0; --r)
         {
-            Path p; p.startNewSubPath (X, 168); for (int k = 0; k <= PW + 6; k += 6) p.lineTo (X + (float) k, 142 - (float) r * 14 - (std::sin ((float) k * 0.035f * (1 + h) + (float) r * 0.9f + t * 0.4f) * std::cos ((float) k * 0.02f + (float) r * m * 2) + 1) * 13 * (0.4f + tm) * (0.7f + 0.5f * gl)); p.lineTo (X + PW + 6, 168); g.setColour (Colour (0xff0f0b2a)); g.fillPath (p); g.setColour ((r % 2 ? purple : cl).withAlpha (1 - (float) r * 0.1f)); g.strokePath (p, PathStrokeType (1.6f));
+            Path p; p.startNewSubPath (X, 168); for (int k = 0; k <= PW + 6; k += 6) p.lineTo (X + (float) k, 142 - (float) r * 14 - (std::sin ((float) k * 0.035f * (1 + h) + (float) r * 0.9f + t * 0.4f) * std::cos ((float) k * 0.02f + (float) r * m * 2) + 1) * 13 * (0.4f + tm) * (0.7f + 0.5f * ring)); p.lineTo (X + PW + 6, 168); g.setColour (Colour (0xff0f0b2a)); g.fillPath (p); g.setColour ((r % 2 ? purple : cl).withAlpha (1 - (float) r * 0.1f)); g.strokePath (p, PathStrokeType (1.6f));
         }
         else if (e == 13) for (int r = 7; r >= 0; --r) { const bool near = std::abs ((float) r / 7 - tm) < 0.08f; g.setColour (near ? cl : Colour (0xff5b46b0)); g.strokePath (waveLine (128 - (float) r * 10, (near ? 16.0f : 9.0f) * amp * 1.3f, X + 10 + (float) r * 6, X + PW - 46 + (float) r * 6, r * 9), PathStrokeType (near ? 3.0f : 1.4f)); }
-        else if (e == 12) for (int k = 0; k < 13; ++k) { const float a = std::exp (-std::pow (((float) k - tm * 9) / (1 + h * 5), 2.0f)) / (1 + m * (float) k * 0.2f), hh = 6 + a * 92 * (0.4f + 0.6f * gl), x = X + 10 + (float) k * 27.2f; g.setColour (k % 2 ? purple : Colour (0xff7d49cf)); g.fillRect (x, gy - hh, 21.0f, hh); g.setColour (cl); g.fillRect (x, gy - hh, 21.0f, 2.5f); }
+        else if (e == 12) for (int k = 0; k < 13; ++k) { const float a = std::exp (-std::pow (((float) k - tm * 9) / (1 + h * 5), 2.0f)) / (1 + m * (float) k * 0.2f), hh = 6 + a * 92 * (0.4f + 0.6f * ring), x = X + 10 + (float) k * 27.2f; g.setColour (k % 2 ? purple : Colour (0xff7d49cf)); g.fillRect (x, gy - hh, 21.0f, hh); g.setColour (cl); g.fillRect (x, gy - hh, 21.0f, 2.5f); }
         else if (e == 6 || e == 19)
         {
             for (int k = 0; k < (e == 6 ? 6 : 3); ++k) { const float y = e == 6 ? 56 + (float) k * 13 : 96 + (float) k * 19; Path p; for (int q = 0; q <= 60; ++q) { const float py = y + std::sin ((float) q / 60 * 3.14159f) * std::sin ((float) q / 60 * 3.14159f * (float) (k + 1) * 2 + t * 38) * gl * 9 * (0.4f + tm); if (q) p.lineTo (X + (float) q * PW / 60, py); else p.startNewSubPath (X, py); } g.setColour (k % 2 ? Colour (0xff8f7be0) : cl); g.strokePath (p, PathStrokeType (1.8f)); }
@@ -115,7 +121,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
             const float a = jlimit (0.0f, 1.0f, 1 - gl + (float) k * 0.22f), r = 16 + a * 95; Path p; if (e == 21) p.addEllipse (cx - r * 1.3f, gy - r * 0.28f, r * 2.6f, r * 0.56f); else if (e == 20) p.addEllipse (cx + 36 - r, 116 - r, 2 * r, 2 * r); else p.addCentredArc (cx + 36, 116, r, r, 0, 0.87f, 2.27f, true); g.setColour ((e == 20 ? Colour (0xffffb13d) : cl).withAlpha ((1 - a) * 0.9f)); g.strokePath (p, PathStrokeType (3));
         }
         g.setColour (violet); g.fillRect (X, gy, (float) PW, 1.5f);
-        const float hop = gl > 0.5f ? std::sin ((1 - gl) * 6.28318f) : 0; Pose o; o.jump = jmax (0.0f, hop) * (e == 21 ? 22.0f : 11.0f); o.duck = duck[c]; o.mouth = gl * (e == 15 ? 1.4f : 0.8f); o.lean = e == 17 ? -0.09f - 0.05f * std::sin (t * 3) : 0; o.bell = e == 20 ? std::sin (t * 16) * gl * 0.7f + 0.001f : 0;
+        const float hop = gl > 0.5f ? std::sin ((1 - gl) * 6.28318f) : 0; Pose o; o.jump = jmax (0.0f, hop) * (e == 21 ? 22.0f : 11.0f); o.duck = proc.moves ? duck[c] : 0.0f; o.mouth = gl * (e == 15 ? 1.4f : 0.8f); o.lean = e == 17 ? -0.09f - 0.05f * std::sin (t * 3) : 0; o.bell = e == 20 ? std::sin (t * 16) * gl * 0.7f + 0.001f : 0;
         if (! s.on)
         {
             Pose z; z.duck = 0.55f + 0.05f * std::sin (t * 1.5f); paintCow (g, c, cx, gy, z, 0.35f); for (int k = 0; k < 3; ++k) text (g, "Z", cx + 58 + (float) k * 13, 112 - (float) k * 14 - std::sin (t * 2 + (float) k) * 3, cl, 20 + (float) k * 6); return;
@@ -168,7 +174,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     void paintMain (Graphics& g) override
     {
         using namespace cowui; if (view == Sounds) { paintSounds (g); return; }
-        const auto s = proc.settings(); header (g, 1182, String());
+        const auto s = proc.settings(); header (g, 1136, proc.moves ? "MOVES" : "STILL"); paintSlider (g);
         const char* what[] = { "ALL TOGETHER", "EACH ITS OWN KEYS", "ONE BY ONE" }; text (g, trimoo::kModeNames[s.mode], 594, 28, rose, 24, 2); text (g, what[s.mode], 606, 28, pale, 22); for (int c = 0; c < 3; ++c) paintPanelOf (g, c, s);
         if (dropping) { g.setColour (dark.withAlpha (0.85f)); g.fillRect (3, 38, 1194, 254); text (g, "DROP YOUR DX7 BANK", 600, 170, yellow, 40, 1); }
     }
@@ -183,7 +189,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
             if (p.y < 38) return p.x > 925 && p.x < 1104 && dxBank() >= 0 ? "Loads your own DX7 bank, a .syx file with 32 voices. It is saved with the song." : p.x > 1110 ? "Back to the cows." : "";
             const int r = (int) ((p.y - 42) / 61.5f), k = (int) std::floor ((p.x - 90) / 184); return r >= 0 && r < 4 && k >= 0 && k < 6 ? tips::sound[r * 6 + k].what : "";
         }
-        if (p.y < 36) return {}; int c = -1; for (int i = 0; i < 3; ++i) if (p.x >= (float) panelX[i] && p.x < (float) (panelX[i] + PW)) c = i; if (c < 0) return {}; const float u = p.x - (float) panelX[c];
+        if (onSlider (p)) return "Lets the cows move or stand still. The sound stays the same."; if (p.y < 36) return {}; int c = -1; for (int i = 0; i < 3; ++i) if (p.x >= (float) panelX[i] && p.x < (float) (panelX[i] + PW)) c = i; if (c < 0) return {}; const float u = p.x - (float) panelX[c];
         if (p.y < 168) return u >= PW - 54 && p.y > 70 && p.y < 93 ? "Protects this cow from RANDOM." : "Click the cow for the list of sounds.";
         return "Click to play a note. Your MIDI keyboard works too. The keys light up for what this cow plays.";
     }
@@ -195,7 +201,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
             if (p.y < 38) { if (p.x > 925 && p.x < 1104 && dxBank() >= 0) chooseBank(); else if (p.x > 1110) view = Main; repaint(); return; }
             const int r = (int) ((p.y - 42) / 61.5f), k = (int) std::floor ((p.x - 90) / 184); if (r >= 0 && r < 4 && k >= 0 && k < 6) { const int i = r * 6 + k; if (i == soundOf (which)) view = Main; else { setSound (which, i); if (trimoo::kEngineOf[i] < 2 || trimoo::kEngineOf[i] > 4) view = Main; } } repaint(); return;
         }
-        if (p.y < 36) return;
+        if (onSlider (p)) { slide(); return; } if (p.y < 36) return;
         int c = -1; for (int i = 0; i < 3; ++i) if (p.x >= (float) panelX[i] && p.x < (float) (panelX[i] + PW)) c = i; if (c < 0) return; const float u = p.x - (float) panelX[c];
         if (p.y < 168) { if (u >= PW - 54 && p.y > 70 && p.y < 93) toggle (c, "Lock", "LOCK"); else openSounds (c); return; }
         const float a = p.x - keyX ((float) panelX[c], 0); const int k = (int) (a / 24); if (a < 0 || k > 13 || p.y < 180 || p.y > 256) return; int n = white (k); if (p.y < 226) { const float in = a - (float) k * 24; if (in > 15 && hasBlack (k)) ++n; else if (in < 6 && k > 0 && hasBlack (k - 1)) --n; }

@@ -33,9 +33,9 @@ struct CowSettings
 {
     int sound = 1;
     bool on = true, lock = false;
-    std::array<float, kPerCow> v { 0.5f, 0.5f, 0.5f, 0.5f, 0.4f, 0, 0.5f, 0.7f }; float pan = 0.5f;
+    std::array<float, kPerCow> v { 0.5f, 0.5f, 0.5f, 0.5f, 0.4f, 0, 0.5f, 0.7f }; float pan = 0.5f, attack = 0, chase = 0;   // chase: wie weit BULL sie wegdrueckt
 };
-struct Settings { CowSettings cow[kCows]; float filter = 1, drive = 0, chase = 0, wide = 0, master = 0.75f; int mode = Split; bool on = true; };
+struct Settings { CowSettings cow[kCows]; float filter = 1, drive = 0, wide = 0, master = 0.75f; int mode = Split; bool on = true; };
 
 inline float semis (float tune) { return (tune - 0.5f) * 48; }
 inline float cutoffHz (float v) { return 60.0f * std::pow (300.0f, v); }
@@ -59,7 +59,7 @@ public:
     }
     int latency() const { return PlaitsVoice::latency (rate); }
     float level() const { return peak; }
-    std::atomic<bool> tooLoud { false };
+    std::atomic<bool> tooLoud { false }; std::array<std::atomic<float>, 2> meter {};   // Pegel: die Anzeige holt ihn ab und stellt auf 0
 
     void noteOn (int note, float velocity, const Settings& s)
     {
@@ -111,8 +111,8 @@ private:
         for (int i = 0; i < kCows; ++i)
         {
             auto& c = cows[i]; const auto& p = s.cow[i]; const float* q = o + i * kPerCow; auto val = [&] (int t) { return clamp01 (p.v[(size_t) t] + q[t]); };
-            VoiceControls v; v.note = std::min (118.0f, std::max (0.0f, c.note + std::min (36.0f, std::max (-36.0f, semis (p.v[Tune]) + q[Tune] * 48)))); v.harmonics = val (Harmo); v.timbre = clamp01 (val (Timbre) + c.bright); v.morph = val (Morph); v.decay = clamp01 (p.v[Decay] + q[Decay]); v.aux = clamp01 (p.v[Aux] + q[Aux]); v.colour = clamp01 (p.v[Tint] + q[Tint]);
-            const float lv = clamp01 (p.v[Level] + q[Level]), want = p.on ? lv * lv * 1.3f : 0.0f; if (c.duckHold > 0) c.duckHold -= dt; const float dTo = i && c.duckHold > 0 ? 1 - 0.92f * s.chase : 1.0f; const float dNew = c.duck + (dTo - c.duck) * (1 - std::exp (-dt / (dTo < c.duck ? 0.003f : 0.07f))), gNew = first ? want : c.gain + (want - c.gain) * (1 - std::exp (-dt / 0.006f));
+            VoiceControls v; v.note = std::min (118.0f, std::max (0.0f, c.note + std::min (36.0f, std::max (-36.0f, semis (p.v[Tune]) + q[Tune] * 48)))); v.harmonics = val (Harmo); v.timbre = clamp01 (val (Timbre) + c.bright); v.morph = val (Morph); v.decay = clamp01 (p.v[Decay] + q[Decay]); v.aux = clamp01 (p.v[Aux] + q[Aux]); v.attack = p.attack; v.colour = clamp01 (p.v[Tint] + q[Tint]);
+            const float lv = clamp01 (p.v[Level] + q[Level]), want = p.on ? lv * lv * 1.3f : 0.0f; if (c.duckHold > 0) c.duckHold -= dt; const float dTo = i && c.duckHold > 0 ? 1 - 0.92f * p.chase : 1.0f; const float dNew = c.duck + (dTo - c.duck) * (1 - std::exp (-dt / (dTo < c.duck ? 0.003f : 0.07f))), gNew = first ? want : c.gain + (want - c.gain) * (1 - std::exp (-dt / 0.006f));
             const float g0 = c.gain * c.duck, g1 = gNew * dNew, panTo = clamp01 (p.pan + o[kPanTarget + i]), pan0 = first ? panTo : c.pan, pan1 = pan0 + (panTo - pan0) * (1 - std::exp (-dt / 0.006f)), l0 = std::sqrt (2 - 2 * pan0), l1 = std::sqrt (2 - 2 * pan1), r0 = std::sqrt (2 * pan0), r1 = std::sqrt (2 * pan1); c.pan = pan1; float top = 0;
             for (int k = 0; k < kSlotsBanks; ++k) for (auto& w : c.voice) w.setBank (k, bank[k].load (std::memory_order_acquire));
             for (int k = 0; k < 2; ++k)
@@ -137,16 +137,17 @@ private:
             }
         }
         widen (left, right, n, clamp01 (s.wide + o[kWideTarget]), smooth);
-        const float mTo = masterGain (clamp01 (s.master)), m0 = first ? mTo : sMaster; sMaster = m0 + (mTo - m0) * smooth; float loudest = 0;
+        const float mTo = masterGain (clamp01 (s.master)), m0 = first ? mTo : sMaster; sMaster = m0 + (mTo - m0) * smooth; float loudest = 0, side[2] {};
         for (int ch = 0; ch < 2; ++ch)
         {
             float* z = ch ? right : left;
             for (int j = 0; j < n; ++j)
             {
-                const float u = (float) (j + 1) / (float) n; float y = z[j] * (m0 + (sMaster - m0) * u); loudest = std::max (loudest, std::abs (y)); const float m = std::abs (y); if (m > 0.75f) y = std::copysign (0.75f + 0.25f * std::tanh ((m - 0.75f) * 4), y);   // Sicherung am Ausgang
+                const float u = (float) (j + 1) / (float) n; float y = z[j] * (m0 + (sMaster - m0) * u); side[ch] = std::max (side[ch], std::abs (y)); const float m = std::abs (y); if (m > 0.75f) y = std::copysign (0.75f + 0.25f * std::tanh ((m - 0.75f) * 4), y);   // Sicherung am Ausgang
                 z[j] = y * (on0 + (sOn - on0) * u); if (! std::isfinite (z[j])) { z[j] = 0; low[ch] = band[ch] = lastIn[ch] = 0; } peak = std::max (std::abs (z[j]), peak * 0.9996f);
             }
         }
+        loudest = std::max (side[0], side[1]); for (int ch = 0; ch < 2; ++ch) if (const float v = side[ch] * sOn; v > meter[(size_t) ch].load (std::memory_order_relaxed)) meter[(size_t) ch].store (v, std::memory_order_relaxed);
         if (loudest > 1.06f && s.on) tooLoud.store (true, std::memory_order_relaxed);   // hier drueckt die Sicherung hoerbar
         first = false;
     }

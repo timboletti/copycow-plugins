@@ -15,7 +15,7 @@ Pegel laufen weiter. Platz und Form ueberlegt sich jedes Plugin selbst.
 **Erst Tim ein Mockup am echten Geraet zeigen, an und aus, und fragen, ob es so gut ist. Dann einbauen.**
 Kit-Abschnitt: "Schalter fuer Animationen".
 
-Offen: cow-lapse, cow-rus, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pitch-fork, pump-house, rumi-nate, tri-moo
+Offen: cow-lapse, cow-rus, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pitch-fork, pump-house, rumi-nate
 
 ## Hinweise beim Drueberfahren
 

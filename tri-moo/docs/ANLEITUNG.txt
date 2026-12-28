@@ -14,11 +14,13 @@ TRI-MOO als Instrument auf eine MIDI-Spur ziehen und losspielen: tiefe Tasten (b
 BULL, mittlere COW, hohe (ab C4) CALF. Akkorde verteilen sich auf alle drei.
 Was gerade klingt, leuchtet auf den Tasten im Display. Anklicken spielt die Kuh darueber.
 Presets und RANDOM lassen STACK, SPLIT und PASS, wie sie sind.
+Schieber rechts oben im Display: Kuehe bewegen sich (MOVES) oder stehen (STILL). Am Klang aendert das nichts.
 Groesse: SIZE unten links oder an der Ecke unten rechts ziehen.
 
 DREI KUEHE: BULL (tief), COW (Mitte), CALF (hoch)
 SOUND     waehlt aus 24 Klaengen, oder im Display auf das Klangbild klicken
 HARMO, TIMBRE, MORPH   die drei Klangregler, bei jedem Klang etwas anderes
+ATTACK    blendet jede Note ein, bis zu 3 Sekunden. Ganz links ist aus
 DECAY     Laenge. Ganz rechts haelt der Ton, solange die Taste gedrueckt ist
 TUNE      Tonhoehe in Halbtoenen
 BLEND     blendet auf eine zweite Fassung des Klangs ueber, bei jedem Klang eine andere
@@ -34,9 +36,10 @@ PASS      reihum, jede Note eine andere Kuh
 FILTER, DRIVE   auf der Summe
 WIDE      macht alle drei zusammen breit. Die Tiefen bleiben dabei in der Mitte, und in
           Mono klingt es wie ohne WIDE
-CHASE     jeder Schlag vom BULL duckt die anderen beiden
-MASTER    Gesamtlautstaerke, Doppelklick: 0 dB, ganz rechts +6 dB. Die rote Lampe daneben warnt, wenn es
-          zu laut wird. Presets und RANDOM lassen MASTER stehen
+CHASE     jeder Schlag vom BULL duckt COW und CALF, fuer beide einzeln einstellbar
+MASTER    Gesamtlautstaerke, Doppelklick: 0 dB, ganz rechts +6 dB. Die Anzeige daneben zeigt links
+          und rechts. Wird das letzte Feld rot, ist es zu laut. Anklicken nennt die lauteste Stelle.
+          Presets und RANDOM lassen MASTER stehen
 
 PRESETS
 Name im Display anklicken: Liste nach Stilrichtungen. RANDOM wuerfelt.
