@@ -110,7 +110,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         }
         else if (e == 13) for (int r = 7; r >= 0; --r) { const bool near = std::abs ((float) r / 7 - tm) < 0.08f; g.setColour (near ? cl : Colour (0xff5b46b0)); g.strokePath (waveLine (136 - (float) r * 9, (near ? 16.0f : 9.0f) * amp * 1.3f, X + 10 + (float) r * 6, X + PW - 46 + (float) r * 6, r * 9), PathStrokeType (near ? 3.0f : 1.4f)); }
         else if (e == 12) for (int k = 0; k < 13; ++k) { const float a = std::exp (-std::pow (((float) k - tm * 9) / (1 + h * 5), 2.0f)) / (1 + m * (float) k * 0.2f), hh = 6 + a * 92 * (0.4f + 0.6f * ring), x = X + 10 + (float) k * 27.2f; g.setColour (k % 2 ? purple : Colour (0xff7d49cf)); g.fillRect (x, gy - hh, 21.0f, hh); g.setColour (cl); g.fillRect (x, gy - hh, 21.0f, 2.5f); }
-        else if (e == 6 || e == 19)
+        else if ((e == 6 || e == 19) && proc.moves)   // Saiten und Zaun gehoeren zu den Kuehen, sonst die normale Welle
         {
             for (int k = 0; k < (e == 6 ? 6 : 3); ++k) { const float y = e == 6 ? 71 + (float) k * 13 : 96 + (float) k * 19; Path p; for (int q = 0; q <= 60; ++q) { const float py = y + std::sin ((float) q / 60 * 3.14159f) * std::sin ((float) q / 60 * 3.14159f * (float) (k + 1) * 2 + t * 38) * gl * 9 * (0.4f + tm); if (q) p.lineTo (X + (float) q * PW / 60, py); else p.startNewSubPath (X, py); } g.setColour (k % 2 ? Colour (0xff8f7be0) : cl); g.strokePath (p, PathStrokeType (1.8f)); }
             if (e == 19) { g.setColour (Colour (0xff8a5a34)); for (float k : { 14.0f, 98.0f, 214.0f, 280.0f, 346.0f }) g.fillRect (X + k, 84.0f, 9.0f, 78.0f); }
