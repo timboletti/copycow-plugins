@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (2026-12-28)
+### New
+- 53 more presets, 92 in total: most of them clean and punchy, short and tight or deep and round
+### Fixed
+- The arrows next to the preset name stay where they are, so you can click through the presets without moving the mouse
+
 ## 1.0.0 (2026-12-28)
 ### New
 - First version: a kick drum with eight circuits, from real drum skin to 909 and 808. A big wheel picks one

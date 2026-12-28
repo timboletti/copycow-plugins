@@ -1,8 +1,8 @@
-COPYCOW BUCK-IT 1.0.0
+COPYCOW BUCK-IT 1.1.0
 Low end to die for
 
 INSTALLIEREN
-"CC BUCK-IT 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC BUCK-IT 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -60,7 +60,7 @@ DRAG WAV    in ein Projekt ziehen: die Kick als WAV mit 24 Bit.
             Die Dateien liegen in Musik/COPYCOW/BUCK-IT
 HQ          16-fache Abtastrate, aus sind es 8-fache. Beim Export gilt immer 16-fach
 EQ          drei Baender. Punkte ziehen, Doppelklick stellt zurueck
-Name        Klick oeffnet die Presets, die Pfeile blaettern
+Presets     < und > stehen fest vor dem Namen und blaettern, Klick auf den Namen oeffnet alle 92
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 
