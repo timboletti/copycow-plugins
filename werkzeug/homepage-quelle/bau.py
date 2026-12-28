@@ -130,6 +130,7 @@ w('imprint.html',recht('IMPRINT',ICH+'<p>COPYCOW is a small label from Essen. Th
 w('privacy.html',recht('PRIVACY',"""<p>No cookies, no tracking, no ads. The look you pick is saved in your own browser and nowhere else.</p>
 <h3 class="hand">WHO GETS WHAT</h3>
 <p><b>GitHub</b> (USA) hosts this site and sees your IP address when you visit. Without it, no page would load (Art. 6 (1) f GDPR). <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener" target="_blank">GitHub privacy</a></p>
+<p><b>The plugins</b> with an update light look on this site once a day for a new version, when you open their window. GitHub sees your IP address then, too. The plugins send nothing about you or your music. To switch it off, right-click the COPYCOW badge.</p>
 <p><b>Google Drive</b> holds the downloads and <b>Ko-fi</b> takes the donations. They only hear from you if you click. <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google privacy</a></p>
 <p><b>We</b> only have your email if you write to us. We use it to answer you and delete it when we are done.</p>
 <h3 class="hand">YOUR RIGHTS</h3>

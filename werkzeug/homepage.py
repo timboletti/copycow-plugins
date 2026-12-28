@@ -3,10 +3,13 @@
 
   python3 werkzeug/homepage.py stand  SEITE               Versionen, die auf der Homepage stehen
   python3 werkzeug/homepage.py neu    SEITE graze 2.0.1   Version, Change History und Bilder uebernehmen
+  python3 werkzeug/homepage.py lampe  SEITE               nur updates.json neu schreiben
 
 SEITE ist ein Klon des Zweigs gh-pages. Eintraege kommen aus <plugin>/CHANGELOG.md, wenn sie
 ### New, ### Changed oder ### Fixed haben (Englisch, siehe Design-Kit). Fehlt das Format, bricht
 das Werkzeug ab, ohne etwas zu aendern. Dann erst den Eintrag in CHANGELOG.md uebersetzen.
+updates.json ist die Datei, in der die Update-Lampe der Plugins nachschaut. Sie entsteht bei `neu` mit und
+meldet genau das, was auf der Homepage steht. Darum erst den Installer ins Drive legen, dann `neu`.
 Neue Plugins und Anleitungstexte kann es nicht, die brauchen Handarbeit. Braucht Pillow.
 """
 import hashlib, html, os, re, sys
@@ -42,6 +45,22 @@ def frisch(seite):
             s = lies(f'{seite}/{x}'); t = re.sub(r'(?<=")((?:css|js)/[\w.-]+\.(?:css|js))(?:\?v=\w+)?"', q, s)
             if t != s: schreib(f'{seite}/{x}', t)
 
+def lampe(seite):
+    """Versionen und Neuerungen von der Homepage nach updates.json, fuer die Update-Lampe in den Plugins"""
+    import json
+    o = {}
+    for p, v in stand(seite).items():
+        if p in ('ochs', 'milk-bar') or not v: continue                       # Max-Devices haben keine Lampe
+        s = lies(f'{seite}/{p}.html'); s = s[s.index(f'<!--verlauf {p}-->'):].split('</ol>')[0]; L = []
+        for x, teile in re.findall(r'<li><div class="nr"><b>([\d.]+)</b>.*?<dl>(.*?)</dl></li>', s, re.S):
+            e = {'version': x}
+            for t, y in re.findall(r'<dt>(New|Changed|Fixed)</dt><dd>(.*?)</dd>', teile, re.S): e[t.lower()] = [html.unescape(z) for z in re.findall(r'<p>(.*?)</p>', y, re.S)]
+            L.append(e)
+        if not L or L[0]['version'] != v: print(f'Hinweis: {p} {v} hat keinen Eintrag in der Change History, die Lampe zeigt dafuer keinen Text')
+        o[p] = {'version': v, 'changes': L[:12]}
+    schreib(f'{seite}/updates.json', json.dumps({'format': 1, 'plugins': o}, ensure_ascii=False, indent=1) + '\n')
+    return len(o)
+
 def neu(seite, plugin, version):
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); alt = stand(seite)
     if plugin not in alt: sys.exit(f'{plugin} gibt es auf der Homepage noch nicht. Neue Plugins brauchen eine eigene Seite.')
@@ -66,10 +85,11 @@ def neu(seite, plugin, version):
         for h in seiten:
             s = lies(h); t = re.sub(rf'(src="{re.escape(b)}" alt="[^"]*") width="\d+" height="\d+"', rf'\1 width="{im.width}" height="{im.height}"', s)
             if t != s: schreib(h, t)
-    frisch(seite)
+    frisch(seite); lampe(seite)
     print(f'{plugin}: {alt[plugin]} -> {version}, neue Eintraege: {", ".join(dazu) or "keine"}')
 
 if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == 'stand': print('\n'.join(f'{k} {v}' for k, v in stand(sys.argv[2]).items()))
     elif len(sys.argv) == 5 and sys.argv[1] == 'neu': neu(*sys.argv[2:])
+    elif len(sys.argv) == 3 and sys.argv[1] == 'lampe': print(f'updates.json: {lampe(sys.argv[2])} Plugins')
     else: sys.exit(__doc__)
