@@ -253,7 +253,8 @@ void StepGrid::paint (juce::Graphics& g)
         const auto head = cell (Head, i).reduced (0, 1).toFloat();
         if (hot)                    { g.setColour (theme::pink); g.fillRect (head); }
         else if (lit)               { g.setColour (theme::bar.withAlpha (0.75f)); g.fillRect (head); }
-        else                        { g.setColour (theme::raster.withAlpha (alpha)); g.drawRect (head, 1.0f); }
+        else if (! isActive)                               { g.setColour (theme::raster.withAlpha (alpha)); g.drawRect (head, 1.0f); }
+        if (isActive && ! hot)      { g.setColour (theme::pink.withAlpha (0.35f)); g.fillRect (head); }     // skipped
         g.setFont (font);
         g.setColour (hot ? juce::Colours::white : lit ? theme::neon : theme::neon.withAlpha (inRange ? 0.5f : 0.25f));
         g.drawText (s.enabled ? juce::String (i + 1) : juce::String (i + 1) + " MUTE", head, juce::Justification::centred);

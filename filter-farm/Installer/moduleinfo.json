@@ -1,6 +1,6 @@
 {
   "Name": "CC FILTER-FARM",
-  "Version": "1.11.0",
+  "Version": "1.11.1",
   "Factory Info": {
     "Vendor": "COPYCOW",
     "URL": "",
@@ -17,7 +17,7 @@
       "Category": "Audio Module Class",
       "Name": "CC FILTER-FARM",
       "Vendor": "COPYCOW",
-      "Version": "1.11.0",
+      "Version": "1.11.1",
       "SDKVersion": "VST 3.8.0",
       "Sub Categories": [
         "Fx",
@@ -34,7 +34,7 @@
       "Category": "Component Controller Class",
       "Name": "CC FILTER-FARM",
       "Vendor": "COPYCOW",
-      "Version": "1.11.0",
+      "Version": "1.11.1",
       "SDKVersion": "VST 3.8.0",
       "Sub Categories": [
         "Fx",

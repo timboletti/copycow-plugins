@@ -41,7 +41,7 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 | MILK | Turns the bottles off. The cutoff then runs through the bar as one line. Steps, position and values stay, and so does the sound. Saved with the project, new instances start with your last choice. |
 | Level display | IN after the Input knob, OUT at the end. One bar is 2 dB, pink starts at 0 dB. |
 | Yellow arrows / cyan line | Cutoff right now, including modulation / what you hear when Morph has moved it away from the pattern you see |
-| Red LEDs | Current step. A dim LED means the step was skipped. |
+| Pink number | Current step. Faint pink means the step was skipped. |
 | Off Steps | What you hear when a step is off, skipped by probability, or its gate has closed: **Dry**, **Silence** or **Hold** (filter stays where it was, gates are ignored) |
 | Start | **Song Position** keeps the pattern locked to the bars. **Step 1 On Play** begins at step 1 when you press play and runs on through loops. |
 | Transition, Glide time | Instant, Smooth (eased, up to half a step) or Glide (straight line, up to the whole step) |
@@ -52,7 +52,7 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 | Skip Muted | Muted steps are left out of the count. 16 steps with 3 muted become a cycle of 13. |
 | Odd lengths in a loop | Set Start to **Step 1 On Play**. The pattern then runs on through Live's loop and shifts against it. With **Song Position** it starts over with every loop. |
 | MOD | Opens **MILK-SHAKE**, the modulation section below the device |
-| - SIZE + | Window size. New instances open at 90 % (1116 x 834); a click on the word returns to it. The size is saved with the project. |
+| - SIZE + | Window size. New instances open at 90 % (1116 x 812); a click on the word returns to it. The size is saved with the project. |
 | Seed, Lock | The same seed and style always give the same pattern. Lock keeps the seed. |
 | HQ | Finer sound, see below. Off in new instances and old projects. Presets leave it alone. |
 | Safety | On from the start. Rounds off peaks above 0 dB. Its lamp glows while it is on and flashes when it catches one. |
