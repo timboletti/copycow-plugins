@@ -1,22 +1,15 @@
-// MILK-SHAKE: the drawer below the instrument. All measures and pictures of the drawer are in namespace milk,
-// so a new design only has to touch these numbers and the pictures (Resources/milk_*.jpg).
+// MILK-SHAKE: the drawer to the right of the instrument, one row per modulator. Measures from the design kit and design/layout.py.
 #pragma once
 #include "Controls.h"
 
 namespace milk
 {
-constexpr int W = panel::W, H = 376, Gap = 8;                       // the drawer and its distance to the instrument
-constexpr int ScreenX = 40, ScreenY = 76, ScreenW = 1360, ScreenH = 164;
-constexpr float HeadW = 64, ColW = (ScreenW - HeadW) / 8.0f;        // heading column, one column per modulator
-constexpr float FirstX = ScreenX + HeadW + ColW / 2;                // centre of the first plate
-constexpr float RateX = -30, RateY = 311, RateR = 15.5f, DepthX = 32, DepthY = 304, DepthR = 22.5f;
-constexpr float LedX = -60, LedY = 280, LedR = 6, NumberX = -44, NumberY = 280, LabelY = 342, LabelSize = 15;
-constexpr float RandomX = 1266, ClearX = 1376, ButtonY = 34, ButtonR = 17;
-constexpr float TitleX = 40, TitleY = 12, TitleH = 22, SubY = 43, SubSize = 17;
-constexpr float Row[6] = { 0, 34, 66, 98, 130, 164 };               // MOD, SHAPE, TIMING, TARGET, GRID
-constexpr float GridHead = 24, GridRow = 17.5f, GridNames = 78, GridCol = (ScreenW - GridNames) / (float) zap::kTargets;
-constexpr float OnX = 6, OnW = 36, MapX = 46, MapW = 40, MoreX = 94, KeyH = 24; // the keys below each target
-inline float column (int m) { return FirstX + ColW * (float) m; }
+constexpr int W = panel::DrawerW, H = panel::H, Gap = 6;
+constexpr float Top = panel::DrawerTop, Pitch = panel::DrawerPitch, Off = (Pitch - 88) / 2;       // rows; Off: what a row is taller than in the kit, halved
+constexpr int ScreenX = 24, ScreenY = 74, ScreenW = 230, ScreenH = (int) (Pitch * 8) + 32;
+constexpr float RateX = 295, RateY = 47, RateR = 15.5f, DepthX = 349, DepthY = 37, DepthR = 22.5f, LedX = 290, LedR = 6, NumberX = 306, RangeX = 376;
+constexpr float RandomX = 158, ClearX = 356, ButtonY = panel::DrawerButtonY, ButtonR = 17;
+inline float row (int m) { return Top + Pitch * (float) m + Off; }  // + 19 lamp and number, + 71 labels
 }
 
 class Milkshake : public juce::Component
@@ -26,11 +19,11 @@ public:
     ~Milkshake() override;
     void paint (juce::Graphics&) override;
     void tick (const zap::State&); // 30 times a second while open
-    void showGrid (bool);
+    void showGrid (bool); void showPick (int modulator, int kind); // for the pictures: 0 shapes, 1 targets, 2 times
     void setCasing (const theme::Fade&);
 private:
-    struct Knob; struct Button; struct Lamp; struct Display;
-    theme::Fade fade; UiContext& ctx; std::unique_ptr<Display> display; std::unique_ptr<Knob> rate[zap::kMods], depth[zap::kMods]; std::unique_ptr<Button> random, clear; std::unique_ptr<Lamp> lamp[zap::kMods];
+    struct Knob; struct Range; struct Button; struct Lamp; struct Display;
+    theme::Fade fade; UiContext& ctx; std::unique_ptr<Display> display; std::unique_ptr<Knob> rate[zap::kMods], depth[zap::kMods]; std::unique_ptr<Button> random, clear; std::unique_ptr<Lamp> lamp[zap::kMods]; std::unique_ptr<Range> range[zap::kMods];
 };
 
 // Glowing arcs on the instrument's knobs, from the setting to where MILK-SHAKE has moved it.

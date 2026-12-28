@@ -20,6 +20,7 @@ public:
     juce::StringArray categories() const;
     int indexOf (const juce::String& name, bool factory) const;
 
+    static void adoptMilkshake1 (juce::XmlElement&, bool project); // MILK-SHAKE settings from before 2.6
     bool load (const PresetInfo&, zap::State&) const;                       // sound parameters only
     bool save (const juce::String& name, const juce::String& category, const zap::State&, bool overFactory);
     bool rename (const PresetInfo&, const juce::String& newName);

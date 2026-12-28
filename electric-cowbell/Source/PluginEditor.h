@@ -22,7 +22,7 @@ private:
     struct Legends : juce::Component { Legends() { setInterceptsMouseClicks (false, false); setBufferedToImage (true); } void paint (juce::Graphics&) override; };
     void timerCallback() override;
     void changeListenerCallback (juce::ChangeBroadcaster*) override { screen->sync(); }
-    int contentHeight() const { return H + (proc.drawerOpen ? milk::Gap + milk::H : 0); }
+    int contentWidth() const { return W + (proc.drawerOpen ? milk::Gap + milk::W : 0); }
     void resizeTo (float scale);
     void showCasing(); void requestChanged();
     void askSave();
@@ -32,10 +32,10 @@ private:
     theme::Look look; ZapProcessor& proc; UiContext ctx;
     juce::Component content; Backdrop backdrop; Legends legends;
     std::unique_ptr<Screen> screen; std::vector<std::unique_ptr<ParamCell>> cells;
-    std::unique_ptr<RedButton> hit[2], sel[2], bRoll[3], bKeep[4], bRandom, bUndo, bSave; std::unique_ptr<AmountKnob> amount; std::unique_ptr<SoundPicker> sound; std::unique_ptr<Led> meter[2][8]; std::unique_ptr<ChannelTag> tag[2];
+    std::unique_ptr<RedButton> hit[2], sel[2], bRoll[3], bKeep[4], bRandom, bUndo, bSave; std::unique_ptr<AmountKnob> amount; std::unique_ptr<SoundPicker> sound; std::unique_ptr<LevelScreen> meter[2];
     std::unique_ptr<Milkshake> milkshake; std::unique_ptr<ModArcs> arcs; theme::Fade fade; std::unique_ptr<ModLever> modLever; std::unique_ptr<FootButton> bSize[2], bLook[3]; FootWord sizeWord; struct BadgeTip : juce::Component, juce::SettableTooltipClient {} badgeTip; float closedScale = 0, autoScale = 0;
-    float level[2] {}, glow[2] {}; std::unique_ptr<MapLayer> map; public: void setMapping (int mod); private:
-    juce::TooltipWindow tips { this, 600 };
+    float glow[2] {}; std::unique_ptr<MapLayer> map; public: void setMapping (int mod); private:
+    juce::TooltipWindow tips { this, 700 };
     copycow::UpdateLamp updates; // stays the last member
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ZapEditor)
 };

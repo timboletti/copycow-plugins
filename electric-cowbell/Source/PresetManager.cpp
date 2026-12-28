@@ -1,4 +1,5 @@
 #include "PresetManager.h"
+#include "dsp/milkshake.h"
 using namespace zap;
 
 PresetManager::PresetManager() { const auto f = folder(); adoptOldFolder (f.getSiblingFile ("ZAPSTOCK"), f); refresh(); }
@@ -59,6 +60,22 @@ int PresetManager::indexOf (const juce::String& name, bool factory) const
     for (int i = 0; i < (int) list.size(); ++i) if (list[(size_t) i].name == name && list[(size_t) i].isUser() != factory) return i;
     return -1;
 }
+// Up to 2.5 MILK-SHAKE had 16 note values instead of 30, and NEXT RATE and NEXT DEPTH instead of RATE and DEPTH of all eight.
+// Projects keep normalised values and the target's name next to its number, presets plain values and the name itself.
+void PresetManager::adoptMilkshake1 (juce::XmlElement& x, bool project)
+{
+    for (int k = 0; k < kMods; ++k)
+    {
+        const auto id = "mod" + juce::String (k + 1), next = "MOD" + juce::String ((k + 1) % kMods + 1), target = id + (project ? "TargetName" : "Target"); // 8 moved 1
+        if (x.hasAttribute (id + "Rate") && x.getDoubleAttribute (id + "Sync", 1.0) > 0.5) x.setAttribute (id + "Rate", milkshake::rateFromV1 ((float) x.getDoubleAttribute (id + "Rate")));
+        if (project && ! x.hasAttribute (target) && x.hasAttribute (id + "Target")) { const int t = juce::jlimit (0, 17, juce::roundToInt (x.getDoubleAttribute (id + "Target") * 17)); x.setAttribute (target, t == 16 ? "NEXT RATE" : t == 17 ? "NEXT DEPTH" : targetName (t)); }
+        for (auto* w : { "RATE", "DEPTH" })
+        {
+            if (x.getStringAttribute (target) == juce::String ("NEXT ") + w) x.setAttribute (target, next + " " + w);
+            const auto old = id + "ToNext" + (*w == 'R' ? "Rate" : "Depth"); if (x.hasAttribute (old)) { x.setAttribute (id + "To" + next + w, x.getStringAttribute (old)); x.removeAttribute (old); }
+        }
+    }
+}
 bool PresetManager::load (const PresetInfo& p, State& s) const
 {
     if (p.file == juce::File())
@@ -69,6 +86,7 @@ bool PresetManager::load (const PresetInfo& p, State& s) const
     }
     auto xml = juce::parseXML (p.file);
     if (xml == nullptr || ! xml->hasTagName ("ZapstockPreset")) return false;
+    if (xml->getIntAttribute ("version", 1) < 3) adoptMilkshake1 (*xml, false);
     for (int i = 0; i < kNumParams; ++i)
         if (isSoundParam (i))
         {
@@ -93,7 +111,7 @@ bool PresetManager::save (const juce::String& name, const juce::String& category
     const auto dir = overFactory ? folder().getChildFile ("Changed Factory") : folder();
     if (dir.createDirectory().failed()) return false;
     juce::XmlElement xml ("ZapstockPreset");
-    xml.setAttribute ("version", 2); xml.setAttribute ("name", overFactory ? name : n); xml.setAttribute ("category", category);
+    xml.setAttribute ("version", 3); xml.setAttribute ("name", overFactory ? name : n); xml.setAttribute ("category", category);
     for (int i = 0; i < kNumParams; ++i) if (isSoundParam (i)) xml.setAttribute (juce::Identifier (fullId (i).c_str()), juce::String (s.v[i], 7));
     for (int m = 0; m < kMods; ++m) { const int i = modParam (m, mTarget); xml.setAttribute (juce::Identifier (fullId (i).c_str()), juce::String (targetName ((int) s.v[i]))); }
     for (int c = 0; c < 2; ++c) xml.setAttribute (juce::Identifier (fullId (chParam (c, pMute)).c_str()), juce::String (s.ch (c, pMute), 0));

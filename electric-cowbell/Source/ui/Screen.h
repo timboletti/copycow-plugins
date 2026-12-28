@@ -25,13 +25,13 @@ private:
     void stepPreset (int);
     void updateWaves (const zap::State&);
     void timerCallback() override;
-    juce::Rectangle<int> valueArea (int channel) const { return { channel * Second + 400, 6, 252, 26 }; }
+    juce::Rectangle<int> valueArea (int channel) const { return { channel * Second + 400, 6, Half - 402, 26 }; }
     struct BellPose bellPose (int channel) const; float bellTime (int channel) const { return 0.7f + (float) length[channel] * 1.1f; } double rungAt[2] { -1, -1 }; float bellFrom[2] {};
     float playPosition (int channel) const; // 0..1 along the picture, < 0: not playing
     UiContext& ctx; ZapProcessor& proc;
-    Button bPrev, bPreset, bNext; std::unique_ptr<juce::TextEditor> typing;
+    Button bPrev, bPreset, bNext; struct Bells; std::unique_ptr<Bells> bells; std::unique_ptr<juce::TextEditor> typing;
     std::unique_ptr<Browser> browser;
     zap::State shown; bool first = true; int touched[2] { zap::chParam (0, zap::pTune), zap::chParam (1, zap::pTune) }; juce::uint32 lastWave = 0; bool waveDirty = true;
-    static constexpr int WaveX = 12, WaveW = 468, WaveY = 36, WaveH = 104, BellX = 492, BellW = 152, BellH = 138;
+    static constexpr int WaveX = 12, WaveW = 396, WaveY = 36, WaveH = 104, BellX = 420, BellW = 152, BellH = 138;
     std::vector<std::pair<float, float>> wave[2]; double hitAt[2] { -1, -1 }; float length[2] { 1, 1 }; // seconds shown
 };

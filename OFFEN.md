@@ -15,7 +15,7 @@ Pegel laufen weiter. Platz und Form ueberlegt sich jedes Plugin selbst.
 **Erst Tim ein Mockup am echten Geraet zeigen, an und aus, und fragen, ob es so gut ist. Dann einbauen.**
 Kit-Abschnitt: "Schalter fuer Animationen".
 
-Offen: deja-moo, electric-cowbell, milky-way, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house
+Offen: deja-moo, milky-way, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house
 
 ## Hinweise beim Drueberfahren
 
@@ -23,7 +23,7 @@ Jedes Bedienelement erklaert beim Hover kurz und auf Englisch, was man hoert. Am
 Vorhandene Hinweise mit pruefen. Tim muss die Texte nicht vorher sehen, nur melden, wenn ein Regler etwas anderes tut,
 als Name oder Anleitung versprechen. Kit-Abschnitt: "Hinweise beim Drueberfahren".
 
-Offen: deja-moo, electric-cowbell, milky-way, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house
+Offen: deja-moo, milky-way, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house
 
 ## Zwei Schrauben je Platte, Schilder auf den Platten
 
@@ -32,7 +32,7 @@ Schild, das sagt, wozu sie da ist, und mehr Luft zwischen Schild, Regler und Sch
 gerendert werden. Vorlage: MOO-BIUS 1.2.1, Schild in `CowEditor::tag` (`moo-bius/Source/CowUi.cpp`).
 Aendert sich dabei die Aufteilung, erst Tim ein Mockup zeigen. Kit-Abschnitt: "Schilder auf den Platten".
 
-Offen: deja-moo, electric-cowbell, milky-way, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house, tri-moo
+Offen: deja-moo, milky-way, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house, tri-moo
 
 ## MILK-SHAKE nach dem neuen Standard
 
@@ -43,4 +43,4 @@ hinter einer feinen Linie, die kleinen Bleche haben keine Schrauben. **Alte Proj
 `AcidProcessor::convert` (`lactic-acid/Source/Processor.cpp`). Vorlage: `lactic-acid/Source/CowUi.cpp`, `CowCore.h`,
 `milkshake.h`, Layout `lactic-acid/design/layout_schublade.json`. Kit: `MILKSHAKE.md`, Abschnitt "Stand 28.12.2026".
 
-Offen: cow-lapse, cow-rus, deja-moo, electric-cowbell, milky-way, mooseq, mouh-saic, pitch-fork, pump-house, rumi-nate, tri-moo
+Offen: cow-lapse, cow-rus, deja-moo, milky-way, mooseq, mouh-saic, pitch-fork, pump-house, rumi-nate, tri-moo

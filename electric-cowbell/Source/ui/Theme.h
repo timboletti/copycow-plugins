@@ -12,7 +12,7 @@ struct Assets
     Assets();
     enum Picture { Panel, DrawerOff, DrawerOn };
     const juce::Image& casing (Picture, int look); // 0 metal, 1 wood, 2 fur and leather; decoded when first shown
-    juce::Image parts; juce::Typeface::Ptr hand, screen; std::unique_ptr<juce::Drawable> badge, badgeEdge, title, channel[2], milkTitle;
+    juce::Image parts; juce::Typeface::Ptr hand, screen; std::unique_ptr<juce::Drawable> badge, badgeEdge, title, milkTitle; juce::Image percent;
 private:
     juce::Image pictures[3][3];
 };
@@ -25,6 +25,7 @@ float handWidth (const juce::String&, float size);
 void drawPart (juce::Graphics&, const int (&atlas)[4], juce::Rectangle<float> dest, float alpha = 1.0f);
 struct Fade { int from = 0, to = 0; float mix = 1; int look() const { return mix > 0.5f ? to : from; } }; // from one look to the other
 void drawCasing (juce::Graphics&, Assets::Picture, const Fade&, juce::Rectangle<float>);
+void plateSign (juce::Graphics&, const juce::String&, float x, float y); // the small black sign at the top left of a plate, the same on every COPYCOW device
 void inkText (juce::Graphics&, const juce::String&, float rightX, float y, float size); // handwriting, right-aligned, centred on what is visible
 
 struct Look : juce::LookAndFeel_V4 // everything that lives on the screen, plus menus and dialogs

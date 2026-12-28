@@ -1,4 +1,5 @@
 #include "ParamDefs.h"
+#include "dsp/milkshake.h"
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
@@ -14,7 +15,7 @@ const std::vector<Def>& channelDefs()
     // ---------------------------------------------------------------- original panel
     { "mode","Osc Mode","OSC MODE",GR::Osc,K::Choice,F::Text,0,5,0,0,false,true,
       {"A  Single","B  FM","C  Mix","D  Mix, hit sweep","E  FM + noise","F  Noise"},
-      "A one oscillator. B osc 1 bends osc 2. C both mixed. D both mixed, pitch follows how hard you hit. E bent sawtooth, thin metal. F noise only." },
+      "A one tone. B one bends the other. C two tones. D two, harder hits start higher. E thin metal. F noise." },
     { "tune","Tune","TUNE",GR::Tune,K::Float,F::TuneHz,0,10,3.0f,0,false,true,{},"Pitch of both oscillators and the filter with them. Higher tuning also shortens the decay." },
     { "decay","Decay","DECAY",GR::Env,K::Float,F::DecayTime,0,10,6.0f,0,false,true,{},"How long the hit rings." },
     { "width","Width","WIDTH",GR::Filter,K::Float,F::Panel,0,10,3.5f,0,false,true,{},"How far the hit opens the filter. The filter starts high and closes as the hit fades." },
@@ -50,7 +51,7 @@ const std::vector<Def>& globalDefs()
     { "note_both","Both Channels Note","BOTH NOTE",GR::Setup,K::Int,F::Note,0,127,37,0,false,false,{},"MIDI note that hits both channels together." },
     { "midi_ch","MIDI Channel","MIDI CH",GR::Setup,K::Choice,F::Text,0,16,0,0,false,false,{"Omni","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16"},"MIDI channel the plugin listens to." },
     { "bend","Pitch Wheel Range","WHEEL",GR::Setup,K::Int,F::Semi,0,24,12,0,false,false,{},"Range of the pitch wheel, which acts as the tune pedal." },
-    { "keys","Drum Notes","KEYS",GR::Setup,K::Choice,F::Text,0,1,1,0,false,false,{"Drums + keys","Keys only"},"Drums + keys: the three notes on the screen always hit their own channel, every other key plays melodically. Keys only: all keys play melodically. Which channel they play is up to the small red buttons next to HIT. C3 plays the TUNE pitch." },
+    { "keys","Drum Notes","KEYS",GR::Setup,K::Choice,F::Text,0,1,1,0,false,false,{"Drums + keys","Keys only"},"DRUMS + KEYS: the three notes on the right each hit their own channel. KEYS ONLY: every key plays melodically." },
     { "voices","Voices","VOICES",GR::Setup,K::Int,F::Plain,1,8,1,0,true,false,{},"Voices per channel. 1 is the original behaviour: a new hit takes over the ringing one." },
     { "play","Play Channel","CHANNEL",GR::Setup,K::Choice,F::Text,0,2,1,0,false,false,{"1","1 + 2","2"},"Which channel the keys play. Same as the small red buttons next to HIT." },
     };
@@ -59,7 +60,7 @@ const std::vector<Def>& globalDefs()
 
 static const std::vector<const char*>& targetNames()
 {
-    static const std::vector<const char*> n = { "TUNE 1","DECAY 1","WIDTH 1","RANGE 1","MIX 1","NOISE 1","FM 1","PAN 1","TUNE 2","DECAY 2","WIDTH 2","RANGE 2","MIX 2","NOISE 2","FM 2","PAN 2","NEXT RATE","NEXT DEPTH" };
+    static const std::vector<const char*> n = { "TUNE 1","DECAY 1","WIDTH 1","RANGE 1","MIX 1","NOISE 1","FM 1","PAN 1","TUNE 2","DECAY 2","WIDTH 2","RANGE 2","MIX 2","NOISE 2","FM 2","PAN 2","MOD1 RATE","MOD2 RATE","MOD3 RATE","MOD4 RATE","MOD5 RATE","MOD6 RATE","MOD7 RATE","MOD8 RATE","MOD1 DEPTH","MOD2 DEPTH","MOD3 DEPTH","MOD4 DEPTH","MOD5 DEPTH","MOD6 DEPTH","MOD7 DEPTH","MOD8 DEPTH" };
     return n;
 }
 const char* targetName (int t) { return targetNames()[(size_t) t]; }
@@ -74,20 +75,21 @@ const std::vector<Def>& modDefs()
     static const std::vector<Def> d = []
     {
         auto keep = [] (std::string s) { text.push_back (std::move (s)); return text.back().c_str(); };
-        static const char* cell[kTargets] = { "Tune1","Decay1","Width1","Sweep1","Mix1","Noise1","Fm1","Pan1","Tune2","Decay2","Width2","Sweep2","Mix2","Noise2","Fm2","Pan2","NextRate","NextDepth" };
-        static const float shape[kMods] = { 0, 6, 8, 5, 6, 0, 8, 9 }, rate[kMods] = { 8, 3, 11, 11, 2, 5, 11, 8 }, target[kMods] = { 2, 9, 5, 0, 7, 10, 12, 8 };
-        std::vector<Def> v; v.reserve (kMods * NumM + kMods);
+        static const char* cell[kTargets] = { "Tune1","Decay1","Width1","Sweep1","Mix1","Noise1","Fm1","Pan1","Tune2","Decay2","Width2","Sweep2","Mix2","Noise2","Fm2","Pan2","MOD1RATE","MOD2RATE","MOD3RATE","MOD4RATE","MOD5RATE","MOD6RATE","MOD7RATE","MOD8RATE","MOD1DEPTH","MOD2DEPTH","MOD3DEPTH","MOD4DEPTH","MOD5DEPTH","MOD6DEPTH","MOD7DEPTH","MOD8DEPTH" };
+        static const float shape[kMods] = { 0, 6, 8, 5, 6, 0, 8, 9 }, rate[kMods] = { 17, 7, 21, 21, 4, 12, 21, 17 }, target[kMods] = { 2, 9, 5, 0, 7, 10, 12, 8 };
+        std::vector<Def> v; v.reserve (kMods * (NumM + 2));
         for (int m = 0; m < kMods; ++m)
         {
             const auto id = "mod" + std::to_string (m + 1), nm = "MOD " + std::to_string (m + 1) + " ";
             v.push_back ({ keep (id + "Shape"), keep (nm + "Shape"), "SHAPE", GR::Mod, K::Choice, F::Text, 0, 9, shape[m], 0, false, false, { "SINE","TRIANGLE","SAW UP","SAW DOWN","SQUARE","RANDOM","WANDER","FOLLOW","HIT","DICE" }, "How this modulator moves. FOLLOW follows the loudness, HIT falls after every hit, DICE rolls a value per hit." });
-            v.push_back ({ keep (id + "Rate"), keep (nm + "Rate"), "RATE", GR::Mod, K::Float, F::Percent, 0, 1, rate[m] / 15.0f, 0, false, false, {}, "Speed: note values with SYNC, 0.02 to 40 Hz with FREE. For FOLLOW and HIT it is the time to fall." });
+            v.push_back ({ keep (id + "Rate"), keep (nm + "Rate"), "RATE", GR::Mod, K::Float, F::Percent, 0, 1, rate[m] / (milkshake::kNumNotes - 1.0f), 0, false, false, {}, "Speed: note values with SYNC, 0.02 to 40 Hz with FREE. For FOLLOW and HIT it is the time to fall." });
             v.push_back ({ keep (id + "Depth"), keep (nm + "Depth"), "DEPTH", GR::Mod, K::Float, F::BiPercent, -1, 1, 0, 0, false, false, {}, "How far the target moves. In the middle nothing moves." });
             v.push_back ({ keep (id + "Target"), keep (nm + "Target"), "TARGET", GR::Mod, K::Choice, F::Text, 0, (float) (kTargets - 1), target[m], 0, false, false, targetNames(), "The control that moves." });
             v.push_back ({ keep (id + "Sync"), keep (nm + "Sync"), "TIMING", GR::Mod, K::Bool, F::Text, 0, 1, 1, 0, false, false, { "Free","Sync" }, "SYNC locks the modulator to the song." });
             for (int t = 0; t < kTargets; ++t) v.push_back ({ keep (id + "To" + cell[t]), keep (nm + "to " + targetNames()[(size_t) t]), targetNames()[(size_t) t], GR::Mod, K::Float, F::BiPercent, -1, 1, 0, 0, false, false, {}, "An extra target from the table." });
         }
         for (int m = 0; m < kMods; ++m) v.push_back ({ keep ("mod" + std::to_string (m + 1) + "On"), keep ("MOD " + std::to_string (m + 1) + " On"), "ON", GR::Mod, K::Bool, F::Text, 0, 1, 1, 0, false, false, { "Off","On" }, "Switches this modulator off and on. Its settings stay." });
+        for (int m = 0; m < kMods; ++m) v.push_back ({ keep ("mod" + std::to_string (m + 1) + "Range"), keep ("MOD " + std::to_string (m + 1) + " Range"), "RANGE", GR::Mod, K::Choice, F::Text, 0, 3, 0, 0, false, false, { "100%","200%","300%","400%" }, "Makes this modulator up to four times stronger." });
         return v;
     }();
     return d;

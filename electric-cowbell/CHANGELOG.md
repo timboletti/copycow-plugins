@@ -1,5 +1,17 @@
 # CC ELECTRIC-COWBELL
 
+## 2.6.0 (2026-12-29)
+### New
+- MILK-SHAKE opens to the right, with a big screen that shows what every modulator does
+- Every modulator can move RATE and DEPTH of all eight, and a slider makes it up to four times stronger
+- 30 note values instead of 16, from 8 bars to 1/64 triplets
+- A narrow level screen next to each display
+- BELLS in the right display lets the drawn bells swing or hang still
+### Changed
+- The controls sit on separate plates, each with a small sign that says what it is for
+- The red level lights are gone
+- MODs that moved NEXT RATE or NEXT DEPTH now name the modulator they move. Projects and presets are converted
+
 ## 2.5.0 (2026-12-28)
 ### New
 - New layout: one block per channel with its own screen, meter and controls, side by side

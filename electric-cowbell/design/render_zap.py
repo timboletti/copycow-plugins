@@ -259,7 +259,7 @@ for x,y,k,*q in cfg.get('toggles',[]): # x, y, size; optional: lever fixed (-1 u
     lathe(x,y,R([(.31,0),(.31,.02),(.30,.028),(.2,.028)]),'steel',96,zt)
     lathe(x,y,R([(.265,.02),(.265,.10),(.235,.125),(.16,.125)]),'chrome',6,zt,ang=20)
     lathe(x,y,R([(.165,.1),(.165,.19),(.15,.205),(.115,.205),(.105,.12),(.004,.11)]),'chrome',96,zt)
-    o=lathe(x,y,R([(.05,.05),(.06,.2),(.085,.5),(.092,.58),(.085,.64),(.06,.675),(.03,.69),(.003,.694)]),'chrome',64,zt+.02*k,ang=80); o.rotation_euler=(math.radians(a),0,0)
+    o=lathe(x,y,R([(.05,.05),(.06,.2),(.085,.5),(.092,.58),(.085,.64),(.06,.675),(.03,.69),(.003,.694)]),'chrome',64,zt+.02*k,ang=80); o.rotation_euler=(math.radians(a),0,0) if not(len(q)>2 and q[2]) else (0,math.radians(a),0) # third value: lies across, left = off
 if cfg.get('sprite'):
     zs=z0 if bd or cfg.get('minis') else zp
     q=mesh('sc',[(-9,-9,zs),(9,-9,zs),(9,9,zs),(-9,9,zs)],[(0,1,2,3)],'alu'); q.is_shadow_catcher=True

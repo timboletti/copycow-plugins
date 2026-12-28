@@ -10,7 +10,7 @@ Assets::Assets()
     screen = juce::Typeface::createSystemTypefaceFor (BinaryData::VT323_ttf, (size_t) BinaryData::VT323_ttfSize);
     title = juce::Drawable::createFromImageData (BinaryData::title_svg, (size_t) BinaryData::title_svgSize);
     badge = juce::Drawable::createFromImageData (BinaryData::badge_svg, (size_t) BinaryData::badge_svgSize); badgeEdge = badge->createCopy(); badgeEdge->replaceColour (juce::Colour (0xff111111), juce::Colours::white);
-    channel[0] = juce::Drawable::createFromImageData (BinaryData::channel1_svg, (size_t) BinaryData::channel1_svgSize); channel[1] = juce::Drawable::createFromImageData (BinaryData::channel2_svg, (size_t) BinaryData::channel2_svgSize);
+    percent = juce::ImageFileFormat::loadFrom (BinaryData::percent_png, (size_t) BinaryData::percent_pngSize);
 }
 const juce::Image& Assets::casing (Picture p, int look)
 {
@@ -53,6 +53,14 @@ void inkText (juce::Graphics& g, const juce::String& t, float right, float y, fl
     juce::GlyphArrangement a; a.addLineOfText (handFont (s), t, 0, 0); juce::Path p; a.createPath (p); const auto b = p.getBounds(); p.applyTransform (juce::AffineTransform::translation (right - b.getRight(), y - b.getCentreY()));
     g.setColour (ink); g.fillPath (p); g.strokePath (p, juce::PathStrokeType (1.1f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
+void plateSign (juce::Graphics& g, const juce::String& t, float x, float y)
+{
+    using juce::Colour; const auto f = handFont (18); juce::GlyphArrangement a; float at = 0; for (int i = 0; i < t.length(); ++i) { const auto c = t.substring (i, i + 1); a.addLineOfText (f, c, at, 0); at += textWidth (f, c) + 1.5f; }
+    juce::Path p; a.createPath (p); const auto b = p.getBounds(); const juce::Rectangle<float> r (x, y, b.getWidth() + 22, 23);
+    g.setColour (juce::Colours::black.withAlpha (0.2f)); g.fillRoundedRectangle (r.translated (1, 2).expanded (1), 3); g.setColour (juce::Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (r.translated (1, 1.5f), 2);
+    g.setGradientFill (juce::ColourGradient (Colour (0xff2a272d), 0, r.getY(), Colour (0xff131116), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 2); g.setColour (juce::Colours::white.withAlpha (0.18f)); g.fillRect (r.getX() + 1, r.getY(), r.getWidth() - 2, 1.0f);
+    p.applyTransform (juce::AffineTransform::translation (r.getCentreX() - b.getCentreX(), r.getCentreY() - b.getCentreY())); g.setColour (pointer); g.fillPath (p); g.strokePath (p, juce::PathStrokeType (0.5f));
+}
 Look::Look()
 {
     setDefaultSansSerifTypeface (assets().screen);
@@ -90,5 +98,5 @@ juce::Rectangle<int> Look::getTooltipBounds (const juce::String& t, juce::Point<
     const auto l = tipLayout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12;
     return juce::Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area);
 }
-void Look::drawTooltip (juce::Graphics& g, const juce::String& t, int w, int h) { g.fillAll (screenBg); g.setColour (bar); g.drawRect (0, 0, w, h, 1); tipLayout (t, (float) w - 18).draw (g, juce::Rectangle<float> (9, 5, (float) w - 18, (float) h - 8)); }
+void Look::drawTooltip (juce::Graphics& g, const juce::String& t, int w, int h) { g.fillAll (screenBg); g.setColour (curve); g.drawRect (0, 0, w, h, 1); tipLayout (t, (float) w - 18).draw (g, juce::Rectangle<float> (9, 5, (float) w - 18, (float) h - 8)); }
 }

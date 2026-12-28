@@ -80,6 +80,7 @@ public:
     bool presetFactory = true;
     static constexpr float fullSize = 1120.0f / panelWidth, standardSize = 0.9f * fullSize; /* 100 % is 1120 points wide, new windows open at 90 % */ float uiScale = standardSize;  bool drawerOpen = false; int look = 0; // 0 metal, 1 wood, 2 fur and leather: kept in the project, not a parameter
     void setLook (int);
+    bool bells = true; void setBells (bool); // the drawn bells swing or hang still: kept in the project, not a parameter
     zap::Modulation modulation;
     juce::ChangeBroadcaster stateChanged; // presets, randomizer, undo: anything that is not a parameter
 

@@ -1,11 +1,11 @@
 # Parameters
 
-244 host parameters, all automatable. Channel parameters exist twice, named CH1 and CH2.
+364 host parameters, all automatable. Channel parameters exist twice, named CH1 and CH2.
 
 ## Channel, original
 | ID | Name | Range | Default | MIDI CC | What it does |
 | --- | --- | --- | --- | --- | --- |
-| `c1_ / c2_mode` | Osc Mode | A  Single, B  FM, C  Mix, D  Mix, hit sweep, E  FM + noise, F  Noise | A  Single | 20 / 102 | A one oscillator. B osc 1 bends osc 2. C both mixed. D both mixed, pitch follows how hard you hit. E bent sawtooth, thin metal. F noise only. |
+| `c1_ / c2_mode` | Osc Mode | A  Single, B  FM, C  Mix, D  Mix, hit sweep, E  FM + noise, F  Noise | A  Single | 20 / 102 | A one tone. B one bends the other. C two tones. D two, harder hits start higher. E thin metal. F noise. |
 | `c1_ / c2_tune` | Tune | 30.0 Hz to 1.92 kHz | 104 Hz | 21 / 103 | Pitch of both oscillators and the filter with them. Higher tuning also shortens the decay. |
 | `c1_ / c2_decay` | Decay | 12 ms to 2.50 s | 295 ms | 22 / 104 | How long the hit rings. |
 | `c1_ / c2_width` | Width | 0.0 to 10.0 | 3.5 | 23 / 105 | How far the hit opens the filter. The filter starts high and closes as the hit fades. |
@@ -41,7 +41,7 @@
 | `note_both` | Both Channels Note | C-2 to G8 | C#1 | MIDI note that hits both channels together. |
 | `midi_ch` | MIDI Channel | Omni to 16 | Omni | MIDI channel the plugin listens to. |
 | `bend` | Pitch Wheel Range | 0 st to 24 st | 12 st | Range of the pitch wheel, which acts as the tune pedal. |
-| `keys` | Drum Notes | Drums + keys, Keys only | Keys only | Drums + keys: the three notes on the screen always hit their own channel, every other key plays melodically. Keys only: all keys play melodically. Which channel they play is up to the small red buttons next to HIT. C3 plays the TUNE pitch. |
+| `keys` | Drum Notes | Drums + keys, Keys only | Keys only | DRUMS + KEYS: the three notes on the right each hit their own channel. KEYS ONLY: every key plays melodically. |
 | `play` | Play Channel | 1, 1 + 2, 2 | 1 + 2 | Which channel the keys play. Same as the small red buttons next to HIT. |
 | `voices` | Voices | 1 to 8 | 1 | Voices per channel. 1 is the original behaviour: a new hit takes over the ringing one. |
 
@@ -49,9 +49,9 @@
 | ID | Name | Range | Default | What it does |
 | --- | --- | --- | --- | --- |
 | `mod1Shape` | MOD 1 Shape | SINE to DICE | SINE | How this modulator moves. FOLLOW follows the loudness, HIT falls after every hit, DICE rolls a value per hit. |
-| `mod1Rate` | MOD 1 Rate | 0 % to 100 % | 53 % | Speed: note values with SYNC, 0.02 to 40 Hz with FREE. For FOLLOW and HIT it is the time to fall. |
+| `mod1Rate` | MOD 1 Rate | 0 % to 100 % | 59 % | Speed: note values with SYNC, 0.02 to 40 Hz with FREE. For FOLLOW and HIT it is the time to fall. |
 | `mod1Depth` | MOD 1 Depth | -100 % to 100 % | 0 % | How far the target moves. In the middle nothing moves. |
-| `mod1Target` | MOD 1 Target | TUNE 1 to NEXT DEPTH | WIDTH 1 | The control that moves. |
+| `mod1Target` | MOD 1 Target | TUNE 1 to MOD8 DEPTH | WIDTH 1 | The control that moves. |
 | `mod1Sync` | MOD 1 Sync | Free to Sync | Sync | SYNC locks the modulator to the song. |
 | `mod1ToTune1` | MOD 1 to TUNE 1 | -100 % to 100 % | 0 % | An extra target from the table. |
 | `mod1ToDecay1` | MOD 1 to DECAY 1 | -100 % to 100 % | 0 % | An extra target from the table. |
@@ -69,5 +69,19 @@
 | `mod1ToNoise2` | MOD 1 to NOISE 2 | -100 % to 100 % | 0 % | An extra target from the table. |
 | `mod1ToFm2` | MOD 1 to FM 2 | -100 % to 100 % | 0 % | An extra target from the table. |
 | `mod1ToPan2` | MOD 1 to PAN 2 | -100 % to 100 % | 0 % | An extra target from the table. |
-| `mod1ToNextRate` | MOD 1 to NEXT RATE | -100 % to 100 % | 0 % | An extra target from the table. |
-| `mod1ToNextDepth` | MOD 1 to NEXT DEPTH | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD1RATE` | MOD 1 to MOD1 RATE | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD2RATE` | MOD 1 to MOD2 RATE | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD3RATE` | MOD 1 to MOD3 RATE | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD4RATE` | MOD 1 to MOD4 RATE | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD5RATE` | MOD 1 to MOD5 RATE | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD6RATE` | MOD 1 to MOD6 RATE | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD7RATE` | MOD 1 to MOD7 RATE | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD8RATE` | MOD 1 to MOD8 RATE | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD1DEPTH` | MOD 1 to MOD1 DEPTH | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD2DEPTH` | MOD 1 to MOD2 DEPTH | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD3DEPTH` | MOD 1 to MOD3 DEPTH | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD4DEPTH` | MOD 1 to MOD4 DEPTH | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD5DEPTH` | MOD 1 to MOD5 DEPTH | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD6DEPTH` | MOD 1 to MOD6 DEPTH | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD7DEPTH` | MOD 1 to MOD7 DEPTH | -100 % to 100 % | 0 % | An extra target from the table. |
+| `mod1ToMOD8DEPTH` | MOD 1 to MOD8 DEPTH | -100 % to 100 % | 0 % | An extra target from the table. |

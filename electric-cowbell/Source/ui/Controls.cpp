@@ -119,7 +119,7 @@ void ParamCell::showMenu()
 AmountKnob::AmountKnob (const panel::Item& i) : item (i)
 {
     setSliderStyle (RotaryVerticalDrag); setTextBoxStyle (NoTextBox, true, 0, 0); setRange (0, 1, 0.01); setDoubleClickReturnValue (true, 0.8); setMouseDragSensitivity (200); setWantsKeyboardFocus (false); setMouseCursor (juce::MouseCursor::PointingHandCursor);
-    const float h = i.r + 2; setBounds (juce::Rectangle<float> (i.x - h, i.y - h, 2 * h, 2 * h).toNearestInt()); setTitle ("Random amount"); setTooltip ("How far RANDOM moves away from the current sound. Left: small changes. Right: a new sound. At the far right there are no rules.");
+    const float h = i.r + 2; setBounds (juce::Rectangle<float> (i.x - h, i.y - h, 2 * h, 2 * h).toNearestInt()); setTitle ("Random amount"); setTooltip ("How far RANDOM goes. Left: small changes. Right: a new sound. Far right: no rules.");
 }
 void AmountKnob::paint (juce::Graphics& g) { drawPointer (g, getLocalBounds().toFloat().getCentre(), item.r, -135.0f + 270.0f * (float) getValue(), isMouseOverOrDragging()); }
 SoundPicker::SoundPicker()
@@ -137,11 +137,6 @@ void SoundPicker::set (int s) { now = s; name.setButtonText (juce::String (zap::
 void SoundPicker::paint (juce::Graphics& g) { g.fillAll (screenBg); }
 void SoundPicker::paintOverChildren (juce::Graphics& g) { g.setColour (juce::Colours::black.withAlpha (0.32f)); for (int y = 0; y < getHeight(); y += 3) g.fillRect (0, y, getWidth(), 1); }
 
-void ChannelTag::paint (juce::Graphics& g)
-{
-    const auto& d = *assets().channel[ch]; const auto b = d.getDrawableBounds(); const float cap = 11.5f, width = cap * b.getWidth() / b.getHeight(); // Heavitas, as an outline
-    d.drawWithin (g, { 13, 14 - cap / 2, width, cap }, juce::RectanglePlacement::xLeft | juce::RectanglePlacement::yMid, 1.0f);
-}
 static void redGlow (juce::Graphics& g, juce::Point<float> c, float r, float a)
 {
     if (a < 0.01f) return;
@@ -152,9 +147,16 @@ void RedButton::paintButton (juce::Graphics& g, bool, bool down)
     const auto b = getLocalBounds().toFloat(); const float a = down ? 1.0f : light; drawPart (g, item.on, b, a); redGlow (g, b.getCentre(), item.r * 1.42f, 0.30f * a);
 }
 void RedButton::tick (float drive) { const float n = juce::jmax (isDown() ? 1.0f : 0.0f, drive, light * 0.78f); if (std::abs (n - light) > 0.004f) { light = n < 0.02f ? 0 : n; repaint(); } }
-void Led::paint (juce::Graphics& g)
+void LevelScreen::push (float peak)
 {
-    const auto c = getLocalBounds().toFloat().getCentre(); drawPart (g, look == 0 ? item.on : look == 1 ? item.wood : item.fur, { c.x - item.patch, c.y - item.patch, item.patch * 2, item.patch * 2 }, level); redGlow (g, c, item.r * 2.8f, 0.5f * level);
+    level = juce::jmax (peak, level * 0.84f); held = juce::jmax (level, held * 0.975f); const int a = stepsOf (level), b = stepsOf (held); if (a != shown || b != top) { shown = a; top = b; repaint(); }
+}
+void LevelScreen::paint (juce::Graphics& g)
+{
+    g.fillAll (screenBg); const float bottom = 176, pitch = 6.4f;
+    for (int i = 0; i < Steps; ++i) { const auto c = i >= 24 ? hot : i >= 20 ? dot : curve; g.setColour (c.withAlpha (i < shown || (top > 0 && i == top - 1) ? 1.0f : 0.13f)); g.fillRect (8.0f, bottom - (float) (i + 1) * pitch, 14.0f, pitch - 2.2f); }
+    g.setColour (name); g.setFont (screenFont (17)); g.drawText ("CH" + juce::String (ch + 1), 0, 178, getWidth(), 18, juce::Justification::centred, false);
+    g.setColour (juce::Colours::black.withAlpha (0.32f)); for (int y = 0; y < getHeight(); y += 3) g.fillRect (0, y, getWidth(), 1);
 }
 
 FootButton::FootButton (const char* glyph, float capHeight, float x, float width, const juce::String& n, const juce::String& tip) : sign (juce::Drawable::parseSVGPath (glyph))

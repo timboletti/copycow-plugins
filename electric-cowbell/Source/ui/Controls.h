@@ -69,27 +69,16 @@ private:
     const panel::Item& item; float light = 0;
 };
 
-class Led : public juce::Component
+// The narrow screen beside each screen: how loud its channel is.
+class LevelScreen : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    explicit Led (const panel::Item& i) : item (i) { setInterceptsMouseClicks (false, false); setBounds (juce::Rectangle<float> (i.x - i.r * 3, i.y - i.r * 3, i.r * 6, i.r * 6).toNearestInt()); }
-    void set (float v) { v = juce::jlimit (0.0f, 1.0f, v); if (std::abs (v - level) > 0.01f) { level = v; repaint(); } }
+    explicit LevelScreen (int c) : ch (c) { setBounds (panel::LevelX[c], panel::ScreenY, panel::LevelW, panel::ScreenH); setOpaque (true); setTitle ("Level " + juce::String (c + 1)); setTooltip ("How loud channel " + juce::String (c + 1) + " is. Red: too loud, turn its OUTPUT down."); }
     void paint (juce::Graphics&) override;
-    void setLook (int l) { if (look != l) { look = l; repaint(); } }
+    void push (float peak); // 30 times a second
 private:
-    const panel::Item& item; float level = 0; int look = 0;
-};
-
-// The channel's name on its plate. A click does the same as the small button below it.
-class ChannelTag : public juce::Component, public juce::SettableTooltipClient
-{
-public:
-    explicit ChannelTag (int c) : ch (c) { setBounds (panel::BlockX[c] + 22, 378, 130, 28); setMouseCursor (juce::MouseCursor::PointingHandCursor); setTooltip ("Add this channel to the selection or take it out."); }
-    void paint (juce::Graphics&) override;
-    void mouseDown (const juce::MouseEvent&) override { if (onClick) onClick(); }
-    std::function<void()> onClick;
-private:
-    const int ch;
+    static constexpr int Steps = 26; static int stepsOf (float gain) { return juce::jlimit (0, Steps, juce::roundToInt ((juce::Decibels::gainToDecibels (gain, -90.0f) + 45.0f) / 48.0f * Steps)); } // -45 to +3 dB
+    const int ch; float level = 0, held = 0; int shown = 0, top = 0;
 };
 
 // ---- the foot line on the casing: SIZE, LOOKS and MOD. The buttons and the lever are part of the pictures.
@@ -111,7 +100,7 @@ public:
     void mouseDown (const juce::MouseEvent&) override { if (onClick) onClick(); }
     std::function<void()> onClick;
 };
-class ModLever : public juce::Component, public juce::SettableTooltipClient // up: drawer closed, down: open
+class ModLever : public juce::Component, public juce::SettableTooltipClient // lies across, left: drawer closed, right: open
 {
 public:
     explicit ModLever (const panel::Item& i) : item (i) { setBounds (juce::Rectangle<float> (i.x - 28, i.y - 30, 56, 60).toNearestInt()); setMouseCursor (juce::MouseCursor::PointingHandCursor); setTitle ("MILK-SHAKE"); setTooltip ("MILK-SHAKE: eight modulators that move the controls."); }

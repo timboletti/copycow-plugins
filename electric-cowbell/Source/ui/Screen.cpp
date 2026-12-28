@@ -13,16 +13,16 @@ static float word (juce::Graphics& g, const juce::String& t, float x, float midY
 struct Screen::Browser : juce::Component
 {
     // left screen: categories, right screen: their presets
-    static constexpr int Rows = 10, Cols = 3, CatRows = 9; static constexpr float CatY = 10, CatH = 20, CatW = 158, ListX = Second + 12, ColW = 208, RowH = 18, ListY = 10, BarX = Second + Half - 16;
+    static constexpr int Rows = 10, Cols = 3, CatRows = 9; static constexpr float CatY = 10, CatH = 20, CatW = 134, ListX = Second + 12, ColW = 185, RowH = 18, ListY = 10, BarX = Second + Half - 16;
     Screen& s; juce::StringArray cats; std::vector<int> list; int cat = 0, scroll = 0, hover = -1, hoverCat = -1; Button bRename, bDelete, bRestore, bClose;
     std::function<void (juce::String, juce::String, std::function<void (juce::String)>)> askText;
     explicit Browser (Screen& o) : s (o)
     {
         auto b = [this] (juce::TextButton& t, const char* n, juce::Rectangle<int> r, const char* tip, std::function<void()> f) { t.setButtonText (n); t.setBounds (r); t.setTooltip (tip); t.onClick = std::move (f); addAndMakeVisible (t); };
-        b (bRename, "RENAME", { 344, 98, 146, 24 }, "Rename the selected user preset.", [this] { rename(); });
-        b (bDelete, "DELETE", { 498, 98, 146, 24 }, "Move the selected user preset to the Trash.", [this] { erase(); });
-        b (bRestore, "RESTORE FACTORY PRESETS", { 344, 128, 300, 24 }, "Undo every change you saved over a factory preset. Your own presets stay.", [this] { restore(); });
-        b (bClose, "CLOSE", { 344, 166, 300, 24 }, "Back to the waveforms.", [this] { s.showBrowser (false); });
+        b (bRename, "RENAME", { 296, 98, 134, 24 }, "Rename the selected user preset.", [this] { rename(); });
+        b (bDelete, "DELETE", { 438, 98, 134, 24 }, "Move the selected user preset to the Trash.", [this] { erase(); });
+        b (bRestore, "RESTORE FACTORY PRESETS", { 296, 128, 276, 24 }, "Undo every change you saved over a factory preset. Your own presets stay.", [this] { restore(); });
+        b (bClose, "CLOSE", { 296, 166, 276, 24 }, "Back to the waveforms.", [this] { s.showBrowser (false); });
     }
     const std::vector<PresetInfo>& all() const { return s.proc.presets.all(); }
     int selected() const { for (int i = 0; i < (int) list.size(); ++i) { const auto& p = all()[(size_t) list[(size_t) i]]; if (p.name == s.proc.presetName && p.isUser() != s.proc.presetFactory) return i; } return -1; }
@@ -54,14 +54,14 @@ struct Screen::Browser : juce::Component
     void paint (juce::Graphics& g) override
     {
         g.setColour (screenBg); g.fillRect (0, 0, Half, Height); g.fillRect (Second, 0, Half, Height);
-        word (g, "PRESETS", 344, 22, 24, name); word (g, s.proc.presetName.toUpperCase(), 344, 48, 22, curve); word (g, s.proc.presetCategory.toUpperCase(), 344, 70, 17, name);
+        word (g, "PRESETS", 296, 22, 24, name); word (g, s.proc.presetName.toUpperCase(), 296, 48, 22, curve); word (g, s.proc.presetCategory.toUpperCase(), 296, 70, 17, name);
         for (int i = 0; i < cats.size(); ++i) { const auto r = catArea (i); if (i == cat || i == hoverCat) { g.setColour (i == cat ? bar : barDark); g.fillRect (r); } word (g, cats[i].toUpperCase(), r.getX() + 5, r.getCentreY(), 17, curve); }
         const int sel = selected();
         for (int i = scroll * Rows; i < juce::jmin ((int) list.size(), (scroll + Cols) * Rows); ++i)
         {
             const auto& p = all()[(size_t) list[(size_t) i]]; const juce::Rectangle<float> r (ListX + (float) (i / Rows - scroll) * ColW, ListY + (float) (i % Rows) * RowH, ColW - 6, RowH); const bool on = i == sel;
             if (on || i == hover) { g.setColour (on ? hot : barDark); g.fillRect (r); }
-            word (g, p.name.toUpperCase().substring (0, 23), r.getX() + 4, r.getCentreY(), 18, on ? screenBg : curve);
+            word (g, p.name.toUpperCase().substring (0, 22), r.getX() + 4, r.getCentreY(), 18, on ? screenBg : curve);
             const juce::String tag = p.isUser() ? "USER" : p.isChangedFactory() ? "CHG" : ""; if (tag.isNotEmpty()) word (g, tag, r.getRight() - 2, r.getCentreY(), 15, on ? screenBg : name, juce::Justification::centredRight);
         }
         if (list.empty()) word (g, "NOTHING HERE YET. SAVE PUTS THE CURRENT SOUND HERE.", ListX + 4, 60, 18, curve);
@@ -90,6 +90,17 @@ struct Screen::Browser : juce::Component
     }
 };
 
+// ---------------------------------------------------------------- BELLS: a small slider in the second screen, only the drawing stops
+struct Screen::Bells : juce::Component, juce::SettableTooltipClient
+{
+    Screen& s; explicit Bells (Screen& o) : s (o) { setTitle ("Bells"); setTooltip ("Lets the drawn bells swing or hang still. The sound stays the same."); setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+    void paint (juce::Graphics& g) override
+    {
+        const bool on = s.proc.bells; const auto c = on ? curve : juce::Colour (0xff7f74b8); word (g, "BELLS", 0, 11, 18, c); const juce::Rectangle<float> r (42, 4, 30, 14);
+        g.setColour (on ? curveGlow.withAlpha (0.35f) : juce::Colour (0xff241a52)); g.fillRoundedRectangle (r, 7); g.setColour (c); g.drawRoundedRectangle (r, 7, 1.4f); g.fillEllipse (on ? 60.0f : 44.0f, 6.0f, 10.0f, 10.0f);
+    }
+    void mouseDown (const juce::MouseEvent&) override { s.proc.setBells (! s.proc.bells); repaint(); s.repaint(); }
+};
 // ---------------------------------------------------------------- screen
 Screen::Screen (UiContext& c, std::function<void (juce::String, juce::String, std::function<void (juce::String)>)> askText) : ctx (c), proc (c.proc)
 {
@@ -97,6 +108,7 @@ Screen::Screen (UiContext& c, std::function<void (juce::String, juce::String, st
     add (bPrev, "<", { 122, 8, 26, 22 }, "Previous preset.", [this] { stepPreset (-1); });
     add (bPreset, "", { 151, 8, 212, 22 }, "Open the preset browser.", [this] { showBrowser (true); });
     add (bNext, ">", { 366, 8, 26, 22 }, "Next preset.", [this] { stepPreset (1); });
+    bells = std::make_unique<Bells> (*this); addAndMakeVisible (*bells); bells->setBounds (Second + 122, 8, 76, 22);
     struct Line { int g; const char* l; }; const Line lines[2][4] = { { { gKeys, "KEYS" }, { gBend, "WHEEL" }, { gMidiCh, "MIDI CH" }, { gVoices, "VOICES" } }, { { gNote1, "CH 1 NOTE" }, { gNote2, "CH 2 NOTE" }, { gNoteBoth, "BOTH NOTE" }, { gESrc, "MODE E" } } };
     for (int s = 0; s < 2; ++s) // setup fields along the bottom
     {
@@ -117,7 +129,7 @@ void Screen::sync()
 {
     bPreset.setButtonText (proc.presetName.isEmpty() ? "INIT" : proc.presetName.toUpperCase());
     if (browser->isVisible()) browser->refresh();
-    repaint();
+    bells->repaint(); repaint();
 }
 void Screen::touch (int i) { const int c = channelOf (i) == 1 ? 1 : 0; touched[c] = i; repaint (valueArea (c)); }
 void Screen::tick (const State& s)
@@ -153,6 +165,7 @@ BellPose Screen::bellPose (int c) const
     const int mode = (int) shown.ch (c, pMode); b.rough = juce::jmin (1.0f, shown.ch (c, xNoise) + (mode == 5 ? 1.0f : mode == 4 ? 0.5f : 0.0f));
     if (shown.ch (c, pMute) > 0.5f) { b.alpha = 0.35f; return b; }
     b.alpha = (int) shown.gl (gPlay) == 2 - 2 * c ? 0.55f : 1.0f;
+    if (! proc.bells) return b;
     const double since = rungAt[c] < 0 ? 99.0 : (juce::Time::getMillisecondCounterHiRes() - rungAt[c]) / 1000.0; if (since > bellTime (c)) return b;
     const float s = (float) since, fade = std::exp (-4.0f * s / bellTime (c)), speed = juce::jmap (tune, 9.0f, 17.0f), dir = c == 0 ? 1.0f : -1.0f;
     b.angle = dir * 0.34f * std::sin (s * speed) * fade + bellFrom[c] * std::exp (-s * 25); b.clapper = -dir * 0.62f * std::sin (s * speed - 0.9f) * fade * juce::jmin (1.0f, s * 12);
@@ -183,7 +196,7 @@ void Screen::paint (juce::Graphics& g)
         { // the control under the hand
             const auto& p = proc.param (touched[c]); const bool onOff = touched[c] < 2 * NumP && touched[c] % NumP == pMute;
             const auto v = onOff ? juce::String (p.value() > 0.5f ? "OFF" : "ON") : p.getCurrentValueAsText().replace ("  ", " ").toUpperCase().replace (" HZ", " Hz").replace (" KHZ", " kHz").replace (" MS", " ms").replace (" DB", " dB").replace (" ST", " st").replace (" OCT", " oct"), n = juce::String (onOff ? "CHANNEL" : p.def.label);
-            const auto f = screenFont (22); const float wv = textWidth (f, v); word (g, v, Half - 13 - wv, 19, 22, curve); if (const float wn = textWidth (f, n); wn + wv + 8 < 240) word (g, n, Half - 21 - wv - wn, 19, 22, theme::name);
+            const auto f = screenFont (22); const float wv = textWidth (f, v); word (g, v, Half - 13 - wv, 19, 22, curve); if (const float wn = textWidth (f, n); wn + wv + 8 < 180) word (g, n, Half - 21 - wv - wn, 19, 22, theme::name);
         }
         // waveform
         const float x0 = WaveX, y0 = WaveY, w0 = WaveW, h0 = WaveH, mid = y0 + h0 / 2, amp = 46;

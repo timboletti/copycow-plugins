@@ -1,4 +1,4 @@
-CC ELECTRIC-COWBELL 2.5.0
+CC ELECTRIC-COWBELL 2.6.0
 Zappel Beeple Blub Blub Boink
 von COPYCOW, für macOS 11 oder neuer (Apple Silicon und Intel), VST3 und AU
 
@@ -31,6 +31,8 @@ Wellenform           So sieht ein Schlag des Kanals aus
 Kuhglocke            Schwingt beim Anschlag ihres Kanals. Tiefes TUNE: große
                      Glocke, hohes TUNE: kleine. Langes DECAY: Sie pendelt
                      länger. NOISE: zackige Schallwellen. Kanal aus: dunkel
+BELLS                Glocken schwingen lassen oder anhalten, der Klang bleibt gleich
+Schmales Display     Pegel des Kanals. Rot heißt zu laut
 KEYS                 KEYS ONLY: Alle Tasten spielen melodisch
                      DRUMS + KEYS: CH 1 NOTE, CH 2 NOTE und BOTH NOTE schlagen
                      ihren Kanal, alle anderen Tasten spielen melodisch
@@ -47,7 +49,7 @@ MODE E               Quelle für OSC MODE E: MANUAL mit Rauschen wie in der
 
 CHANNEL 1 UND CHANNEL 2 (gleich aufgebaut)
 HIT                  Schlägt den Kanal an
-Kleiner roter Knopf  Leuchtet, wenn die Tasten diesen Kanal spielen. Ein Klick
+SELECT               Leuchtet, wenn die Tasten diesen Kanal spielen. Ein Klick
                      nimmt den Kanal dazu oder heraus, einer bleibt immer an
 OSC MODE             A  Ein Oszillator
                      B  Oszillator 1 moduliert Oszillator 2 (FM)
@@ -72,7 +74,7 @@ SENSE                Empfindlichkeit: Links kommen nur harte Schläge durch,
                      rechts ist jeder Schlag voll da
 PEDAL                Stimmung um bis zu 24 Halbtöne verschieben
 CH 1 / CH 2          Kanal an oder aus
-MIXER                Hatte das Original nicht. Ab Werk verändert er nichts
+SOUND                Hatte das Original nicht. Ab Werk verändert er nichts
   WAVE               Wellenform: Original, Sinus, Sägezahn, Rechteck, Fold
   MIX                Verhältnis von Oszillator 1 zu 2
   DETUNE             Verstimmt Oszillator 2 um bis zu 24 Halbtöne
@@ -80,14 +82,14 @@ MIXER                Hatte das Original nicht. Ab Werk verändert er nichts
   NOISE              Mischt in jedem Modus Rauschen dazu
 
 
-RANDOM-LEISTE
+LUCK: WÜRFELN
 CHANNEL 1 / 1+2 / 2  Welche Kanäle gewürfelt werden
 RANDOM TYPE          Beliebig oder gezielt Kick, Tom, Laser und so weiter
 AMOUNT               Links kleine Änderungen, rechts ein ganz neuer Klang, ganz
                      rechts ohne Regeln
 RANDOM               Würfelt einen neuen Klang mit einem Zufallsnamen
 KEEP                 Was leuchtet, bleibt beim Würfeln, wie es ist.
-                     TONE: OSC MODE, WIDTH und Mixer. MOVE: SWEEP, LFO und S/H
+                     TONE: OSC MODE, WIDTH und SOUND. MOVE: SWEEP, LFO und S/H
 UNDO                 Zurück zum Klang davor, bis zu 200 Schritte
 SAVE                 Klang als eigenes Preset speichern
 LEVEL                Gesamtlautstärke
@@ -97,7 +99,7 @@ FUSSZEILE
 SIZE - +             Fenstergröße in Stufen von 50 bis 150 %. Ein Klick auf das
                      Wort SIZE stellt die Standardgröße 90 % ein
 LOOKS 1 2 3          Metall, Holz, Kuhfell mit Leder
-MOD                  Öffnet die Schublade MILK-SHAKE
+MOD                  Öffnet rechts die Schublade MILK-SHAKE
 Look, Fenstergröße und Schublade werden im Projekt gespeichert, nicht im Preset.
 
 
@@ -110,10 +112,10 @@ SHAPE                SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE: Grundformen
                      FOLLOW folgt der Lautstärke
                      HIT schlägt bei jedem Schlag aus und klingt ab
                      DICE würfelt bei jedem Schlag einen Wert
-TIMING               Klick wechselt SYNC (Notenwerte im Songtakt) und FREE (Hz)
+SYNC / FREE          Klick wechselt zwischen Songtakt und freiem Tempo (Hz).
+                     Klick auf die Zeit öffnet alle 30 Notenwerte
 TARGET               Ziel. Je Kanal: TUNE, DECAY, WIDTH, RANGE, MIX, NOISE,
-                     FM, PAN. Dazu NEXT RATE und NEXT DEPTH, sie bewegen
-                     den nächsten Modulator
+                     FM, PAN. Dazu RATE und DEPTH aller acht Modulatoren
 ON                   Schaltet den Modulator aus und ein, Einstellungen bleiben
 MAP                  Ziel am Gerät wählen: MAP anklicken, dann einen Regler mit
                      Ring. Mit Umschalttaste kommen weitere Ziele dazu.
@@ -123,7 +125,8 @@ GRID                 Tabelle mit allen Stärken: klicken fügt hinzu, ziehen
 RATE                 Tempo, bei FOLLOW und HIT die Abklingzeit
 DEPTH                Stärke von -100 bis +100 %, Mitte = keine Wirkung
 RANDOM               Würfelt 2 bis 5 Modulatoren
-CLEAR                Setzt alle Stärken auf 0
+Schieber             Macht den Modulator bis zu viermal so stark
+CLEAR                Setzt alle Stärken auf 0 und die Schieber auf 100 %
 Der große RANDOM-Knopf am Hauptgerät lässt MILK-SHAKE in Ruhe.
 
 

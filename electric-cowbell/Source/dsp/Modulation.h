@@ -13,7 +13,7 @@ constexpr float kTuneSemis = 72.0f; // TUNE from end to end
 
 inline milkshake::Slot modSlot (const State& s, int m)
 {
-    milkshake::Slot k; k.shape = (int) std::lround (s.mod (m, mShape)); k.sync = s.mod (m, mSync) > 0.5f; k.rate = s.mod (m, mRate); k.depth = s.mod (m, mDepth); k.target = (int) std::lround (s.mod (m, mTarget));
+    milkshake::Slot k; k.shape = (int) std::lround (s.mod (m, mShape)); k.sync = s.mod (m, mSync) > 0.5f; k.rate = s.mod (m, mRate); k.depth = s.mod (m, mDepth); k.target = (int) std::lround (s.mod (m, mTarget)); k.range = s.modRange (m);
     for (int t = 0; t < kTargets; ++t) k.extra[t] = s.mod (m, mCell + t);
     if (! s.modOn (m)) { k.depth = 0; for (auto& x : k.extra) x = 0; } // switched off: no effect, the settings stay in the parameters
     return k;

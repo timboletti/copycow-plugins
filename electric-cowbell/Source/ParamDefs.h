@@ -56,13 +56,14 @@ enum P {
 enum G { gESrc, gMaster, gNote1, gNote2, gNoteBoth, gMidiCh, gBend, gKeys, gVoices, gPlay, NumG };
 enum { kUp, kDown }; enum { kSquare, kTriangle }; // SWEEP and LFO switches
 
-// MILK-SHAKE: eight modulators. Targets: eight per channel, then the next modulator's rate and depth.
+// MILK-SHAKE: eight modulators. Targets: eight per channel, then RATE of all eight modulators, then DEPTH of all eight.
 // The order of the targets is part of saved automation: never insert, only append.
-constexpr int kMods = 8, kOwnTargets = 16, kTargets = kOwnTargets + 2;
+constexpr int kMods = 8, kOwnTargets = 16, kTargets = kOwnTargets + 2 * kMods;
 enum M { mShape, mRate, mDepth, mTarget, mSync, mCell, NumM = mCell + kTargets };
-constexpr int kModFirst = NumP * 2 + NumG, kModOnFirst = kModFirst + kMods * NumM, kNumParams = kModOnFirst + kMods; // the ON switches came with 2.1: at the very end
+constexpr int kModFirst = NumP * 2 + NumG, kModOnFirst = kModFirst + kMods * NumM, kModRangeFirst = kModOnFirst + kMods, kNumParams = kModRangeFirst + kMods; // the ON switches came with 2.1, the range sliders with 2.6
 constexpr int modParam (int mod, int m) { return kModFirst + mod * NumM + m; }
 constexpr int modOnParam (int mod) { return kModOnFirst + mod; }
+constexpr int modRangeParam (int mod) { return kModRangeFirst + mod; }
 constexpr int chParam (int ch, int p) { return ch * NumP + p; }
 constexpr int glParam (int g) { return 2 * NumP + g; }
 
@@ -104,6 +105,7 @@ struct State // plain (un-normalised) values of every parameter
     float& mod (int m, int k) { return v[modParam (m, k)]; }
     float mod (int m, int k) const { return v[modParam (m, k)]; }
     bool modOn (int m) const { return v[modOnParam (m)] > 0.5f; }
+    int modRange (int m) const { return 1 + (int) std::lround (v[modRangeParam (m)]); } // 1 to 4 times
     float& gl (int g) { return v[glParam (g)]; }
     float gl (int g) const { return v[glParam (g)]; }
 };

@@ -4,8 +4,12 @@ using namespace zap;
 
 // ---------------------------------------------------------------- parameter
 static juce::String unitOf (const Def&) { return {}; } // units are part of the value text
+static int addedIn (int i) // tells Logic which parameters are new: 2 since 2.1, 3 since 2.6
+{
+    if (i >= kModRangeFirst) return 3; if (i >= kModOnFirst) return 2; return i >= kModFirst && (i - kModFirst) % NumM >= mCell + kOwnTargets ? 3 : 1;
+}
 ZapParam::ZapParam (int i)
-    : RangedAudioParameter (juce::ParameterID (fullId (i), i >= kModOnFirst ? 2 : 1), fullName (i), juce::AudioProcessorParameterWithIDAttributes().withLabel (unitOf (defOf (i)))),
+    : RangedAudioParameter (juce::ParameterID (fullId (i), addedIn (i)), fullName (i), juce::AudioProcessorParameterWithIDAttributes().withLabel (unitOf (defOf (i)))),
       def (defOf (i)), index (i),
       range (def.lo, def.hi,
              [d = &def] (float, float, float n) { return fromNorm (*d, n); },
@@ -38,6 +42,7 @@ int ZapProcessor::ccForParam (int index)
 }
 
 // ---------------------------------------------------------------- processor
+static juce::File bellsFile() { return PresetManager::folder().getChildFile ("bells.txt"); }
 static juce::File lookFile() { return PresetManager::folder().getChildFile ("look.txt"); }
 static int lookFrom (const juce::String& s, bool oldWood) { const int n = s.getIntValue(); return s.isNotEmpty() ? (n >= 1 && n <= 3 ? n - 1 : 0) : oldWood ? 1 : 0; } // stored as 1, 2, 3; up to 1.9 it was METAL or WOOD
 ZapProcessor::ZapProcessor() : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true))
@@ -64,6 +69,9 @@ ZapProcessor::ZapProcessor() : AudioProcessor (BusesProperties().withOutput ("Ou
     auto sw = std::make_unique<juce::AudioProcessorParameterGroup> ("modon", "MILK-SHAKE On", " | ");
     for (int m = 0; m < kMods; ++m) add (modOnParam (m), *sw);
     addParameterGroup (std::move (sw));
+    auto rg = std::make_unique<juce::AudioProcessorParameterGroup> ("modrange", "MILK-SHAKE Range", " | ");
+    for (int m = 0; m < kMods; ++m) add (modRangeParam (m), *rg);
+    addParameterGroup (std::move (rg));
 
     if (! presets.all().empty()) // start on a sound, not on silence or defaults
     {
@@ -72,7 +80,13 @@ ZapProcessor::ZapProcessor() : AudioProcessor (BusesProperties().withOutput ("Ou
         presetName = p.name; presetCategory = p.category;
     }
     look = lookFrom (lookFile().loadFileAsString().trim(), PresetManager::folder().getChildFile ("casing.txt").loadFileAsString().trim() == "WOOD"); // a new instance starts with the last choice
+    bells = bellsFile().loadFileAsString().trim() != "OFF";
     startTimerHz (60);
+}
+void ZapProcessor::setBells (bool b)
+{
+    bells = b; bellsFile().getParentDirectory().createDirectory(); bellsFile().replaceWithText (b ? "ON" : "OFF");
+    updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true));
 }
 void ZapProcessor::setLook (int l)
 {
@@ -230,7 +244,7 @@ void ZapProcessor::assignTarget (int m, int target, bool add)
 void ZapProcessor::clearMods()
 {
     pushHistory(); NormState n = normState();
-    for (int m = 0; m < kMods; ++m) { n[(size_t) modParam (m, mDepth)] = 0.5f; for (int t = 0; t < kTargets; ++t) n[(size_t) modParam (m, mCell + t)] = 0.5f; }
+    for (int m = 0; m < kMods; ++m) { n[(size_t) modParam (m, mDepth)] = 0.5f; n[(size_t) modRangeParam (m)] = 0; for (int t = 0; t < kTargets; ++t) n[(size_t) modParam (m, mCell + t)] = 0.5f; }
     applyNorm (n); stateChanged.sendChangeMessage();
 }
 void ZapProcessor::randomizeMods()
@@ -244,19 +258,19 @@ void ZapProcessor::randomizeMods()
         pool.push_back (t);
     }
     if (pool.empty()) for (int t = 0; t < kOwnTargets; ++t) pool.push_back (t);
-    pool.push_back (kOwnTargets); for (int i = (int) pool.size() - 1; i > 0; --i) std::swap (pool[(size_t) i], pool[(size_t) r.nextInt (i + 1)]);
+    for (int i = (int) pool.size() - 1; i > 0; --i) std::swap (pool[(size_t) i], pool[(size_t) r.nextInt (i + 1)]);
     const int active = juce::jmin ((int) pool.size(), 2 + r.nextInt (4));
-    if (pool[0] == kOwnTargets && pool.size() > 1) std::swap (pool[0], pool[1]); // the first one always moves a real control
+    auto beats = [&r] { static const double plain[] = { 32, 16, 8, 4, 3, 2, 1.5, 4.0 / 3, 1, 0.75, 2.0 / 3, 0.5, 1.0 / 3, 0.25 }, odd[] = { 12, 6, 5, 3.5, 2.5, 1.75, 1.25, 0.875, 0.375 }; return r.nextInt (4) == 0 ? odd[r.nextInt (9)] : plain[r.nextInt (14)]; }; // mostly straight and triplets
     for (int m = 0; m < kMods; ++m)
     {
         const int t = pool[(size_t) m % pool.size()]; int shape = r.nextInt (milkshake::kNumShapes); const bool pitch = isPitchTarget (t); auto stepped = [&] { return milkshake::isStepped (shape); };
         if (pitch && ! stepped() && r.nextFloat() < 0.7f) shape = r.nextBool() ? milkshake::Random : milkshake::Dice;
-        float d = 0.2f + 0.55f * r.nextFloat(); if (pitch && ! stepped()) d *= 0.08f; if (t < kOwnTargets && kTargetParam[t % (kOwnTargets / 2)] == xNoise) d *= 0.6f; if (r.nextFloat() < 0.35f) d = -d;
+        float d = 0.2f + 0.55f * r.nextFloat(); if (pitch && ! stepped()) d *= 0.08f; if (kTargetParam[t % (kOwnTargets / 2)] == xNoise) d *= 0.6f; if (r.nextFloat() < 0.35f) d = -d;
         const bool sync = r.nextFloat() < 0.75f;
-        s.mod (m, mShape) = (float) shape; s.mod (m, mSync) = sync ? 1.0f : 0.0f; s.mod (m, mRate) = sync ? (float) (2 + r.nextInt (12)) / 15.0f : 0.25f + 0.45f * r.nextFloat(); s.mod (m, mTarget) = (float) t; s.mod (m, mDepth) = m < active ? d : 0.0f;
+        s.mod (m, mShape) = (float) shape; s.mod (m, mSync) = sync ? 1.0f : 0.0f; s.mod (m, mRate) = sync ? milkshake::rateForBeats (beats()) : 0.25f + 0.45f * r.nextFloat(); s.mod (m, mTarget) = (float) t; s.mod (m, mDepth) = m < active ? d : 0.0f;
         for (int k = 0; k < kTargets; ++k) s.mod (m, mCell + k) = 0;
     }
-    for (int m = 0; m < kMods; ++m) s.v[modOnParam (m)] = 1;
+    for (int m = 0; m < kMods; ++m) { s.v[modOnParam (m)] = 1; s.v[modRangeParam (m)] = 0; }
     NormState n = normState(); for (int i = kModFirst; i < kNumParams; ++i) n[(size_t) i] = toNorm (defOf (i), s.v[i]);
     applyNorm (n); stateChanged.sendChangeMessage();
 }
@@ -273,9 +287,9 @@ bool ZapProcessor::savePreset (const juce::String& name, const juce::String& cat
 void ZapProcessor::getStateInformation (juce::MemoryBlock& block)
 {
     juce::XmlElement xml ("ZAPSTOCK");
-    xml.setAttribute ("version", 2);
+    xml.setAttribute ("version", 3);
     xml.setAttribute ("preset", presetName); xml.setAttribute ("category", presetCategory); xml.setAttribute ("factory", presetFactory);
-    xml.setAttribute ("uiScale", uiScale); xml.setAttribute ("drawer", drawerOpen); xml.setAttribute ("look", look + 1);
+    xml.setAttribute ("uiScale", uiScale); xml.setAttribute ("drawer", drawerOpen); xml.setAttribute ("look", look + 1); xml.setAttribute ("bells", bells);
     auto* v = xml.createNewChildElement ("PARAMS");
     for (auto* p : params) v->setAttribute (p->paramID, juce::String ((double) p->getValue(), 9, true)); // normalised: restores bit-exactly
     for (int m = 0; m < kMods; ++m) v->setAttribute (param (modParam (m, mTarget)).paramID + "Name", targetName ((int) param (modParam (m, mTarget)).value())); // survives a longer list
@@ -288,6 +302,7 @@ void ZapProcessor::setStateInformation (const void* data, int size)
 {
     const auto xml = getXmlFromBinary (data, size);
     if (xml == nullptr || ! xml->hasTagName ("ZAPSTOCK")) return;
+    if (auto* v = xml->getChildByName ("PARAMS"); v != nullptr && xml->getIntAttribute ("version", 1) < 3) PresetManager::adoptMilkshake1 (*v, true);
     if (auto* v = xml->getChildByName ("PARAMS"))
         for (auto* p : params)
         {
@@ -305,6 +320,7 @@ void ZapProcessor::setStateInformation (const void* data, int size)
         State s = currentState(); for (int c = 0; c < 2; ++c) { auto old = [&] (const char* id, double d, int steps) { return juce::roundToInt (v->getDoubleAttribute (juce::String (c == 0 ? "c1_" : "c2_") + id, d) * steps); }; s.adoptBefore25 (c, old ("sweep_dir", 0.5, 2), old ("lfo_wave", 0.5, 2), old ("osc1_wave", 0, 4), old ("osc2_wave", 0, 4)); for (int q : { pSwDir, pSwRange, pLfoWave, pLfoDepth, xWave }) param (chParam (c, q)).setValueNotifyingHost (toNorm (channelDefs()[(size_t) q], s.ch (c, q))); }
     }
     drawerOpen = xml->getBoolAttribute ("drawer", false); look = lookFrom (xml->getStringAttribute ("look"), xml->getStringAttribute ("casing") == "wood"); // older projects: metal
+    bells = xml->getBoolAttribute ("bells", bells);
     presetName = xml->getStringAttribute ("preset"); presetCategory = xml->getStringAttribute ("category"); presetFactory = xml->getBoolAttribute ("factory", true);
     uiScale = juce::jlimit (0.38f, 2.0f, (float) xml->getDoubleAttribute ("uiScale", standardSize));
     if (auto* r = xml->getChildByName ("RANDOM"))
