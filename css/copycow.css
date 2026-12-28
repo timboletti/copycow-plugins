@@ -249,3 +249,6 @@ dt{font-weight:600}dd{margin:0}
 .start-b .tiere button{font-size:21px;padding:1.5px 0}
 @media(max-width:1080px){.wahl .tiere{align-items:start;row-gap:14px}.tiere .kat h2{margin-top:0}}
 @media(min-width:1081px){.gruppe.fuenfer{grid-template-columns:repeat(6,minmax(0,1fr))}.fuenfer .tier{grid-column:span 2}.fuenfer .tier:nth-last-child(2){grid-column:2/span 2}}
+
+/* Handy: Liste der Plugins unter dem Manual, siehe seite.js */
+.auswahl{padding-block:0 6px}.auswahl .hand{font-size:27px;margin-bottom:14px}.auswahl .tiere{margin-bottom:0}
