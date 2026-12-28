@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1 (2026-12-28)
+
+### Fixed
+
+- No more short loud burst when playback starts or continues after a pause, which could happen with some RANDOM settings
+- The presets CROOKED BUFFALO and CROOKED RIBEYE had the same burst. All other presets sound exactly the same
+
 ## 1.5.0 (2026-12-28)
 
 ### New

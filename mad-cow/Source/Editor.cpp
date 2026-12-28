@@ -46,16 +46,29 @@ struct MadEditor::Chain : Screen
     void paintMain (Graphics& g) override
     {
         const auto s = proc.liveSettings(); paintHq (g); header (g, 812, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
+        const float loud = Decibels::decibelsToGain ((s.out - 0.5f) * 24);   // OUT macht die Kurven hoeher oder flacher
         for (int i = 0; i < kSlots; ++i)
         {
             const float x0 = left (i), x1 = right (i), w = x1 - x0; const auto& p = s.pedal[i]; const bool held = grab == i; g.setColour (held ? Colour (0xff2b1f5c) : Colour (0xff120e30)); g.fillRect (x0, 36.0f, w, 82.0f); g.setColour (Colour (0xff3b2f78)); g.drawLine (x0, 77.5f, x1 - 62, 77.5f); if (held) { g.setColour (yellow); g.drawRect (x0, 36.0f, w, 82.0f, 2.0f); }
             const auto& t = e.tap[i + 1]; float peak = 0.05f; for (int k = 0; k < window; k += 2) peak = jmax (peak, std::abs (t.get (start + k))); zoom[i] += (0.9f / peak - zoom[i]) * (0.9f / peak < zoom[i] ? 0.6f : 0.25f);
-            const float ww = w - 62; Path q; const int n = (int) ww; for (int k = 0; k <= n; ++k) { const int a = start + k * window / n, b = start + (k + 1) * window / n; float v = 0; for (int z = a; z < b; ++z) if (std::abs (t.get (z)) > std::abs (v)) v = t.get (z); const float y = 77 - jlimit (-1.0f, 1.0f, v * zoom[i]) * 38; if (k) q.lineTo (x0 + (float) k, y); else q.startNewSubPath (x0, y); }
+            const float ww = w - 62; Path q; const int n = (int) ww; for (int k = 0; k <= n; ++k) { const int a = start + k * window / n, b = start + (k + 1) * window / n; float v = 0; for (int z = a; z < b; ++z) if (std::abs (t.get (z)) > std::abs (v)) v = t.get (z); const float y = 77 - jlimit (-1.0f, 1.0f, v * zoom[i] * loud) * 38; if (k) q.lineTo (x0 + (float) k, y); else q.startNewSubPath (x0, y); }
             { Graphics::ScopedSaveState save (g); g.reduceClipRegion (Rectangle<float> (x0, 36, w, 82).toNearestInt()); if (p.on) { g.setColour (teal.withAlpha (0.2f)); g.strokePath (q, PathStrokeType (6, PathStrokeType::curved)); g.setColour (mint); g.strokePath (q, PathStrokeType (2, PathStrokeType::curved)); } else { const float d[] = { 4, 4 }; Path dashed; PathStrokeType (1.4f).createDashedStroke (dashed, q, d, 2); g.setColour (Colour (0xff6a58c4)); g.fillPath (dashed); } }
-            petCow (g, { x0, 36, w, 82 }, p, mad::strength (p.amount, s.mad), time + (float) i * 1.7f);
+            paintEarth (g, { x0, 36, w, 82 }, s.sub); { const float solid = p.on ? 0.2f + 0.8f * s.mix : 1; if (solid < 0.995f) g.beginTransparencyLayer (solid); petCow (g, { x0, 36, w, 82 }, p, mad::strength (p.amount, s.mad), time + (float) i * 1.7f); if (solid < 0.995f) g.endTransparencyLayer(); } paintMud (g, { x0, 36, w, 82 }, s.dirt, p.on, i);
             g.setColour (p.on ? pink : plum); g.fillRect (x0, 122.0f, w - 31, 29.0f); { const Colour c = p.on ? dark : Colour (0xffd9d0ff); text (g, mad::kTypeNames[p.type], x0 + (w - 31) / 2 - 7, 144, c, 23, 1); const float ax = x0 + w - 45; Path arrow; arrow.addTriangle (ax - 5, 133, ax + 5, 133, ax, 140); g.setColour (c); g.fillPath (arrow); }
             const bool lk = proc.locked[i]; const float kx = x1 - 27; g.setColour (lk ? yellow : night); g.fillRect (kx, 122.0f, 27.0f, 29.0f); g.setColour (lk ? dark : pale); g.fillRect (kx + 7, 136.0f, 13.0f, 9.0f); Path bow; bow.startNewSubPath (kx + 9.5f, 137); bow.lineTo (kx + 9.5f, 134); bow.addCentredArc (kx + 13.5f, 134, 4, 4, 0, -MathConstants<float>::halfPi, lk ? MathConstants<float>::halfPi : 0.7f); if (lk) bow.lineTo (kx + 17.5f, 137); g.strokePath (bow, PathStrokeType (2));
         }
+    }
+    // SUB KEEP = Erde unter den Hufen, DIRT = Schlamm, der steigt und spritzt, MIX = wie durchsichtig die wachen Kuehe sind
+    void paintEarth (Graphics& g, Rectangle<float> cell, float sub)
+    {
+        if (sub < 0.03f) return; const auto r = cell.removeFromBottom (1.5f + 5 * sub); g.setColour (purple.withAlpha (0.8f)); g.fillRect (r); g.setColour (teal.withAlpha (0.8f)); g.drawLine (r.getX(), r.getY(), r.getRight(), r.getY(), 1.2f);
+    }
+    void paintMud (Graphics& g, Rectangle<float> cell, float dirt, bool awake, int slot)
+    {
+        if (dirt < 0.02f) return; Graphics::ScopedSaveState save (g); g.reduceClipRegion (cell.toNearestInt()); const Colour mud (0xff94602c), wet (0xffd08a3e); const float from = cell.getRight() - 68, top = cell.getBottom() - 3 - 17 * dirt;
+        Path p; p.startNewSubPath (from - 10, cell.getBottom()); p.quadraticTo (from, top + 1, from + 8, top); for (float x = from + 8; x <= cell.getRight() + 2; x += 3) p.lineTo (x, top + std::sin (x * 0.16f + time * (awake ? 2.2f : 0.7f) + (float) slot) * (0.6f + 1.3f * dirt)); p.lineTo (cell.getRight() + 2, cell.getBottom()); p.closeSubPath(); g.setColour (mud.withAlpha (0.9f)); g.fillPath (p); g.setColour (wet); g.strokePath (p, PathStrokeType (1.3f));
+        const float cx = cell.getRight() - 35, cy = cell.getBottom() - 4 + (awake ? 0.0f : 1.0f); const float spots[][3] = { { -9, -16, 3.2f }, { 6, -21, 2.4f }, { -14, -23, 2.0f }, { 12, -13, 3.0f }, { 1, -13, 2.2f }, { 22, -25, 1.9f }, { -3, -24, 2.6f }, { 26, -34, 1.5f } };
+        const int n = roundToInt (dirt * 8); g.setColour (mud.interpolatedWith (wet, 0.35f)); for (int k = 0; k < n; ++k) g.fillEllipse (cx + spots[k][0] - spots[k][2], cy + spots[k][1] - spots[k][2], 2 * spots[k][2], 1.7f * spots[k][2]);
     }
     // Jedes Pedal hat seine eigene kleine Kuh. a = wie stark der Effekt gerade wirkt, 0 = ganz entspannt. Pedal aus = sie schlaeft
     void drawCow (Graphics& g, int type, bool awake, float a, float t)

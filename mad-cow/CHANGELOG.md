@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (2026-12-28)
+
+### New
+
+- The display now shows the knobs at the bottom too: DIRT covers the cows in mud, SUB KEEP puts earth under their hooves, MIX fades them out and OUT makes the curves taller or flatter. The sound is the same as before
+
 ## 1.4.0 (2026-12-28)
 
 ### New

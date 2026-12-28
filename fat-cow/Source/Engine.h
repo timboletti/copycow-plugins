@@ -139,6 +139,7 @@ public:
         auto& rs = quality[gate.hq]; rs.reset(); fs = sr * rs.factor; hold = gate.hq ? spare : 0; ironFor = 0; peak = 0;
         subSplit = {}; lowSplit = {}; highSplit = {}; lowAlign = subLow = subHigh = {}; for (auto& t : tone) t = {}; for (auto& v : view) v = {}; for (auto& e : ear) e = {}; for (auto& f : flat) f = {}; match.in = match.out = 0;
         for (int b = 0; b < 4; ++b) { fading[b] = 0; for (auto& c : ch[(size_t) b]) { c.prepare (fs); c.cell[0].start (to[b].id, gate.hq, hold, fs, 0, to[b].offset); } }
+        inPeak = 0; guard = 1; inFall = std::exp (-1 / fs); guardUp = 1 - std::exp (-1 / (0.03 * fs));
         cTilt = cow::Shelf::coef (900, fs); cTone = cow::Shelf::coef (900, fs); cIron = cow::Shelf::coef (170, fs); cDc = cow::Shelf::coef (12, fs); cEarL = cow::Shelf::coef (80, fs); cEarH = cow::Shelf::coef (1500, fs);
         up = 1 - std::exp (-1 / (0.0004 * fs)); down = 1 - std::exp (-1 / (0.02 * fs)); slowC = 1 - std::exp (-1 / (0.045 * fs));
     }
@@ -173,6 +174,10 @@ public:
                     for (int k = 0; k < 3; ++k) { const double w = band (k, c, b[k], u, fade[k], top); D += b[k] * mm; W += w * mm; if (c == 0) { const double seen = view[k].tick (w, cTone, toneHi / toneLo) * toneLo; if (show) { dry[k].put (tap, b[k]); wet[k].put (tap, (b[k] * (1 - mix) + seen * mix * ag) * out); } } }
                 }
                 W = tone[C].tick (W, cTone, toneHi / toneLo) * toneLo;
+                if (automatic)   // AUTO GAIN darf nicht ueber Vollpegel hinausschiessen, solange er sich noch einmisst. Laute Eingaenge duerfen laut bleiben
+                {
+                    inPeak = std::max (std::abs (in), inPeak * inFall); const double loud = std::abs (W * ag), limit = std::max (1.3, 1.5 * inPeak); guard += (1 - guard) * guardUp; if (loud * guard > limit) guard = limit / loud; W *= guard;
+                }
                 earIn += ear[C].tick (D, cEarL, cEarH); earOut += ear[C + 2].tick (W, cEarL, cEarH);
                 double through = low + D * (1 - mix); if (hold) through = flat[C].tick (through, hold); const double y = (through + W * mix * ag) * out; x[c][i] = rs.delay (c, (float) y);
             }
@@ -229,13 +234,13 @@ private:
             double want = 1; if (s.automatic) { double e = 0; for (int i = 0; i < 24; ++i) { const double v = 0.4 * std::sin ((i + 0.5) / 24 * 2 * cow::pi); double y = curve (v * B.gain + B.offset) - B.rest; y = v + (y - v) * B.blend; sum[(size_t) i] = y; e += y; } e /= 24; double q = 0; for (double y : sum) q += (y - e) * (y - e); want = cow::clamp (0.2828 / std::sqrt (q / 24 + 1.0e-6), 0.1, 4); }
             go (B.norm, want);
         }
-        if (s.automatic) match.update (6, k * 0.05); else match.reset(); go (Q.match, s.automatic ? match.gain : 1);
+        automatic = s.automatic; if (s.automatic) match.update (6, k * 0.05); else match.reset(); go (Q.match, s.automatic ? match.gain : 1);
         if (! started) { started = true; P = Q; pTilt = qTilt; for (int b = 0; b < 4; ++b) from[b] = to[b]; } else pTilt = tiltLast;
         tiltLast = qTilt;
     }
     struct { double tilt = 0.5, bias = 0.5, tone = 0.5, sub = 0.35, lo = 5, hi = 7.5; } S;
-    double sr = 44100, fs = 176400, cTilt = 0, cTone = 0, cIron = 0, cDc = 0, cEarL = 0, cEarH = 0, up = 0, down = 0, slowC = 0, pTilt = 1, qTilt = 1, tiltLast = 1, tiltBack = 0, ironFor = 0, ironC = 0, peak = 0;
-    bool started = false, broken = false; std::array<double, 24> sum {};
+    double sr = 44100, fs = 176400, cTilt = 0, cTone = 0, cIron = 0, cDc = 0, cEarL = 0, cEarH = 0, up = 0, down = 0, slowC = 0, pTilt = 1, qTilt = 1, tiltLast = 1, tiltBack = 0, ironFor = 0, ironC = 0, peak = 0, inPeak = 0, guard = 1, inFall = 0, guardUp = 0;
+    bool started = false, broken = false, automatic = true; std::array<double, 24> sum {};
     double fatNow[4] {}, driveNow[4] {}, oldRest[4] {}; int fading[4] {};
     BandPlan from[4], to[4]; std::array<std::array<Channel, 2>, 4> ch; std::array<cow::Split, 2> subSplit, lowSplit, highSplit, lowAlign, subLow, subHigh; std::array<cow::Shelf, 2> tone; std::array<cow::Shelf, 4> view; std::array<cow::Lag, 2> flat; std::array<cow::Ear, 4> ear; cow::Matcher match;
     cow::Coef subCoef, lowCoef, highCoef; std::array<std::array<float, 512>, 2> bypass {}; int bypassPos = 0;
