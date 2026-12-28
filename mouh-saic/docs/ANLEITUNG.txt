@@ -1,4 +1,4 @@
-COPYCOW MOUH-SAIC 1.7.2
+COPYCOW MOUH-SAIC 1.8.0
 Harvests sound into grains
 
 Granular-Effekt fuer macOS (VST3 und AU). Er nimmt den Klang laufend auf, zerlegt
@@ -6,7 +6,7 @@ ihn in kleine Stuecke (Grains) und setzt sie neu zusammen. In der DAW heisst er
 CC MOUH-SAIC, Hersteller COPYCOW.
 
 INSTALLIEREN
-"CC MOUH-SAIC 1.7.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOUH-SAIC 1.8.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Dennoch oeffnen".
 Braucht macOS 11 oder neuer, Apple Silicon oder Intel.
@@ -16,7 +16,7 @@ doppelt auf. Alte Projekte und Presets laufen weiter.
 
 SCHNELL ANFANGEN
 1. CC MOUH-SAIC auf eine Audiospur ziehen und Play druecken.
-2. Oben links im Display ein Preset waehlen, 420 in 14 Kategorien.
+2. Oben links im Display ein Preset waehlen, sortiert in 14 Kategorien.
 3. RANDOM druecken, bis etwas gefaellt. SAVE speichert es als eigenes Preset.
 
 BEDIENEN
@@ -106,6 +106,9 @@ SIZE      - und + aendern die Fenstergroesse, ein Klick auf das Wort stellt die
 LOOKS     1 Metall, 2 Holz, 3 Kuhfell. Wird im Projekt gespeichert.
 MOD       Klappt MILK-SHAKE auf.
 Maus ueber die COPYCOW-Plakette: Version.
+Leuchtet links neben der Plakette eine rote Lampe, gibt es eine neuere Version. Ein Klick
+zeigt, was neu ist; DOWNLOAD oeffnet nur die Webseite. Rechtsklick auf die Plakette
+schaltet das taegliche Nachschauen ab.
 
 MILK-SHAKE, DIE MODULATION
 Acht Modulatoren bewegen Regler von selbst, der Regler bleibt dabei stehen. Ein

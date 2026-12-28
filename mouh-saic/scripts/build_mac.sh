@@ -81,7 +81,17 @@ ditto "$AU" "$STAGE/pkg/Library/Audio/Plug-Ins/Components/$NAME.component"
 # Ohne diese Datei wuerde der Installer eine vorhandene Kopie an anderer Stelle ueberschreiben
 pkgbuild --analyze --root "$STAGE/pkg" "$STAGE/components.plist" >/dev/null
 for I in 0 1; do plutil -replace $I.BundleIsRelocatable -bool NO "$STAGE/components.plist"; done
-pkgbuild --root "$STAGE/pkg" --component-plist "$STAGE/components.plist" --identifier com.copycow.moosaic.pkg --version "$VERSION" --install-location / "$DIST/$NAME $VERSION Installer.pkg"
+# Nach dem Installieren die Kopie desselben Plugins aus dem Benutzerordner nehmen, sonst taucht es doppelt auf
+mkdir -p "$STAGE/scripts"
+cat > "$STAGE/scripts/postinstall" <<S
+#!/bin/sh
+U="\$(stat -f %Su /dev/console 2>/dev/null)"
+H="\$(dscl . -read "/Users/\$U" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: //')"
+[ -n "\$H" ] && [ -d "\$H/Library/Audio/Plug-Ins" ] && rm -rf "\$H/Library/Audio/Plug-Ins/VST3/$NAME.vst3" "\$H/Library/Audio/Plug-Ins/Components/$NAME.component"
+exit 0
+S
+chmod 755 "$STAGE/scripts/postinstall"; sh -n "$STAGE/scripts/postinstall"
+pkgbuild --root "$STAGE/pkg" --scripts "$STAGE/scripts" --component-plist "$STAGE/components.plist" --identifier com.copycow.moosaic.pkg --version "$VERSION" --install-location / "$DIST/$NAME $VERSION Installer.pkg"
 ditto "$VST3" "$STAGE/zip/$NAME.vst3"; ditto "$AU" "$STAGE/zip/$NAME.component"; cp docs/MANUAL.txt "$STAGE/zip/"
 ditto -c -k --norsrc "$STAGE/zip" "$DIST/$NAME $VERSION macOS.zip"
 rm -rf "$STAGE"

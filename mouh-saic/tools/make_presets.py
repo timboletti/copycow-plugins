@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# Writes Source/Presets.inc: 420 factory presets in 14 categories of 30.
+# Writes Source/Presets.inc: the factory presets named in keep.json. families.py still describes 420 sounds; in 1.8.0 all of
+# them were rendered with the same piece of music and only those that differ audibly were kept.
 # Every family of sounds is designed by hand below; a~b is a range, a|b a choice. For each name the script takes the
 # variant that is furthest away from everything chosen so far, skipping seeds listed in rejected.json (levels, see Tests).
 import json,math,os,random,re,sys
@@ -52,8 +53,9 @@ for cat,old,fam in CATS:
     assert len(rows)==30,(cat,len(rows))
     for n,t,s in rows:
         assert n not in names,n; names.add(n); assert len(n)<=26,n; out.append((cat,n,t,s))
-assert len(out)==420 and len({t for _,_,t,_ in out})==420
+assert len({t for _,_,t,_ in out})==len(out)
+keep=json.load(open(here+'/keep.json')); assert set(keep)<=names and len(set(keep))==len(keep) and out[0][1] in keep; out=[o for o in out if o[1] in set(keep)]
 with open(here+'/../Source/Presets.inc','w') as f:
     f.write('// Written by tools/make_presets.py, do not edit by hand. { category, name, values that differ from the defaults }\n')
     for c,n,t,_ in out: f.write(f'{{ "{c}", "{n}", "{t}" }},\n')
-json.dump([[n,s] for _,n,_,s in out],open(here+'/seeds.json','w')); print('420 presets')
+json.dump([[n,s] for _,n,_,s in out],open(here+'/seeds.json','w')); print(len(out),'presets')

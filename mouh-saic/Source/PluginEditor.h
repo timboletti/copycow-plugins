@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/Parts.h"
+#include "updatelamp.h"
 
 // What the display writes for a parameter, and what the panel calls it right now.
 juce::String shownValue (const MooProcessor&, int pid);
@@ -87,5 +88,6 @@ private:
     std::vector<std::unique_ptr<Knob>> knobs; std::vector<std::unique_ptr<Lamp>> lamps; std::vector<std::unique_ptr<ModKnob>> modKnobs; std::vector<std::unique_ptr<ModLed>> modLeds; std::vector<juce::Component*> drawerParts;
     Lamp *freeze = nullptr, *undo = nullptr, *styles[3] {}, *groups[kNumGroups] {}; juce::Image keep[2];
     std::unique_ptr<juce::ButtonParameterAttachment> freezeAtt; juce::TooltipWindow tips { this, 700 }; double last = 0; bool resizing = false;
+    copycow::UpdateLamp updates;        // last, so that it goes first
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MooEditor)
 };

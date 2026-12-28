@@ -321,6 +321,7 @@ MooEditor::MooEditor (MooProcessor& p) : AudioProcessorEditor (p), proc (p), dis
     content.addChildComponent (mapLayer); mapLayer.setBounds (0, 0, kW, kDrawerY + kDrawerH); mapLayer.onDone = [this] { map (-1); }; shaker.onMap = [this] (int m) { map (m); };
     shownLook = proc.look; showBodies(); setResizable (true, true); fitWindow();
     proc.changed.addChangeListener (this); sync(); last = juce::Time::getMillisecondCounterHiRes(); startTimerHz (30);
+    updates.attach (content, badge, display.getBounds(), theme::screen (20).getTypefacePtr(), "mouh-saic", "MOUH-SAIC", JucePlugin_VersionString);
 }
 void MooEditor::map (int m) { shaker.mapping = m; mapLayer.start (m); }
 std::vector<MapLayer::Spot> MapLayer::all() const { auto s = spots; if (mod >= 0) { const auto n = (size_t) ((mod + 1) % kMods); s.push_back (rate[n]); s.push_back (depth[n]); } return s; }
