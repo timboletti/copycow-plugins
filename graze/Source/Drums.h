@@ -16,7 +16,7 @@ public:
         rate = 2.0f * (float) sr; dcCoeff = std::exp (-6.2831853f * 12.0f / rate); chokeStep = std::exp (-1.0f / (0.006f * rate)); tailStep = std::exp (-1.0f / (0.0015f * rate));
         double sum = 0; for (int i = 0; i < taps; ++i) { const double k = 2 * i + 1, x = k / (ahead + 1); half[i] = (float) (std::sin (1.5707963267948966 * k) / (3.141592653589793 * k) * bessel (6.8 * std::sqrt (1.0 - x * x)) / bessel (6.8)); sum += half[i]; }
         for (auto& h : half) h = (float) (h * 0.25 / sum);   // tiefe Frequenzen genau in Originallautstaerke
-        reset();
+        glide = 1.0f - std::exp (-1.0f / (0.005f * rate)); std::copy (level, level + 11, smooth); reset();
     }
     void reset()
     {
@@ -39,6 +39,8 @@ public:
         for (int64_t m = now; m < head; ++m) shape (m);
     }
 
+    void setLevel (int lane, float gain) { level[lane] = gain; }   // 1 = wie gerechnet
+
     float next()
     {
         float y = 0.5f * shaped[at (now)]; for (int i = 0; i < taps; ++i) y += half[i] * (shaped[at (now - 2 * i - 1)] + shaped[at (now + 2 * i + 1)]);
@@ -46,6 +48,7 @@ public:
     }
 
 private:
+    float level[11] { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, smooth[11] { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, glide = 0.002f;
     static constexpr int ring = 256, taps = 24, ahead = 2 * taps - 1;
     struct Voice { int n = 0; float gain = 0, tail = 0, choke = 0; float p[4] {}, f1 = 0, f2 = 0, g1 = 0, g2 = 0; bool nine = false, active = false, ringing = false; };
 
@@ -60,7 +63,7 @@ private:
             const int64_t i = head >> 1;
             if ((head & 1) == 0) { white[at (i + taps)] = noise(); hiss[at (head)] = white[at (i)]; }
             else { float s = 0; for (int k = 0; k < taps; ++k) s += half[k] * (white[at (i - k)] + white[at (i + 1 + k)]); hiss[at (head)] = 2.0f * s; }
-            metalStep(); steel[at (head)] = metal;
+            metalStep(); steel[at (head)] = metal; for (int l = 0; l < 11; ++l) smooth[l] += (level[l] - smooth[l]) * glide;
             for (int l = 0; l < 11; ++l) voice (l, head);
             shape (head);
         }
@@ -84,7 +87,7 @@ private:
         const float y = raw[l][at (m)] - raw[l][at (m - 1)] + dcCoeff * clean[l][at (m - 1)]; clean[l][at (m)] = y;
         if (! voices[l].active && std::abs (y) < 1.0e-6f) voices[l].ringing = false;
     }
-    void shape (int64_t m) { float s = 0; for (auto& c : clean) s += c[at (m)]; shaped[at (m)] = std::tanh (s * 0.75f); }
+    void shape (int64_t m) { float s = 0; for (int l = 0; l < 11; ++l) s += clean[l][at (m)] * smooth[l]; shaped[at (m)] = std::tanh (s * 0.75f); }
 
     static float length (int l, bool nine)
     {

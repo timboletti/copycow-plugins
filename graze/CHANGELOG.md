@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 (2026-12-28)
+### New
+- A small LEVEL knob for each of the eleven sounds. It also makes the MIDI notes softer or louder, so it works with your own drums and a TR-8S
+- COW or HAY: a small switch below the meadow. HAY takes the cow away and shows haystacks instead, the higher the stack, the more is played there
+- Hover over any knob, button or part of the display and a short note tells you what you will hear
+### Changed
+- More room: the plug-in is a little wider and taller, the plates are sorted and carry black labels
+- Projects from 2.2 sound the same as before
+
 ## 2.2.0 (2026-12-28)
 ### New
 - A small red light next to the COPYCOW badge tells you when there is an update, and what is new

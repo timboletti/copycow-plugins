@@ -3,7 +3,10 @@
 
 using namespace juce;
 const StringArray GrazeProcessor::knobIds { "kick", "snare", "ltom", "mtom", "htom", "rim", "clap", "hats", "ohat", "crash", "ride",
-                                                   "chaos", "swing", "roam", "steps", "human", "range", "speed", "loop" };
+                                                   "chaos", "swing", "roam", "steps", "human", "range", "speed", "loop",
+                                                   "level1", "level2", "level3", "level4", "level5", "level6", "level7", "level8", "level9", "level10", "level11" };
+
+String GrazeProcessor::levelText (float v) { const float d = 20.0f * std::log10 (jmax (1.0e-4f, 2.0f * v)); return v < 0.004f ? String ("OFF") : std::abs (d) < 0.05f ? String ("0 DB") : (d > 0 ? "+" : "") + String (d, 1) + " DB"; }
 
 static AudioProcessorValueTreeState::ParameterLayout makeLayout()
 {
@@ -57,6 +60,10 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
             layout.add (std::make_unique<AudioParameterFloat> (ParameterID { GrazeProcessor::cellId (s, t), 1 }, name + "to " + targets[t], NormalisableRange<float> (-1, 1), 0.0f, percent));
     }
     for (int s = 0; s < 8; ++s) layout.add (std::make_unique<AudioParameterBool> (ParameterID { "mod" + String (s + 1) + "On", 2 }, "Mod " + String (s + 1) + " On", true));
+    for (int i = 0; i < graze::kLanes; ++i)
+        layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "level" + String (i + 1), 4 }, String (names[i]) + " Level", NormalisableRange<float> (0, 1), 0.5f,
+            AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return GrazeProcessor::levelText (v); })
+                .withValueFromStringFunction ([] (const String& t) { return t.containsIgnoreCase ("off") ? 0.0f : jlimit (0.0f, 1.0f, 0.5f * std::pow (10.0f, t.getFloatValue() / 20.0f)); })));
     return layout;
 }
 
@@ -70,7 +77,7 @@ GrazeProcessor::GrazeProcessor()
     for (int i = 0; i < graze::kLanes; ++i)
     {
         const String n (i + 1); const auto k = (size_t) i;
-        dens[k] = raw (knobIds[i]); notes[k] = raw ("note" + n); laneOn[k] = raw ("lane" + n); shifts[k] = raw ("shift" + n); kits[k] = raw ("kit" + n);
+        dens[k] = raw (knobIds[i]); notes[k] = raw ("note" + n); laneOn[k] = raw ("lane" + n); shifts[k] = raw ("shift" + n); kits[k] = raw ("kit" + n); levels[k] = raw ("level" + n);
     }
     for (int i = 0; i < 4; ++i) corners[(size_t) i] = raw ("corner" + String (i + 1));
     for (int s = 0; s < 8; ++s)
@@ -150,7 +157,8 @@ void GrazeProcessor::randomiseMods()
 
 void GrazeProcessor::prepareToPlay (double sr, int)
 {
-    sampleRate = sr; queued = 0; held.fill (0); wasPlaying = false; expectedPpq = -1.0e9; drums.prepare (sr); stepper.restart(); modulator.prepare(); idleSeconds = 0;
+    sampleRate = sr; queued = 0; held.fill (0); wasPlaying = false; expectedPpq = -1.0e9; for (int l = 0; l < graze::kLanes; ++l) drums.setLevel (l, levelOf (l));
+    drums.prepare (sr); stepper.restart(); modulator.prepare(); idleSeconds = 0;
 }
 
 void GrazeProcessor::push (Event e) { if (queued < (int) queue.size()) queue[(size_t) queued++] = e; }
@@ -233,14 +241,16 @@ void GrazeProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     std::sort (due.begin(), due.begin() + numDue, [] (const Event& a, const Event& b)
                { return a.samples != b.samples ? a.samples < b.samples : (a.velocity <= 0) > (b.velocity <= 0); });
 
+    for (int l = 0; l < graze::kLanes; ++l) drums.setLevel (l, levelOf (l));
     int next = 0; const bool audible = output() == Sound;
     auto fire = [&] (const Event& e)
     {
         auto& count = held[(size_t) e.note];
         if (e.velocity > 0)
         {
-            if (count > 0) midi.addEvent (MidiMessage::noteOff (heldChannel[(size_t) e.note], e.note), e.samples);   // gleiche Note neu anschlagen
-            midi.addEvent (MidiMessage::noteOn (e.channel, e.note, e.velocity), e.samples); ++count; heldChannel[(size_t) e.note] = e.channel;
+            const float gain = levelOf (e.lane); const bool sounds = gain > 0.008f;   // LEVEL ganz links: auch keine MIDI-Note
+            if (sounds && count > 0) midi.addEvent (MidiMessage::noteOff (heldChannel[(size_t) e.note], e.note), e.samples);   // gleiche Note neu anschlagen
+            if (sounds) { midi.addEvent (MidiMessage::noteOn (e.channel, e.note, jlimit (1.0f / 127.0f, 1.0f, e.velocity * gain)), e.samples); ++count; heldChannel[(size_t) e.note] = e.channel; }
             flash[(size_t) e.lane] = e.velocity;
             if (audible) drums.trigger (e.lane, e.velocity, kit909 (e.lane));
         }
@@ -323,7 +333,8 @@ File GrazeProcessor::writeMidiClip() const
             shaker.played (l, h.velocity);
             const double at = (i * 0.25 + h.delayPpq + h.delaySeconds * bpm / 60.0) * tpq;
             const int note = output() == Tr8s ? graze::kLaneNotes[l] : roundToInt (notes[(size_t) l]->load());
-            seq.addEvent (MidiMessage::noteOn (1, note, h.velocity).withTimeStamp (std::round (at)));
+            const float gain = levelOf (l); if (gain < 0.008f) continue;
+            seq.addEvent (MidiMessage::noteOn (1, note, jlimit (1.0f / 127.0f, 1.0f, h.velocity * gain)).withTimeStamp (std::round (at)));
             seq.addEvent (MidiMessage::noteOff (1, note).withTimeStamp (std::round (at + 0.11 * tpq)));
         }
         for (int k = 1; k < 4; ++k) shaker.run (g * 4 + k, true, bpm, mods);
@@ -343,7 +354,7 @@ void GrazeProcessor::getStateInformation (MemoryBlock& data)
     auto state = apvts.copyState();
     String l; for (auto& c : locks) l << (int) c.load();
     state.setProperty ("locks", l, nullptr); state.setProperty ("v", 2, nullptr); state.setProperty ("preset", presetIndex, nullptr); state.setProperty ("presetName", presetName, nullptr);
-    state.setProperty ("dirty", dirty, nullptr); state.setProperty ("look", look, nullptr); state.setProperty ("modOpen", modOpen, nullptr); state.setProperty ("size", sizePercent, nullptr);
+    state.setProperty ("dirty", dirty, nullptr); state.setProperty ("look", look, nullptr); state.setProperty ("modOpen", modOpen, nullptr); state.setProperty ("size", sizePercent, nullptr); state.setProperty ("cows", cows, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, data);
 }
 
@@ -373,6 +384,7 @@ void GrazeProcessor::setStateInformation (const void* data, int size)
     dirty = state.getProperty ("dirty", false);
     look = jlimit (0, 3, (int) state.getProperty ("look", 1));
     modOpen = state.getProperty ("modOpen", false);
+    cows = jlimit (0, 1, (int) state.getProperty ("cows", 1));
     sizePercent = jlimit (50, 150, (int) state.getProperty ("size", 90));
 }
 

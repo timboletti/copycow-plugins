@@ -1,21 +1,21 @@
-// Display: Weide, Pattern und Presetliste, 880 x 364. Wird nur von Editor.cpp eingebunden.
+// Display: Weide, Pattern und Presetliste, 960 x 364. Wird nur von Editor.cpp eingebunden.
 #pragma once
 
-struct GrazeEditor::Screen : Component
+struct GrazeEditor::Screen : Component, TooltipClient
 {
     explicit Screen (GrazeEditor& e) : ed (e), proc (e.proc) { setMouseCursor (MouseCursor::PointingHandCursor); }
 
-    static constexpr int height = 364;
-    static constexpr float mx = 18, my = 66, mw = 382, mh = 262, gx = 522, gy = 48, gw = 342, gh = 298, nameX = 412, cw = mw / 8, ch = mh / 8, lh = gh / 11, sw = gw / 16;
+    static constexpr int width = 960, height = 364;
+    static constexpr float mx = 18, my = 66, mw = 382, mh = 262, gx = 522, gy = 48, gw = 422, gh = 298, nameX = 412, cw = mw / 8, ch = mh / 8, lh = gh / 11, sw = gw / 16;
 
     void message (const String& a, const String& b) { msgA = a; msgB = b; msgUntil = Time::getMillisecondCounter() + 1600; repaint(); }
 
     void paint (Graphics& g) override
     {
-        g.setColour (dark); g.fillRect (3, 3, 874, height - 6);
+        g.setColour (dark); g.fillRect (3, 3, width - 6, height - 6);
         if (browser) paintBrowser (g); else paintMain (g);
         g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.26f));
-        for (int y = 3; y < height - 3; y += 3) g.fillRect (3, y, 874, 1);
+        for (int y = 3; y < height - 3; y += 3) g.fillRect (3, y, width - 6, 1);
     }
 
     void chip (Graphics& g, float x, float w, const String& t, Colour c = mint)
@@ -35,7 +35,7 @@ struct GrazeEditor::Screen : Component
         if (now < msgUntil) { text (g, msgA, nameX, 29, rose, 21); text (g, msgB, nameX + 9 + widthOf (pixel (21), msgA), 29, mint, 21); }
         else if (hoverLane >= 0) text (g, hoverName ? "ON / OFF   RIGHT CLICK: MORE" : "DRAG = SHIFT  CLICK = LOCK", nameX, 29, rose, 19);
         else text (g, s.euclid ? String ("EUCLID") : blend (s), nameX, 29, mint, 21);
-        const char* outs[] = { "SOUND", "MIDI", "TR-8S" }; const int o = proc.output(); chip (g, 672, 84, outs[o], o == 0 ? mint : yellow); chip (g, 766, 98, "DRAG MIDI");
+        const char* outs[] = { "SOUND", "MIDI", "TR-8S" }; const int o = proc.output(); chip (g, 752, 84, outs[o], o == 0 ? mint : yellow); chip (g, 846, 98, "DRAG MIDI");
 
         paintMeadow (g, s, cow, beat, now, step, run); paintPattern (g, s, beat, step, run);
         if (menu >= 0) paintMenu (g, s);
@@ -80,6 +80,36 @@ struct GrazeEditor::Screen : Component
 
     //==========================================================================
     // Jedes Feld zeigt sein eigenes Pattern: gelb Kick, rosa Snare und Clap, tuerkis Hats, unten Toms und Rim
+    // Heu: je Feld drei Stapel, so hoch wie dort gespielt wird. Gelb Kick, rosa Snare, Clap, Rim und Toms, tuerkis Hats und Ride
+    struct Stacks { int n[3] {}; };
+    static Stacks stacksOf (const graze::Settings& s, const graze::Pad& p, int j)
+    {
+        static constexpr int family[kLanes] = { 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2 }; static constexpr float per[3] = { 1.6f, 2.0f, 2.7f }; int hits[3] {}; Stacks o;
+        for (int l = 0; l < kLanes; ++l) if (s.lane[l] && l != graze::kCrash && s.density[l] > 0.03f) for (int t = 0; t < s.steps; ++t) if (const double v = p.v[l][t]; v > 0.6 && v >= graze::limit (j, s.density[l])) ++hits[family[l]];
+        for (int f = 0; f < 3; ++f) o.n[f] = jmin (5, (int) std::ceil ((float) hits[f] / per[f]));
+        return o;
+    }
+    void drawStacks (Graphics& g, float x, float y, const Stacks& k, const float* hot) const   // hot: 0 bis 1 je Stapel, nullptr = liegt still
+    {
+        const Colour calm[] = { Colour (0xffa8842a), Colour (0xffa83a72), Colour (0xff188a86) }, bright[] = { yellow, rose, Colour (0xff2df5d0) };
+        for (int f = 0; f < 3; ++f) for (int h = 0; h < k.n[f]; ++h)
+        {
+            const float X = x + 4 + (float) f * 14, Y = y + ch - 7.5f - (float) h * 5.4f; g.setColour (hot ? bright[f].interpolatedWith (Colours::white, hot[f]) : calm[f]); g.fillRect (X, Y, 12.0f, 4.4f);
+            g.setColour (dark.withAlpha (0.5f)); g.fillRect (X + 3 + (float) (h % 2) * 2, Y + 1, 1.0f, 2.4f); g.fillRect (X + 8 - (float) (h % 2), Y + 1, 1.0f, 2.4f);
+        }
+    }
+    void bakeHay (const graze::Settings& s)
+    {
+        std::array<float, 4 + 2 * kLanes + 1> key {}; for (int i = 0; i < 4; ++i) key[(size_t) i] = (float) s.corner[i]; for (int l = 0; l < kLanes; ++l) { key[(size_t) (4 + l)] = s.density[l]; key[(size_t) (4 + kLanes + l)] = s.lane[l] ? 1.0f : 0.0f; } key.back() = (float) s.steps;
+        if (hay.isValid() && key == hayKey) return;
+        hayKey = key; hay = Image (Image::ARGB, (int) (mw * 2), (int) (mh * 2), true); Graphics g (hay); g.addTransform (AffineTransform::scale (2.0f)); graze::Pad p;
+        for (int j = 0; j < 8; ++j) for (int i = 0; i < 8; ++i)
+        {
+            const float x = (float) i * cw, y = (float) j * ch; const bool border = i == 3 || i == 4 || j == 3 || j == 4; p.make (s.corner, i, j);
+            g.setColour (Colour (border ? 0xff120e30 : 0xff1a1442)); g.fillRect (x + 1, y + 1, cw - 2, ch - 2); drawStacks (g, x, y, stacksOf (s, p, j), nullptr);
+        }
+    }
+
     void bakeMeadow (const graze::Settings& s)
     {
         if (meadow.isValid() && std::equal (s.corner, s.corner + 4, baked)) return;
@@ -95,7 +125,7 @@ struct GrazeEditor::Screen : Component
         }
     }
 
-    Point<float> at (graze::Pos q) const { return { mx + jlimit (0.07f, 0.93f, q.x) * mw, my + jlimit (0.2f, 0.985f, q.y + 0.10f) * mh }; }
+    Point<float> at (graze::Pos q) const { if (proc.cows == 0) return { mx + jlimit (0.02f, 0.98f, q.x) * mw, my + jlimit (0.03f, 0.97f, q.y) * mh }; return { mx + jlimit (0.07f, 0.93f, q.x) * mw, my + jlimit (0.2f, 0.985f, q.y + 0.10f) * mh }; }
 
     void paintMeadow (Graphics& g, const graze::Settings& s, graze::Pos cow, graze::Pos beat, uint32 now, int64 step, bool run)
     {
@@ -103,12 +133,17 @@ struct GrazeEditor::Screen : Component
         if (s.euclid) paintRings (g, s, beat, step, run);
         else
         {
-            bakeMeadow (s); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.setOpacity (1.0f); g.drawImage (meadow, Rectangle<float> (mx, my, mw, mh));
+            const bool cows = proc.cows != 0; if (cows) bakeMeadow (s); else bakeHay (proc.currentSettings()); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.setOpacity (1.0f); g.drawImage (cows ? meadow : hay, Rectangle<float> (mx, my, mw, mh));
             for (int i = 0; i < 8; ++i) for (int j = 0; j < 8; ++j)
             {
                 const Rectangle<float> r (mx + (float) i * cw + 1, my + (float) j * ch + 1, cw - 2, ch - 2); const float e = eaten[i][j] == 0 ? 0.0f : jlimit (0.0f, 1.0f, 1.0f - (float) (now - eaten[i][j]) / 6000.0f);
-                if (i == ci && j == cj) { g.setColour (Colour (0xffb45cff).withAlpha (0.42f + 0.33f * (run ? jmin (1.0f, ed.glow[0]) : 0.0f))); g.fillRect (r); g.setColour (yellow); g.drawRect (r, 2.0f); }   // spielt gerade
-                else { if (e > 0) { g.setColour (dark.withAlpha (0.55f * e)); g.fillRect (r); } if (i == ti && j == tj) { g.setColour (yellow.withAlpha (0.6f)); g.drawRect (r, 1.0f); } }                       // kommt als naechstes
+                if (! cows && i == ci && j == cj)
+                {
+                    float hot[3] {}; if (run) { hot[0] = ed.glow[0]; for (int l = 1; l < 7; ++l) hot[1] = jmax (hot[1], ed.glow[l]); for (int l = 7; l < kLanes; ++l) hot[2] = jmax (hot[2], ed.glow[l]); }
+                    g.setColour (Colour (0xff3a2470)); g.fillRect (r); drawStacks (g, r.getX() - 1, r.getY() - 1, stacksOf (s, playing, cj), hot); g.setColour (yellow); g.drawRect (r, 2.0f);
+                }
+                else if (i == ci && j == cj) { g.setColour (Colour (0xffb45cff).withAlpha (0.42f + 0.33f * (run ? jmin (1.0f, ed.glow[0]) : 0.0f))); g.fillRect (r); g.setColour (yellow); g.drawRect (r, 2.0f); }   // spielt gerade
+                else { if (cows && e > 0) { g.setColour (dark.withAlpha (0.55f * e)); g.fillRect (r); } if (i == ti && j == tj) { g.setColour (yellow.withAlpha (0.6f)); g.drawRect (r, 1.0f); } }                       // kommt als naechstes
             }
             for (int n = 0; n < 4; ++n) drawCorner (g, n, graze::kGenreNames[s.corner[n]], menu == n);
         }
@@ -124,7 +159,27 @@ struct GrazeEditor::Screen : Component
                 if (i) { g.setColour (pink.withAlpha (0.8f * (1.0f - (float) i / 110.0f))); g.drawLine ({ last, p }, 1.8f); } last = p;
             }
         }
-        paintCow (g, s, cow, now, run);
+        if (proc.cows != 0) paintCow (g, s, cow, now, run);
+        else { const auto q = at (cow); Path d; d.addQuadrilateral (q.x, q.y - 7, q.x + 7, q.y, q.x, q.y + 7, q.x - 7, q.y); g.setColour (s.drunk ? pink : Colours::white); g.fillPath (d); g.setColour (dark); g.strokePath (d, PathStrokeType (2)); }
+        // Kleiner Schieber: Kuh oder Heu
+        const bool cows = proc.cows != 0; const float X = mx + mw * 0.5f, Y = my + mh + 14; const Colour lit = cows ? mint : yellow, off (0xff7a6bc0);
+        text (g, "COW", X - 21, Y + 5, cows ? mint : off, 18, 2); text (g, "HAY", X + 21, Y + 5, cows ? off : yellow, 18); g.setColour (lit); g.drawRoundedRectangle (X - 14, Y - 6.5f, 28, 13, 6.5f, 1.4f); g.fillEllipse (X + (cows ? -11.0f : 3.0f), Y - 4, 8, 8);
+    }
+    Rectangle<float> viewBox() const { return { mx + mw * 0.5f - 56, my + mh + 2, 112, 26 }; }
+
+    String getTooltip() override
+    {
+        const auto p = getMouseXYRelative().toFloat(); const bool euclid = proc.currentSettings().euclid; if (isMouseButtonDown()) return {};
+        if (browser) return p.y < 40 && p.x > 820 ? "Back to the meadow." : p.x < 124 ? "Pick a group." : "Click a name to load it.";
+        if (menu >= 0) return {};
+        if (viewBox().contains (p)) return "COW: watch her graze. HAY: no animals, the stacks show how much each field plays. Same sound.";
+        if (! euclid) for (int n = 0; n < 4; ++n) if (cornerBox (n).contains (p)) return "Click to choose the genre for this corner of the meadow.";
+        if (p.y < 40) return p.x < mx + 26 ? "Previous preset." : p.x < mx + mw - 26 ? "Click to open the preset list." : p.x < mx + mw + 10 ? "Next preset." : p.x >= 752 && p.x < 840 ? "SOUND: built-in drums plus MIDI. MIDI: notes only. TR-8S: notes for the Roland on channel 10." : p.x >= 846 ? "Drag it into a clip slot to get four bars as MIDI." : "";
+        if (p.x < mx + mw + 6) return euclid ? "Drag to change the rings: left and right turns them, up and down makes some of them shorter." : "Drag across the fields. Each one plays its own beat, further down is busier. Corners set the genres.";
+        if (p.y < gy || p.y > gy + gh) return {};
+        if (p.x < gx - 32) return "Click: this sound on or off. Right-click: MIDI note, solo and more.";
+        if (p.x < gx) return "Click to switch this sound between 808 and 909.";
+        return "Click a step: always on, always off, back to auto. Drag sideways to shift the whole row.";
     }
 
     void paintRings (Graphics& g, const graze::Settings& s, graze::Pos beat, int64 step, bool run)
@@ -189,7 +244,7 @@ struct GrazeEditor::Screen : Component
 
     void paintBrowser (Graphics& g)
     {
-        text (g, proc.presetName + (proc.dirty ? " *" : ""), 18, 29, yellow, 22); text (g, String (proc.presetIndex + 1) + "/" + String (graze::kNumPresets), 412, 29, rose, 20); chip (g, 766, 98, "CLOSE");
+        text (g, proc.presetName + (proc.dirty ? " *" : ""), 18, 29, yellow, 22); text (g, String (proc.presetIndex + 1) + "/" + String (graze::kNumPresets), 412, 29, rose, 20); chip (g, 846, 98, "CLOSE");
         for (int i = 0; i < graze::kNumBanks; ++i)
         {
             const float y = 44.0f + (float) i * 22; if (i == bank) { g.setColour (Colour (0xff5b2f9c)); g.fillRect (12.0f, y, 104.0f, 21.0f); }
@@ -197,9 +252,9 @@ struct GrazeEditor::Screen : Component
         }
         for (int i = graze::kBankStart[bank]; i < graze::kBankStart[bank + 1]; ++i)
         {
-            const int q = (i - graze::kBankStart[bank]) / 3, k = (i - graze::kBankStart[bank]) % 3; const float x = 132 + (float) k * 246, y = 44 + (float) q * 30.8f; const auto& p = graze::kPresets[i]; const bool on = proc.presetName == p.name;
-            if (on) { g.setColour (pink); g.fillRect (x, y, 240.0f, 28.0f); }
-            text (g, p.name, x + 6, y + 20, on ? dark : mint, 20); if (p.kit909) text (g, "909", x + 234, y + 19, on ? dark : Colour (0xff6a5bb0), 15, 2); else text (g, "808", x + 234, y + 19, on ? dark : Colour (0xff6a5bb0), 15, 2);
+            const int q = (i - graze::kBankStart[bank]) / 3, k = (i - graze::kBankStart[bank]) % 3; const float x = 132 + (float) k * 272, y = 44 + (float) q * 30.8f; const auto& p = graze::kPresets[i]; const bool on = proc.presetName == p.name;
+            if (on) { g.setColour (pink); g.fillRect (x, y, 266.0f, 28.0f); }
+            text (g, p.name, x + 6, y + 20, on ? dark : mint, 20); if (p.kit909) text (g, "909", x + 260, y + 19, on ? dark : Colour (0xff6a5bb0), 15, 2); else text (g, "808", x + 260, y + 19, on ? dark : Colour (0xff6a5bb0), 15, 2);
         }
     }
 
@@ -211,9 +266,9 @@ struct GrazeEditor::Screen : Component
         const auto p = e.position; draggingCow = dragMidi = false;
         if (browser)
         {
-            if (p.y < 40) { if (p.x > 740) browser = false; repaint(); return; }
+            if (p.y < 40) { if (p.x > 820) browser = false; repaint(); return; }
             if (p.x < 124) bank = jlimit (0, graze::kNumBanks - 1, (int) ((p.y - 44) / 22));
-            else { const int c = (int) ((p.x - 132) / 246), q = (int) ((p.y - 44) / 30.8f); const int i = graze::kBankStart[bank] + q * 3 + c; if (p.x >= 132 && p.y >= 44 && c < 3 && i < graze::kBankStart[bank + 1]) proc.loadPreset (i); }
+            else { const int c = (int) ((p.x - 132) / 272), q = (int) ((p.y - 44) / 30.8f); const int i = graze::kBankStart[bank] + q * 3 + c; if (p.x >= 132 && p.y >= 44 && c < 3 && i < graze::kBankStart[bank + 1]) proc.loadPreset (i); }
             repaint(); return;
         }
         const bool euclid = proc.currentSettings().euclid;
@@ -224,13 +279,14 @@ struct GrazeEditor::Screen : Component
             menu = -1; repaint(); return;
         }
         if (! euclid) for (int n = 0; n < 4; ++n) if (cornerBox (n).expanded (3).contains (p)) { menu = n; repaint(); return; }
+        if (viewBox().contains (p)) { ed.setCows (proc.cows == 0); repaint(); return; }
         if (p.y < 40)
         {
             if (p.x < mx + 26) proc.loadPreset (proc.presetIndex - 1);
             else if (p.x > mx + mw - 26 && p.x < mx + mw + 10) proc.loadPreset (proc.presetIndex + 1);
             else if (p.x < mx + mw) { bank = graze::kPresets[proc.presetIndex].bank; browser = true; }
-            else if (p.x >= 672 && p.x < 760) { const int o = (proc.output() + 1) % 3; proc.setParam ("out", (float) o); const char* t[] = { "SOUND + MIDI", "MIDI ONLY", "TR-8S, CHANNEL 10" }; message ("OUT", t[o]); }
-            else if (p.x >= 766) { dragMidi = true; message ("DRAG MIDI", "INTO A CLIP SLOT"); }
+            else if (p.x >= 752 && p.x < 840) { const int o = (proc.output() + 1) % 3; proc.setParam ("out", (float) o); const char* t[] = { "SOUND + MIDI", "MIDI ONLY", "TR-8S, CHANNEL 10" }; message ("OUT", t[o]); }
+            else if (p.x >= 846) { dragMidi = true; message ("DRAG MIDI", "INTO A CLIP SLOT"); }
             repaint(); return;
         }
         if (p.x < mx + mw + 6)
@@ -303,7 +359,7 @@ struct GrazeEditor::Screen : Component
         repaint();
     }
 
-    GrazeEditor& ed; GrazeProcessor& proc; graze::Pad playing; Image meadow; int baked[4] = { -1, -1, -1, -1 };
+    GrazeEditor& ed; GrazeProcessor& proc; graze::Pad playing; Image meadow, hay; std::array<float, 4 + 2 * kLanes + 1> hayKey {}; int baked[4] = { -1, -1, -1, -1 };
     struct { float x = -1, y = 0, face = 1, walk = 0, graze = 1, step = 0; uint32 last = 0; } walker;   // Kuh im Display
     uint32 eaten[8][8] {}; uint32 msgUntil = 0; String msgA, msgB; int bank = 1, menu = -1; bool browser = false, draggingCow = false, dragMidi = false, shifting = false, hoverName = false; int hoverLane = -1, pressLane = -1, pressStep = 0, shiftStart = 0;
 };

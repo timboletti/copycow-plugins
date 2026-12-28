@@ -1,4 +1,4 @@
-COPYCOW GRAZE 2.2.0
+COPYCOW GRAZE 2.3.0
 Let the beat wander
 
 GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber eine Weide mit 64 Feldern, und jedes
@@ -7,7 +7,7 @@ Der Beat kommt als MIDI heraus und auf Wunsch auch ueber eingebaute 808- und 909
 
 
 INSTALLIEREN
-"CC GRAZE 2.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC GRAZE 2.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -36,27 +36,26 @@ DIE TR-8S SPIELEN
 
 ALLE REGLER BEDIENEN
 Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stellt
-zurueck. Der Wert steht beim Drehen im Display.
+zurueck. Der Wert steht beim Drehen im Display. Bleibt die Maus kurz stehen, erscheint
+ein Hinweis, was man hoert.
 
 
 OBERE PLATTE: DIE ELF SPUREN
+HITS, grosse Regler
 KICK, SNARE, LO TOM, MID TOM, HI TOM, RIM, CLAP, CL HAT, OP HAT, CRASH, RIDE
   Wie viel die Spur spielt. Links nichts, Mitte wie auf der Weide zu sehen, rechts viel.
   Die Reihenfolge ist die der Fader an der TR-8S. CRASH kommt nur alle vier Takte.
   Im EUCLID-Modus: wie viele Schlaege gleichmaessig verteilt werden, z. B. 5/16.
+LEVEL, kleine Regler
+  Lautstaerke der Spur. Mitte ist normal, ganz links aus, ganz rechts +6 dB. Die MIDI-Noten
+  werden mit leiser und lauter, das wirkt also auch auf dein Drum Rack und die TR-8S.
+  Bleibt bei Presetwechsel und RANDOM so, wie du es gestellt hast.
 LED ueber jedem Regler
   Klick schaltet die Spur aus und an. Glimmt = an, hell = Schlag, dunkel = aus.
   Bleibt beim Presetwechsel so, wie du es gestellt hast.
-RANDOM
-  Wuerfelt die vier Genres, den Ort der Kuh und die Regler neu und vergibt einen Namen.
-  STEPS, EUCLID, WANDER und die Modulation bleiben, wie sie sind.
-FILL
-  Solange du drueckst, wird der Beat dichter. Laesst sich automatisieren.
-ON
-  Schaltet GRAZE aus und an.
 
 
-PLATTE UNTEN LINKS: DAS PATTERN
+PLATTE BEAT: DAS PATTERN
 CHAOS
   Veraendert das Pattern in jedem Durchlauf zufaellig. Dieselbe Stelle im Song klingt
   trotzdem immer gleich.
@@ -74,7 +73,7 @@ EUCLID
   RIDE ist bei 808 eine Kuhglocke, bei 909 ein Becken.
 
 
-PLATTE UNTEN RECHTS: WANDER
+PLATTE COW WALK: DIE KUH LAEUFT
 WANDER
   Die Kuh laeuft von selbst los, der Beat wandert mit. Der Taster leuchtet und
   pulsiert, solange sie laeuft.
@@ -87,6 +86,16 @@ SPEED
 LOOP
   OFF, 1, 2, 4, 8 oder 16 Takte. Nach dieser Zeit ist sie wieder zu Hause, und die
   Wanderung beginnt von vorn.
+
+
+PLATTE PLAY
+RANDOM
+  Wuerfelt die vier Genres, den Ort der Kuh und die Regler neu und vergibt einen Namen.
+  STEPS, EUCLID, WANDER und die Modulation bleiben, wie sie sind.
+FILL
+  Solange du drueckst, wird der Beat dichter. Laesst sich automatisieren.
+ON
+  Schaltet GRAZE aus und an.
 
 
 DISPLAY: DIE WEIDE
@@ -105,6 +114,11 @@ Die Punkte in den Feldern
 Was die Kuh zeigt
   Sie frisst im Stehen und laeuft, wenn der Beat wandert. Mit viel DRUNK schwankt sie.
   Bei jeder Kick geht das Maul auf. Der Ring unter ihr ist pink, solange WANDER an ist.
+COW / HAY
+  Kleiner Schieber unter der Weide. COW: die Kuh grast. HAY: keine Tiere, auf jedem Feld
+  stehen Heustapel. Gelb Kick, rosa Snare, Clap, Rim und Toms, tuerkis Hats und Ride. Je
+  hoeher, desto mehr wird dort gespielt. Statt der Kuh ziehst du eine Raute. Der Klang
+  bleibt gleich.
 Gestrichelter Kreis und Linie
   Nur bei WANDER: der Auslauf der Kuh und ihr Weg in den naechsten vier Takten.
 Im EUCLID-Modus
@@ -141,7 +155,7 @@ Das erste Wort sagt, wie es klingt:
   betrunken, STUFFED randvoll.
 Das zweite Wort ist die Weide mit ihren vier Genres.
 Ein Preset setzt Genres, 808/909, SHIFT, feste Schritte und die Modulation. Spuren an/aus,
-Noten und SOUND bleiben.
+LEVEL, Noten und SOUND bleiben.
 
 
 FUSSZEILE

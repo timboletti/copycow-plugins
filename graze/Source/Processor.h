@@ -53,7 +53,7 @@ public:
     int presetIndex = 0;
     juce::String presetName;
     bool dirty = false;
-    int look = 0, sizePercent = 90;
+    int look = 0, sizePercent = 90, cows = -1;     // cows: 1 = Kuh, 0 = Heu, -1 = letzte Wahl nehmen
 
     // --- Anzeige, vom Audio-Thread geschrieben ---
     std::atomic<float> cowX { 0 }, cowY { 1 }, beatX { 0 }, beatY { 1 };   // beat = Feld, das gerade spielt
@@ -62,8 +62,10 @@ public:
     std::atomic<bool> playing { false };
     std::array<std::atomic<float>, graze::kLanes> flash {};
 
-    static const juce::StringArray knobIds;        // elf Spuren, dann CHAOS SWING DRUNK STEPS HUMAN RANGE SPEED LOOP
+    static const juce::StringArray knobIds;        // elf Spuren, dann CHAOS SWING DRUNK STEPS HUMAN RANGE SPEED LOOP, dann elf LEVEL
     enum Output { Sound, MidiOnly, Tr8s };
+    float levelOf (int lane) const { return 2.0f * levels[(size_t) lane]->load(); }   // Mitte = 1
+    static juce::String levelText (float value);
     int output() const { return juce::jlimit (0, 2, juce::roundToInt (outMode->load())); }
     bool kit909 (int lane) const { return kits[(size_t) lane]->load() > 0.5f; }
     int kitsOn909() const { int n = 0; for (int l = 0; l < graze::kLanes; ++l) n += kit909 (l); return n; }
@@ -77,7 +79,7 @@ private:
     std::array<std::atomic<int8_t>, graze::kLanes * 16> locks {};
     std::array<std::atomic<float>*, graze::kLanes> dens {};
     std::atomic<float>*x = nullptr, *y = nullptr, *chaos = nullptr, *swing = nullptr, *roam = nullptr, *steps = nullptr, *human = nullptr, *outMode = nullptr, *drunk = nullptr, *euclid = nullptr, *fill = nullptr, *on = nullptr, *range = nullptr, *speed = nullptr, *loop = nullptr;
-    std::array<std::atomic<float>*, graze::kLanes> notes {}, laneOn {}, shifts {}, kits {};
+    std::array<std::atomic<float>*, graze::kLanes> notes {}, laneOn {}, shifts {}, kits {}, levels {};
     std::array<std::atomic<float>*, 4> corners {};
     graze::Stepper stepper;
 

@@ -3,7 +3,7 @@
 #include "Processor.h"
 #include "updatelamp.h"
 
-// Alle Masse bei 100 %: Geraet 960 x 856
+// Alle Masse bei 100 %: Geraet 1040 x 918
 class GrazeEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, private juce::Timer
 {
 public:
@@ -22,6 +22,7 @@ private:
 
     void timerCallback() override;
     void setLook (int);
+    void setCows (bool);                        // Kuh oder Heu im Display
     void stepSize (int direction);
     void applySize();
     void toggleDrawer();
@@ -36,7 +37,7 @@ private:
     std::unique_ptr<Device> device;
     std::unique_ptr<Drawer> drawer;
     std::unique_ptr<MapLayer> mapLayer;
-    juce::TooltipWindow tooltips { this, 400 };
+    juce::TooltipWindow tooltips { this, 700 };
     float glow[graze::kLanes] {}, pulse = 0.85f;
     copycow::UpdateLamp updates;                // muss das letzte Member bleiben
 

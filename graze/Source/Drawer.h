@@ -10,9 +10,9 @@ struct GrazeEditor::Drawer : Component
     static String cell (int s, int t) { return GrazeProcessor::cellId (s, t); }
 
     //==========================================================================
-    struct Mini : Component
+    struct Mini : Component, SettableTooltipClient
     {
-        Mini (Drawer& d, int s, int w) : drawer (d), slot (s), what (w), radius (w == Rate ? 15.5f : 22.5f), param (*d.proc.apvts.getParameter (id (s, w))) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (id (s, w)); }
+        Mini (Drawer& d, int s, int w) : drawer (d), slot (s), what (w), radius (w == Rate ? 15.5f : 22.5f), param (*d.proc.apvts.getParameter (id (s, w))) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (id (s, w)); setTooltip (w == Rate ? "How fast this modulator moves." : "How far the target moves. In the middle nothing moves, left is upside down."); }
         void paint (Graphics& g) override
         {
             if (drawer.canMap (slot)) { const auto c = std::abs (milkshake::amount (drawer.proc.modSettings().slot[drawer.ed.mapping], what == Rate ? graze::kOwnTargets : graze::kOwnTargets + 1)) > 0.004f ? yellow : Colour (0xff2df5d0); g.setColour (c.withAlpha (0.2f)); g.fillEllipse (getLocalBounds().toFloat()); g.setColour (c); g.drawEllipse (getLocalBounds().toFloat().reduced (1.5f), 2.5f); }
@@ -30,7 +30,7 @@ struct GrazeEditor::Drawer : Component
     bool canMap (int slot) const { return ed.mapping >= 0 && slot == (ed.mapping + 1) % 8; }
 
     //==========================================================================
-    struct Panel : Component
+    struct Panel : Component, TooltipClient
     {
         explicit Panel (Drawer& d) : drawer (d) { setMouseCursor (MouseCursor::PointingHandCursor); }
         static constexpr float gx = 64, mw = 102, gg = 80, gc = (880 - 80) / (float) graze::kTargets, gh = 24, gr = 17.5f;
@@ -99,6 +99,16 @@ struct GrazeEditor::Drawer : Component
                 }
             }
         }
+        String getTooltip() override
+        {
+            const auto p = getMouseXYRelative().toFloat(); if (pick >= 0 || isMouseButtonDown()) return {};
+            if (grid) return p.y < gh ? (p.x < gg ? "Back to the overview." : "") : p.x < gg ? "Click to choose the shape." : "Drag up or down: how far this modulator moves this target. Double-click: 0.";
+            if (p.x < gx) return p.y > 130 ? "One table for everything: one modulator can move many targets." : "";
+            if (p.y < 66) return "Click to choose the shape of the movement.";
+            if (p.y < 98) return "SYNC: runs in time with the song. FREE: runs on its own.";
+            if (p.y < 130) return "Click to choose what this modulator moves.";
+            const float r = std::fmod (p.x - gx, mw); return r < 38 ? "This modulator on or off." : r < 76 ? "MAP: click it, then click a knob or the meadow." : "";
+        }
         static bool active (const milkshake::Slot& q) { for (int t = 0; t < graze::kTargets; ++t) if (std::abs (milkshake::amount (q, t)) > 0.004f) return true; return false; }
 
         void mouseDown (const MouseEvent& e) override
@@ -154,7 +164,7 @@ struct GrazeEditor::Drawer : Component
             auto* k = minis.add (new Mini (*this, s, w)); addAndMakeVisible (k); const float cx = 155.0f + 102.0f * (float) s + (w == Rate ? -25.0f : 18.0f), cy = w == Rate ? 311.0f : 304.0f;
             k->setBounds (Rectangle<float> (cx - k->radius, cy - k->radius, 2 * k->radius, 2 * k->radius).toNearestInt());
         }
-        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 896 : 786) - 22, 12, 44, 44); }
+        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); p->setTooltip (b ? "Stops all movement." : "Rolls new movements for some of the eight modulators."); addAndMakeVisible (p); p->setBounds ((b ? 896 : 786) - 22, 12, 44, 44); }
     }
     void tell (int s, int what)
     {

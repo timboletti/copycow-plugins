@@ -40,7 +40,7 @@ int main (int argc, char** argv)
     // Bilder fuer docs/screenshots: GrazeTests --bilder <Ordner>
     if (argc > 2 && String (argv[1]) == "--bilder")
     {
-        const File dir = File::getCurrentWorkingDirectory().getChildFile (String (argv[2])); dir.createDirectory(); p.sizePercent = 100; h.bpm = 120;
+        const File dir = File::getCurrentWorkingDirectory().getChildFile (String (argv[2])); dir.createDirectory(); p.sizePercent = 100; h.bpm = 120; p.cows = 1;
         auto picture = [&] (const String& name, int look, bool drawer)
         {
             p.loadPreset (preset ("STEADY GALLOP")); p.setParam ("drunk", 1); p.setParam ("range", 0.35f); p.setParam ("x", 0.42f); p.setParam ("y", 0.6f); p.look = look; p.modOpen = drawer;
@@ -230,9 +230,17 @@ int main (int argc, char** argv)
         p.look = 1; p.loadPreset (preset ("STEADY BARN")); p.setParam ("lane4", 0); p.setParam ("kit2", 1); prime (1); shot ("aus.png"); p.setParam ("lane4", 1); p.setParam ("x", 0.45f); p.setParam ("y", 0.55f); p.setParam ("drunk", 0); prime (1); shot ("wander_aus.png"); p.setParam ("drunk", 1); prime (22); shot ("metall.png");
         p.setParam ("euclid", 1); p.setParam ("fill", 1); prime (3); shot ("alles_an.png"); p.setParam ("fill", 0);
         p.setParam ("shift2", 2); p.setParam ("shift5", -3); shot ("shift.png", [&] (AudioProcessorEditor& e) { auto* c = e.getChildComponent (0)->getChildComponent (0); const auto src = Desktop::getInstance().getMainMouseSource(); auto ev = [&] (Point<float> a, Point<float> b) { return MouseEvent (src, a, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), b, Time(), 1, true); };
-            const float row = 48 + 2.5f * 298 / 11; const Point<float> a (600, row), b (600 + 2 * 342 / 16.0f, row); c->mouseDown (ev (a, a)); c->mouseDrag (ev (b, a)); c->mouseUp (ev (b, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 3) == 0, "Zeile ziehen verschiebt, ohne einen Schritt festzuhalten");
+            const float row = 48 + 2.5f * 298 / 11; const Point<float> a (612, row), b (612 + 2 * 422 / 16.0f, row); c->mouseDown (ev (a, a)); c->mouseDrag (ev (b, a)); c->mouseUp (ev (b, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 3) == 0, "Zeile ziehen verschiebt, ohne einen Schritt festzuhalten");
             c->mouseDown (ev (a, a)); c->mouseUp (ev (a, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 3) == 1, "Kurzer Klick haelt weiterhin fest"); p.cycleLock (2, 3); p.cycleLock (2, 3);
             const bool was = p.kit909 (2); c->mouseDown (ev ({ 506, row }, { 506, row })); CHECK (p.kit909 (2) != was, "Klick auf 808/909 wechselt den Klang des Kanals"); c->mouseMove (ev (a, a)); MessageManager::getInstance()->runDispatchLoopUntil (1700); });
+        p.cows = 1; p.setParam ("euclid", 0); shot ("heu.png", [&] (AudioProcessorEditor& e) { auto* c = e.getChildComponent (0)->getChildComponent (0); const auto src = Desktop::getInstance().getMainMouseSource(); const Point<float> pt (209, 342); c->mouseDown (MouseEvent (src, pt, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), pt, Time(), 1, false)); CHECK (p.cows == 0, "Schieber COW HAY"); });
+        p.setParam ("euclid", 1); shot ("heu_euclid.png"); p.setParam ("euclid", 0); p.cows = 1;
+        {   // Hinweise: jedes Bedienelement hat einen, keiner ist zu lang
+            std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); int n = 0, bad = 0; std::function<void (Component*)> walk = [&] (Component* c) { for (auto* k : c->getChildren()) { if (auto* q = dynamic_cast<SettableTooltipClient*> (k)) if (k->getTitle().isNotEmpty()) { ++n; const auto t = q->getTooltip(); if (t.isEmpty() || t.length() > 125) { ++bad; std::cout << "  " << k->getTitle() << ": " << t << "\n"; } } walk (k); } }; walk (e.get());
+            p.sizePercent = 90; e.reset (p.createEditor()); for (auto* k : e->getChildren()) if (auto* w = dynamic_cast<TooltipWindow*> (k)) { w->displayTip (e->localPointToGlobal (Point<int> (880, 590)), "How loud RIDE is. Middle is normal, far left is off. MIDI notes get louder and softer too."); break; }
+            { const auto img = e->createComponentSnapshot (e->getLocalBounds(), true, 1.5f); auto f = dir.getChildFile ("hinweis.png"); f.deleteFile(); FileOutputStream o (f); PNGImageFormat().writeImageToStream (img, o); } p.sizePercent = 100;
+            CHECK (n > 50 && bad == 0, "Hinweise vollstaendig (" << n << ")");
+        }
         p.look = 2; p.loadPreset (preset ("STEADY ORBIT")); prime (2); shot ("holz.png");
         p.look = 3; p.loadPreset (preset ("TIPSY FIESTA")); prime (3); shot ("fell.png");
         { p.look = 1; p.modOpen = true; p.loadPreset (preset ("STEADY SILO")); for (int i = 0; i < 6; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.4f : 0.5f); p.setParam (GrazeProcessor::cellId (0, graze::kCowY), 0.3f); p.setParam (GrazeProcessor::cellId (2, graze::kChaos), -0.2f); p.dirty = true;
@@ -240,9 +248,24 @@ int main (int argc, char** argv)
           auto save = [&] (const String& n) { auto img = live->createComponentSnapshot (live->getLocalBounds(), true, 1.0f); PNGImageFormat png; auto o = dir.getChildFile (n); o.deleteFile(); FileOutputStream s (o); png.writeImageToStream (img, s); };
           save ("mod_metall.png"); auto* panel = live->getChildComponent (live->getNumChildComponents() - 1)->getChildComponent (0); for (int i = 0; i < live->getNumChildComponents(); ++i) if (live->getChildComponent (i)->getHeight() == 376) panel = live->getChildComponent (i)->getChildComponent (0);
           const auto src = Desktop::getInstance().getMainMouseSource(); const Point<float> pt (30, 150); panel->mouseDown (MouseEvent (src, pt, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, panel, panel, Time(), pt, Time(), 1, false)); save ("mod_grid.png"); { const Point<float> back (20, 10); panel->mouseDown (MouseEvent (src, back, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, panel, panel, Time(), back, Time(), 1, false)); const Point<float> map (64 + 6 * 102 + 55, 145); panel->mouseDown (MouseEvent (src, map, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, panel, panel, Time(), map, Time(), 1, false)); save ("mod_map.png");
-              Component* layer = nullptr; for (int i = 0; i < live->getNumChildComponents(); ++i) if (live->getChildComponent (i)->isVisible() && live->getChildComponent (i)->getHeight() == 856 && live->getChildComponent (i)->getNumChildComponents() == 0) layer = live->getChildComponent (i);
-              const Point<float> snare (125, 576); layer->mouseDown (MouseEvent (src, snare, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, layer, layer, Time(), snare, Time(), 1, false)); const auto q7 = p.modSettings().slot[6]; CHECK (q7.target == 1 && std::abs (q7.depth) > 0.3f && ! layer->isVisible(), "MAP: Klick auf SNARE weist zu"); } live.reset(); p.look = 3; live.reset (p.createEditor()); save ("mod_fell.png"); live.reset(); p.look = 2; live.reset (p.createEditor()); save ("mod_holz.png"); live.reset(); p.modOpen = false; }
+              Component* layer = nullptr; for (int i = 0; i < live->getNumChildComponents(); ++i) if (live->getChildComponent (i)->isVisible() && live->getChildComponent (i)->getHeight() == 918 && live->getChildComponent (i)->getNumChildComponents() == 0) layer = live->getChildComponent (i);
+              const Point<float> snare (215, 572); layer->mouseDown (MouseEvent (src, snare, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, layer, layer, Time(), snare, Time(), 1, false)); const auto q7 = p.modSettings().slot[6]; CHECK (q7.target == 1 && std::abs (q7.depth) > 0.3f && ! layer->isVisible(), "MAP: Klick auf SNARE weist zu"); } live.reset(); p.look = 3; live.reset (p.createEditor()); save ("mod_fell.png"); live.reset(); p.look = 2; live.reset (p.createEditor()); save ("mod_holz.png"); live.reset(); p.modOpen = false; }
         p.look = 1; shot ("liste.png", [&] (AudioProcessorEditor& e) { auto* c = e.getChildComponent (0)->getChildComponent (0); const auto src = Desktop::getInstance().getMainMouseSource(); const Point<float> pt (200, 20); c->mouseDown (MouseEvent (src, pt, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), pt, Time(), 1, false)); });
+    }
+    {
+        // LEVEL: Mitte aendert nichts, links ist aus (auch MIDI), rechts lauter, alte Projekte starten in der Mitte
+        GrazeProcessor a; Host k; int o = 0; a.loadPreset (preset ("STEADY BARN")); float normal = 0, silent = 0, soft = 0; const auto n0 = run (a, k, 48000, 256, 0, 16, o, &normal);
+        auto all = [&] (float v) { for (int i = 1; i <= 11; ++i) a.setParam ("level" + String (i), v); };
+        all (0.25f); const auto n1 = run (a, k, 48000, 256, 0, 16, o, &soft); bool half = n0.size() == n1.size() && o == 0; for (size_t i = 0; half && i < n0.size(); ++i) half = n0[i].at == n1[i].at && std::abs (n1[i].vel - n0[i].vel * 0.5f) <= 1.0f;
+        CHECK (half && soft < normal * 0.75f, "LEVEL halb: gleiche Noten, halbe Staerke, leiser");
+        all (0); const auto n2 = run (a, k, 48000, 256, 0, 16, o, &silent); CHECK (n2.empty() && o == 0 && silent < 1.0e-4f, "LEVEL aus: kein Klang, keine Noten");
+        all (0.5f); a.setParam ("level1", 0); const auto n3 = run (a, k, 48000, 256, 0, 16, o); CHECK (o == 0 && std::none_of (n3.begin(), n3.end(), [] (auto& q) { return q.note == 36; }) && ! n3.empty(), "LEVEL aus nur fuer Kick");
+        all (0.5f); CHECK (run (a, k, 48000, 256, 0, 16, o) == n0, "LEVEL Mitte: Noten wie vorher");
+        MemoryBlock m; a.getStateInformation (m); auto x = AudioProcessor::getXmlFromBinary (m.getData(), (int) m.getSize()); for (int i = x->getNumChildElements(); --i >= 0;) if (x->getChildElement (i)->getStringAttribute ("id").startsWith ("level")) x->removeChildElement (x->getChildElement (i), true); x->removeAttribute ("cows"); MemoryBlock old; AudioProcessor::copyXmlToBinary (*x, old);
+        GrazeProcessor b; b.setParam ("level3", 0.1f); b.setStateInformation (old.getData(), (int) old.getSize()); bool mid = b.cows == 1; for (int i = 0; i < 11; ++i) mid = mid && approximatelyEqual (b.levelOf (i), 1.0f); CHECK (mid, "Projekt aus 2.2: LEVEL steht in der Mitte, Kuh ist an");
+        b.setParam ("level2", 0.7f); b.cows = 0; b.getStateInformation (m); GrazeProcessor c; c.setStateInformation (m.getData(), (int) m.getSize()); CHECK (std::abs (c.levelOf (1) - 1.4f) < 0.001f && c.cows == 0, "LEVEL und HAY werden gespeichert");
+        c.loadPreset (3); c.randomise(); CHECK (std::abs (c.levelOf (1) - 1.4f) < 0.001f, "Presets und RANDOM lassen LEVEL stehen");
+        CHECK (GrazeProcessor::levelText (0.5f) == "0 DB" && GrazeProcessor::levelText (1) == "+6.0 DB" && GrazeProcessor::levelText (0) == "OFF", "LEVEL-Anzeige");
     }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }
