@@ -41,6 +41,15 @@ cp "$NEU" "$HERE/.neu.pkg" || { echo "Der Installer liess sich nicht hierher kop
 rm -f "$HERE/CC $NAME"*Installer.pkg "$LOG"
 mv "$HERE/.neu.pkg" "$HERE/$(basename "$NEU")"
 
+# Fuer den Download auf der Homepage: ohne Versionsnummer, damit der Link im Google Drive gleich bleibt.
+# Ist Google Drive auf dem Mac eingerichtet, direkt dorthin (hineinschreiben, nicht loeschen), sonst in den Sammelordner
+IMDRIVE=0
+for D in "${CLOUD:-$HOME/Library/CloudStorage}"/GoogleDrive-*/*/"COPYCOW PLUGINS"/"CC $NAME Installer.pkg"; do
+  [ -f "$D" ] && cat "$NEU" > "$D" && cmp -s "$NEU" "$D" && IMDRIVE=1
+done
+G="$(dirname "$HERE")/Fuer Google Drive"
+if [ $IMDRIVE = 1 ]; then rm -f "$G/CC $NAME Installer.pkg"; else mkdir -p "$G" && cp "$NEU" "$G/CC $NAME Installer.pkg"; fi
+
 # Fuer den ganzen Mac installieren (/Library), dafuer fragt macOS nach dem Passwort
 OK=0
 echo; echo "Installieren, macOS fragt nach dem Passwort ..."
@@ -57,5 +66,8 @@ fi
 echo; echo "FERTIG: $(basename "$NEU" " Installer.pkg")"
 [ $OK = 1 ] && echo "Das Plugin ist installiert."
 echo "Der neue Installer liegt hier im Ordner, alles andere ist wieder weg, auch diese Bau-Datei."
+if [ $IMDRIVE = 1 ]; then echo "Der Download im Google Drive ist auch neu."
+else echo "Fuer die Homepage: die Datei aus \"Fuer Google Drive\" in den Drive-Ordner COPYCOW PLUGINS ziehen und \"Vorhandene Datei ersetzen\" waehlen."; fi
+echo "Danach dem Chat Bescheid geben, er bringt die Homepage auf den Stand."
 echo "In Ableton: Einstellungen > Plug-Ins > neu scannen."
 rm -f "$HERE/$(basename "$0")"; exit 0

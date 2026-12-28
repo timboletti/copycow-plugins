@@ -29,7 +29,15 @@ ohne neu zu bauen, und legt sie in den Homepage-Ordner. Hintergruende und Texte 
 `werkzeug/installer/look.tgz`, gemacht mit `make_look.py`. Ein neues Plugin dort und in der Liste im Skript eintragen.
 
 `werkzeug/homepage.py` bringt die Homepage (Zweig `gh-pages`, https://timboletti.github.io/copycow-plugins/) auf eine
-neue Version: Nummer am Download, Change History, Bilder. Das passiert nur, wenn Tim es sagt, nicht von selbst.
+neue Version: Nummer am Download, Change History, Bilder. **Seit 28.12.2026 gehoert das zu jeder neuen Version dazu**
+(Tims Wunsch, vorher nur auf Ansage). Reihenfolge, sonst meldet die Update-Lampe etwas, das man noch nicht laden kann:
+
+1. Installer als `CC <NAME> Installer.pkg` (ohne Version) nach `Downloads/COPYCOW Plugins/Fuer Google Drive` legen.
+   `Neu bauen.command` macht das selbst, oder schreibt direkt ins Drive, wenn Google Drive auf dem Mac eingerichtet ist.
+2. Er kommt in den Drive-Ordner COPYCOW PLUGINS, Tim waehlt dort "Vorhandene Datei ersetzen". So bleibt der Link gleich.
+3. Erst dann `homepage.py neu` und nach `gh-pages`. Haben sich Regler geaendert, auch den Anleitungstext auf der Seite
+   und in `werkzeug/homepage-quelle/inhalt.py` anpassen.
+
 Damit es klappt: jede Version mit Datum in `CHANGELOG.md`, auf Englisch, mit `### New`,
 `### Changed` oder `### Fixed`, und aktuelle Bilder in `docs/screenshots`. Ein neues Plugin braucht eine eigene Seite,
 Quelle in `werkzeug/homepage-quelle`.
