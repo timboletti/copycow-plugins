@@ -1,8 +1,8 @@
-COPYCOW HERD-AGAIN 1.2.0
+COPYCOW HERD-AGAIN 1.2.1
 You herd it twice
 
 INSTALLIEREN
-"CC HERD-AGAIN 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HERD-AGAIN 1.2.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -67,8 +67,8 @@ Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 
 UPDATES
-Gibt es eine neuere Version, leuchtet links neben der COPYCOW-Plakette eine rote Lampe.
-Klick darauf zeigt, was neu ist. Das Plugin schaut hoechstens einmal am Tag nach und
+Links neben der COPYCOW-Plakette sitzt eine kleine Lampe. Dunkel heisst, alles ist aktuell.
+Leuchtet sie rot, gibt es eine neuere Version, und ein Klick zeigt, was neu ist. Das Plugin schaut hoechstens einmal am Tag nach und
 installiert nichts selbst. Rechtsklick auf die Plakette schaltet das Nachschauen ab.
 
 LIZENZEN

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2026-12-28)
+### Changed
+- The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new
+
 ## 1.2.0 (2026-12-28)
 ### New
 - A small red light next to the COPYCOW badge tells you when there is an update, and what is new
