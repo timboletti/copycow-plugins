@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0 (2026-12-28)
+
+### New
+
+- The display now shows every main knob: TILT slopes the meadow, BIAS makes the cow lean, TONE brings out the moon or the sun, SUB KEEP puts earth under her hooves and MIX fades her out
+
+### Changed
+
+- The curve in the display now includes TONE and OUT. The sound is the same as before
+
 ## 1.4.0 (2026-12-28)
 
 ### New

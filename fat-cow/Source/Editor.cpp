@@ -46,7 +46,29 @@ struct FatEditor::Scope : Screen
             if (b < 2) { const float f = b ? s.splitHigh : s.splitLow; const String t = f < 1000 ? String (roundToInt (f)) : String (f / 1000, 1) + "K"; const float w = widthOf (pixel (18), t) + 10, x = box.getRight() + 1.5f; g.setColour (hoverSplit == b ? purple : night); g.fillRect (x - w / 2, 95.0f, w, 20.0f); g.setColour (violet); g.drawRect (x - w / 2, 95.0f, w, 20.0f, 1.0f); text (g, t, x, 110, mint, 18, 1); }
         }
         for (int i = 0; i < 5; ++i) { const float x = left + 110 * (float) i; const bool on = s.band[chosen].type == i; g.setColour (on ? pink : night); g.fillRect (x, 181.0f, 106.0f, 28.0f); text (g, fat::kTypeNames[i], x + 53, 202, on ? dark : mint, 23, 1); }
-        g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 586, 198, 866, 198 }, dash, 2, 1.2f); paintCow (g, 712, 197, fatShown, time, s.band[chosen].cow); paintHq (g);
+        g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); paintMeadow (g, s, s.band[chosen].cow); paintHq (g);
+    }
+    // Die Weide zeigt die uebrigen Regler: TILT = Hang, BIAS = die Kuh steht schief, TONE = Mond oder Sonne, SUB KEEP = Erde unter den Hufen, MIX = wie durchsichtig sie ist
+    void paintMeadow (Graphics& g, const Settings& s, int kind)
+    {
+        const float ground = 198, cx = 712, tilt = s.tilt * 2 - 1, bias = s.bias * 2 - 1, tone = s.tone * 2 - 1; Graphics::ScopedSaveState all (g); g.reduceClipRegion (576, 4, 300, 212);
+        {
+            const float x = 612, y = 42, r = 9 + std::abs (tone) * 5; const float a = 0.35f + 0.65f * jmin (1.0f, std::abs (tone) * 2.5f);
+            if (tone >= 0)
+            {
+                g.setColour (yellow.withAlpha (0.16f * a)); g.fillEllipse (x - r - 7, y - r - 7, 2 * r + 14, 2 * r + 14); g.setColour (yellow.withAlpha (a)); g.fillEllipse (x - r, y - r, 2 * r, 2 * r);
+                if (tone > 0.03f) for (int i = 0; i < 8; ++i) { const float q = (float) i * MathConstants<float>::pi / 4 + time * 0.3f, u = r + 4, v = r + 4 + 11 * tone; g.drawLine (x + std::cos (q) * u, y + std::sin (q) * u, x + std::cos (q) * v, y + std::sin (q) * v, 2); }
+            }
+            else
+            {
+                Path moon, bite; moon.addEllipse (x - r, y - r, 2 * r, 2 * r); const float off = r * (2.1f + 1.35f * tone); bite.addEllipse (x - r + off, y - r - off * 0.25f, 2 * r, 2 * r);
+                Graphics::ScopedSaveState k (g); g.setColour (pale.withAlpha (a)); g.fillPath (moon); g.reduceClipRegion (moon); g.setColour (dark); g.fillPath (bite);
+            }
+        }
+        g.addTransform (AffineTransform::rotation (-tilt * 0.1f, cx, ground));   // nach rechts gedreht geht es bergauf, zu den Hoehen
+        if (s.sub >= 0.03f) { const float deep = 3 + s.sub * 15; g.setColour (purple.withAlpha (0.75f)); g.fillRect (560.0f, ground, 330.0f, deep); g.setColour (teal.withAlpha (0.8f)); g.drawLine (560, ground + deep, 890, ground + deep, 1.4f); }
+        const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 560, ground, 890, ground }, dash, 2, 1.2f);
+        const float solid = 0.22f + 0.78f * s.mix; Graphics::ScopedSaveState cow (g); g.addTransform (AffineTransform (1, -bias * 0.2f, bias * 0.2f * ground, 0, 1, 0)); if (solid < 0.995f) g.beginTransparencyLayer (solid); paintCow (g, cx, ground - 1, fatShown, time, kind); if (solid < 0.995f) g.endTransparencyLayer();
     }
     // Drei Tiere fuer drei Haerten: Kalb, Kuh und Bulle. f = FAT, alle drei werden damit dicker
     void paintCow (Graphics& g, float x, float ground, float f, float t, int kind)

@@ -137,7 +137,7 @@ public:
     void build()
     {
         auto& rs = quality[gate.hq]; rs.reset(); fs = sr * rs.factor; hold = gate.hq ? spare : 0; ironFor = 0; peak = 0;
-        subSplit = {}; lowSplit = {}; highSplit = {}; lowAlign = subLow = subHigh = {}; for (auto& t : tone) t = {}; for (auto& e : ear) e = {}; for (auto& f : flat) f = {}; match.in = match.out = 0;
+        subSplit = {}; lowSplit = {}; highSplit = {}; lowAlign = subLow = subHigh = {}; for (auto& t : tone) t = {}; for (auto& v : view) v = {}; for (auto& e : ear) e = {}; for (auto& f : flat) f = {}; match.in = match.out = 0;
         for (int b = 0; b < 4; ++b) { fading[b] = 0; for (auto& c : ch[(size_t) b]) { c.prepare (fs); c.cell[0].start (to[b].id, gate.hq, hold, fs, 0, to[b].offset); } }
         cTilt = cow::Shelf::coef (900, fs); cTone = cow::Shelf::coef (900, fs); cIron = cow::Shelf::coef (170, fs); cDc = cow::Shelf::coef (12, fs); cEarL = cow::Shelf::coef (80, fs); cEarH = cow::Shelf::coef (1500, fs);
         up = 1 - std::exp (-1 / (0.0004 * fs)); down = 1 - std::exp (-1 / (0.02 * fs)); slowC = 1 - std::exp (-1 / (0.045 * fs));
@@ -164,13 +164,13 @@ public:
                 if (doSingle)
                 {
                     const double w = band (3, c, high, u, fade[3], top); D += high * (1 - mm); W += w * (1 - mm);
-                    if (show && c == 0) { dry[3].put (tap, high + low); wet[3].put (tap, low + high * (1 - mix) + w * mix * ag); }
+                    if (c == 0) { const double seen = view[3].tick (w, cTone, toneHi / toneLo) * toneLo; if (show) { dry[3].put (tap, high + low); wet[3].put (tap, (low + high * (1 - mix) + seen * mix * ag) * out); } }   // Bild mit TONE und OUT
                 }
                 if (doMulti)
                 {
                     double b0, rest, b1, b2; lowSplit[C].tick (high, lowCoef, b0, rest); b0 = lowAlign[C].allpass (b0, highCoef); highSplit[C].tick (rest, highCoef, b1, b2); const double b[] = { b0, b1, b2 };
                     low += (subHigh[C].allpass (subLow[C].allpass (low, lowCoef), highCoef) - low) * mm;   // Sub bekommt dieselbe Phasendrehung
-                    for (int k = 0; k < 3; ++k) { const double w = band (k, c, b[k], u, fade[k], top); D += b[k] * mm; W += w * mm; if (show && c == 0) { dry[k].put (tap, b[k]); wet[k].put (tap, b[k] * (1 - mix) + w * mix * ag); } }
+                    for (int k = 0; k < 3; ++k) { const double w = band (k, c, b[k], u, fade[k], top); D += b[k] * mm; W += w * mm; if (c == 0) { const double seen = view[k].tick (w, cTone, toneHi / toneLo) * toneLo; if (show) { dry[k].put (tap, b[k]); wet[k].put (tap, (b[k] * (1 - mix) + seen * mix * ag) * out); } } }
                 }
                 W = tone[C].tick (W, cTone, toneHi / toneLo) * toneLo;
                 earIn += ear[C].tick (D, cEarL, cEarH); earOut += ear[C + 2].tick (W, cEarL, cEarH);
@@ -237,7 +237,7 @@ private:
     double sr = 44100, fs = 176400, cTilt = 0, cTone = 0, cIron = 0, cDc = 0, cEarL = 0, cEarH = 0, up = 0, down = 0, slowC = 0, pTilt = 1, qTilt = 1, tiltLast = 1, tiltBack = 0, ironFor = 0, ironC = 0, peak = 0;
     bool started = false, broken = false; std::array<double, 24> sum {};
     double fatNow[4] {}, driveNow[4] {}, oldRest[4] {}; int fading[4] {};
-    BandPlan from[4], to[4]; std::array<std::array<Channel, 2>, 4> ch; std::array<cow::Split, 2> subSplit, lowSplit, highSplit, lowAlign, subLow, subHigh; std::array<cow::Shelf, 2> tone; std::array<cow::Lag, 2> flat; std::array<cow::Ear, 4> ear; cow::Matcher match;
+    BandPlan from[4], to[4]; std::array<std::array<Channel, 2>, 4> ch; std::array<cow::Split, 2> subSplit, lowSplit, highSplit, lowAlign, subLow, subHigh; std::array<cow::Shelf, 2> tone; std::array<cow::Shelf, 4> view; std::array<cow::Lag, 2> flat; std::array<cow::Ear, 4> ear; cow::Matcher match;
     cow::Coef subCoef, lowCoef, highCoef; std::array<std::array<float, 512>, 2> bypass {}; int bypassPos = 0;
 };
 } // namespace fat
