@@ -1,8 +1,8 @@
-COPYCOW RUMI-NATE 1.4.1
+COPYCOW RUMI-NATE 1.4.2
 Four stomachs, no hurry
 
 INSTALLIEREN
-"CC RUMI-NATE 1.4.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC RUMI-NATE 1.4.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
