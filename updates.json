@@ -1,0 +1,909 @@
+{
+ "format": 1,
+ "plugins": {
+  "electric-cowbell": {
+   "version": "2.3.0",
+   "changes": [
+    {
+     "version": "2.3.0",
+     "changed": [
+      "SAT and CLIP sound cleaner: far fewer harsh, out-of-tune overtones on high and bright sounds",
+      "Sounds that use SAT or CLIP change slightly in existing projects. With both at 0, everything sounds exactly as before",
+      "Factory presets with SAT or CLIP are level-matched to the previous version"
+     ]
+    },
+    {
+     "version": "2.2.1",
+     "changed": [
+      "MILK-SHAKE lettering sits better in the cowhide look"
+     ]
+    },
+    {
+     "version": "2.2.0",
+     "new": [
+      "Every channel has a cowbell in the display that swings when it is hit"
+     ]
+    },
+    {
+     "version": "2.1.0",
+     "new": [
+      "MILK-SHAKE: every modulator has its own ON and MAP",
+      "Runs on Apple Silicon and Intel"
+     ],
+     "changed": [
+      "Opens a bit smaller, at 90 %",
+      "Modulation targets are named like the knobs. Old projects still load"
+     ]
+    },
+    {
+     "version": "2.0.0",
+     "new": [
+      "420 presets in 15 categories",
+      "Three looks: metal, wood and cowhide"
+     ],
+     "changed": [
+      "Called CC ELECTRIC-COWBELL in your DAW"
+     ]
+    }
+   ]
+  },
+  "nose-ring": {
+   "version": "1.10.1",
+   "changes": [
+    {
+     "version": "1.10.0",
+     "new": [
+      "MILK-SHAKE: a slider from 100 to 400 % for every modulator, up to four octaves on TUNE"
+     ]
+    },
+    {
+     "version": "1.9.0",
+     "new": [
+      "Effect: a MIDI switch in the display. HIT tunes and strikes, TUNE only tunes",
+      "Effect: the note you play shows on the nose ring and on the TUNE knob"
+     ]
+    },
+    {
+     "version": "1.8.2",
+     "new": [
+      "Synth: the note you play shows on the nose ring and on the TUNE knob"
+     ]
+    },
+    {
+     "version": "1.8.1",
+     "changed": [
+      "Synth: hits are more even in level",
+      "Synth: low notes are louder with SOURCE on INPUT"
+     ],
+     "fixed": [
+      "Synth: SYMPATHY follows the key you play"
+     ]
+    },
+    {
+     "version": "1.8.0",
+     "new": [
+      "Every knob shows on the bull: ring, eyes, earrings, horns, grass and steam"
+     ]
+    },
+    {
+     "version": "1.7.0",
+     "new": [
+      "A bull in the display whose nose ring rings along. Click it to pluck"
+     ],
+     "changed": [
+      "MILK-SHAKE: ON starts a modulator at +40 %"
+     ]
+    },
+    {
+     "version": "1.6.0",
+     "new": [
+      "MILK-SHAKE: ON and MAP for every modulator"
+     ],
+     "changed": [
+      "Called CC NOSE-RING and CC NOSE-RING SYNTH in your DAW. Old projects still find them",
+      "Opens at 90 %"
+     ]
+    },
+    {
+     "version": "1.5.0",
+     "changed": [
+      "New look in the shared COPYCOW design"
+     ]
+    },
+    {
+     "version": "1.3.0",
+     "new": [
+      "Eight modulators and GRID for several targets",
+      "The window can be resized"
+     ],
+     "fixed": [
+      "The sound no longer drops out when you change MODE"
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "new": [
+      "Preset list and your own presets"
+     ],
+     "changed": [
+      "DRIVE is much stronger"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version"
+     ]
+    }
+   ]
+  },
+  "tri-moo": {
+   "version": "1.2.0",
+   "changes": [
+    {
+     "version": "1.2.0",
+     "changed": [
+      "One sound for each animal, the four slots are gone",
+      "Steps and keys in the display are almost twice as tall"
+     ]
+    },
+    {
+     "version": "1.1.3",
+     "changed": [
+      "Presets and RANDOM leave STACK, SPLIT and PASS as you set them"
+     ]
+    },
+    {
+     "version": "1.1.1",
+     "new": [
+      "Drag the corner to make the window any size"
+     ],
+     "changed": [
+      "Starts on the keys instead of the sequencer",
+      "Presets and RANDOM leave RUN and SEQ alone",
+      "Low keys are the bull, the middle is the cow, high keys are the calf"
+     ],
+     "fixed": [
+      "Switching on the sequencer moves PASS to SPLIT, so you hear all three"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "PAN for each animal",
+      "WIDE for all three. The lows stay in the middle"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version"
+     ]
+    }
+   ]
+  },
+  "milky-way": {
+   "version": "1.0.1",
+   "changes": [
+    {
+     "version": "1.0.1",
+     "changed": [
+      "The voice lights and the display now say COPIED COWS"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: eight voice pad synth with bow, blow and strike, four resonators, MOO, 420 presets and MILK-SHAKE"
+     ]
+    }
+   ]
+  },
+  "graze": {
+   "version": "2.1.0",
+   "changes": [
+    {
+     "version": "2.1.0",
+     "changed": [
+      "Cleaner built-in drums: every sound, its drive and the mix now run at twice the sample rate, so cymbals, cowbell and loud hits no longer fold back as harsh tones",
+      "Timing, attack and loudness are the same as before, no added latency"
+     ]
+    },
+    {
+     "version": "2.0.0",
+     "new": [
+      "New meadow with 64 fields, each with its own pattern. Pick four of 16 genres for the corners",
+      "Eleven channels in the order of a TR-8S: three toms, rim, clap, open hat, crash and ride are new",
+      "New built-in sounds, 808 or 909 per channel, one switch for all",
+      "TR-8S output: channel 10 with the matching notes",
+      "420 new presets in 14 groups",
+      "Right click a channel for note, sound, solo and more"
+     ],
+     "changed": [
+      "Eight genres are based on recordings of real drummers; techno, house, electro, trap and hip-hop were matched to real loops",
+      "The beat changes on the next beat only, and the field that plays lights up",
+      "Projects from 1.x still load but sound different"
+     ]
+    },
+    {
+     "version": "1.5.0",
+     "new": [
+      "The whole cow stands on the meadow now. She eats, walks, staggers and opens her mouth on every kick"
+     ]
+    },
+    {
+     "version": "1.4.0",
+     "new": [
+      "SHIFT: drag a lane sideways to move its pattern"
+     ]
+    },
+    {
+     "version": "1.3.1",
+     "fixed": [
+      "The EUCLID label stays visible when the switch is on"
+     ]
+    },
+    {
+     "version": "1.3.0",
+     "new": [
+      "WANDER has a panel of its own: DRUNK, RANGE, SPEED and LOOP",
+      "The meadow shows how far the cow goes and which way",
+      "MILK-SHAKE: ON and MAP for every modulator"
+     ],
+     "changed": [
+      "Opens at 90 %"
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "new": [
+      "Lanes can be switched on and off",
+      "DRUNK and MILK-SHAKE"
+     ],
+     "changed": [
+      "The axes of the meadow have labels"
+     ]
+    },
+    {
+     "version": "1.0.1",
+     "new": [
+      "First version"
+     ]
+    }
+   ]
+  },
+  "mooseq": {
+   "version": "1.1.0",
+   "changes": [
+    {
+     "version": "1.1.0",
+     "new": [
+      "Note display: the round as notes, right above the belt and in the colours of the cows",
+      "Several foods on one place, for example apple and chili. Treats for a cow add up, too",
+      "TROUGH: a new food that makes all cows sing at once",
+      "MARBLES: knocks notes to other places in your chord, and MEMORY decides how much of it comes back in the next round. Both can be modulated in MILK-SHAKE",
+      "RESTART: every round begins with the first cow again. Switch it off to let the melody run on across the bars"
+     ],
+     "changed": [
+      "RANDOM no longer touches SWING, WILD or the moods, so your timing stays",
+      "A new instance starts with a straight preset",
+      "Projects made with 1.0 sound different where the melody ran on across the bars. Switch RESTART off to get that back"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "A herd instead of a grid: every key you hold brings a cow, low notes are bulls, high notes are calves",
+      "A feeding belt with seven kinds of food: plain, octave up, octave down, long, three fast bites, loud, surprise",
+      "Drag food onto a cow and she sings that way for two bars",
+      "Drag cows to change the order of the arp, click one to send her to sleep",
+      "DRUNK, STONED and SPACED OUT, and one big WILD knob for all of them",
+      "KEEP freezes the round you just heard, UNDO goes back up to 50 steps",
+      "420 presets, CLIMB over up to four octaves, nine ways through the herd including CHOIR",
+      "Built-in sound and a chord of its own, so it plays as soon as you press play",
+      "DRAG MIDI: pull four bars into a clip",
+      "MILK-SHAKE: range switch from 100 to 400 % for every modulator, new target OCTAVE"
+     ],
+     "changed": [
+      "This is a new instrument. Projects made with 0.5 or older keep RATE, GATE, SWING and HOLD, but they will sound different: the old pattern and its modulation are gone",
+      "The first click on ON in MILK-SHAKE starts a modulator at +40 %, and only modulators that are off are dimmed"
+     ]
+    }
+   ]
+  },
+  "hay-wire": {
+   "version": "1.0.1",
+   "changes": [
+    {
+     "version": "1.0.1",
+     "changed": [
+      "The built-in sound is much softer and quieter",
+      "SPACED OUT says what it does: extra notes float up"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version"
+     ]
+    }
+   ]
+  },
+  "pitch-fork": {
+   "version": "1.11.0",
+   "changes": [
+    {
+     "version": "1.11.0",
+     "changed": [
+      "QUALITY on High Quality now runs DRIVE with 4x oversampling: far less aliasing and cleaner highs. Heavy DRIVE sounds darker there than before",
+      "High Quality adds 70 samples of latency (about 1.5 ms), reported to the host and compensated",
+      "Low Latency and Balanced sound bit-identical to 1.10.1"
+     ]
+    },
+    {
+     "version": "1.10.1",
+     "changed": [
+      "FIELDS CALM is much calmer: the ground rises only about half as high, moves softer, barely wobbles and hardly makes bubbles. LIVELY stays as it was"
+     ]
+    },
+    {
+     "version": "1.10.0",
+     "changed": [
+      "The ground of the farm bounces in time: every step pushes the piece of land right below it, as hard as the pitch at that point. High steps jump up, low steps sink, and the neighbours swing along",
+      "Bubbles rise from the ground of the step instead of popping up at random. The barn gets thrown up and falls back down"
+     ]
+    },
+    {
+     "version": "1.9.2",
+     "changed": [
+      "MILK-SHAKE in the cowhide look: shorter leather patch that fits the lettering, lettering slightly higher"
+     ]
+    },
+    {
+     "version": "1.9.1",
+     "changed": [
+      "The farm bubbles much harder: higher bumps, more and bigger bubbles across the whole display, and it keeps simmering between events"
+     ]
+    },
+    {
+     "version": "1.9.0",
+     "new": [
+      "The farm bubbles: on a new cycle, a detected hit, a pitch jump or RANDOMIZE the fields bulge, wobble and spit bubbles, and the barn hops along"
+     ],
+     "changed": [
+      "FIELDS: CALM simmers, LIVELY boils over"
+     ]
+    },
+    {
+     "version": "1.8.0",
+     "new": [
+      "Fields and hills behind the curve that calmly grow and shrink with the pitch",
+      "FIELDS at the bottom right of the display sets the landscape to OFF, CALM or LIVELY"
+     ],
+     "changed": [
+      "The cow and the pitchfork are gone again"
+     ]
+    },
+    {
+     "version": "1.7.1",
+     "changed": [
+      "The cow is much calmer: it strolls along the curve at its own pace instead of racing across the display with every cycle, and turns around at the edge"
+     ]
+    },
+    {
+     "version": "1.7.0",
+     "new": [
+      "A cow walks along the curve: a calf on high notes, a bull on low ones. It staggers with DRIFT, turns transparent with DRY WET, stands still with FREEZE, grazes during the gaps of EVERY and falls asleep on a tape stop",
+      "RANDOMIZE tosses hay across the display with a pitchfork"
+     ],
+     "changed": [
+      "MILK-SHAKE: only modulators that are switched off are dimmed, all others show their running curve",
+      "MILK-SHAKE: ON starts at +40 % if the modulator has no effect yet"
+     ]
+    },
+    {
+     "version": "1.6.3",
+     "changed": [
+      "Smaller window: SIZE 100 % is now 960 wide like the other plugins, new instances open at 864 x 693 instead of 1080 x 866",
+      "Projects saved with the old default size open smaller too, sizes you picked yourself stay"
+     ]
+    },
+    {
+     "version": "1.6.2",
+     "changed": [
+      "The drawer is now called MILK-SHAKE",
+      "New instances open at 90 %, a click on SIZE brings that size back"
+     ]
+    },
+    {
+     "version": "1.6.1",
+     "new": [
+      "New target RATE: moves from note value to note value in sync, continuously when sync is off"
+     ],
+     "changed": [
+      "MAP now reaches every target of the grid. RATE and DEPTH of the next modulator light up in the drawer",
+      "RANGE can be clicked while mapping and assigns DEPTH, the effect is the same"
+     ]
+    }
+   ]
+  },
+  "filter-farm": {
+   "version": "1.9.0",
+   "changes": [
+    {
+     "version": "1.9.0",
+     "new": [
+      "HQ button on the display: cleaner highs, and a ladder filter that saturates in every stage. Clean, Warm, Acid and Grit now sound clearly different",
+      "HQ is as loud as normal quality, so you can compare them fairly. It needs more CPU and is saved with the project. Presets leave it alone",
+      "A small red lamp next to SAFETY: it glows while SAFETY is on and flashes when it catches a peak"
+     ],
+     "changed": [
+      "With HQ off, everything sounds exactly as before. Old projects load with HQ off"
+     ]
+    },
+    {
+     "version": "1.8.0",
+     "new": [
+      "Sixteen milk bottles instead of the cow: the milk level is the cutoff, RESONANCE makes bubbles, DRIVE makes strawberry milk"
+     ],
+     "changed": [
+      "The sound is the same as before"
+     ]
+    },
+    {
+     "version": "1.7.0",
+     "new": [
+      "MILK-SHAKE: the first click on ON starts a modulator at +40 %"
+     ],
+     "changed": [
+      "Only modulators that are off are dimmed"
+     ]
+    },
+    {
+     "version": "1.6.1",
+     "changed": [
+      "New instances start without DRIVE. Presets and projects stay as they are"
+     ]
+    },
+    {
+     "version": "1.6.0",
+     "new": [
+      "MILK-SHAKE: ON for every modulator, and MAP to pick a knob with one click"
+     ],
+     "changed": [
+      "Opens at 90 %. Click the word SIZE to get back there",
+      "The installer also removes the old COPYCOW FILTER-FARM"
+     ]
+    },
+    {
+     "version": "1.5.2",
+     "changed": [
+      "Called CC FILTER-FARM in your DAW. Old projects still find it"
+     ]
+    },
+    {
+     "version": "1.5.1",
+     "fixed": [
+      "The preset list stays open when you let go of the mouse"
+     ]
+    },
+    {
+     "version": "1.5.0",
+     "new": [
+      "Three looks: metal, wood and cowhide",
+      "420 presets in 12 categories"
+     ]
+    },
+    {
+     "version": "1.3.0",
+     "new": [
+      "MILK-SHAKE replaces the old LFO and envelope follower. Old projects are converted when they load"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "One RANDOMIZE button with names of its own",
+      "Muted steps can be skipped"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version, then called FILTERSTEP"
+     ]
+    }
+   ]
+  },
+  "mouh-saic": {
+   "version": "1.7.2",
+   "changes": [
+    {
+     "version": "1.7.2",
+     "changed": [
+      "MILK-SHAKE lettering sits better in the cowhide look"
+     ]
+    },
+    {
+     "version": "1.7.1",
+     "changed": [
+      "Chaff flies as fast as the grains play and fades with the sound",
+      "Short, hard grains make crumbs, long soft ones make straw"
+     ],
+     "fixed": [
+      "The harvester stops when nothing comes in"
+     ]
+    },
+    {
+     "version": "1.7.0",
+     "new": [
+      "A harvester in the display: your sound goes in as grass and flies out as grains"
+     ],
+     "changed": [
+      "The sound is the same as before"
+     ]
+    },
+    {
+     "version": "1.5.0",
+     "new": [
+      "MILK-SHAKE: ON for every modulator, and MAP to pick a knob with one click"
+     ],
+     "changed": [
+      "Called CC MOUH-SAIC in your DAW. Old projects still work"
+     ]
+    },
+    {
+     "version": "1.4.1",
+     "changed": [
+      "Looks switch at once",
+      "Opens at 90 %"
+     ]
+    },
+    {
+     "version": "1.4.0",
+     "new": [
+      "Three looks: metal, wood and cowhide",
+      "420 presets in 14 categories"
+     ]
+    },
+    {
+     "version": "1.3.0",
+     "new": [
+      "MILK-SHAKE, the drawer with eight modulators"
+     ],
+     "changed": [
+      "New design, new name MOUH-SAIC"
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "new": [
+      "RANDOM makes up names"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version, then called MOOSAIC"
+     ]
+    }
+   ]
+  },
+  "cow-rus": {
+   "version": "1.0.0",
+   "changes": [
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: a widener that stretches a cow. The wider the sound, the longer she gets",
+      "I and II are a bucket brigade chorus after the Juno-60, press both for the fast shiver. TWINS adds two copies, one tuned up on the left, one down on the right",
+      "MONO SUB keeps everything below a frequency in the middle, bass that comes in as stereo too",
+      "KICK leaves drum hits dry and centred, SAFE narrows the sound before it gets thin in mono",
+      "BOING: hold it to squeeze everything to mono, let go and it springs open",
+      "MONO to check your mix, a stereo view and a mono meter",
+      "HQ button: 4x oversampling, a modelled bucket brigade with its own clock and longer interpolation",
+      "DRUNK and DUST for worn out tape days",
+      "420 presets, RANDOM and the MILK-SHAKE modulation"
+     ]
+    }
+   ]
+  },
+  "herd-again": {
+   "version": "1.1.0",
+   "changes": [
+    {
+     "version": "1.1.0",
+     "new": [
+      "Pull the picture: drag a side outwards for a longer TIME, up or down for PITCH. Drag the middle outwards for WIDE, up or down for REPEATS. The figures stretch, squash and spring back. Double-click a side to set PITCH back to steady",
+      "New cows, reduced to simple flat shapes"
+     ],
+     "changed": [
+      "Every note sends off its own cow, ball or light, and each one arrives exactly when its echo sounds",
+      "The half circles are clearer, so you can read the rhythm of the echoes"
+     ],
+     "fixed": [
+      "PONG: the ball also flies when nothing is playing, and with pads that have no clear attack",
+      "Sound unchanged"
+     ]
+    },
+    {
+     "version": "1.0.1",
+     "new": [
+      "Half circles behind every scene: one per echo, on the side where it plays, running outwards. Each one lights up when its echo sounds"
+     ],
+     "changed": [
+      "The display runs at up to 60 frames per second instead of 30",
+      "Cow and ball finish their trip before the next one starts, so they no longer jump back on every note",
+      "Only what you play starts something new on the display. Echoes that run back onto the tape do not",
+      "Pictures glide when you turn a knob, and the torn tape look of DIRT only starts above 50 %",
+      "Sound unchanged"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: a dual looping delay with four modes and a scene for each. SKY is dual, PONG bounces, MOON runs A into B, UFO swaps the sides",
+      "PITCH bends the echoes up or down, and the later the echo, the further it goes. SCALE makes little melodies out of it",
+      "LOOP, REVERSE and HALF for each side, plus OVERDUB",
+      "Tape or DIGI: turn TIME on tape and the pitch follows, DIRT is worn tape or bitcrush",
+      "SPEED, SMEAR, DUCK, LAST NOTE and TAPE STOP",
+      "DRUNK, STONED and SPACED OUT, in any combination",
+      "420 presets, RANDOM and the MILK-SHAKE modulation",
+      "Built for sound: pitched echoes stay clean even on held chords, high notes do not fold back, drums keep their punch",
+      "DIRT is a modelled tape with magnetic hysteresis, running at 8x oversampling. No latency on your dry signal"
+     ]
+    }
+   ]
+  },
+  "deja-moo": {
+   "version": "1.0.0",
+   "changes": [
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: a digital delay where every echo is a marble. Each marble decides when its echo comes, how high it sounds, where it sits and how loud it is",
+      "DEJA MOO rolls new echoes on the left, repeats the pattern in the middle and shuffles it on the right. KEEP IT locks what you just heard",
+      "LENGTH from 1 to 16 marbles, so patterns can run against the beat",
+      "STEPS goes from sliding pitches to scales, chords and octaves",
+      "Click a marble in the display to roll only that one, or ROLL ALL",
+      "TONE from crystal clear to broken bits",
+      "420 presets, RANDOM and the MILK-SHAKE modulation",
+      "Built for sound: every echo plays the whole hit like a sampler, so pitched echoes stay clean and never flutter. No latency"
+     ]
+    }
+   ]
+  },
+  "rumi-nate": {
+   "version": "1.1.0",
+   "changes": [
+    {
+     "version": "1.1.0",
+     "new": [
+      "TIP THE COW has its own button at the bottom right"
+     ],
+     "changed": [
+      "GULP is now called DRY/WET. Old projects and automation keep working",
+      "The balls stay in the stomach and float around for as long as the reverb can be heard. Each stomach moves them its own way",
+      "The picture follows the sound more closely: it fades with the tail, bass moves the belly, highs make it sparkle",
+      "The sound itself is unchanged"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: a reverb that is digested. Four stomachs, four rooms: deep space, spring, plate and 70s digital",
+      "HOLD IT IN freezes the tail for as long as you like while you keep playing on top",
+      "CHEW, BURP, MOO, TAIL FLICK, HICCUP, HERD and NIGHT, one knob each",
+      "420 presets, RANDOM and the MILK-SHAKE modulation",
+      "Leave the cow alone for a while and she lies down. Click her and she falls over"
+     ]
+    }
+   ]
+  },
+  "pump-house": {
+   "version": "0.7.1",
+   "changes": [
+    {
+     "version": "0.7.1",
+     "new": [
+      "PUMP / CUTS switch in the display: the pump, or the spectrum with the handles for LOW CUT and HIGH CUT"
+     ]
+    },
+    {
+     "version": "0.7.0",
+     "new": [
+      "A pump in the barn: the milk can shows how much of the sound comes through"
+     ],
+     "changed": [
+      "The sound is the same as before"
+     ]
+    },
+    {
+     "version": "0.6.2",
+     "changed": [
+      "Opens at 90 %"
+     ]
+    },
+    {
+     "version": "0.6.1",
+     "changed": [
+      "Called CC PUMP-HOUSE in your DAW. Old projects still find it"
+     ]
+    },
+    {
+     "version": "0.6.0",
+     "changed": [
+      "AMOUNT is much stronger: 50 % is 12 dB, 80 % is 36 dB, 100 % is silence"
+     ]
+    },
+    {
+     "version": "0.5.0",
+     "new": [
+      "Three looks: metal, wood and cowhide",
+      "420 presets in 14 categories"
+     ]
+    }
+   ]
+  },
+  "mouhve-over": {
+   "version": "0.7.3",
+   "changes": [
+    {
+     "version": "0.7.3",
+     "changed": [
+      "ATTACK starts at 2 ms instead of 5 ms. Your projects stay as they are"
+     ]
+    },
+    {
+     "version": "0.7.2",
+     "changed": [
+      "The fence follows the sidechain alone, even when your own track is silent"
+     ]
+    },
+    {
+     "version": "0.7.1",
+     "changed": [
+      "The fence moves more clearly, and lowered posts light up pink"
+     ]
+    },
+    {
+     "version": "0.7.0",
+     "new": [
+      "A fence in the display: 32 posts sink where the sound is turned down"
+     ],
+     "changed": [
+      "Small dips are easier to see",
+      "The sound is the same as before"
+     ]
+    },
+    {
+     "version": "0.6.2",
+     "changed": [
+      "Opens at 90 %"
+     ]
+    },
+    {
+     "version": "0.6.1",
+     "changed": [
+      "Called CC MOUHVE-OVER in your DAW. Old projects still find it"
+     ]
+    },
+    {
+     "version": "0.6.0",
+     "new": [
+      "Three looks: metal, wood and cowhide",
+      "420 presets in 14 categories"
+     ]
+    }
+   ]
+  },
+  "fat-cow": {
+   "version": "1.3.0",
+   "changes": [
+    {
+     "version": "1.3.0",
+     "changed": [
+      "GLUE CALF is now a transistor preamp with an output transformer: two uneven stages, and bass saturates earlier than highs. It works with HQ on or off",
+      "Presets and projects that use GLUE CALF sound slightly different. Everything else stays the same"
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "new": [
+      "HQ button at the top right of the display, off by default",
+      "HQ runs everything at 8x oversampling instead of 4x",
+      "HQ turns DIODE into a modelled circuit with a capacitor: how it clips now depends on the frequency",
+      "HQ turns TAPE into a modelled tape with magnetic hysteresis: it remembers where the signal came from"
+     ],
+     "changed": [
+      "7 samples more latency, reported to the host and the same with HQ on or off"
+     ],
+     "fixed": [
+      "TAPE no longer dulls the highs when FAT is at 0",
+      "Switching to GLUE COW no longer clicks"
+     ]
+    },
+    {
+     "version": "1.1.3",
+     "changed": [
+      "MILK-SHAKE lettering sits better"
+     ]
+    },
+    {
+     "version": "1.1.1",
+     "fixed": [
+      "A leftover TEST TONE note is gone from the display"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "Three animals in the display: a calf, a cow and a bull",
+      "A small light next to AUTO GAIN"
+     ],
+     "changed": [
+      "Wood and cowhide in full sharpness"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version"
+     ]
+    }
+   ]
+  },
+  "mad-cow": {
+   "version": "1.3.0",
+   "changes": [
+    {
+     "version": "1.3.0",
+     "new": [
+      "HQ button at the top right of the display, off by default",
+      "HQ runs the whole chain at 4x oversampling instead of 2x: cleaner DIRT and ZAP",
+      "Pitch and ringing of ZAP, the smear time of SMEAR and the aliasing of CRUSH stay the same in HQ"
+     ],
+     "changed": [
+      "11 samples more latency, reported to the host and the same with HQ on or off"
+     ]
+    },
+    {
+     "version": "1.2.4",
+     "changed": [
+      "MILK-SHAKE lettering sits better"
+     ]
+    },
+    {
+     "version": "1.2.2",
+     "changed": [
+      "ZAP shows sparks and an electric arc"
+     ]
+    },
+    {
+     "version": "1.2.1",
+     "fixed": [
+      "A leftover TEST TONE note is gone from the display"
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "new": [
+      "Click the name of a pedal to choose from all five effects"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "Every pedal has a little cow of its own that shows what the effect does. Pedal off: she sleeps"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version"
+     ]
+    }
+   ]
+  }
+ }
+}
