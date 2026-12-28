@@ -22,7 +22,7 @@ deja::Settings DejaProcessor::settings (const float* o) const
 // Die Murmeln gehoeren zum Projekt, sonst waere das festgehaltene Muster nach dem Laden weg
 void DejaProcessor::saveExtra (ValueTree& t) const
 {
-    StringArray a; for (auto& m : engine.getRing()) for (float x : { m.a, m.b, m.c, m.d }) a.add (String (x, 7)); t.setProperty ("marbles", a.joinIntoString (" "), nullptr); t.setProperty ("letGo", letGo, nullptr);
+    StringArray a; for (auto& m : engine.getRing()) for (float x : { m.a, m.b, m.c, m.d }) a.add (String (x, 10)); t.setProperty ("marbles", a.joinIntoString (" "), nullptr); t.setProperty ("letGo", letGo, nullptr);
 }
 void DejaProcessor::loadExtra (const ValueTree& t)
 {
@@ -43,10 +43,10 @@ deja::Ring DejaProcessor::throwRing (const deja::Settings& s, uint32_t seed)
 }
 
 //==============================================================================
-// 420 Presets: erstes Wort = Laune (10), Rest = Rezept (7 Baenke zu 6). Zusammen hoechstens 21 Zeichen
+// Rezepte (7 Baenke zu 6) mal Launen (10). In der Liste steht nur, was sich deutlich unterscheidet, siehe kept. Namen hoechstens 21 Zeichen
 namespace
 {
-using namespace deja;
+using namespace deja; constexpr int perBank = 60;
 constexpr float S16T = .1f, S16 = .2f, T8 = .3f, D16 = .4f, E8 = .5f, T4 = .6f, D8 = .7f, Q4 = .8f; constexpr float L (int n) { return (float) (n - 1) / 15; }
 struct Recipe { const char* name; int scale; std::array<float, kKnobs> v; };          // TIME, SPREAD, STEPS, DEJA MOO | LENGTH, JITTER, BIAS, REPEATS, TONE, WIDE, MIX
 struct Bank { const char* name; Recipe r[6]; };
@@ -104,11 +104,22 @@ struct Mood { const char* name; float spread, fresh, jit, bias, rep, tone, wide,
 const Mood moods[10] = { { "", 0, 0, 0, 0, 0, 0, 0, 0 }, { "SHORT", 0, 0, 0, 0, -.18f, 0, 0, .01f }, { "LONG", 0, 0, 0, 0, .20f, 0, 0, -.02f }, { "LOOSE", 0, 0, .28f, 0, 0, .02f, 0, 0 }, { "BRIGHT", 0, 0, 0, .10f, 0, 0, .05f, -.02f },
  { "DARK", 0, 0, 0, -.10f, 0, .05f, 0, .01f }, { "WILD", .22f, 0, .08f, 0, .04f, 0, .06f, 0 }, { "SHY", -.16f, 0, 0, 0, -.06f, 0, -.25f, -.03f }, { "DUSTY", 0, 0, .04f, 0, 0, .22f, -.05f, 0 }, { "FRESH", .04f, 1, .03f, 0, 0, 0, 0, 0 } };
 }
+// Feste Nummer = Bank * 60 + Laune * 6 + Rezept. Aus ihr werden auch die Murmeln gewuerfelt, deshalb nie neu durchzaehlen
+namespace { const std::vector<int> kept[7] = {
+    { 0, 1, 2, 4, 16 },
+    { 60, 61, 62, 63, 64, 65 },
+    { 120, 121, 122, 123, 129, 124, 125, 137 },
+    { 180, 186, 181, 223, 182, 184, 185 },
+    { 240, 252, 241, 242, 243, 244, 245 },
+    { 300, 301, 302, 304, 305, 311 },
+    { 360, 366, 361, 362, 374, 363, 364, 365, 377 } }; }
 String DejaProcessor::bankName (int b) const { return banks[b].name; }
-String DejaProcessor::presetTitle (int i) const { return (i % perBank / 6 ? String (moods[i % perBank / 6].name) + " " : String()) + banks[i / perBank].r[i % 6].name; }
-void DejaProcessor::applyPreset (int i)
+int DejaProcessor::bankSize (int b) const { return (int) kept[b].size(); }
+static int fixedNumber (int i) { for (auto& k : kept) { if (i < (int) k.size()) return k[(size_t) i]; i -= (int) k.size(); } return kept[0][0]; }
+String DejaProcessor::presetTitle (int n) const { const int i = fixedNumber (n); return (i % perBank / 6 ? String (moods[i % perBank / 6].name) + " " : String()) + banks[i / perBank].r[i % 6].name; }
+void DejaProcessor::applyPreset (int n)
 {
-    const auto& r = banks[i / perBank].r[i % 6]; const auto& m = moods[i % perBank / 6]; auto v = r.v; auto add = [&v] (int k, float d, float lo, float hi) { v[(size_t) k] = jlimit (lo, hi, v[(size_t) k] + d); };
+    const int i = fixedNumber (n); const auto& r = banks[i / perBank].r[i % 6]; const auto& m = moods[i % perBank / 6]; auto v = r.v; auto add = [&v] (int k, float d, float lo, float hi) { v[(size_t) k] = jlimit (lo, hi, v[(size_t) k] + d); };
     add (Spread, m.spread, .06f, 1); add (Jitter, m.jit, 0, 1); add (Bias, m.bias, .12f, .92f); add (Repeats, m.rep, .1f, 1); add (Tone, m.tone, 0, .85f); add (Wide, m.wide, .2f, 1); add (Mix, m.mix, .3f, .6f); if (m.fresh > 0) v[DejaMoo] = v[DejaMoo] > 0.45f ? .28f : v[DejaMoo] > .02f ? 0 : .12f;   // FRESH: das Muster veraendert sich langsam
     for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (v[(size_t) k] * 1000) / 1000); setParam ("scale", (float) r.scale); setParam ("sync", 1); letGo = 0.1f; auto s = settings(); engine.setRing (throwRing (s, (uint32_t) (i + 1)));
 }

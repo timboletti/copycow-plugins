@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (2026-12-28)
+### New
+- A small red light next to the COPYCOW badge tells you when there is an update, and what is new
+
+### Changed
+- Fewer presets, but every one of them is different. Your projects and your own presets stay as they are
+
 ## 1.0.0 (2026-12-28)
 ### New
 - First version: a digital delay where every echo is a marble. Each marble decides when its echo comes, how high it sounds, where it sits and how loud it is

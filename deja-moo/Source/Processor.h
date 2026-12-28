@@ -15,7 +15,8 @@ public:
     deja::Settings liveSettings() const { float o[deja::kKnobs]; for (int i = 0; i < deja::kKnobs; ++i) o[i] = liveOffset (i); return settings (o); }
     double getTailLengthSeconds() const override { const auto s = settings(); return 3 + juce::jmin (deja::kFarthest, deja::seconds (s, bpmNow.load()) * (deja::repeatsOf (s) + 1)); }
 
-    int numBanks() const override { return bankCount; }
+    int numBanks() const override { return 7; }
+    int bankSize (int) const override;
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;

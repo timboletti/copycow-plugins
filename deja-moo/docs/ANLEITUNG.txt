@@ -1,8 +1,8 @@
-COPYCOW DEJA-MOO 1.0.0
+COPYCOW DEJA-MOO 1.1.0
 Heard this bull before
 
 INSTALLIEREN
-"CC DEJA-MOO 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC DEJA-MOO 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -47,7 +47,7 @@ teilt DEJA-MOO weich in lange Stuecke, jedes bekommt eigene Echos.
 Das Muster wird mit dem Projekt gespeichert und beginnt bei jedem Start vorne.
 
 PRESETS
-Name im Display anklicken: 420 Presets in sieben Gruppen.
+Name im Display anklicken: Presets in sieben Gruppen.
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
@@ -55,6 +55,11 @@ HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke
 Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet links neben der COPYCOW-Plakette eine rote Lampe.
+Ein Klick darauf zeigt die Neuerungen. DEJA-MOO schaut hoechstens einmal am Tag nach,
+Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
 
 LIZENZEN
 JUCE 8 (juce.com), VT323 (SIL Open Font License).

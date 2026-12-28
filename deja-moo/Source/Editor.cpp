@@ -136,7 +136,7 @@ DejaEditor::DejaEditor (DejaProcessor& p) : CowEditor (p, 773, "DEJA-MOO", "HEAR
     auto put = [this] (int k, float kx, float ky, float r, float ly, float font) { const char* label = kKnobNames[k]; const String id = DP::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, font, k, label }); };
     for (int i = 0; i < 4; ++i) put (big[i], 110 + 135 * (float) i, 500, 54, 573, 28); for (int i = 0; i < 7; ++i) put (small[i], 108 + 124 * (float) i, 636, 34, 689, 22);
     button ({ 614, 462, 92, 92 }, "KEEP IT", [this] { keepIt(); }); button ({ 740, 470, 76, 76 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 840, 470, 76, 76 }, "ON", [this] { toggle ("on", "DEJA-MOO"); });
-    finish();
+    finish(); attachLamp (updates, "deja-moo");
 }
 void DejaEditor::button (Rectangle<int> r, const String& n, std::function<void()> f) { areas.push_back ({ r, n }); addPress (r, n, std::move (f)); }
 String DejaEditor::hoverHint() const
