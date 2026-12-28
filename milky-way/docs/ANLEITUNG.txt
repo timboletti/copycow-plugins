@@ -1,8 +1,8 @@
-COPYCOW MILKY-WAY 1.2.0
+COPYCOW MILKY-WAY 1.3.0
 Pads from outer grass
 
 INSTALLIEREN
-"CC MILKY-WAY 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MILKY-WAY 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -10,6 +10,11 @@ SOFORT LOSLEGEN
 MILKY-WAY als Instrument auf eine MIDI-Spur ziehen und Akkorde halten. Bis zu acht Toene
 gleichzeitig, jeder ist im Display eine Kopie der Kuh. Ohne Keyboard: den Himmel antippen.
 Groesse: SIZE unten links oder an der Ecke unten rechts ziehen.
+
+COWS, UNTEN LINKS IM DISPLAY
+Schaltet die Kuehe aus. Dann siehst du den Klang selbst: gelb die gehaltenen Toene, tuerkis das
+Spektrum, dazu was WIDE, SUB, CHORD und MOO daran machen. Rechts daneben der Pegel fuer L und R.
+Maus auf einem Regler liegen lassen: ein kurzer Satz sagt, was er macht.
 
 ZUERST GANZ LINKS WAEHLEN: was da klingt
 TONE      ein Klangkoerper. SHAPE geht von Trommel ueber Glas und Metall bis Gong
@@ -34,8 +39,8 @@ DRIFT     jede Kuh streunt fuer sich, in Tonhoehe, Helligkeit und Lautstaerke
 WIDE      zwei leicht verstimmte Resonatoren je Ton, links und rechts
 SUB       tiefer Ton darunter
 REVERB    Hall aus dem Original
-MASTER    Gesamtlautstaerke bis +6 dB, Doppelklick ist 0 dB. Leuchtet die rote Lampe, etwas
-          zurueckdrehen. Presets und RANDOM lassen MASTER stehen
+MASTER    Gesamtlautstaerke bis +6 dB, Doppelklick ist 0 dB. Bleibt der Pegel oben rosa,
+          etwas zurueckdrehen. Presets und RANDOM lassen MASTER stehen
 TUNE      Tonhoehe in Halbtoenen
 SAY MOO   einmal muhen, auch ohne Tasten
 HOLD      Toene bleiben stehen. Dieselbe Taste nochmal: dieser Ton geht wieder
@@ -45,9 +50,9 @@ FRUEHERE NAMEN (bis 1.1)
 BODY = TONE, OMEN = DARK, BLOW = AIR, STRIKE = HIT, LIGHT = BRIGHT, DAMP = MUTE, SPOT = COLOR,
 STRAY = DRIFT, HERD = WIDE, BULL = SUB, SPACE = REVERB, LEVEL = MASTER
 
-AUTO GAIN, OBEN IM DISPLAY
+AUTO GAIN, DER KNOPF NEBEN MASTER
 Haelt die Lautheit gleich, wenn du den Klang aenderst oder RANDOM drueckst. Anschlagstaerke,
-Zahl der Toene und Ausklang bleiben hoerbar. Die Zahl zeigt die Korrektur. Klick schaltet um.
+Zahl der Toene und Ausklang bleiben hoerbar. Die Korrektur steht unten rechts im Display.
 In neuen Instanzen an, in Projekten von frueher aus. MASTER kommt danach.
 
 MIDI
@@ -61,8 +66,11 @@ Rote Lampe neben der COPYCOW-Plakette: es gibt eine neue Version. Klick zeigt, w
 Es wird hoechstens einmal am Tag nachgeschaut. Rechtsklick auf die Plakette schaltet das ab.
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
-Die Formen HIT und DICE reagieren auf jede neue Note.
+MOD unten rechts klappt die Schublade nach rechts auf. MAP anklicken, dann einen Regler.
+Die Formen HIT und DICE reagieren auf jede neue Note. Die helle Kurve zeigt, was beim Regler
+ankommt, die matte die ganze Form. Klick auf Kurve, Notenwert oder Ziel oeffnet eine Liste.
+Der Schieber neben DEPTH verstaerkt bis zum Vierfachen.
+Jeder Modulator kann auch RATE und DEPTH aller acht bewegen: MAP, dann den Regler in der Schublade.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 

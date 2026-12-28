@@ -20,20 +20,20 @@ static CowProcessor::Layout makeLayout()
     P::addMods (l, MilkProcessor::own(), { Moo, Light, Spot, Shape, Blow, Bow, Light, Texture }); return l;
 }
 
-MilkProcessor::MilkProcessor() : CowProcessor (makeLayout(), "MILKYWAY", own(), 1u << Tune)
+MilkProcessor::MilkProcessor() : CowProcessor (makeLayout(), "MILKYWAY", own(), Tune)
 {
     for (int k = 0; k < kParams; ++k) { raw[(size_t) k] = apvts.getRawParameterValue (pid (k)); jassert (raw[(size_t) k]); }
     mode = apvts.getRawParameterValue ("mode"); hold = apvts.getRawParameterValue ("hold"); say = apvts.getRawParameterValue ("say"); on = apvts.getRawParameterValue ("on"); autoGain = apvts.getRawParameterValue ("auto"); master = apvts.getRawParameterValue ("master"); loadPreset (0);
 }
 
-void MilkProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitchMask); envelope = 0; blocks = 0; current.fill (0); core.prepare (sr); heard = core.started(); setLatencySamples (MilkCore::latency (sr)); }
+void MilkProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitch); envelope = 0; blocks = 0; current.fill (0); core.prepare (sr); heard = core.started(); setLatencySamples (MilkCore::latency (sr)); }
 
 // Einmal je Block von 16 Samples bei 32 kHz, unabhaengig von der Blockgroesse des Hosts
 Controls MilkProcessor::next()
 {
     const double seconds = kBlock / kCoreRate;
     if (core.started() != heard) { heard = core.started(); engineMod.hit(); }
-    if ((blocks++ & 1) == 0) { engineMod.process (2 * seconds, shake, { playing, songPpq, songBpm }, jmin (1.0f, envelope)); for (int t = 0; t < numOwn; ++t) offsets[(size_t) t].store (current[(size_t) t] = engineMod.offset (t), std::memory_order_relaxed); }
+    if ((blocks++ & 1) == 0) { engineMod.process (2 * seconds, shake, { playing, songPpq, songBpm }, jmin (1.0f, envelope)); for (int t = 0; t < numOwn; ++t) offsets[(size_t) t].store (current[(size_t) t] = t == pitch ? engineMod.semitones() / 48 : engineMod.offset (t), std::memory_order_relaxed); }
     songPpq += seconds * songBpm / 60; Controls c = base; for (int k = 0; k < kParams; ++k) c.v[(size_t) k] = k == Tune ? base.v[k] + current[(size_t) k] : jlimit (0.0f, 1.0f, base.v[(size_t) k] + current[(size_t) k]); return c;
 }
 

@@ -220,7 +220,8 @@ float MilkCore::chordNote (float shape, int i) { return elements::chords[chordIn
 void MilkCore::render (float* left, float* right, int n, Source& source)
 {
     auto& k = *impl; auto one = [&] (float& a, float& b) { if (k.readyAt >= kBlock) k.fill (source.next()); a = k.l[k.readyAt]; b = k.r[k.readyAt]; ++k.readyAt; };
-    for (int i = 0; i < n; ++i) k.resampler.next (one, left[i], right[i]);
+    int at = shown.tapPos.load (std::memory_order_relaxed); for (int i = 0; i < n; ++i, ++at) { k.resampler.next (one, left[i], right[i]); shown.tap[0][(size_t) (at & (Shown::tapSize - 1))].store (left[i], std::memory_order_relaxed); shown.tap[1][(size_t) (at & (Shown::tapSize - 1))].store (right[i], std::memory_order_relaxed); }
+    shown.tapPos.store (at, std::memory_order_relaxed);
 }
 
 } // namespace milky

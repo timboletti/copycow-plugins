@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.0 (2026-12-29)
+
+### New
+
+- A level meter for left and right next to the display. If it gets too loud, the top stays pink for a moment
+- COWS at the bottom left of the display switches the cows off. Instead you see the sound itself: every note you hold, the spectrum, and what WIDE, SUB, CHORD and MOO do to it
+- Rest the mouse on any control and a short hint tells you what it does
+- MILK-SHAKE: big curves show the shape and what really arrives at the knob
+- MILK-SHAKE: a slider next to DEPTH makes it up to four times stronger
+- MILK-SHAKE: 30 note values to pick from a list, odd ones like 5/8 and 7/16 too
+- MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and its own. Click MAP, then the knob in the drawer
+
+### Changed
+
+- MILK-SHAKE now opens on the right side instead of below, each modulator sits next to its own knobs
+- Every plate has a label, and the knobs come in three sizes, so the important ones stand out
+- AUTO GAIN is now a red button next to MASTER
+- The arrows for the presets stay where they are, no matter how long the name is
+- Your projects sound the same as before
+
 ## 1.2.0 (2026-12-28)
 
 ### New

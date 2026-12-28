@@ -1,35 +1,66 @@
 #include "Editor.h"
 #include "Stage.h"
+#include <tuple>
 using namespace cowui;
 using namespace milky;
 
 static const char* const kModeNames[] = { "TONE", "STRING", "CHORD", "DARK" };
-// SAY MOO gilt, solange gedrueckt wird
-struct MilkEditor::SayButton : Component, SettableTooltipClient
+
+// Pegel im eigenen Fenster: was links und rechts herauskommt
+struct MilkEditor::Meter : Component, SettableTooltipClient
 {
-    explicit SayButton (MilkEditor& e) : ed (e) { setMouseCursor (MouseCursor::PointingHandCursor); setTitle ("Say moo"); setTooltip ("Say moo"); }
-    void mouseDown (const MouseEvent&) override { ed.proc.setParam ("say", 1); ed.say ("THE COW SAYS", "MOO"); } void mouseUp (const MouseEvent&) override { ed.proc.setParam ("say", 0); }
-    MilkEditor& ed;
+    explicit Meter (MilkProcessor& p) : en (p.core.shown) { setTitle ("Level"); setTooltip ("How loud it comes out, left and right. Pink at the top means it is too loud: turn MASTER down."); }
+    static constexpr int count = 26;
+    void tick()
+    {
+        const int now = en.tapPos.load(); const bool runs = now != last; last = now; float top[2] {}; if (runs) for (int i = 1; i < 2048; ++i) { top[0] = jmax (top[0], std::abs (en.heard (0, now - i))); top[1] = jmax (top[1], std::abs (en.heard (1, now - i))); }
+        if (en.tooLoud.exchange (false)) hot = 20; else if (hot > 0) --hot;
+        for (int k = 0; k < 2; ++k) { const float want = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (top[k], -60.0f) + 42) / 42); level[k] += (want - level[k]) * (want > level[k] ? 0.6f : 0.18f); peak[k] = jmax (level[k], peak[k] - 0.007f); }
+        std::array<int, 5> next { bars (level[0]), bars (level[1]), bars (peak[0]), bars (peak[1]), hot > 0 ? 1 : 0 }; if (next != shown) { shown = next; repaint(); }
+    }
+    static int bars (float v) { return roundToInt (v * count); }
+    void paint (Graphics& g) override
+    {
+        g.setColour (dark); g.fillRect (2, 2, getWidth() - 4, getHeight() - 4);
+        for (int k = 0; k < 2; ++k)
+        {
+            const float x = k ? 24.0f : 7.0f; for (int i = 0; i < count; ++i) { const bool lit = i < shown[(size_t) k] || i == shown[(size_t) k + 2] - 1 || (i > 23 && shown[4]); g.setColour ((i > 23 ? pink : i > 18 ? yellow : mint).withAlpha (lit ? 1.0f : 0.16f)); g.fillRect (x, 215 - (float) i * 8, 13.0f, 5.5f); }
+            text (g, k ? "R" : "L", x + 6.5f, 241, pale, 18, 1);
+        }
+        g.setColour (Colours::black.withAlpha (0.3f)); for (int y = 3; y < getHeight() - 3; y += 3) g.fillRect (2, y, getWidth() - 4, 1);
+    }
+    milky::Shown& en; float level[2] {}, peak[2] {}; std::array<int, 5> shown {}; int last = 0, hot = 0;
 };
 
+//==============================================================================
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
-MilkEditor::MilkEditor (MilkProcessor& p) : CowEditor (p, 872, "MILKY-WAY", "PADS FROM OUTER GRASS", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "MILKY-WAY"), milk (p)
+namespace
 {
-    auto st = std::make_unique<Stage> (*this); stage = st.get(); setScreen (std::move (st), 130);
-    auto add = [this] (int k, float x, float y, float r, float ly, float font) { const String n = MilkProcessor::labels()[k]; addKnob ({ [n] { return n; }, [k] { return MilkProcessor::pid (k); }, x, y, r, ly, font, k, n }); };
-    add (Shape, 249, 522, 46, 584, 25); add (Light, 364, 522, 46, 584, 25); add (Damp, 249, 627, 25, 665, 19); add (Spot, 364, 627, 25, 665, 19);
-    add (Bow, 511, 522, 46, 584, 25); add (Blow, 640, 522, 46, 584, 25); add (Strike, 769, 522, 46, 584, 25); add (Texture, 511, 627, 25, 665, 19); add (Attack, 640, 627, 25, 665, 19); add (Release, 769, 627, 25, 665, 19);
-    add (Moo, 926, 522, 46, 584, 25); add (Stray, 1055, 522, 46, 584, 25); add (Herd, 1184, 522, 46, 584, 25); add (Bull, 926, 627, 25, 665, 19); add (Space, 1055, 627, 25, 665, 19); add (Level, 1184, 627, 25, 665, 19);
-    for (auto& q : specs) if (q.target == Spot) q.labelX = -6; else if (q.target == Texture) { q.labelX = 7; q.font = 18; } else if (q.target == Release) { q.labelX = -7; q.font = 18; }   // Platz fuer die Schrauben
-    { auto& q = specs.back(); q.label = [] { return String ("MASTER"); }; q.id = [] { return String ("master"); }; q.mapName = "MASTER"; q.labelX = -4; q.font = 18; }   // LEVEL gehoert zum Preset, MASTER nicht. MAP trifft weiter das Ziel LEVEL
-    add (Tune, 580, 742, 26, 791, 20);
-    for (int i = 0; i < 4; ++i) addPress ({ 44, 478 + 46 * i, 118, 46 }, kModeNames[i], [this, i] { proc.setParam ("mode", (float) i); proc.dirty = true; static const char* t[] = { "DRUM, GLASS, BELL, GONG", "ONE STRING", "FIVE STRINGS PER KEY", "THE BULL IS HERE" }; say (kModeNames[i], t[i]); });
-    addPress ({ 708, 710, 64, 64 }, "Hold", [this] { const bool h = proc.value ("hold") > 0.5f; proc.setParam ("hold", h ? 0.0f : 1.0f); say ("HOLD", h ? "OFF" : "NOTES KEEP FLOATING"); });
-    addPress ({ 848, 710, 64, 64 }, "Random", [this] { proc.randomise(); flash = 6; stage->closeAll(); }); addPress ({ 1138, 710, 64, 64 }, "On", [this] { toggle ("on", "MILKY-WAY"); });
-    finish(); sayButton = std::make_unique<SayButton> (*this); addToDevice (*sayButton, { 998, 705, 74, 74 });
-    updates.attach (deviceArea(), *badge, screen->getBounds().reduced (3), pixelFace(), "milky-way", "MILKY-WAY", JucePlugin_VersionString);
+constexpr float top = 498, low = 724, topName = 574, lowName = 800;   // Mitte der Regler und ihrer Schrift, obere und untere Reihe
+struct Tap { const char *id, *name; float x, r, font; }; const Tap taps[] = { { "say", "SAY MOO", 74, 28, 22 }, { "hold", "HOLD", 616, 26, 22 }, { "", "RANDOM", 802, 32, 22 }, { "auto", "AUTO GAIN", 932, 24, 20 }, { "on", "ON", 1120, 32, 24 } };
+float modeY (int i) { return 458 + 38 * (float) i; }
+struct K { int k; float x, y, r, font; const char* tip; }; const K knobs[] = {
+    { Shape, 248, top, 50, 28, "Changes what you play: from drum to gong in TONE, the chord in CHORD, the filter in DARK." }, { Light, 352, top, 36, 24, "Dark on the left, bright on the right." }, { Damp, 430, top, 28, 22, "How fast the sound dies away. Left rings for a long time." }, { Spot, 500, top, 28, 22, "Tone color, like bowing a string near its end or in the middle." },
+    { Bow, 610, top, 36, 24, "Bows the sound, long and steady. 0 is off. Mix it with AIR and HIT." }, { Blow, 708, top, 36, 24, "Blows the sound, soft and breathy. 0 is off. Mix it with BOW and HIT." }, { Strike, 806, top, 36, 24, "Hits the sound once per note. 0 is off. Mix it with BOW and AIR." }, { Texture, 900, top, 28, 20, "What AIR and HIT are made of: samples, mallets, plucks, then rain." },
+    { Attack, 1020, top, 28, 20, "How slowly BOW and AIR fade in. HIT always comes at once." }, { Release, 1110, top, 28, 20, "How long a note stays after you let go." },
+    { Moo, 160, low, 50, 28, "The sound slowly opens and closes its mouth and bends in pitch. 0 is off." }, { Stray, 278, low, 36, 24, "Every note wanders a little on its own, in pitch, tone and loudness. 0 is off." }, { Herd, 362, low, 36, 24, "Two slightly detuned copies of every note, left and right." }, { Bull, 436, low, 28, 22, "Adds a low note underneath. 0 is off." }, { Space, 512, low, 36, 22, "From dry to outer space." },
+    { Tune, 690, low, 28, 22, "Moves everything up or down in semitones." }, { Level, 1036, low, 36, 24, "Overall volume, up to +6 dB. Presets and RANDOM leave it alone." } };
 }
-int MilkEditor::lights() const { return roundToInt (proc.value ("mode")) | (proc.value ("hold") > 0.5f ? 4 : 0) | (proc.value ("say") > 0.5f ? 8 : 0) | (proc.value ("on") > 0.5f ? 16 : 0) | (proc.look << 5); }
+MilkEditor::MilkEditor (MilkProcessor& p) : CowEditor (p, 899, "MILKY-WAY", "PADS FROM OUTER GRASS", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "MILKY-WAY"), milk (p)
+{
+    auto st = std::make_unique<Stage> (*this); stage = st.get(); setScreen (std::move (st), 130); meter = std::make_unique<Meter> (p); place (*meter, { 1100, 130, 44, 250 });
+    // LEVEL gehoert zum Preset, der Regler MASTER nicht. MAP trifft weiter das Ziel LEVEL
+    for (auto& q : knobs) { const String n = MilkProcessor::labels()[q.k], id = q.k == Level ? String ("master") : MilkProcessor::pid (q.k); addKnob ({ [n] { return n; }, [id] { return id; }, q.x, q.y, q.r, q.y < 600 ? topName : lowName, q.font, q.k, n, String (q.tip) + " Double-click resets it." }); }
+    static const char* const says[] = { "DRUM, GLASS, BELL, GONG", "ONE STRING", "FIVE STRINGS PER KEY", "THE BULL IS HERE" }; static const char* const tips[] = { "A ringing body. SHAPE goes from drum to glass, metal, bell and gong.", "One string. SHAPE makes it stiff and crooked.", "Five strings on every key. SHAPE picks the chord.", "A dark, growling voice. SHAPE changes its filter." };
+    for (int i = 0; i < 4; ++i) addPress (Rectangle<float> (42, modeY (i) - 19, 126, 38).toNearestInt(), kModeNames[i], [this, i] { proc.setParam ("mode", (float) i); proc.dirty = true; say (kModeNames[i], says[i]); }, tips[i]);
+    auto tap = [this] (int i, std::function<void()> f, const String& tip, std::function<void()> up = {}) { const auto& t = taps[i]; addPress (Rectangle<float> (2 * t.r + 8, 2 * t.r + 8).withCentre ({ t.x, low }).toNearestInt(), t.name, std::move (f), tip, std::move (up)); };
+    tap (0, [this] { proc.setParam ("say", 1); say ("THE COW SAYS", "MOO"); }, "One moo, even without a key.", [this] { proc.setParam ("say", 0); });   // gilt, solange gedrueckt wird
+    tap (1, [this] { const bool h = proc.value ("hold") > 0.5f; proc.setParam ("hold", h ? 0.0f : 1.0f); say ("HOLD", h ? "OFF" : "NOTES KEEP FLOATING"); }, "Notes keep going after you let go. Press the same key again to end one.");
+    tap (2, [this] { proc.randomise(); flash = 6; stage->browser = false; }, "Rolls a whole new sound."); tap (3, [this] { toggle ("auto", "AUTO GAIN"); }, "Keeps the loudness steady when you change the sound. How hard you play still counts."); tap (4, [this] { toggle ("on", "MILKY-WAY"); }, "Sound on or off.");
+    finish(); attachLamp (updates, "milky-way");
+}
+MilkEditor::~MilkEditor() = default;
+int MilkEditor::lights() const { return roundToInt (proc.value ("mode")) | (proc.value ("hold") > 0.5f ? 4 : 0) | (proc.value ("say") > 0.5f ? 8 : 0) | (proc.value ("on") > 0.5f ? 16 : 0) | (proc.value ("auto") > 0.5f ? 32 : 0) | (proc.look << 6); }
 String MilkEditor::knobText (int i) const
 {
     const int k = specs[(size_t) i].target; if (k == Level) { const float d = Decibels::gainToDecibels (masterGain (proc.value ("master")), -60.0f); return d <= -59.9f ? String ("SILENT") : (d > 0.04f ? "+" : "") + String (std::abs (d) < 0.05f ? 0.0f : d, 1) + " DB"; } const float v = milk.normal (k); auto pc = [] (float x) { return String (roundToInt (x * 100)) + "%"; }; auto sec = [] (float s) { return s < 1 ? String (roundToInt (s * 1000)) + " MS" : String (s, 1) + " S"; }; const int mode = roundToInt (proc.value ("mode"));
@@ -40,14 +71,8 @@ String MilkEditor::knobText (int i) const
 }
 void MilkEditor::paintPanel (Graphics& g)
 {
-    const int m = roundToInt (proc.value ("mode")); for (int i = 0; i < 4; ++i) { const float y = 502 + 46 * (float) i; if (i == m) light (g, { 68 - 19, y - 19, 38, 38 }, 1, true, 10); handText (g, kModeNames[i], 96, y, 19, 0, ink, 0.5f); }
-    light (g, { 1212, 595, 16, 16 }, (float) jmin (10, hot) / 10.0f, true, 9);
-    for (int i = 0; i < 8; ++i) light (g, { 90 + 52 * (float) i, 732, 20, 20 }, led[i], true, 9); handText (g, "COPIED COWS", 282, 791, 20, 1, ink);
-    if (proc.value ("hold") > 0.5f) light (g, { 711, 713, 58, 58 }, 1, true, 12); if (flash > 0) light (g, { 851, 713, 58, 58 }, 1, true, 12); if (proc.value ("say") > 0.5f) light (g, { 1001, 708, 68, 68 }, 1, true, 14); if (proc.value ("on") > 0.5f) light (g, { 1141, 713, 58, 58 }, 1, true, 12);
-    handText (g, "HOLD", 740, 791, 20, 1, ink); handText (g, "RANDOM", 880, 791, 20, 1, ink); handText (g, "SAY MOO", 1035, 791, 20, 1, ink); handText (g, "ON", 1170, 791, 20, 1, ink);
+    for (auto& t : { std::tuple<const char*, float, float> { "SOUND", 34, 409 }, { "TIMBRE", 192, 409 }, { "PLAY", 558, 409 }, { "FADE", 982, 409 }, { "COW", 34, 635 }, { "SPACE", 244, 635 }, { "KEYS", 584, 635 }, { "LUCK", 754, 635 }, { "OUTPUT", 880, 635 } }) tag (g, std::get<0> (t), std::get<1> (t), std::get<2> (t));
+    const int m = roundToInt (proc.value ("mode")); for (int i = 0; i < 4; ++i) { const float y = modeY (i); if (i == m) light (g, { 62 - 15, y - 15, 30, 30 }, 1, true, 9); handText (g, kModeNames[i], 88, y, 20, 0, ink, 0.5f); }
+    for (auto& t : taps) { if (t.id[0] ? proc.value (t.id) > 0.5f : flash > 0) light (g, { t.x - t.r, low - t.r, 2 * t.r, 2 * t.r }, 1, true, 11); handText (g, t.name, t.x, lowName, t.font, 1, ink); }
 }
-void MilkEditor::tickPanel()
-{
-    { const int was = hot; if (milk.core.shown.tooLoud.exchange (false)) hot = 15; else if (hot > 0) --hot; if (jmin (10, hot) != jmin (10, was)) redraw ({ 1198, 581, 44, 44 }); }
-    for (int i = 0; i < 8; ++i) { const float v = milk.core.shown.env[(size_t) i].load(); if (std::abs (v - led[i]) > 0.03f || (v < 0.02f && led[i] >= 0.02f)) { led[i] = v < 0.02f ? 0 : v; redraw ({ 78 + 52 * i, 720, 44, 44 }); } }
-}
+void MilkEditor::tickPanel() { meter->setAlpha (proc.value ("on") > 0.5f ? 1.0f : 0.35f); meter->tick(); }

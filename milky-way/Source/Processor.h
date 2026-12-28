@@ -27,6 +27,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
 
     float shownValue (int p) const { return juce::jlimit (0.0f, 1.0f, normal (p) + liveOffset (p)); }   // samt Modulation, fuer das Display
+    int shownTune() const { return juce::roundToInt (raw[(size_t) milky::Tune]->load()); }
     float normal (int p) const { const float v = raw[(size_t) p]->load(); return p == milky::Tune ? v / 48.0f + 0.5f : v; }
 
     milky::MilkCore core; juce::MidiKeyboardState keyboard;
