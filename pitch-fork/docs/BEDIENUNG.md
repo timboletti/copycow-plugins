@@ -52,7 +52,7 @@
 - NEXT RATE und NEXT DEPTH steuern den nächsten Modulator, Nummer 8 steuert Nummer 1.
 - Steht ein Regler am Anschlag, kann ihn die Modulation nur in eine Richtung bewegen.
 
-**Presets:** Ein Klick auf den Presetnamen öffnet 420 Presets in 14 Kategorien, die Pfeile blättern durch.
+**Presets:** Ein Klick auf den Presetnamen öffnet die Presets, nach Kategorien sortiert, die Pfeile blättern durch.
 
 **Look:** LOOKS unten in der Mitte wählt 1 Metall, 2 Holz oder 3 Kuhfell. Die Wahl steht im Projekt, neue Instanzen starten mit der letzten Wahl.
 

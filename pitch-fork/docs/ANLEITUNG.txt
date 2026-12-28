@@ -1,17 +1,17 @@
-COPYCOW PITCH-FORK 1.11.0
+COPYCOW PITCH-FORK 1.12.0
 Pitch happens
 
 Rhythmischer Pitch-Effekt: Eine Kurve bewegt die Tonhöhe im Takt.
 VST3 und AU für macOS, Apple-Chips und Intel.
 
 INSTALLIEREN
-"CC PITCH-FORK 1.11.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
+"CC PITCH-FORK 1.12.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
 scannen lassen. Blockiert macOS den Installer: Systemeinstellungen, Datenschutz &
 Sicherheit, ganz unten "Trotzdem öffnen" (je nach Version "Dennoch öffnen").
 
 SOFORT HÖREN
 CC PITCH-FORK auf eine Audiospur mit Loop oder Stimme legen und Play drücken.
-Presetname links oben im Display anklicken: 420 Presets in 14 Kategorien.
+Presetname links oben im Display anklicken: Presets in 14 Kategorien.
 
 GRUNDSÄTZLICHES
 Werte stehen im Display über dem Regler. Klick auf einen Wert öffnet die Liste,
@@ -132,6 +132,11 @@ RANDOM         Mischt 2 bis 5 Modulatoren neu, GAIN bleibt außen vor
 CLEAR          Alle Stärken auf null, Formen, Tempi und Ziele bleiben
 HIT und DICE lösen am Anfang jedes Kurvendurchlaufs aus, mit RETRIGGER auf Audio bei
 jedem erkannten Anschlag.
+
+UPDATES
+Rote Lampe neben der COPYCOW-Plakette: Es gibt eine neue Version. Ein Klick zeigt die
+Neuerungen. Nachgeschaut wird höchstens einmal am Tag, Rechtsklick auf die Plakette
+schaltet das ab.
 
 TAPE-STOP
 CHARACTER auf Tape, RANGE auf 36 oder mehr. Ab -24 Halbtönen bremst das Band, bei -36

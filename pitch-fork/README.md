@@ -1,4 +1,4 @@
-# CC PITCH-FORK 1.11.0
+# CC PITCH-FORK 1.12.0
 
 Rhythmischer Pitch-Modulationseffekt für macOS (VST3 und AU, Apple Silicon und Intel). Eine gezeichnete Kurve steuert im Takt die Tonhöhe.
 

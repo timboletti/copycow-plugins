@@ -148,6 +148,7 @@ void PitchForkEditor::setScale (float s)
     getConstrainer()->setSizeLimits (fullW / 2, h * fullW / (2 * baseW), baseW * 3 / 2, h * 3 / 2);
     setSize (roundToInt (s * (float) baseW), roundToInt (s * (float) h));
     resized(); // auch wenn die Groesse zufaellig gleich blieb
+    updates.attach (content, badge, display.getBounds(), look.getTypefaceForFont (CopycowLook::font (19)), "pitch-fork", "PITCH-FORK", JucePlugin_VersionString);
 }
 
 void PitchForkEditor::setLook (int n) { panel.setLook (n); drawer.panel.setLook (n); shownLook = n; }
@@ -240,7 +241,7 @@ void PitchForkEditor::showPresetMenu()
 void PitchForkEditor::stepPreset (int d)
 {
     const auto& f = factoryPresets(); const auto& order = factoryPresetOrder(); const auto files = PitchForkProcessor::userPresets(); const int nf = (int) f.size(), n = nf + files.size(); int at = 0;
-    const auto name = proc.getPresetName();
+    const auto name = proc.getPresetName(); at = d > 0 ? -1 : 0; // unbekannter Name (Preset gibt es nicht mehr): vorn anfangen
     for (int i = 0; i < nf; ++i) if (name == f[(size_t) order[(size_t) i]].name) at = i;
     for (int i = 0; i < files.size(); ++i) if (name == files[i].getFileNameWithoutExtension()) at = nf + i;
     at = (at + d + n) % n;

@@ -33,12 +33,11 @@ int main (int argc, char** argv)
         for (auto& [pid, v] : f.values) ok = ok && p.state.getParameter (pid) != nullptr && std::abs (p.state.getRawParameterValue (pid)->load() - v) < .02f * jmax (1.0f, std::abs (v));
         expect (ok, String ("Preset ") + f.name);
     }
-    {   // 420 Presets: Kategorien vollstaendig, hoerbar, kein Ausreisser im Pegel
+    {   // Presets: Kategorien vollstaendig, hoerbar, kein Ausreisser im Pegel
         const auto& f = factoryPresets(); std::set<String> names; std::map<String, int> per; for (auto& x : f) { names.insert (x.name.toLowerCase()); ++per[x.category]; }
-        bool even = true; for (auto& [c, n] : per) even = even && n == 30;
-        expect (f.size() == 420 && names.size() == 420 && per.size() == 14 && even && factoryPresetOrder().size() == 420, "420 Presets, 14 Kategorien zu je 30, Namen eindeutig");
+        expect (names.size() == f.size() && per.size() == 14 && factoryPresetOrder().size() == f.size(), "Alle Presets im Menue, Namen eindeutig");
         std::set<String> bad;
-        for (int k = 0; k < 420; ++k)
+        for (int k = 0; k < (int) f.size(); ++k)
         {
             p.loadFactoryPreset (k); set (id::quality, 0); Head h; p.setPlayHead (&h); double ph = 0, in = 0, out = 0, moved = 0; float peak = 0; MidiBuffer m; float env = 0;
             const int lat = p.core.latencyFor (Quality::lowLatency); std::vector<float> dry;

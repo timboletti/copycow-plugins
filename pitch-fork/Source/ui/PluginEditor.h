@@ -1,6 +1,7 @@
 #pragma once
 #include "CurveEditor.h"
 #include "Milkshake.h"
+#include "updatelamp.h"
 
 class PitchForkEditor final : public juce::AudioProcessorEditor, private juce::ChangeListener, private juce::AudioProcessorValueTreeState::Listener, private juce::AsyncUpdater, private juce::Timer
 {
@@ -50,5 +51,6 @@ private:
     float flash = 0; int gridSize = 16;
     std::unique_ptr<juce::AlertWindow> nameWindow;
     juce::TooltipWindow tooltips { this, 600 };
+    copycow::UpdateLamp updates; // immer als letztes
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PitchForkEditor)
 };
