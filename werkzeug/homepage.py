@@ -16,9 +16,14 @@ import hashlib, html, os, re, sys
 MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 n = lambda v: tuple(int(x) for x in v.split('.'))
 
+def ohne_zahl(t):
+    # Tim, 28.12.: keine Preset-Anzahl auf der Homepage, damit es offen bleibt
+    t = re.sub(r'\b\d+ (new )?presets( in \d+ (categories|groups))?(, the \d+ existing ones unchanged)?', lambda m: f'many {m[1] or ""}presets', t)
+    return t[:1].upper() + t[1:]
+
 def zeile(v, tag, teile):
     m, d = tag.split('-')
-    s = ''.join(f'<div class="w-{t.lower()}"><dt>{t}</dt><dd>' + ''.join(f'<p>{html.escape(x)}</p>' for x in teile[t]) + '</dd></div>' for t in ('New', 'Changed', 'Fixed') if teile.get(t))
+    s = ''.join(f'<div class="w-{t.lower()}"><dt>{t}</dt><dd>' + ''.join(f'<p>{html.escape(ohne_zahl(x))}</p>' for x in teile[t]) + '</dd></div>' for t in ('New', 'Changed', 'Fixed') if teile.get(t))
     return f'<li><div class="nr"><b>{v}</b><span>{int(d)} {MON[int(m) - 1]}</span></div><dl>{s}</dl></li>'
 
 def eintraege(datei):

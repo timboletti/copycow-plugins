@@ -3,7 +3,7 @@ W='#ffffff'; S='#111111'
 G=[
 dict(id='pitch-fork',name='PITCH-FORK',zusatz='PITCH HAPPENS',art='Rhythmic pitch bender',bpm=112,
  kurz='Draw a curve and it bends the pitch in time. From a slight wobble to a full tape stop.',
- lang='Draw a curve and PITCH-FORK bends the pitch exactly that way, in time with your song. CLEAN keeps the timing, TAPE drags speed and pitch along together like an old tape machine. Comes with presets.',
+ lang='Draw a curve and PITCH-FORK bends the pitch exactly that way, in time with your song. CLEAN keeps the timing, TAPE drags speed and pitch along together like an old tape machine. Comes with many presets.',
  lack='#1c7f7c',tinte=[W,W,S],regler=[['DEPTH',.55],['RATE',.6],['SMOOTH',.5],['MIX',.9]],taster=[['RANDOM','zufall'],['ON','on']],schalter='SYNC'),
 dict(id='pump-house',name='PUMP-HOUSE',zusatz='UDDERLY RHYTHMIC',art='Tempo-synced ducker',bpm=122,
  kurz='Ducks in time with no sidechain cable in sight. Pick a curve, set the rate, let it pump.',
@@ -19,7 +19,7 @@ dict(id='mouh-saic',name='MOUH-SAIC',zusatz='HARVESTS SOUND INTO GRAINS',art='Gr
  lack='#c0416f',tinte=[W,W,S],regler=[['SIZE',.42],['DENSITY',.7],['SHAPE',.4],['TIME',.35]],taster=[['RANDOM','zufall'],['ON','on']],schalter='FREEZE'),
 dict(id='electric-cowbell',name='ELECTRIC-COWBELL',zusatz='ZAPPEL BEEPLE BLUB BLUB BOINK',art='Percussion synth',bpm=118,
  kurz='Two channels, modelled on a 1979 classic. It zaps, blubs and boinks.',
- lang='Two channels running side by side and one big red button that rolls everything again. No samples, every sound is made live. Comes with 420 presets in 15 categories.',
+ lang='Two channels running side by side and one big red button that rolls everything again. No samples, every sound is made live. Comes with many presets.',
  lack='#c98a22',tinte=[S,S,S],regler=[['TUNE',.42],['SWEEP',.6],['DECAY',.45],['WIDTH',.35]],taster=[['HIT 1','hit0'],['HIT 2','hit1']],schalter='LOOP'),
 dict(id='filter-farm',name='FILTER-FARM',zusatz='CULTIVATE YOUR GROOVE',art='16-step filter sequencer',bpm=120,
  kurz='Every step gets its own filter setting. Sixteen milk bottles show how far each one is open.',
@@ -41,11 +41,11 @@ dict(id='graze',name='GRAZE',zusatz='LET THE BEAT WANDER',art='Drum pattern gene
 G+=[
 dict(id='fat-cow',name='FAT-COW',zusatz='FULL FAT DISTORTION',art='Distortion',bpm=140,
  kurz='Made for bass music. One huge FAT knob, and a calf, a cow or a bull behind it.',
- lang='Turn up FAT and it gets fat. Behind that one knob sit five kinds of distortion and three animals: CALF is soft, COW is strong, BULL is brutal. The sub stays clean underneath. Comes with 420 presets.',
+ lang='Turn up FAT and it gets fat. Behind that one knob sit five kinds of distortion and three animals: CALF is soft, COW is strong, BULL is brutal. The sub stays clean underneath. Comes with many presets.',
  lack='#c76933',tinte=[S,S,S],regler=[['FAT',.6],['TILT',.5],['TONE',.6],['MIX',1]],taster=[['RANDOM','zufall'],['ON','on']],schalter='BULL'),
 dict(id='mad-cow',name='MAD-COW',zusatz='UDDER DESTRUCTION',art='Multi-effect pedal board',bpm=140,
  kurz='Six pedals in a row for wrecking bass sounds. Swap them, stack them, go mad.',
- lang='A pedal board for bad ideas: ring modulator, smear, bit crusher, vowel filter and a tuned comb, on six slots in any order you like. MAD turns all of them up at once. Comes with 420 presets.',
+ lang='A pedal board for bad ideas: ring modulator, smear, bit crusher, vowel filter and a tuned comb, on six slots in any order you like. MAD turns all of them up at once. Comes with many presets.',
  lack='#aeb24c',tinte=[S,S,S],regler=[['RING',.35],['CRUSH',.3],['MOO',.6],['ZAP',.25]],taster=[['RANDOM','zufall'],['ON','on']],schalter='MAD'),
 dict(id='ochs',name='OCHS',zusatz='EIGHT STOMACHS NO SYNC',art='LFO bank',bpm=110,
  kurz='Eight LFOs that never quite line up. Click MAP, click any knob in Live, and it moves.',
@@ -59,24 +59,24 @@ DRIVE={'electric-cowbell':'13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK','fat-cow':'1tfBPWY
 VER['ochs']='1.2.0'; VER['milk-bar']='1.0.0'; VER.update({'cow-rus':'1.0.0','deja-moo':'1.0.0','herd-again':'1.1.0','electric-cowbell':'2.3.0','fat-cow':'1.3.0','filter-farm':'1.9.0','graze':'2.1.0','mad-cow':'1.3.0','pitch-fork':'1.11.0'}); DRIVE.update({'cow-rus':'1UnEz_2mzhvqy55KqBKMbjJwOeGcT8VcQ','deja-moo':'1Gqa44E3stDXvLCx4l7dR4sqIkROA-avR','herd-again':'1oGZM2lp9VBCJCQ1qVYAoGpI3YygIRCne'}); VER['milky-way']='1.0.1'; VER['rumi-nate']='1.1.0'; DRIVE['milky-way']='1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT'; DRIVE['rumi-nate']='1xQH-t6PRGskD40k7TXnH1uxxe7g9Ndws'; DRIVE['milk-bar']='1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE'
 DL={k:(VER[k],'https://drive.google.com/uc?export=download&id='+v) for k,v in DRIVE.items()}
 FORMAT={'cow-rus':'VST3','deja-moo':'VST3','herd-again':'VST3','milky-way':'VST3','rumi-nate':'VST3','milk-bar':'Ableton Live with Max for Live','tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
-P420='420 presets'; MS='MILK-SHAKE with eight modulators'
+P420='Many presets'; MS='MILK-SHAKE with eight modulators'
 MEHR={
-'pitch-fork':['40 controls instead of a handful','Presets in 14 categories','CLEAN and TAPE engines','Formant, drive, stereo and its own LFO',MS],
-'pump-house':['Curves you can draw and bend yourself','420 presets in 14 categories','LOW CUT and HIGH CUT, so only the bass pumps if you like','A pump and a milk can that show the level','No latency'],
-'mouhve-over':['Listens to a real sidechain track','32 bands, shown as fence posts','PROTECT keeps a range untouched','AUTO GAIN evens out the level','420 presets in 14 categories'],
-'mouh-saic':['FREAK SHOW: flip, hop, hiccup, drool, wander, moo','A delay and beat slicer mode','Pitch scales and four kinds of MILK','420 presets in 14 categories',MS],
-'electric-cowbell':['Two full channels with their own knobs','420 presets in 15 categories','A randomizer with locks and 200 undo steps','Second filter, second LFO, envelope, drift',MS],
-'filter-farm':['Resonance, drive, chance, gate and type for every step','Two patterns, A and B, and a MORPH knob','SKIP MUTED for odd bar lengths','Sixteen milk bottles that show the cutoff','420 presets and '+MS],
+'pitch-fork':['40 controls instead of a handful','Many presets','CLEAN and TAPE engines','Formant, drive, stereo and its own LFO',MS],
+'pump-house':['Curves you can draw and bend yourself','Many presets','LOW CUT and HIGH CUT, so only the bass pumps if you like','A pump and a milk can that show the level','No latency'],
+'mouhve-over':['Listens to a real sidechain track','32 bands, shown as fence posts','PROTECT keeps a range untouched','AUTO GAIN evens out the level','Many presets'],
+'mouh-saic':['FREAK SHOW: flip, hop, hiccup, drool, wander, moo','A delay and beat slicer mode','Pitch scales and four kinds of MILK','Many presets',MS],
+'electric-cowbell':['Two full channels with their own knobs','Many presets','A randomizer with locks and 200 undo steps','Second filter, second LFO, envelope, drift',MS],
+'filter-farm':['Resonance, drive, chance, gate and type for every step','Two patterns, A and B, and a MORPH knob','SKIP MUTED for odd bar lengths','Sixteen milk bottles that show the cutoff','Many presets and '+MS],
 'mooseq':['Velocity, length and chance for every step','Eleven ways to play your chord','MARBLE mode with MEMORY','KEEP turns the round you just heard into a pattern',MS],
-'nose-ring':['An effect and a playable synth in one','Six modes from bells to strings to FM','Up to four notes at once','A bull whose nose ring is the resonator','420 presets and '+MS],
-'graze':['420 presets','Sends MIDI to your own drum sounds','Drag four bars out as a MIDI clip','Shift, lock or mute single lanes and steps',MS],
-'fat-cow':['Five kinds: FOLD, DIODE, TAPE, OCTAVE, GLUE','Three bands, each with its own FAT','SUB KEEP leaves the low end clean','AUTO GAIN, so louder does not fool you','420 presets and '+MS],
-'mad-cow':['Six slots, five effects, any order','SMEAR and DIRT on top','Locks that protect a pedal from RANDOM','SUB KEEP leaves the low end alone','420 presets and '+MS],
+'nose-ring':['An effect and a playable synth in one','Six modes from bells to strings to FM','Up to four notes at once','A bull whose nose ring is the resonator','Many presets and '+MS],
+'graze':['Many presets','Sends MIDI to your own drum sounds','Drag four bars out as a MIDI clip','Shift, lock or mute single lanes and steps',MS],
+'fat-cow':['Five kinds: FOLD, DIODE, TAPE, OCTAVE, GLUE','Three bands, each with its own FAT','SUB KEEP leaves the low end clean','AUTO GAIN, so louder does not fool you','Many presets and '+MS],
+'mad-cow':['Six slots, five effects, any order','SMEAR and DIRT on top','Locks that protect a pedal from RANDOM','SUB KEEP leaves the low end alone','Many presets and '+MS],
 'ochs':['Eight slots, each hooked up to any knob in Live','24 sources: LFOs, mixes, triggers, random','DEPTH and BASE for every slot','A small and a full view'],
 }
 MSM=('MILK-SHAKE',[('MOD','Opens the drawer with eight modulators'),('MAP, then a knob','Hooks the modulator up to that knob. Hold Shift to add more'),('SHAPE and TIMING','Click them in the display to change them'),('DEPTH','Middle does nothing, left runs backwards'),('GRID','One modulator, many targets')])
 A={
-'pitch-fork':dict(start=['Drop PITCH-FORK on a track as an effect. Something with a clear pitch works best: bass, vocals, chords.','Click the preset name in the display and pick one of the presets.','Turn up RANGE, then drag the curve in the display.'],
+'pitch-fork':dict(start=['Drop PITCH-FORK on a track as an effect. Something with a clear pitch works best: bass, vocals, chords.','Click the preset name in the display and pick one of the many presets.','Turn up RANGE, then drag the curve in the display.'],
  teile=[('THE CURVE',[('Double-click','Adds or removes a point'),('Drag a line','Bends the curve'),('Right-click','Step, flip, mirror'),('Hold Alt','Ignores the grid'),('DRAW and STEPS','Draw freely or paint steps'),('FIELDS','The landscape behind the curve: OFF, CALM or LIVELY')]),
  ('KNOBS',[('RANGE','How far the curve reaches, up to 48 semitones up or down'),('DEPTH','Strength of the curve. Negative turns it upside down'),('RATE','Length of one pass. Note values with SYNC, hertz without'),('MUTATE','Warps timing, intensity, steps and direction bit by bit'),('FORMANT','Makes the voice bigger or smaller, the note stays'),('DRIVE','Tube saturation on the bent signal only'),('SCALE SNAP','Snaps to intervals, counted from the original note'),('FREEZE','Holds the curve right where it is')]),
  ('QUALITY',[('Low Latency, 12 ms','For playing live and single notes'),('Balanced, 26 ms','The default for drums, bass and vocals'),('High Quality, 242 ms','For chords and full mixes, mixing only')]),MSM],
@@ -91,7 +91,7 @@ A={
  ('DISPLAY',[('Bright line','The sidechain'),('The fence','32 posts. They sink and turn pink where it ducks'),('Yellow handles','LOW CUT and HIGH CUT, drag them'),('Pink handles','The PROTECT range')]),
  ('SWITCHES',[('PROTECT','Keeps one frequency range out of it'),('AUTO GAIN','Slowly makes up for the lost level, 6 dB at most')])],
  tipp='It is made for mixing: 43 ms of latency, and Ableton makes up for it.'),
-'mouh-saic':dict(start=['Drop MOUH-SAIC on an audio track and press play.','Pick one of the 420 presets at the top left of the display.','Press RANDOM until you like something. SAVE keeps it.'],
+'mouh-saic':dict(start=['Drop MOUH-SAIC on an audio track and press play.','Pick one of the many presets at the top left of the display.','Press RANDOM until you like something. SAVE keeps it.'],
  teile=[('GRAINS',[('DENSITY','Left a steady stream, right a random cloud, silence in the middle'),('SIZE','Length of the grains. In the left third they play backwards'),('TIME','Where the grains come from: left just now, right long ago'),('SHAPE','Hard, plucked, soft or swelling'),('PITCH and SCALE','Up to two octaves up or down, snapped to a scale if you like'),('TRIGGER','Free, in sync, or on every hit in the input'),('FREEZE','Stops recording and keeps chewing on what is there'),('MILK','Fresh, Condensed, Tape or Sour: from clean to 8 bit')]),
  ('FREAK SHOW',[('FREAK','Master for the whole section'),('FLIP','Grains play backwards'),('HOP','Jumps by octaves, fifths or fourths'),('HICCUP','Grains get stuck and repeat'),('DROOL','Every grain slides in pitch'),('WANDER','Everything slowly drifts around'),('MOO','A vowel filter that opens and closes like a cow')]),
  ('RANDOMIZER',[('SUBTLE, FULL, FREAKY','A little, all new, no mercy'),('KEEP THESE AS THEY ARE','Protects single parts from RANDOM'),('UNDO','Takes back the last roll')]),MSM],
@@ -101,7 +101,7 @@ A={
  ('SOUND PER CHANNEL',[('OSC MODE','Six circuits, A to F'),('TUNE, DECAY, WIDTH','Pitch, tail and filter'),('SWEEP','Pitch rushes up or down, set with SPEED and RANGE'),('LFO and S/H','Makes the sound wobble or jump'),('The cowbells','One per channel. They swing when the channel is hit')]),
  ('ROLLING THE DICE',[('RANDOM','Rolls everything that is not locked and makes up a name'),('1, 1+2, 2','Which channels get rolled'),('Right-click a knob','Locks it against RANDOM'),('SAVE','Saves the result under its made-up name')]),MSM],
  tipp='Hold Shift to turn a knob more finely. Double-click a knob to type a value.'),
-'filter-farm':dict(start=['Drop FILTER-FARM on an audio track or behind an instrument.','Press play.','Click the preset name and pick one of 420.'],
+'filter-farm':dict(start=['Drop FILTER-FARM on an audio track or behind an instrument.','Press play.','Click the preset name and pick one.'],
  teile=[('THE 16 STEPS',[('Click a number','Switches the step on or mutes it'),('Drag','Changes a value, sideways paints across steps'),('CUTOFF, RESONANCE, DRIVE','The filter sound of each step'),('PROBAB. and GATE','How often it plays and how long it stays open'),('TYPE','Lowpass, highpass, bandpass, notch or ladder')]),
  ('PATTERN',[('RANDOMIZE','Rolls a new pattern and a name'),('AMOUNT','100 % is all new, less only changes it a bit'),('SKIP MUTED','Muted steps do not count. 16 steps with 3 muted run as 13'),('MORPH','Fades from pattern A to pattern B')]),
  ('CLOCK',[('DIRECTION','Forward, reverse, ping pong, random or drunk'),('HOST SYNC','Follow the song or run free'),('SWING and LENGTH','Shuffle and number of steps'),('GLIDE TIME','How slowly one step turns into the next')]),MSM],
@@ -126,7 +126,7 @@ A={
  ('KEEPING CONTROL',[('SUB KEEP','Everything below this frequency stays clean'),('AUTO GAIN','Keeps the loudness the same'),('MIX and OUT','Amount and level'),('RANDOM','Rolls a new sound, the sub stays protected')]),
  ('3 BANDS',[('LOW, MID, HIGH','Each gets its own FAT, kind and animal'),('Click a band','Then turn the knobs for it'),('Drag the numbers','Moves the borders between the bands')]),MSM],
  tipp='Double-click resets a knob. Hold Shift to turn it more finely.'),
-'mad-cow':dict(start=['Drop MAD-COW on a bass or drum track.','Click the preset name and pick one of 420, or press RANDOM.','Turn up MAD.'],
+'mad-cow':dict(start=['Drop MAD-COW on a bass or drum track.','Click the preset name and pick one, or press RANDOM.','Turn up MAD.'],
  teile=[('THE PEDALS',[('RING','Ring modulator: wobbles, clangs, rings like a bell'),('SMEAR','Blurs the attacks, from soft to laser'),('CRUSH','Less resolution, strange overtones'),('MOO','Vowel filter from OO to EE'),('ZAP','A tuned comb, from metal to string')]),
  ('ON EVERY PEDAL',[('AMOUNT','At 0 the sound passes through untouched'),('The smaller knob','Sets the character'),('Lit button','Pedal on or off')]),
  ('IN THE DISPLAY',[('Drag a wave sideways','Moves the pedal to another slot'),('Click a name','Swaps the effect. You can use one more than once'),('The lock','RANDOM leaves this pedal alone')]),
@@ -142,15 +142,15 @@ A={
 G+=[
 dict(id='tri-moo',name='TRI-MOO',zusatz='THREE IS A HERD',art='Three-voice synth',bpm=120,ohne=1,
  kurz='A bull, a cow and a calf. Three voices with 24 sounds each and a sequencer for every one of them.',
- lang='The bull takes the low notes, the cow the middle and the calf the high ones. Play them from your keyboard, or switch on the sequencers and let them stack up, split up or pass the steps around. Comes with 420 presets.',
+ lang='The bull takes the low notes, the cow the middle and the calf the high ones. Play them from your keyboard, or switch on the sequencers and let them stack up, split up or pass the steps around. Comes with many presets.',
  lack='#4f9b7c',tinte=[S,W,S],regler=[],taster=[],schalter=''),
 dict(id='hay-wire',name='HAY-WIRE',zusatz='HOP TILL YOU DROP',art='Melody sequencer',bpm=120,ohne=1,
  kurz='A cow hops across eight haystacks. The height is the note, the hops are the repeats.',
  lang='HAY-WIRE makes up melodies and bass lines. How high a stack is sets the note, how often the cow hops on it sets how many times it repeats. Odd, groovy lengths come almost by themselves. It has a sound of its own, or plays your synth over MIDI.',
  lack='#6b3f2f',tinte=[W,S,S],regler=[],taster=[],schalter='')]
-MEHR['tri-moo']=['24 sounds for each voice','Three sequencers, up to 16 steps','STACK, SPLIT or PASS: how the three play together','Loads your own DX7 banks','420 presets and '+MS]
-MEHR['hay-wire']=['DRUNK, STONED and SPACED OUT, to be mixed freely','Same spot in the song, same melody, every time','Drag it into a clip as MIDI','Ten steps of the scale on every stack']
-A['tri-moo']=dict(start=['Drop CC TRI-MOO on a MIDI track and play. Low keys are the bull, the middle is the cow, from C4 up it is the calf.','Click the preset name and pick one of 420, or press RANDOM.','Switch on RUN and press play in Ableton. Now the three sequencers run, and a held key transposes them.'],
+MEHR['tri-moo']=['24 sounds for each voice','Three sequencers, up to 16 steps','STACK, SPLIT or PASS: how the three play together','Loads your own DX7 banks','Many presets and '+MS]
+MEHR['hay-wire']=['Many presets','DRUNK, STONED and SPACED OUT, to be mixed freely','Same spot in the song, same melody, every time','Drag it into a clip as MIDI','Ten steps of the scale on every stack']
+A['tri-moo']=dict(start=['Drop CC TRI-MOO on a MIDI track and play. Low keys are the bull, the middle is the cow, from C4 up it is the calf.','Click the preset name and pick one, or press RANDOM.','Switch on RUN and press play in Ableton. Now the three sequencers run, and a held key transposes them.'],
  teile=[('EACH ANIMAL',[('SOUND','One of 24 sounds. You can also click the sound in the display'),('HARMO, TIMBRE, MORPH','The three sound knobs. They do something else with every sound'),('TUNE and DECAY','Pitch in semitones and length. Fully right, the note holds as long as the key'),('AUX','Fades to the second version of the sound'),('LEVEL and PAN','How loud and where'),('ON and SEQ','Animal on or off, its sequencer on or off')]),
  ('THE STEPS',[('Click a step','On, accent, off'),('Drag up and down','Changes the note'),('Hold a step','Gives it its own HARMO, TIMBRE and MORPH'),('CUD','Slowly chews the pattern into a new one'),('LOCK','Protects this animal from RANDOM and CUD'),('FREE, FILL GAPS, ANSWER','Plays freely, only in the gaps or as an answer. Only with SPLIT')]),
  ('TOGETHER',[('STACK','All three play the steps of the first animal that is on'),('SPLIT','Each plays its own pattern, chords are spread across them'),('PASS','They pass the steps on to each other'),('FILTER, DRIVE, WIDE','For the whole herd. The lows stay in the middle'),('CHASE','Every hit of the bull ducks the other two'),('SWING','Shuffle')]),
@@ -181,9 +181,9 @@ dict(id='rumi-nate',name='RUMI-NATE',zusatz='FOUR STOMACHS NO HURRY',art='Reverb
  kurz='A reverb that is digested. Four stomachs, four rooms, from deep space to spring.',
  lang='Your sound goes in at the front and passes through one of four stomachs: deep space, spring, plate or 70s digital. HOLD IT IN freezes the tail while you keep playing on top. If you leave the cow alone for a while, she lies down.',
  lack='#5e2a48',tinte=[W,W,S],regler=[],taster=[],schalter='')]
-MEHR['milky-way']=['Eight voices, each one a copy of the cow','Bow, blow and strike, mixed freely','Four resonators: BODY, STRING, CHORD, OMEN','MOO slowly opens and closes the mouth of the sound','420 presets and '+MS]
-MEHR['rumi-nate']=['Four rooms, each with its own character','HOLD IT IN freezes the tail for as long as you like','Seven extras, from CHEW to NIGHT, one knob each','Click the cow and she falls over, and the reverb winds down',MS]
-A['milky-way']=dict(start=['Drop CC MILKY-WAY on a MIDI track and hold a chord.','No keyboard at hand? Click the sky in the display.','Click the preset name and pick one of 420, or press RANDOM.'],
+MEHR['milky-way']=['Eight voices, each one a copy of the cow','Bow, blow and strike, mixed freely','Four resonators: BODY, STRING, CHORD, OMEN','MOO slowly opens and closes the mouth of the sound','Many presets and '+MS]
+MEHR['rumi-nate']=['Four rooms, each with its own character','HOLD IT IN freezes the tail for as long as you like','Seven extras, from CHEW to NIGHT, one knob each','Click the cow and she falls over, and the reverb winds down','Many presets and '+MS]
+A['milky-way']=dict(start=['Drop CC MILKY-WAY on a MIDI track and hold a chord.','No keyboard at hand? Click the sky in the display.','Click the preset name and pick one, or press RANDOM.'],
  teile=[('HOW IT STARTS',[('BOW, BLOW, STRIKE','Bowed, blown or struck. All three run at once'),('TEXTURE','Changes BLOW and STRIKE, from mallets and plucks to rain'),('ATTACK','How slowly BOW and BLOW come in. STRIKE is always instant'),('RELEASE','How long a note stays after you let go')]),
  ('WHAT RINGS',[('BODY','SHAPE goes from drum to glass, metal and gong'),('STRING','One string. SHAPE makes it stiff and crooked'),('CHORD','Five strings on every key. SHAPE picks the chord'),('OMEN','A dark FM voice. SHAPE is the type of filter here'),('LIGHT and DAMP','Bright or dark, and how fast it dies away'),('SPOT','Where it is bowed and picked up')]),
  ('THE COW',[('MOO','The sound moos, slowly, and the notes bend'),('STRAY','Every cow wanders off a little on her own'),('HERD','Two slightly detuned copies of each note, left and right'),('BULL','A low note underneath'),('SPACE','Reverb'),('SAY MOO','One moo, even without a key'),('HOLD','Notes keep going. Press the same key again to end one')]),MSM],
@@ -206,9 +206,9 @@ dict(id='deja-moo',name='DEJA-MOO',zusatz='HEARD THIS BULL BEFORE',art='Digital 
  kurz='Every echo is a marble. It decides when it comes, how high it sounds and where it sits.',
  lang='Let it roll new echoes until you hear something you like, then press KEEP IT. The pattern repeats, or plays the same marbles in a different order. Each echo plays the whole hit like a sampler, so pitched echoes stay clean.',
  lack='#93a51e',tinte=[S,S,S],regler=[],taster=[],schalter='')]
-MEHR['cow-rus']=['Chorus after the Juno-60, two speeds','TWINS: one copy tuned up on the left, one down on the right','MONO SUB, SAFE and a mono meter against thin mixes','KICK leaves drum hits dry and in the middle','420 presets and '+MS]
-MEHR['herd-again']=['Four modes: SKY, PONG, MOON and UFO','LOOP, REVERSE and HALF for each side, plus OVERDUB','Tape that follows in pitch, or clean DIGI','Pull the picture to change time, pitch and width','Presets and '+MS]
-MEHR['deja-moo']=['Patterns from 1 to 16 marbles','Pitches that slide, or snap to scales, chords and octaves','Click a marble to roll only that one','No latency','420 presets and '+MS]
+MEHR['cow-rus']=['Chorus after the Juno-60, two speeds','TWINS: one copy tuned up on the left, one down on the right','MONO SUB, SAFE and a mono meter against thin mixes','KICK leaves drum hits dry and in the middle','Many presets and '+MS]
+MEHR['herd-again']=['Four modes: SKY, PONG, MOON and UFO','LOOP, REVERSE and HALF for each side, plus OVERDUB','Tape that follows in pitch, or clean DIGI','Pull the picture to change time, pitch and width','Many presets and '+MS]
+MEHR['deja-moo']=['Patterns from 1 to 16 marbles','Pitches that slide, or snap to scales, chords and octaves','Click a marble to roll only that one','No latency','Many presets and '+MS]
 A['cow-rus']=dict(start=['Drop CC COW-RUS on a synth track.','Press I and turn up STRETCH. The wider, the longer the cow.','Hold BOING for a moment and let go.'],
  teile=[('THE RED BUTTONS',[('I','Slow chorus after the Juno-60'),('II','Faster chorus. Both together shimmer fast'),('TWINS','Two copies, one a little higher on the left, one lower on the right'),('MONO','Lets you listen in mono. Remember to switch it off again')]),
  ('THE KNOBS',[('STRETCH','Width. 100 % leaves it as it is, 0 % is mono. You can also pull the cow'),('SWAY and TROT','Depth and speed of the chorus'),('TUG and DAWDLE','How far the twins are detuned and how far they lag behind'),('CREAM','How much chorus and twins'),('MONO SUB','Everything below this frequency goes to the middle'),('KICK','Hits stay dry in the middle, only what follows gets wide'),('DRUNK and DUST','Wobble, noise and worn out tape')]),
@@ -231,14 +231,14 @@ A['mad-cow']['teile'].append(HQ('Cleaner DIRT and ZAP. Needs more CPU'))
 A['filter-farm']['teile'].append(HQ('Finer sound, and Clean, Warm, Acid and Grit differ much more. Needs more CPU'))
 def neu(id,**a): next(g for g in G if g['id']==id).update(a)
 neu('graze',lang='The meadow has 64 patches, and each one is a pattern of its own. You choose the four genres in the corners, out of 16. Drag the cow around or let her wander, and the beat goes where she goes. GRAZE plays its own 808 and 909 sounds or sends MIDI to your Drum Rack or a TR-8S.')
-MEHR['graze']=['16 genres, four of them on the meadow at a time','Eleven lanes, from kick to ride','808 or 909 sounds, for all lanes or each on its own','Sends MIDI to a Drum Rack or a TR-8S','420 presets and '+MS]
+MEHR['graze']=['16 genres, four of them on the meadow at a time','Eleven lanes, from kick to ride','808 or 909 sounds, for all lanes or each on its own','Sends MIDI to a Drum Rack or a TR-8S','Many presets and '+MS]
 A['graze']=dict(start=['Drop CC GRAZE on a MIDI track and press play. SOUND in the display is already on.','Drag the cow across the meadow. The beat changes on the next hit.','Press WANDER and listen to her walk on her own.'],
  teile=[('PLAYING YOUR OWN DRUMS',[('Track A','GRAZE. Click SOUND in the display until it says MIDI'),('Track B','Your Drum Rack. Under “MIDI From” choose track A, then CC GRAZE below it'),('Monitor on track B','Set it to In, then press play'),('TR-8S','Click on until the display says TR-8S. Then send track B to it on channel 10')]),
  ('THE MEADOW',[('A patch','One pattern. Sparse at the top, full at the bottom'),('A genre in the corner','Click it to choose one of 16'),('The darker patches','Border country, where every lane brings its own genre'),('RANGE, SPEED, DRUNK','How far, how fast and how wobbly she walks'),('LOOP','Back home after this many bars')]),
  ('THE LANES',[('KICK to RIDE','How busy each lane is. The LED switches it on or off'),('Click a step','Always on, always off, back to automatic'),('Drag a lane sideways','Moves its pattern'),('Right-click a lane','Note, sound, solo and more'),('808/909','Changes the sounds'),('CHAOS, HUMAN, STEPS','Changes every round, small mistakes, shorter patterns'),('EUCLID','Spreads the hits evenly instead of using the grooves'),('FILL','More of everything while you hold it'),('DRAG MIDI','Drag it into a clip slot to get four bars')]),MSM],
  tipp='Some grooves are counted from the Groove MIDI Dataset by Google LLC (CC BY 4.0, edited), others checked against the WaivOps datasets by Patchbanks (CC BY 4.0).')
 neu('mooseq',kurz='A herd that sings your chord. You put the food on the belt, and the food decides how.',lang='Every key you hold brings a cow to the fence. On the belt in front of her lies the food: an apple is an octave up, chili is three quick bites, a turnip is one long note. What comes out only ever uses notes from your chord. If it gets too tidy, there is WILD.')
-MEHR['mooseq']=['Up to six cows, one for each key','Eight kinds of food, to be mixed on every step','DRUNK, STONED and SPACED OUT','KEEP holds the round you just heard, UNDO goes back','Its own sound or MIDI for your synth','420 presets and '+MS]
+MEHR['mooseq']=['Up to six cows, one for each key','Eight kinds of food, to be mixed on every step','DRUNK, STONED and SPACED OUT','KEEP holds the round you just heard, UNDO goes back','Its own sound or MIDI for your synth','Many presets and '+MS]
 A['mooseq']=dict(start=['Drop CC MOOSEQ on a MIDI track and press play. The herd sings a chord of its own until you play a key.','Hold a chord. Every key is a cow, low notes are bulls, high notes are calves.','Pick some food and click it onto the belt.'],
  teile=[('PLAYING YOUR OWN SYNTH',[('Track A','MOOSEQ. Click SOUND in the display until it says MIDI'),('Track B','Your synth. Under “MIDI From” choose track A, then CC MOOSEQ below it'),('Monitor on track B','Set it to In'),('DRAG MIDI','Or drag four bars straight into a clip slot')]),
  ('THE FOOD',[('HAY','A normal note'),('APPLE and PUMPKIN','An octave up, an octave down'),('TURNIP','A long note'),('CHILI','Three quick repeats'),('SALT','Loud'),('MARBLE','A surprise from your chord'),('TROUGH','All cows sing at once'),('Drag food onto a cow','She gets it for two bars on top')]),
