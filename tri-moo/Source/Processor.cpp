@@ -117,7 +117,7 @@ void TriProcessor::loadExtra (const ValueTree& s)
 }
 
 //==============================================================================
-// 420 Presets: erstes Wort = Stimmung (10), zweites Wort = Herde (7 Baenke zu 6). Eine Herde besteht aus drei Teilen, einem je Kuh.
+// Rezepte: erstes Wort = Stimmung (10), zweites Wort = Herde (7 Baenke zu 6). Presets sind die Auswahl in kept. Eine Herde besteht aus drei Teilen, einem je Kuh.
 namespace
 {
 enum S { Vcf, Saws, Phase, Fold, Wave, Chip, Fm, FmBass, FmKeys, FmBell, Harm, Terra, Strg, Chord, Swarm, Form, Moo, Fence, Bell, Kick, Snare, Hat, Hail, Wind };
@@ -185,11 +185,24 @@ const Bank banks[7] = {
 struct Mood { const char* name; float timbre, morph, decay, filter, drive, swing, aux; int special; };
 const Mood moods[10] = { { "PLAIN", 0, 0, 1, 0, 0, 0, 0, 0 }, { "DARK", -.14f, 0, 1.05f, -.20f, .04f, 0, .05f, 0 }, { "SHINY", .16f, .05f, .95f, .10f, 0, 0, 0, 0 }, { "TIPSY", 0, .04f, 1, 0, 0, .25f, 0, 1 }, { "NERVOUS", .06f, 0, .72f, .04f, .05f, 0, 0, 2 },
  { "SLEEPY", -.06f, .08f, 1.45f, -.08f, 0, .05f, 0, 3 }, { "RUDE", .08f, .05f, .95f, 0, .42f, 0, 0, 0 }, { "HOLLOW", 0, -.05f, 1, 0, 0, 0, .55f, 0 }, { "HUNGRY", .03f, .03f, 1, 0, .03f, .08f, 0, 4 }, { "POLITE", -.03f, 0, .9f, -.03f, 0, .04f, 0, 5 } };
+// Rezeptnummer = Bank * 60 + Stimmung * 6 + Herde. Behalten ist, was sich beim Vergleich aller 420 klar unterschied, je Zeile eine Bank
+constexpr int perBank = 60;
+const int kept[] = {
+    0, 8, 16, 19, 41, 56, 57,
+    64, 66, 91, 95, 98, 99, 105, 107, 114, 115,
+    127, 129, 150, 153, 155, 170, 178, 179,
+    185, 192, 206, 213, 219, 223, 232, 234,
+    240, 249, 254, 257, 263, 271, 283, 286, 291,
+    310, 314, 323, 325, 327, 330, 334, 344,
+    367, 369, 376, 378, 387, 390, 404, 413 };
 }
 
 String TriProcessor::bankName (int b) const { return banks[b].name; }
-String TriProcessor::presetTitle (int i) const { return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].h[i % 6].name; }
-void TriProcessor::applyPreset (int i)
+int TriProcessor::numPresets() const { return numElementsInArray (kept); }
+int TriProcessor::bankOf (int i) const { return i < numPresets() ? kept[i] / perBank : numBanks(); }
+String TriProcessor::presetTitle (int n) const { const int i = kept[n]; return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].h[i % 6].name; }
+void TriProcessor::applyPreset (int n) { applyRecipe (kept[n]); }
+void TriProcessor::applyRecipe (int i)
 {
     const auto& h = banks[i / perBank].h[i % 6]; const auto& m = moods[i % perBank / 6]; const Part* parts[] = { &bulls[h.bull], &cows[h.cow], &calves[h.calf] }; auto lim = [] (float v) { return jlimit (0.0f, 1.0f, v); };
     for (int c = 0; c < 3; ++c)

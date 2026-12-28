@@ -1,6 +1,7 @@
 #pragma once
 #include "CowUi.h"
 #include "Processor.h"
+#include "updatelamp.h"
 
 class TriEditor : public cowui::CowEditor
 {
@@ -15,4 +16,6 @@ private:
     juce::String knobText (int) const override;
     void tickPanel() override;
     float led[3] {};
+public:
+    copycow::UpdateLamp updates;                 // muss das letzte Member bleiben
 };

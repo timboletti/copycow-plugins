@@ -29,6 +29,7 @@ TriEditor::TriEditor (TriProcessor& p) : CowEditor (p, 872, "TRI-MOO", "THREE IS
     for (int i = 0; i < 3; ++i) addPress ({ 512 + 100 * i, 714, 56, 56 }, kModeNames[i], [this, i] { proc.setParam ("mode", (float) i); proc.dirty = true; });
     addPress ({ 858, 703, 68, 78 }, "Run", [this] { tri.switchRun(); say ("SEQUENCERS", proc.value ("run") > 0.5f ? "ON" : "OFF, PLAY YOUR KEYS"); }); addPress ({ 980, 710, 64, 64 }, "Random", [this] { proc.randomise(); flash = 6; stepCow = step = -1; stage->closeAll(); }); addPress ({ 1108, 710, 64, 64 }, "On", [this] { toggle ("on", "TRI-MOO"); });
     finish();
+    updates.attach (*badge->getParentComponent(), *badge, { 43, 133, 1194, 290 }, pixelFace(), "tri-moo", "TRI-MOO", JucePlugin_VersionString);
 }
 int TriEditor::lights() const { int v = roundToInt (proc.value ("mode")) | (proc.value ("run") > 0.5f ? 4 : 0) | (proc.value ("on") > 0.5f ? 8 : 0); for (int c = 0; c < 3; ++c) v |= (proc.value (TriProcessor::cid (c, "On")) > 0.5f ? 16 << c : 0) | (tri.seqOn (c) ? 128 << c : 0) | roundToInt (proc.value (TriProcessor::soundId (c))) << (10 + 5 * c); return v; }
 String TriEditor::knobText (int i) const

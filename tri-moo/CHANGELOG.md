@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 (2026-12-28)
+
+### New
+- A small red light next to the COPYCOW badge tells you when there is an update, and what is new
+
+### Changed
+- Fewer presets, but every one of them is different. Your projects stay as they are
+
 ## 1.2.0 (2026-12-27)
 
 - Ein Klang je Kuh, die vier Klangfaecher sind weg

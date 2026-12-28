@@ -69,7 +69,17 @@ ditto "$VST3" "$STAGE/pkg/Library/Audio/Plug-Ins/VST3/$NAME.vst3"
 # Ohne diese Datei wuerde der Installer eine vorhandene Kopie an anderer Stelle ueberschreiben
 pkgbuild --analyze --root "$STAGE/pkg" "$STAGE/components.plist" >/dev/null
 for I in 0; do plutil -replace $I.BundleIsRelocatable -bool NO "$STAGE/components.plist"; done
-pkgbuild --root "$STAGE/pkg" --component-plist "$STAGE/components.plist" --identifier com.copycow.trimoo.pkg --version "$VERSION" --install-location / "$DIST/CC TRI-MOO $VERSION Installer.pkg"
+# Alte Kopie im Benutzerordner weg, sonst taucht das Plugin in Ableton doppelt auf
+mkdir -p "$STAGE/scripts"
+cat > "$STAGE/scripts/postinstall" <<'S'
+#!/bin/sh
+U="$(stat -f %Su /dev/console 2>/dev/null)"
+H="$(dscl . -read "/Users/$U" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: //')"
+[ -n "$H" ] && [ -d "$H/Library/Audio/Plug-Ins" ] && rm -rf "$H/Library/Audio/Plug-Ins/VST3/CC TRI-MOO.vst3"
+exit 0
+S
+chmod 755 "$STAGE/scripts/postinstall"
+pkgbuild --root "$STAGE/pkg" --scripts "$STAGE/scripts" --component-plist "$STAGE/components.plist" --identifier com.copycow.trimoo.pkg --version "$VERSION" --install-location / "$DIST/CC TRI-MOO $VERSION Installer.pkg"
 ditto "$VST3" "$STAGE/zip/$NAME.vst3"; cp docs/ANLEITUNG.txt ThirdParty/LICENSE-MutableInstruments.txt "$STAGE/zip/"
 ditto -c -k --norsrc "$STAGE/zip" "$DIST/CC TRI-MOO $VERSION macOS.zip"
 rm -rf "$STAGE"
