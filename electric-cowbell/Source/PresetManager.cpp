@@ -32,6 +32,7 @@ void PresetManager::refresh()
         list.push_back (p);
     }
     auto files = folder().findChildFiles (juce::File::findFiles, false, "*.zapstock");
+    files.addArray (orphans()); // saved over a factory preset that is no longer part of the bank: now one of the user's own
     files.sort();
     for (auto& file : files)
         if (auto xml = juce::parseXML (file); xml != nullptr && xml->hasTagName ("ZapstockPreset"))
@@ -40,6 +41,12 @@ void PresetManager::refresh()
             p.category = xml->getStringAttribute ("category", "Experimental"); p.file = file;
             list.push_back (p);
         }
+}
+juce::Array<juce::File> PresetManager::orphans()
+{
+    auto files = folder().getChildFile ("Changed Factory").findChildFiles (juce::File::findFiles, false, "*.zapstock");
+    for (auto& f : factoryPresets()) files.removeFirstMatchingValue (folder().getChildFile ("Changed Factory").getChildFile (safeName (f.name) + ".zapstock"));
+    return files;
 }
 juce::StringArray PresetManager::categories() const
 {
@@ -113,7 +120,7 @@ bool PresetManager::remove (const PresetInfo& p)
 int PresetManager::restoreFactory()
 {
     int n = 0;
-    for (auto& f : folder().getChildFile ("Changed Factory").findChildFiles (juce::File::findFiles, false, "*.zapstock")) if (f.moveToTrash()) ++n;
+    for (auto& f : folder().getChildFile ("Changed Factory").findChildFiles (juce::File::findFiles, false, "*.zapstock")) if (! orphans().contains (f) && f.moveToTrash()) ++n;
     refresh();
     return n;
 }

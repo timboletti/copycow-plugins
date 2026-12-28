@@ -1,6 +1,7 @@
 #pragma once
 #include "ui/Screen.h"
 #include "ui/Milkshake.h"
+#include "updatelamp.h"
 
 class ZapEditor final : public juce::AudioProcessorEditor, private juce::Timer, private juce::ChangeListener
 {
@@ -37,5 +38,6 @@ private:
     std::unique_ptr<Milkshake> milkshake; std::unique_ptr<ModArcs> arcs; theme::Fade fade; std::unique_ptr<ModLever> modLever; std::unique_ptr<FootButton> bSize[2], bLook[3]; FootWord sizeWord; struct BadgeTip : juce::Component, juce::SettableTooltipClient {} badgeTip; float closedScale = 0, autoScale = 0;
     float level[2] {}, glow[2] {}; int extChannel = 0; std::unique_ptr<MapLayer> map; public: void setMapping (int mod); private:
     juce::TooltipWindow tips { this, 600 };
+    copycow::UpdateLamp updates; // stays the last member
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ZapEditor)
 };

@@ -93,6 +93,7 @@ ZapEditor::ZapEditor (ZapProcessor& p) : AudioProcessorEditor (p), proc (p), ctx
     const float startScale = proc.uiScale; // resizing below would overwrite it
     setResizable (true, true); milkshake->setVisible (proc.drawerOpen); fade.from = fade.to = proc.look; resizeTo (startScale);
     showCasing(); timerCallback(); startTimerHz (30);
+    updates.attach (content, badgeTip, screen->getBounds(), theme::assets().screen, "electric-cowbell", "ELECTRIC-COWBELL", JucePlugin_VersionString);
 }
 ZapEditor::~ZapEditor() { proc.stateChanged.removeChangeListener (this); tips.setLookAndFeel (nullptr); setLookAndFeel (nullptr); }
 void ZapEditor::resized() { const float s = (float) getWidth() / (float) W; content.setTransform (juce::AffineTransform::scale (s)); proc.uiScale = s; }

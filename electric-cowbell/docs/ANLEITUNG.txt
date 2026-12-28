@@ -1,4 +1,4 @@
-CC ELECTRIC-COWBELL 2.3.0
+CC ELECTRIC-COWBELL 2.4.0
 Zappel Beeple Blub Blub Boink
 von COPYCOW, für macOS 11 oder neuer (Apple Silicon und Intel), VST3 und AU
 
@@ -20,11 +20,13 @@ BEDIENUNG ALLGEMEIN
 - Graue Beschriftung: Der Regler hat gerade keine Wirkung, zum Beispiel
   weil der zugehörige Schalter aus ist.
 - Maus über die COPYCOW-Plakette: Versionsnummer.
+- Rote Lampe neben der Plakette: Es gibt eine neuere Version. Klick zeigt, was neu ist.
+  Rechtsklick auf die Plakette schaltet das tägliche Nachschauen ab.
 
 
 DISPLAY, LINKS
 <  >                 Voriges und nächstes Preset
-Preset-Name          Öffnet die Liste mit 420 Presets in 15 Kategorien
+Preset-Name          Öffnet die Liste der Presets, nach Kategorien sortiert
 Wellenform           So sieht ein Schlag von Kanal 1 und Kanal 2 aus
 Kuhglocke 1 und 2    Schwingt beim Anschlag ihres Kanals. Tiefes TUNE: große
                      Glocke, hohes TUNE: kleine. Langes DECAY: Sie pendelt

@@ -27,6 +27,7 @@ public:
     int restoreFactory();                     // drops every changed version of a factory preset
 
     static juce::File folder();               // can be redirected with the ZAPSTOCK_PRESETS environment variable (tests)
+    static juce::Array<juce::File> orphans(); // changed factory presets whose original is gone
     static bool adoptOldFolder (const juce::File& oldFolder, const juce::File& newFolder); // the plugin used to be called ZAPSTOCK
 private:
     static juce::String safeName (const juce::String&);
