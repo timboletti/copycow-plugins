@@ -43,6 +43,7 @@ Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt w
   Auf dem Mac heisst sie `<NAME> <VERSION> bauen.command`, z. B. `PITCH-FORK 1.9.0 bauen.command`, damit
   klar ist, was gebaut wird. Beim Hinlegen den veralteten Installer und eine aeltere Bau-Datei loeschen.
 
+Den Suite-Installer will Tim nicht (28.12.2026), die Datei also nicht auf seinen Mac legen.
 `werkzeug/Suite-Installer packen.command` macht aus den installierten Plugins alle Einzel-Installer und die Suite,
 ohne neu zu bauen, und legt sie in den Homepage-Ordner. Hintergruende und Texte stehen in
 `werkzeug/installer/look.tgz`, gemacht mit `make_look.py`. Ein neues Plugin dort und in der Liste im Skript eintragen.
