@@ -1,0 +1,92 @@
+COPYCOW LACTIC-ACID 1.0.0
+Best after expiry
+
+INSTALLIEREN
+"CC LACTIC-ACID 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+Ein Acid-Sequencer mit eigenem Synth. Auf eine MIDI-Spur ziehen, Play druecken, drehen.
+Steht die Maus auf einem Regler oder Taster, erscheint ein kurzer Hinweis.
+Das kleine Display zeigt den Wert, und die Kuh verzieht dazu das Gesicht.
+
+IM DISPLAY MALEN
+Klick            neue Note. Noch ein Klick: Accent (gross und pink). Noch einer: weg
+Hoch und runter  Tonhoehe
+Seitlich ziehen  auf gleicher Hoehe eine lange Note, auf anderer Hoehe ein Slide
+Auf ein Band klicken   Slide durchschneiden
+Zeile unten      Schritt an oder aus
+
+DIE LEISTE IM DISPLAY
+Name             Presets in sechs Gruppen, die Pfeile blaettern
+A B C D          vier Lines. CHAIN spielt sie nacheinander
+MOTION           Deko im Bild an oder aus. Line, Schritte und Ton laufen weiter
+DRAG MIDI        in eine Spur ziehen: die Line wird ein MIDI-Clip
+A MINOR          Grundton und Tonleiter
+KEEP TONES, KEEP BEAT   RANDOM und MUTATE lassen Melodie oder Rhythmus stehen
+SHIFT            verschiebt nur diese Line auf einen anderen Grundton
+
+SOUND, SUB, FILTER, DRIVE
+CHARACTER  FRESH klassisch, CREAM rund, KEFIR wild, BLUE dreckig, POWDER digital
+SAW/SQUARE Wellenform
+LEVEL      SUB eine Oktave tiefer, SINE oder SQUARE. Geht an Filter und DRIVE vorbei
+CUTOFF     oeffnet das Filter
+RESO       laesst es pfeifen
+ENV        wie weit jede Note das Filter aufreisst
+DECAY      wie lange das dauert. Accents bleiben immer kurz
+PUNCH      wie hart Accents zuschlagen, mehrere hintereinander schaukeln sich auf
+DRIVE      Verzerrung, TYPE waehlt WARM, BITE oder FOLD
+
+SEQUENCER
+NOTES, ACCENTS, SLIDES   wie viele. Zurueckdrehen bringt dieselbe Line zurueck
+SLIDE TIME kurz und zackig bis langes Gummiband
+TONES      nach wie vielen Schritten die Melodie von vorn beginnt
+STEPS      Laenge des Rhythmus. Ungleich mit TONES: die Line wandert
+SWING      jede zweite Sechzehntel spaeter
+MUTATE     nach jeder Runde aendern sich ein, zwei Noten
+STYLE      Rezept fuer RANDOM: CLASSIC, ROLLING, ANSWER, HYPNO, WILD.
+           Drehen kocht den letzten Wurf neu, selbst Gemaltes bleibt
+RANDOM     neue Line
+UNDO       holt die eigene Line zurueck, nachdem MUTATE daran war
+ACCENT     gedrueckt halten: alles wird Accent
+MOO        gedrueckt halten: der Synth muht auf dem Grundton
+
+EFFECTS, MOOD, OUTPUT
+PHASER     RATE ist die Dauer einer Runde im Takt, LOW CUT haelt den Bass heraus
+ECHO       springt links und rechts, TIME im Takt
+REVERB     TIME ist die Laenge des Raums
+DRUNK      torkelt um den Takt und verspielt sich
+STONED     spaet dran, laesst Noten haengen und vergisst welche
+SPACED OUT Oktavspruenge und Echo-Noten in den Luecken
+DOSE       wie stark die drei wirken
+MIDI/SYNTH SYNTH spielt den eingebauten Klang. MIDI ist still und spielt nur andere Synths
+MASTER     Lautstaerke. Presets lassen sie in Ruhe
+
+BEST BEFORE
+Das Etikett oben ist ein Schalter: acht Exemplare aus verschiedenen Jahren, jedes klingt
+etwas anders. LOT 1 ist neutral. Rechtsklick blaettert zurueck.
+
+ANDERE SYNTHS SPIELEN
+Eine zweite MIDI-Spur mit dem Synth anlegen, bei "MIDI From" die Spur mit LACTIC-ACID waehlen
+und darunter CC LACTIC-ACID. Monitor auf In. Accents haben Anschlag 127, alle anderen 84.
+Slides ueberlappen, der andere Synth braucht dafuer Legato oder Glide.
+
+MIT TASTEN SPIELEN
+Laeuft der Song, verschiebt eine gehaltene Taste die ganze Line, C3 ist unveraendert.
+Steht der Song, spielen die Tasten direkt den Synth, gebundene Tasten gleiten.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+HIT und DICE reagieren auf jede Note, FOLLOW folgt den Anschlaegen.
+Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
+Ein Klick darauf zeigt die Neuerungen. LACTIC-ACID schaut hoechstens einmal am Tag nach,
+Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License), Hall nach Mutable Instruments (MIT).

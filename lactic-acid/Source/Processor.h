@@ -1,0 +1,64 @@
+#pragma once
+#include "CowCore.h"
+#include "Engine.h"
+#include "Seq.h"
+
+namespace acid
+{
+enum Target { Cutoff, Reso, Env, Decay, Sub, Punch, Drive, Pitch, Notes, Accents, Slides, SlideTime, Swing, Mutate, Dose, Phaser, LowCut, Echo, Reverb, RevTime, kTargets };
+inline const char* const kTargetNames[kTargets] = { "CUTOFF", "RESO", "ENV", "DECAY", "SUB", "PUNCH", "DRIVE", "PITCH", "NOTES", "ACCENTS", "SLIDES", "SLIDE TIME", "SWING", "MUTATE", "DOSE", "PHASER", "LOW CUT", "ECHO", "REVERB", "REV TIME" };
+inline const char* const kIds[kTargets] = { "cut", "res", "env", "dec", "sub", "acc", "drv", "", "notes", "accs", "slides", "st", "swing", "ferm", "dose", "pa", "pl", "ea", "ra", "rt" };
+inline const char* const kCharNames[5] = { "FRESH", "CREAM", "KEFIR", "BLUE", "POWDER" }; inline const char* const kTypeNames[3] = { "WARM", "BITE", "FOLD" };
+inline const char* const kSweepNames[6] = { "8 BARS", "4 BARS", "2 BARS", "1 BAR", "1/2", "1/4" }; constexpr double kSweepSteps[6] = { 128, 64, 32, 16, 8, 4 };
+inline const char* const kEchoNames[6] = { "1/16", "1/8", "1/8 DOTTED", "1/4", "5/16", "1/4 DOTTED" };
+}
+
+class AcidProcessor : public CowProcessor
+{
+public:
+    AcidProcessor();
+    static const juce::StringArray& own() { static const juce::StringArray a (acid::kTargetNames, acid::kTargets); return a; }
+    void prepareToPlay (double, int) override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    int numBanks() const override; int bankSize (int) const override;
+    juce::String bankName (int) const override; juce::String presetTitle (int) const override;
+    void applyPreset (int) override;
+    void randomise() override;
+    bool calmTarget (int t) const override { return t == acid::Pitch || t == acid::Reverb || t == acid::Echo; }
+    bool skipTarget (int t) const override { return t == acid::Pitch || t == acid::Swing || t == acid::Mutate; }
+    void saveExtra (juce::ValueTree&) const override;
+    void loadExtra (const juce::ValueTree&) override;
+    juce::AudioProcessorEditor* createEditor() override;
+
+    // --- Muster, gemeinsam fuer Oberflaeche und Audio ---
+    acid::Pattern pattern (int k) const { const juce::SpinLock::ScopedLockType l (lock); return bank[(size_t) k]; }
+    acid::Bank patterns() const { const juce::SpinLock::ScopedLockType l (lock); return bank; }
+    template <typename F> void edit (int k, F&& f) { { const juce::SpinLock::ScopedLockType l (lock); f (bank[(size_t) k]); f (original[(size_t) k]); bank[(size_t) k].hand = original[(size_t) k].hand = true; } touched(); }
+    void roll (int k, juce::uint32 seed); void undo (int k); void setStyle (int);
+    acid::Play play (const float* offsets = nullptr) const; acid::Tone tone (const float* offsets = nullptr, double bpm = 120) const;
+    acid::Play livePlay() const { float o[acid::kTargets]; for (int i = 0; i < acid::kTargets; ++i) o[i] = liveOffset (i); return play (o); }
+    float live (int target) const { return juce::jlimit (0.0f, 1.0f, knobs[(size_t) target]->load() + liveOffset (target)); }
+    int octave() const { return acid::kScale[(int) value ("scale")].n; }
+    juce::File writeMidiClip() const;
+
+    // Was gerade passiert, vom Audio-Thread zur Anzeige
+    struct Show { enum Kind { StepNow, Changed } kind = StepNow; int pattern = 0, i = 0, ti = 0, base = 0, ghost = -1; bool on = false, acc = false, slide = false; };
+    std::array<Show, 64> shows {}; juce::AbstractFifo fifo { 64 };
+    std::atomic<bool> running { false }; std::atomic<int> played { -1 }; std::atomic<double> bpmNow { 120 }, turnNow { 0 }; bool calm = false;   // calm: Deko im Bild steht still
+    acid::Engine engine;
+
+private:
+    struct Event { enum Kind { On, Off, Shown } kind = On; juce::int64 at = 0; int note = 0, id = 0; bool acc = false, slide = false, ahead = false; Show show; };
+    void add (const Event& e) { if (queued < (int) queue.size()) queue[(size_t) queued++] = e; }
+    void schedule (double ppq, double perSample, int n, const acid::Play&);
+    void fire (const Event&, juce::MidiBuffer&, int at);
+    void silence (juce::MidiBuffer&, int at);
+    void touched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
+
+    std::array<std::atomic<float>*, acid::kTargets> knobs {};
+    struct { std::atomic<float>*square, *subSquare, *synth, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *drunk, *stoned, *spaced, *hold, *moo, *unit, *vol; } p {};
+    mutable juce::SpinLock lock; acid::Bank bank, original;
+    acid::Bank mine; acid::Runner runner; acid::Rng chance { 20261228 };   // mine: Stand des Audio-Threads
+    std::array<Event, 128> queue {}; int queued = 0, ids = 0, heldKey = -1; std::array<int, 128> sounding {}; juce::int64 clock = 0, nextStep = 0; double expected = -1e9; bool wasPlaying = false; int lastTotal = -1; double sweepAt = 0; float mutePeak = -1; juce::Array<int> keys; juce::MidiBuffer in;
+};

@@ -1,0 +1,129 @@
+// Muster, die fuenf Rezepte (STYLE) und was in einem Schritt passiert. Kein JUCE.
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <initializer_list>
+
+namespace acid
+{
+constexpr int kSteps = 16, kTop = 14, kPatterns = 4, kScales = 8, kStyles = 5;   // kTop: hoechste Stufe im Bild
+struct Scale { const char* name; int n; int s[12]; };
+inline const Scale kScale[kScales] = { { "MINOR", 7, { 0, 2, 3, 5, 7, 8, 10 } }, { "PHRYGIAN", 7, { 0, 1, 3, 5, 7, 8, 10 } }, { "MIN PENTA", 5, { 0, 3, 5, 7, 10 } }, { "DORIAN", 7, { 0, 2, 3, 5, 7, 9, 10 } }, { "HARM MINOR", 7, { 0, 2, 3, 5, 7, 8, 11 } }, { "BLUES", 6, { 0, 3, 5, 6, 7, 10 } }, { "MAJOR", 7, { 0, 2, 4, 5, 7, 9, 11 } }, { "CHROMATIC", 12, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } } };
+inline const char* const kKeyNames[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+inline const char* const kStyleNames[kStyles] = { "CLASSIC", "ROLLING", "ANSWER", "HYPNO", "WILD" };
+
+// Gewichte statt an/aus: NOTES, ACCENTS und SLIDES decken nur auf. Unter 0 ist immer an, ueber 1 immer aus
+struct Step { float w = 2, wa = 2, ws = 2; bool h = false; };
+struct Pattern { std::array<int, kSteps> t {}; std::array<Step, kSteps> s {}; int P = kSteps, R = kSteps, sh = 0; uint32_t seed = 0; bool hand = false; };
+using Bank = std::array<Pattern, kPatterns>;
+
+inline int wrap (int64_t a, int b) { return (int) (((a % b) + b) % b); }
+struct Rng   // gleicher Wurf, gleiche Line
+{
+    explicit Rng (uint32_t seed) : a (seed) {}
+    double operator() () { a += 0x6D2B79F5u; uint32_t t = (a ^ (a >> 15)) * (1 | a); t = (t + (t ^ (t >> 7)) * (61 | t)) ^ t; return (double) (t ^ (t >> 14)) / 4294967296.0; }
+    int pick (std::initializer_list<int> l) { return *(l.begin() + (int) ((*this)() * (double) l.size())); }
+    uint32_t a;
+};
+inline double dice (int64_t n, int k, uint32_t seed) { Rng r ((uint32_t) n * 2654435761u ^ (uint32_t) k * 40503u ^ seed); r(); return r(); }   // haengt nur am Schritt: Export klingt wie das Hoeren
+
+inline std::array<float, kSteps> rank (const std::array<double, kSteps>& a)
+{
+    std::array<int, kSteps> o; for (int i = 0; i < kSteps; ++i) o[(size_t) i] = i; std::stable_sort (o.begin(), o.end(), [&] (int x, int y) { return a[(size_t) x] < a[(size_t) y]; });
+    std::array<float, kSteps> r {}; for (int k = 0; k < kSteps; ++k) r[(size_t) o[(size_t) k]] = ((float) k + 0.5f) / kSteps; return r;
+}
+
+// Ein Wurf wird nach Rezept gekocht. O: Toene je Oktave der Skala
+inline Pattern cook (int style, uint32_t seed, int O)
+{
+    Rng R (seed); auto cl = [] (int v) { return std::clamp (v, 0, kTop); }; Pattern p; p.seed = seed; auto& t = p.t; std::array<double, kSteps> w {}, a {}, z {}; std::array<bool, kSteps> h {};
+    auto line = [&] (int n) { std::array<int, kSteps> q {}; int v = 0; for (int i = 0; i < n; ++i) { const double x = R(); v = i == 0 || x < .38 ? 0 : x < .56 ? O : x < .68 ? cl (v + R.pick ({ -1, 1, 2 })) : cl (R.pick ({ 1, 2, 3, 4, O - 1, O + 1, O + 2 })); q[(size_t) i] = v; } return q; };
+    auto each = [] (auto f) { for (int i = 0; i < kSteps; ++i) f (i, (size_t) i); }; auto next = [&] (int i) { return t[(size_t) ((i + 1) % kSteps)]; };
+    if (style == 1)      // ROLLING: Grundton rollt, die Kick bleibt frei
+    {
+        const int c = R.pick ({ 2, 3, 4, O - 1 }); each ([&] (int i, size_t k) { t[k] = i > 11 && R() < .7 ? cl (R.pick ({ c, c - 1, c + 1 })) : i % 4 == 3 && R() < .35 ? O : R() < .12 ? c : 0; });
+        each ([&] (int i, size_t k) { w[k] = i % 4 == 0 ? 2 + R() : i % 4 == 2 ? R() * .5 : R(); }); each ([&] (int i, size_t k) { a[k] = R() + (i % 4 == 2 ? 0 : .6); }); each ([&] (int i, size_t k) { z[k] = R() + (next (i) != t[k] ? 0 : .8); });
+    }
+    else if (style == 2) // ANSWER: acht fragen, acht antworten
+    {
+        const auto m = line (8); const int d = R.pick ({ -2, 2, 3, -1 }); double e[8], f[8], g[8]; for (int i = 0; i < 8; ++i) e[i] = i ? R() + (i % 2 ? .2 : 0) : -1; for (auto& x : f) x = R(); for (auto& x : g) x = R();
+        for (int i = 0; i < 8; ++i) { const size_t k = (size_t) i, n = k + 8; t[k] = m[k]; t[n] = i == 7 ? 0 : i > 3 ? cl (m[k] + d) : m[k]; w[k] = e[i]; w[n] = e[i] + .01 + (i == 6 ? -.5 : 0); a[k] = f[i]; a[n] = f[i] + .01; z[k] = g[i]; z[n] = i > 4 ? g[i] - .4 : g[i] + .3; }
+    }
+    else if (style == 3) // HYPNO: kurze Melodie kreist gegen den Takt
+    {
+        p.P = R.pick ({ 3, 5, 5, 6, 7 }); const int c[5] = { 0, R.pick ({ 2, 3, 4 }), R.pick ({ 1, 2, O }), 0, R.pick ({ 4, 3, O }) }; each ([&] (int i, size_t k) { t[k] = c[(i % p.P) % 5]; }); const int s = R.pick ({ 3, 5, 7 }), o = R.pick ({ 0, 0, 2 });
+        each ([&] (int i, size_t k) { w[k] = ((i * s + o) % 16) / 16.0 + (i ? 0 : -1); }); each ([&] (int i, size_t k) { a[k] = (i * 3 % 16) / 16.0 + R() * .1; }); each ([&] (int, size_t k) { z[k] = R(); }); each ([&] (int i, size_t k) { h[k] = i > 0 && R() < .3; });
+    }
+    else if (style == 4) // WILD
+    {
+        each ([&] (int, size_t k) { t[k] = (int) (R() * (kTop + 1)); }); each ([&] (int, size_t k) { w[k] = R(); }); each ([&] (int, size_t k) { a[k] = R(); }); each ([&] (int i, size_t k) { z[k] = R() - std::abs (next (i) - t[k]) * .06; }); each ([&] (int i, size_t k) { h[k] = i > 0 && R() < .22; });
+        p.R = R.pick ({ 16, 16, 15, 14, 12 }); p.P = R.pick ({ 16, 16, 13, 11 });
+    }
+    else                 // CLASSIC
+    {
+        t = line (16); for (size_t i = 8; i < 16; ++i) if (R() < .55) t[i] = t[i - 8]; each ([&] (int i, size_t k) { w[k] = i ? R() * .9 + (i % 4 == 0 ? .1 : i % 4 == 2 ? 0 : .25) : -1; }); each ([&] (int i, size_t k) { a[k] = R() + (i % 4 == 0 ? .3 : 0); });
+        each ([&] (int i, size_t k) { z[k] = R() - (std::abs (next (i) - t[k]) > 4 ? .4 : 0); }); each ([&] (int i, size_t k) { h[k] = i > 0 && R() < .16; });
+    }
+    const auto rw = rank (w), ra = rank (a), rz = rank (z); each ([&] (int, size_t k) { p.s[k] = { rw[k], ra[k], rz[k], h[k] }; }); return p;
+}
+
+// Geschriebene Line: -1 Pause, -2 gehalten, sonst Ton 0 bis 14, dazu 100 fuer Accent und 200 fuer Slide
+inline Pattern fromLine (const int* v, int& notes, int& accs, int& slides)
+{
+    Pattern p; p.hand = true; std::array<double, kSteps> w {}, a {}, z {}; notes = accs = slides = 0;
+    for (int i = 0; i < kSteps; ++i) { const size_t k = (size_t) i; const bool on = v[i] >= 0, A = on && (v[i] / 100 & 1), Z = on && (v[i] / 100 & 2); const double late = (i % 4 ? .5 : 0) + i * .01; p.t[k] = on ? v[i] % 100 : i ? p.t[k - 1] : 0; w[k] = late + (on ? 0 : 9); a[k] = late + (A ? 0 : 9); z[k] = late + (Z ? 0 : 9); p.s[k].h = v[i] == -2; notes += on; accs += A; slides += Z; }
+    const auto rw = rank (w), ra = rank (a), rz = rank (z); for (size_t k = 0; k < kSteps; ++k) { p.s[k].w = rw[k]; p.s[k].wa = ra[k]; p.s[k].ws = rz[k]; } return p;
+}
+
+// MUTATE: ein Ton oder zwei Schritte tauschen
+inline int mutate (Pattern& p, Rng& r, bool keepTones, bool keepBeat, int O)
+{
+    const double x = r(); const int i = (int) (r() * p.R), j = (int) (r() * p.R);
+    if ((x < .5 || keepBeat) && ! keepTones)
+    {
+        const int k = (int) (r() * p.P); const double y = r(); int& v = p.t[(size_t) k]; v = std::clamp (y < .38 ? 0 : y < .56 ? O : y < .68 ? v + r.pick ({ -1, 1, 2 }) : r.pick ({ 1, 2, 3, 4, O - 1, O + 1, O + 2 }), 0, kTop); return k;
+    }
+    if (keepBeat) return -1;
+    auto &a = p.s[(size_t) i], &b = p.s[(size_t) j]; if (x < .7) std::swap (a.w, b.w); else if (x < .85) std::swap (a.wa, b.wa); else std::swap (a.ws, b.ws); return i;
+}
+
+// Alles, was die Reihe gerade bestimmt
+struct Play { float notes = .8f, accs = .4f, slides = .3f, swing = 0, dose = .5f, mutate = 0; int mood = 0, scale = 0, key = 9; bool allAccents = false, chain = false; int cur = 0;
+    bool on (const Step& s) const { return s.w < notes; }
+    bool acc (const Step& s) const { return on (s) && (allAccents || s.wa < accs); }
+    bool sld (const Step& s) const { return on (s) && s.ws < slides; }
+    bool held (const Pattern& p, int i) const { return i < p.R && p.s[(size_t) i].h && ! on (p.s[(size_t) i]); }
+    int octave() const { return kScale[scale].n; }
+    int note (int n, int shift) const { const auto& s = kScale[scale]; return 24 + key + (key < 4 ? 12 : 0) + s.s[n % s.n] + 12 * (n / s.n) + shift; } };
+
+struct Where { int pattern = 0, i = 0, ti = 0, base = 0; };   // Muster, Schritt, Ton, Ton des ersten Schritts
+inline Where locate (const Bank& b, const Play& p, int64_t n)
+{
+    if (! p.chain) { const auto& q = b[(size_t) p.cur]; const int i = wrap (n, q.R); return { p.cur, i, wrap (n, q.P), wrap (n - i, q.P) }; }
+    int all = 0; for (auto& q : b) all += q.R; int m = wrap (n, all), k = 0; while (m >= b[(size_t) k].R) m -= b[(size_t) k++].R; return { k, m, m % b[(size_t) k].P, 0 };
+}
+
+struct Hit { bool plays = false, acc = false, slide = false, echo = false, stepOn = false; int tone = 0, note = 0, ghost = -1; double shift = 0, len = 0; Where at; };   // shift und len in Schritten
+struct Runner
+{
+    void reset() { last = -1; slideTo = -1; }
+    Hit step (const Bank& bank, const Play& p, int64_t n)
+    {
+        Hit r; r.at = locate (bank, p, n); const auto& q = bank[(size_t) r.at.pattern]; const auto& s = q.s[(size_t) r.at.i]; const int M = p.mood, O = p.octave(), i = r.at.i; const double D = p.dose * 2; const uint32_t sd = q.seed;
+        r.shift = (n & 1 ? p.swing * .45 : 0) + (M & 1 ? std::sin ((double) wrap (n, 100000) * 1.9) * .15 * D : 0) + (M & 2 ? .2 * D : 0); r.stepOn = p.on (s);
+        const bool on = r.stepOn && ! (M & 2 && ! p.acc (s) && dice (n, 1, sd) < .17 * D); const int slip = on && M & 1 && dice (n, 2, sd) < .15 * D ? (dice (n, 5, sd) < .5 ? -1 : 1) : 0, own = q.t[(size_t) r.at.ti];
+        r.tone = std::clamp (own + slip + (on && M & 4 && dice (n, 3, sd) < .22 * D ? O : 0), 0, kTop + O);
+        if (on)
+        {
+            int h = 0; while (h < 15 && p.held (q, i + 1 + h)) ++h; const auto& nx = q.s[(size_t) ((i + 1 + h) % q.R)]; const bool go = p.sld (s) && p.on (nx);
+            r.plays = true; r.acc = p.acc (s); r.slide = slideTo == n; r.len = go ? h + 1.12 : h + (M & 2 ? .85 : .56); r.note = p.note (r.tone, q.sh); if (r.tone != own) r.ghost = std::min (r.tone, kTop); slideTo = go ? n + h + 1 : -1; last = r.tone;
+        }
+        else if (! r.stepOn && ! s.h && M & 4 && last >= 0 && dice (n, 4, sd) < .55 * D) { r.plays = r.echo = true; r.tone = std::min (last + O, kTop + O); r.len = .3; r.note = p.note (r.tone, q.sh); r.ghost = std::min (r.tone, kTop); }
+        return r;
+    }
+    int last = -1; int64_t slideTo = -1;
+};
+constexpr double kLookAhead = .32;   // DRUNK kommt bis zu so viele Schritte zu frueh
+}
