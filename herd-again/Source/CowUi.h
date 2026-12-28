@@ -51,6 +51,7 @@ struct Screen : Component
     virtual void paintMain (Graphics&) = 0;
     virtual void clickMain (const MouseEvent&) = 0;
     virtual void tick() {}
+    virtual bool selfPaced() const { return false; }
     void paint (Graphics& g) override
     {
         g.setColour (dark); g.fillRect (3, 3, SW - 6, h - 6); if (browser) paintBrowser (g); else paintMain (g);

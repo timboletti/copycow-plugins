@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 (2026-12-28)
+### New
+- Half circles behind every scene: one per echo, on the side where it plays, running outwards. Each one lights up when its echo sounds
+### Changed
+- The display runs at up to 60 frames per second instead of 30
+- Cow and ball finish their trip before the next one starts, so they no longer jump back on every note
+- Only what you play starts something new on the display. Echoes that run back onto the tape do not
+- Pictures glide when you turn a knob, and the torn tape look of DIRT only starts above 50 %
+- Sound unchanged
+
 ## 1.0.0 (2026-12-28)
 ### New
 - First version: a dual looping delay with four modes and a scene for each. SKY is dual, PONG bounces, MOON runs A into B, UFO swaps the sides
