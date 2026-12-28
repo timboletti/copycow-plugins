@@ -75,6 +75,7 @@ MEHR={
 'ochs':['Eight slots, each hooked up to any knob in Live','24 sources: LFOs, mixes, triggers, random','DEPTH and BASE for every slot','A small and a full view'],
 }
 MSM=('MILK-SHAKE',[('MOD','Opens the drawer with eight modulators'),('MAP, then a knob','Hooks the modulator up to that knob. Hold Shift to add more'),('SHAPE and TIMING','Click them in the display to change them'),('DEPTH','Middle does nothing, left runs backwards'),('GRID','One modulator, many targets')])
+MSN=('MILK-SHAKE',[('MOD','Opens the drawer with eight modulators on the right'),MSM[1][1],MSM[1][2],MSM[1][3],('Slider next to DEPTH','Up to four times stronger'),('Click the time','Shows all 30 note values'),('MAP, then RATE or DEPTH','One modulator moves another one'),MSM[1][4]])   # Schublade nach dem Standard vom 28.12.2026
 A={
 'pitch-fork':dict(start=['Drop PITCH-FORK on a track as an effect. Something with a clear pitch works best: bass, vocals, chords.','Click the preset name in the display and pick one of the many presets.','Turn up RANGE, then drag the curve in the display.'],
  teile=[('THE CURVE',[('Double-click','Adds or removes a point'),('Drag a line','Bends the curve'),('Right-click','Step, flip, mirror'),('Hold Alt','Ignores the grid'),('DRAW and STEPS','Draw freely or paint steps'),('FIELDS','The landscape behind the curve: OFF, CALM or LIVELY')]),
@@ -124,13 +125,13 @@ A={
 'fat-cow':dict(start=['Drop FAT-COW on a bass or drum track.','Turn up FAT.','Choose CALF, COW or BULL.'],
  teile=[('THE SOUND',[('FAT','The one big knob'),('FOLD, DIODE, TAPE, OCTAVE, GLUE','The kind of distortion, in the display'),('CALF, COW, BULL','Soft, strong, brutal'),('TILT','What gets distorted: lows on the left, highs on the right'),('BIAS','Lopsided distortion, good for growls'),('TONE','Makes the distorted sound darker or brighter')]),
  ('KEEPING CONTROL',[('SUB KEEP','Everything below this frequency stays clean'),('AUTO GAIN','Keeps the loudness the same'),('MIX and OUT','Amount and level'),('RANDOM','Rolls a new sound, the sub stays protected'),('COWS', 'Hides the cow and gives the whole display to the curves'),('HQ', 'Finer sound, needs more computer power'),('Level meter', 'Next to the display: how loud it comes out, left and right')]),
- ('3 BANDS',[('LOW, MID, HIGH','Each gets its own FAT, kind and animal'),('Click a band','Then turn the knobs for it'),('Drag the numbers','Moves the borders between the bands')]),MSM],
+ ('3 BANDS',[('LOW, MID, HIGH','Each gets its own FAT, kind and animal'),('Click a band','Then turn the knobs for it'),('Drag the numbers','Moves the borders between the bands')]),MSN],
  tipp='Double-click resets a knob. Hold Shift to turn it more finely.'),
 'mad-cow':dict(start=['Drop MAD-COW on a bass or drum track.','Click the preset name and pick one, or press RANDOM.','Turn up MAD.'],
  teile=[('THE PEDALS',[('RING','Ring modulator: wobbles, clangs, rings like a bell'),('SMEAR','Blurs the attacks, from soft to laser'),('CRUSH','Less resolution, strange overtones'),('MOO','Vowel filter from OO to EE'),('ZAP','A tuned comb, from metal to string')]),
  ('ON EVERY PEDAL',[('AMOUNT','At 0 the sound passes through untouched'),('The smaller knob','Sets the character'),('Lit button','Pedal on or off')]),
  ('IN THE DISPLAY',[('Drag a wave sideways','Moves the pedal to another slot'),('Click a name','Swaps the effect. You can use one more than once'),('The lock','RANDOM leaves this pedal alone'),('COWS', 'Hides the cows and gives the space to the curves'),('HQ', 'Finer sound, needs more computer power'),('Level meter', 'Next to the display: how loud it comes out, left and right')]),
- ('THE BOTTOM ROW',[('MAD','Turns all pedals up or down together'),('DIRT','Distortion at the end of the chain'),('SUB KEEP','Everything below this frequency stays untouched'),('MIX and OUT','For the whole thing')]),MSM],
+ ('THE BOTTOM ROW',[('MAD','Turns all pedals up or down together'),('DIRT','Distortion at the end of the chain'),('SUB KEEP','Everything below this frequency stays untouched'),('MIX and OUT','For the whole thing')]),MSN],
  tipp='Same pedals, new order, different monster. Swapping is half the fun.'),
 'ochs':dict(start=['Drag COPYCOW OCHS.amxd onto a MIDI track in Ableton Live, in front of the instrument.','Press MAP in one of the slots.','Click any knob in Live. It moves now.'],
  teile=[('FOR EVERYTHING',[('RATE','Speed of LFO 1. The other seven follow, each one slower'),('DRIFT','One LFO speeds all eight up and slows them down'),('BY','Which LFO does the drifting'),('HOLD','Stops all LFOs until you press it again'),('RANDOM','Rolls speed, drift and sources. Your mappings stay')]),
