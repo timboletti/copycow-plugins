@@ -9,8 +9,10 @@ enum Target { Cutoff, Reso, Env, Decay, Sub, Punch, Drive, Pitch, Notes, Accents
 inline const char* const kTargetNames[kTargets] = { "CUTOFF", "RESO", "ENV", "DECAY", "SUB", "PUNCH", "DRIVE", "PITCH", "NOTES", "ACCENTS", "SLIDES", "SLIDE TIME", "SWING", "MUTATE", "DOSE", "PHASER", "LOW CUT", "ECHO", "REVERB", "REV TIME" };
 inline const char* const kIds[kTargets] = { "cut", "res", "env", "dec", "sub", "acc", "drv", "", "notes", "accs", "slides", "st", "swing", "ferm", "dose", "pa", "pl", "ea", "ra", "rt" };
 inline const char* const kCharNames[5] = { "FRESH", "CREAM", "KEFIR", "BLUE", "POWDER" }; inline const char* const kTypeNames[3] = { "WARM", "BITE", "FOLD" };
-inline const char* const kSweepNames[6] = { "8 BARS", "4 BARS", "2 BARS", "1 BAR", "1/2", "1/4" }; constexpr double kSweepSteps[6] = { 128, 64, 32, 16, 8, 4 };
-inline const char* const kEchoNames[6] = { "1/16", "1/8", "1/8 DOTTED", "1/4", "5/16", "1/4 DOTTED" };
+// Taktwerte der Reihe nach, in Sechzehnteln. T = Triole, D = punktiert. kOld: Stellen aus 1.0.0, Presets und alte Projekte zaehlen so
+constexpr int kSweeps = 13, kEchos = 11;
+inline const char* const kSweepNames[kSweeps] = { "8 BARS", "4 BARS", "3 BARS", "2 BARS", "1 BAR", "1/2 DOTTED", "1 BAR TRIPLET", "1/2", "1/4 DOTTED", "1/2 TRIPLET", "1/4", "1/4 TRIPLET", "1/8" }; constexpr double kSweepSteps[kSweeps] = { 128, 64, 48, 32, 16, 12, 32.0 / 3, 8, 6, 16.0 / 3, 4, 8.0 / 3, 2 }; constexpr int kOldSweep[6] = { 0, 1, 3, 4, 7, 10 };
+inline const char* const kEchoNames[kEchos] = { "1/16 TRIPLET", "1/16", "1/8 TRIPLET", "1/16 DOTTED", "1/8", "1/4 TRIPLET", "1/8 DOTTED", "1/4", "5/16", "1/2 TRIPLET", "1/4 DOTTED" }; constexpr double kEchoSteps[kEchos] = { 2.0 / 3, 1, 4.0 / 3, 1.5, 2, 8.0 / 3, 3, 4, 5, 16.0 / 3, 6 }; constexpr int kOldEcho[6] = { 1, 4, 6, 7, 8, 10 };
 }
 
 class AcidProcessor : public CowProcessor

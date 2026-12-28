@@ -1,5 +1,5 @@
 // Oberflaeche: Geraet, Regler, Fusszeile, Preset-Liste, MILK-SHAKE. Aus MOO-BIUS uebernommen, Hinweise aus TRI-MOO.
-// Das Geraet ist mit 1480 Punkten gezeichnet und wird bei 100 % auf 80 % verkleinert, die Schublade ist 1184 breit und passt genau darunter.
+// Das Geraet ist mit 1480 Punkten gezeichnet und wird bei 100 % auf 80 % verkleinert. Die Schublade klappt rechts auf und ist genau so hoch.
 #pragma once
 #include <BinaryData.h>
 #include "CowCore.h"
@@ -8,7 +8,7 @@
 namespace cowui
 {
 using namespace juce;
-constexpr int W = 1480, DW = 1184, SW = DW - 80, drawerHeight = 376; constexpr float shrink = 0.8f;   // DW: Schublade, SW: ihr Display
+constexpr int W = 1480, DW = 1184, MW = 424, MH = 885, gap = 6; constexpr float shrink = 0.8f;   // DW: Geraet bei 100 %, MW x MH: Schublade
 const Colour ink (0xff14110f), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffb3a6ea), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
@@ -49,7 +49,7 @@ struct Press : Component, SettableTooltipClient
 // Display mit Kopfzeile und Preset-Liste
 struct Screen : Component, TooltipClient
 {
-    Screen (CowProcessor& p, int height, int width = SW) : base (p), h (height), w ((float) width) { setMouseCursor (MouseCursor::PointingHandCursor); }
+    Screen (CowProcessor& p, int height, int width) : base (p), h (height), w ((float) width) { setMouseCursor (MouseCursor::PointingHandCursor); }
     virtual void paintMain (Graphics&) = 0;
     virtual void clickMain (const MouseEvent&) = 0;
     virtual void tick() {}
@@ -58,7 +58,7 @@ struct Screen : Component, TooltipClient
     {
         const auto p = getMouseXYRelative().toFloat();
         if (browser) return p.y < 36 ? (p.x > w - 90 ? "Back to the line." : "") : p.x < listX - 6 ? "Pick a style." : "Click a preset to load it.";
-        if (p.y < 34 && p.x < nameEnd + 24) return p.x < 28 ? "Previous preset." : p.x > nameEnd ? "Next preset." : "Opens the preset list. A star means you changed something.";
+        if (p.y < 34 && p.x < nameEnd + 5) return p.x < 26 ? "Previous preset." : p.x < 50 ? "Next preset." : "Opens the preset list. A star means you changed something.";
         return tipMain (p);
     }
     void paint (Graphics& g) override
@@ -68,7 +68,7 @@ struct Screen : Component, TooltipClient
     }
     void header (Graphics& g)
     {
-        const String n = base.presetName + (base.dirty ? "*" : ""); text (g, "<", 12, 27, mint, 24); text (g, n, 29, 27, yellow, 24); nameEnd = 33 + widthOf (pixel (24), n); text (g, ">", nameEnd + 3, 27, mint, 24);
+        const String n = base.presetName + (base.dirty ? "*" : ""); text (g, "<", 10, 27, mint, 26); text (g, ">", 32, 27, mint, 26); text (g, n, 54, 27, yellow, 24); nameEnd = 54 + widthOf (pixel (24), n);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
     }
     static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112; float listW() const { return w - 124; } int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
     void paintBrowser (Graphics& g)
@@ -89,7 +89,7 @@ struct Screen : Component, TooltipClient
         const auto p = e.position;
         if (! browser)
         {
-            if (p.y < 34 && p.x < nameEnd + 24) { if (p.x < 28) base.loadPreset (base.presetIndex - 1); else if (p.x > nameEnd) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
+            if (p.y < 34 && p.x < nameEnd + 5) { if (p.x < 26) base.loadPreset (base.presetIndex - 1); else if (p.x < 50) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
             clickMain (e); return;
         }
         if (p.y < 36) { if (p.x > w - 90) browser = false; else if (pages() < 2) {} else if (p.x > w - 255 && p.x < w - 215) page = (page + pages() - 1) % pages(); else if (p.x > w - 125) page = (page + 1) % pages(); repaint(); return; }

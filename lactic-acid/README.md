@@ -4,13 +4,15 @@ Acid-Sequencer mit eigenem Synth (VST3, macOS). Spielt selbst, schickt Noten an 
 
 - Bauen: `scripts/build_mac.sh --no-install` (Regeln in der README ganz oben)
 - `Source/Seq.h`: Lines. Jeder Schritt hat drei feste Zufallszahlen fuer Note, Accent und Slide, NOTES, ACCENTS und SLIDES sind nur Schwellen darueber. Zurueckdrehen bringt deshalb dieselbe Line. `cook` sind die fuenf STYLEs, gleicher Wurf und anderer STYLE ergibt eine verwandte Line
-- `Source/Engine.h`: Klang. Saege oder Rechteck, Diodenleiter mit vierfacher Abtastung, eigene kurze Huellkurve fuer Accents, SUB an Filter und DRIVE vorbei, dann PHASER (nur ueber LOW CUT), ECHO, REVERB nach dem Griesinger-Aufbau aus Mutable Instruments (MIT-Lizenz, Text im Code). Lautheit je CHARACTER und TYPE steht in einer Tabelle, bei Aenderungen am DRIVE neu messen
+- `Source/Engine.h`: Klang. Saege oder Rechteck, Diodenleiter mit vierfacher Abtastung, eigene kurze Huellkurve fuer Accents, SUB an Filter und DRIVE vorbei mit eigener Huellkurve und 24 dB/Oktave ab 140 Hz, dann PHASER (nur ueber LOW CUT), ECHO, REVERB nach dem Griesinger-Aufbau aus Mutable Instruments (MIT-Lizenz, Text im Code). Lautheit je CHARACTER und TYPE steht in einer Tabelle, bei Aenderungen am DRIVE neu messen
 - `Source/Processor.cpp`: Noten werden eine Drittel-Sechzehntel im Voraus geplant, damit DRUNK auch zu frueh spielen kann. Gleichzeitig: erst die neue Note an, dann die alte aus, sonst binden Slides in anderen Synths nicht
 - Laeuft der Song, verschieben MIDI-Tasten die Line (C3 = unveraendert). Steht er, spielen sie den Synth
 - MUTATE nimmt fuer die Modulation den hoechsten Stand der Runde. Sonst steht eine Welle im Takt genau am Rundenanfang auf null und es passiert nie etwas
 - Presets fassen Tonart, MASTER, MIDI/SYNTH und Exemplar nicht an. Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen
 - Ziele der Modulation (`Target`) nie umsortieren, neue ans Ende
 - `Source/Editor.cpp`: `Stage` ist das Sequencer-Feld, `Cow` das Gesicht aus 80 x 100 Punkten, `Nose` der Klickschalter, `Fader` der Raster-Schieber
-- `Source/Cow*`: Geruest aus MOO-BIUS, Fenstergroesse stufenlos wie in TRI-MOO
+- `Source/Cow*`: Geruest aus MOO-BIUS, Fenstergroesse stufenlos wie in TRI-MOO. Die Schublade klappt hier rechts auf, 424 x 885, die Zeilen im Display liegen auf der Hoehe ihrer Platten
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Fell `saeure` ist gelb-schwarz wie der Acid-Smiley, der gelbe Lack steht im Layout
 - Keine fremden Marken- oder Geraetenamen in Texten verwenden
+- Taktwerte von ECHO und PHASER: Presets zaehlen nach der alten Liste aus 1.0.0 (`kOldEcho`, `kOldSweep`), Projekte ohne `timings` werden beim Laden umgerechnet
+- Exemplare (`kUnit`): letzte Zahl ist der Lautheitsausgleich, nach Aenderungen neu messen

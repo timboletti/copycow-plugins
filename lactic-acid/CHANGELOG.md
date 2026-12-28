@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0 (2026-12-28)
+### New
+- Step numbers above the line. Click one and the loop ends there, a green mark shows where TONES starts over
+- Triplets and dotted values for ECHO TIME and PHASER RATE, plus three bars for the phaser
+- Small red lamps show which of DRUNK, STONED and SPACED OUT are on
+### Changed
+- MILK-SHAKE opens on the right, each modulator sits next to its own knobs
+- The eight BEST BEFORE units really sound different now: dark, thin, sharp, tired, screaming or wobbly
+- SUB stays below about 140 Hz and is clean, SQUARE no longer scratches
+### Fixed
+- The arrows for the presets stay next to each other in front of the name, so you can click through without moving the mouse
+- The word SQUARE under the SUB switch disappeared when the switch was down
+
 ## 1.0.0 (2026-12-28)
 ### New
 - First version: acid step sequencer with its own synth. Plays the built-in sound, sends its notes to any other synth, or drops them into a track as a MIDI clip

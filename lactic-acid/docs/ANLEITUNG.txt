@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.0.0
+COPYCOW LACTIC-ACID 1.1.0
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -17,6 +17,7 @@ Hoch und runter  Tonhoehe
 Seitlich ziehen  auf gleicher Hoehe eine lange Note, auf anderer Hoehe ein Slide
 Auf ein Band klicken   Slide durchschneiden
 Zeile unten      Schritt an oder aus
+Nummern oben     Klick setzt die Laenge (STEPS). Der gruene Strich zeigt, wo TONES neu beginnt
 
 DIE LEISTE IM DISPLAY
 Name             Presets in sechs Gruppen, die Pfeile blaettern
@@ -30,7 +31,7 @@ SHIFT            verschiebt nur diese Line auf einen anderen Grundton
 SOUND, SUB, FILTER, DRIVE
 CHARACTER  FRESH klassisch, CREAM rund, KEFIR wild, BLUE dreckig, POWDER digital
 SAW/SQUARE Wellenform
-LEVEL      SUB eine Oktave tiefer, SINE oder SQUARE. Geht an Filter und DRIVE vorbei
+LEVEL      SUB eine Oktave tiefer, SINE oder SQUARE. Bleibt unter etwa 140 Hz, geht an Filter und DRIVE vorbei
 CUTOFF     oeffnet das Filter
 RESO       laesst es pfeifen
 ENV        wie weit jede Note das Filter aufreisst
@@ -53,19 +54,19 @@ ACCENT     gedrueckt halten: alles wird Accent
 MOO        gedrueckt halten: der Synth muht auf dem Grundton
 
 EFFECTS, MOOD, OUTPUT
-PHASER     RATE ist die Dauer einer Runde im Takt, LOW CUT haelt den Bass heraus
-ECHO       springt links und rechts, TIME im Takt
+PHASER     RATE ist die Dauer einer Runde im Takt, auch Triolen und punktiert, LOW CUT haelt den Bass heraus
+ECHO       springt links und rechts, TIME im Takt, auch Triolen und punktiert
 REVERB     TIME ist die Laenge des Raums
 DRUNK      torkelt um den Takt und verspielt sich
 STONED     spaet dran, laesst Noten haengen und vergisst welche
 SPACED OUT Oktavspruenge und Echo-Noten in den Luecken
-DOSE       wie stark die drei wirken
+DOSE       wie stark die drei wirken. Die roten Laempchen zeigen, welche an sind
 MIDI/SYNTH SYNTH spielt den eingebauten Klang. MIDI ist still und spielt nur andere Synths
 MASTER     Lautstaerke. Presets lassen sie in Ruhe
 
 BEST BEFORE
 Das Etikett oben ist ein Schalter: acht Exemplare aus verschiedenen Jahren, jedes klingt
-etwas anders. LOT 1 ist neutral. Rechtsklick blaettert zurueck.
+deutlich anders: dunkel, duenn, scharf, muede, schreiend oder leiernd. LOT 1 ist neutral. Rechtsklick blaettert zurueck.
 
 ANDERE SYNTHS SPIELEN
 Eine zweite MIDI-Spur mit dem Synth anlegen, bei "MIDI From" die Spur mit LACTIC-ACID waehlen
@@ -77,7 +78,7 @@ Laeuft der Song, verschiebt eine gehaltene Taste die ganze Line, C3 ist unveraen
 Steht der Song, spielen die Tasten direkt den Synth, gebundene Tasten gleiten.
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+MOD unten rechts klappt die Schublade rechts auf. Jeder Modulator steht neben seinen Reglern. MAP anklicken, dann einen Regler.
 HIT und DICE reagieren auf jede Note, FOLLOW folgt den Anschlaegen.
 Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
 
