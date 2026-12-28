@@ -95,7 +95,9 @@ def unterteil(hier=''):
 def startseite():
     # Nur zum Aussuchen: Schild und Herde. Karten und Zahl haelt homepage.py (uebersicht) aktuell
     return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
-<section class="herde landing" id="herd"><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">TWENTY-TWO BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p><p>Pick one to see it up close, read the manual and get it.</p></div>
+<section class="herde landing" id="herd"><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">TWENTY-TWO BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
+<div class="platte intro"><p>COPYCOW is a record label with a cow problem. They stood around the studio, chewed on the cables and had opinions about every kick drum. So we gave them something to do.</p>
+<p>Now they stretch, chop, shake and digest your sound, and some of them even sing. No subscription, no account, no bull. Pick a cow and take her home, she is house-trained. Mostly.</p></div>
 '''+unterteil().split('</div>\n',1)[1]+FUSS
 def verlauf(id,erst=True):
     # CHANGELOG.md (nur Einträge mit New, Changed, Fixed) und die Übersetzungen aus verlauf.py, höchstens bis zur Version im Drive

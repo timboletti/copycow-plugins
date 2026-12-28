@@ -200,7 +200,6 @@ dt{font-weight:600}dd{margin:0}
 @media(min-width:1081px){.gruppe.vierer{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;padding-inline:38px}.gruppe.vierer .leder{min-height:150px;padding-inline:20px}}
 @media(max-width:1080px){.gruppe.vierer{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.gruppe.vierer{grid-template-columns:minmax(0,1fr)}.heu .platte{flex-direction:column;align-items:flex-start;padding:46px 30px 36px}.heu .laden b{font-size:20px}}
-.tier.hier b{padding-right:30px;background:url(../img/led_an.webp) right 1px/24px no-repeat}
 .recht h3{font-weight:400;font-size:27px;line-height:1.2;margin:26px 0 4px}
 
 /* Change History: dunkles Fach in der Anleitung, die drei neuesten zuerst */
@@ -234,7 +233,9 @@ dt{font-weight:600}dd{margin:0}
 .landing .schild{margin:0 0 34px -10px;transform:rotate(-1.1deg);padding:26px 40px 22px}
 .landing h1{font-size:clamp(33px,5.2vw,72px);margin-bottom:.1em}
 .landing .schild .hand{font-size:clamp(18px,2.35vw,33px);line-height:1.2}
-.landing .schild .hand+p{margin-top:6px}
+.intro{padding:30px 46px 32px;margin-bottom:34px;font-size:20px}
+.intro p{max-width:78ch}.intro p+p{margin-top:12px}
+@media(max-width:720px){.intro{padding:24px 26px 26px;font-size:18px}}
 
 /* Tafel und Gerät beginnen auf gleicher Höhe */
 .stall{align-items:start}
