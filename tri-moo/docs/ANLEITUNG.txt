@@ -22,8 +22,8 @@ DREI KUEHE: BULL (tief), COW (Mitte), CALF (hoch)
 SOUND     waehlt aus 24 Klaengen, oder im Display auf das Klangbild klicken
 HARMO, TIMBRE, MORPH   die drei Klangregler, bei jedem Klang etwas anderes
 TUNE      Tonhoehe in Halbtoenen
-DECAY     Laenge. Ganz rechts haelt der Ton, solange die Taste gedrueckt ist
 AUX       blendet auf die zweite Fassung des Klangs ueber
+DECAY     Laenge. Ganz rechts haelt der Ton, solange die Taste gedrueckt ist
 LEVEL     Lautstaerke
 PAN       links, Mitte, rechts. Doppelklick: Ausgangslage
 ON, SEQ   Kuh an oder aus, Sequencer an oder aus. Mit SEQ aus spielst du sie

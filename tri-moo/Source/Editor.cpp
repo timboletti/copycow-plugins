@@ -22,16 +22,16 @@ TriEditor::TriEditor (TriProcessor& p) : CowEditor (p, 872, "TRI-MOO", "THREE IS
             q.lockGet = [this, c, k]() -> float { if (stepCow != c) return -1; const Cell a = tri.engine.pattern.get (c, step); return a.lock >> k & 1 ? a.value[(size_t) k] : tri.value (TriProcessor::cid (c, k == 0 ? "Harmo" : k == 1 ? "Timbre" : "Morph")); };
             q.lockSet = [this, c, k] (float v) { Cell a = tri.engine.pattern.get (c, step); a.lock |= 1 << k; a.value[(size_t) k] = v; tri.engine.pattern.set (c, step, a); tri.patternTouched(); }; addKnob (q);
         }
-        addKnob (add ("TUNE", "Tune", -53, 626, 21, 662, 17, Tune, "Pitch in semitones, two octaves up or down.")); addKnob (add ("DECAY", "Decay", -1, 626, 21, 662, 17, Decay, "How long each note rings. All the way right it holds until you let go.")); addKnob (add ("AUX", "Aux", 51, 626, 21, 662, 17, Aux, "Blends over to a second version of this sound. 0 is off.")); addKnob (add ("LEVEL", "Level", 101, 626, 21, 662, 17, Level, "How loud this cow is.")); { auto q = add ("PAN", "Pan", 149, 626, 21, 662, 17, -1, "Places this cow left or right. Double-click puts it back in its spot."); q.target = kPanTarget + c; addKnob (q); }
+        addKnob (add ("TUNE", "Tune", -53, 626, 21, 662, 17, Tune, "Pitch in semitones, two octaves up or down.")); { auto q = add ("DECAY", "Decay", 51, 626, 21, 662, 17, Decay, "How long each note rings. All the way right it holds until you let go."); q.labelX = -7; addKnob (q); } addKnob (add ("AUX", "Aux", -1, 626, 21, 662, 17, Aux, "Blends over to a second version of this sound. 0 is off.")); { auto q = add ("LEVEL", "Level", 101, 626, 21, 662, 17, Level, "How loud this cow is."); q.labelX = 2; addKnob (q); } { auto q = add ("PAN", "Pan", 149, 626, 21, 662, 17, -1, "Places this cow left or right. Double-click puts it back in its spot."); q.target = kPanTarget + c; addKnob (q); }
         addPress ({ (int) x - 182, 602, 48, 48 }, cow + " on", [this, c] { stage->toggle (c, "On", "ON", "AWAKE", "ASLEEP"); }, "Wakes " + cow + " up or sends it to sleep."); addPress ({ (int) x - 131, 602, 48, 48 }, cow + " sequencer", [this, c] { stage->toggleSeq (c); }, "On: " + cow + " plays its steps while the song runs. Off: it plays your keys.");
     }
     auto global = [this] (const char* label, const char* id, float x, float r, int target, const char* tip) { KnobSpec k { [label] { return String (label); }, [id] { return String (id); }, x, 742, r, 791, 20, target, label }; k.tip = [tip] { return String (tip); }; addKnob (k); };
-    global ("FILTER", "filter", 96, 33, kFilterTarget, "Low-pass filter for all three. Left is dark, all the way right is open."); global ("DRIVE", "drive", 176, 26, kDriveTarget, "Overdrive for all three, from warm to rough. 0 is off.");
-    global ("WIDE", "wide", 246, 26, kWideTarget, "Spreads all three left and right. The bass stays in the middle, and in mono it disappears."); global ("CHASE", "chase", 316, 26, -1, "Every hit of BULL pushes COW and CALF down, like sidechain. 0 is off.");
-    global ("SWING", "swing", 386, 26, -1, "Delays every second step, so the sequencers shuffle. 0 is straight."); global ("MASTER", "master", 458, 30, -1, "Overall volume. Double-click is 0 dB. If the red light comes on, turn it down. Presets leave it alone.");
+    global ("FILTER", "filter", 612, 33, kFilterTarget, "Low-pass filter for all three. Left is dark, all the way right is open."); global ("DRIVE", "drive", 694, 26, kDriveTarget, "Overdrive for all three, from warm to rough. 0 is off.");
+    global ("WIDE", "wide", 766, 26, kWideTarget, "Spreads all three left and right. The bass stays in the middle, and in mono it disappears."); global ("CHASE", "chase", 528, 26, -1, "Every hit of BULL pushes COW and CALF down, like sidechain. 0 is off.");
+    global ("SWING", "swing", 176, 26, -1, "Delays every second step, so the sequencers shuffle. 0 is straight."); global ("MASTER", "master", 1010, 33, -1, "Overall volume. Double-click is 0 dB. If the red light comes on, turn it down. Presets leave it alone.");
     const char* modeTips[] = { "All three play together. With RUN on they share the steps of the first cow that is awake.", "Each cow plays its own steps. On the keys: low is BULL, middle is COW, high is CALF.", "The cows take turns, one note each." };
-    for (int i = 0; i < 3; ++i) addPress ({ 538 + 90 * i, 714, 56, 56 }, kModeNames[i], [this, i] { proc.setParam ("mode", (float) i); proc.dirty = true; }, modeTips[i]);
-    addPress ({ 858, 703, 68, 78 }, "Run", [this] { tri.switchRun(); say ("SEQUENCERS", proc.value ("run") > 0.5f ? "ON" : "OFF, PLAY YOUR KEYS"); }, "Starts the sequencers. They run along when the song plays. Off: all cows play your keys."); addPress ({ 980, 710, 64, 64 }, "Random", [this] { proc.randomise(); flash = 6; stepCow = step = -1; stage->closeAll(); }, "Rolls new sounds and steps. Cows with LOCK stay as they are, and so does MASTER."); addPress ({ 1108, 710, 64, 64 }, "On", [this] { toggle ("on", "TRI-MOO"); }, "Turns TRI-MOO on or off.");
+    for (int i = 0; i < 3; ++i) addPress ({ 234 + 84 * i, 714, 56, 56 }, kModeNames[i], [this, i] { proc.setParam ("mode", (float) i); proc.dirty = true; }, modeTips[i]);
+    addPress ({ 62, 703, 68, 78 }, "Run", [this] { tri.switchRun(); say ("SEQUENCERS", proc.value ("run") > 0.5f ? "ON" : "OFF, PLAY YOUR KEYS"); }, "Starts the sequencers. They run along when the song plays. Off: all cows play your keys."); addPress ({ 848, 710, 64, 64 }, "Random", [this] { proc.randomise(); flash = 6; stepCow = step = -1; stage->closeAll(); }, "Rolls new sounds and steps. Cows with LOCK stay as they are, and so does MASTER."); addPress ({ 1108, 710, 64, 64 }, "On", [this] { toggle ("on", "TRI-MOO"); }, "Turns TRI-MOO on or off.");
     finish();
     updates.attach (*badge->getParentComponent(), *badge, { 43, 133, 1194, 290 }, pixelFace(), "tri-moo", "TRI-MOO", JucePlugin_VersionString);
 }
@@ -54,14 +54,15 @@ void TriEditor::paintPanel (Graphics& g)
         if (proc.value (TriProcessor::cid (c, "On")) > 0.5f) light (g, { x - 179, 605, 42, 42 }, 1, true, 10); if (tri.seqOn (c)) light (g, { x - 128, 605, 42, 42 }, 1, true, 10);
         handText (g, "ON", x - 158, 662, 17, 1, ink); handText (g, "SEQ", x - 107, 662, 17, 1, ink);
     }
-    const int m = roundToInt (proc.value ("mode")); for (int i = 0; i < 3; ++i) { if (i == m) light (g, { 541 + 90 * (float) i, 717, 50, 50 }, 1, true, 10); handText (g, kModeNames[i], 566 + 90 * (float) i, 791, 20, 1, ink); }
-    light (g, { 498, 709, 16, 16 }, (float) jmin (10, hot) / 10.0f, true, 9);
-    if (proc.value ("run") > 0.5f) light (g, { 858, 703, 68, 77 }, 1, false, 0); if (flash > 0) light (g, { 983, 713, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1111, 713, 58, 58 }, 1, true, 12);
-    handText (g, "RUN", 892, 791, 20, 1, ink); handText (g, "RANDOM", 1012, 791, 20, 1, ink); handText (g, "ON", 1140, 791, 20, 1, ink);
+    const int m = roundToInt (proc.value ("mode")); for (int i = 0; i < 3; ++i) { if (i == m) light (g, { 237 + 84 * (float) i, 717, 50, 50 }, 1, true, 10); handText (g, kModeNames[i], 262 + 84 * (float) i, 791, 20, 1, ink); }
+    g.setColour (ink.withAlpha (0.28f)); for (float x : { 479.0f, 823.0f, 945.0f }) g.fillRect (x - 0.75f, 716.0f, 1.5f, 80.0f);   // Spielweise, Klang, Zufall, Ausgang
+    light (g, { 1055, 709, 16, 16 }, (float) jmin (10, hot) / 10.0f, true, 9);
+    { const bool on = proc.value ("run") > 0.5f; g.setOpacity (1); g.drawImage (on ? picture (BinaryData::hebel_ab_png, BinaryData::hebel_ab_pngSize) : picture (BinaryData::hebel_auf_png, BinaryData::hebel_auf_pngSize), Rectangle<float> (65, 703, 62, 73)); } if (flash > 0) light (g, { 851, 713, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1111, 713, 58, 58 }, 1, true, 12);
+    handText (g, "RUN", 96, 791, 20, 1, ink); handText (g, "RANDOM", 880, 791, 20, 1, ink); handText (g, "ON", 1140, 791, 20, 1, ink);
 }
 void TriEditor::tickPanel()
 {
-    { const int was = hot; if (tri.engine.tooLoud.exchange (false)) hot = 15; else if (hot > 0) --hot; if (jmin (10, hot) != jmin (10, was)) redraw ({ 484, 696, 44, 42 }); }
+    { const int was = hot; if (tri.engine.tooLoud.exchange (false)) hot = 15; else if (hot > 0) --hot; if (jmin (10, hot) != jmin (10, was)) redraw ({ 1041, 696, 44, 42 }); }
     if (stepCow >= 0 && ! tri.seqOn (stepCow)) { stepCow = step = -1; }
     for (int c = 0; c < 3; ++c) { const float v = jlimit (0.0f, 1.0f, tri.engine.sounding[(size_t) c].load() * 1.6f); if (std::abs (v - led[c]) > 0.04f || (v < 0.02f && led[c] >= 0.02f)) { led[c] = v < 0.02f ? 0 : v; redraw ({ (int) middle[c] - 26, 462, 138, 36 }); } }
 }

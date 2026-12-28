@@ -7,6 +7,7 @@
 - Every knob, button and field explains itself when you hover over it. HARMO, TIMBRE and MORPH tell you what they do for the chosen sound
 
 ### Changed
+- The bottom row follows the sound now: how the cows play, then the tone, then RANDOM, and MASTER last. AUX sits before DECAY
 - The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new
 
 ## 1.3.0 (2026-12-28)
