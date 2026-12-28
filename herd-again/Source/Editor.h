@@ -7,7 +7,7 @@ class HerdEditor : public cowui::CowEditor
 public:
     explicit HerdEditor (HerdProcessor&);
     struct Stage;
-    juce::String hoverHint() const; void loopAll(); void loop (int side); void half (int side); void tapeStop();
+    juce::String hoverHint() const; void loopAll(); void loop (int side); void half (int side); void tapeStop(); float shine (int side) const; void pullForTest (int side, float x, float y);
     Stage* stage = nullptr;
 private:
     void paintPanel (juce::Graphics&) override;

@@ -1,8 +1,8 @@
-COPYCOW HERD-AGAIN 1.0.1
+COPYCOW HERD-AGAIN 1.1.0
 You herd it twice
 
 INSTALLIEREN
-"CC HERD-AGAIN 1.0.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HERD-AGAIN 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -16,6 +16,10 @@ UFO        A und B tauschen staendig, PITCH wirkt hier am staerksten
 
 HALBKREISE im Hintergrund: einer je Echo, auf der Seite, auf der es spielt, von innen nach
 aussen. Jeder leuchtet auf, wenn sein Echo klingt.
+
+IM BILD ZIEHEN
+Linke oder rechte Seite: nach aussen TIME laenger, hoch und runter PITCH.
+Mitte: nach aussen WIDE, hoch und runter REPEATS. Doppelklick auf eine Seite: PITCH gerade.
 
 DIE HAUPTREGLER
 TIME A, B  Zeit der beiden Seiten. Mit SYNC in Notenwerten, sonst in Millisekunden

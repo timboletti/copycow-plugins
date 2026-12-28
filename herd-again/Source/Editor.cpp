@@ -27,7 +27,7 @@ struct HerdEditor::Stage : Screen
     {
         Random q (42); for (auto& s : stars) s = { q.nextFloat(), q.nextFloat(), q.nextFloat() }; seen = en.numEvents.load(); stopSeen = en.stops.load(); lastNow = en.now.load(); lastMs = Time::getMillisecondCounterHiRes();
     }
-    struct Star { float a, b, c; }; struct Hit { float t, z; int d; bool main; float w = 0.38f; }; using P = Point<float>;
+    struct Star { float a, b, c; }; struct Hit { float t, z; int d; bool main; }; struct Trip { float t, z; }; using P = Point<float>;
     struct Look { bool flip = false, wink = false, shut = false, head = false, ghost = false; Colour body = cream, dark { 0xff4a2a80 }; float alpha = 1, turn = 0, leg = 0, tail = 0, nod = 0, squash = 1; };
     struct Key { const char* name; const char* shown; int x, w; int flag; Colour c; };
     static const std::array<Key, 11>& keys()
@@ -43,8 +43,10 @@ struct HerdEditor::Stage : Screen
     void sync() { if (Time::getMillisecondCounterHiRes() - lastMs > jmax (12.0, paintMs * 1.6)) frame(); }
     void frame()
     {
-        const double ms = Time::getMillisecondCounterHiRes(); const float dt = (float) jlimit (0.0, 0.1, (ms - lastMs) / 1000); lastMs = ms; time += dt; live = proc.liveSettings(); const float full = (float) jmax (0.2, lay (live, proc.bpmNow.load(), aim));
-        const int64_t now = en.now.load(); awake = now != lastNow ? 20 : jmax (0, awake - 1); lastNow = now; const bool wasRunning = running; running = awake > 0; if (wasRunning != running) { hits.clear(); lead = -99; }
+        const double ms = Time::getMillisecondCounterHiRes(); const float dt = (float) jlimit (0.0, 0.1, (ms - lastMs) / 1000); lastMs = ms; time += dt; spring (dt); live = proc.liveSettings(); const float full = (float) jmax (0.2, lay (live, proc.bpmNow.load(), aim));
+        const int64_t now = en.now.load(); awake = now != lastNow ? 20 : jmax (0, awake - 1); lastNow = now; const bool wasRunning = running;
+        // Ein Host laesst das Plugin auch ohne Ton laufen. Ohne Ton zeigt die Szene darum trotzdem ihre Vorfuehrung
+        if (en.numEvents.load() != seen || en.wetLevel.load() > 0.004f) lastSound = time; running = awake > 0 && time - lastSound < 1.2f; if (wasRunning != running) { hits.clear(); lead = -99; trips.clear(); }
         // Uhr des Tons: "now" springt blockweise, die Szene braucht sie glatt
         const double raw = time - (double) now / en.rate(); if (std::abs (raw - shift) > 0.12 || ! wasRunning) shift = raw; else shift += (raw - shift) * 0.06;
         const int total = en.numEvents.load (std::memory_order_acquire); if (total - seen > Engine::kEvents / 2 || total < seen) seen = jmax (0, total - 8);
@@ -56,24 +58,27 @@ struct HerdEditor::Stage : Screen
             else if (live.loop[(size_t) k] || (live.last && approximatelyEqual (z, 0.8f))) push (t, z, k);
         }
         if (! running && time > nextDemo) { push (time, 0.85f, 0); push (time, 0.85f, 1); lastIn = time; nextDemo = time + jmax (2.6f, full + 0.6f); }
+        // Flaechen ohne Anschlag: Solange etwas klingt, startet nach jeder Reise von selbst die naechste
+        if (running && time - lead > jmin (1.5f, travel + 0.15f) && time - lastPush > 0.35f && en.wetLevel.load() > 0.004f) for (int d = 0; d < 2; ++d) push (time, 0.6f, d);
         if (en.stops.load() != stopSeen) { stopSeen = en.stops.load(); stopped = time; }
         const float far = jmax (4.0f, full + 1.5f); hits.erase (std::remove_if (hits.begin(), hits.end(), [&] (const Hit& h) { return time - h.t > far; }), hits.end()); if (hits.size() > 80) hits.erase (hits.begin(), hits.begin() + (int) hits.size() - 80);
         // Echos gleiten an ihren neuen Platz, wenn jemand dreht. Aufleuchten nach den echten Zeiten, mit ganz kurzem Anstieg
-        const float ease = 1 - std::exp (-dt * 11), rise = 1 - std::exp (-dt * 60); const bool fresh = live.mode != shownMode; shownMode = live.mode; if (fresh) { modeAt = time; lead = -99; }
-        span = fresh ? full : span + (full - span) * ease; bend = fresh ? live.v[Pitch] : bend + (live.v[Pitch] - bend) * ease;
+        const float ease = 1 - std::exp (-dt * 11), rise = 1 - std::exp (-dt * 60); const bool fresh = live.mode != shownMode; shownMode = live.mode; if (fresh) { modeAt = time; lead = -99; trips.clear(); score[0] = score[1] = 0; }
+        if (fresh) span = full; else if (axis != 1) span += (full - span) * ease;   // beim Ziehen bleibt der Massstab stehen, so wandern die Ringe mit der Maus bend = fresh ? live.v[Pitch] : bend + (live.v[Pitch] - bend) * ease;
         for (size_t i = 0; i < kEchoes; ++i)
         {
             const auto& a = aim[i]; auto& e = echoes[i]; if (fresh || (e.g <= 0) != (a.g <= 0) || e.d != a.d) e = a; else { e.t += (a.t - e.t) * ease; e.g += (a.g - e.g) * ease; e.s += (a.s - e.s) * ease; e.p += (a.p - e.p) * ease; e.i = a.i; e.r = a.r; }
-            float m = 0, one = 0; if (a.g > 0) for (auto& h : hits) if (h.d == a.d) { const float age = time - h.t - (float) a.t; if (age >= 0) { const float q = std::exp (-age) * (0.6f + 0.4f * h.z); m = jmax (m, q * h.w); if (h.w >= 1) one = jmax (one, q); } } solo[i] = fresh ? 0 : one > solo[i] ? solo[i] + (one - solo[i]) * rise : one; heat[i] = fresh ? 0 : m > heat[i] ? heat[i] + (m - heat[i]) * rise : m;
+            float m = 0; if (a.g > 0) for (auto& h : hits) if (h.d == a.d) { const float age = time - h.t - (float) a.t; if (age >= 0) m = jmax (m, std::exp (-age) * (0.6f + 0.4f * h.z)); } heat[i] = fresh ? 0 : m > heat[i] ? heat[i] + (m - heat[i]) * rise : m;
         }
-        // Eine Figur fuehrt ihre Reise zu Ende, erst dann uebernimmt der naechste Anschlag. Sonst springt sie bei jeder Note zurueck
-        float trip = span; if (live.mode == Pong) { trip = 0; for (auto& e : echoes) if (e.g > 0.16f || e.i == 1) trip = jmax (trip, (float) e.t); } trip = jlimit (0.3f, 6.0f, trip); if (time - lead > trip) for (int i = (int) hits.size(); --i >= 0;) if (hits[(size_t) i].main) { if (time - hits[(size_t) i].t < 0.3f && hits[(size_t) i].t > lead + 0.05f) { lead = hits[(size_t) i].t; leadSize = hits[(size_t) i].z; for (auto& h : hits) if (std::abs (h.t - lead) < 0.03f) h.w = 1; } break; }
+        // Jeder Anschlag schickt seine eigene Figur los, und die ist genau dann bei einem Echo, wenn es klingt. Keine springt zurueck
+        float trip = span; if (live.mode == Pong) { trip = 0; for (auto& e : echoes) if (e.g > 0.16f || e.i == 1) trip = jmax (trip, (float) e.t); }
+        for (auto& q : trips) for (auto& e : echoes) if (e.g > 0 && time - q.t >= (float) e.t && time - dt - q.t < (float) e.t && (float) e.t <= trip + 0.001f) score[e.d] = (score[e.d] + 1) % 100;
+        trips.erase (std::remove_if (trips.begin(), trips.end(), [&] (const Trip& q) { return time - q.t > trip; }), trips.end()); if (trips.empty() && time - lead > trip + 2) score[0] = score[1] = 0;
         travel = trip; String want; if (isMouseOver (true) || ed.isMouseOver (true)) want = ed.hoverHint(); if (want != hint) hint = want; repaint();
     }
-    void push (float t, float z, int d) { bool main = z > 0.37f; for (auto& h : hits) if (h.main && std::abs (h.t - t) < 0.03f) main = false; hits.push_back ({ t, z, d, main }); }
+    void push (float t, float z, int d) { lastPush = time; bool main = z > 0.37f; for (auto& h : hits) if (h.main && std::abs (h.t - t) < 0.03f) main = false; hits.push_back ({ t, z, d, main }); const float gap = live.mode == Pong ? 0.24f : jmax (0.11f, span / (live.mode == Moon ? 11.0f : 16.0f)); if (main && t > lead + gap) { lead = t; trips.push_back ({ t, z }); } }
     // Leuchten eines Echos: 1 beim Einschlag, faellt mit der Geschwindigkeit k. SMEAR laesst hintere Echos laenger stehen
     float glow (size_t i, float k) const { return heat[i] <= 0 ? 0.0f : std::pow (heat[i], k * (1 - live.v[Smear] * 0.62f * jmin (1.0f, (float) echoes[i].i / 5))); }
-    float trail (size_t i, float k) const { return solo[i] <= 0 ? 0.0f : std::pow (solo[i], k * (1 - live.v[Smear] * 0.5f * jmin (1.0f, (float) echoes[i].i / 5))); }   // nur die gerade fuehrende Reise
     float gainAt (int d, float age) const   // Lautstaerke einer Echokette zwischen zwei Echos
     {
         float t = 0, g = 1; bool more = true; while (more) { more = false; float bt = 1.0e9f, bg = 0; for (auto& e : echoes) if (e.g > 0 && (d < 0 || e.d == d) && (float) e.t > t + 0.0005f && (float) e.t < bt) { bt = (float) e.t; bg = e.g; more = true; } if (more) { if (age < bt) return g + (bg - g) * (age - t) / (bt - t); t = bt; g = bg; } } return g * jmax (0.0f, 1 - (age - t) * 2.5f);
@@ -90,31 +95,31 @@ struct HerdEditor::Stage : Screen
     void shape (Graphics& g, const Path& p, Colour f, float w) const { g.setColour (tone (f)); g.fillPath (p); line (g, p, w, dark); }
     static Path ellipse (float x, float y, float rx, float ry, float turn = 0) { Path p; p.addEllipse (-rx, -ry, 2 * rx, 2 * ry); p.applyTransform (AffineTransform::rotation (turn).translated (x, y)); return p; }
 
-    // Kuh von der Seite, Gesicht zu uns. Fuesse bei 0,0
+    // Die Kuh, auf Grundformen gebracht: Kasten, vier Beine, ein Fleck, Kopf von vorn. Keine Umrisse, nur eine Fuge um den Kopf. Fuesse bei 0,0
     void cow (Graphics& g, float x, float y, float s, const Look& o)
     {
         if (o.alpha < 0.02f || s < 0.05f) return; Graphics::ScopedSaveState save (g); const float before = ga; ga *= o.alpha; g.addTransform (AffineTransform::scale (o.flip ? -s : s, s * o.squash).rotated (o.turn).translated (x, y)); const Colour body = o.body, dk = o.dark;
-        if (o.head) { Path n; n.startNewSubPath (15, -44); n.lineTo (31, -44); n.lineTo (34, -8); n.lineTo (12, -8); n.closeSubPath(); shape (g, n, body, 1.5f); }
+        auto box = [&] (float bx, float by, float w, float h, float r, Colour c) { g.setColour (tone (c)); g.fillRoundedRectangle (bx, by, w, h, r); };
+        if (o.head) box (13, -40, 20, 32, 0, body);
         else
         {
-            Path t; t.startNewSubPath (-29, -39); t.quadraticTo (-39, -36 + o.tail * 3, -36 + o.tail * 2, -20); line (g, t, 3.4f, dark); line (g, t, 1.8f, body); oval (g, -36 + o.tail * 2, -18, 2.4f, 4, dk);
-            auto leg = [&] (float lx, float k, bool far) { Graphics::ScopedSaveState q (g); g.addTransform (AffineTransform::rotation (k).translated (lx, -20)); Path l; l.addRoundedRectangle (-3.4f, 0, 6.8f, 20, 2); shape (g, l, far ? dk : body, 1.5f); g.setColour (tone (plum)); g.fillRect (-3.4f, 15.6f, 6.8f, 4.4f); }; leg (-17, -o.leg, true); leg (12, o.leg, true); leg (-24, o.leg, false); leg (6, -o.leg, false);
-            Path b; b.startNewSubPath (-29, -38); b.cubicTo (-24, -46, 10, -45, 17, -42); b.cubicTo (26, -38, 23, -16, 13, -15); b.cubicTo (4, -11, -20, -12, -27, -16); b.cubicTo (-33, -21, -33, -32, -29, -38); b.closeSubPath(); g.setColour (tone (body)); g.fillPath (b);
-            { Graphics::ScopedSaveState q (g); g.reduceClipRegion (b); Path p = ellipse (-19, -36, 11, 9, 0.3f); p.addPath (ellipse (3, -19, 9, 7, -0.3f)); p.addPath (ellipse (6, -43, 6, 4)); g.setColour (tone (dk)); g.fillPath (p); } line (g, b, 1.5f, dark);
+            auto leg = [&] (float lx, float k, Colour c) { Graphics::ScopedSaveState q (g); g.addTransform (AffineTransform::rotation (k).translated (lx, -20)); g.setColour (tone (c)); g.fillRect (-3.5f, -2.0f, 7.0f, 22.0f); }; leg (-16, -o.leg, dk); leg (9, o.leg, dk); leg (-26.5f, o.leg, body); leg (-1, -o.leg, body);
+            { Graphics::ScopedSaveState q (g); g.addTransform (AffineTransform::rotation (0.22f + o.tail * 0.12f).translated (-29, -41)); g.setColour (tone (dk)); g.fillRect (-3.0f, 0.0f, 3.0f, 19.0f); }
+            Path b; b.addRoundedRectangle (-30, -44, 46, 28, 7); g.setColour (tone (body)); g.fillPath (b); Graphics::ScopedSaveState q (g); g.reduceClipRegion (b); g.setColour (tone (dk)); g.fillEllipse (-27, -57, 27, 27); g.fillEllipse (-4, -27, 17, 17);
         }
+        Graphics::ScopedSaveState q (g); g.addTransform (AffineTransform::translation (23, -45 + o.nod));
+        if (! o.head && ! o.ghost) box (-13.5f, -14.5f, 27, 31, 9, dark);
+        for (float d : { -1.0f, 1.0f }) { Path h; h.addTriangle (d * 3.5f, -11, d * 10, -11, d * 10, -20); g.setColour (tone (yellow)); g.fillPath (h); Path e; e.addPieSegment (d > 0 ? 4.0f : -18.0f, -11, 14, 14, d > 0 ? 0.0f : pi, d > 0 ? pi : 2 * pi, 0); e.applyTransform (AffineTransform::rotation (d * 0.5f, d * 11, -4)); g.setColour (tone (d > 0 ? dk : body)); g.fillPath (e); }
+        Path h; h.addRoundedRectangle (-11, -12, 22, 26, 7); { Graphics::ScopedSaveState c (g); g.reduceClipRegion (h); g.setColour (tone (body)); g.fillRect (-12, -13, 24, 28); g.setColour (tone (dk)); g.fillRect (0, -13, 12, 28); g.setColour (tone (o.ghost ? cream : Colour (0xffff8fbc))); g.fillRect (-12.0f, 3.5f, 24.0f, 12.0f); }
+        for (float d : { -1.0f, 1.0f })
         {
-            Graphics::ScopedSaveState q (g); g.addTransform (AffineTransform::translation (23, -45 + o.nod));
-            for (float d : { -1.0f, 1.0f }) { Path h; h.startNewSubPath (d * 5, -11); h.quadraticTo (d * 13, -13, d * 11, -21); h.quadraticTo (d * 7, -17, d * 2, -14); h.closeSubPath(); shape (g, h, yellow, 1.5f); Path e = ellipse (d * 4, 0, 6.5f, 3.6f); e.applyTransform (AffineTransform::rotation (d * 0.35f).translated (d * 11, -7)); shape (g, e, o.ghost ? body : rose, 1.5f); }
-            Path h; h.startNewSubPath (-10, -9); h.cubicTo (-8, -16, 8, -16, 10, -9); h.lineTo (8, 8); h.cubicTo (5, 14, -5, 14, -8, 8); h.closeSubPath(); g.setColour (tone (body)); g.fillPath (h); { Graphics::ScopedSaveState c (g); g.reduceClipRegion (h); g.setColour (tone (dk)); g.fillPath (ellipse (7, -7, 6.4f, 9, 0.2f)); } line (g, h, 1.5f, dark);
-            for (float d : { -1.0f, 1.0f })
-            {
-                const float ex = d * 4.7f; if (o.shut || (d > 0 && o.wink)) { Path w; w.startNewSubPath (ex - 3.2f, -4); w.quadraticTo (ex, -8, ex + 3.2f, -4); line (g, w, 1.8f, d > 0 && ! o.ghost ? cream : dark); continue; }
-                dot (g, ex, -5, 3.6f, Colours::white); g.setColour (tone (dark)); g.drawEllipse (ex - 3.6f, -8.6f, 7.2f, 7.2f, 1); dot (g, ex - (live.drunk ? d * 1.5f : 0.0f), -4.7f, live.spaced ? 2.9f : 1.7f, dark); if (live.spaced) dot (g, ex - 1, -5.8f, 0.9f, mint);
-                if (live.stoned) { Path l; l.addPieSegment (ex - 3.7f, -8.7f, 7.4f, 7.4f, -pi / 2, pi / 2, 0); g.setColour (tone (d > 0 ? dk : body)); g.fillPath (l); g.setColour (tone (dark)); g.drawLine (ex - 3.6f, -5, ex + 3.6f, -5, 1); }
-            }
-            shape (g, ellipse (0, 7, 9.6f, 6.4f), o.ghost ? cream : Colour (0xffff8fbc), 1.5f); oval (g, -3.6f, 5, 1.1f, 1.5f, dark); oval (g, 3.6f, 5, 1.1f, 1.5f, dark); Path m; m.startNewSubPath (-4, 9.2f); m.quadraticTo (1, 12, 5, 8.6f); line (g, m, 1.2f, dark);
+            const float ex = d * 5.2f; const Colour c = d > 0 ? cream : dark; dot (g, d * 4.2f, 8.8f, 1.5f, dark);
+            if (o.shut || (d > 0 && o.wink)) { box (ex - 3, -4.6f, 6, 1.8f, 0.9f, c); continue; }
+            if (live.spaced) { g.setColour (tone (c)); g.drawEllipse (ex - 2.8f, -6.6f, 5.6f, 5.6f, 1.5f); }
+            else if (live.stoned) { Path l; l.addPieSegment (ex - 2.8f, -6.8f, 5.6f, 5.6f, pi / 2, pi * 1.5f, 0); g.setColour (tone (c)); g.fillPath (l); }
+            else dot (g, ex - (live.drunk ? d * 2.2f : 0.0f), -3.8f + (live.drunk ? d * 1.4f : 0.0f), 2.3f, c);
         }
-        Path bell; bell.startNewSubPath (17, -31); bell.lineTo (23, -31); bell.lineTo (24.5f, -24.5f); bell.lineTo (15.5f, -24.5f); bell.closeSubPath(); shape (g, bell, yellow, 1.2f); ga = before;
+        ga = before;
     }
     Look ghost (int d, float a) const { Look l; l.ghost = true; l.body = d ? rose : mint; l.dark = plum; l.alpha = a; return l; }
     void meadow (Graphics& g, float y, float A) const { Path p; p.startNewSubPath (-6, y); p.cubicTo (260, y - A, 420, y + A * 0.6f, 620, y - A * 0.4f); p.cubicTo (800, y - A, 940, y + A * 0.3f, 1046, y - A * 0.5f); p.lineTo (1046, 300); p.lineTo (-6, 300); p.closeSubPath(); g.setColour (tone (field)); g.fillPath (p); line (g, p, 2, violet); }
@@ -144,46 +149,47 @@ struct HerdEditor::Stage : Screen
         for (int d = 0; d < 2; ++d)
         {
             const Colour c = d ? rose : mint; float end = 0; for (auto& e : echoes) if (e.g > 0 && e.d == d) end = jmax (end, (float) e.t); if (end <= 0) continue; Path p; for (int k = 0; k <= 24; ++k) { const auto q = at (d, end / span * (float) k / 24, (float) k * 0.3f); if (k) p.lineTo (q); else p.startNewSubPath (q); } dashes (g, p, 1.5f, 2, 7, c, 0.3f);
-            for (int k = 7; k >= 0; --k) { const size_t i = (size_t) (d * 8 + k); const auto& e = echoes[i]; if (e.g <= 0) continue; const float a = glow (i, 2.6f); const auto q = at (d, (float) e.t / span, (float) e.i); balloon (g, q.x, q.y - a * 7, 7 + 20 * std::sqrt (e.g), a, c, true); }
-if (const float a = time - lead; a >= 0 && a < end) { const auto q = at (d, a / span, a * 3); dot (g, q.x, q.y, 2.4f, Colours::white, jmin (1.0f, (end - a) * 5)); }
+            for (int k = 7; k >= 0; --k) { const size_t i = (size_t) (d * 8 + k); const auto& e = echoes[i]; if (e.g <= 0) continue; const float a = glow (i, 6); const auto q = at (d, (float) e.t / span, (float) e.i); Graphics::ScopedSaveState st (g); g.addTransform (rubber (d, q.x, q.y)); balloon (g, q.x, q.y - a * 9, (7 + 20 * std::sqrt (e.g)) * (1 + a * 0.12f), a, c, true); }
+for (auto& z : trips) if (const float a = time - z.t; a >= 0 && a < end) { const auto q = at (d, a / span, a * 3); dot (g, q.x, q.y, 7, c, 0.35f * jmin (1.0f, (end - a) * 5)); dot (g, q.x, q.y, 3.2f, Colours::white, jmin (1.0f, (end - a) * 5)); }
         }
-        const float f = since < 1 ? std::exp (-since * 3.2f) : 0, y = std::sin (time * 0.8f) * 3 - f * 5 + sway (1) * 3, x = 520 + sway (3) * 6; balloon (g, x, 91 + y, 47, 0.18f + f * 0.7f, Colour (0xffb06bff), false); g.setColour (tone (lilac)); g.drawLine (x - 13, 151 + y, x - 37, 203 + y, 1.5f); g.drawLine (x + 13, 151 + y, x + 37, 203 + y, 1.5f);
+        const float f = since < 1 ? std::exp (-since * 3.2f) : 0, y = std::sin (time * 0.8f) * 3 - f * 5 + sway (1) * 3, x = 520 + sway (3) * 6; g.addTransform (rubber (2, x, 150)); balloon (g, x, 91 + y, 47, 0.18f + f * 0.7f, Colour (0xffb06bff), false); g.setColour (tone (lilac)); g.drawLine (x - 13, 151 + y, x - 37, 203 + y, 1.5f); g.drawLine (x + 13, 151 + y, x + 37, 203 + y, 1.5f);
         { Graphics::ScopedSaveState q (g); g.reduceClipRegion (Rectangle<float> (x - 60, 120, 120, 86 + y).toNearestInt()); Look l; l.head = true; l.wink = wink; l.shut = blink(); l.nod = -f * 2; cow (g, x - 30, 238 + y, 1.3f, l); }
         Path b; b.startNewSubPath (x - 40, 203 + y); b.lineTo (x + 40, 203 + y); b.lineTo (x + 34, 237 + y); b.lineTo (x - 34, 237 + y); b.closeSubPath(); shape (g, b, straw, 2); g.setColour (tone (wood)); for (int k = -2; k < 3; ++k) g.drawLine (x + (float) k * 14, 206 + y, x + (float) k * 12.4f, 236 + y, 1.5f); for (float q : { 214.0f, 225.0f }) g.drawLine (x - 37, q + y, x + 37, q + y, 1.5f); Path rim; rim.addRoundedRectangle (x - 43, 199 + y, 86, 8, 4); shape (g, rim, Colour (0xffd99b4a), 1.5f);
     }
     void pong (Graphics& g, float, bool, float since)
     {
-        meadow (g, 224, 10); barn (g, 62, 226, 0.8f); const float ground = 256, top = 196; g.setColour (tone (Colour (0xff9a7bff))); g.drawLine (372, top, 380, ground, 5); g.drawLine (668, top, 660, ground, 5); Path t; t.addRoundedRectangle (330, top - 5, 380, 11, 3); g.setColour (tone (Colour (0xff1f9c8c))); g.fillPath (t); line (g, t, 2, cream); g.setColour (tone (cream)); g.drawLine (520, top - 5, 520, top - 32, 2); g.drawLine (512, top - 30, 528, top - 30, 2);
-        int score[2] {}; float swing[2] {}; if (time - lead < 9) for (auto& e : echoes) if (e.g > 0 && time - lead >= (float) e.t) ++score[e.d]; for (size_t i = 0; i < kEchoes; ++i) if (echoes[i].g > 0) swing[echoes[i].d] = jmax (swing[echoes[i].d], glow (i, 7)); if (since < 0.4f) swing[0] = jmax (swing[0], std::exp (-since * 7));
+        meadow (g, 224, 10); barn (g, 62, 226, 0.8f); const float ground = 256, top = 196; g.setColour (tone (Colour (0xff9a7bff))); g.drawLine (372, top, 380, ground, 5); g.drawLine (668, top, 660, ground, 5); Path t; t.addRoundedRectangle (330, top - 5, 380, 11, 3); t.applyTransform (rubber (2, 520, top)); g.setColour (tone (Colour (0xff1f9c8c))); g.fillPath (t); line (g, t, 2, cream); g.setColour (tone (cream)); g.drawLine (520, top - 5, 520, top - 32, 2); g.drawLine (512, top - 30, 528, top - 30, 2);
+        float swing[2] {};  for (size_t i = 0; i < kEchoes; ++i) if (echoes[i].g > 0) swing[echoes[i].d] = jmax (swing[echoes[i].d], glow (i, 7)); if (since < 0.4f) swing[0] = jmax (swing[0], std::exp (-since * 7));
         Path b; b.addRoundedRectangle (428, 46, 184, 38, 6); g.setColour (tone (Colour (0xff120e30))); g.fillPath (b); line (g, b, 2, violet); text (g, "A " + String (score[0]), 444, 74, mint, 30); text (g, String (score[1]) + " B", 596, 74, rose, 30, 2);
         for (int d = 0; d < 2; ++d)
         {
-            const float f = d ? -1.0f : 1.0f, x = d ? 832.0f : 208.0f, z = swing[d]; Look l; l.flip = d == 1; l.shut = blink ((float) d * 1.9f); l.turn = sway ((float) d + 2) * 0.06f - f * z * 0.05f; l.leg = z * 0.18f; l.tail = std::sin (time * 1.4f + (float) d); cow (g, x + sway ((float) d) * 6, ground, 1.85f, l);
+            const float f = d ? -1.0f : 1.0f, x = d ? 832.0f : 208.0f, z = swing[d]; Look l; l.flip = d == 1; l.shut = blink ((float) d * 1.9f); l.turn = sway ((float) d + 2) * 0.06f - f * z * 0.05f; l.leg = z * 0.18f; l.tail = std::sin (time * 1.4f + (float) d); Graphics::ScopedSaveState st (g); g.addTransform (rubber (d, x, ground)); cow (g, x + sway ((float) d) * 6, ground, 1.85f, l);
             Graphics::ScopedSaveState q (g); g.addTransform (AffineTransform::rotation (f * (1.05f - z)).translated (x + f * 66, 189)); g.setColour (tone (Colour (0xffc38b33))); g.fillRect (-3, -26, 6, 28); shape (g, ellipse (0, -39, 15, 18), d ? rose : mint, 2);
         }
         auto ball = [&] (float a, P& p, int& side) { float t0 = 0; for (int k = 0; k < 16; ++k) { const auto& e = echoes[(size_t) k]; if (e.g <= 0) return false; if (a < (float) e.t) { const float u = (a - t0) / jmax (0.01f, (float) e.t - t0), xa = e.d ? 310.0f : 730.0f, xb = e.d ? 730.0f : 310.0f, h = jlimit (16.0f, 92.0f, 66 + e.s * 3.6f); p = { xa + (xb - xa) * u, u < 0.72f ? 164 + 24 * u / 0.72f - std::sin (u / 0.72f * pi) * h : 188 - std::sin ((u - 0.72f) / 0.28f * pi / 2) * 24 }; side = e.d; return true; } t0 = (float) e.t; } return false; };
-        { const float a = time - lead; if (a >= 0 && a <= travel) for (int k = 9; k >= 0; --k) { P p; int d = 0; const float age = a - (float) k * 0.014f; if (age <= 0 || ! ball (age, p, d)) continue; const float r = (4 + 10 * std::sqrt (jmax (0.0f, gainAt (-1, age)))) * jmin (1.0f, leadSize + 0.1f); p.y += sway (5) * 5; if (k) dot (g, p.x, p.y, r * 0.85f, d ? rose : mint, 0.3f * (1 - (float) k / 10)); else shape (g, ellipse (p.x, p.y, r, r), yellow, 1.5f); } }
+        for (auto& z : trips) { const float a = time - z.t; if (a >= 0) for (int k = 9; k >= 0; --k) { P p; int d = 0; const float age = a - (float) k * 0.014f; if (age <= 0 || ! ball (age, p, d)) continue; const float r = (7 + 9 * std::sqrt (jmax (0.0f, gainAt (-1, age)))) * jmin (1.0f, z.z + 0.2f); p.y += sway (5) * 5; if (k) dot (g, p.x, p.y, r * 0.85f, d ? rose : mint, 0.3f * (1 - (float) k / 10)); else shape (g, ellipse (p.x, p.y, r, r), yellow, 1.5f); } }
         for (size_t i = 0; i < kEchoes; ++i) if (echoes[i].g > 0) { const float h = glow (i, 6); if (h > 0.05f) { const float r = 14 + (1 - h) * 40 * (0.4f + echoes[i].g), x = echoes[i].d ? 734.0f : 306.0f; g.setColour (tone (echoes[i].d ? rose : mint, h * 0.7f)); g.drawEllipse (x - r, 164 - r, 2 * r, 2 * r, 3); } }
     }
-    void moon (Graphics& g, float D, bool wink, float)
+    void moon (Graphics& g, float D, bool wink, float since)
     {
-        dot (g, 520, 186, 104, yellow, 0.12f); dot (g, 520, 186, 82, yellow); const float holes[5][3] = { { 486, 160, 14 }, { 556, 196, 20 }, { 508, 214, 11 }, { 560, 140, 8 }, { 462, 200, 8 } }; for (auto& h : holes) dot (g, h[0], h[1], h[2], Colour (0xffe0b93f)); meadow (g, 236, 10); barn (g, 930, 232, 0.8f);
+        { Graphics::ScopedSaveState st (g); g.addTransform (rubber (2, 520, 200)); dot (g, 520, 186, 104, yellow, 0.12f); dot (g, 520, 186, 82, yellow); const float holes[5][3] = { { 486, 160, 14 }, { 556, 196, 20 }, { 508, 214, 11 }, { 560, 140, 8 }, { 462, 200, 8 } }; for (auto& h : holes) dot (g, h[0], h[1], h[2], Colour (0xffe0b93f)); }
+        meadow (g, 236, 10); barn (g, 930, 232, 0.8f);
         auto at = [&] (float u) { return P (118 + 800 * u, 246 - 4 * u * (1 - u) * 138 - (D > 0 ? D * 96 * u * u : D * 8 * u) + sway (u * 5) * 7); }; auto lean = [&] (float u) { const auto a = at (jmax (0.0f, u - 0.01f)), b = at (u + 0.01f); return jlimit (-0.75f, 0.75f, std::atan2 (b.y - a.y, b.x - a.x) * 0.7f); };
         Path p; for (int k = 0; k <= 50; ++k) { const auto q = at ((float) k / 50).translated (0, -26); if (k) p.lineTo (q); else p.startNewSubPath (q); } dashes (g, p, 2, 3, 8, pink, 0.6f);
         std::array<int, kEchoes> order; for (int i = 0; i < kEchoes; ++i) order[(size_t) i] = i; std::sort (order.begin(), order.end(), [this] (int a, int b) { return echoes[(size_t) a].t < echoes[(size_t) b].t; }); std::array<bool, kEchoes> see {}; float px = 0; for (int i : order) { const auto& e = echoes[(size_t) i]; if (e.g <= 0) continue; const float x = at ((float) e.t / span).x; if (x - px >= 52) { see[(size_t) i] = true; px = x; } }
-        for (int k = kEchoes; --k >= 0;) { const size_t i = (size_t) order[(size_t) k]; const auto& e = echoes[i]; if (e.g <= 0) continue; const float u = (float) e.t / span, a = trail (i, 1.8f); const auto q = at (u); if (a > 0.03f && see[i]) { auto l = ghost (e.d, jmin (0.92f, a)); l.turn = lean (u); l.leg = 0.5f; cow (g, q.x, q.y, 0.4f + 0.8f * std::sqrt (e.g), l); } else dot (g, q.x, q.y - 26, 2 + 4 * e.g, e.d ? rose : mint, 0.5f); }
-        const float age = time - lead, u = age / span; const bool fly = u >= 0 && u < 1; if (fly) { const auto q = at (u); Look l; l.wink = wink; l.turn = lean (u); l.leg = 0.5f + std::sin (age * 9) * 0.08f; cow (g, q.x, q.y, 0.4f + 1.1f * std::sqrt (jmax (0.0f, gainAt (-1, age))), l); }
-        if (! fly || u > 0.3f) { Look l; l.wink = wink; l.shut = blink(); l.tail = std::sin (time * 1.4f); l.alpha = fly ? jlimit (0.0f, 1.0f, (u - 0.3f) * 5) : 1; cow (g, 88, 252, 1.45f, l); }
+        for (int k = kEchoes; --k >= 0;) { const size_t i = (size_t) order[(size_t) k]; const auto& e = echoes[i]; if (e.g <= 0) continue; const float u = (float) e.t / span, a = glow (i, 4.5f); const auto q = at (u); if (a > 0.03f && see[i]) { auto l = ghost (e.d, jmin (0.92f, a)); l.turn = lean (u); l.leg = 0.5f; cow (g, q.x, q.y, 0.4f + 0.8f * std::sqrt (e.g), l); } else dot (g, q.x, q.y - 26, 2 + 4 * e.g, e.d ? rose : mint, 0.5f); }
+        for (auto& z : trips) { const float age = time - z.t, u = age / span; if (u < 0 || u >= 1) continue; const auto q = at (u); Look l; l.turn = lean (u); l.leg = 0.5f + std::sin (age * 9) * 0.08f; l.alpha = jmin (1.0f, u * 25, (1 - u) * 14); cow (g, q.x, q.y, 0.4f + 0.75f * std::sqrt (jmax (0.0f, gainAt (-1, age))), l); }
+        const float hop = since < 1 ? std::exp (-since * 7) : 0; Look l; l.wink = wink; l.shut = blink(); l.tail = std::sin (time * 1.4f); l.squash = 1 - hop * 0.12f; Graphics::ScopedSaveState st (g); g.addTransform (rubber (0, 88, 252)); cow (g, 88, 252, 1.45f, l);
     }
     void ufo (Graphics& g, float D, bool, float since)
     {
         float lit[2] {}; for (size_t i = 0; i < kEchoes; ++i) if (echoes[i].g > 0) lit[echoes[i].d] = jmax (lit[echoes[i].d], glow (i, 3)); auto bob = [this] (int d) { return std::sin (time * 1.1f + (float) d * 2) * 4 + sway ((float) d) * 5; }; auto home = [this] (int d) { return (d ? 778.0f : 262.0f) + sway ((float) d + 4) * 14; };
-        meadow (g, 232, 10); const float f = since < 1 ? std::exp (-since * 5) : 0; if (f > 0.03f) dot (g, 520, 212, 62, yellow, f * 0.22f); barn (g, 520, 234, 0.85f + f * 0.05f);
+        meadow (g, 232, 10); const float f = since < 1 ? std::exp (-since * 5) : 0; if (f > 0.03f) dot (g, 520, 212, 62, yellow, f * 0.22f); { Graphics::ScopedSaveState st (g); g.addTransform (rubber (2, 520, 234)); barn (g, 520, 234, 0.85f + f * 0.05f); }
         for (int d = 0; d < 2; ++d) { const float x = home (d), y = 74 + bob (d); Path b; b.startNewSubPath (x - 24, y); b.lineTo (x + 24, y); b.lineTo (x + 92, 258); b.lineTo (x - 92, 258); b.closeSubPath(); g.setColour (tone (d ? rose : mint, 0.13f + lit[d] * 0.3f)); g.fillPath (b); oval (g, x, 256, 92, 9, d ? rose : mint, 0.25f + lit[d] * 0.4f); }
-        for (int k = kEchoes; --k >= 0;) { const size_t i = (size_t) k; const auto& e = echoes[i]; if (e.g <= 0) continue; const float a = trail (i, 2.4f); if (a < 0.03f) continue; const float h = -std::log (a) / 2.4f * 1.6f, q = jmin (1.0f, (float) e.i / 8), y = D >= 0 ? 246 - (18 + 112 * (0.3f + 0.7f * D)) * q : 156 + 96 * q * (0.3f - 0.7f * D); auto l = ghost (e.d, jmin (0.95f, a * 1.15f)); l.flip = e.d == 1; l.leg = 0.35f; l.turn = std::sin ((float) e.i * 1.7f) * 0.3f + (e.r ? pi * jmin (1.0f, h) : 0) + h * 0.15f; cow (g, home (e.d) + (e.i % 4 < 2 ? -27.0f : 27.0f), jmin (256.0f, y + (D >= 0 ? -16.0f : 16.0f) * h), 0.36f + std::sqrt (e.g), l); }
+        for (int k = kEchoes; --k >= 0;) { const size_t i = (size_t) k; const auto& e = echoes[i]; if (e.g <= 0) continue; const float a = glow (i, 2.8f); if (a < 0.03f) continue; const float h = -std::log (a) / 2.8f * 1.8f, q = jmin (1.0f, (float) e.i / 8), y = D >= 0 ? 246 - (18 + 112 * (0.3f + 0.7f * D)) * q : 156 + 96 * q * (0.3f - 0.7f * D); auto l = ghost (e.d, jmin (0.95f, a * 1.15f)); l.flip = e.d == 1; l.leg = 0.35f; l.turn = std::sin ((float) e.i * 1.7f) * 0.3f + (e.r ? pi * jmin (1.0f, h) : 0) + h * 0.15f; cow (g, home (e.d) + (e.i % 4 < 2 ? -27.0f : 27.0f), jmin (256.0f, y + (D >= 0 ? -16.0f : 16.0f) * h), 0.36f + std::sqrt (e.g), l); }
         for (int d = 0; d < 2; ++d)
         {
-            Graphics::ScopedSaveState q (g); g.addTransform (AffineTransform::rotation (sway ((float) d + 1) * 0.08f + (d ? -1.0f : 1.0f) * lit[d] * 0.07f).translated (home (d), 78 + bob (d) - lit[d] * 5)); Path dome; dome.addPieSegment (-28, -36, 56, 58, -pi / 2, pi / 2, 0); g.setColour (tone (mint, 0.75f)); g.fillPath (dome); line (g, dome, 2, dark); oval (g, 0, -20, 8, 10, cream); g.setColour (tone (dark)); g.fillPath (ellipse (-3, -22, 1.8f, 2.8f, 0.3f)); g.fillPath (ellipse (3, -22, 1.8f, 2.8f, -0.3f));
+            Graphics::ScopedSaveState q (g); g.addTransform (AffineTransform::rotation (sway ((float) d + 1) * 0.08f + (d ? -1.0f : 1.0f) * lit[d] * 0.07f).translated (home (d), 78 + bob (d) - lit[d] * 5).followedBy (rubber (d, home (d), 78))); Path dome; dome.addPieSegment (-28, -36, 56, 58, -pi / 2, pi / 2, 0); g.setColour (tone (mint, 0.75f)); g.fillPath (dome); line (g, dome, 2, dark); oval (g, 0, -20, 8, 10, cream); g.setColour (tone (dark)); g.fillPath (ellipse (-3, -22, 1.8f, 2.8f, 0.3f)); g.fillPath (ellipse (3, -22, 1.8f, 2.8f, -0.3f));
             shape (g, ellipse (0, 0, 62, 13), violet, 2); oval (g, 0, 6, 42, 8, purple); for (int k = 0; k < 5; ++k) dot (g, ((float) k - 2) * 21, 1 + (2 - std::abs ((float) k - 2)) * 2.4f, 3.4f, (k + (int) (time * 3)) % 5 == 0 || lit[d] > 0.5f ? yellow : lilac);
         }
     }
@@ -196,8 +202,8 @@ if (const float a = time - lead; a >= 0 && a < end) { const auto q = at (d, a / 
         // Wie ein Tunnel: ein Halbkreis je Echo, links A und rechts B, von innen nach aussen in der Reihenfolge der Zeit. Er leuchtet, wenn sein Echo klingt
         for (size_t i = 0; i < kEchoes; ++i)
         {
-            const auto& e = echoes[i]; if (e.g <= 0) continue; const bool right = std::abs (e.p) > 0.02f ? e.p > 0 : e.d == 1; const float u = (float) e.t / span, rad = 52 + 452 * u, lit = glow (i, 4.2f) * (0.5f + 0.5f * std::sqrt (e.g)); const Colour c = e.d ? rose : mint; Path a; a.addCentredArc (right ? 523.0f : 517.0f, 147, rad, rad, 0, right ? 0.0f : pi, right ? pi : 2 * pi, true);
-            if (lit > 0.03f) { g.setColour (c.withAlpha (0.20f * lit)); g.strokePath (a, PathStrokeType (16)); } g.setColour (c.withAlpha (jmin (0.9f, 0.15f + 0.17f * std::sqrt (e.g) + 0.65f * lit))); g.strokePath (a, PathStrokeType (1.8f + 3 * lit));
+            const auto& e = echoes[i]; if (e.g <= 0) continue; const bool right = std::abs (e.p) > 0.02f ? e.p > 0 : e.d == 1; const float u = (float) e.t / span, rad = 52 + 452 * u, lit = glow (i, 6) * (0.5f + 0.5f * std::sqrt (e.g)); const Colour c = e.d ? rose : mint; Path a; a.addCentredArc (right ? 523.0f : 517.0f, 147, rad, rad, 0, right ? 0.0f : pi, right ? pi : 2 * pi, true);
+            if (lit > 0.03f) { g.setColour (c.withAlpha (0.26f * lit)); g.strokePath (a, PathStrokeType (18)); } g.setColour (c.withAlpha (jmin (0.9f, 0.26f + 0.22f * std::sqrt (e.g) + 0.6f * lit))); g.strokePath (a, PathStrokeType (2 + 3.5f * lit));
         }
         for (auto& q : stars) { float x = q.a * 1040, y = 40 + q.b * 170, w = 1 + q.c * 1.6f; if (live.spaced) { const float z = std::fmod (q.c + time * 0.09f, 1.0f), a = q.a * 2 * pi; x = 520 + std::cos (a) * z * 560; y = 150 + std::sin (a) * z * 190; w = 1 + z * 3; } g.setColour ((q.c > 0.7f ? lilac : Colours::white).withAlpha (0.35f + q.c * 0.5f)); g.fillRect (x, y, w, w); }
         if (live.mode != Moon) { dot (g, 948, 78, 17, yellow); dot (g, 956, 72, 14, dark); } ga = 0.45f + 0.55f * (running ? en.duckNow.load() : 1.0f);
@@ -234,16 +240,36 @@ if (const float a = time - lead; a >= 0 && a < end) { const auto q = at (d, a / 
     void clickMain (const MouseEvent& e) override
     {
         const auto p = e.position; if (p.y < 36) { const int i = (int) std::floor ((p.x - 352) / 86); if (p.x >= 352 && i < kModes) { proc.setParam ("mode", (float) i); proc.dirty = true; message (kModeNames[i], kModeKinds[i]); } return; }
-        if (p.y < 256) return; for (auto& k : keys()) if (p.x >= (float) k.x && p.x < (float) (k.x + k.w))
+        if (p.y < 258) { grab (p); return; } for (auto& k : keys()) if (p.x >= (float) k.x && p.x < (float) (k.x + k.w))
         {
             const String n (k.name); if (k.flag == HP::LoopA || k.flag == HP::LoopB) ed.loop (k.flag - HP::LoopA); else if (k.flag == HP::HalfA || k.flag == HP::HalfB) ed.half (k.flag - HP::HalfA);
             else if (k.flag < 0) { const int s = (roundToInt (proc.value ("scale")) + 1) % kScales; proc.setParam ("scale", (float) s); proc.dirty = true; message ("SCALE", s && std::abs (proc.value ("pitch") - 0.5f) < 0.015f ? String (kScaleNames[s]) + ", TURN PITCH" : String (kScaleNames[s])); } else ed.toggle (HP::flagId (k.flag), n); return;
         }
     }
-    String hintAt (P p) const { if (browser) return {}; if (p.y < 36 && p.x >= 352 && p.x < 696) return kModeKinds[jlimit (0, kModes - 1, (int) ((p.x - 352) / 86))]; if (p.y >= 258) for (auto& k : keys()) if (p.x >= (float) k.x && p.x < (float) (k.x + k.w)) return hintFor (k.name); return {}; }
+    //==========================================================================
+    // Ziehen im Bild. Seiten: nach aussen TIME, hoch und runter PITCH. Mitte: nach aussen WIDE, hoch und runter REPEATS
+    static int zoneAt (P p) { return std::abs (p.x - 520) < 85 ? 2 : p.x > 520 ? 1 : 0; }
+    void grab (P p) { held = true; axis = 0; from = p; zone = zoneAt (p); }
+    void mouseDrag (const MouseEvent& e) override
+    {
+        if (! held || browser) return; const auto d = e.position - from; const float out = (zone == 1 || (zone == 2 && from.x >= 520)) ? d.x : -d.x;
+        if (axis == 0)
+        {
+            if (jmax (std::abs (d.x), std::abs (d.y)) < 6) return; axis = std::abs (d.x) > std::abs (d.y) ? 1 : 2; knob = zone == 2 ? (axis == 1 ? Wide : Repeats) : axis == 2 ? Pitch : zone == 1 && ! live.link ? TimeB : TimeA; param = proc.apvts.getParameter (HP::knobId (knob)); start = param->getValue(); param->beginChangeGesture();
+        }
+        pullTo[0] = axis == 1 ? std::tanh (out / 170) : 0; pullTo[1] = axis == 2 ? std::tanh (-d.y / 90) : 0; param->setValueNotifyingHost (jlimit (0.0f, 1.0f, start + (axis == 1 ? out / 420 : -d.y / 200))); proc.dirty = true; message (kKnobNames[knob], ed.knobText (1 + knob));
+    }
+    void mouseUp (const MouseEvent&) override { if (axis && param) param->endChangeGesture(); held = false; axis = 0; param = nullptr; pullTo[0] = pullTo[1] = 0; }
+    void mouseDoubleClick (const MouseEvent& e) override { if (browser || e.position.y < 36 || e.position.y >= 258 || zoneAt (e.position) == 2) return; proc.setParam ("pitch", 0.5f); proc.dirty = true; message ("PITCH", "STEADY"); }
+    // Gummi: gezogene Figuren dehnen und stauchen sich und federn zurueck
+    void spring (float dt) { const int n = jmax (1, (int) std::ceil (dt / 0.008f)); for (int k = 0; k < n; ++k) for (int a = 0; a < 2; ++a) { const float h = dt / (float) n; speed[a] += ((pullTo[a] - pull[a]) * 260 - speed[a] * 15) * h; pull[a] += speed[a] * h; } }
+    AffineTransform rubber (int part, float x, float y) const { if (part != zone && ! (zone < 2 && live.link && part < 2)) return {}; const float a = pull[0], b = pull[1]; return AffineTransform::scale (jmax (0.4f, 1 + a * 0.45f - b * 0.18f), jmax (0.4f, 1 - a * 0.22f + b * 0.4f), x, y); }
 
-    HerdEditor& ed; HerdProcessor& proc; Engine& en; Settings live; Echoes echoes {}, aim {}; std::array<float, kEchoes> heat {}, solo {}; std::array<Star, 70> stars; std::vector<Hit> hits; Image canvas; String hint; double lastMs = 0, shift = 0, paintMs = 0; int64_t lastNow = 0;
-    float time = 100, span = 1, lastIn = -99, stopped = -99, nextDemo = 100.4f, ga = 1, lead = -99, leadSize = 1, travel = 1, bend = 0.5f, modeAt = -99; int shownMode = -1; int seen = 0, stopSeen = 0, awake = 0; bool running = false; VBlankAttachment screenClock { this, [this] { sync(); } };
+    String hintAt (P p) const { if (browser) return {}; if (p.y >= 36 && p.y < 258) return zoneAt (p) == 2 ? "DRAG: WIDE, UP/DOWN: REPEATS" : zoneAt (p) == 1 && ! live.link ? "DRAG: TIME B, UP/DOWN: PITCH" : "DRAG: TIME A, UP/DOWN: PITCH"; if (p.y < 36 && p.x >= 352 && p.x < 696) return kModeKinds[jlimit (0, kModes - 1, (int) ((p.x - 352) / 86))]; if (p.y >= 258) for (auto& k : keys()) if (p.x >= (float) k.x && p.x < (float) (k.x + k.w)) return hintFor (k.name); return {}; }
+
+    HerdEditor& ed; HerdProcessor& proc; Engine& en; Settings live; Echoes echoes {}, aim {}; std::array<float, kEchoes> heat {}; std::array<Star, 70> stars; std::vector<Hit> hits; std::vector<Trip> trips; int score[2] {}; Image canvas; String hint; double lastMs = 0, shift = 0, paintMs = 0; int64_t lastNow = 0;
+    bool held = false; int axis = 0, zone = 0, knob = 0; P from; RangedAudioParameter* param = nullptr; float start = 0, pull[2] {}, pullTo[2] {}, speed[2] {};
+    float time = 100, span = 1, lastIn = -99, stopped = -99, nextDemo = 100.4f, ga = 1, lead = -99, travel = 1, bend = 0.5f, modeAt = -99, lastSound = -99, lastPush = -99; int shownMode = -1; int seen = 0, stopSeen = 0, awake = 0; bool running = false; VBlankAttachment screenClock { this, [this] { sync(); } };
 };
 
 //==============================================================================
@@ -257,6 +283,8 @@ HerdEditor::HerdEditor (HerdProcessor& p) : CowEditor (p, 828, "HERD-AGAIN", "YO
     const char* names[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; const int at[] = { 748, 848, 950, 1040 }; for (int i = 0; i < 4; ++i) { const String n (names[i]); const String id (HP::flagId (HP::Drunk + i)); button ({ at[i] - 36, 622, 72, 108 }, n, [this, id, n] { toggle (id, n); }); }
     finish();
 }
+void HerdEditor::pullForTest (int side, float x, float y) { stage->zone = side; stage->pull[0] = x; stage->pull[1] = y; }
+float HerdEditor::shine (int d) const { float m = 0; for (size_t i = 0; i < kEchoes; ++i) if (stage->aim[i].g > 0 && stage->aim[i].d == d) m = jmax (m, stage->glow (i, 6) * std::sqrt (stage->aim[i].g)); return m; }
 void HerdEditor::button (Rectangle<int> r, const String& n, std::function<void()> f) { areas.push_back ({ r, n }); addPress (r, n, std::move (f)); }
 String HerdEditor::hoverHint() const
 {

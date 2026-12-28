@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 (2026-12-28)
+### New
+- Pull the picture: drag a side outwards for a longer TIME, up or down for PITCH. Drag the middle outwards for WIDE, up or down for REPEATS. The figures stretch, squash and spring back. Double-click a side to set PITCH back to steady
+- New cows, reduced to simple flat shapes
+### Changed
+- Every note sends off its own cow, ball or light, and each one arrives exactly when its echo sounds
+- The half circles are clearer, so you can read the rhythm of the echoes
+### Fixed
+- PONG: the ball also flies when nothing is playing, and with pads that have no clear attack
+- Sound unchanged
+
 ## 1.0.1 (2026-12-28)
 ### New
 - Half circles behind every scene: one per echo, on the side where it plays, running outwards. Each one lights up when its echo sounds
