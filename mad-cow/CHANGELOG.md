@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.0 (2026-12-29)
+
+### New
+
+- MILK-SHAKE: much taller curves. The bright one shows what reaches the target, the dim one the full shape
+- MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and its own
+- MILK-SHAKE: 30 note values, everything Ableton Live has and a few odd ones like 5/8 and 7/16. Click the time for the whole list
+- MILK-SHAKE: a slider next to DEPTH makes a modulator up to four times stronger
+- SUB KEEP can be modulated
+
+### Changed
+
+- Projects keep their MILK-SHAKE settings and sound the same. Only a modulator that changes the synced time of the next one can step differently, because there are more note values now
+
 ## 1.6.0 (2026-12-28)
 
 ### New

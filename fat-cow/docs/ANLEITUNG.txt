@@ -39,6 +39,9 @@ Die zwei Pfeile blaettern. Name im Display anklicken: Liste der Presets. RANDOM 
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt sie rechts neben dem Geraet auf, jeder Modulator neben seinen Reglern. MAP anklicken, dann einen Regler.
+Helle Kurve: was am Ziel ankommt. Matte Kurve: die ganze Form. Ein Klick auf die Zeit zeigt alle Notenwerte.
+Mit MAP kann jeder Modulator auch RATE und DEPTH jedes anderen bewegen, und seine eigenen.
+Der Schieber neben DEPTH verstaerkt einen Modulator bis auf 400 %.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.

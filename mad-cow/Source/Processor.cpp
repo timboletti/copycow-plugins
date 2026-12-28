@@ -2,7 +2,7 @@
 #include "Editor.h"
 using namespace juce;
 
-const StringArray& MadProcessor::own() { static const StringArray a = [] { StringArray s; for (int i = 1; i < 7; ++i) s.add ("AMT " + String (i)); for (int i = 1; i < 7; ++i) s.add ("CHR " + String (i)); s.addArray (StringArray { "MAD", "DIRT", "MIX", "OUT" }); return s; }(); return a; }
+const StringArray& MadProcessor::own() { static const StringArray a = [] { StringArray s; for (int i = 1; i < 7; ++i) s.add ("AMT " + String (i)); for (int i = 1; i < 7; ++i) s.add ("CHR " + String (i)); s.addArray (StringArray { "MAD", "DIRT", "MIX", "OUT", "SUB KEEP" }); return s; }(); return a; }
 
 static CowProcessor::Layout makeLayout()
 {
@@ -26,7 +26,7 @@ mad::Settings MadProcessor::settings (const float* o) const
 {
     mad::Settings s; auto add = [o] (std::atomic<float>* v, int t) { return jlimit (0.0f, 1.0f, v->load() + (o ? o[t] : 0.0f)); };
     for (int i = 0; i < 6; ++i) s.pedal[i] = { typeOf (i), add (p.amount[i], i), add (p.character[i], 6 + i), p.on[i]->load() > 0.5f };
-    s.mad = add (p.mad, kMad); s.dirt = add (p.dirt, kDirt); s.sub = p.sub->load(); s.mix = add (p.total, kMix); s.out = add (p.out, kOut); s.on = p.power->load() > 0.5f; s.hq = p.hq->load() > 0.5f; return s;
+    s.mad = add (p.mad, kMad); s.dirt = add (p.dirt, kDirt); s.sub = add (p.sub, kSub); s.mix = add (p.total, kMix); s.out = add (p.out, kOut); s.on = p.power->load() > 0.5f; s.hq = p.hq->load() > 0.5f; return s;
 }
 
 void MadProcessor::move (int from, int to)

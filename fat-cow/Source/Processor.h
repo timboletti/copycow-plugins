@@ -19,6 +19,7 @@ public:
     const std::vector<int>& keep() const override;
     void applyPreset (int) override;
     void randomise() override;
+    int oldTargets() const override { return 7; }
     bool calmTarget (int t) const override { return t == 5 || t == 2; }
     bool skipTarget (int t) const override { return t == 6 || t == 4; }   // OUT und SUB KEEP bleiben ruhig
     void saveExtra (juce::ValueTree& s) const override { s.setProperty ("band", band, nullptr); }

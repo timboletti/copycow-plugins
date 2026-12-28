@@ -22,7 +22,7 @@ juce_add_plugin(FATCOW
   VST3_CATEGORIES Fx Distortion COPY_PLUGIN_AFTER_BUILD FALSE)
 juce_add_binary_data(CowAssets SOURCES
   Assets/metall.jpg Assets/holz.jpg Assets/fell.jpg Assets/an.jpg Assets/ms_metall.jpg Assets/ms_holz.jpg Assets/ms_fell.jpg Assets/ms_an.jpg
-  Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/titel.svg Assets/minis.svg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png)
+  Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/titel.svg Assets/minis.svg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png Assets/prozent.png)
 target_sources(FATCOW PRIVATE ${QUELLEN})
 target_include_directories(FATCOW SYSTEM PRIVATE Libs)
 target_compile_definitions(FATCOW PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)

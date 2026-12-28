@@ -7,7 +7,7 @@
 namespace cowui
 {
 using namespace juce;
-constexpr int W = 960, MW = 424, MH = 885, gap = 6, SW = 804;   // SW: Breite des Displays, rechts daneben der Pegel.   // MW, MH: Schublade rechts, wird auf die Hoehe des Geraets gebracht
+constexpr int W = 960, MW = 424, gap = 6, SW = 804;   // SW: Breite des Displays, rechts daneben der Pegel.   // MW: Schublade rechts, so hoch wie das Geraet
 const Colour ink (0xff14110f), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffb3a6ea), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
@@ -134,7 +134,7 @@ public:
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
     void say (const String& a, const String& b) { screen->message (a, b); }
     void setMapping (int slot); void assign (int target, bool add);
-    void setLook (int); void setCows (bool); void tag (Graphics&, const String&, float x, float y); int widthFor (bool open) const { return W + (open ? gap + roundToInt ((float) MW * (float) H / (float) MH) : 0); }
+    void setLook (int); void setCows (bool); void tag (Graphics&, const String&, float x, float y); int widthFor (bool open) const { return W + (open ? gap + MW : 0); }
     void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer; struct Meter;

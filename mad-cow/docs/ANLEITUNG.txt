@@ -1,8 +1,8 @@
-COPYCOW MAD-COW 1.6.0
+COPYCOW MAD-COW 1.7.0
 Udder destruction
 
 INSTALLIEREN
-"CC MAD-COW 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MAD-COW 1.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -38,6 +38,9 @@ Die zwei Pfeile blaettern. Name im Display anklicken: Liste der Presets. RANDOM 
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt sie rechts neben dem Geraet auf, jeder Modulator neben seinen Reglern. MAP anklicken, dann einen Regler.
+Helle Kurve: was am Ziel ankommt. Matte Kurve: die ganze Form. Ein Klick auf die Zeit zeigt alle Notenwerte.
+Mit MAP kann jeder Modulator auch RATE und DEPTH jedes anderen bewegen, und seine eigenen.
+Der Schieber neben DEPTH verstaerkt einen Modulator bis auf 400 %.
 AMT und CHR 1 bis 6 sind die beiden Regler der sechs Steckplaetze.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
 

@@ -1,10 +1,14 @@
 # Changelog
 
-## 1.6.0 (2026-12-28)
+## 1.6.0 (2026-12-29)
 
 ### New
 
 - MILK-SHAKE opens on the right, each modulator sits next to its own knobs
+- MILK-SHAKE: much taller curves. The bright one shows what reaches the target, the dim one the full shape
+- MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and its own
+- MILK-SHAKE: 30 note values, everything Ableton Live has and a few odd ones like 5/8 and 7/16. Click the time for the whole list
+- MILK-SHAKE: a slider next to DEPTH makes a modulator up to four times stronger
 - Level meter in its own window next to the display: how loud it comes out, left and right
 - COWS switch in the display hides the cows and gives the space to the curves
 - Hold the mouse over any knob, button or part of the display and it tells you what you will hear
@@ -14,7 +18,8 @@
 - New layout: every group has its own plate with a label: DRIVE, SHAPE, SPLIT, LUCK and OUTPUT
 - Nicer toggle switches, fewer and smaller screws, more room around the labels
 - The arrows for the presets stay next to each other in front of the name, so you can click through without moving the mouse
-- The update light is always there now: dark when everything is up to date, red when there is something new. The sound is the same as before
+- The update light is always there now: dark when everything is up to date, red when there is something new
+- Projects keep their MILK-SHAKE settings and sound the same. Only a modulator that changes the synced time of the next one can step differently, because there are more note values now
 
 ## 1.5.1 (2026-12-28)
 

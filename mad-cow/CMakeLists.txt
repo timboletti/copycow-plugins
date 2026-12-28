@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(MADCOW VERSION 1.6.0 LANGUAGES C CXX)
+project(MADCOW VERSION 1.7.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -22,7 +22,7 @@ juce_add_plugin(MADCOW
   VST3_CATEGORIES Fx Distortion Modulation COPY_PLUGIN_AFTER_BUILD FALSE)
 juce_add_binary_data(CowAssets SOURCES
   Assets/metall.jpg Assets/holz.jpg Assets/fell.jpg Assets/an.jpg Assets/ms_metall.jpg Assets/ms_holz.jpg Assets/ms_fell.jpg Assets/ms_an.jpg
-  Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/titel.svg Assets/minis.svg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png)
+  Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/titel.svg Assets/minis.svg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png Assets/prozent.png)
 target_sources(MADCOW PRIVATE ${QUELLEN})
 target_compile_definitions(MADCOW PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(MADCOW PRIVATE CowAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)

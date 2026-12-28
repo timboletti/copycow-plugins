@@ -66,7 +66,7 @@ int main (int argc, char** argv)
     if (argc > 1)
     {
         const File dir (argv[1]); dir.createDirectory(); p.sizePercent = 100; for (int pr : { 0, 10, 22, 52, 60 }) { p.loadPreset (pr); wav (dir.getChildFile (p.presetName + ".wav"), run (p, h, reese (44100, 4), 44100, 512), 44100); }
-        p.prepareToPlay (44100, 1470); h.ppq = 0; auto drawerOf = [] (MadEditor& e) { Component* c = nullptr; for (int i = 0; i < e.getNumChildComponents(); ++i) if (e.getChildComponent (i)->getHeight() == cowui::MH) c = e.getChildComponent (i); return c; };
+        p.prepareToPlay (44100, 1470); h.ppq = 0; auto drawerOf = [] (MadEditor& e) { Component* c = nullptr; for (int i = 0; i < e.getNumChildComponents(); ++i) if (e.getChildComponent (i)->getWidth() == cowui::MW) c = e.getChildComponent (i); return c; };
         auto shot = [&] (const String& n, double seconds, std::function<void (MadEditor&)> f = {}) { std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& me = static_cast<MadEditor&> (*e); if (f) f (me); if (seconds > 0) play (p, h, seconds); else MessageManager::getInstance()->runDispatchLoopUntil (5200); save (dir.getChildFile (n), snap (*e)); };
         p.look = 1; p.loadPreset (6); shot ("metall.png", 2); shot ("still.png", 0); p.look = 2; p.loadPreset (60); shot ("holz.png", 3); p.look = 3; p.loadPreset (11); p.locked[1] = true; shot ("fell.png", 7); p.locked[1] = false; p.look = 1; p.loadPreset (30); shot ("liste.png", 0.2, [] (MadEditor& e) { click (e.screen.get(), { 80, 20 }, { 80, 20 }); });
         shot ("menue.png", 0.4, [] (MadEditor& e) { click (e.screen.get(), { 340, 135 }, { 340, 135 }); }); shot ("menue_rechts.png", 0.4, [] (MadEditor& e) { click (e.screen.get(), { 700, 135 }, { 700, 135 }); });
