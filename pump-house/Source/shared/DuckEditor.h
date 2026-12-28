@@ -2,6 +2,7 @@
 #include "LookChoice.h"
 #include "LookAndFeel.h"
 #include "Presets.h"
+#include "updatelamp.h"
 
 namespace ducks
 {
@@ -143,6 +144,7 @@ private:
     juce::String shownPreset, reductionText;
     juce::TextEditor presetName;
     juce::TooltipWindow tooltips { this, 700 };
+    copycow::UpdateLamp updates;               // muss das letzte Member bleiben
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DuckEditor)
 };
 }

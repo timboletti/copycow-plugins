@@ -120,13 +120,22 @@ void factoryTests (juce::AudioProcessor& p, juce::AudioProcessorValueTreeState& 
         if (f.extra.isNotEmpty() && extra() != f.extra) wrong.add (f.name + " Kurve");
         sounds.addIfNotAlreadyThere (all + f.extra);
     }
-    bool even = categories.size() == 14; for (auto& [n, count] : categories) even &= count == 30;
-    check (list.size() == 420 && even, "420 Presets, 14 Kategorien mit je 30", juce::String (list.size()));
-    check (names.size() == 420 && sounds.size() == 420, "Kein Name und keine Einstellung doppelt", juce::String (names.size()) + " / " + juce::String (sounds.size()));
+    bool filled = true; for (auto& [n, count] : categories) filled &= n.isNotEmpty() && count >= 4;
+    check (filled, "Jede Preset-Kategorie ist sinnvoll gefuellt", juce::String (list.size()) + " Presets in " + juce::String ((int) categories.size()) + " Kategorien");
+    check (names.size() == (int) list.size() && sounds.size() == (int) list.size(), "Kein Name und keine Einstellung doppelt", juce::String (names.size()) + " / " + juce::String (sounds.size()));
     check (wrong.isEmpty(), "Alle Presets laden mit genau ihren Werten, alle im Reglerbereich", wrong.joinIntoString (", ").substring (0, 300));
     wrong.clear();
     for (auto& o : former) { bool same = false; for (auto& f : list) same |= f.name == o.name && f.values == o.values && f.extra == o.extra; if (! same) wrong.add (o.name); }
     check (wrong.isEmpty(), "Die bisherigen Werkspresets sind unveraendert dabei", juce::String (former.size()) + " " + wrong.joinIntoString (", "));
+    // Projekt mit einem Preset, das es nicht mehr gibt
+    {
+        juce::Random dice (3); std::vector<float> values; juce::MemoryBlock project;
+        for (auto* b : p.getParameters()) { const auto v = dice.nextFloat(); b->setValueNotifyingHost (dynamic_cast<juce::AudioParameterBool*> (b) != nullptr ? std::round (v) : v); values.push_back (b->getValue()); }
+        state.state.setProperty ("presetName", "Aussortiert", nullptr); p.getStateInformation (project); presets.loadFactory (3); p.setStateInformation (project.getData(), (int) project.getSize());
+        bool same = presets.currentName() == "Aussortiert"; juce::String off; for (int i = 0; i < p.getParameters().size(); ++i) if (std::abs (p.getParameters()[i]->getValue() - values[(size_t) i]) > 1e-3f) { same = false; off << p.getParameters()[i]->getName (20) << " " << values[(size_t) i] << " -> " << p.getParameters()[i]->getValue() << "  "; }
+        presets.step (1); check (same && presets.currentName() == list.front().name, "Altes Projekt mit aussortiertem Preset: Werte und Name bleiben, Weiterblaettern beginnt vorn", off);
+        for (auto* b : p.getParameters()) b->setValueNotifyingHost (b->getDefaultValue());
+    }
     presets.loadFactory (presets.factoryNames().indexOf ("Default"));
 }
 

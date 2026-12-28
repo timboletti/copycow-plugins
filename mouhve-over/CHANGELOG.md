@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 (2026-12-28)
+
+### New
+
+- A small red light next to the COPYCOW badge tells you when there is an update, and what is new
+
+### Changed
+
+- Fewer presets, but every one of them is different. Your projects and your own presets stay as they are
+
 ## 0.7.3 (2026-12-27)
 
 - ATTACK steht bei neuen Instanzen auf 2 ms statt 5 ms. Projekte und die übrigen Presets bleiben, wie sie sind

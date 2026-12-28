@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 (2026-12-28)
+
+### New
+
+- A small red light next to the COPYCOW badge tells you when there is an update, and what is new
+
+### Changed
+
+- Fewer presets, but every one of them is different. Your projects and your own presets stay as they are
+
 ## 0.7.1 (2026-12-27)
 
 - Schalter PUMP / CUTS im Display: Pumpe oder Spektrum mit den Griffen für LOW CUT und HIGH CUT. Die Maus schaltet nichts mehr um

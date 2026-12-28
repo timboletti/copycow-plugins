@@ -115,12 +115,7 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
     shownLook = appearance::getLook (state.state) - 1;
     showLook (shownLook);
 
-    // Hinweis mit Name und Version an der Plakette
-   #ifdef JucePlugin_VersionString
-    badge.setTooltip (processor.getName() + " " + JucePlugin_VersionString);
-   #else
-    badge.setTooltip (processor.getName() + " test build");
-   #endif
+    // Plakette, den Hinweis mit Name und Version setzt die Update-Lampe
     badge.setName ("Badge");
     badge.setBounds (690, 26, 230, 66);
     content.addAndMakeVisible (badge);
@@ -181,6 +176,13 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
     setSize (roundToInt ((float) designWidth * (float) size * 0.01f), roundToInt ((float) designHeight * (float) size * 0.01f));
     ready = true;
     startTimerHz (40);
+   #ifdef JucePlugin_VersionString
+    const String version (JucePlugin_VersionString);
+   #else
+    const String version ("0.0 test build");
+   #endif
+    const auto name = processor.getName();
+    updates.attach (content, badge, screen.getBounds(), look.getTypefaceForFont (look.font (20.0f)), name.toLowerCase(), name, version);
 }
 
 DuckEditor::~DuckEditor()

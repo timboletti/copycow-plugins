@@ -1,4 +1,4 @@
-# CC PUMP-HOUSE 0.7.1
+# CC PUMP-HOUSE 0.8.0
 
 Takt-Ducker mit zeichenbarer Kurve für macOS (VST3 und AU, Apple Silicon und Intel). Ohne Sidechain und ohne Latenz.
 

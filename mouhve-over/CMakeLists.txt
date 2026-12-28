@@ -5,7 +5,7 @@ if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Aelteste unterstuetzte macOS-Version")
 endif()
 
-project(SpaceDuck VERSION 0.7.3 LANGUAGES C CXX)
+project(SpaceDuck VERSION 0.8.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()
@@ -104,7 +104,7 @@ if(DUCK_TESTS)
     target_sources(DuckTests PRIVATE Tests/Main.cpp Tests/SpaceDuckTests.cpp
         ${shared_sources} ${space_sources})
     target_include_directories(DuckTests PRIVATE Source Source/space)
-    target_compile_definitions(DuckTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_compile_definitions(DuckTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 COPYCOW_UPDATES_OFF=1)
     target_link_libraries(DuckTests PRIVATE DuckAssets
         juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp
         juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)

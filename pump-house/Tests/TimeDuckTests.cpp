@@ -14,7 +14,6 @@ static std::vector<ducks::PresetManager::Factory> formerPresets()
         return Curve (p).toString(); }();
     return {
         { "Default",             {} },
-        { "Bass Pump",           { { ids::amount, 100 }, { ids::skew, 20 } } },
         { "Low End Only",        { { ids::amount, 100 }, { ids::highCut, 160 }, { ids::skew, 25 } } },
         { "Gentle Pads",         { { ids::amount, 45 }, { ids::smooth, 20 } } },
         { "Long Hold",           { { ids::amount, 90 }, { ids::shape, 1 } } },
@@ -236,7 +235,7 @@ void timeDuckTests()
             check (ok, "Automation und Texteingabe: " + p->getName (30));
         }
         // Der Host-Takt kommt an
-        a.presets.loadFactory (a.presets.factoryNames().indexOf (formerPresets()[(size_t) (6)].name)); juce::MidiBuffer midi; float lo = 1, hi = 0;
+        a.presets.loadFactory (a.presets.factoryNames().indexOf (formerPresets()[(size_t) (5)].name)); juce::MidiBuffer midi; float lo = 1, hi = 0;
         for (int i = 0; i < 200; ++i) { Audio b (2, 480); for (int c = 0; c < 2; ++c) juce::FloatVectorOperations::fill (b.getWritePointer (c), 1.0f, 480); a.processBlock (b, midi); host.beats += 0.02; if (i > 20) { lo = std::min (lo, b.getSample (0, 479)); hi = std::max (hi, b.getSample (0, 479)); } }
         check (lo < 0.01f && hi > 0.99f, "Gate-Preset oeffnet und schliesst im Host-Takt", juce::String (lo, 3) + " bis " + juce::String (hi, 3));
 
@@ -247,7 +246,7 @@ void timeDuckTests()
         check (juce::roundToInt (a.state.getRawParameterValue (ids::shape)->load()) == 7, "Zeichnen schaltet auf Custom");
         check (a.presets.saveUser ("Gezeichnet"), "Preset mit Kurve speichern");
         juce::MemoryBlock project; a.getStateInformation (project);
-        a.presets.loadFactory (a.presets.factoryNames().indexOf (formerPresets()[(size_t) (8)].name)); check (std::abs (a.getCurve().valueAt (0.9f) - 1) < 0.01f, "Werkspreset mit eigener Kurve");
+        a.presets.loadFactory (a.presets.factoryNames().indexOf (formerPresets()[(size_t) (7)].name)); check (std::abs (a.getCurve().valueAt (0.9f) - 1) < 0.01f, "Werkspreset mit eigener Kurve");
         a.presets.loadFactory (a.presets.factoryNames().indexOf (formerPresets()[(size_t) (0)].name));
         a.presets.loadUser ("Gezeichnet"); check (std::abs (a.getCurve().valueAt (0.4f) - 0.9f) < 0.001f, "Preset mit Kurve laden");
         TimeDuckProcessor b; b.setStateInformation (project.getData(), (int) project.getSize());
