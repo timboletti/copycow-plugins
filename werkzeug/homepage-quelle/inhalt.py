@@ -196,7 +196,7 @@ A['rumi-nate']=dict(start=['Drop CC RUMI-NATE on a track. On a return track, tur
 G+=[
 dict(id='cow-rus',name='COW-RUS',zusatz='SAY NO TO MONO',art='Stereo widener',bpm=100,ohne=1,
  kurz='A widener that stretches a cow. The wider the sound, the longer she gets.',
- lang='Put it on a synth, press I and turn up STRETCH. A chorus after the Juno-60 and a pair of detuned twins make the sound wide, while MONO SUB keeps the bass in the middle. Hold BOING to squeeze everything to mono, let go and it springs open.',
+ lang='Put it on a synth, press I and turn up WIDTH. A chorus after the Juno-60 and a pair of detuned twins make the sound wide, while MONO SUB keeps the bass in the middle. Hold BOING to squeeze everything to mono, let go and it springs open.',
  lack='#8a78b8',tinte=[S,S,S],regler=[],taster=[],schalter=''),
 dict(id='herd-again',name='HERD-AGAIN',zusatz='YOU HERD IT TWICE',art='Dual looping delay',bpm=100,ohne=1,
  kurz='Two delays that loop, bounce and drift away in pitch. With balloons, ping-pong, a moon and a UFO.',
