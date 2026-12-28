@@ -2,6 +2,16 @@
 #include "Editor.h"
 using namespace juce;
 
+// SPEED: links langsam, rechts schnell. Die gespeicherten Werte zaehlen weiter von 1/32 an, damit alte Projekte und Presets gleich bleiben
+struct SpeedParameter : AudioParameterChoice
+{
+    using AudioParameterChoice::AudioParameterChoice;
+    const NormalisableRange<float>& getNormalisableRange() const override { return turned; }
+private:
+    float getDefaultValue() const override { return convertTo0to1 (2.0f); }
+    const NormalisableRange<float> turned { 0.0f, (float) hay::kSpeeds - 1.0f, [] (float, float end, float v) { return jlimit (0.0f, end, (1.0f - v) * end); }, [] (float, float end, float v) { return jlimit (0.0f, 1.0f, 1.0f - v / end); }, [] (float a, float b, float v) { return (float) roundToInt (jlimit (a, b, v)); } };
+};
+
 static AudioProcessorValueTreeState::ParameterLayout makeLayout()
 {
     AudioProcessorValueTreeState::ParameterLayout l;
@@ -11,7 +21,7 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
     auto knob = [&] (const String& id, const String& name, float d) { l.add (std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, name, NormalisableRange<float> (0, 1), d, percent)); };
     auto choice = [&] (const String& id, const String& name, const StringArray& c, int d) { l.add (std::make_unique<AudioParameterChoice> (ParameterID { id, 1 }, name, c, d)); };
     knob ("wire", "Haywire", 0.1f); flag ("drunk", "Drunk", false); flag ("stoned", "Stoned", false); flag ("spaced", "Spaced Out", false);
-    choice ("route", "Route", StringArray (hay::kRouteNames, hay::kRoutes), 0); choice ("speed", "Speed", StringArray (hay::kSpeedNames, hay::kSpeeds), 2);
+    choice ("route", "Route", StringArray (hay::kRouteNames, hay::kRoutes), 0); l.add (std::make_unique<SpeedParameter> (ParameterID { "speed", 1 }, "Speed", StringArray (hay::kSpeedNames, hay::kSpeeds), 2));
     knob ("length", "Length", 0.5f); knob ("swing", "Swing", 0.15f); choice ("home", "Home", { "Off", "1 Bar", "2 Bars", "4 Bars", "8 Bars" }, 3); flag ("run", "Run", true); flag ("sound", "Sound", true);
     choice ("key", "Key", StringArray (hay::kKeys, 12), 9); choice ("scale", "Scale", StringArray (hay::kScaleNames, hay::kScales), 0); number ("octave", "Octave", -1, 4, 0);
     for (int k = 0; k < 8; ++k)

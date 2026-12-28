@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-28)
+
+### Changed
+- SPEED now turns the natural way: slow on the left, fast on the right. Presets and projects sound the same as before
+
 ## 1.1.0 (2026-12-28)
 
 ### New

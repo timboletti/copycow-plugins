@@ -51,6 +51,8 @@ int main (int argc, char** argv)
     CHECK (order && worst <= 1, "32 Huepfer in richtiger Reihenfolge, groesste Abweichung " << worst << " Samples"); CHECK (open == 0, "Keine haengenden Noten"); CHECK (peak > 0.05f && peak <= 1.0f, "Vorhoerklang hoerbar, Spitze " << peak);
     P ("speed", 1); a = run (p, h, 48000, 512, 0, 4, open); CHECK (a.size() == 24, "1/16 T: 24 Huepfer je Takt"); P ("speed", 2);
 
+    { auto* q = p.apvts.getParameter ("speed"); bool good = approximatelyEqual (q->getDefaultValue(), 0.6f) && q->getText (0, 20) == "1/4" && q->getText (1, 20) == "1/32"; for (int i = 0; i < hay::kSpeeds; ++i) { P ("speed", (float) i); good &= p.settings().speed == i && std::abs (q->getValue() - (1.0f - (float) i / 5)) < 1.0e-5f; MemoryBlock mb; p.getStateInformation (mb); HayProcessor o; o.setStateInformation (mb.getData(), (int) mb.getSize()); good &= o.settings().speed == i && o.apvts.copyState().getChildWithProperty ("id", "speed")["value"] == var ((double) i); } P ("speed", 2); CHECK (good, "SPEED links langsam, rechts schnell, gespeichert wie bisher"); }
+
     // 2. Stufen: Wiederholungen, SKIP, stille Noten, HOLD, laut
     p.setParam (HayProcessor::sid (0, "Hops"), 5); a = run (p, h, 48000, 512, 0, 4, open); CHECK (a.size() == 16 && a[4].note == 36 && a[5].note == 39, "5 HOPS spielen den Ton fuenfmal");
     p.setParam (HayProcessor::sid (1, "Skip"), 1); a = run (p, h, 48000, 512, 0, 4, open); CHECK (a[5].note == 41, "SKIP ueberspringt den Stapel"); p.setHop (0, 1, hay::Silent); p.setHop (0, 2, hay::Loud); auto b = run (p, h, 48000, 512, 0, 4, open); CHECK (b.size() == 15 && b[1].at == a[2].at && b[1].vel > a[2].vel + 20, "Stille Note laesst Luecke, LOUD ist lauter");

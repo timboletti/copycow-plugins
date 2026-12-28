@@ -1,4 +1,4 @@
-COPYCOW HAY-WIRE 1.1.0
+COPYCOW HAY-WIRE 1.1.1
 Hop till you drop
 
 HAY-WIRE erfindet Melodien und Basslinien. Eine Kuh huepft ueber acht Heustapel. Wie hoch
@@ -8,7 +8,7 @@ Die Noten kommen als MIDI heraus und auf Wunsch auch ueber einen eingebauten Kla
 
 
 INSTALLIEREN
-"CC HAY-WIRE 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HAY-WIRE 1.1.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -55,7 +55,7 @@ LED     Leuchtet, wenn der Stapel klingt.
 
 UNTERE PLATTE
 ROUTE   Weg ueber die Stapel: ONWARD, BACKWARD, THERE AND BACK, ZIGZAG, EVERY THIRD.
-SPEED   Laenge eines Huepfers: 1/32, 1/16 T, 1/16, 1/8 T, 1/8, 1/4.
+SPEED   Laenge eines Huepfers: links langsam, rechts schnell: 1/4, 1/8, 1/8 T, 1/16, 1/16 T, 1/32.
 LENGTH  Laenge der Noten.
 SWING   Schiebt jeden zweiten Huepfer nach hinten.
 HOME    Holt die Kuh alle 1, 2, 4 oder 8 Takte an den Anfang zurueck. Ganz links nie,
