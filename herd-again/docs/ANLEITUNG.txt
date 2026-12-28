@@ -1,12 +1,12 @@
-COPYCOW HERD-AGAIN 1.2.1
+COPYCOW HERD-AGAIN 1.3.0
 You herd it twice
 
 INSTALLIEREN
-"CC HERD-AGAIN 1.2.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HERD-AGAIN 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
-Steht die Maus auf einem Regler, Taster oder Schalter, erklaert ihn das Display oben rechts.
+Steht die Maus kurz auf einem Regler, Taster oder Schalter, erscheint ein Hinweis, was er macht.
 
 DIE VIER MODI, am Drehrad MODE oder oben im Display
 SKY        zwei Delays, A links, B rechts. Jedes Echo ist ein Ballon
@@ -16,6 +16,13 @@ UFO        A und B tauschen staendig, PITCH wirkt hier am staerksten
 
 HALBKREISE im Hintergrund: einer je Echo, auf der Seite, auf der es spielt, von innen nach
 aussen. Jeder leuchtet auf, wenn sein Echo klingt.
+
+COWS, kleiner Schalter oben rechts im Display
+Aus: keine Kuehe, nur die Echos als Kreise. Der Klang bleibt gleich.
+Abstand der Kreise = Zeit, Helligkeit = Lautstaerke. Ein Kreis leuchtet genau dann, wenn
+sein Echo klingt, und verblasst mit ihm. Die Perle auf dem Kreis zeigt die Tonhoehe, hohle
+Perlen laufen rueckwaerts. Der Ring in der Mitte ist, was du spielst: gefuellt, solange etwas
+davon trocken zu hoeren ist.
 
 IM BILD ZIEHEN
 Linke oder rechte Seite: nach aussen TIME laenger, hoch und runter PITCH.
@@ -33,7 +40,8 @@ SMEAR      hintere Echos verwischen zu einer Flaeche
 TONE       links dunkel, rechts duenn
 WIDE       Breite
 DUCK       Echos machen Platz, solange du spielst
-MIX        Anteil der Echos. Auf einer Return-Spur ganz aufdrehen
+MIX        Anteil der Echos. Ganz rechts hoerst du nur Echos, auch wenn MILK-SHAKE an MIX
+           zieht. Auf einer Return-Spur ganz aufdrehen
 
 TASTER UND SCHALTER
 LOOP       haelt beide Seiten als Loop

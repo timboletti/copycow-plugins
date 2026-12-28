@@ -9,4 +9,5 @@ Dual Looping Delay (VST3, macOS). Vier Modi mit je einer eigenen Szene, die Echo
 - `Source/Processor.cpp`: Parameter und Presets. Welche es gibt, steht in `kept`
 - `Source/Editor.cpp`: die vier Szenen, gesteuert von den Anschlaegen auf den Baendern
 - `Source/Cow*`: Geruest aus RUMI-NATE, Schrift hier immer schwarz
+- Kreise ohne Kuehe: `Engine::levels` merkt sich den Pegel auf jedem Band, `Stage::rings` schlaegt fuer jedes Echo die Stelle nach, die es gerade spielt
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Holz `laerche` und Fell `grauvieh` stehen in `design/farben.txt`

@@ -26,7 +26,7 @@ constexpr int kEchoes = 24;
 struct Settings
 {
     std::array<float, kKnobs> v { 0.7f, 0.8f, 0.55f, 0.5f, 0.5f, 0.25f, 0.1f, 0.5f, 0.8f, 0, 0.5f }; int mode = 0, scale = 0; std::array<bool, 2> loop {}, rev {}, half {};
-    bool sync = true, link = false, dub = false, last = false, drunk = false, stoned = false, spaced = false, digi = false, stop = false, on = true;
+    bool sync = true, link = false, dub = false, last = false, drunk = false, stoned = false, spaced = false, digi = false, stop = false, on = true, wet = false;   // wet: MIX steht ganz rechts
 };
 struct Clock { double beat = 0, bpm = 120; };
 struct Echo { double t = 0; float g = 0, s = 0, p = 0; int d = 0, i = 0; bool r = false; };
@@ -86,11 +86,19 @@ public:
         sr = sampleRate; N = 1; while (N < (int) (13 * sr)) N *= 2; M = N - 1; step = sr > 150000 ? 16 : sr > 70000 ? 8 : 4; for (auto& t : tape) { t.m.assign ((size_t) (N + pad), 0); t.s.assign ((size_t) (N + pad), 0); t.low.assign ((size_t) (N / step + lowPad), 0); t.lowSum = 0; t.marks.fill (-1); t.numMarks = 0; t.fast = t.slow = t.fastH = t.slowH = 0; t.lastM = 0; t.since = 0; t.live = 1; t.phase = 0; }
         R = 1; while (R < (int) (1.5 * sr)) R *= 2; rawM.assign ((size_t) R, 0); rawS.assign ((size_t) R, 0); for (auto& l : loops) { l.m.assign ((size_t) (4.7 * sr) + 8, 0); l.s = l.m; l.on = false; }
         static const double ms[2][5] = { { 7.1, 13.1, 23.9, 41.9, 67.1 }, { 7.9, 14.3, 22.3, 44.3, 63.7 } }; for (size_t c = 0; c < 2; ++c) for (size_t k = 0; k < 5; ++k) { blur[c][k].b.assign ((size_t) (ms[c][k] * 0.001 * sr) + 1, 0); blur[c][k].p = 0; }
-        for (auto& h : heads) h = Head(); w = 0; loud = 0; count = 0; env = 0; duck = 1; stopAt = -1; stopOff = 0; stopGain = 1; wasStop = false; mix = 0; os.prepare (sr > 150000 ? 1 : sr > 70000 ? 2 : 3); sinc = &Sinc::get(); for (auto& c : core) { c.prepare (sr * os.factor); c.set (0); } bump = {}; dubLow = {}; soft = {}; magnet = 0; pre = 1; post = 1.25f; first = true; gate = gateTo = 1; pend = false; onset = -1; inFast = inSlow = 0; inSince = 0; crushLeft = 0; held = {}; toneLo = toneHi = {}; wetEnv = 0; noise = 22222; lastMode = -1; now.store (0);
+        for (auto& h : heads) h = Head(); w = 0; loud = 0; count = 0; env = 0; duck = 1; stopAt = -1; stopOff = 0; stopGain = 1; wasStop = false; mix = 0; full = 0; for (auto& d : levels) for (auto& l : d) l = 0; os.prepare (sr > 150000 ? 1 : sr > 70000 ? 2 : 3); sinc = &Sinc::get(); for (auto& c : core) { c.prepare (sr * os.factor); c.set (0); } bump = {}; dubLow = {}; soft = {}; magnet = 0; pre = 1; post = 1.25f; first = true; gate = gateTo = 1; pend = false; onset = -1; inFast = inSlow = 0; inSince = 0; crushLeft = 0; held = {}; toneLo = toneHi = {}; wetEnv = 0; noise = 22222; lastMode = -1; now.store (0);
     }
     static constexpr int kEvents = 64;
     struct Event { std::atomic<int64_t> at { 0 }; std::atomic<float> size { 0 }; std::atomic<int> kind { 0 }; };   // kind 0 und 1: Band A und B, 2: Eingang
     std::array<Event, kEvents> events; std::atomic<int> numEvents { 0 }; std::atomic<int64_t> now { 0 }; std::atomic<float> inLevel { 0 }, wetLevel { 0 }, duckNow { 1 }, loopPos[2] {}; std::atomic<int> stops { 0 }; double rate() const { return sr; }
+    // Wie laut war es wann auf welchem Band? Damit leuchten die Kreise genau dann und so hell, wie ihr Echo klingt
+    static constexpr int kLevels = 4096; std::array<std::array<std::atomic<float>, kLevels>, 2> levels {}; std::atomic<float> chunk[2] {};
+    int levelShift() const { return step == 16 ? 10 : step == 8 ? 9 : 8; }
+    float levelAt (int d, double from, double to) const
+    {
+        const int sh = levelShift(); const int64_t last = now.load() >> sh, a = std::max ((int64_t) 0, std::max ((int64_t) std::floor (from) >> sh, last - kLevels + 2)), b = std::min (last, (int64_t) std::floor (to) >> sh); float m = 0;
+        if (to >= 0) for (int64_t k = a; k <= b; ++k) m = std::max (m, levels[(size_t) d][(size_t) (k & (kLevels - 1))].load (std::memory_order_relaxed)); return m;
+    }
 
     void process (float* L, float* Rr, int n, const Settings& s, const Clock& clock, bool playing)
     {
@@ -118,6 +126,7 @@ private:
     // Rand spiegeln und die grobe Spur fuer die Suche nachziehen
     void mirror (int64_t from, int64_t n)
     {
+        const int sh = levelShift(), mask = (1 << sh) - 1; for (size_t d = 0; d < 2; ++d) for (int64_t k = from; k < from + n; ++k) { const size_t i = (size_t) (k & M); auto& l = levels[d][(size_t) ((k >> sh) & (kLevels - 1))]; const float a = std::abs (tape[d].m[i]) + std::abs (tape[d].s[i]); if ((k & mask) == 0 || a > l.load (std::memory_order_relaxed)) l.store (a, std::memory_order_relaxed); }
         for (auto& t : tape) for (int64_t k = from; k < from + n; ++k) { const size_t i = (size_t) (k & M); if (i < (size_t) pad) { t.m[(size_t) N + i] = t.m[i]; t.s[(size_t) N + i] = t.s[i]; } if (((int) i & (step - 1)) == step - 1) { double q = 0; for (int z = 0; z < step; ++z) q += t.m[i - (size_t) z] + 0.7 * t.s[i - (size_t) z]; const size_t l = i / (size_t) step; t.low[l] = (float) (q / step); if (std::abs (q) > 1.0e-7) loud = k; if (l < (size_t) lowPad) t.low[(size_t) (N / step) + l] = t.low[l]; } }
     }
     void splice (Head& h, double newOff, double ms, bool alike) { h.oldDelay = h.D * sr + h.off; h.oldInc = h.inc; h.off = newOff; h.fadeLen = h.fade = std::max (8, (int) (ms * 0.001 * sr)); h.alike = alike; }
@@ -149,7 +158,7 @@ private:
         if (! s.last) { gateTo = 1; pend = false; }
         for (int d = 0; d < 2; ++d) { auto& l = loops[(size_t) d]; const bool want = s.loop[(size_t) d]; if (want && ! l.on) capture (d, loopSeconds (s, d, clock.bpm)); if (! want) l.on = false; loopPos[d].store (l.on ? (float) (l.p / l.L) : 0, std::memory_order_relaxed);
             // Rueckwaerts in Stuecken von einer TIME, im Takt des Songs
-            auto& q = tape[(size_t) d]; q.len = (float) std::max (0.06 * sr, seconds (s, d, clock.bpm) * sr); if (playing && s.sync) { const double b = kNoteBeats[noteOf (s.v[(size_t) (d && ! s.link ? TimeB : TimeA)])], ph = (clock.beat / b - std::floor (clock.beat / b)) * q.len; double df = ph - q.phase; if (df > q.len / 2) df -= q.len; if (df < -q.len / 2) df += q.len; if (std::abs (df) > 96) q.phase = ph; } q.phase += 32; q.wrapped = q.phase >= q.len; if (q.wrapped) q.phase = std::fmod (q.phase, q.len); }
+            auto& q = tape[(size_t) d]; q.len = (float) std::max (0.06 * sr, seconds (s, d, clock.bpm) * sr); if (playing && s.sync) { const double b = kNoteBeats[noteOf (s.v[(size_t) (d && ! s.link ? TimeB : TimeA)])], ph = (clock.beat / b - std::floor (clock.beat / b)) * q.len; double df = ph - q.phase; if (df > q.len / 2) df -= q.len; if (df < -q.len / 2) df += q.len; if (std::abs (df) > 96) q.phase = ph; } q.phase += 32; q.wrapped = q.phase >= q.len; if (q.wrapped) q.phase = std::fmod (q.phase, q.len); chunk[d].store ((float) (q.phase / sr), std::memory_order_relaxed); }
         // Letztes Echo jeder Seite laeuft zurueck aufs Band, damit es nach dem achten nicht einfach aufhoert
         const int lastA = s.mode == Sky ? 7 : s.mode == Pong ? 15 : s.mode == Moon ? 23 : 11, lastB = s.mode == Sky ? 15 : -1; feedBoth = s.mode != Sky;
         const double cutoff = s.digi ? 22000 : 14500 * std::pow (2.0, -dirt * 2.8);
@@ -264,7 +273,7 @@ private:
             float l = wl[j], r = wr[j];
             if (crush) { if (--crushLeft <= 0) { crushLeft += hold; held[0] = std::round (l * steps) / steps; held[1] = std::round (r * steps) / steps; } l = held[0]; r = held[1]; }
             float* x[2] = { &l, &r }; for (size_t c = 0; c < 2; ++c) { toneLo[c] += (*x[c] - toneLo[c]) * lo; toneHi[c] += (toneLo[c] - toneHi[c]) * hi; *x[c] = (toneLo[c] - toneHi[c]) * gainNow[(size_t) j]; }
-            mix += (want - mix) * mc; if (std::abs (want - mix) < 1.0e-5f) mix = want; const float dg = 1 - mix * mix, wg = 1.3f * mix * (2 - mix); L[j] = L[j] * dg + l * wg; Rr[j] = Rr[j] * dg + r * wg; peak = std::max (peak, std::max (std::abs (l), std::abs (r)));
+            mix += (want - mix) * mc; if (std::abs (want - mix) < 1.0e-5f) mix = want; full += ((s.on && s.wet ? 1.0f : 0.0f) - full) * mc; if (full > 0.99999f) full = 1; const float dg = (1 - mix * mix) * (1 - full), wg = 1.3f * mix * (2 - mix); L[j] = L[j] * dg + l * wg; Rr[j] = Rr[j] * dg + r * wg; peak = std::max (peak, std::max (std::abs (l), std::abs (r)));
         }
         wetLevel.store (s.on ? peak : 0, std::memory_order_relaxed);
     }
@@ -272,6 +281,6 @@ private:
     double sr = 48000; int N = 1, M = 0, R = 1, lastMode = -1; int64_t w = 0, count = 0, onset = -1; std::array<Tape, 2> tape; std::array<Loop, 2> loops; std::vector<float> rawM, rawS; std::array<std::array<Blur, 5>, 2> blur; std::array<Head, kEchoes> heads; Echoes echoes;
     int step = 4, searches = 0; int64_t loud = 0; const Sinc* sinc = nullptr; cow::Resampler os; std::array<TapeCore, 2> core; std::array<cow::Svf, 2> bump; std::array<std::array<cow::Svf, 4>, 2> dubLow; std::array<float, kKnobs> soft {}; float magnet = 0, pre = 1, post = 1.25f;
     std::array<double, 32> wob {}, stopNow {}; std::array<float, 32> gainNow {}; std::array<float, 2> held {}, toneLo {}, toneHi {};
-    float env = 0, duck = 1, gate = 1, gateTo = 1, mix = 0, wetEnv = 0, crushLeft = 0; double inFast = 0, inSlow = 0, inSince = 0, stopAt = -1, stopOff = 0, stopGain = 1; uint32_t noise = 1; bool feedBoth = false, pend = false, first = true, wasStop = false;
+    float env = 0, duck = 1, gate = 1, gateTo = 1, mix = 0, full = 0, wetEnv = 0, crushLeft = 0; double inFast = 0, inSlow = 0, inSince = 0, stopAt = -1, stopOff = 0, stopGain = 1; uint32_t noise = 1; bool feedBoth = false, pend = false, first = true, wasStop = false;
 };
 } // namespace herd
