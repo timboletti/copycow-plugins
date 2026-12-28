@@ -56,9 +56,9 @@ HINWEIS={'electric-cowbell':'PRESS HIT 1','mooseq':'PRESS HOLD FOR SOUND'}
 VER={'pitch-fork': '1.10.1', 'electric-cowbell': '2.2.1', 'mouh-saic': '1.7.2', 'mad-cow': '1.2.4', 'fat-cow': '1.1.3', 'graze': '2.0.0', 'filter-farm': '1.8.0', 'mooseq': '1.1.0', 'nose-ring': '1.10.1', 'pump-house': '0.7.1', 'mouhve-over': '0.7.3', 'tri-moo': '1.2.0', 'hay-wire': '1.0.1'}
 # Google Drive, Ordner COPYCOW PLUGINS. Die Kennung bleibt gleich, solange die Datei dort nur überschrieben wird.
 DRIVE={'electric-cowbell':'13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK','fat-cow':'1tfBPWYyrzQqk8PQQ8JGg1I6oAgJO-lhu','filter-farm':'15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4','graze':'1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY','hay-wire':'1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR','mad-cow':'15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1','mooseq':'1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5','mouh-saic':'1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh','mouhve-over':'1h3ZBL49_NovLhqVOySzqSUfkhLE8GwZ2','nose-ring':'1GAim0q6OMUTBJ9CXJWUkofqdfprinto9','pitch-fork':'13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd','pump-house':'194vS9pJqzHKOhIA40590x6J2jiJIkcHu','tri-moo':'1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO','ochs':'1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll'}
-VER['ochs']='1.2.0'; VER['milk-bar']='1.0.0'; VER.update({'cow-rus':'1.0.0','deja-moo':'1.0.0','herd-again':'1.1.0','electric-cowbell':'2.3.0','fat-cow':'1.3.0','filter-farm':'1.9.0','graze':'2.1.0','mad-cow':'1.3.0','pitch-fork':'1.11.0'}); DRIVE.update({'cow-rus':'1UnEz_2mzhvqy55KqBKMbjJwOeGcT8VcQ','deja-moo':'1Gqa44E3stDXvLCx4l7dR4sqIkROA-avR','herd-again':'1oGZM2lp9VBCJCQ1qVYAoGpI3YygIRCne'}); VER['milky-way']='1.0.1'; VER['rumi-nate']='1.1.0'; DRIVE['milky-way']='1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT'; DRIVE['rumi-nate']='1xQH-t6PRGskD40k7TXnH1uxxe7g9Ndws'; DRIVE['milk-bar']='1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE'
+VER['ochs']='1.2.0'; VER['milk-bar']='1.0.0'; VER.update({'cow-lapse':'1.0.0','cow-rus':'1.0.0','deja-moo':'1.0.0','herd-again':'1.1.0','electric-cowbell':'2.3.0','fat-cow':'1.3.0','filter-farm':'1.9.0','graze':'2.1.0','mad-cow':'1.3.0','pitch-fork':'1.11.0'}); DRIVE.update({'cow-lapse':'1kwV5otU_TH2abNY3dKpT1NzRAUM5Tist','cow-rus':'1UnEz_2mzhvqy55KqBKMbjJwOeGcT8VcQ','deja-moo':'1Gqa44E3stDXvLCx4l7dR4sqIkROA-avR','herd-again':'1oGZM2lp9VBCJCQ1qVYAoGpI3YygIRCne'}); VER['milky-way']='1.0.1'; VER['rumi-nate']='1.1.0'; DRIVE['milky-way']='1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT'; DRIVE['rumi-nate']='1xQH-t6PRGskD40k7TXnH1uxxe7g9Ndws'; DRIVE['milk-bar']='1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE'
 DL={k:(VER[k],'https://drive.google.com/uc?export=download&id='+v) for k,v in DRIVE.items()}
-FORMAT={'cow-rus':'VST3','deja-moo':'VST3','herd-again':'VST3','milky-way':'VST3','rumi-nate':'VST3','milk-bar':'Ableton Live with Max for Live','tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
+FORMAT={'cow-lapse':'VST3','cow-rus':'VST3','deja-moo':'VST3','herd-again':'VST3','milky-way':'VST3','rumi-nate':'VST3','milk-bar':'Ableton Live with Max for Live','tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
 P420='Many presets'; MS='MILK-SHAKE with eight modulators'
 MEHR={
 'pitch-fork':['40 controls instead of a handful','Many presets','CLEAN and TAPE engines','Formant, drive, stereo and its own LFO',MS],
@@ -206,6 +206,17 @@ dict(id='deja-moo',name='DEJA-MOO',zusatz='HEARD THIS BULL BEFORE',art='Digital 
  kurz='Every echo is a marble. It decides when it comes, how high it sounds and where it sits.',
  lang='Let it roll new echoes until you hear something you like, then press KEEP IT. The pattern repeats, or plays the same marbles in a different order. Each echo plays the whole hit like a sampler, so pitched echoes stay clean.',
  lack='#93a51e',tinte=[S,S,S],regler=[],taster=[],schalter='')]
+G+=[dict(id='cow-lapse',name='COW-LAPSE',zusatz='CONTROLLED BREAKDOWN',art='Loop chopper and glitch effect',bpm=120,ohne=1,
+ kurz='Chops up your loop, and the cow with it. What you see falling apart is what you hear.',
+ lang='Put it on drums or vocals. It cuts the last bars into up to 32 chops, mixes up their order and bends every single one. Turn it up until it falls apart, then press CATCH to keep what you just heard.',
+ lack='#2b2b2e',tinte=[W,W,W],regler=[],taster=[],schalter='')]
+MEHR['cow-lapse']=['Seven effects for each chop, and you can stack them','CUT on a grid, on the hits or free by hand','CATCH saves the loop with your project','DRAG OUT pulls it onto a track as audio','Many presets and '+MS]
+A['cow-lapse']=dict(start=['Drop CC COW-LAPSE on a drum or vocal track and press play. Reversed and shuffled chops start with the second round.','Turn up SHUFFLE and TWINS, or press RANDOM.','Heard something good? Press CATCH.'],
+ teile=[('THE KNOBS',[('STRIPES','2 to 32 chops'),('SHIFT','Slides all cuts, until they sit on the syllables'),('FADE','Softens every cut. Fully left it clicks on purpose'),('SHUFFLE','Mixes up the order'),('TWINS','Chops come twice or more often'),('MUTATE','Changes the loop every round'),('MIX','New order against the old one. The effects stay')]),
+ ('THE EFFECTS',[('REPEAT','Stutters. SIZE sets how fine'),('REVERSE','Runs backwards, in one go or in CHUNKS'),('HALF','Half speed. STRETCH sets how long it gets pulled'),('PITCH','TUNE goes 12 semitones up or down'),('STOP','Brakes like a tape. CURVE sets early or late'),('CRUSH','Breaks it. GRIT sets how coarse'),('MUTE','Leaves a gap, or many of them with HOLES')]),
+ ('BUTTONS',[('CATCH','Holds the loop. Press again to go back to live'),('RANDOM and BACK','Rolls everything new, or goes one step back'),('FX ON','Takes all effects out or in, the order keeps going'),('DICE and WIPE','Rolls new effects, or removes them all')]),
+ ('IN THE DISPLAY',[('The cow','Drag a chop to move it, click it to add the effect'),('The rows','One for each effect. Click or paint'),('The waveform','Pull the edges to loop only a part'),('CUT','GRID is even, HITS follows the sound, FREE is by hand'),('KEEP THE ONE','The first chop stays clean and in its place'),('SORT','Puts all chops back in order'),('DRAG OUT','Pulls the caught loop onto a track')]),MSM],
+ tipp='Presets never change a loop you have caught, so you can click through them while it runs.')
 MEHR['cow-rus']=['Chorus after the Juno-60, two speeds','TWINS: one copy tuned up on the left, one down on the right','MONO SUB, SAFE and a mono meter against thin mixes','KICK leaves drum hits dry and in the middle','Many presets and '+MS]
 MEHR['herd-again']=['Four modes: SKY, PONG, MOON and UFO','LOOP, REVERSE and HALF for each side, plus OVERDUB','Tape that follows in pitch, or clean DIGI','Pull the picture to change time, pitch and width','Many presets and '+MS]
 MEHR['deja-moo']=['Patterns from 1 to 16 marbles','Pitches that slide, or snap to scales, chords and octaves','Click a marble to roll only that one','No latency','Many presets and '+MS]
@@ -249,7 +260,7 @@ A['mooseq']=dict(start=['Drop CC MOOSEQ on a MIDI track and press play. The herd
 GRUPPEN=[['electric-cowbell','nose-ring','tri-moo','milky-way'],     # Synths
 ['graze','mooseq','hay-wire'],                           # Muster
 ['ochs','milk-bar'],                                     # Modulation für Ableton Live
-['pitch-fork','filter-farm','mouh-saic','nose-ring','cow-rus'],
+['pitch-fork','filter-farm','cow-lapse','mouh-saic','nose-ring','cow-rus'],
 ['herd-again','deja-moo','rumi-nate'],                   # Raum und Echo                # Klang verbiegen
 ['pump-house','mouhve-over'],                            # Platz machen
 ['fat-cow','mad-cow']]                                   # Dreck
