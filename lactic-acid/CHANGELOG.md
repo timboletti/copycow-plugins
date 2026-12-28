@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+### New
+- The line can run in triplets: click 1/16 in the display for 8th or 16th triplets. The MIDI clip follows
+### Changed
+- No more MOTION switch, the cow always stays in motion
+- The MOD switch flips from left to right, just like the drawer
+- DRUNK, STONED and SPACED OUT sit closer to their switches
+
 ## 1.1.0 (2026-12-28)
 ### New
 - Step numbers above the line. Click one and the loop ends there, a green mark shows where TONES starts over

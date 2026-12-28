@@ -29,7 +29,7 @@ struct AcidEditor::Cow : Component, TooltipClient
     void tick (float dt, float hit, float zap)
     {
         const auto t = proc.tone(); const auto q = proc.play(); auto l = [&] (int k) { return proc.live (k); }; const float want[] = { l (Cutoff), l (Reso), l (Env), l (Decay), l (Punch), l (Drive), l (Mutate), l (Swing), t.square ? 1.0f : 0.0f }; for (int i = 0; i < 9; ++i) k[i] += (want[i] - k[i]) * (1 - std::exp (-dt * 12));
-        time += proc.calm ? 0 : dt; ev = jmax (hit, ev - dt * mix (7, 1.6f, k[3])); pop = jmax (0.0f, pop - dt * 3); moo += ((t.moo ? 1.0f : 0.0f) - moo) * jmin (1.0f, dt * 11); if (t.character != last) { last = t.character; pop = 1; } draw (t, q, zap); repaint();
+        time += dt; ev = jmax (hit, ev - dt * mix (7, 1.6f, k[3])); pop = jmax (0.0f, pop - dt * 3); moo += ((t.moo ? 1.0f : 0.0f) - moo) * jmin (1.0f, dt * 11); if (t.character != last) { last = t.character; pop = 1; } draw (t, q, zap); repaint();
     }
     void paint (Graphics& g) override
     {
@@ -41,7 +41,7 @@ private:
     bool showing() const { return Time::getMillisecondCounter() < until && moo < .3f; }
     void draw (const Tone& t, const Play& q, float zap)
     {
-        const float cut = k[0], res = k[1], env = k[2], dec = k[3], acc = k[4], drv = k[5], ferm = k[6], swing = k[7], sq = k[8], bend = ev * env, z = zap * acc, R = jmax (0.0f, res - .45f) / .55f, jit = proc.calm ? 0 : jmax (0.0f, drv - .35f) * 3 * (.3f + ev), dz = q.dose * 2; const int ch = t.character; const bool D1 = q.mood & 1, D2 = q.mood & 2, D4 = q.mood & 4;
+        const float cut = k[0], res = k[1], env = k[2], dec = k[3], acc = k[4], drv = k[5], ferm = k[6], swing = k[7], sq = k[8], bend = ev * env, z = zap * acc, R = jmax (0.0f, res - .45f) / .55f, jit = jmax (0.0f, drv - .35f) * 3 * (.3f + ev), dz = q.dose * 2; const int ch = t.character; const bool D1 = q.mood & 1, D2 = q.mood & 2, D4 = q.mood & 4;
         Image low (Image::ARGB, 80, 100, true);
         {
             Graphics g (low); g.addTransform (AffineTransform::scale (1 / 3.0f)); g.setColour (Colours::white);
@@ -74,7 +74,7 @@ private:
         // Schein: REVERB macht ihn weit. ECHO legt groessere Umrisse dahinter
         const int r = 1 + roundToInt (proc.live (acid::Reverb) * 4); b = a; for (int pass = 0; pass < 2; ++pass) { auto blur = [r] (const std::array<float, 8000>& in, std::array<float, 8000>& to, bool across) { const int n = across ? 80 : 100, lines = across ? 100 : 80; for (int l = 0; l < lines; ++l) { auto at = [&] (int i) { return (size_t) (across ? l * 80 + i : i * 80 + l); }; float s = 0; for (int i = -r; i < n; ++i) { if (i + r < n) s += in[at (i + r)]; if (i - r - 1 >= 0) s -= in[at (i - r - 1)]; if (i >= 0) to[at (i)] = s / (float) (2 * r + 1); } } }; blur (b, tmp, true); blur (tmp, b, false); }
         const float glow = .5f + proc.live (acid::Reverb) * .9f, ea = proc.live (Echo); if (ea > .02f) for (int j = 1; j < 4; ++j) { const float s = 1 + (float) j * .1f * (.6f + ea), al = ea * .5f / (float) j; for (int y = 0; y < 80; ++y) for (int x = 0; x < 80; ++x) { const int u = roundToInt ((float) (x - 40) / s + 40), v = roundToInt (((float) y - 44.7f) / s + 44.7f); if (u >= 0 && u < 80 && v >= 0 && v < 80) b[(size_t) (y * 80 + x)] += a[(size_t) (v * 80 + u)] * al; } }
-        const Colour col = charColour[ch]; const float cr = col.getFloatRed(), cg = col.getFloatGreen(), cb = col.getFloatBlue(); const int flick = proc.calm ? 0 : (int) (time * 9); Image::BitmapData d (out, Image::BitmapData::writeOnly);
+        const Colour col = charColour[ch]; const float cr = col.getFloatRed(), cg = col.getFloatGreen(), cb = col.getFloatBlue(); const int flick = (int) (time * 9); Image::BitmapData d (out, Image::BitmapData::writeOnly);
         for (int y = 0; y < 600; ++y) for (int x = 0; x < 480; ++x)
         {
             const int px = x / 6, py = y / 6; float v = a[(size_t) (py * 80 + px)]; if (ch == 3 && (px * 7 + py * 13 + flick) % 11 == 0) v *= .2f; const bool gap = x % 6 == 5 || y % 6 == 5; if (y % 6 == 5 || x % 6 == 5) v = 0;
@@ -106,25 +106,25 @@ struct AcidEditor::Stage : Screen
     }
     int lev (float y) const { return jlimit (0, kTop, roundToInt ((246 - y) / ST)); } int column (float x) const { return (int) std::floor ((x - X0) / CW); }
     String noteName (int n) const { return MidiMessage::getMidiNoteName (q.note (n, p.sh), true, true, 3); } String keyText (int shift) const { return kKeyNames[wrap (q.key + shift, 12)]; }
-    void splash (float x, float y, Colour c) { if (! proc.calm) for (int j = 0; j < 9; ++j) drops.push_back ({ x, y, rnd() * tau, 30 + rnd() * 60, 1.5f + rnd() * 3, 1, c }); }
+    void splash (float x, float y, Colour c) { for (int j = 0; j < 9; ++j) drops.push_back ({ x, y, rnd() * tau, 30 + rnd() * 60, 1.5f + rnd() * 3, 1, c }); }
     void say (const String& a, const String& b) { ed.say (a, b); }
     template <typename F> void change (F&& f) { proc.edit (cur, f); p = proc.pattern (cur); repaint(); }
 
     void tick() override
     {
-        const double ms = Time::getMillisecondCounterHiRes(); dt = (float) jlimit (0.0, .1, (ms - lastMs) / 1000); lastMs = ms; if (! proc.calm) time += dt; playing = proc.running.load(); q = proc.livePlay(); const double six = 15000 / proc.bpmNow.load(); if (! playing) { step = -1; running = -1; }
+        const double ms = Time::getMillisecondCounterHiRes(); dt = (float) jlimit (0.0, .1, (ms - lastMs) / 1000); lastMs = ms; time += dt; playing = proc.running.load(); q = proc.livePlay(); div = kDiv[roundToInt (proc.value ("div"))]; beat = div == 4 ? 4 : 3; const double six = 15000 / proc.bpmNow.load(); if (! playing) { step = -1; running = -1; }
         int a, b, c, d; proc.fifo.prepareToRead (proc.fifo.getNumReady(), a, b, c, d); auto take = [&] (int from, int n) { for (int k = 0; k < n; ++k)
         {
-            const auto s = proc.shows[(size_t) (from + k)]; if (s.kind == AcidProcessor::Show::Changed) { if (! proc.calm) for (int j = 0; j < 7; ++j) bubbles.push_back ({ X0 + rnd() * 1020, GY, 2 + rnd() * 5, 40 + rnd() * 50, 1, rnd() * 6 }); continue; }
+            const auto s = proc.shows[(size_t) (from + k)]; if (s.kind == AcidProcessor::Show::Changed) { for (int j = 0; j < 7; ++j) bubbles.push_back ({ X0 + rnd() * 1020, GY, 2 + rnd() * 5, 40 + rnd() * 50, 1, rnd() * 6 }); continue; }
             running = s.pattern; step = s.i; base = s.base; if (s.ghost >= 0) rings.push_back ({ CX (s.i), TY ((float) s.ghost), 1, false, ms }); if (! s.on) continue; hit = 1; const float y = TY ((float) p.t[(size_t) wrap (s.ti, kSteps)]); if (s.acc) { zap = 1; zapAt = s.i; }
-            if (s.slide) { pearl = s.i; pearlMs = ms; } const float ea = proc.live (Echo), ra = proc.live (acid::Reverb); const float hop = (float) kEchoSteps[roundToInt (proc.value ("et"))]; if (ea > .04f) for (int j = 1; j < 4; ++j) rings.push_back ({ X0 + 30.6f + CW * std::fmod ((float) s.i + hop * (float) j, (float) p.R), y, jmin (1.0f, .6f + ea * .8f) * std::pow (.45f + ea * .3f, (float) (j - 1)), true, ms + hop * j * six });
-            if (ra > .02f && ! proc.calm) waves.push_back ({ CX (s.i), y, 1, s.acc ? 1.0f : .7f });
+            if (s.slide) { pearl = s.i; pearlMs = ms; } const float ea = proc.live (Echo), ra = proc.live (acid::Reverb); const float hop = (float) kEchoSteps[roundToInt (proc.value ("et"))], cells = hop * (float) div / 4; if (ea > .04f) for (int j = 1; j < 4; ++j) rings.push_back ({ X0 + 30.6f + CW * std::fmod ((float) s.i + cells * (float) j, (float) p.R), y, jmin (1.0f, .6f + ea * .8f) * std::pow (.45f + ea * .3f, (float) (j - 1)), true, ms + hop * j * six });
+            if (ra > .02f) waves.push_back ({ CX (s.i), y, 1, s.acc ? 1.0f : .7f });
         } }; take (a, b); take (c, d); proc.fifo.finishedRead (b + d);
         const int now = shownPattern(); if (now != cur) cur = now; p = proc.pattern (cur); if (! playing) base = 0;
         hit = jmax (0.0f, hit - dt * 5); zap = jmax (0.0f, zap - dt * 4.5f); for (int i = 0; i < kSteps; ++i) { ys[i] += ((float) p.t[(size_t) toneAt (i)] - ys[i]) * (1 - std::exp (-dt * 20)); flash[i] = jmax (0.0f, flash[i] - dt * 2.5f); }
         auto fade = [this] (auto& v, float s) { for (auto& x : v) x.q -= dt * s; v.erase (std::remove_if (v.begin(), v.end(), [] (auto& x) { return x.q <= 0; }), v.end()); }; fade (drops, 2.2f); fade (waves, 1 / (.5f + proc.live (RevTime) * 1.9f)); if (waves.size() > 18) waves.erase (waves.begin(), waves.end() - 18);
         for (auto& r : rings) if (r.at <= ms) r.q -= dt * 1.7f; rings.erase (std::remove_if (rings.begin(), rings.end(), [] (auto& r) { return r.q <= 0; }), rings.end()); if (rings.size() > 90) rings.erase (rings.begin(), rings.end() - 90);
-        const float ferm = q.mutate; if (! proc.calm && ferm > 0 && rnd() < dt * (2 + ferm * 22)) bubbles.push_back ({ X0 + rnd() * 1020, GY, 1.5f + rnd() * 4.5f, 22 + rnd() * 40, 1, rnd() * 6 }); fade (bubbles, .32f); for (auto& z : bubbles) z.y -= z.v * dt; bubbles.erase (std::remove_if (bubbles.begin(), bubbles.end(), [] (auto& z) { return z.y < 60; }), bubbles.end());
+        const float ferm = q.mutate; if (ferm > 0 && rnd() < dt * (2 + ferm * 22)) bubbles.push_back ({ X0 + rnd() * 1020, GY, 1.5f + rnd() * 4.5f, 22 + rnd() * 40, 1, rnd() * 6 }); fade (bubbles, .32f); for (auto& z : bubbles) z.y -= z.v * dt; bubbles.erase (std::remove_if (bubbles.begin(), bubbles.end(), [] (auto& z) { return z.y < 60; }), bubbles.end());
     }
 
     //==========================================================================
@@ -136,17 +136,15 @@ struct AcidEditor::Stage : Screen
     void paintMain (Graphics& g) override
     {
         const float cut = proc.live (Cutoff); const Colour live ((uint8) mix (60, 214, cut), (uint8) 255, (uint8) mix (225, 36, cut)), col = charColour[jlimit (0, 4, roundToInt (proc.value ("char")))]; const double ms = Time::getMillisecondCounterHiRes();
-        header (g); for (int i = 0; i < 4; ++i) chip (g, 234 + (float) i * 32, 7, 28, 24, String::charToString ((juce_wchar) ('A' + i)), i == cur, pink); chip (g, 364, 7, 60, 24, "CHAIN", proc.value ("chain") > .5f);
-        // kleiner Schieber: Deko im Bild an oder aus
-        text (g, "MOTION", 604, 26, pale.withAlpha (.8f), 18, 2); g.setColour (proc.calm ? Colour (0xff1d164a) : purple); g.fillRoundedRectangle (612, 12, 30, 14, 7); g.setColour (proc.calm ? pale.withAlpha (.7f) : mint); g.fillEllipse (proc.calm ? 614.0f : 630.0f, 14, 10, 10);
+        header (g); for (int i = 0; i < 4; ++i) chip (g, 234 + (float) i * 32, 7, 28, 24, String::charToString ((juce_wchar) ('A' + i)), i == cur, pink); chip (g, 364, 7, 60, 24, "CHAIN", proc.value ("chain") > .5f); chip (g, 432, 7, 62, 24, kDivNames[roundToInt (proc.value ("div"))], div != 4, mint);
         chip (g, 720, 7, 156, 24, "DRAG MIDI", clipDrag, mint); g.setColour (clipDrag ? dark : pale); for (int j = 0; j < 6; ++j) g.fillRect (730 + (float) (j % 2) * 5, 12 + (float) (j / 2) * 5, 2.5f, 2.5f);
         chip (g, 896, 7, 206, 24, String (kKeyNames[q.key]) + "  " + kScale[q.scale].name, menu, mint); { Path t; t.addTriangle (1082, 16, 1094, 16, 1088, 23); g.setColour (menu ? dark : pale); g.fillPath (t); }
-        std::vector<Note> N; const int M = q.mood; const float dz = q.dose * 2, dr = M & 1 && ! proc.calm ? dz : 0, sp = M & 4 && ! proc.calm ? dz : 0;
+        std::vector<Note> N; const int M = q.mood; const float dz = q.dose * 2, dr = M & 1 ? dz : 0, sp = M & 4 ? dz : 0;
         for (int i = 0; i < p.R; ++i) if (q.on (p.s[(size_t) i])) { const bool a = q.acc (p.s[(size_t) i]); const float f = (float) i; N.push_back ({ i, tail (i) - i, CX (i) + dr * 4 * std::sin (time * 2.1f + f * .9f), TY (ys[i]) + dr * 2.5f * std::cos (time * 1.7f + f * 1.3f) - sp * (3 + std::sin (time * 1.2f + f) * 3) - (proc.value ("moo") > .5f ? 10 + std::sin (time * 9 - f * .7f) * 7 : 0), a, q.sld (p.s[(size_t) i]), a ? pink : col }); }
         {
-            Graphics::ScopedSaveState save (g); g.reduceClipRegion (80, 38, 1034, 262); g.fillAll (Colour (0xff0d0a26)); for (int i = 0; i < p.R; ++i) { g.setColour (Colour (i == step ? 0xff2a1d63 : i % 4 ? 0xff0f0b2b : 0xff17113d)); g.fillRect (X0 + CW * (float) i, 38.0f, CW - 2.5f, 226.0f); }
+            Graphics::ScopedSaveState save (g); g.reduceClipRegion (80, 38, 1034, 262); g.fillAll (Colour (0xff0d0a26)); for (int i = 0; i < p.R; ++i) { g.setColour (Colour (i == step ? 0xff2a1d63 : i % beat ? 0xff0f0b2b : 0xff17113d)); g.fillRect (X0 + CW * (float) i, 38.0f, CW - 2.5f, 226.0f); }
             g.setColour (violet.withAlpha (.45f)); for (int n = 0; n <= kTop; n += q.octave()) for (float x = X0; x < 1106; x += 9) g.fillRect (x, TY ((float) n) - .5f, 4.0f, 1.0f);
-            if (const float pa = proc.live (Phaser); pa > .01f && ! proc.calm) veil (g, pa);
+            if (const float pa = proc.live (Phaser); pa > .01f) veil (g, pa);
             for (auto& w : waves) { const float z = 1 - w.q, R = 14 + std::sqrt (z) * (46 + proc.live (RevTime) * 95), A = jmin (1.0f, proc.live (acid::Reverb) * 1.35f + .12f) * w.a * w.q * w.q; const Colour c = Colours::white; ColourGradient k (c.withAlpha (0.0f), w.x, w.y, c.withAlpha (0.0f), w.x + R, w.y, true); k.addColour (.35, c.withAlpha (0.0f)); k.addColour (.8, c.withAlpha (A * .2f)); k.addColour (.95, c.withAlpha (A * .75f)); g.setGradientFill (k); g.fillEllipse (w.x - R, w.y - R, 2 * R, 2 * R); }
             for (auto& z : bubbles) { g.setColour (live.withAlpha (jmin (1.0f, z.q * 1.6f) * .8f)); g.drawEllipse (z.x + std::sin (time * 2 + z.p) * 5 - z.r, z.y - z.r, 2 * z.r, 2 * z.r, 1.5f); }
             int hv = -1, gi = -1, cutAt = -1; if (over && ! menu) { const int k = column (mouse.x); if (mouse.y > NB && mouse.y < 266 && mouse.x >= X0 && k < p.R) { const int o = owner (k); if (o >= 0 && std::abs (mouse.y - TY ((float) p.t[(size_t) toneAt (o)])) < 20) hv = o; else { cutAt = thread (mouse); if (cutAt < 0) gi = k; } } }
@@ -155,15 +153,15 @@ struct AcidEditor::Stage : Screen
             for (auto& r : rings) if (r.at <= ms) { const float al = jlimit (0.0f, 1.0f, r.echo ? r.q * 1.25f : r.q), y = r.y - (M & 4 && ! r.echo ? (1 - r.q) * 16 : 0); if (r.echo) { g.setColour (col.withAlpha (al * .22f)); g.drawEllipse (r.x - 11, y - 11, 22, 22, 9); } g.setColour ((r.echo ? Colour (0xfffff6a8) : M & 4 ? Colour (0xffb79bff) : Colour (0xffff9d3d)).withAlpha (al)); g.drawEllipse (r.x - 11, y - 11, 22, 22, r.echo ? 3.0f : 2.2f); }
             if (cutAt >= 0) { g.setColour (Colours::white); g.drawLine (mouse.x - 6, mouse.y - 9, mouse.x + 6, mouse.y + 9, 2); g.drawLine (mouse.x + 6, mouse.y - 9, mouse.x - 6, mouse.y + 9, 2); }
             for (auto& b : drops) { const float d = (1 - b.q) * b.v * .5f, z = 1 - b.q; g.setColour (b.c.withAlpha (jmin (1.0f, b.q * 1.6f))); g.fillEllipse (b.x + std::cos (b.w) * d - b.r, b.y + std::sin (b.w) * d + z * z * 26 - b.r, 2 * b.r, 2 * b.r); }
-            if (zap > 0 && ! proc.calm) for (auto& a : N) if (a.i == zapAt) { g.setColour (pink.withAlpha (jmin (1.0f, zap * 1.5f))); for (int j = 0; j < 7; ++j) { const float w = -pi * (.08f + (float) j * .14f), d = 20 + (1 - zap) * (16 + (float) ((j * 7) % 11)), sy = (1 - zap) * (1 - zap) * 14, r = 1.8f + (float) (j % 3) * .9f * zap; g.fillEllipse (a.x + std::cos (w) * d - r, a.y + std::sin (w) * d + sy - r, 2 * r, 2 * r); } }
+            if (zap > 0) for (auto& a : N) if (a.i == zapAt) { g.setColour (pink.withAlpha (jmin (1.0f, zap * 1.5f))); for (int j = 0; j < 7; ++j) { const float w = -pi * (.08f + (float) j * .14f), d = 20 + (1 - zap) * (16 + (float) ((j * 7) % 11)), sy = (1 - zap) * (1 - zap) * 14, r = 1.8f + (float) (j % 3) * .9f * zap; g.fillEllipse (a.x + std::cos (w) * d - r, a.y + std::sin (w) * d + sy - r, 2 * r, 2 * r); } }
             for (int i = 0; i < kSteps; ++i)   // oben: Schrittnummern. Gruener Strich: hier faengt die Melodie von vorn an, wenn TONES und STEPS verschieden sind
             {
-                const float x = X0 + CW * (float) i, w = CW - 2.5f; const bool out = i >= p.R, now = i == step; g.setColour (now ? Colours::white : Colour (out ? 0xff0d0a26 : i % 4 ? 0xff1a1444 : 0xff2b2068)); g.fillRect (x, 38.0f, w, NB - 38);
-                text (g, String (i + 1), x + w / 2, 50.5f, now ? dark : out ? pale.withAlpha (.3f) : i % 4 ? pale : yellow, 17, 1); if (! out && p.P != p.R && toneAt (i) == 0) { g.setColour (mint); g.fillRect (x, 38.0f, 4.0f, NB - 38); g.fillRect (x, NB - 2, w, 2.0f); }
+                const float x = X0 + CW * (float) i, w = CW - 2.5f; const bool out = i >= p.R, now = i == step; g.setColour (now ? Colours::white : Colour (out ? 0xff0d0a26 : i % beat ? 0xff1a1444 : 0xff2b2068)); g.fillRect (x, 38.0f, w, NB - 38);
+                text (g, String (i + 1), x + w / 2, 50.5f, now ? dark : out ? pale.withAlpha (.3f) : i % beat ? pale : yellow, 17, 1); if (! out && p.P != p.R && toneAt (i) == 0) { g.setColour (mint); g.fillRect (x, 38.0f, 4.0f, NB - 38); g.fillRect (x, NB - 2, w, 2.0f); }
             }
             for (int i = 0; i < kSteps; ++i)   // Zeile unten: Tonname, antippen = an oder aus
             {
-                const float x = X0 + CW * (float) i, w = CW - 2.5f; const bool out = i >= p.R, on = ! out && q.on (p.s[(size_t) i]), now = i == step; const float al = out ? .25f : 1; g.setColour ((on ? (q.acc (p.s[(size_t) i]) ? pink : col) : Colour (now ? 0xff33205f : i % 4 ? 0xff120e30 : 0xff1c1547)).withAlpha (al)); g.fillRect (x, 270.0f, w, 26.0f); if (now) { g.setColour (Colours::white); g.drawRect (x, 270.0f, w, 26.0f, 1.5f); }
+                const float x = X0 + CW * (float) i, w = CW - 2.5f; const bool out = i >= p.R, on = ! out && q.on (p.s[(size_t) i]), now = i == step; const float al = out ? .25f : 1; g.setColour ((on ? (q.acc (p.s[(size_t) i]) ? pink : col) : Colour (now ? 0xff33205f : i % beat ? 0xff120e30 : 0xff1c1547)).withAlpha (al)); g.fillRect (x, 270.0f, w, 26.0f); if (now) { g.setColour (Colours::white); g.drawRect (x, 270.0f, w, 26.0f, 1.5f); }
                 if (on) text (g, noteName (p.t[(size_t) toneAt (i)]), x + w / 2, 289, dark, 20, 1); else if (! out && q.held (p, i)) { g.setColour (col.withAlpha (.55f)); g.fillRect (x - 3, 281.0f, w + 1, 5.0f); }
             }
         }
@@ -225,7 +223,7 @@ struct AcidEditor::Stage : Screen
         {
             if (m.x > 232 && m.x < 360) { const int k = jlimit (0, 3, (int) ((m.x - 232) / 32)); proc.setParam ("chain", 0); proc.setParam ("pat", (float) k); say ("PATTERN", String::charToString ((juce_wchar) ('A' + k))); }
             else if (m.x >= 360 && m.x < 432) { const bool on = proc.value ("chain") > .5f; proc.setParam ("chain", on ? 0.0f : 1.0f); say ("CHAIN", on ? "OFF" : "A B C D IN A ROW"); }
-            else if (m.x > 545 && m.x < 650) { proc.calm = ! proc.calm; say ("MOTION", proc.calm ? "OFF" : "ON"); }
+            else if (m.x > 430 && m.x < 498) { const int k = (roundToInt (proc.value ("div")) + 1) % kDivs; proc.setParam ("div", (float) k); const char* const names[kDivs] = { "STRAIGHT 16THS", "8TH TRIPLETS", "16TH TRIPLETS" }; say ("GRID", names[k]); }
             else if (m.x > 896) menu = ! menu; else if (m.x > 716 && m.x < 880) { mode = Clip; say ("MIDI CLIP", "DROP IT IN A TRACK"); } return;
         }
         if (m.x < X0 - 6)
@@ -268,11 +266,11 @@ struct AcidEditor::Stage : Screen
     String tipMain (P m) override
     {
         if (ed.mapping >= 0) return {}; if (menu && m.y > 40) return keyAt (m) >= 0 ? "Makes this the root note. The dots show the scale." : scaleAt (m) >= 0 ? "Picks the scale. The line keeps its shape." : "";
-        struct Zone { float a, b, c, d; const char* t; }; static const Zone z[] = { { 232, 0, 360, 36, "Four lines to switch between. Each one has its own SHIFT." }, { 361, 0, 430, 36, "Plays A, B, C and D one after another." }, { 545, 0, 650, 36, "Stops the show in the picture. The line, the steps and the sound go on." }, { 716, 0, 880, 36, "Drag this into a track: your line becomes a MIDI clip for any other synth." }, { 896, 0, 1104, 36, "Root note and scale. Click for the keyboard." }, { 6, 42, 74, 88, "KEEP TONES: RANDOM and MUTATE leave the melody alone." }, { 6, 88, 74, 134, "KEEP BEAT: RANDOM and MUTATE leave the rhythm alone." }, { 6, 176, 74, 266, "Moves this pattern to another root note. Click left for down, right for up, or drag." }, { 84, 268, 1106, 300, "Click a step to switch it on or off." }, { 84, 36, 1106, NB, "Step numbers. Click one and the loop ends there, same as STEPS. A green mark shows where TONES starts over." }, { 84, NB, 1106, 268, "Click for a note, click it again for an accent, once more and it is gone. Drag sideways for slides and long notes." } };
+        struct Zone { float a, b, c, d; const char* t; }; static const Zone z[] = { { 232, 0, 360, 36, "Four lines to switch between. Each one has its own SHIFT." }, { 361, 0, 430, 36, "Plays A, B, C and D one after another." }, { 430, 0, 498, 36, "How fast the steps run: straight 16ths, 8th triplets or 16th triplets. Click to switch." }, { 716, 0, 880, 36, "Drag this into a track: your line becomes a MIDI clip for any other synth." }, { 896, 0, 1104, 36, "Root note and scale. Click for the keyboard." }, { 6, 42, 74, 88, "KEEP TONES: RANDOM and MUTATE leave the melody alone." }, { 6, 88, 74, 134, "KEEP BEAT: RANDOM and MUTATE leave the rhythm alone." }, { 6, 176, 74, 266, "Moves this pattern to another root note. Click left for down, right for up, or drag." }, { 84, 268, 1106, 300, "Click a step to switch it on or off." }, { 84, 36, 1106, NB, "Step numbers. Click one and the loop ends there, same as STEPS. A green mark shows where TONES starts over." }, { 84, NB, 1106, 268, "Click for a note, click it again for an accent, once more and it is gone. Drag sideways for slides and long notes." } };
         for (auto& a : z) if (m.x >= a.a && m.x < a.c && m.y >= a.b && m.y < a.d) return a.t; return {};
     }
 
-    AcidEditor& ed; AcidProcessor& proc; Pattern p; Play q; int cur = 0, base = 0, step = -1, running = -1, zapAt = 0, pearl = -1; bool playing = false, menu = false, over = false, clipDrag = false; P mouse, down; float time = 0, dt = 0, hit = 0, zap = 0, ys[kSteps] {}, flash[kSteps] {}; double lastMs = 0, pearlMs = 0; juce::Random dieRoll;
+    AcidEditor& ed; AcidProcessor& proc; Pattern p; Play q; int div = 4, beat = 4, cur = 0, base = 0, step = -1, running = -1, zapAt = 0, pearl = -1; bool playing = false, menu = false, over = false, clipDrag = false; P mouse, down; float time = 0, dt = 0, hit = 0, zap = 0, ys[kSteps] {}, flash[kSteps] {}; double lastMs = 0, pearlMs = 0; juce::Random dieRoll;
     std::vector<Ring> rings; std::vector<Wave> waves; std::vector<Drop> drops; std::vector<Bubble> bubbles; enum Mode { None, Clip, Shift, Draw } mode = None; bool moved = false, fresh = false, near = false, own_ = true; int v0 = 0, first = 0, grabbed = 0, head = 0, end = 0, oldTail = 0;
 };
 
@@ -403,7 +401,7 @@ void AcidEditor::paintPanel (Graphics& g)
         p.applyTransform (AffineTransform::translation (r.getCentreX() - b.getCentreX(), r.getCentreY() - b.getCentreY())); g.setColour (cream); g.fillPath (p); g.strokePath (p, PathStrokeType (.5f));
     }
     for (auto* n : noses) { const int v = n->value(); for (int i = 0; i < n->count; ++i) { const auto& s = n->spots[(size_t) i]; if (i == v) light (g, Rectangle<float> (20, 20).withCentre (s.lamp), 1, true, 9); handText (g, s.text, s.name.x, s.name.y, 18, s.align, ink, .5f); } handText (g, n->caption, n->at.x, n->captionY, 21, 1, ink, .5f); }
-    struct Word { float x, y, z; const char* t; int al; }; for (auto& w : { Word { 336, 156, 20, "SAW", 1 }, { 336, 289, 18, "SQUARE", 1 }, { 550, 156, 20, "SINE", 1 }, { 545, 275, 18, "SQUARE", 1 }, { 730, 1017, 18, "DRUNK", 1 }, { 812, 906, 18, "STONED", 1 }, { 896, 1017, 18, "SPACED OUT", 1 }, { 1149, 931, 20, "MIDI", 0 }, { 1149, 981, 20, "SYNTH", 0 }, { 1034, 817, 19, "RANDOM", 1 }, { 1118, 817, 19, "UNDO", 1 }, { 1261, 821, 21, "ACCENT", 1 }, { 1384, 821, 26, "MOO", 1 }, { 1368, 1021, 18, "L", 1 }, { 1406, 1021, 18, "R", 1 } }) handText (g, w.t, w.x, w.y, w.z, w.al, ink, .5f);
+    struct Word { float x, y, z; const char* t; int al; }; for (auto& w : { Word { 336, 156, 20, "SAW", 1 }, { 336, 289, 18, "SQUARE", 1 }, { 550, 156, 20, "SINE", 1 }, { 545, 275, 18, "SQUARE", 1 }, { 730, 1009, 18, "DRUNK", 1 }, { 812, 912, 18, "STONED", 1 }, { 896, 1009, 18, "SPACED", 1 }, { 896, 1027, 18, "OUT", 1 }, { 1149, 931, 20, "MIDI", 0 }, { 1149, 981, 20, "SYNTH", 0 }, { 1034, 817, 19, "RANDOM", 1 }, { 1118, 817, 19, "UNDO", 1 }, { 1261, 821, 21, "ACCENT", 1 }, { 1384, 821, 26, "MOO", 1 }, { 1368, 1021, 18, "L", 1 }, { 1406, 1021, 18, "R", 1 } }) handText (g, w.t, w.x, w.y, w.z, w.al, ink, .5f);
     if (pressed[0] > 0) light (g, Rectangle<float> (72, 72).withCentre ({ 1034, 756 }), 1, true, 12); if (pressed[1] > 0) light (g, Rectangle<float> (58, 58).withCentre ({ 1118, 756 }), 1, true, 12); if (proc.value ("hold") > .5f) light (g, Rectangle<float> (82, 82).withCentre ({ 1254, 760 }), 1, true, 14); if (proc.value ("moo") > .5f) light (g, Rectangle<float> (94, 94).withCentre ({ 1384, 760 }), 1, true, 14);
     for (float x : { 278.0f, 464.0f, 1217.0f }) { ColourGradient c (ink.withAlpha (0.0f), 0, 896, ink.withAlpha (0.0f), 0, 1018, false); c.addColour (.18, ink.withAlpha (.6f)); c.addColour (.82, ink.withAlpha (.6f)); g.setGradientFill (c); g.fillRect (x - 1, 896.0f, 2.0f, 122.0f); g.setColour (Colours::white.withAlpha (.22f)); g.fillRect (x + 1, 910.0f, 1.2f, 94.0f); }
     for (int k = 0; k < 2; ++k) for (int i = 0; i < shown[k]; ++i) light (g, Rectangle<float> (20, 20).withCentre ({ k ? 1406.0f : 1368.0f, 1000 - (float) i * 24 }), 1, true, 7);

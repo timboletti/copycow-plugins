@@ -13,13 +13,13 @@ static CowProcessor::Layout makeLayout()
     P::flag (l, "kt", "Keep Tones", false); P::flag (l, "kr", "Keep Beat", false); P::flag (l, "hold", "Accent Hold", false); P::flag (l, "moo", "Moo", false);
     P::choice (l, "char", "Character", StringArray (kCharNames, 5), 0); P::choice (l, "ty", "Drive Type", StringArray (kTypeNames, 3), 0); P::choice (l, "style", "Style", StringArray (kStyleNames, kStyles), 0); P::choice (l, "pr", "Phaser Rate", StringArray (kSweepNames, kSweeps), kOldSweep[2]); P::choice (l, "et", "Echo Time", StringArray (kEchoNames, kEchos), kOldEcho[2]);
     StringArray scales, units; for (auto& s : kScale) scales.add (s.name); for (auto& u : kUnit) units.add (u.date);
-    P::choice (l, "key", "Key", StringArray (kKeyNames, 12), 9); P::choice (l, "scale", "Scale", scales, 0); P::choice (l, "pat", "Pattern", { "A", "B", "C", "D" }, 0); P::choice (l, "unit", "Best Before", units, 0);
+    P::choice (l, "key", "Key", StringArray (kKeyNames, 12), 9); P::choice (l, "scale", "Scale", scales, 0); P::choice (l, "pat", "Pattern", { "A", "B", "C", "D" }, 0); P::choice (l, "unit", "Best Before", units, 0); P::choice (l, "div", "Grid", StringArray (kDivNames, kDivs), 0);
     P::addMods (l, AcidProcessor::own(), { Cutoff, Reso, Decay, Pitch, Echo, Phaser, Punch, Cutoff }); return l;
 }
 AcidProcessor::AcidProcessor() : CowProcessor (makeLayout(), "LACTICACID", own(), Pitch)
 {
     auto raw = [this] (const char* id) { auto* q = apvts.getRawParameterValue (id); jassert (q); return q; }; static std::atomic<float> none { 0 }; for (size_t k = 0; k < kTargets; ++k) knobs[k] = *kIds[k] ? raw (kIds[k]) : &none;
-    p = { raw ("sq"), raw ("subsq"), raw ("synth"), raw ("char"), raw ("ty"), raw ("style"), raw ("pr"), raw ("et"), raw ("key"), raw ("scale"), raw ("pat"), raw ("chain"), raw ("kt"), raw ("kr"), raw ("drunk"), raw ("stoned"), raw ("spaced"), raw ("hold"), raw ("moo"), raw ("unit"), raw ("vol") };
+    p = { raw ("sq"), raw ("subsq"), raw ("synth"), raw ("char"), raw ("ty"), raw ("style"), raw ("pr"), raw ("et"), raw ("key"), raw ("scale"), raw ("pat"), raw ("chain"), raw ("kt"), raw ("kr"), raw ("drunk"), raw ("stoned"), raw ("spaced"), raw ("hold"), raw ("moo"), raw ("unit"), raw ("vol"), raw ("div") };
     loadPreset (0); mine = bank;
 }
 Play AcidProcessor::play (const float* o) const
@@ -42,7 +42,7 @@ void AcidProcessor::silence (MidiBuffer& m, int at) { for (int n = 0; n < 128; +
 
 void AcidProcessor::schedule (double ppq, double perSample, int n, const Play& q)
 {
-    const double end = (ppq + n * perSample) * 4 + kLookAhead; int guard = 0;
+    const double end = (ppq + n * perSample) * div + kLookAhead; int guard = 0;
     for (; (double) nextStep < end - 1e-9 && guard < 64; ++nextStep, ++guard)
     {
         const auto w = locate (mine, q, nextStep);
@@ -53,7 +53,7 @@ void AcidProcessor::schedule (double ppq, double perSample, int n, const Play& q
             bool changed = false; for (int j = 0; j < (int) std::ceil (amount * 3); ++j) if (chance() < .25 + amount * .7) { mutate (mine[(size_t) w.pattern], chance, p.keepTones->load() > .5f, p.keepBeat->load() > .5f, q.octave()); changed = true; }
             if (changed) { const SpinLock::ScopedTryLockType l (lock); if (l.isLocked()) bank[(size_t) w.pattern] = mine[(size_t) w.pattern]; Event e; e.kind = Event::Shown; e.at = clock; e.show.kind = Show::Changed; add (e); }
         }
-        const auto h = runner.step (mine, q, nextStep); auto sample = [&] (double step) { return clock + (int64) jmax (0.0, std::round ((step / 4 - ppq) / perSample)); };
+        const auto h = runner.step (mine, q, nextStep); auto sample = [&] (double step) { return clock + (int64) jmax (0.0, std::round ((step / div - ppq) / perSample)); };
         Event e; e.ahead = true; e.kind = Event::Shown; e.at = sample ((double) nextStep + h.shift); e.show = { Show::StepNow, h.at.pattern, h.at.i, h.at.ti, h.at.base, h.ghost, h.plays && ! h.echo, h.acc, h.slide }; add (e);
         if (! h.plays) continue; const int shift = heldKey < 0 ? 0 : jlimit (-36, 36, heldKey - 60); e.note = jlimit (0, 127, h.note + shift); e.id = ++ids; e.acc = h.acc; e.slide = h.slide; e.kind = Event::On; add (e);
         e.kind = Event::Off; e.at = jmax (e.at + 1, sample ((double) nextStep + h.shift + h.len)); e.ahead = false; add (e);
@@ -77,10 +77,11 @@ void AcidProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     double bpm = 120, ppq = 0; bool playing = false; if (auto* ph = getPlayHead()) if (auto q = ph->getPosition()) { if (auto b = q->getBpm()) bpm = jlimit (10.0, 999.0, *b); if (auto t = q->getPpqPosition()) { ppq = *t; playing = q->getIsPlaying(); } }
     bpmNow.store (bpm, std::memory_order_relaxed); const double perSample = bpm / 60 / rate; { const SpinLock::ScopedTryLockType l (lock); if (l.isLocked()) mine = bank; }
     if (playing != wasPlaying) { silence (midi, 0); expected = -1e9; heldKey = -1; keys.clear(); played = -1; }
+    if (const int d = kDiv[roundToInt (p.div->load())]; d != div) { div = d; expected = -1e9; }   // anderes Raster: ab dem naechsten Schritt neu einteilen
     if (playing && std::abs (ppq - expected) > .02)   // Start, Sprung, Loop
     {
         int keep = 0; for (int i = 0; i < queued; ++i) { const auto& e = queue[(size_t) i]; bool drop = e.ahead; if (e.kind == Event::Off) { bool on = false; for (int j = 0; j < queued; ++j) if (queue[(size_t) j].kind == Event::On && queue[(size_t) j].id == e.id) on = true; drop = on; } if (! drop) queue[(size_t) keep++] = e; }
-        queued = keep; nextStep = (int64) std::ceil (ppq * 4 - 1e-6); runner.reset();
+        queued = keep; nextStep = (int64) std::ceil (ppq * div - 1e-6); runner.reset();
     }
     wasPlaying = playing; running.store (playing, std::memory_order_relaxed); expected = ppq + total * perSample;
 
@@ -164,19 +165,19 @@ static bool unpack (const String& s, Pattern& q)
     auto t = StringArray::fromTokens (s, " ", ""); if (t.size() != 5 + kSteps * 5) return false; q.P = jlimit (1, kSteps, t[0].getIntValue()); q.R = jlimit (1, kSteps, t[1].getIntValue()); q.sh = jlimit (-12, 12, t[2].getIntValue()); q.seed = (uint32) t[3].getLargeIntValue(); q.hand = t[4] == "1";
     for (int i = 0; i < kSteps; ++i) { const int k = 5 + i * 5; q.t[(size_t) i] = jlimit (0, kTop, t[k].getIntValue()); q.s[(size_t) i] = { t[k + 1].getFloatValue(), t[k + 2].getFloatValue(), t[k + 3].getFloatValue(), t[k + 4] == "1" }; } return true;
 }
-void AcidProcessor::saveExtra (ValueTree& s) const { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { s.setProperty ("line" + String (k), pack (bank[(size_t) k]), nullptr); s.setProperty ("undo" + String (k), pack (original[(size_t) k]), nullptr); } s.setProperty ("calm", calm, nullptr); s.setProperty ("timings", 2, nullptr); }
+void AcidProcessor::saveExtra (ValueTree& s) const { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { s.setProperty ("line" + String (k), pack (bank[(size_t) k]), nullptr); s.setProperty ("undo" + String (k), pack (original[(size_t) k]), nullptr); } s.setProperty ("timings", 2, nullptr); }
 void AcidProcessor::loadExtra (const ValueTree& s)
 {
     { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) if (unpack (s["line" + String (k)].toString(), bank[(size_t) k])) if (! unpack (s["undo" + String (k)].toString(), original[(size_t) k])) original[(size_t) k] = bank[(size_t) k]; }
     if ((int) s.getProperty ("timings", 1) < 2) { setParam ("pr", (float) kOldSweep[jlimit (0, 5, (int) value ("pr"))]); setParam ("et", (float) kOldEcho[jlimit (0, 5, (int) value ("et"))]); }   // Projekt aus 1.0.0
-    calm = s.getProperty ("calm", false); setParam ("hold", 0); setParam ("moo", 0);
+    setParam ("hold", 0); setParam ("moo", 0);
 }
 
 // Die Line als MIDI-Datei: so lang, bis sich STEPS und TONES wieder treffen, hoechstens 16 Takte
 File AcidProcessor::writeMidiClip() const
 {
     const auto b = patterns(); const auto q = play(); int steps = 0; if (q.chain) for (auto& x : b) steps += x.R; else { const auto& x = b[(size_t) q.cur]; steps = x.R; while (steps % x.P && steps < 256) steps += x.R; } while (steps < 16) steps *= 2; steps = jmin (steps, 256);
-    MidiMessageSequence seq; Runner run; constexpr double tick = 240; struct Note { int n; bool acc, slide; double a, b; }; std::vector<Note> notes;
+    MidiMessageSequence seq; Runner run; const double tick = 960.0 / kDiv[(int) value ("div")]; struct Note { int n; bool acc, slide; double a, b; }; std::vector<Note> notes;
     for (int64 n = 0; n < steps; ++n) { const auto h = run.step (b, q, n); if (! h.plays) continue; const double at = jmax (0.0, (double) n + h.shift); notes.push_back ({ h.note, h.acc, h.slide, at, jmin ((double) steps, at + h.len) }); }
     for (size_t i = 0; i < notes.size(); ++i) { auto& x = notes[i]; if (i + 1 < notes.size() && notes[i + 1].n == x.n) x.b = jmin (x.b, notes[i + 1].a); if (x.b - x.a < .02) continue; seq.addEvent (MidiMessage::noteOn (1, x.n, (uint8) (x.acc ? 127 : 84)).withTimeStamp (std::round (x.a * tick))); seq.addEvent (MidiMessage::noteOff (1, x.n).withTimeStamp (std::round (x.b * tick))); }
     seq.addEvent (MidiMessage::endOfTrack().withTimeStamp (steps * tick)); seq.sort(); seq.updateMatchedPairs(); MidiFile f; f.setTicksPerQuarterNote (960); f.addTrack (seq);

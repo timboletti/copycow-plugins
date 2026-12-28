@@ -42,7 +42,8 @@ struct CowEditor::Device : Component
         g.drawImage (look == 3 ? ed.pics.fur : look == 2 ? ed.pics.wood : ed.pics.metal, getLocalBounds().toFloat());
         if (auto& t = title[1]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { (float) W - 242, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
         handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", W / 2 - 17.0f, fy, 22, 2, name, 0.5f); handText (g, "MOD", W - 92.0f, fy, 22, 2, name, 0.5f);
-        g.setOpacity (1.0f); g.drawImage (ed.proc.modOpen ? down : up, Rectangle<float> (W - 88.0f, fy - 33, 56, 66));
+        {   // Hebel liegt quer: links zu, rechts auf, wie die Schublade. Beide Bilder im Uhrzeigersinn gedreht, damit das Licht von oben bleibt
+            const auto& i = ed.proc.modOpen ? up : down; const float k = 56.0f / (float) i.getWidth(); g.setOpacity (1.0f); g.drawImageTransformed (i, AffineTransform::translation (-0.5f * (float) i.getWidth(), -0.5f * (float) i.getHeight()).scaled (k).rotated (MathConstants<float>::halfPi).translated (W - 60.0f, fy)); }
         ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x + s.labelX, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
     }
     CowEditor& ed; std::unique_ptr<Drawable> title[2], minis, logo; Image up, down; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
@@ -321,7 +322,7 @@ void CowEditor::finish()
 {
     for (int i = 0; i < (int) specs.size(); ++i) { auto& s = specs[(size_t) i]; if (s.hw > 0) continue; auto* k = device->knobs.add (new Knob (*this, i)); device->addAndMakeVisible (k); k->setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (6).toNearestInt()); }
     const int fy = H - 29; addPress ({ 30, fy - 17, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; applySize(); say ("SIZE", "90%"); }, "Back to the normal size, 90%."); addPress ({ 92, fy - 17, 32, 34 }, "Smaller", [this] { stepSize (-1); }, "Makes the window smaller."); addPress ({ 124, fy - 17, 32, 34 }, "Bigger", [this] { stepSize (1); }, "Makes the window bigger.");
-    addPress ({ W - 270, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}, title + " " + JucePlugin_VersionString); badge = device->presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); addPress ({ W - 88, fy - 33, 56, 62 }, "MILK-SHAKE", [this] { toggleDrawer(); }, "Opens MILK-SHAKE on the right: eight modulators that move the knobs for you.");
+    addPress ({ W - 270, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}, title + " " + JucePlugin_VersionString); badge = device->presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); addPress ({ W - 92, fy - 26, 64, 52 }, "MILK-SHAKE", [this] { toggleDrawer(); }, "Opens MILK-SHAKE on the right: eight modulators that move the knobs for you.");
     const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ W / 2 - 13 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); }, String (looks[i]) + " housing. Changes only the look.");
     drawer = std::make_unique<Drawer> (*this); addChildComponent (*drawer); drawer->setBounds (DW + gap, 0, MW, MH); drawer->setVisible (proc.modOpen);
     mapLayer = std::make_unique<MapLayer> (*this); addChildComponent (*mapLayer); mapLayer->setBounds (0, 0, W, H); applySize(); startTimerHz (30);
