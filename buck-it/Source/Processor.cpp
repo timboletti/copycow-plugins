@@ -1,0 +1,127 @@
+#include "Processor.h"
+#include "Editor.h"
+#include "Presets.h"
+using namespace juce;
+using namespace buck;
+
+static AudioProcessorValueTreeState::ParameterLayout makeLayout()
+{
+    AudioProcessorValueTreeState::ParameterLayout l; using F = AudioParameterFloat; const Settings def; const char* names[kKnobs] = { "Tune", "Sweep", "Decay", "Snap", "Hold", "Click", "Attack", "Shape", "Drive", "Boom", "Comp", "Rumble", "Vary", "Out" };
+    auto percent = AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100)); }).withValueFromStringFunction ([] (const String& t) { return t.getFloatValue() / 100; });
+    for (int k = 0; k < kKnobs; ++k) l.add (std::make_unique<F> (ParameterID { BuckProcessor::knobId (k), 1 }, names[k], NormalisableRange<float> (0, 1), def.v[(size_t) k], percent));
+    StringArray c; for (auto* n : kCircuitNames) c.add (n); l.add (std::make_unique<AudioParameterChoice> (ParameterID { "circuit", 1 }, "Circuit", c, (int) Punch));
+    auto dB = AudioParameterFloatAttributes().withLabel ("dB"); for (auto n : { "Low", "Mid", "High" }) l.add (std::make_unique<F> (ParameterID { "eq" + String (n), 1 }, "EQ " + String (n), NormalisableRange<float> (-15, 15), 0.0f, dB));
+    NormalisableRange<float> hz (120, 7500); hz.setSkewForCentre (950); l.add (std::make_unique<F> (ParameterID { "eqMidHz", 1 }, "EQ Mid Freq", hz, 400.0f, AudioParameterFloatAttributes().withLabel ("Hz")));
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { "eqOn", 1 }, "EQ On", true)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "keys", 1 }, "Keys", false)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "hq", 1 }, "HQ", true)); StringArray d; for (auto* n : kDiceNames) d.add (n); l.add (std::make_unique<AudioParameterChoice> (ParameterID { "dice", 1 }, "Random Kind", d, (int) Clean, AudioParameterChoiceAttributes().withAutomatable (false)));
+    return l;
+}
+
+BuckProcessor::BuckProcessor() : AudioProcessor (BusesProperties().withOutput ("Output", AudioChannelSet::stereo(), true)), apvts (*this, nullptr, "BUCKIT", makeLayout())
+{
+    auto raw = [this] (const char* id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
+    for (int k = 0; k < kKnobs; ++k) knob[(size_t) k] = raw (knobId (k)); circuit = raw ("circuit"); low = raw ("eqLow"); mid = raw ("eqMid"); midHz = raw ("eqMidHz"); high = raw ("eqHigh"); eq = raw ("eqOn"); hq = raw ("hq"); keys = raw ("keys");
+    loadPreset (0);
+}
+Settings BuckProcessor::settings() const
+{
+    Settings s; for (size_t k = 0; k < kKnobs; ++k) s.v[k] = jlimit (0.0f, 1.0f, knob[k]->load()); s.circuit = jlimit (0, (int) kCircuits - 1, roundToInt (circuit->load()));
+    s.low = low->load(); s.mid = mid->load(); s.midHz = midHz->load(); s.high = high->load(); s.eq = eq->load() > 0.5f; s.hq = hq->load() > 0.5f || isNonRealtime(); return s;
+}
+
+//==============================================================================
+void BuckProcessor::prepareToPlay (double sr, int) { rate = sr; engine.set (settings()); engine.prepare (sr); engine.set (settings()); numHeld = 0; done = wanted.load(); peak = 0; }
+bool BuckProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
+void BuckProcessor::play (double n, float velocity) { engine.trigger (n, velocity); ++hits; }
+
+// Ohne KEYS klingt jede Note gleich hoch. Mit KEYS gilt die Note, eine zweite bei gehaltener erster gleitet hinueber
+void BuckProcessor::note (const MidiMessage& m)
+{
+    if (m.isNoteOn())
+    {
+        const int n = m.getNoteNumber(); lastMidi = Time::getMillisecondCounter(); if (numHeld < (int) held.size()) held[(size_t) numHeld++] = n;
+        if (! keysOn()) { play (tuneNote(), m.getFloatVelocity()); return; }
+        int k = n; while (k > 72) k -= 12; while (k < 12) k += 12; playing = k; if (numHeld > 1) { engine.slide (k); if (! engine.busy()) ++hits; } else play (k, m.getFloatVelocity());
+    }
+    else if (m.isNoteOff()) { int j = 0; for (int i = 0; i < numHeld; ++i) if (held[(size_t) i] != m.getNoteNumber()) held[(size_t) j++] = held[(size_t) i]; numHeld = j; }
+    else if (m.isAllNotesOff() || m.isAllSoundOff()) numHeld = 0;
+}
+void BuckProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
+{
+    ScopedNoDenormals noDenormals; const int total = audio.getNumSamples(), channels = audio.getNumChannels(); engine.set (settings());
+    if (total == 0 || channels == 0) { for (const auto e : midi) note (e.getMessage()); midi.clear(); return; }
+    float* l = audio.getWritePointer (0); float* r = channels > 1 ? audio.getWritePointer (1) : nullptr; if (const int w = wanted.load(); w != done) { done = w; play (shownNote(), 1); }
+    int at = 0; auto run = [&] (int to) { if (to > at) { engine.process (l + at, r ? r + at : nullptr, to - at); at = to; } };
+    for (const auto e : midi) { run (jlimit (at, total, e.samplePosition)); note (e.getMessage()); } run (total); midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total);
+    const float m = audio.getMagnitude (0, 0, total); if (m > peak.load()) peak = m; int p = scopeAt.load(); for (int i = 0; i < total; ++i) { scope[(size_t) p].store (l[i], std::memory_order_relaxed); p = (p + 1) & 4095; } scopeAt = p;
+}
+
+//==============================================================================
+std::vector<float> BuckProcessor::renderKick (double sr, int factor, double seconds, bool bare) const
+{
+    Engine e; auto s = settings(); if (bare) { s.v[Rumble] = s.v[Vary] = 0; s.v[Out] = .75f; s.eq = false; } e.set (s); e.prepare (sr, factor); e.set (s); std::vector<float> out ((size_t) (sr * seconds)); std::array<float, 256> skip {};
+    for (int i = 0; i < (bare ? 1 : (int) (sr / 25600) + 1); ++i) e.process (skip.data(), nullptr, 256); e.trigger (shownNote(), 1); const int n = (int) out.size(); for (int at = 0; at < n; at += 256) { if (at > 2048 && ! e.busy()) break; e.process (out.data() + at, nullptr, jmin (256, n - at)); }
+    return out;
+}
+File BuckProcessor::writeWav() const
+{
+    const double sr = rate.load(); auto x = renderKick (sr, 16, 8, false); size_t n = x.size(); while (n > 64 && std::abs (x[n - 1]) < 1.0e-4f) --n; const size_t fade = jmin (n, (size_t) (sr * 0.005)); for (size_t i = 0; i < fade; ++i) x[n - 1 - i] *= (float) i / (float) fade; if (n < 65) return {};
+    // Im Musikordner, damit Projekte die Datei auch morgen noch finden
+    const String name = File::createLegalFileName (presetName + " " + MidiMessage::getMidiNoteName (roundToInt (shownNote()), true, true, 3)); const auto f = File::getSpecialLocation (File::userMusicDirectory).getChildFile ("COPYCOW/BUCK-IT").getNonexistentChildFile (name, ".wav", false);
+    if (f.getParentDirectory().createDirectory().failed()) return {}; auto os = f.createOutputStream(); if (os == nullptr) return {}; WavAudioFormat w; std::unique_ptr<AudioFormatWriter> wr (w.createWriterFor (os.get(), sr, 1, 24, {}, 0)); if (wr == nullptr) return {}; os.release();
+    const float* ch[1] = { x.data() }; return wr->writeFromFloatArrays (ch, 1, (int) n) ? f : File();
+}
+
+//==============================================================================
+int BuckProcessor::numBanks() const { return numElementsInArray (kBanks); }
+int BuckProcessor::bankSize (int b) const { return kBanks[b].size; }
+String BuckProcessor::bankName (int b) const { return kBanks[b].name; }
+String BuckProcessor::presetTitle (int i) const { return kPresets[i].name; }
+void BuckProcessor::setParam (const String& id, float v)
+{
+    if (auto* p = apvts.getParameter (id)) { const float x = p->convertTo0to1 (v); if (! approximatelyEqual (p->getValue(), x)) { p->beginChangeGesture(); p->setValueNotifyingHost (x); p->endChangeGesture(); } } else jassertfalse;
+}
+void BuckProcessor::loadPreset (int i)
+{
+    const int n = numPresets(); presetIndex = (i % n + n) % n; const auto& q = kPresets[presetIndex]; for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), (float) q.v[k] / 100); setParam ("circuit", (float) q.circuit); setParam ("tune", (float) (q.note - kLowest) / kTuneRange);
+    setParam ("eqLow", q.low); setParam ("eqMid", q.mid); setParam ("eqMidHz", q.midHz); setParam ("eqHigh", q.high); setParam ("eqOn", 1); presetName = q.name; dirty = false;
+}
+// Das Rad sagt, was herauskommen darf. Grundton immer zwischen E und H. ANY wuerfelt erst die Art, meistens sauber
+void BuckProcessor::randomise()
+{
+    struct Span { float a, b; }; struct Kind { std::vector<int> circuits; int noteA, noteB; Span sweep, decay, snap, hold, click, attack, shape, drive, boom, comp, vary; float rumble; Span low, mid, high; };
+    static const Kind kinds[kDice] = {
+        {}, { { Punch, Punch, Moo, Hoof, Metal }, 29, 34, { .4f, .7f }, { .3f, .52f }, { .25f, .52f }, { .12f, .38f }, { .1f, .42f }, { .46f, .62f }, { 0, .16f }, { 0, 0 }, { 0, .2f }, { 0, .2f }, { 0, 0 }, 0, { -1, 2 }, { -6, 0 }, { -3, 3 } },
+        { { Punch, Punch, Metal, Hoof, Skin }, 31, 37, { .4f, .78f }, { .1f, .28f }, { .05f, .34f }, { .06f, .24f }, { .25f, .55f }, { .5f, .66f }, { 0, .16f }, { 0, .04f }, { 0, 0 }, { .05f, .18f }, { 0, 0 }, 0, { -1, 2 }, { -5, 0 }, { 0, 4 } },
+        { { Moo, Moo, Metal, Punch, Dust }, 28, 32, { .2f, .5f }, { .5f, .82f }, { .3f, .55f }, { .05f, .3f }, { 0, .22f }, { .4f, .58f }, { 0, .12f }, { 0, .06f }, { .1f, .55f }, { 0, .15f }, { 0, .08f }, .15f, { 0, 2 }, { -5, 0 }, { -9, -1 } },
+        { { Skin, Skin, Skin, Dust }, 30, 38, { .25f, .5f }, { .18f, .5f }, { .2f, .5f }, { 0, .12f }, { .15f, .55f }, { .45f, .65f }, { .1f, .65f }, { 0, .06f }, { 0, .2f }, { 0, .2f }, { .08f, .28f }, 0, { -1, 2 }, { -5, 1 }, { -6, 2 } },
+        { { Hard, Hard, Punch, Hoof, Skin }, 29, 34, { .45f, .85f }, { .3f, .5f }, { .25f, .58f }, { .1f, .3f }, { .2f, .6f }, { .5f, .7f }, { .3f, .8f }, { .35f, .8f }, { 0, .2f }, { .1f, .45f }, { 0, .1f }, .25f, { 0, 2 }, { -5, 2 }, { -6, 1 } },
+        { { Rubber, Rubber, Metal, Dust, Hoof }, 27, 38, { .3f, 1 }, { .25f, .7f }, { .3f, .85f }, { 0, .2f }, { .1f, .6f }, { .35f, .75f }, { .4f, 1 }, { 0, .25f }, { 0, .3f }, { 0, .2f }, { 0, .3f }, .3f, { -2, 2 }, { -6, 4 }, { -6, 4 } }, {} };
+    static const char* const a[] = { "KNOCKED OVER", "HEAVY", "FLYING", "MIDNIGHT", "RUSTY", "STUBBORN", "SWOLLEN", "LOOSE", "HOLLOW", "ANGRY", "SLEEPY", "BORROWED" }; static const char* const b[] = { "BUCKET", "HOOF", "BARN DOOR", "UDDER", "TROUGH", "BULL", "MILKMAN", "FENCE", "CHURN", "HEIFER", "TRACTOR", "SALOON" };
+    auto set = [this] (int k, float v) { setParam (knobId (k), jlimit (0.0f, 1.0f, v)); }; int d = jlimit (0, (int) kDice - 1, roundToInt (value ("dice")));
+    // Pegel nach der Spitze stellen, damit nichts anstoesst
+    auto level = [&] { for (int i = 0; i < 2; ++i) { if (i == 0) set (Out, .45f); float top = .05f; for (auto y : renderKick (24000, 2, .3, false)) top = jmax (top, std::abs (y)); set (Out, jmin (.85f, value ("out") * (float) std::pow (.77 / top, 1 / 2.4094))); } };
+    if (d == Similar)   // dieselbe Kick, ein bisschen anders
+    {
+        for (int k : { (int) Sweep, (int) Decay, (int) Snap, (int) Hold, (int) Click, (int) Attack, (int) Shape }) { const float v = value (knobId (k)); set (k, v + in (-.09f, .09f)); } for (int k : { (int) Drive, (int) Boom, (int) Comp }) if (const float v = value (knobId (k)); v > .02f) set (k, v * in (.7f, 1.3f));
+        setParam ("eqMid", jlimit (-15.0f, 15.0f, value ("eqMid") + in (-1.5f, 1.5f))); setParam ("eqHigh", jlimit (-15.0f, 15.0f, value ("eqHigh") + in (-1.5f, 1.5f))); level(); dirty = true; return;
+    }
+    if (d == Any) { static const int often[] = { Clean, Clean, Clean, Clean, Tight, Tight, Deep, Deep, Drum, Dirty, Odd }; d = often[random.nextInt (numElementsInArray (often))]; }
+    const auto& q = kinds[d]; auto of = [this] (Span x) { return in (x.a, x.b); }; const int c = q.circuits[(size_t) random.nextInt ((int) q.circuits.size())]; setParam ("circuit", (float) c); set (Tune, (float) (q.noteA + random.nextInt (q.noteB - q.noteA + 1) - kLowest) / kTuneRange);
+    set (Sweep, of (q.sweep)); set (Decay, of (q.decay)); set (Snap, of (q.snap)); set (Hold, of (q.hold)); set (Click, of (q.click)); set (Attack, of (q.attack)); set (Shape, of (q.shape) * (d != Dirty && d != Odd && c == Metal ? .4f : 1)); set (Drive, of (q.drive)); set (Boom, random.nextFloat() < .5f ? of (q.boom) : 0); set (Comp, of (q.comp)); set (Vary, of (q.vary)); set (Rumble, random.nextFloat() < q.rumble ? in (.3f, .65f) : 0);
+    setParam ("eqLow", std::round (of (q.low))); setParam ("eqMid", std::round (of (q.mid))); setParam ("eqMidHz", in (240, 700)); setParam ("eqHigh", std::round (of (q.high))); setParam ("eqOn", 1); level();
+    presetName = String (a[random.nextInt (numElementsInArray (a))]) + " " + b[random.nextInt (numElementsInArray (b))]; dirty = false;
+}
+
+//==============================================================================
+void BuckProcessor::getStateInformation (MemoryBlock& data)
+{
+    auto s = apvts.copyState(); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
+}
+void BuckProcessor::setStateInformation (const void* data, int size)
+{
+    auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return; auto s = ValueTree::fromXml (*xml); apvts.replaceState (s);
+    presetName = s.getProperty ("presetName", "KICK").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern koennen sich aendern
+    dirty = s.getProperty ("dirty", false); cow = jlimit (-1, 1, (int) s.getProperty ("cow", -1)); look = jlimit (0, 3, (int) s.getProperty ("look", 1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90));
+}
+AudioProcessorEditor* BuckProcessor::createEditor() { return new BuckEditor (*this); }
+AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new BuckProcessor(); }

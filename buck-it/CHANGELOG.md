@@ -1,0 +1,14 @@
+# Changelog
+
+## 1.0.0 (2026-12-28)
+### New
+- First version: a kick drum with eight circuits, from real drum skin to 909 and 808. A big wheel picks one
+- SWEEP, SNAP and HOLD shape the fall and the punch, CLICK and ATTACK the first milliseconds
+- DRIVE, BOOM and COMP make it fat. RUMBLE fills the space between the kicks and ducks out of the way
+- Drag the points in the display to shape the kick, or the ones in the three band EQ
+- KEYS lets your notes set the pitch, overlapping notes glide
+- DRAG WAV puts the finished kick into your project
+- No latency, 16 times oversampling with HQ
+- 39 presets, most of them clean and tight
+- RANDOM has its own wheel: pick what it may come up with, from CLEAN to ODD, or SIMILAR for a variation of what you have
+- No sense of humour? The COW switch sends her out of the display

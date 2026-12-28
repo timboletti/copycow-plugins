@@ -1,0 +1,75 @@
+COPYCOW BUCK-IT 1.0.0
+Low end to die for
+
+INSTALLIEREN
+"CC BUCK-IT 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+Ein Instrument nur fuer Kicks. Auf eine MIDI-Spur legen, jede Note loest die Kick aus.
+Es arbeitet ohne Latenz, jeder Schlag sitzt genau auf seiner Note.
+Bleibt die Maus kurz auf einem Regler stehen, erscheint eine Erklaerung.
+
+OBEN LINKS, CIRCUIT
+Acht Schaltungen. Ein Klick springt weiter, Ziehen rastet, Namen und Lampen sind anklickbar.
+SKIN       echte Trommel, kurz und trocken
+PUNCH      der enge Knock der 909, mit nachgebauten Dioden
+HARD       gefaltet und geclippt
+METAL      drei Oszillatoren verbiegen sich gegenseitig
+RUBBER     Gummiband, die Tonhoehe schnappt zurueck und wackelt
+DUST       weicher Anfang, etwas Band und Knistern
+MOO        der Schwingkreis der 808, lang und rund
+HOOF       trockener und haerter als MOO
+
+OBEN RECHTS, DER GRUNDKLANG
+TUNE       Note der Kick, mit Shift stufenlos
+SWEEP      wie weit die Tonhoehe faellt
+DECAY      wie lange sie klingt
+SNAP       wie schnell sie faellt: links knock, rechts peow
+HOLD       haelt den vollen Pegel, bevor sie ausklingt
+CLICK      der Schlegel
+ATTACK     links weicher, rechts haerter
+SHAPE      Charakter der Schaltung, ueberall etwas anderes
+
+UNTEN LINKS, WAS SIE FETT MACHT
+DRIVE      zwei Transistorstufen, von warm bis kaputt
+BOOM       Resonanz auf der Note der Kick, immer in Phase
+COMP       presst eine Kopie und mischt sie dazu, rechts dichter und lauter
+RUMBLE     Techno-Rumble zwischen den Kicks, macht der Kick selbst Platz
+VARY       jeder Schlag etwas anders
+OUT        Lautstaerke
+
+UNTEN RECHTS, RANDOM
+Das kleine Rad sagt, was herauskommen darf, der rote Taster wuerfelt.
+ANY        alles, meistens sauber
+CLEAN      sauber und knackig, ohne Overdrive
+TIGHT      kurz und eng
+DEEP       lang und rund
+DRUM       wie eine echte Trommel
+DIRTY      verzerrt
+ODD        die komischen
+SIMILAR    die jetzige Kick, ein bisschen anders
+
+IM DISPLAY
+Klick auf die Kuh oder die Welle spielt die Kick.
+COW         schickt die Kuh raus, die Welle bekommt den Platz
+Mitte       linker Punkt: SNAP und SWEEP. Rechter Punkt: DECAY und TUNE
+KEYS        an: die Noten bestimmen die Tonhoehe, ueberlappende Noten gleiten. Gut fuer 808-Baesse
+DRAG WAV    in ein Projekt ziehen: die Kick als WAV mit 24 Bit.
+            Die Dateien liegen in Musik/COPYCOW/BUCK-IT
+HQ          16-fache Abtastrate, aus sind es 8-fache. Beim Export gilt immer 16-fach
+EQ          drei Baender. Punkte ziehen, Doppelklick stellt zurueck
+Name        Klick oeffnet die Presets, die Pfeile blaettern
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
+Ein Klick darauf zeigt die Neuerungen. BUCK-IT schaut hoechstens einmal am Tag nach,
+Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License),
+HOOF: Open-Source-Code von Emilie Gillet (MIT-Lizenz, siehe LICENSE-MutableInstruments.txt),
+fuer BUCK-IT angepasst. BUCK-IT ist kein Produkt von Mutable Instruments.
