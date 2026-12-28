@@ -489,8 +489,18 @@
    ]
   },
   "hay-wire": {
-   "version": "1.3.0",
+   "version": "1.4.0",
    "changes": [
+    {
+     "version": "1.4.0",
+     "new": [
+      "DRUNK, STONED and SPACED OUT are knobs now, so you can have just a little of each. Fully left is off"
+     ],
+     "changed": [
+      "HAYWIRE is pure chance and moved to PATH. It no longer makes the moods stronger, their own knobs do that",
+      "Your projects and the presets sound the same as before"
+     ]
+    },
     {
      "version": "1.3.0",
      "new": [
