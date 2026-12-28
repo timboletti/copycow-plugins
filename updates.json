@@ -138,8 +138,19 @@
    ]
   },
   "tri-moo": {
-   "version": "1.4.1",
+   "version": "2.0.0",
    "changes": [
+    {
+     "version": "2.0.0",
+     "new": [
+      "The keys in the display light up for what each cow plays, and they play the cow they sit under"
+     ],
+     "changed": [
+      "TRI-MOO is a pure synth now: the sequencer is gone, and with it RUN, SEQ, SWING and the scale. Songs that used it keep their sound, but need MIDI notes from now on",
+      "More room on the panel, and the small knobs line up with the big ones",
+      "Presets that only differed in their steps are gone"
+     ]
+    },
     {
      "version": "1.4.1",
      "changed": [
