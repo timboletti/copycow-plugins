@@ -5,6 +5,7 @@
 - The words below the curve looked like a second preset name. Now they plainly say what the curve does: RISING, FALLING or STILL
 ### Changed
 - More room around every label, knob and switch. The device is a little taller for that
+- Fewer screws, and RANDOM and OUTPUT swapped places: MIX and ON are on the far right now
 
 ## 1.2.0 (2026-12-28)
 ### New

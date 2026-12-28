@@ -195,11 +195,11 @@ MooEditor::MooEditor (MooProcessor& p) : CowEditor (p, 925, "MOO-BIUS", "WHAT GO
     auto put = [this] (int k, float kx, float ky, float r, float ly, float font) { const char* label = kKnobNames[k]; const String id = MooProcessor::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, font, k, label }); };
     // TWIST ist ein Klickschalter mit Nase, daneben SPEED mit SYNC, rechts der Klang, unten Launen, Ausgang und RANDOM
     put (Twist, 164, 567, 58, 667, 28); specs.back().strip = picture (BinaryData::nase_jpg, BinaryData::nase_jpgSize); specs.back().steps = 4; specs.back().next = [this] { const int z = (int) std::floor (proc.value ("twist") * 3 + 0.01f) + 1; setZone (z > 3 ? 0 : z); };
-    put (Speed, 418, 567, 54, 667, 28); put (Feedback, 700, 483, 37, 543, 22); put (Tune, 856, 483, 37, 543, 22); put (Follow, 700, 607, 37, 667, 22); put (Wide, 856, 607, 37, 667, 22); put (Amount, 522, 786, 37, 851, 22); put (Mix, 666, 786, 37, 851, 22);
+    put (Speed, 418, 567, 54, 667, 28); put (Feedback, 700, 483, 37, 543, 22); put (Tune, 856, 483, 37, 543, 22); put (Follow, 700, 607, 37, 667, 22); put (Wide, 856, 607, 37, 667, 22); put (Amount, 522, 786, 37, 851, 22); put (Mix, 806, 786, 37, 851, 22);
     meter = std::make_unique<Meter> (mooProc); place (*meter, { 880, 130, 40, 250 }); for (int i = 0; i < 3; ++i) button (Rectangle<float> (52, 52).withCentre (wayLamp[i].translated (0, -15)).toNearestInt(), wayName[i], [this, i] { setWay (i); });
     for (int i = 0; i < 4; ++i) button (Rectangle<float> (zoneLamp[i], zoneName[i]).expanded (20, 14).toNearestInt(), kZones[i], [this, i] { setZone (i); });
     for (int i = 0; i < 3; ++i) { const String id = moodIds[i], n = moodNames[i]; button ({ moodX (i) - 36, 742, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
-    auto round = [] (int cx, int cy) { return Rectangle<int> (64, 64).withCentre ({ cx, cy }); }; button (round (546, 567), "SYNC", [this] { toggle ("sync", "SYNC"); }); button (round (876, 786), "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button (round (756, 786), "ON", [this] { toggle ("on", "MOO-BIUS"); });
+    auto round = [] (int cx, int cy) { return Rectangle<int> (64, 64).withCentre ({ cx, cy }); }; button (round (546, 567), "SYNC", [this] { toggle ("sync", "SYNC"); }); button (round (688, 786), "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button (round (892, 786), "ON", [this] { toggle ("on", "MOO-BIUS"); });
     finish(); attachLamp (updates, "moo-bius");
 }
 MooEditor::~MooEditor() { stopTimer(); }
@@ -220,11 +220,11 @@ String MooEditor::knobText (int i) const
 }
 void MooEditor::paintPanel (Graphics& g)
 {
-    for (auto& t : { std::tuple<const char*, float, float> { "EFFECT", 54, 409 }, { "MOTION", 344, 409 }, { "SOUND", 646, 409 }, { "MOOD", 54, 709 }, { "OUTPUT", 643, 707 }, { "LUCK", 841.5f, 707 } }) tag (g, std::get<0> (t), std::get<1> (t), std::get<2> (t));
+    for (auto& t : { std::tuple<const char*, float, float> { "EFFECT", 34, 409 }, { "MOTION", 324, 409 }, { "SOUND", 626, 409 }, { "MOOD", 34, 709 }, { "OUTPUT", 768, 709 }, { "LUCK", 626, 709 } }) tag (g, std::get<0> (t), std::get<1> (t), std::get<2> (t));
     for (int i = 0; i < 3; ++i) { light (g, Rectangle<float> (18, 18).withCentre (wayLamp[i]), way[i], true, 9); handText (g, wayName[i], wayLamp[i].x, wayLamp[i].y - 30, 22, 1, ink); }
     for (int i = 0; i < 4; ++i) { light (g, Rectangle<float> (18, 18).withCentre (zoneLamp[i]), zoneLight (i), true, 9); handText (g, kZones[i], zoneName[i].x, zoneName[i].y, 22, 1, ink); }
     for (int i = 0; i < 3; ++i) { const float x = (float) moodX (i); if (proc.value (moodIds[i]) > 0.5f) light (g, { x - 36, 742, 72, 88 }, 1, false, 0); handText (g, moodNames[i], x, 851, 22, 1, ink); }
-    const char* names[3] = { "SYNC", "RANDOM", "ON" }; const bool on[3] = { proc.value ("sync") > 0.5f, flash > 0, proc.value ("on") > 0.5f }; const Point<float> at[3] = { { 546, 567 }, { 876, 786 }, { 756, 786 } };
+    const char* names[3] = { "SYNC", "RANDOM", "ON" }; const bool on[3] = { proc.value ("sync") > 0.5f, flash > 0, proc.value ("on") > 0.5f }; const Point<float> at[3] = { { 546, 567 }, { 688, 786 }, { 892, 786 } };
     for (int i = 0; i < 3; ++i) { if (on[i]) light (g, Rectangle<float> (56, 56).withCentre (at[i]), 1, true, 10); handText (g, names[i], at[i].x, i ? 851.0f : 629.0f, 22, 1, ink); }
 }
 void MooEditor::tickPanel()
