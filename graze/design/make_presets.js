@@ -91,10 +91,32 @@ B.forEach((b, bi) => C.forEach(([cn, den, dy, o], ci) => b[3].forEach(([noun, co
   for (let t = 0; t < 60; t++) { const s = row(p), hits = s.split('x').length - 1; if (hits < 7 && t < 20) { p.d = p.d.map(v => v ? Math.min(.95, v + .03) : v); continue; } if (!seen.has(s)) { seen.set(s, p.name); exp.push(s); break; } nudged++; const l = [7, 10, 5, 3, 8][t % 5]; p.d[l] = clamp((p.d[l] || .3) + (t % 2 ? -.05 : .07) * (1 + t / 5), .1, .95); if (t === 59) throw 'doppelt ' + p.name; }
   out.push(p);
 })));
-const hits = exp.map(s => s.split('x').length - 1); console.log(out.length, 'Presets, verschieden', seen.size, 'nachgestellt', nudged, 'Schlaege min/max', Math.min(...hits), Math.max(...hits), 'Namen', new Set(out.map(p => p.name)).size);
+const hits = exp.map(s => s.split('x').length - 1); // Aussortiert am 28.12.2026: nur Presets, die sich in den gespielten Noten deutlich unterscheiden. Die Werte bleiben wie in 2.1.0
+const KEEP = [
+  'STEADY SILO', 'STEADY PISTON', 'ROLLING PISTON', 'WOODEN PISTON', 'LAZY PISTON', 'LIMPING SILO',
+  'TIPSY PISTON', 'STUFFED PISTON', 'STEADY BARN', 'LAZY STABLE', 'LIMPING BARN', 'STEADY ROBOT',
+  'STEADY TRACTOR', 'STEADY VOLT', 'ROLLING VOLT', 'WOODEN ROBOT', 'WOODEN TRACTOR', 'WOODEN VOLT',
+  'LIMPING ROBOT', 'ROLLING PORCH', 'ROLLING FENCE', 'WOODEN PORCH', 'WOODEN ATTIC', 'LAZY PORCH',
+  'LIMPING PORCH', 'TIPSY PORCH', 'TIPSY FENCE', 'STEADY STAMPEDE', 'STEADY VINES', 'RINGING STAMPEDE',
+  'WOODEN THICKET', 'WOODEN VINES', 'LAZY STAMPEDE', 'LIMPING STAMPEDE', 'TIPSY STAMPEDE', 'STEADY RODEO',
+  'STEADY GALLOP', 'ROLLING GRAVEL', 'RINGING GALLOP', 'LIMPING RODEO', 'NAKED CRATE', 'STEADY CORNER',
+  'LIMPING STOOP', 'STUFFED CORNER', 'STEADY ALLEY', 'ROLLING ALLEY', 'LAZY CELLAR', 'LIMPING ALLEY',
+  'STUFFED ALLEY', 'STUFFED CELLAR', 'STUFFED VAULT', 'NAKED SWAMP', 'STEADY ECHO', 'ROLLING FOG',
+  'WOODEN SWAMP', 'WOODEN ECHO', 'LAZY FOG', 'LIMPING SWAMP', 'TIPSY FOG', 'STEADY MIRROR',
+  'WOODEN ROLLER', 'LIMPING MIRROR', 'STUFFED VELVET', 'NAKED SUNRISE', 'STEADY SAVANNA', 'STEADY DRUM',
+  'ROLLING SAVANNA', 'RINGING SAVANNA', 'RINGING DRUM', 'WOODEN DRUM', 'LIMPING SAVANNA', 'STEADY FIESTA',
+  'STEADY SOMBRERO', 'STEADY CANTINA', 'RINGING FIESTA', 'WOODEN SOMBRERO', 'LAZY SOMBRERO', 'LIMPING FIESTA',
+  'TIPSY FIESTA', 'STEADY PARADE', 'STEADY LAGOON', 'STEADY BRASS', 'ROLLING LAGOON', 'LIMPING PARADE',
+  'STUFFED BRASS', 'NAKED ORBIT', 'NAKED MAZE', 'STEADY ORBIT', 'STEADY SPIRAL', 'STEADY MAZE',
+  'LAZY ORBIT', 'LAZY SPIRAL', 'LAZY MAZE',
+];
+for (const n of KEEP) if (!out.some(p => p.name === n)) throw 'fehlt ' + n;
+const list = out.filter(p => KEEP.includes(p.name)), start = B.map((_, b) => list.findIndex(p => p.bank === b)); start.push(list.length);
+exp.splice(0, exp.length, ...out.map((p, i) => [p, exp[i]]).filter(q => KEEP.includes(q[0].name)).map(q => q[1]));
+console.log(list.length, 'von', out.length, 'Presets, verschieden', seen.size, 'nachgestellt', nudged, 'Schlaege min/max', Math.min(...hits), Math.max(...hits), 'Namen', new Set(out.map(p => p.name)).size);
 let h = `// Automatisch erzeugt (design/make_presets.js).\n// BREAKS, HIPHOP, DUB, DISCO, AFRO, SAMBA, BOSSA, 2ND LINE: ausgezaehlt aus dem Groove MIDI Dataset, Google LLC, CC BY 4.0, bearbeitet.\n// TECHNO, HOUSE, ELECTRO, TRAP, HIPHOP: abgeglichen mit Hoerbeispielen der WaivOps-Datensaetze, Patchbanks, CC BY 4.0. Rest eigenstaendig.\n#pragma once\n#include <cstdint>\nnamespace graze {\nconstexpr int kGenres = ${GN.length};\nstatic constexpr const char* kGenreNames[kGenres] = { ${GN.map(g => `"${g}"`).join(', ')} };\n// [Genre][Spur][gerade, gebrochen]: 9 = traegt das Genre, kleine Zahlen wachsen erst weiter unten dazu\nstatic constexpr const char* kGenreData[kGenres][11][2] = {\n`;
 GN.forEach(g => { h += `  { ${GENRES[g].map(([a, b]) => `{ "${a.join('')}", "${b.join('')}" }`).join(', ')} },   // ${g}\n`; });
 h += `};\nstruct Preset { const char* name; uint8_t bank; bool euclid, wander, kit909; uint8_t corner[4]; float x, y, density[11], chaos, swing, drunk, human; uint8_t steps; };\nstatic constexpr Preset kPresets[] = {\n`;
-out.forEach(p => { h += `  { "${p.name}", ${p.bank}, ${p.euclid}, ${p.drunk}, ${!!p.kit}, {${p.corners}}, ${p.x}f, ${p.y}f, {${p.d.map(F).join(', ')}}, ${F(p.chaos)}, ${F(p.swing)}, ${F(p.roam)}, ${F(p.human)}, ${p.steps} },\n`.replace(/(?<![\d.])(\d+)f/g, '$1.0f'); });
-h += `};\nconstexpr int kNumPresets = 420, kNumBanks = 14, kBankSize = 30;\nstatic constexpr const char* kBanks[kNumBanks] = { ${B.map(b => `"${b[0]}"`).join(', ')} };\n}\n`;
+list.forEach(p => { h += `  { "${p.name}", ${p.bank}, ${p.euclid}, ${p.drunk}, ${!!p.kit}, {${p.corners}}, ${p.x}f, ${p.y}f, {${p.d.map(F).join(', ')}}, ${F(p.chaos)}, ${F(p.swing)}, ${F(p.roam)}, ${F(p.human)}, ${p.steps} },\n`.replace(/(?<![\d.])(\d+)f/g, '$1.0f'); });
+h += `};\nconstexpr int kNumPresets = ${list.length}, kNumBanks = ${B.length}, kStartPreset = ${list.findIndex(p => p.name === 'STEADY BARN')};\nstatic constexpr int kBankStart[kNumBanks + 1] = { ${start.join(', ')} };   // Gruppen sind verschieden gross\nstatic constexpr const char* kBanks[kNumBanks] = { ${B.map(b => `"${b[0]}"`).join(', ')} };\n}\n`;
 fs.writeFileSync(process.argv[2] + '/PresetData.h', h); fs.writeFileSync(process.argv[3] + '/expected.txt', exp.join('\n') + '\n');

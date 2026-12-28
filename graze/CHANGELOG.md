@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 (2026-12-28)
+### New
+- A small red light next to the COPYCOW badge tells you when there is an update, and what is new
+### Changed
+- Fewer presets, but every one of them is different. Your projects and your own presets stay as they are
+
 ## 2.1.0 (2026-12-28)
 ### Changed
 - Cleaner built-in drums: every sound, its drive and the mix now run at twice the sample rate, so cymbals, cowbell and

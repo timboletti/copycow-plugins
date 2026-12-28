@@ -62,10 +62,18 @@ int main (int argc, char** argv)
             }
             return 0;
         }
+       #if ! COPYCOW_UPDATES_OFF
+        {
+            p.look = 2; p.modOpen = false; std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); e->setSize (e->getWidth(), e->getHeight()); auto snap = [&] (const char* n) { const auto f = dir.getChildFile (n); f.deleteFile(); FileOutputStream out (f); PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds(), true, 1.6f), out); };
+            snap ("lampe.png"); std::function<Component*(Component*)> find = [&] (Component* c) -> Component* { for (auto* k : c->getChildren()) { if (k->getTitle().contains ("is out")) return k; if (auto* r = find (k)) return r; } return nullptr; };
+            if (auto* l = find (e.get())) { std::cout << "Lampe " << l->getBounds().toString() << "\n"; const Point<float> q (20, 20); l->mouseUp (MouseEvent (Desktop::getInstance().getMainMouseSource(), q, {}, 1, 0, 0, 0, 0, l, l, Time::getCurrentTime(), q, Time::getCurrentTime(), 1, false)); snap ("liste.png"); } else std::cout << "KEINE LAMPE\n";
+            return 0;
+        }
+       #endif
         picture ("metall.png", 1, false); picture ("holz.png", 2, false); picture ("fell.png", 3, false); picture ("milkshake.png", 1, true); return 0;
     }
 
-    // 1. Alle 420 Presets spielen dasselbe wie im Mockup
+    // 1. Alle Presets spielen dasselbe wie im Mockup
     StringArray want; want.addLines (File (TEST_DIR).getChildFile ("expected.txt").loadFileAsString()); int wrong = 0;
     for (int i = 0; i < graze::kNumPresets; ++i)
     {
@@ -73,7 +81,7 @@ int main (int argc, char** argv)
         const auto d = padOf (s); for (int l = 0; l < graze::kLanes; ++l) { if (l) got << " "; for (int t = 0; t < graze::laneLength (s, c, l); ++t) got << (graze::cellAt (s, d, c, l, t, 0).hit ? "x" : "."); }
         if (got != want[i]) { if (++wrong < 6) std::cout << graze::kPresets[i].name << "\n  ist  " << got << "\n  soll " << want[i] << "\n"; }
     }
-    CHECK (wrong <= 1, "420 Presets wie im Mockup, ein Grenzfall erlaubt (Abweichungen: " << wrong << ")");
+    CHECK (wrong <= 1 && want.size() >= graze::kNumPresets, graze::kNumPresets << " Presets wie im Mockup, ein Grenzfall erlaubt (Abweichungen: " << wrong << ")");
 
     // 2. Timing: gerade Kick exakt auf den Vierteln
     p.loadPreset (preset ("STEADY BARN")); p.setParam ("human", 0); p.setParam ("swing", 0); h.bpm = 125; float peak = 0;
@@ -90,7 +98,7 @@ int main (int argc, char** argv)
 
     // 4. Alle Presets: keine haengenden Noten, irgendwas spielt, auch Euklid ueber lange Strecke
     int stuck = 0, silent = 0; for (int i = 0; i < graze::kNumPresets; ++i) { p.loadPreset (i); auto n = run (p, h, 44100, 512, 128, 8, open); stuck += open; silent += n.empty(); }
-    CHECK (stuck == 0 && silent == 0, "420 Presets gespielt, haengend " << stuck << ", stumm " << silent);
+    CHECK (stuck == 0 && silent == 0, graze::kNumPresets << " Presets gespielt, haengend " << stuck << ", stumm " << silent);
 
     // 5. Loop-Sprung und negativer Vorlauf
     { p.loadPreset (preset ("STEADY BARN")); p.setPlayHead (&h); p.prepareToPlay (44100, 256); h.play = true; h.bpm = 120; AudioBuffer<float> buf (2, 256); std::map<int, int> held; int ons = 0; double q = -2;
@@ -103,7 +111,7 @@ int main (int argc, char** argv)
     p.setParam ("out", 1); peak = 0; CHECK (! run (p, h, 44100, 512, 0, 8, open, &peak).empty() && peak == 0, "SOUND aus: nur MIDI"); p.setParam ("out", 0);
 
  {
-        p.loadPreset (preset ("STUFFED FIESTA")); const auto all = run (p, h, 44100, 512, 0, 16, open); p.setParam ("lane1", 0); const auto some = run (p, h, 44100, 512, 0, 16, open);
+        p.loadPreset (preset ("WOODEN SOMBRERO")); const auto all = run (p, h, 44100, 512, 0, 16, open); p.setParam ("lane1", 0); const auto some = run (p, h, 44100, 512, 0, 16, open);
         int kicks1 = 0, rest0 = 0, rest1 = 0, k0 = 0; for (auto& n : all) (n.note == 36 ? k0 : rest0)++; for (auto& n : some) (n.note == 36 ? kicks1 : rest1)++;
         CHECK (k0 > 0 && kicks1 == 0 && rest0 == rest1 && open == 0, "KICK aus: nur die Kick fehlt"); p.loadPreset (3); CHECK (! p.currentSettings().lane[0], "Presetwechsel laesst Spur stumm"); p.setParam ("lane1", 1);
         // Umschalten mitten im Spiel
@@ -122,7 +130,7 @@ int main (int argc, char** argv)
     // SHIFT
     {
         auto row = [&] (int l) { const auto s = p.currentSettings(); const graze::Pos c { s.x, s.y }; const auto d = padOf (s); String r; for (int t = 0; t < graze::laneLength (s, c, l); ++t) r << (graze::cellAt (s, d, c, l, t, 0).hit ? "x" : "."); return r; };
-        int wrongShift = 0; for (int i : { preset ("STEADY BARN"), preset ("ROLLING CRATE"), preset ("LIMPING LOFT"), preset ("STEADY ORBIT"), preset ("LIMPING MAZE") })
+        int wrongShift = 0; for (int i : { preset ("STEADY BARN"), preset ("ROLLING FENCE"), preset ("LIMPING BARN"), preset ("STEADY ORBIT"), preset ("STEADY MAZE") })
             for (int l = 0; l < graze::kLanes; ++l) for (int k : { -8, -3, 1, 2, 7 })
             {
                 p.loadPreset (i); p.setParam ("chaos", 0); for (int t = 0; t < 16; ++t) while (p.getLock (l, t)) p.cycleLock (l, t);
@@ -180,11 +188,19 @@ int main (int argc, char** argv)
         MemoryBlock mo; AudioProcessor::copyXmlToBinary (*v.createXml(), mo); GrazeProcessor q; q.setStateInformation (mo.getData(), (int) mo.getSize()); const auto o = q.currentSettings(); CHECK (std::abs (o.density[0] - 0.71f) < 0.01f && std::abs (o.density[5] - 0.33f) < 0.01f && o.lane[1] && q.noteName (2) == "G1" && q.getLock (0, 0) == 0, "Projekt aus GRAZE 1.x laedt sauber (" << q.noteName (2) << ")");
     }
     // 7. Speichern und Laden
-    p.loadPreset (preset ("TIPSY SPIRAL")); p.cycleLock (10, 5); p.setParam ("swing", 0.77f); p.setParam ("note11", 56); p.setParam ("corner2", 13); p.setParam ("kit3", 1); p.look = 3; MemoryBlock mb; p.getStateInformation (mb);
+    p.loadPreset (preset ("STEADY SPIRAL")); p.cycleLock (10, 5); p.setParam ("swing", 0.77f); p.setParam ("note11", 56); p.setParam ("corner2", 13); p.setParam ("kit3", 1); p.look = 3; MemoryBlock mb; p.getStateInformation (mb);
+    // Aussortierte Presets: keine doppelten Namen, alte Projekte (GRAZE 2.1, Preset 53 STEADY LOFT) behalten Namen, Regler und Noten
+    {
+        StringArray names; for (auto& q : graze::kPresets) names.addIfNotAlreadyThere (q.name); GrazeProcessor fresh; CHECK (names.size() == graze::kNumPresets && fresh.presetName == "STEADY BARN" && String (graze::kPresets[fresh.presetIndex].name) == "STEADY BARN", graze::kNumPresets << " Presets, kein Name doppelt, Start mit STEADY BARN");
+        GrazeProcessor a; const float dens[] = { 0.5f, 0.5f, 0.35f, 0.35f, 0.35f, 0.45f, 0.5f, 0.5f, 0.5f, 0.5f, 0.4f }; const int corner[] = { 8, 9, 0, 1 }; for (int i = 0; i < 11; ++i) { a.setParam (GrazeProcessor::knobIds[i], dens[i]); a.setParam ("kit" + String (i + 1), 1); } for (int i = 0; i < 4; ++i) a.setParam ("corner" + String (i + 1), (float) corner[i]);
+        a.setParam ("x", 0.9375f); a.setParam ("y", 0.8125f); a.setParam ("swing", 0.3f); a.setParam ("human", 0.08f); a.setParam ("steps", 16); a.presetName = "STEADY LOFT"; a.dirty = false; a.presetIndex = 53;
+        MemoryBlock m; a.getStateInformation (m); GrazeProcessor b; b.setStateInformation (m.getData(), (int) m.getSize()); int open = 0; bool same = true; for (auto* prm : a.getParameters()) if (auto* r = dynamic_cast<RangedAudioParameter*> (prm)) same = same && std::abs (r->getValue() - b.apvts.getParameter (r->getParameterID())->getValue()) < 1.0e-4f;
+        CHECK (same && b.presetName == "STEADY LOFT" && ! b.dirty && b.presetIndex == 0, "Altes Projekt mit entferntem Preset: Name und alle Regler unveraendert"); Host clock; const auto n1 = run (a, clock, 44100, 512, 128, 8, open), n2 = run (b, clock, 44100, 512, 128, 8, open); CHECK (n1 == n2 && n1.size() > 20, "... und spielt dieselben Noten (" << (int) n1.size() << ")");
+    }
     { GrazeProcessor q; q.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (q.presetName == p.presetName && q.getLock (10, 5) == p.getLock (10, 5) && q.kit909 (2) == p.kit909 (2) && q.currentSettings().corner[1] == 13 && q.look == 3 && q.dirty && q.noteName (10) == p.noteName (10) && near (*new auto (run (p, h, 44100, 512, 0, 16, open)), *new auto (run (q, h, 44100, 512, 0, 16, open))), "Projekt speichern und laden"); }
 
     // 8. MIDI-Clip gleich wie live gespielt
-    p.loadPreset (preset ("LAZY STOOP"));
+    p.loadPreset (preset ("LAZY FOG"));
     {
         const auto live = run (p, h, 48000, 512, 0, 16, open);
         FileInputStream in (p.writeMidiClip()); MidiFile mf; const bool ok = mf.readFrom (in) && mf.getNumTracks() == 1;
@@ -203,7 +219,7 @@ int main (int argc, char** argv)
     }
 
     // 9. Tempo der Berechnung
-    { p.loadPreset (preset ("STUFFED FIESTA")); const auto t0 = Time::getMillisecondCounterHiRes(); run (p, h, 48000, 256, 0, 240, open); std::cout << "      2 Minuten Musik in " << roundToInt (Time::getMillisecondCounterHiRes() - t0) << " ms\n"; }
+    { p.loadPreset (preset ("WOODEN SOMBRERO")); const auto t0 = Time::getMillisecondCounterHiRes(); run (p, h, 48000, 256, 0, 240, open); std::cout << "      2 Minuten Musik in " << roundToInt (Time::getMillisecondCounterHiRes() - t0) << " ms\n"; }
 
     // 10. Bilder der Oberflaeche
     if (argc > 1)
@@ -217,9 +233,9 @@ int main (int argc, char** argv)
             const float row = 48 + 2.5f * 298 / 11; const Point<float> a (600, row), b (600 + 2 * 342 / 16.0f, row); c->mouseDown (ev (a, a)); c->mouseDrag (ev (b, a)); c->mouseUp (ev (b, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 3) == 0, "Zeile ziehen verschiebt, ohne einen Schritt festzuhalten");
             c->mouseDown (ev (a, a)); c->mouseUp (ev (a, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 3) == 1, "Kurzer Klick haelt weiterhin fest"); p.cycleLock (2, 3); p.cycleLock (2, 3);
             const bool was = p.kit909 (2); c->mouseDown (ev ({ 506, row }, { 506, row })); CHECK (p.kit909 (2) != was, "Klick auf 808/909 wechselt den Klang des Kanals"); c->mouseMove (ev (a, a)); MessageManager::getInstance()->runDispatchLoopUntil (1700); });
-        p.look = 2; p.loadPreset (preset ("TIPSY ORBIT")); prime (2); shot ("holz.png");
-        p.look = 3; p.loadPreset (preset ("TIPSY SOMBRERO")); prime (3); shot ("fell.png");
-        { p.look = 1; p.modOpen = true; p.loadPreset (preset ("STEADY STABLE")); for (int i = 0; i < 6; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.4f : 0.5f); p.setParam (GrazeProcessor::cellId (0, graze::kCowY), 0.3f); p.setParam (GrazeProcessor::cellId (2, graze::kChaos), -0.2f); p.dirty = true;
+        p.look = 2; p.loadPreset (preset ("STEADY ORBIT")); prime (2); shot ("holz.png");
+        p.look = 3; p.loadPreset (preset ("TIPSY FIESTA")); prime (3); shot ("fell.png");
+        { p.look = 1; p.modOpen = true; p.loadPreset (preset ("STEADY SILO")); for (int i = 0; i < 6; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.4f : 0.5f); p.setParam (GrazeProcessor::cellId (0, graze::kCowY), 0.3f); p.setParam (GrazeProcessor::cellId (2, graze::kChaos), -0.2f); p.dirty = true;
           p.setPlayHead (&h); p.prepareToPlay (44100, 512); h.play = true; AudioBuffer<float> b (2, 512); std::unique_ptr<AudioProcessorEditor> live (p.createEditor()); double q = 0; for (int i = 0; i < 90; ++i) { for (int k = 0; k < 3; ++k) { MidiBuffer m; h.ppq = q; p.processBlock (b, m); q += 512 / 44100.0 * 2; } MessageManager::getInstance()->runDispatchLoopUntil (34); }
           auto save = [&] (const String& n) { auto img = live->createComponentSnapshot (live->getLocalBounds(), true, 1.0f); PNGImageFormat png; auto o = dir.getChildFile (n); o.deleteFile(); FileOutputStream s (o); png.writeImageToStream (img, s); };
           save ("mod_metall.png"); auto* panel = live->getChildComponent (live->getNumChildComponents() - 1)->getChildComponent (0); for (int i = 0; i < live->getNumChildComponents(); ++i) if (live->getChildComponent (i)->getHeight() == 376) panel = live->getChildComponent (i)->getChildComponent (0);

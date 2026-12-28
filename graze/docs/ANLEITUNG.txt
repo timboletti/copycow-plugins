@@ -1,4 +1,4 @@
-COPYCOW GRAZE 2.1.0
+COPYCOW GRAZE 2.2.0
 Let the beat wander
 
 GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber eine Weide mit 64 Feldern, und jedes
@@ -7,7 +7,7 @@ Der Beat kommt als MIDI heraus und auf Wunsch auch ueber eingebaute 808- und 909
 
 
 INSTALLIEREN
-"CC GRAZE 2.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC GRAZE 2.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -131,9 +131,9 @@ DRAG MIDI
   Bei Zufallsformen in MILK-SHAKE kann der Clip etwas anders ausfallen als gehoert.
 
 
-420 PRESETS
+PRESETS
 Presetname anklicken oeffnet die Liste, < und > blaettern. Ein * am Namen heisst, du
-hast etwas veraendert. 14 Gruppen mit je 30 Presets: TECHNO, HOUSE, ELECTRO, GARAGE,
+hast etwas veraendert. 14 verschieden grosse Gruppen: TECHNO, HOUSE, ELECTRO, GARAGE,
 JUNGLE, BREAKS, HIPHOP, TRAP, DUB, DISCO, AFRO, LATIN, CARNIVAL, EUCLID.
 Das erste Wort sagt, wie es klingt:
   NAKED reduziert, STEADY ausgewogen, ROLLING treibend, SHAKY viele Hats, RINGING viel
@@ -153,6 +153,9 @@ MOD
   Hebel unten = MILK-SHAKE ist offen.
 COPYCOW-Logo
   Maus darueber zeigt die Versionsnummer.
+  Daneben leuchtet eine rote Lampe, wenn es eine neuere Version gibt. Klick auf Lampe oder
+  Logo zeigt im Display, was neu ist. GRAZE schaut hoechstens einmal am Tag nach und laedt
+  nichts selbst. Rechtsklick auf das Logo schaltet das ab.
 
 
 MILK-SHAKE, DIE MODULATION

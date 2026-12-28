@@ -1,6 +1,7 @@
 #pragma once
 #include <map>
 #include "Processor.h"
+#include "updatelamp.h"
 
 // Alle Masse bei 100 %: Geraet 960 x 856
 class GrazeEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, private juce::Timer
@@ -37,6 +38,7 @@ private:
     std::unique_ptr<MapLayer> mapLayer;
     juce::TooltipWindow tooltips { this, 400 };
     float glow[graze::kLanes] {}, pulse = 0.85f;
+    copycow::UpdateLamp updates;                // muss das letzte Member bleiben
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GrazeEditor)
 };

@@ -80,7 +80,7 @@ GrazeProcessor::GrazeProcessor()
         for (int t = 0; t < graze::kTargets; ++t) m.extra[t] = raw (cellId (s, t));
     }
     modulator.prepare();
-    loadPreset (graze::kBankSize + 3);   // STEADY BARN
+    loadPreset (graze::kStartPreset);   // STEADY BARN
 }
 
 bool GrazeProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -368,8 +368,9 @@ void GrazeProcessor::setStateInformation (const void* data, int size)
     apvts.replaceState (state);
     const auto l = old ? String() : state["locks"].toString();
     for (int i = 0; i < graze::kLanes * 16; ++i) locks[(size_t) i] = (int8_t) (i < l.length() ? jlimit (0, 2, (int) (l[i] - '0')) : 0);
-    presetIndex = jlimit (0, graze::kNumPresets - 1, (int) state.getProperty ("preset", 0));
-    presetName = state.getProperty ("presetName", "GRAZE").toString(); dirty = state.getProperty ("dirty", false);
+    presetName = state.getProperty ("presetName", "GRAZE").toString();
+    presetIndex = 0; for (int i = 0; i < graze::kNumPresets; ++i) if (presetName == graze::kPresets[i].name) presetIndex = i;   // ueber den Namen, Nummern aendern sich. Fehlt er: vorn anfangen
+    dirty = state.getProperty ("dirty", false);
     look = jlimit (0, 3, (int) state.getProperty ("look", 1));
     modOpen = state.getProperty ("modOpen", false);
     sizePercent = jlimit (50, 150, (int) state.getProperty ("size", 90));

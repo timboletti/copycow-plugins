@@ -195,9 +195,9 @@ struct GrazeEditor::Screen : Component
             const float y = 44.0f + (float) i * 22; if (i == bank) { g.setColour (Colour (0xff5b2f9c)); g.fillRect (12.0f, y, 104.0f, 21.0f); }
             text (g, graze::kBanks[i], 18, y + 16, i == bank ? Colours::white : rose, 19);
         }
-        for (int q = 0; q < 10; ++q) for (int k = 0; k < 3; ++k)
+        for (int i = graze::kBankStart[bank]; i < graze::kBankStart[bank + 1]; ++i)
         {
-            const int i = bank * graze::kBankSize + q * 3 + k; const float x = 132 + (float) k * 246, y = 44 + (float) q * 30.8f; const bool on = i == proc.presetIndex; const auto& p = graze::kPresets[i];
+            const int q = (i - graze::kBankStart[bank]) / 3, k = (i - graze::kBankStart[bank]) % 3; const float x = 132 + (float) k * 246, y = 44 + (float) q * 30.8f; const auto& p = graze::kPresets[i]; const bool on = proc.presetName == p.name;
             if (on) { g.setColour (pink); g.fillRect (x, y, 240.0f, 28.0f); }
             text (g, p.name, x + 6, y + 20, on ? dark : mint, 20); if (p.kit909) text (g, "909", x + 234, y + 19, on ? dark : Colour (0xff6a5bb0), 15, 2); else text (g, "808", x + 234, y + 19, on ? dark : Colour (0xff6a5bb0), 15, 2);
         }
@@ -213,7 +213,7 @@ struct GrazeEditor::Screen : Component
         {
             if (p.y < 40) { if (p.x > 740) browser = false; repaint(); return; }
             if (p.x < 124) bank = jlimit (0, graze::kNumBanks - 1, (int) ((p.y - 44) / 22));
-            else { const int c = (int) ((p.x - 132) / 246), q = (int) ((p.y - 44) / 30.8f); if (p.x >= 132 && c < 3 && q >= 0 && q < 10) proc.loadPreset (bank * graze::kBankSize + q * 3 + c); }
+            else { const int c = (int) ((p.x - 132) / 246), q = (int) ((p.y - 44) / 30.8f); const int i = graze::kBankStart[bank] + q * 3 + c; if (p.x >= 132 && p.y >= 44 && c < 3 && i < graze::kBankStart[bank + 1]) proc.loadPreset (i); }
             repaint(); return;
         }
         const bool euclid = proc.currentSettings().euclid;

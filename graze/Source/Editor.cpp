@@ -117,7 +117,7 @@ struct GrazeEditor::Device : Component
         add ({ 853, 541, 66, 66 }, "On", toggle ("on", "GRAZE"));
         add ({ 30, 806, 60, 34 }, "90 %", [this] { ed.proc.sizePercent = 90; ed.applySize(); screen.message ("SIZE", "90%"); });
         add ({ 92, 806, 32, 34 }, "Smaller", [this] { ed.stepSize (-1); }); add ({ 124, 806, 32, 34 }, "Bigger", [this] { ed.stepSize (1); });
-        add ({ 690, 26, 230, 66 }, "GRAZE " JucePlugin_VersionString, {}); presses.getLast()->setMouseCursor (MouseCursor::NormalCursor);
+        add ({ 690, 26, 230, 66 }, "GRAZE " JucePlugin_VersionString, {}); badge = presses.getLast();
         add ({ 872, 790, 56, 66 }, "MILK-SHAKE", [this] { ed.toggleDrawer(); });
         const char* looks[] = { "Metal", "Wood", "Cowhide" };
         for (int i = 0; i < 3; ++i) add ({ 467 + 32 * i, 806, 32, 34 }, looks[i], [this, i] { ed.setLook (i + 1); });
@@ -162,7 +162,7 @@ struct GrazeEditor::Device : Component
         const auto now = ed.proc.currentSettings();
         for (int l = 0; l < graze::kLanes; ++l) if (now.lane[l]) light (g, { specs[l].x - 9, 521, 18, 18 }, 0.3f + 0.7f * ed.glow[l], true, 9);   // an = glimmt, Schlag = hell
     }
-    GrazeEditor& ed; Screen screen; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
+    GrazeEditor& ed; Screen screen; OwnedArray<Knob> knobs; OwnedArray<Press> presses; Press* badge = nullptr;
     Image shots[3], lit, leverUp = picture (BinaryData::hebel_auf_png, BinaryData::hebel_auf_pngSize), leverDown = picture (BinaryData::hebel_ab_png, BinaryData::hebel_ab_pngSize); std::unique_ptr<Drawable> title, minis, logo; int rnd = 0; int state = -1;
 };
 
@@ -244,6 +244,7 @@ GrazeEditor::GrazeEditor (GrazeProcessor& p) : AudioProcessorEditor (p), proc (p
     drawer = std::make_unique<Drawer> (*this); addChildComponent (*drawer); drawer->setBounds (0, H + 8, W, Drawer::height); drawer->setVisible (proc.modOpen);
     mapLayer = std::make_unique<MapLayer> (*this); addChildComponent (*mapLayer); mapLayer->setBounds (0, 0, W, H);
     setResizable (false, false); applySize(); startTimerHz (30);
+    updates.attach (*device, *device->badge, { 43, 125, 874, Screen::height - 6 }, pixelFace(), "graze", "GRAZE", JucePlugin_VersionString);
 }
 GrazeEditor::~GrazeEditor() { stopTimer(); }
 void GrazeEditor::resized() { const auto t = AffineTransform::scale ((float) proc.sizePercent / 100.0f); if (device) device->setTransform (t); if (drawer) drawer->setTransform (t); if (mapLayer) mapLayer->setTransform (t); }
