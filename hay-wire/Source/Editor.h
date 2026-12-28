@@ -2,7 +2,7 @@
 #include "Processor.h"
 #include "updatelamp.h"
 
-// Alle Masse bei 100 %: Geraet 1120 x 846
+// Alle Masse bei 100 %: Geraet 1120 x 910
 class HayEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, private juce::Timer
 {
 public:
@@ -13,8 +13,15 @@ public:
 private:
     struct Knob; struct Press; struct Screen; struct Device;
     void timerCallback() override;
-    void setLook (int); void stepSize (int); void applySize();
-    HayProcessor& proc; std::unique_ptr<Device> device; juce::TooltipWindow tooltips { this, 400 };
+    void setLook (int); void setCows (bool); void stepSize (int); void applySize();
+    HayProcessor& proc; std::unique_ptr<Device> device; 
+    struct TipLook : juce::LookAndFeel_V4      // Hinweise in Displayfarben, bleiben im Fenster
+    {
+        static juce::TextLayout layout (const juce::String&, float w);
+        juce::Rectangle<int> getTooltipBounds (const juce::String&, juce::Point<int>, juce::Rectangle<int>) override;
+        void drawTooltip (juce::Graphics&, const juce::String&, int, int) override;
+    } tipLook;
+    juce::TooltipWindow tooltips { this, 700 };
     copycow::UpdateLamp updates;      // immer als letztes
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HayEditor)
 };

@@ -4,7 +4,7 @@ using namespace juce;
 
 namespace
 {
-constexpr int W = 1120, H = 846, SW = 1040, SH = 270;
+constexpr int W = 1120, H = 910, SW = 1040, SH = 270;
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 const Colour ink (0xff14110f), cream (0xfff6ecd0), mint (0xff7dffe6), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), lilac (0xffb79bff), dark (0xff08061a), pale (0xffb3a6ea), night (0xff1d164a), plum (0xff33205f), hayCol (0xffeeb244);
 Typeface::Ptr timFace()   { static auto t = Typeface::createSystemTypefaceFor (BinaryData::Tim_ttf, BinaryData::Tim_ttfSize); return t; }
@@ -30,16 +30,17 @@ String count (int n, const char* one, const char* many) { return String (n) + (n
 
 const char* moodNames[] = { "SOBER", "DRUNK", "STONED", "CROSSFADED", "SPACED OUT", "LOST IN SPACE", "HIGH ORBIT", "TOTALLY GONE" };
 const uint32 moodColours[] = { 0xffa79ae0, 0xffff9d3d, 0xff8dff6a, 0xffffe45c, 0xffb79bff, 0xffff6ba6, 0xff7dffe6, 0xffff3d8b };
-struct Lever { const char *id, *label; int x; const char* on; float font; };
-const Lever levers[] = { { "drunk", "DRUNK", 536, "STAGGERS AND SLIPS", 20 }, { "stoned", "STONED", 632, "LATE AND FORGETFUL", 20 }, { "spaced", "SPACED OUT", 732, "EXTRA NOTES FLOAT UP", 18 }, { "run", "RUN", 944, "ON", 20 } };
+struct Lever { const char *id, *label; int x; const char* on; float font; const char* tip; };
+const Lever levers[] = { { "drunk", "DRUNK", 556, "STAGGERS AND SLIPS", 20, "Stumbles around the beat, sometimes steps back and hits a wrong neighbour now and then." }, { "stoned", "STONED", 640, "LATE AND FORGETFUL", 20, "Hangs behind the beat, forgets hops and gets stuck on a stack." }, { "spaced", "SPACED OUT", 732, "EXTRA NOTES FLOAT UP", 18, "Sends three quieter notes after each one, up to two octaves higher." }, { "run", "RUN", 962, "ON", 20, "Down it plays along with the song, up it stays silent." } };
 float smooth (float x) { return x * x * (3 - 2 * x); }
 constexpr float ground = 219, bale = 13.2f; float colX (int k) { return 72.0f + 128.0f * (float) k; } float topY (float n) { return ground - (n + 1) * bale; }
 }
 
 //==============================================================================
-struct HayEditor::Knob : Component
+struct HayEditor::Knob : Component, TooltipClient
 {
-    struct Spec { String id, name, label; float x, y, r, labelY, font; };
+    struct Spec { String id, name, label; float x, y, r, labelY, font; const char* tip; };
+    String getTooltip() override { return isMouseButtonDown() ? String() : String (spec.tip); }
     Knob (HayEditor& e, Spec s) : ed (e), spec (s), param (*e.proc.apvts.getParameter (s.id)) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (s.name); setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (4).toNearestInt()); }
     bool hitTest (int x, int y) override { return Point<int> (x, y).toFloat().getDistanceFrom (getLocalBounds().toFloat().getCentre()) <= spec.r; }
     void paint (Graphics& g) override
@@ -67,7 +68,7 @@ struct HayEditor::Press : Component, SettableTooltipClient
 };
 
 //==============================================================================
-struct HayEditor::Screen : Component
+struct HayEditor::Screen : Component, TooltipClient
 {
     explicit Screen (HayEditor& e) : ed (e), proc (e.proc) { setMouseCursor (MouseCursor::PointingHandCursor); const auto s = proc.settings(); for (int k = 0; k < 8; ++k) lift[k] = (float) s.stack[k].note; }
     void message (const String& a, const String& b) { msgA = a; msgB = b; msgUntil = Time::getMillisecondCounter() + 1600; repaint(); }
@@ -76,8 +77,8 @@ struct HayEditor::Screen : Component
     void land (const HayProcessor::Step& e)
     {
         const auto& h = e.hop; const int k = h.stack;
-        if (k != cow.at || h.fresh) { cow.from = cow.at; cow.y0 = lift[cow.at]; cow.far = std::abs (k - cow.at) > 2; if (k != cow.at) cow.face = k > cow.at ? 1.0f : -1.0f; cow.at = k; cow.walk = 0; cow.walkTime = jmin (0.16f, e.seconds * 0.7f); } else { cow.jump = 0; cow.jumpTime = jmin (0.3f, e.seconds * 0.85f); }
-        cow.hop = h.hop; cow.next = h.next; cow.wild = h.wildNext; cow.soft = h.silent; if (h.say) { cow.say = h.say; cow.sayTime = 1; } if (h.cameWild) cow.crazy = 1; squash[k] = h.silent ? 0.35f : 1.0f; flash = 1;
+        if (k != cow.at || h.fresh) { cow.from = cow.at; cow.fromHop = cow.hop; cow.y0 = lift[cow.at]; cow.far = std::abs (k - cow.at) > 2; if (k != cow.at) cow.face = k > cow.at ? 1.0f : -1.0f; cow.at = k; cow.walk = 0; cow.walkTime = jmin (0.16f, e.seconds * 0.7f); } else { cow.jump = 0; cow.jumpTime = jmin (0.3f, e.seconds * 0.85f); }
+        cow.hop = h.hop; cow.slip = h.sounds ? h.slip : 0; cow.next = h.next; cow.wild = h.wildNext; cow.soft = h.silent; if (h.say) { cow.say = h.say; cow.sayTime = 1; } if (h.cameWild) cow.crazy = 1; squash[k] = h.silent ? 0.35f : 1.0f; flash = 1;
         if (! h.sounds) return; glow[k] = 1; fade[k] = h.tie > 1 ? 1.0f / ((float) h.tie * e.seconds) : 3.2f; const float top = topY (lift[k]);
         for (int j = 0; j < (h.cameWild ? 14 : h.loud ? 8 : 4); ++j) if (straw.size() < 80) { const float up = h.cameWild || h.loud ? 1.6f : 1.0f; straw.push_back ({ colX (k) + rnd (-30, 30), top, rnd (-50, 50), rnd (-70, -20) * up, 1, rnd (0, 3) }); }
         if (h.spaced) for (int j = 1; j < 4; ++j) if (ghosts.size() < 40) ghosts.push_back ({ k, topY (lift[k]), -0.22f * (float) j, j });
@@ -110,11 +111,12 @@ struct HayEditor::Screen : Component
         const auto s = proc.settings(); const bool play = proc.playing.load(); const int mood = (s.drunk ? 1 : 0) | (s.stoned ? 2 : 0) | (s.spaced ? 4 : 0); const float t = time;
         const String name = proc.presetName + (proc.dirty ? " *" : ""); text (g, "<", 14, 26, mint, 24); text (g, name, 34, 26, yellow, 22); nameEnd = 38 + widthOf (pixel (22), name); text (g, ">", nameEnd + 4, 26, mint, 24);
         text (g, moodNames[mood], 338, 26, Colour (moodColours[mood]), 22, 1); chip (g, 420, 38, hay::kKeys[s.key]); chip (g, 462, 44, (s.octave > 0 ? "+" : "") + String (s.octave)); chip (g, 510, 100, hay::kScaleNames[s.scale]);
-        const bool snd = proc.value ("sound") > 0.5f; chip (g, 620, 62, snd ? "SOUND" : "MIDI", snd ? mint : rose); chip (g, 686, 92, "DRAG MIDI");
+        const bool snd = proc.value ("sound") > 0.5f; chip (g, 620, 62, snd ? hay::kToneNames[tone()] : "MIDI", snd ? mint : rose); chip (g, 686, 92, "DRAG MIDI");
         if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, 1028, 26, mint, 20, 2); text (g, msgA, 1020 - widthOf (pixel (20), msgB), 26, rose, 20, 2); } else if (const int up = proc.transpose.load()) text (g, "KEYS " + String (up > 0 ? "+" : "") + String (up), 1028, 26, yellow, 20, 2); else text (g, loopText (s), 1028, 26, pale, 20, 2);
 
         Graphics::ScopedSaveState outer (g); g.reduceClipRegion (3, 34, SW - 6, SH - 37); g.setColour (Colour (0xff0d0a26)); g.fillRect (8, 36, 1024, 183);
         for (int n = 0; n < 10; n += hay::kScaleSize[s.scale]) { const float y = topY ((float) n) + bale; const float dash[] = { 4, 5 }; g.setColour (violet.withAlpha (0.5f)); g.drawDashedLine ({ 8, y, 1032, y }, dash, 2, 1.0f); }
+        if (proc.cows == 0) { paintClean (g, s, play); for (int k = 0; k < 8; ++k) paintHops (g, s, k, play); return; }
         g.setColour (Colour (0xffffe9a0)); g.fillEllipse (987, 49, 26, 26); g.setColour (Colour (0xff0d0a26)); g.fillEllipse (982, 46, 24, 24);
         if (s.spaced) for (int j = 0; j < 46; ++j) { const float z = j % 7 ? 1.6f : 2.6f; g.setColour ((j % 5 ? pale : Colours::white).withAlpha (0.3f + 0.5f * std::abs (std::sin (t * 0.8f + (float) j)))); g.fillRect (14 + std::fmod ((float) j * 137.5f, 1010.0f), 40 + std::fmod ((float) j * 61.8f, 150.0f), z, z); }
         if (s.stoned) for (int j = 0; j < 7; ++j) { const float u = std::fmod (t * 0.05f + (float) j * 0.145f, 1.0f), x = -60 + u * 1160, y = 90 + (float) (j * 37 % 90) + std::sin (t * 0.5f + (float) j) * 8; g.setColour (Colour (0xff8dff6a).withAlpha (0.1f * std::sin (u * MathConstants<float>::pi))); g.fillEllipse (x - 95, y - 13, 190, 26); }
@@ -124,6 +126,32 @@ struct HayEditor::Screen : Component
         for (auto& q : straw) { Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (q.turn + q.life * 3).translated (q.x, q.y)); g.setColour (yellow.withAlpha (q.life)); g.fillRect (-5.0f, -0.8f, 10.0f, 1.6f); }
         for (auto& q : ghosts) if (q.life >= 0) { const float w = 76.0f - (float) q.j * 16; g.setColour (lilac.withAlpha ((1 - q.life) * (0.75f - (float) q.j * 0.15f))); g.drawRoundedRectangle (colX (q.at) - w / 2 + std::sin (q.life * 5 + (float) q.j) * 6, q.y - 48 - q.life * 60, w, 9, 3, 1.6f); }
         paintCow (g, s, mood, play); for (int k = 0; k < 8; ++k) paintHops (g, s, k, play);
+    }
+    // ---------------------------------------------------------------- COWS aus: nur Noten, Weg und Abspielpunkt
+    Point<float> spot (const hay::Settings& s, int k, int hop, float note) const { const int n = s.stack[k].hops; const auto r = hopArea (k, n, jlimit (0, n - 1, hop)); return { r.getCentreX(), topY (note) - 8 }; }
+    void paintClean (Graphics& g, const hay::Settings& s, bool play)
+    {
+        for (int n = 0; n <= 10; ++n) { g.setColour (violet.withAlpha (n % hay::kScaleSize[s.scale] ? 0.1f : 0.0f)); g.fillRect (8.0f, ground - (float) n * bale, 1024.0f, 1.0f); }
+        for (int k = 0; k < 8; ++k)
+        {
+            const auto& a = s.stack[k]; const bool on = s.live (k), here = play && k == cow.at; const float al = on ? 1.0f : 0.25f, y = topY (lift[k]), x = colX (k) - 58;
+            g.setGradientFill (ColourGradient (violet.withAlpha ((here ? 0.42f : 0.24f) * al), 0, y, violet.withAlpha (0.03f), 0, ground, false)); g.fillRect (x, y, 114.0f, ground - y);
+            for (int j = 0; j < a.hops; ++j)
+            {
+                auto r = hopArea (k, a.hops, j).withY (y).withHeight (bale - 2.0f); const int st = a.hop[j]; const bool quiet = st == hay::Silent, hit = here && j == cow.hop, joined = a.hold && ! quiet && j + 1 < a.hops && a.hop[j + 1] != hay::Silent; if (joined) r = r.withWidth (r.getWidth() + 2);
+                if (quiet) { g.setColour ((hit ? pale : violet).withMultipliedAlpha (0.55f * al)); g.drawRect (r.reduced (0, 0.5f), 1.0f); continue; }
+                const float lit = (hit || (here && a.hold)) ? glow[k] : 0.0f; if (lit > 0.05f) { g.setColour (pink.withAlpha (0.25f * lit)); g.fillRoundedRectangle (r.expanded (5), 5); }
+                g.setColour ((st == hay::Loud ? mint : Colour (0xff3f9d9b)).interpolatedWith (pink, jmin (1.0f, lit * 1.4f)).withMultipliedAlpha (al)); g.fillRect (r);
+            }
+            if (! on) text (g, "SKIPPED", colX (k), y - 6, Colour (0xff8f84c4), 18, 1);
+        }
+        g.setColour (Colour (0xff5b46b0)); g.fillRect (8.0f, ground - 0.5f, 1024.0f, 1.5f); if (! play) return;
+        for (auto& q : ghosts) if (q.life >= 0) { const float w = 60.0f - (float) q.j * 14; g.setColour (lilac.withAlpha ((1 - q.life) * 0.7f)); g.fillRect (colX (q.at) - w / 2, q.y - 14 - q.life * 60, w, 2.0f); }
+        const float e = smooth (cow.walk); const auto to = spot (s, cow.at, cow.hop, lift[cow.at] + (float) cow.slip), from = spot (s, cow.from, cow.fromHop, cow.y0);
+        if (cow.next != cow.at && s.live (cow.next)) { const auto n = spot (s, cow.next, 0, lift[cow.next]); const float dash[] = { 3, 5 }; g.setColour ((cow.wild ? pink : pale).withAlpha (0.6f)); g.drawDashedLine ({ to, n }, dash, 2, cow.wild ? 2.0f : 1.4f); g.drawEllipse (Rectangle<float> (9, 9).withCentre (n), 1.4f); }
+        if (cow.slip != 0) { g.setColour (pink); g.drawRect (hopArea (cow.at, s.stack[cow.at].hops, cow.hop).withY (to.y + 8).withHeight (bale - 2), 1.6f); }
+        const auto p = cow.at != cow.from || cow.walk < 1 ? from + (to - from) * e : to; if (cow.walk < 1) { g.setColour (cream.withAlpha (0.5f * (1 - e))); g.drawLine ({ from, p }, 2.0f); }
+        g.setColour (cream.withAlpha (0.18f + 0.2f * glow[cow.at])); g.fillEllipse (Rectangle<float> (20, 20).withCentre (p)); g.setColour (cream); g.fillEllipse (Rectangle<float> (9, 9).withCentre (p));
     }
     void paintStack (Graphics& g, const hay::Settings& s, int k)
     {
@@ -150,6 +178,11 @@ struct HayEditor::Screen : Component
         for (int j = 0; j < a.hops; ++j)
         {
             auto r = hopArea (k, a.hops, j); const int st = a.hop[j]; const bool quiet = st == hay::Silent, hit = now && j == cow.hop; if (a.hold && ! quiet && j + 1 < a.hops && a.hop[j + 1] != hay::Silent) r = r.withWidth (r.getWidth() + 2);
+            if (proc.cows == 0)      // ohne Huf: Balken fuer normal und laut, Rahmen fuer still
+            {
+                const float tall = st == hay::Loud ? 16.0f : 8.0f; g.setColour (Colour (0xff120e30).withMultipliedAlpha (al)); g.fillRect (r); g.setColour ((hit ? pink : quiet ? violet : st == hay::Loud ? mint : Colour (0xff3f9d9b)).withMultipliedAlpha (al)); const auto b = r.withTop (r.getBottom() - tall);
+                if (quiet) g.drawRect (r.withTop (r.getBottom() - 8).reduced (0.5f, 0), 1.0f); else g.fillRect (b); continue;
+            }
             g.setColour ((hit ? (quiet ? Colour (0xff5b2f9c) : pink) : quiet ? Colour (0xff120e30) : st == hay::Loud ? Colour (0xffb9791f) : Colour (0xff4a3414)).withMultipliedAlpha (al)); g.fillRect (r);
             if (! quiet) { g.setColour ((hit ? Colours::white : hayCol).withMultipliedAlpha (al)); g.fillRect (r.withTop (r.getBottom() - 2)); if (st == hay::Loud) g.fillRect (r.withHeight (2)); }
             const float z = st == hay::Loud ? 1.2f : 1.0f; Path hoof; for (float d : { -1.0f, 1.0f }) { hoof.startNewSubPath (d, -6); hoof.quadraticTo (d * 5.5f, -4, d * 5, 3); hoof.quadraticTo (d * 3, 6, d, 3.5f); hoof.closeSubPath(); }
@@ -202,6 +235,25 @@ struct HayEditor::Screen : Component
     static const String& names (int i) { static const StringArray all = [] { StringArray a; for (int n = 0; n < hay::kNumPresets; ++n) a.add (String (hay::makePreset (n).name)); return a; }(); return all.getReference (i); }
 
     // ---------------------------------------------------------------- Maus
+    String getTooltip() override
+    {
+        if (isMouseButtonDown() || browser) return {}; const auto p = getMouseXYRelative().toFloat();
+        if (p.y < 34)
+        {
+            if (p.x < 30) return "Previous preset."; if (p.x < nameEnd) return "Opens the list of presets."; if (p.x < nameEnd + 20) return "Next preset.";
+            if (p.x >= 420 && p.x < 460) return "The key. Click for the next one, Shift-click goes back."; if (p.x >= 460 && p.x < 508) return "Moves everything by octaves. Click goes up, Shift-click goes down."; if (p.x >= 508 && p.x < 612) return "The scale all notes come from. Click for the next one, Shift-click goes back.";
+            if (p.x >= 618 && p.x < 684) return "The built-in sound: PLUCK, BASS, KEYS or BELL. MIDI is silent and only plays your synth."; if (p.x >= 684 && p.x < 780) return "Drag this into a clip slot to get the melody as MIDI, 4 bars or 8 with HOME at 8."; if (p.x > 800) return "How long one round of all stacks is."; return {};
+        }
+        const float x = p.x - (colX (column (p.x)) - 58);
+        if (p.y >= 245) return x > 75 ? "SKIP leaves this stack out. Its settings are kept." : x > 35 ? "HOLD joins the hops into one long note, up to the next silent one." : "The note of this stack.";
+        if (p.y >= 221) return "One field per hop. Click for normal, loud or silent. Drag sideways for more or fewer hops."; return "Drag up or down to set the note. Drag across to paint a melody.";
+    }
+    int tone() const { return jlimit (0, hay::kTones - 1, roundToInt (proc.value ("tone"))); }
+    void nextTone()      // PLUCK, BASS, KEYS, BELL, MIDI
+    {
+        const bool on = proc.value ("sound") > 0.5f, back = ModifierKeys::currentModifiers.isShiftDown() || ModifierKeys::currentModifiers.isPopupMenu(); int n = (on ? tone() : hay::kTones) + (back ? hay::kTones : 1); n %= hay::kTones + 1;
+        if (n < hay::kTones) proc.setParam ("tone", (float) n); proc.setParam ("sound", n < hay::kTones ? 1.0f : 0.0f); message ("SOUND", n < hay::kTones ? hay::kToneNames[n] : "OFF, MIDI ONLY");
+    }
     static int column (float x) { return jlimit (0, 7, (int) std::floor ((x - 8) / 128)); }
     void setNote (Point<float> p) { const int k = column (p.x), n = jlimit (0, 9, roundToInt ((ground - p.y) / bale - 1)); proc.setParam (HayProcessor::sid (k, "Note"), (float) n); proc.dirty = true; message ("STACK " + String (k + 1), HayProcessor::noteName (hay::pitch (proc.settings(), n))); }
     void setHops (int k, int n) { proc.setParam (HayProcessor::sid (k, "Hops"), (float) jlimit (1, 8, n)); proc.dirty = true; message ("STACK " + String (k + 1), count (jlimit (1, 8, n), " HOP", " HOPS")); }
@@ -218,7 +270,7 @@ struct HayEditor::Screen : Component
         {
             if (p.x < 30) proc.loadPreset (proc.presetIndex - 1); else if (p.x < nameEnd) { browser = true; bank = hay::bankOf (proc.presetIndex); } else if (p.x < nameEnd + 20) proc.loadPreset (proc.presetIndex + 1);
             else if (p.x >= 420 && p.x < 460) cycle ("key", 12, "KEY", hay::kKeys); else if (p.x >= 460 && p.x < 508) cycle ("octave", 6, "OCTAVE", nullptr, -1); else if (p.x >= 508 && p.x < 612) cycle ("scale", hay::kScales, "SCALE", hay::kScaleNames);
-            else if (p.x >= 618 && p.x < 684) { const bool on = proc.value ("sound") > 0.5f; proc.setParam ("sound", on ? 0.0f : 1.0f); message ("SOUND", on ? "OFF, MIDI ONLY" : "ON"); } else if (p.x >= 684 && p.x < 780) { mode = Clip; message ("DRAG", "INTO A CLIP SLOT"); } repaint(); return;
+            else if (p.x >= 618 && p.x < 684) nextTone(); else if (p.x >= 684 && p.x < 780) { mode = Clip; message ("DRAG", "INTO A CLIP SLOT"); } repaint(); return;
         }
         const int k = column (p.x); const float x = p.x - (colX (k) - 58); stack = k; const auto s = proc.settings();
         if (p.y >= 245) { if (x > 75) { const bool on = ! s.stack[k].skip; proc.setParam (HayProcessor::sid (k, "Skip"), on ? 1.0f : 0.0f); message ("STACK " + String (k + 1), on ? "SKIPPED" : "BACK IN"); } else if (x > 35) { const bool on = ! s.stack[k].hold; proc.setParam (HayProcessor::sid (k, "Hold"), on ? 1.0f : 0.0f); message ("STACK " + String (k + 1), on ? "HELD AS ONE NOTE" : "SEPARATE HOPS"); } proc.dirty = true; return; }
@@ -233,7 +285,7 @@ struct HayEditor::Screen : Component
     }
     void mouseUp (const MouseEvent&) override { if (mode == Hops && ! moved) { const int v = (proc.getHop (stack, hopAt) + 1) % 3; proc.setHop (stack, hopAt, v); const char* w[] = { "NORMAL", "LOUD", "SILENT" }; message ("HOP " + String (hopAt + 1), w[v]); } mode = None; }
 
-    struct Cow { int at = 0, from = 0, hop = 0, next = 1, say = 0; float y0 = 0, walk = 1, walkTime = 0.15f, jump = 1, jumpTime = 0.2f, face = 1, crazy = 0, sayTime = 0; bool wild = false, soft = false, far = false; } cow;
+    struct Cow { int at = 0, from = 0, fromHop = 0, slip = 0, hop = 0, next = 1, say = 0; float y0 = 0, walk = 1, walkTime = 0.15f, jump = 1, jumpTime = 0.2f, face = 1, crazy = 0, sayTime = 0; bool wild = false, soft = false, far = false; } cow;
     struct Straw { float x, y, vx, vy, life, turn; }; struct Ghost { int at; float y, life; int j; }; std::vector<Straw> straw; std::vector<Ghost> ghosts;
     enum Mode { None, Notes, Hops, Clip } mode = None; int stack = 0, hopAt = 0, hops0 = 1, bank = 0; bool moved = false, browser = false;
     HayEditor& ed; HayProcessor& proc; float lift[8] {}, glow[8] {}, fade[8] { 3, 3, 3, 3, 3, 3, 3, 3 }, squash[8] {}, time = 0, flash = 0, nameEnd = 200; uint32 msgUntil = 0; String msgA, msgB; Random dice;
@@ -246,12 +298,20 @@ struct HayEditor::Device : Component
     {
         setOpaque (true); shots[0] = picture (BinaryData::metall_jpg, BinaryData::metall_jpgSize); shots[1] = picture (BinaryData::holz_jpg, BinaryData::holz_jpgSize); shots[2] = picture (BinaryData::fell_jpg, BinaryData::fell_jpgSize); lit = picture (BinaryData::an_jpg, BinaryData::an_jpgSize);
         title = vector (BinaryData::titel_svg, BinaryData::titel_svgSize); minis = vector (BinaryData::minis_svg, BinaryData::minis_svgSize); logo = vector (BinaryData::logo_svg, BinaryData::logo_svgSize); addAndMakeVisible (screen); screen.setBounds (40, 130, SW, SH);
-        for (int k = 0; k < 8; ++k) { const float x = 112.0f + 128.0f * (float) k; const String n = "STACK " + String (k + 1); knob ({ HayProcessor::sid (k, "Note"), n, "NOTE", x, 486, 38, 539, 23 }); knob ({ HayProcessor::sid (k, "Hops"), n, "HOPS", x, 584, 27, 624, 20 }); }
-        knob ({ "route", "ROUTE", "ROUTE", 100, 704, 30, 758, 20 }); knob ({ "speed", "ONE HOP", "SPEED", 188, 704, 30, 758, 20 }); knob ({ "length", "LENGTH", "LENGTH", 272, 704, 27, 758, 20 }); knob ({ "swing", "SWING", "SWING", 352, 704, 27, 758, 20 }); knob ({ "home", "BACK HOME", "HOME", 432, 704, 27, 758, 20 }); knob ({ "wire", "HAYWIRE", "HAYWIRE", 846, 704, 42, 760, 23 });
-        for (auto& l : levers) add ({ l.x - 38, 662, 76, 84 }, l.label, [this, l] { const bool on = proc.value (l.id) > 0.5f; proc.setParam (l.id, on ? 0.0f : 1.0f); if (String (l.id) != "run") proc.dirty = true; screen.message (l.label, on ? "OFF" : l.on); repaint(); });
-        add ({ 994, 672, 64, 64 }, "Random", [this] { proc.randomise(); rnd = 6; screen.browser = false; repaint(); });
-        add ({ 30, 798, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; ed.applySize(); screen.message ("SIZE", "90%"); }); add ({ 92, 798, 32, 34 }, "Smaller", [this] { ed.stepSize (-1); }); add ({ 124, 798, 32, 34 }, "Bigger", [this] { ed.stepSize (1); });
-        add ({ 850, 26, 230, 66 }, "HAY-WIRE " JucePlugin_VersionString, {}); badge = presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) add ({ 547 + 32 * i, 798, 32, 34 }, looks[i], [this, i] { ed.setLook (i + 1); });
+        for (int k = 0; k < 8; ++k) { const float x = 112.0f + 128.0f * (float) k; const String n = "STACK " + String (k + 1); knob ({ HayProcessor::sid (k, "Note"), n, "NOTE", x, 508, 38, 561, 23, "The note this stack plays, in ten steps of the scale. Turn right for higher." }); knob ({ HayProcessor::sid (k, "Hops"), n, "HOPS", x, 606, 27, 646, 20, "How often the note repeats before moving on, 1 to 8 times." }); }
+        knob ({ "route", "ROUTE", "ROUTE", 80, 754, 30, 807, 20, "The order the stacks are played in: onward, backward, there and back, zigzag or every third." }); knob ({ "speed", "ONE HOP", "SPEED", 283, 754, 30, 807, 20, "How long one hop lasts. Left is slow (1/4), right is fast (1/32)." }); knob ({ "length", "LENGTH", "LENGTH", 367, 754, 27, 807, 20, "How long each note rings. Left is short and dry, right almost runs into the next one." }); knob ({ "swing", "SWING", "SWING", 447, 754, 27, 807, 20, "Pushes every second hop later, for a shuffle. Fully left is straight." }); knob ({ "home", "BACK HOME", "HOME", 164, 754, 27, 807, 20, "Starts the melody over every 1, 2, 4 or 8 bars. Fully left it never does and drifts against the beat." }); knob ({ "wire", "HAYWIRE", "HAYWIRE", 836, 754, 42, 807, 23, "Jumps to other stacks by chance and makes the three moods stronger. Your melody stays stored." });
+        for (auto& l : levers) add ({ l.x - 38, 710, 76, 86 }, l.tip, [this, l] { const bool on = proc.value (l.id) > 0.5f; proc.setParam (l.id, on ? 0.0f : 1.0f); if (String (l.id) != "run") proc.dirty = true; screen.message (l.label, on ? "OFF" : l.on); repaint(); });
+        add ({ 1008, 722, 64, 64 }, "Rolls a new melody with new hops, moods and chance. Your sound stays as it is.", [this] { proc.randomise(); rnd = 6; screen.browser = false; repaint(); });
+        add ({ 30, 862, 60, 34 }, "Click for the normal size, 90%.", [this] { proc.sizePercent = 90; ed.applySize(); screen.message ("SIZE", "90%"); }); add ({ 92, 862, 32, 34 }, "Makes the window smaller.", [this] { ed.stepSize (-1); }); add ({ 124, 862, 32, 34 }, "Makes the window bigger.", [this] { ed.stepSize (1); });
+        add ({ 962, 400, 86, 18 }, "Cows and hay on or off. Without them you see plain notes. The sound never changes.", [this] { ed.setCows (proc.cows == 0); });
+        add ({ 850, 26, 230, 66 }, "HAY-WIRE " JucePlugin_VersionString, {}); badge = presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); const char* looks[] = { "Look 1: metal", "Look 2: wood", "Look 3: cowhide" }; for (int i = 0; i < 3; ++i) add ({ 547 + 32 * i, 862, 32, 34 }, looks[i], [this, i] { ed.setLook (i + 1); });
+    }
+    // Schildchen oben links auf jeder Platte
+    void plate (Graphics& g, float x, float y, const String& t)
+    {
+        GlyphArrangement a; a.addLineOfText (tim (17), t, 0, 0); Path p; a.createPath (p); const auto b = p.getBounds(); const Rectangle<float> r (x, y, b.getWidth() + 20, 21);
+        g.setColour (Colours::black.withAlpha (0.38f)); g.fillRoundedRectangle (r.translated (1.2f, 2.2f), 2); g.setGradientFill (ColourGradient (Colour (0xff2a272d), 0, r.getY(), Colour (0xff131116), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 2); g.setColour (Colours::white.withAlpha (0.18f)); g.fillRect (r.getX() + 1, r.getY(), r.getWidth() - 2, 1.0f);
+        handText (g, t, r.getCentreX(), r.getCentreY(), 17, 1, cream, 0.5f);
     }
     void knob (Knob::Spec s) { addAndMakeVisible (knobs.add (new Knob (ed, s))); }
     void add (Rectangle<int> r, const String& n, std::function<void()> f) { auto* b = presses.add (new Press (n, std::move (f))); b->setBounds (r); addAndMakeVisible (b); }
@@ -264,11 +324,13 @@ struct HayEditor::Device : Component
     void paint (Graphics& g) override
     {
         g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (shots[jlimit (1, 3, proc.look) - 1], getLocalBounds().toFloat()); const Colour c = inkFor (proc.look);
-        if (title) { if (c != shown) { title->replaceColour (shown, c); shown = c; } title->draw (g, 1.0f); } if (minis) minis->draw (g, 1.0f); handText (g, "HOP TILL YOU DROP", 40, 84, 27, 0, c); if (logo) logo->drawWithin (g, { 878, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
-        handText (g, "SIZE", 88, 815, 22, 2, c, 0.5f); handText (g, "LOOKS", 543, 815, 22, 2, c, 0.5f);
-        for (auto& l : levers) if (proc.value (l.id) > 0.5f) light (g, { (float) l.x - 38, 658, 76, 100 }, 1, false, 0);
-        for (auto* k : knobs) handText (g, k->spec.label, k->spec.x, k->spec.labelY, k->spec.font, 1, ink); for (auto& l : levers) handText (g, l.label, (float) l.x, 758, l.font, 1, ink); handText (g, "RANDOM", 1020, 758, 17, 1, ink);
-        if (rnd > 0) light (g, { 996, 674, 60, 60 }, 1, true, 12); for (int k = 0; k < 8; ++k) light (g, { 147 + 128 * (float) k, 574, 20, 20 }, led[k], true, 9);
+        if (title) { if (c != shown) { title->replaceColour (shown, c); shown = c; } title->draw (g, 1.0f); } if (minis) minis->draw (g, 1.0f, AffineTransform::translation (0, 64)); handText (g, "HOP TILL YOU DROP", 40, 84, 27, 0, c); if (logo) logo->drawWithin (g, { 878, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        text (g, "COWS", 1006, 413, Colour (0xff8d889c), 17, 2); { const bool on = proc.cows != 0; const Rectangle<float> r (1012, 402.5f, 28, 12); g.setColour (Colours::white.withAlpha (0.16f)); g.fillRoundedRectangle (r.expanded (1), 7); g.setColour (on ? Colour (0xff3f8f80) : Colour (0xff050406)); g.fillRoundedRectangle (r, 6); const auto b = Rectangle<float> (13, 10).withCentre ({ on ? 1032.5f : 1019.5f, 408.5f }); g.setGradientFill (ColourGradient (Colour (0xfff3eee2), 0, b.getY(), Colour (0xffaaa498), 0, b.getBottom(), false)); g.fillRoundedRectangle (b, 5); g.setColour (Colour (0xff6d6874)); for (float d : { -2.5f, 0.0f, 2.5f }) g.fillRect (b.getCentreX() + d - 0.4f, b.getY() + 3, 0.9f, 4.0f); }
+        handText (g, "SIZE", 88, 879, 22, 2, c, 0.5f); handText (g, "LOOKS", 543, 879, 22, 2, c, 0.5f);
+        for (auto& l : levers) if (proc.value (l.id) > 0.5f) light (g, { (float) l.x - 34, 708, 68, 92 }, 1, false, 0);
+        plate (g, 62, 441, "HAYSTACKS"); plate (g, 62, 684, "PATH"); plate (g, 268, 684, "TIME"); plate (g, 548, 684, "MOOD"); plate (g, 950, 684, "PLAY");
+        for (auto* k : knobs) handText (g, k->spec.label, k->spec.x, k->spec.labelY, k->spec.font, 1, ink); for (auto& l : levers) handText (g, l.label, (float) l.x, 807, l.font, 1, ink); handText (g, "RANDOM", 1038, 807, 17, 1, ink);
+        if (rnd > 0) light (g, { 1010, 724, 60, 60 }, 1, true, 12); for (int k = 0; k < 8; ++k) light (g, { 147 + 128 * (float) k, 596, 20, 20 }, led[k], true, 9);
     }
     HayEditor& ed; HayProcessor& proc; Screen screen; OwnedArray<Knob> knobs; OwnedArray<Press> presses; Press* badge = nullptr; Image shots[3], lit; std::unique_ptr<Drawable> title, minis, logo; Colour shown { 0xff111111 }; int rnd = 0, state = -1; float led[8] {};
 };
@@ -284,18 +346,23 @@ void HayEditor::Knob::tell()
 HayEditor::HayEditor (HayProcessor& p) : AudioProcessorEditor (p), proc (p)
 {
     if (proc.look == 0) { ApplicationProperties a; a.setStorageParameters (prefs()); proc.look = jlimit (1, 3, a.getUserSettings()->getIntValue ("look", 1)); }
-    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false); applySize(); startTimerHz (30);
+    if (proc.cows < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); proc.cows = a.getUserSettings()->getBoolValue ("cows", true); }
+    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false); tooltips.setLookAndFeel (&tipLook); applySize(); startTimerHz (30);
     updates.attach (*device, *device->badge, device->screen.getBounds().reduced (3), pixelFace(), "hay-wire", "HAY-WIRE", JucePlugin_VersionString);
 }
-HayEditor::~HayEditor() { stopTimer(); }
+HayEditor::~HayEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
+TextLayout HayEditor::TipLook::layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }
+Rectangle<int> HayEditor::TipLook::getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
+void HayEditor::TipLook::drawTooltip (Graphics& g, const String& t, int w, int h) { g.fillAll (dark); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
 void HayEditor::resized() { if (device) device->setTransform (AffineTransform::scale ((float) proc.sizePercent / 100.0f)); }
 void HayEditor::applySize() { setSize (roundToInt (W * proc.sizePercent / 100.0), roundToInt (H * proc.sizePercent / 100.0)); resized(); }
 void HayEditor::stepSize (int d) { int i = 0; while (i < numElementsInArray (sizes) - 1 && sizes[i] < proc.sizePercent) ++i; proc.sizePercent = sizes[jlimit (0, numElementsInArray (sizes) - 1, i + d)]; applySize(); device->screen.message ("SIZE", String (proc.sizePercent) + "%"); }
+void HayEditor::setCows (bool on) { proc.cows = on; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("cows", on); a.saveIfNeeded(); device->repaint(); }
 void HayEditor::setLook (int l) { proc.look = l; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("look", l); a.saveIfNeeded(); device->repaint(); }
 void HayEditor::timerCallback()
 {
-    device->screen.tick (1.0f / 30.0f); if (device->rnd > 0 && --device->rnd == 0) device->repaint (970, 650, 120, 120);
-    int st = 0; for (auto& l : levers) st = st * 2 + (proc.value (l.id) > 0.5f); if (st != device->state) { device->state = st; device->repaint (490, 652, 500, 124); }
-    for (int k = 0; k < 8; ++k) { const float v = jlimit (0.0f, 1.0f, device->screen.glow[k] * 1.2f); if (std::abs (v - device->led[k]) > 0.04f || (v < 0.02f && device->led[k] >= 0.02f)) { device->led[k] = v; device->repaint (134 + 128 * k, 561, 46, 46); } }
+    device->screen.tick (1.0f / 30.0f); if (device->rnd > 0 && --device->rnd == 0) device->repaint (984, 698, 112, 112);
+    int st = 0; for (auto& l : levers) st = st * 2 + (proc.value (l.id) > 0.5f); if (st != device->state) { device->state = st; device->repaint (510, 690, 500, 130); }
+    for (int k = 0; k < 8; ++k) { const float v = jlimit (0.0f, 1.0f, device->screen.glow[k] * 1.2f); if (std::abs (v - device->led[k]) > 0.04f || (v < 0.02f && device->led[k] >= 0.02f)) { device->led[k] = v; device->repaint (134 + 128 * k, 583, 46, 46); } }
     for (auto* k : device->knobs) if (! approximatelyEqual (k->last, k->param.getValue())) { k->last = k->param.getValue(); k->repaint(); }
 }

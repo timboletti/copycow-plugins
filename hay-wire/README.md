@@ -5,7 +5,7 @@ Prinzip "Stufen statt Schritte" angelehnt an Ryk M-185, eigener Code und eigene 
 
 - Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
 - `Source/Engine.h`: Ablauf ohne JUCE, alles folgt aus Songposition und Zufallswert, `Source/Presets.h`: Presets
-- `design/layout_hay_wire.json`: Layout fuer `render_device.py` aus dem Design-Kit, dazu im Skript das Holz `zebrano` und das Fell `jersey`
+- `design/layout_hay_wire.json`: Layout fuer `render_device.py` daneben, mit dem Holz `zebrano` und dem Fell `jersey`
 - `docs/ANLEITUNG.txt`: alle Regler, `docs/screenshots/`: Bilder der Oberflaeche in doppelter Groesse
 - Bilder neu machen: `HayTests --bilder docs/screenshots`
 

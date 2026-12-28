@@ -29,6 +29,7 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
         const String n = "Stack " + String (k + 1) + " ";
         number (HayProcessor::sid (k, "Note"), n + "Note", 0, 9, 0); number (HayProcessor::sid (k, "Hops"), n + "Hops", 1, 8, 2); flag (HayProcessor::sid (k, "Hold"), n + "Hold", false); flag (HayProcessor::sid (k, "Skip"), n + "Skip", false);
     }
+    choice ("tone", "Sound Type", StringArray (hay::kToneNames, hay::kTones), 0);      // neu in 1.2.0, darum ganz hinten
     return l;
 }
 
@@ -37,7 +38,7 @@ HayProcessor::HayProcessor() : AudioProcessor (BusesProperties().withOutput ("Ou
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     for (int k = 0; k < 8; ++k) stacks[(size_t) k] = { raw (sid (k, "Note")), raw (sid (k, "Hops")), raw (sid (k, "Hold")), raw (sid (k, "Skip")) };
     route = raw ("route"); speed = raw ("speed"); home = raw ("home"); wire = raw ("wire"); length = raw ("length"); swing = raw ("swing"); drunk = raw ("drunk"); stoned = raw ("stoned"); spaced = raw ("spaced");
-    run = raw ("run"); sound = raw ("sound"); key = raw ("key"); scale = raw ("scale"); octave = raw ("octave"); loadPreset (0);
+    run = raw ("run"); sound = raw ("sound"); tone = raw ("tone"); key = raw ("key"); scale = raw ("scale"); octave = raw ("octave"); loadPreset (0);
 }
 
 bool HayProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
@@ -110,7 +111,7 @@ void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     int count = 0, keep = 0;
     for (int i = 0; i < queued; ++i) { auto e = queue[(size_t) i]; if (e.at < size) due[(size_t) count++] = e; else { e.at -= size; queue[(size_t) keep++] = e; } }
     queued = keep; std::sort (due.begin(), due.begin() + count, [] (const Event& a, const Event& b) { return a.at != b.at ? a.at < b.at : (a.velocity <= 0) != (b.velocity <= 0) ? a.velocity <= 0 : a.pair < b.pair; });
-    int next = 0; const bool audible = sound->load() > 0.5f; if (! audible) voices.silence();
+    int next = 0; const bool audible = sound->load() > 0.5f; if (! audible) voices.silence(); voices.tone = jlimit (0, hay::kTones - 1, roundToInt (tone->load()));
     for (int n = 0; n < size; ++n)
     {
         for (; next < count && due[(size_t) next].at <= n; ++next)
@@ -175,7 +176,7 @@ File HayProcessor::writeMidiClip() const
 void HayProcessor::getStateInformation (MemoryBlock& data)
 {
     auto s = apvts.copyState(); String h; for (auto& x : hopStates) h << (int) x.load(); s.setProperty ("hopStates", h, nullptr); s.setProperty ("seed", (int) seed.load(), nullptr); s.setProperty ("preset", presetIndex, nullptr);
-    s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto x = s.createXml()) copyXmlToBinary (*x, data);
+    s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); if (cows >= 0) s.setProperty ("cows", cows, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto x = s.createXml()) copyXmlToBinary (*x, data);
 }
 void HayProcessor::setStateInformation (const void* data, int size)
 {
@@ -184,7 +185,7 @@ void HayProcessor::setStateInformation (const void* data, int size)
     seed = (uint32) (int) s.getProperty ("seed", 1); presetName = s.getProperty ("presetName", "HAY-WIRE").toString();
     presetIndex = 0; for (int i = 0; i < hay::kNumPresets; ++i) if (presetName == String (hay::makePreset (i).name)) presetIndex = i;      // gibt es das Preset nicht mehr, bleiben Name und Klang
     dirty = s.getProperty ("dirty", false);
-    look = jlimit (0, 3, (int) s.getProperty ("look", 1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90));
+    look = jlimit (0, 3, (int) s.getProperty ("look", 1)); cows = (int) s.getProperty ("cows", 1) != 0 ? 1 : 0; sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90));
 }
 AudioProcessorEditor* HayProcessor::createEditor() { return new HayEditor (*this); }
 AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new HayProcessor(); }

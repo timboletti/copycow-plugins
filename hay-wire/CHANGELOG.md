@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+
+### New
+- COWS switch at the display: turn it off for a clean view with plain notes, no cows and no hay
+- Four built-in sounds: PLUCK, BASS, KEYS and BELL. Click the sound in the display
+- Every knob, switch and part of the display explains itself when you hover over it
+
+### Changed
+- The lower controls sit on four labelled plates: PATH, TIME, MOOD and PLAY
+- The update light next to the badge is always there, dark when you are up to date
+
 ## 1.1.1 (2026-12-28)
 
 ### Changed

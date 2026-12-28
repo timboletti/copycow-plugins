@@ -1,4 +1,4 @@
-COPYCOW HAY-WIRE 1.1.1
+COPYCOW HAY-WIRE 1.2.0
 Hop till you drop
 
 HAY-WIRE erfindet Melodien und Basslinien. Eine Kuh huepft ueber acht Heustapel. Wie hoch
@@ -8,18 +8,18 @@ Die Noten kommen als MIDI heraus und auf Wunsch auch ueber einen eingebauten Kla
 
 
 INSTALLIEREN
-"CC HAY-WIRE 1.1.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HAY-WIRE 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 
 SOFORT HOEREN
-CC HAY-WIRE auf eine MIDI-Spur ziehen und Play druecken. SOUND im Display ist an.
+CC HAY-WIRE auf eine MIDI-Spur ziehen und Play druecken. Ein eigener Klang ist schon an.
 HAY-WIRE spielt nur, wenn der Song laeuft, und haengt fest an Tempo und Songposition.
 
 
 DEINEN SYNTH SPIELEN
-1. HAY-WIRE bleibt auf Spur A. Im Display auf SOUND klicken, bis dort MIDI steht.
+1. HAY-WIRE bleibt auf Spur A. Im Display auf den Klang klicken (PLUCK), bis dort MIDI steht.
 2. Synth auf MIDI-Spur B laden.
 3. Auf Spur B unter "MIDI From" Spur A waehlen, darunter CC HAY-WIRE.
 4. Monitor auf Spur B auf In stellen, Play druecken.
@@ -39,28 +39,37 @@ HOLD            Verbindet die Huepfer zu einer langen Note, bis zur naechsten st
 SKIP            Die Kuh laesst den Stapel aus. Einstellungen bleiben erhalten.
 Presetname      Oeffnet die Liste mit den Presets, < und > blaettern.
 Tonart, Oktave, Tonleiter   Antippen schaltet weiter, mit Umschalt zurueck.
+Klang           PLUCK, BASS, KEYS, BELL oder MIDI (stumm, spielt nur deinen Synth).
+                Presets und RANDOM lassen ihn in Ruhe.
+COWS            Kleiner Schalter unten rechts am Display. Aus zeigt nur Noten, Weg und
+                Abspielpunkt, ohne Kuh und Heu. Der Klang bleibt gleich.
 Oben rechts     Wie lang eine Runde ist, z. B. 18 HOPS = 1 BAR + 2/16.
 
 
 ALLE REGLER BEDIENEN
+Mit der Maus kurz darauf stehen bleiben: Ein Hinweis erklaert, was man hoert.
 Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stellt
 zurueck. Der Wert steht beim Drehen im Display.
 
 
-OBERE PLATTE
+OBERE PLATTE, HAYSTACKS
 NOTE    Ton des Stapels, zehn Stufen der Tonleiter.
 HOPS    Wie oft die Kuh dort huepft, 1 bis 8.
 LED     Leuchtet, wenn der Stapel klingt.
 
 
-UNTERE PLATTE
+UNTERE PLATTEN
+PATH
 ROUTE   Weg ueber die Stapel: ONWARD, BACKWARD, THERE AND BACK, ZIGZAG, EVERY THIRD.
-SPEED   Laenge eines Huepfers: links langsam, rechts schnell: 1/4, 1/8, 1/8 T, 1/16, 1/16 T, 1/32.
-LENGTH  Laenge der Noten.
-SWING   Schiebt jeden zweiten Huepfer nach hinten.
 HOME    Holt die Kuh alle 1, 2, 4 oder 8 Takte an den Anfang zurueck. Ganz links nie,
         dann wandert eine krumme Runde immer weiter gegen den Takt.
 
+TIME
+SPEED   Laenge eines Huepfers: links langsam, rechts schnell: 1/4, 1/8, 1/8 T, 1/16, 1/16 T, 1/32.
+LENGTH  Laenge der Noten.
+SWING   Schiebt jeden zweiten Huepfer nach hinten.
+
+MOOD
 DRUNK, STONED, SPACED OUT     Hebel unten = an. Alle drei lassen sich mischen.
   DRUNK       Torkelt vor und hinter den Beat, laeuft mal zurueck oder zu weit,
               trifft ab und zu einen Nachbarton.
@@ -70,6 +79,8 @@ DRUNK, STONED, SPACED OUT     Hebel unten = an. Alle drei lassen sich mischen.
 HAYWIRE Schickt die Kuh auf andere Stapel, spaeter mit Doppelhuepfern eine Oktave
         hoeher. Macht ausserdem die drei Launen staerker.
         Deine Melodie selbst aendert sich dabei nicht.
+
+PLAY
 RUN     Haelt HAY-WIRE an.
 RANDOM  Wuerfelt alles neu, auch den Zufall fuer HAYWIRE und die Launen.
 
