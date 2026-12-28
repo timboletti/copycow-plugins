@@ -19,7 +19,7 @@ MadProcessor::MadProcessor() : CowProcessor (makeLayout(), "MADCOW", own())
 {
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     for (int i = 0; i < 6; ++i) { p.type[i] = raw (slotId ("type", i)); p.amount[i] = raw (slotId ("amt", i)); p.character[i] = raw (slotId ("chr", i)); p.on[i] = raw (slotId ("on", i)); }
-    p.mad = raw ("mad"); p.dirt = raw ("dirt"); p.sub = raw ("sub"); p.total = raw ("mix"); p.out = raw ("out"); p.power = raw ("on"); p.hq = raw ("hq"); loadPreset (6);
+    p.mad = raw ("mad"); p.dirt = raw ("dirt"); p.sub = raw ("sub"); p.total = raw ("mix"); p.out = raw ("out"); p.power = raw ("on"); p.hq = raw ("hq"); loadPreset (0);   // RABID PASTURE
 }
 
 mad::Settings MadProcessor::settings (const float* o) const
@@ -45,7 +45,7 @@ void MadProcessor::move (int from, int to)
 }
 
 //==============================================================================
-// 420 Presets: erstes Wort = Stimmung (10), zweites Wort = Kette (7 Baenke zu 6)
+// Presets: erstes Wort = Stimmung (10), zweites Wort = Kette (7 Baenke zu 6)
 namespace
 {
 struct Step { int type; float amount, character, mix; bool on; };
@@ -106,10 +106,25 @@ struct Mood { const char* name; float mad, dirt, character, mix, wake; };   // w
 const Mood moods[10] = { { "SLEEPY", -.22f, -.12f, 0, 1, 0 }, { "RABID", 0, 0, 0, 1, 0 }, { "DIZZY", .04f, 0, .12f, 1, 0 }, { "GLOOMY", 0, .05f, -.14f, 1, 0 }, { "TOXIC", .1f, .18f, .05f, 1, 0 }, { "GHOSTLY", 0, -.08f, .06f, .5f, 0 }, { "FERAL", .18f, .1f, 0, 1, 0 }, { "CURSED", .05f, .05f, -.08f, 1, 1 }, { "MUTANT", .08f, 0, .2f, 1, 1 }, { "RADIOACTIVE", .28f, .22f, .08f, 1, 1 } };
 }
 
+// Diese Presets stehen in der Liste, eine Zeile je Bank. Ausgesucht nach Klang: keine zwei davon sind sich aehnlich
+const std::vector<int>& MadProcessor::keep() const
+{
+    static const std::vector<int> k {
+        6, 8, 11, 20, 28, 34, 45, 48, 54, 57,
+        66, 68, 71, 89, 105, 108, 110, 111, 113, 114, 116, 119,
+        127, 130, 131, 165, 170, 173, 176, 179,
+        186, 188, 189, 190, 229, 231, 236, 237, 238,
+        246, 247, 248, 249, 250, 251, 254, 257, 284, 289, 293, 296, 298,
+        306, 309, 313, 333, 347, 352, 355, 358,
+        366, 367, 368, 369, 370, 371, 372, 383, 384, 413, 414, 416, 418, 419,
+    };
+    return k;
+}
 String MadProcessor::bankName (int b) const { return banks[b].name; }
-String MadProcessor::presetTitle (int i) const { return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].c[i % 6].name; }
+String MadProcessor::presetTitle (int i) const { i = keep()[(size_t) i]; return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].c[i % 6].name; }
 void MadProcessor::applyPreset (int i)
 {
+    i = keep()[(size_t) i];
     const auto& c = banks[i / perBank].c[i % 6]; const auto& m = moods[i % perBank / 6]; bool wake = m.wake > 0; auto unit = [] (float v) { return jlimit (0.0f, 1.0f, v); };
     for (int s = 0; s < 6; ++s)
     {

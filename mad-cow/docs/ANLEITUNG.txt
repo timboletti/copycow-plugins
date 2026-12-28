@@ -1,8 +1,8 @@
-COPYCOW MAD-COW 1.3.0
+COPYCOW MAD-COW 1.4.0
 Udder destruction
 
 INSTALLIEREN
-"CC MAD-COW 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MAD-COW 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -28,7 +28,7 @@ Rosa = an. Rechnet mit 4-facher statt 2-facher Abtastrate: DIRT und ZAP werden s
 Tonhoehe, Ausklang und CRUSH bleiben gleich. Presets und RANDOM lassen HQ, wie es ist.
 
 PRESETS
-Name im Display anklicken: 420 Presets. RANDOM wuerfelt eine neue Kette.
+Name im Display anklicken: Liste der Presets. RANDOM wuerfelt eine neue Kette.
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.

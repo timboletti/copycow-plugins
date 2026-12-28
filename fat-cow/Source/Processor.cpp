@@ -28,7 +28,7 @@ FatProcessor::FatProcessor() : CowProcessor (makeLayout(), "FATCOW", own())
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     for (int b = 0; b < 3; ++b) { p.fat[b] = raw (bandId ("fat", b)); p.type[b] = raw (bandId ("type", b)); p.cow[b] = raw (bandId ("cow", b)); }
     p.tilt = raw ("tilt"); p.bias = raw ("bias"); p.tone = raw ("tone"); p.sub = raw ("sub"); p.mix = raw ("mix"); p.out = raw ("out"); p.splitLow = raw ("splitLow"); p.splitHigh = raw ("splitHigh"); p.automatic = raw ("auto"); p.multi = raw ("multi"); p.on = raw ("on"); p.hq = raw ("hq");
-    loadPreset (60 + 6 * 1);
+    loadPreset (11);   // PRIME BRISKET
 }
 
 fat::Settings FatProcessor::settings (const float* o) const
@@ -40,7 +40,7 @@ fat::Settings FatProcessor::settings (const float* o) const
 }
 
 //==============================================================================
-// 420 Presets: erstes Wort = Charakter (10), zweites Wort = Rezept fuer ein Instrument (7 Baenke zu 6)
+// Presets: erstes Wort = Charakter (10), zweites Wort = Rezept fuer ein Instrument (7 Baenke zu 6)
 namespace
 {
 using namespace fat;
@@ -101,10 +101,25 @@ const Mood moods[10] = { { "LEAN", .55f, 0, 0, 0, 0, 0, 1 }, { "PRIME", 1, 0, 0,
  { "TENDER", .9f, .05f, -1, -.06f, .03f, 0, 1 }, { "SALTY", 1.1f, .05f, 1, .06f, 0, .02f, .85f }, { "CROOKED", 1.05f, .05f, 0, .02f, .22f, 0, 1 }, { "DILUTED", 1.35f, .12f, 0, 0, 0, 0, .45f }, { "LOADED", 1.45f, .14f, 1, .03f, .05f, -.03f, 1 } };
 }
 
+// Diese Presets stehen in der Liste, eine Zeile je Bank. Ausgesucht nach Klang: keine zwei davon sind sich aehnlich
+const std::vector<int>& FatProcessor::keep() const
+{
+    static const std::vector<int> k {
+        7, 8, 10, 11, 40, 44, 47, 54, 55, 57, 59,
+        66, 68, 69, 70, 71, 82, 102, 103, 104, 114, 117,
+        126, 127, 128, 129, 130, 131, 139, 164, 168, 173, 175,
+        188, 190, 191, 202, 222, 226, 236, 237, 238,
+        250, 280, 284, 295, 296, 299,
+        320, 345, 346, 354, 355, 357,
+        366, 367, 368, 369, 370, 371, 393, 402, 405, 407, 416,
+    };
+    return k;
+}
 String FatProcessor::bankName (int b) const { return banks[b].name; }
-String FatProcessor::presetTitle (int i) const { return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].r[i % 6].name; }
+String FatProcessor::presetTitle (int i) const { i = keep()[(size_t) i]; return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].r[i % 6].name; }
 void FatProcessor::applyPreset (int i)
 {
+    i = keep()[(size_t) i];
     const auto& r = banks[i / perBank].r[i % 6]; const auto& m = moods[i % perBank / 6]; const Band* src[] = { &r.low, &r.mid, &r.high };
     for (int b = 0; b < 3; ++b) { const float amount = b == 1 ? 1.0f : 0.6f; setParam (bandId ("fat", b), jlimit (0.04f, 1.0f, src[b]->fat * (1 + (m.mul - 1) * amount) + m.add * amount)); setParam (bandId ("type", b), (float) src[b]->type); setParam (bandId ("cow", b), (float) jlimit (0, 2, src[b]->cow + (b == 1 ? m.cow : 0))); }
     setParam ("tilt", jlimit (0.0f, 1.0f, r.tilt + m.tilt)); setParam ("bias", jlimit (0.0f, 1.0f, r.bias + m.bias)); setParam ("tone", jlimit (0.0f, 1.0f, r.tone + m.tone)); setParam ("mix", r.mix * m.mix); setParam ("sub", r.sub);

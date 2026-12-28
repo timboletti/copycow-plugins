@@ -2,7 +2,9 @@
 // Die Datei liegt in beiden Ordnern gleich, damit jeder Effekt fuer sich baut.
 #pragma once
 #include <array>
+#include <algorithm>
 #include <atomic>
+#include <vector>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "milkshake.h"
 
@@ -64,7 +66,13 @@ public:
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
-    static constexpr int perBank = 60, bankCount = 7, numPresets = perBank * bankCount;
+    // Die Presets haben alte Nummern (Bank x 60 + Stimmung x 6 + Rezept). keep() nennt die, die in der Liste stehen, aufsteigend
+    static constexpr int perBank = 60, bankCount = 7;
+    virtual const std::vector<int>& keep() const = 0;
+    int numPresets() const { return (int) keep().size(); }
+    int bankOf (int i) const { return keep()[(size_t) i] / perBank; }
+    int bankStart (int bank) const { auto& k = keep(); return (int) (std::lower_bound (k.begin(), k.end(), bank * perBank) - k.begin()); }
+    int bankSize (int bank) const { return bankStart (bank + 1) - bankStart (bank); }
 
     //==============================================================================
     void prepareToPlay (double sr, int) override { rate = sr; engineMod.prepare (numOwn, -1); chunkPos = 0; envelope = fast = slow = 0; sinceHit = 1.0e6; ppqFree = 0; prepareEngine (sr); }
@@ -146,7 +154,7 @@ public:
     }
     void loadPreset (int i)
     {
-        presetIndex = (i % numPresets + numPresets) % numPresets; applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
+        presetIndex = (i % numPresets() + numPresets()) % numPresets(); applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
         presetName = presetTitle (presetIndex); dirty = false;
     }
 
@@ -161,7 +169,8 @@ public:
     {
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
         auto s = juce::ValueTree::fromXml (*xml); apvts.replaceState (s);
-        presetIndex = juce::jlimit (0, numPresets - 1, (int) s.getProperty ("preset", 0)); presetName = s.getProperty ("presetName", "COW").toString(); dirty = s.getProperty ("dirty", false);
+        presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, die Nummern koennen sich aendern
+        dirty = s.getProperty ("dirty", false);
         look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }

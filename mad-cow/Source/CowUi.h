@@ -2,6 +2,7 @@
 #pragma once
 #include <BinaryData.h>
 #include "CowCore.h"
+#include "updatelamp.h"
 
 namespace cowui
 {
@@ -66,17 +67,17 @@ struct Screen : Component
     static Rectangle<float> hqBox() { return { 826, 11, 42, 23 }; }
     void paintHq (Graphics& g) { const bool on = base.value ("hq") > 0.5f; g.setColour (on ? pink : night); g.fillRect (hqBox()); g.setColour (on ? pink : violet); g.drawRect (hqBox(), 1.0f); text (g, "HQ", hqBox().getCentreX(), 29, on ? dark : mint, 21, 1); }
     bool clickHq (Point<float> p) { if (! hqBox().expanded (6).contains (p)) return false; const bool on = base.value ("hq") < 0.5f; base.setParam ("hq", on ? 1.0f : 0.0f); message ("HQ", on ? "ON" : "OFF"); return true; }
-    static constexpr int cols = 4; static constexpr float rowH = 22, listX = 112; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (CowProcessor::perBank + rows() * cols - 1) / (rows() * cols); }
+    static constexpr int cols = 4; static constexpr float rowH = 22, listX = 112; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return jmax (1, (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols)); }
     void paintBrowser (Graphics& g)
     {
-        text (g, base.presetName, 14, 28, yellow, 24); text (g, String (base.presetIndex + 1) + "/" + String (CowProcessor::numPresets), 330, 28, rose, 20); text (g, "CLOSE", 862, 28, mint, 22, 2);
-        text (g, "<", 640, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 712, 28, pale, 20, 1); text (g, ">", 774, 28, mint, 24);
+        text (g, base.presetName, 14, 28, yellow, 24); text (g, String (base.presetIndex + 1) + "/" + String (base.numPresets()), 330, 28, rose, 20); text (g, "CLOSE", 862, 28, mint, 22, 2);
+        if (pages() > 1) { text (g, "<", 640, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 712, 28, pale, 20, 1); text (g, ">", 774, 28, mint, 24); }
         const float bh = (float) (h - 46) / (float) base.numBanks();
         for (int i = 0; i < base.numBanks(); ++i) { const float y = 38 + (float) i * bh; if (i == bank) { g.setColour (purple); g.fillRect (10.0f, y, listX - 20, bh - 1); } text (g, base.bankName (i), 16, y + bh * 0.5f + 5.5f, i == bank ? Colours::white : rose, jmin (19.0f, bh)); }
         const float w = 756.0f / cols;
         for (int k = 0; k < rows() * cols; ++k)
         {
-            const int q = page * rows() * cols + k; if (q >= CowProcessor::perBank) break; const int i = bank * CowProcessor::perBank + q; const float x = listX + (float) (k % cols) * w, y = 38 + (float) (k / cols) * rowH; const bool on = i == base.presetIndex;
+            const int q = page * rows() * cols + k; if (q >= base.bankSize (bank)) break; const int i = base.bankStart (bank) + q; const float x = listX + (float) (k % cols) * w, y = 38 + (float) (k / cols) * rowH; const bool on = i == base.presetIndex;
             if (on) { g.setColour (pink); g.fillRect (x, y, w - 4, rowH - 2); } text (g, base.presetTitle (i), x + 5, y + 15.5f, on ? dark : mint, 19);
         }
     }
@@ -85,12 +86,12 @@ struct Screen : Component
         const auto p = e.position;
         if (! browser)
         {
-            if (p.y < 34 && p.x < nameEnd + 24) { if (p.x < 28) base.loadPreset (base.presetIndex - 1); else if (p.x > nameEnd) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.presetIndex / CowProcessor::perBank; page = base.presetIndex % CowProcessor::perBank / (rows() * cols); } repaint(); return; }
+            if (p.y < 34 && p.x < nameEnd + 24) { if (p.x < 28) base.loadPreset (base.presetIndex - 1); else if (p.x > nameEnd) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
             clickMain (e); return;
         }
         if (p.y < 36) { if (p.x > 800) browser = false; else if (p.x > 625 && p.x < 665) page = (page + pages() - 1) % pages(); else if (p.x > 755) page = (page + 1) % pages(); repaint(); return; }
         if (p.x < listX - 6) { bank = jlimit (0, base.numBanks() - 1, (int) ((p.y - 38) / ((float) (h - 46) / (float) base.numBanks()))); page = 0; }
-        else { const int c = (int) ((p.x - listX) / (756.0f / cols)), r = (int) ((p.y - 38) / rowH), q = page * rows() * cols + r * cols + c; if (c >= 0 && c < cols && r < rows() && q < CowProcessor::perBank) base.loadPreset (bank * CowProcessor::perBank + q); }
+        else { const int c = (int) ((p.x - listX) / (756.0f / cols)), r = (int) ((p.y - 38) / rowH), q = page * rows() * cols + r * cols + c; if (c >= 0 && c < cols && r < rows() && q < base.bankSize (bank)) base.loadPreset (base.bankStart (bank) + q); }
         repaint();
     }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (browser && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; page = (page + (d.deltaY < 0 ? 1 : pages() - 1)) % pages(); repaint(); } }
@@ -130,5 +131,7 @@ public:
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }
+public:
+    copycow::UpdateLamp updates;                   // letztes Member, damit es zuerst abgebaut wird
 };
 } // namespace cowui

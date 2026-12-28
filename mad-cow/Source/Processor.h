@@ -19,6 +19,7 @@ public:
     int numBanks() const override { return bankCount; }
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
+    const std::vector<int>& keep() const override;
     void applyPreset (int) override;
     void randomise() override;
     void move (int from, int to);                              // Pedal umstecken, die Modulation wandert mit

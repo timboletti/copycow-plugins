@@ -16,6 +16,7 @@ public:
     int numBanks() const override { return bankCount; }
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
+    const std::vector<int>& keep() const override;
     void applyPreset (int) override;
     void randomise() override;
     bool calmTarget (int t) const override { return t == 5 || t == 2; }
