@@ -1,8 +1,8 @@
-COPYCOW MOO-BIUS 1.1.0
+COPYCOW MOO-BIUS 1.2.0
 What goes around cows around
 
 INSTALLIEREN
-"CC MOO-BIUS 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOO-BIUS 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -21,13 +21,15 @@ MIX        Anteil des Effekts. PHASE und FLANGE sind in der Mitte am staerksten
 
 DIE KLEINEN REGLER
 WIDE       rechts laeuft anders als links, ganz auf laeuft es entgegengesetzt.
-           Bei RING wird rechts um Halbtoene hoeher gestimmt
+           Bei RING wird rechts um Halbtoene hoeher gestimmt. Der Bass bleibt sonst in der Mitte
 TUNE       Tonhoehe des Effekts. Bei PHASE stufenlos, sonst in Halbtoenen
 FOLLOW     je lauter der Eingang, desto mehr Bewegung
 AMOUNT     wie stark DRUNK, STONED und SPACED OUT wirken
 
 SCHALTER UND TASTER
 PHASE, FLANGE, SHIFT, RING   ein Klick auf Lampe oder Name springt direkt dorthin
+DOWN, STILL, UP   Lampen ueber SPEED, blinken einmal je Umlauf. Ein Klick dreht die
+           Richtung um oder haelt an
 DRUNK      Tempo und Tonhoehe torkeln
 STONED     bleibt immer wieder haengen, wird dumpfer
 SPACED OUT Wiederholungen springen auf die andere Seite und laufen neu durch den Effekt
@@ -39,6 +41,7 @@ IM DISPLAY
 Quer ziehen dreht TWIST, hoch und runter ziehen dreht SPEED.
 Ein Klick auf einen der vier Namen springt in die Zone.
 Rechts stehen die wandernden Kerben, ab SHIFT die verschobenen Toene.
+Das schmale Fenster daneben zeigt den Pegel: IN was hineingeht, FX den Effekt.
 
 DRUMS ALS SAITE
 FLANGE, SPEED in die Mitte, FEEDBACK fast ganz auf. TUNE ist dann der Ton.

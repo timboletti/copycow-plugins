@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+### New
+- Level meter in its own window next to the display: IN on the left, effect on the right
+- DOWN, STILL and UP lamps above SPEED blink with every turn. Click them to flip the direction or stop
+### Changed
+- Warmer sound: gentle saturation between the phaser stages, and the stages are spread like in a real pedal
+- WIDE and DRUNK keep the bass together, so it stays solid in mono. At RING, WIDE is still a clean interval
+- New layout: big SPEED next to TWIST, FEEDBACK, TUNE, FOLLOW and WIDE as a group, MIX next to ON, RANDOM on its own
+
 ## 1.1.0 (2026-12-28)
 ### New
 - TWIST is a rotary switch now: click for the next effect, drag to pick one, hold SHIFT for everything in between

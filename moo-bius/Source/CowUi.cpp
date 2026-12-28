@@ -315,7 +315,8 @@ CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures 
 }
 CowEditor::~CowEditor() { stopTimer(); }
 void CowEditor::attachLamp (copycow::UpdateLamp& u, const String& folder) { u.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), folder, title, JucePlugin_VersionString); }
-void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); }
+void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, roundToInt (screen->w), screen->h); }
+void CowEditor::place (Component& c, Rectangle<int> r) { device->addAndMakeVisible (c); c.setBounds (r); }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
 void CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f) { auto* b = device->presses.add (new Press (n, std::move (f))); b->setTooltip (n); b->setBounds (r); device->addAndMakeVisible (b); }
 void CowEditor::redraw() { device->repaint(); }

@@ -48,15 +48,15 @@ struct Press : Component, SettableTooltipClient
 // Display mit Kopfzeile und Preset-Liste
 struct Screen : Component
 {
-    Screen (CowProcessor& p, int height) : base (p), h (height) { setMouseCursor (MouseCursor::PointingHandCursor); }
+    Screen (CowProcessor& p, int height, int width = SW) : base (p), h (height), w ((float) width) { setMouseCursor (MouseCursor::PointingHandCursor); }
     void message (const String& a, const String& b) { msgA = a; msgB = b; msgUntil = Time::getMillisecondCounter() + 1600; repaint(); }
     virtual void paintMain (Graphics&) = 0;
     virtual void clickMain (const MouseEvent&) = 0;
     virtual void tick() {}
     void paint (Graphics& g) override
     {
-        g.setColour (dark); g.fillRect (3, 3, SW - 6, h - 6); if (browser) paintBrowser (g); else paintMain (g);
-        g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.3f)); for (int y = 3; y < h - 3; y += 3) g.fillRect (3, y, SW - 6, 1);
+        g.setColour (dark); g.fillRect (3.0f, 3.0f, w - 6, (float) h - 6); if (browser) paintBrowser (g); else paintMain (g);
+        g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.3f)); for (int y = 3; y < h - 3; y += 3) g.fillRect (3.0f, (float) y, w - 6, 1.0f);
     }
     void header (Graphics& g, float right, const String& idle)
     {
@@ -64,18 +64,18 @@ struct Screen : Component
         nameEnd = 40 + widthOf (pixel (24), n);
         if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 28, rose, 24, 2); } else text (g, idle, right, 28, pale, 22, 2);
     }
-    static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112, listW = SW - 124; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
+    static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112; float listW() const { return w - 124; } int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
     void paintBrowser (Graphics& g)
     {
-        text (g, base.presetName, 14, 28, yellow, 24); text (g, String (base.presetIndex + 1) + "/" + String (base.numPresets()), 330, 28, rose, 20); text (g, "CLOSE", SW - 18, 28, mint, 22, 2);
-        if (pages() > 1) { text (g, "<", 640, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 712, 28, pale, 20, 1); text (g, ">", 774, 28, mint, 24); }
+        text (g, base.presetName, 14, 28, yellow, 24); text (g, String (base.presetIndex + 1) + "/" + String (base.numPresets()), 330, 28, rose, 20); text (g, "CLOSE", w - 18, 28, mint, 22, 2);
+        if (pages() > 1) { text (g, "<", w - 240, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), w - 168, 28, pale, 20, 1); text (g, ">", w - 106, 28, mint, 24); }
         const float bh = (float) (h - 46) / (float) base.numBanks();
         for (int i = 0; i < base.numBanks(); ++i) { const float y = 38 + (float) i * bh; if (i == bank) { g.setColour (purple); g.fillRect (10.0f, y, listX - 20, bh - 1); } text (g, base.bankName (i), 16, y + bh * 0.5f + 5.5f, i == bank ? Colours::white : rose, jmin (19.0f, bh)); }
-        const float w = listW / cols;
+        const float cw = listW() / cols;
         for (int k = 0; k < rows() * cols; ++k)
         {
-            const int q = page * rows() * cols + k; if (q >= base.bankSize (bank)) break; const int i = base.bankStart (bank) + q; const float x = listX + (float) (k % cols) * w, y = 38 + (float) (k / cols) * rowH; const bool on = i == base.presetIndex;
-            if (on) { g.setColour (pink); g.fillRect (x, y, w - 4, rowH - 2); } text (g, base.presetTitle (i), x + 5, y + 14.5f, on ? dark : mint, 19);
+            const int q = page * rows() * cols + k; if (q >= base.bankSize (bank)) break; const int i = base.bankStart (bank) + q; const float x = listX + (float) (k % cols) * cw, y = 38 + (float) (k / cols) * rowH; const bool on = i == base.presetIndex;
+            if (on) { g.setColour (pink); g.fillRect (x, y, cw - 4, rowH - 2); } text (g, base.presetTitle (i), x + 5, y + 14.5f, on ? dark : mint, 19);
         }
     }
     void mouseDown (const MouseEvent& e) override
@@ -86,13 +86,13 @@ struct Screen : Component
             if (p.y < 34 && p.x < nameEnd + 24) { if (p.x < 28) base.loadPreset (base.presetIndex - 1); else if (p.x > nameEnd) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
             clickMain (e); return;
         }
-        if (p.y < 36) { if (p.x > SW - 90) browser = false; else if (pages() < 2) {} else if (p.x > 625 && p.x < 665) page = (page + pages() - 1) % pages(); else if (p.x > 755) page = (page + 1) % pages(); repaint(); return; }
+        if (p.y < 36) { if (p.x > w - 90) browser = false; else if (pages() < 2) {} else if (p.x > w - 255 && p.x < w - 215) page = (page + pages() - 1) % pages(); else if (p.x > w - 125) page = (page + 1) % pages(); repaint(); return; }
         if (p.x < listX - 6) { bank = jlimit (0, base.numBanks() - 1, (int) ((p.y - 38) / ((float) (h - 46) / (float) base.numBanks()))); page = 0; }
-        else { const int c = (int) ((p.x - listX) / (listW / cols)), r = (int) ((p.y - 38) / rowH), q = page * rows() * cols + r * cols + c; if (c >= 0 && c < cols && r < rows() && q < base.bankSize (bank)) base.loadPreset (base.bankStart (bank) + q); }
+        else { const int c = (int) ((p.x - listX) / (listW() / cols)), r = (int) ((p.y - 38) / rowH), q = page * rows() * cols + r * cols + c; if (c >= 0 && c < cols && r < rows() && q < base.bankSize (bank)) base.loadPreset (base.bankStart (bank) + q); }
         repaint();
     }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (browser && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; page = (page + (d.deltaY < 0 ? 1 : pages() - 1)) % pages(); repaint(); } }
-    CowProcessor& base; int h; bool browser = false; int bank = 0, page = 0; float nameEnd = 200; uint32 msgUntil = 0, wheelAt = 0; String msgA, msgB;
+    CowProcessor& base; int h; float w; bool browser = false; int bank = 0, page = 0; float nameEnd = 200; uint32 msgUntil = 0, wheelAt = 0; String msgA, msgB;
 };
 
 //==============================================================================
@@ -113,6 +113,7 @@ public:
 
     void setScreen (std::unique_ptr<Screen>, int y);
     void addKnob (KnobSpec);
+    void place (Component&, Rectangle<int>);      // eigene Teile auf dem Geraet
     void addPress (Rectangle<int>, const String& name, std::function<void()>);
     void finish();                                 // nach allen Reglern aufrufen
     void attachLamp (copycow::UpdateLamp&, const String& folder);   // zuletzt im Konstruktor
