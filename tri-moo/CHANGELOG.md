@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 (2026-12-28)
+
+### Changed
+- COWS off hides the cows completely. The waves, the keys and the meter stay
+- The waves sit in the middle of the picture
+
 ## 2.0.0 (2026-12-28)
 
 ### New
