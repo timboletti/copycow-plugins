@@ -48,8 +48,37 @@
    ]
   },
   "nose-ring": {
-   "version": "1.10.1",
+   "version": "1.13.0",
    "changes": [
+    {
+     "version": "1.13.0",
+     "new": [
+      "STONED: notes sink while they ring, darker and longer, and AUTO comes late",
+      "SPACED OUT: echoes in time with your song that swap sides and climb by octaves",
+      "A level meter for left and right next to the display",
+      "BULL switch in the display: turn him off and you see the overtones instead",
+      "Rest the mouse on any control and it tells you what you will hear"
+     ],
+     "changed": [
+      "New layout with more room: every group of knobs has its own metal plate with a label, and RANDOM has one to itself",
+      "SOURCE is a proper toggle switch now"
+     ]
+    },
+    {
+     "version": "1.12.0",
+     "new": [
+      "AUTO GAIN in the display of the effect: it stays about as loud as your dry signal, whatever preset or knob you choose. On in new instances, off in your old projects, so your mixes stay as they are"
+     ]
+    },
+    {
+     "version": "1.11.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.10.0",
      "new": [
@@ -118,21 +147,6 @@
      ],
      "fixed": [
       "The sound no longer drops out when you change MODE"
-     ]
-    },
-    {
-     "version": "1.2.0",
-     "new": [
-      "Preset list and your own presets"
-     ],
-     "changed": [
-      "DRIVE is much stronger"
-     ]
-    },
-    {
-     "version": "1.0.0",
-     "new": [
-      "First version"
      ]
     }
    ]
