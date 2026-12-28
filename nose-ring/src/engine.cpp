@@ -57,7 +57,7 @@ void Engine::reset(){
   inPos_=blk_=0; memset(inBuf_,0,sizeof inBuf_); memset(dryL_,0,sizeof dryL_); memset(dryR_,0,sizeof dryR_);
   memset(wetL_,0,sizeof wetL_); memset(wetR_,0,sizeof wetR_); memset(reverb_,0,sizeof reverb_);
   part_.Init(reverb_); onset_.Init(8.f/48000,160.f/48000,1600.f/48000,2000.f,.01f);
-  for(auto&m:mod_) m=Mod(); for(auto&m:modOut) m=0; for(auto&m:modRaw) m=0; struck_=false; follow_=0; ppq_=0; gate_=inEnv_=0; inhibit_=hitWait_=0; drv_=satX_[0]=satX_[1]=satF_[0]=satF_[1]=0; evR_=evW_=0; note_=pitchDrunk_=0; burst_=0; lvl_=0; keyed=false; ag_=agT_=1; agIn_=agOut_=agGate_=agRef_=agPk_=agAi_=agAo_=0; agAge_=0; agN_=0; autoDb=0; memset(agF_,0,sizeof agF_); model_=poly_=-1; fade_=0; ringing_=false; audition=false;
+  for(auto&m:mod_) m=Mod(); for(auto&m:modOut) m=0; for(auto&m:modRaw) m=0; for(auto&m:rateMod) m=0; for(auto&m:depthMod) m=0; for(auto&m:modded) m=0; offA_=offS_=0; struck_=false; follow_=0; ppq_=0; gate_=inEnv_=0; inhibit_=hitWait_=0; drv_=satX_[0]=satX_[1]=satF_[0]=satF_[1]=0; evR_=evW_=0; note_=pitchDrunk_=0; burst_=0; lvl_=0; keyed=false; ag_=agT_=1; agIn_=agOut_=agGate_=agRef_=agPk_=agAi_=agAo_=0; agAge_=0; agN_=0; autoDb=0; memset(agF_,0,sizeof agF_); model_=poly_=-1; fade_=0; ringing_=false; audition=false;
   stAge_=99; stWow_=0; sp_=0; eOn_=false; peak[0]=peak[1]=0; freePpq_=0; lastStep_=INT64_MIN; due_=-1; sDrunkS_=sDrunkB_=sDrunkP_=0; mix_=-1;
   for(auto&s:scope) s.store(0,memory_order_relaxed); level=0;
 }
@@ -73,7 +73,7 @@ void Engine::strum(float,bool expl,float vel,bool dp){
 }
 
 void Engine::autoClock(int n,const Transport& t){
-  int rate=stepOf(pAuto,p_[pAuto]); double inc=t.bpm/60./sr_*n;
+  int rate=stepOf(pAuto,min(1.f,max(0.f,p_[pAuto]+offA_))); double inc=t.bpm/60./sr_*n;
   double a=t.playing?t.ppq:freePpq_, b=a+inc; freePpq_=b;
   if(rate!=lastRate_||t.playing!=wasPlaying_){ lastStep_=(int64_t)ceil(a/max(kAutoBeats[rate],1e-3)-1e-6)-1; due_=-1; lastRate_=rate; wasPlaying_=t.playing; }
   if(!rate) return;
@@ -81,7 +81,7 @@ void Engine::autoClock(int n,const Transport& t){
   if(s<lastStep_||s>lastStep_+4) { lastStep_=(int64_t)ceil(a/len-1e-6)-1; due_=-1; }   // loop jump
   if(s>lastStep_){ lastStep_=s; float d=pm_[pDrunk];
     if(rnd()>=d*.3f) due_=s*len+rnd()*d*.45*len;
-    if(const float st=p_[pStoned]; st>0){ if(rnd()<st*.2f) due_=-1; else if(due_>=0) due_+=st*(.12+.2*rnd())*len; } }          // stoned: late, and now and then it forgets                     // drunk: skip or stumble
+    if(const float st=min(1.f,max(0.f,p_[pStoned]+offS_)); st>0){ if(rnd()<st*.2f) due_=-1; else if(due_>=0) due_+=st*(.12+.2*rnd())*len; } }          // stoned: late, and now and then it forgets                     // drunk: skip or stumble
   if(due_>=0&&due_<b){ due_=-1; if(evW_-evR_<32) ev_[evW_++&31]={-1000,.8f,false}; }
 }
 
@@ -90,11 +90,14 @@ float Engine::saturate(int c,float x,float g,float b){ float u=g*x+b, a=fabsf(u)
 
 // runs once per 24-sample block, 2000 times a second
 void Engine::modulate(){
-  const double dt=1/2000.; for(int i=0;i<kNumParams;i++) pm_[i]=p_[i]; stepTune_=0; float add[16]={0}, smoothTune=0; wide_=false; ppq_+=bpm_/60*dt;
-  for(int i=0;i<kMods;i++){ Mod& m=mod_[i]; Mod& prev=mod_[(i+kMods-1)%kMods]; int sh=stepOf(modId(i,mShape),p_[modId(i,mShape)]); bool sync=p_[modId(i,mSync)]>=.5f;
-    auto amt=[&](int k,int t){ return p_[onId(k)]<.5f?0.f:((stepOf(modId(k,mTarget),p_[modId(k,mTarget)])==t?p_[modId(k,mDepth)]*2-1:0.f)+p_[cellId(k,t)]*2-1)*(1+stepOf(rangeId(k),p_[rangeId(k)])); }; const float rg=1.f+stepOf(rangeId(i),p_[rangeId(i)]);
-    int pi=(i+kMods-1)%kMods; float rate=p_[modId(i,mRate)]+amt(pi,tNextRate)*prev.out*.5f, push=amt(pi,tNextDepth)*prev.out;
-    rate=min(1.f,max(0.f,rate)); double beats=kModBeats[modNote(rate)], per=sync?beats*60/bpm_:1/modHz(rate); float v=0;
+  const double dt=1/2000.; for(int i=0;i<kNumParams;i++) pm_[i]=p_[i]; stepTune_=0; float add[kOwn]={0}, smoothTune=0; wide_=false; ppq_+=bpm_/60*dt;
+  // what every modulator does to every target, with its range
+  float A[kMods][kNumTargets]; for(int k=0;k<kMods;k++){ const bool on=p_[onId(k)]>=.5f; const int main=stepOf(modId(k,mTarget),p_[modId(k,mTarget)]); const float d=p_[modId(k,mDepth)]*2-1; const int rg=1+stepOf(rangeId(k),p_[rangeId(k)]); for(int t=0;t<kNumTargets;t++) A[k][t]=on?((main==t?d:0.f)+p_[cellId(k,t)]*2-1)*rg:0.f; }
+  for(int i=0;i<kMods;i++){ Mod& m=mod_[i]; int sh=stepOf(modId(i,mShape),p_[modId(i,mShape)]); bool sync=p_[modId(i,mSync)]>=.5f;
+    const float rg=1.f+stepOf(rangeId(i),p_[rangeId(i)]);
+    // every modulator can push the rate and depth of every other one, and its own. Later ones act half a millisecond late
+    const float r0=p_[modId(i,mRate)]; float rate=r0, push=0; for(int j=0;j<kMods;j++){ const float o=mod_[j].out; if(A[j][tRate+i]!=0) rate+=A[j][tRate+i]*o*.5f; if(A[j][tDepth+i]!=0) push+=A[j][tDepth+i]*o; }
+    rate=min(1.f,max(0.f,rate)); rateMod[i].store(rate-r0,memory_order_relaxed); depthMod[i].store(push,memory_order_relaxed); double beats=kModBeats[modNote(rate)], per=sync?beats*60/bpm_:1/modHz(rate); float v=0;
     double ph; int64_t cy; if(sync&&play_){ double c=ppq_/beats; cy=(int64_t)floor(c); ph=c-cy; m.ph=ph; } else { m.ph+=dt/per; if(m.ph>=1) m.ph-=floor(m.ph), cy=m.cyc+1; else cy=m.cyc; ph=m.ph; }
     bool wrap=cy!=m.cyc||m.cyc==INT64_MIN; if(m.cyc==INT64_MIN) cy=0; m.cyc=cy; if(wrap&&(sh==sRandom||sh==sWander)){ m.a=m.b; m.b=rnd()*2-1; }
     float x=(float)ph;
@@ -105,13 +108,14 @@ void Engine::modulate(){
       case sDice: if(struck_) m.b=rnd()*2-1; v=m.b; break; }
     m.out+=(v-m.out)*(sh==sRandom||sh==sDice||sh==sSquare||sh==sUp||sh==sDown?.35f:.8f); if(!isfinite(m.out)) m.out=0;
     int main=stepOf(modId(i,mTarget),p_[modId(i,mTarget)]); bool uni=sh==sFollow||sh==sHit; float top=0; const bool act=p_[onId(i)]>=.5f;   // switched off: runs on silently
-    for(int t=0;t<kNumTargets&&act;t++){ float dep=amt(i,t); if(t==main) dep+=push; else dep*=max(0.f,1+push); dep=min(rg,max(-rg,dep)); top=max(top,fabsf(dep)); if(t>=tNextRate||fabsf(dep)<.004f) continue;
+    for(int t=0;t<kNumTargets&&act;t++){ float dep=A[i][t]; if(t==main) dep+=push; else dep*=max(0.f,1+push); dep=min(rg,max(-rg,dep)); top=max(top,fabsf(dep)); if(t>=kOwn||fabsf(dep)<.004f) continue;
       if(t==tTune){ if(rg>1) wide_=true; if(sh==sRandom||sh==sDice){ static const int sc[]={0,3,5,7,10}; int d=(int)lroundf(v*dep*5); int o=d>=0?d/5:-((4-d)/5); stepTune_+=o*12+sc[d-o*5]; } else smoothTune+=m.out*dep*12; }   // stepped shapes stay in a minor pentatonic scale
-      else add[kTargetParam[t]]+=m.out*dep*(uni?1.f:.5f); }
+      else add[t]+=m.out*dep*(uni?1.f:.5f); }
     modOut[i].store(m.out*top,memory_order_relaxed); modRaw[i].store(m.out,memory_order_relaxed); }
-  for(int i=0;i<16;i++) if(add[i]!=0) pm_[i]=min(1.f,max(0.f,pm_[i]+add[i]));
+  for(int t=0;t<kOwn;t++) if(add[t]!=0){ float& q=pm_[kTargetParam[t]]; q=min(1.f,max(0.f,q+add[t])); }
+  offA_=add[tAuto]; offS_=add[tStoned];
   { const float o=wide_?1/6.f:0; pm_[pTune]=min(1+o,max(-o,pm_[pTune]+smoothTune/72)); } struck_=false;
-  for(int i=0;i<16;i++) modded[i].store(pm_[i]+(i==pTune?stepTune_/72:0),memory_order_relaxed);
+  for(int i=0;i<16;i++) modded[i].store(pm_[i]+(i==pTune?stepTune_/72:0),memory_order_relaxed); modded[pStoned].store(pm_[pStoned],memory_order_relaxed); modded[pSpaced].store(pm_[pSpaced],memory_order_relaxed);
   gt_=powf(10.f,levelDb(pm_[pLevel])/20.f);
 }
 

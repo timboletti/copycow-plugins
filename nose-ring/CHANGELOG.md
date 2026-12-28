@@ -1,6 +1,22 @@
 # Changelog
 
-Aktuelle Version: **1.13.0**
+Aktuelle Version: **1.14.0**
+
+## 1.14.0 (2026-12-29)
+
+### New
+- MILK-SHAKE opens on the right, with tall curves. The bright one shows what reaches the target, the dim one the full shape
+- MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and its own. Click MAP, then the knob in the drawer
+- AUTO, STONED and SPACED OUT can be modulated
+- 30 note values, odd ones like 5/8 and 7/16 too. Click the time for the whole list
+
+### Changed
+- The MOD switch flips from left to right, just like the drawer
+- MILK-SHAKE: the 100 to 400 % slider sits right next to DEPTH, because that is what it multiplies
+- Your old projects and presets are converted and sound the same. Only where a modulator pushed the rate of the next one in SYNC, its steps are finer now
+
+### Fixed
+- STONED or SPACED OUT at exactly 50 % was missing from saved presets
 
 ## 1.13.0 (2026-12-28)
 

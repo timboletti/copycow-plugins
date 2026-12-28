@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.13.0
+COPYCOW NOSE-RING 1.14.0
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.13.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.14.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
@@ -189,25 +189,27 @@ SIZE - und +
 LOOKS 1 2 3
   Metall, Holz, Kuhfell.
 MOD
-  Hebel unten = MILK-SHAKE ist offen.
+  Hebel rechts = MILK-SHAKE ist offen, rechts neben dem Geraet.
 COPYCOW-Logo
   Maus darueber zeigt die Versionsnummer.
 
 
 MILK-SHAKE, DIE MODULATION
-Acht Modulatoren bewegen Regler von selbst. Ein tuerkiser Bogen am Regler zeigt, wie
-weit er gerade ausschlaegt.
-Ziele: STRUCTURE, BRIGHT, DAMPING, POSITION, TUNE, MIX, DRIVE, DRUNK, LEVEL, dazu
-NEXT RATE und NEXT DEPTH (Tempo und Staerke des naechsten Modulators, 8 wirkt auf 1).
+Acht Modulatoren bewegen Regler von selbst. Jede Zeile im Display gehoert zu dem Blech
+daneben. Ein tuerkiser Bogen am Regler zeigt, wie weit er gerade ausschlaegt.
+Die matte Kurve ist die ganze Form, die helle zeigt, was am Ziel ankommt.
+Ziele: STRUCTURE, BRIGHT, DAMPING, POSITION, TUNE, MIX, DRIVE, DRUNK, LEVEL, AUTO, STONED,
+SPACED OUT, dazu MOD1 RATE bis MOD8 RATE und MOD1 DEPTH bis MOD8 DEPTH: Jeder Modulator
+kann Tempo und Staerke von jedem bewegen, auch von sich selbst.
 
 DEPTH
   Staerke von -100 bis +100 %, Mitte = aus. Bei TUNE sind 100 % zwoelf Halbtoene.
 SCHIEBER 100 BIS 400 %
-  Unter RATE und DEPTH: vervielfacht die Wirkung dieses Modulators. Auf TUNE geht es so
-  bis zu vier Oktaven hoch und runter. Andere Regler gehen nie ueber ihren Anschlag
-  hinaus, dort wird die Bewegung dann kantiger. Schieben oder auf den Wert klicken.
+  Neben DEPTH: vervielfacht die Wirkung dieses Modulators. Auf TUNE geht es so bis zu vier
+  Oktaven hoch und runter. Andere Regler gehen nie ueber ihren Anschlag hinaus, dort wird
+  die Bewegung dann kantiger. Schieben oder auf den Wert klicken.
 RATE
-  Tempo. Bei SYNC von 8 BARS bis 1/32, bei FREE von 0,02 bis 40 Hz.
+  Tempo. Bei SYNC 30 Notenwerte von 8 BARS bis 1/64T, bei FREE von 0,02 bis 40 Hz.
   Bei HIT und FOLLOW: wie schnell es abklingt.
 SHAPE (im Display anklicken)
   SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE: gleichmaessige Bewegungen.
@@ -215,18 +217,21 @@ SHAPE (im Display anklicken)
   FOLLOW folgt der Lautstaerke, beim Effekt der des Eingangs.
   HIT schlaegt bei jedem Anschlag aus und klingt ab, DICE wuerfelt bei jedem Anschlag.
   RANDOM und DICE bleiben auf TUNE in einer Moll-Pentatonik.
-TIMING
-  Klick wechselt zwischen SYNC (am Songtakt) und FREE.
-TARGET
+SYNC / FREE
+  Klick wechselt zwischen am Songtakt und frei.
+ZEIT
+  Klick oeffnet die Liste aller Notenwerte, T heisst Triole.
+ZIEL (gelb)
   Klick waehlt das Ziel aus einer Liste.
 ON
   Schaltet den Modulator aus und an, die Einstellung bleibt. Hat er noch keine Wirkung,
   startet der erste Klick ihn mit +40 %.
 MAP
-  Anklicken und dann einen leuchtenden Regler: schon ist er das Ziel. Mit Umschalt kommen
+  Anklicken und dann einen leuchtenden Regler: schon ist er das Ziel. Auch RATE und DEPTH
+  in der Schublade leuchten. Mit Umschalt kommen
   weitere dazu. Esc oder ein Klick daneben bricht ab.
 GRID
-  Tabelle mit allen Modulatoren und Zielen. Feld anklicken fuegt ein Ziel hinzu, ziehen
+  Tabelle mit allen Modulatoren (Spalten) und Zielen (Zeilen). Feld anklicken fuegt ein Ziel hinzu, ziehen
   aendert die Staerke, Doppelklick stellt auf 0. BACK fuehrt zurueck.
 RANDOM
   Wuerfelt zwei bis fuenf Modulatoren.

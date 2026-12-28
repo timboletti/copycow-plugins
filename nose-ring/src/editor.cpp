@@ -51,9 +51,9 @@ static const unsigned char k_on2_fell[]={
 #embed "../assets/on2_fell.jpg"
 };
 static const unsigned char kTogUp[]={
-#embed "../assets/mod_up.png"
+#embed "../assets/mod_zu.png"
 }; static const unsigned char kTogDn[]={
-#embed "../assets/mod_down.png"
+#embed "../assets/mod_auf.png"
 }; static const unsigned char kPct[]={
 #embed "../assets/prozent.png"
 };
@@ -66,9 +66,10 @@ struct Knob{int id,x,y,r;};
 // big: the sound itself. medium: shaping. small: set once.
 const Knob knobs[]={{pTune,80,460,40},{pStructure,198,456,54},{pBright,328,456,54},{pDamping,458,456,54},{pPosition,588,456,54},{pAuto,806,460,29},
  {pMode,62,662,29},{pPoly,138,662,29},{pDrunk,236,660,35},{pStoned,324,660,35},{pSpaced,418,660,35},{pDrive,528,660,35},{pMix,614,660,35},{pLevel,700,660,35}};
-const int MCX=155,MCW=102, MRX=-25,MRYK=311, MDX=18,MDYK=304, MLX=-31,MLY=280, BX[2]={786,896},BY=34; const float MRR=15.5f,MRD=22.5f;   // drawer: column centre and pitch, rate knob, depth knob, led, buttons
-const int RSX=-34,RSP=11,RSY=351,RVX=23;   // range switch on each plate: first position, pitch, height, value to the right
-const int FY=787, SM=108,SP=140, LX=483,LP=32, MX=900, CTW=144,CTH=164;   // footer: size minus / plus, looks 1 2 3, MOD switch (sprite size in pixels)
+// drawer, from its own top left corner: eight plates, one per modulator, each next to its row in the display
+const int MRY=79, MRX=295,MRYK=145, MDX=349,MDYK=137, MLX=290,MLY=119, BX[2]={158,356},BY=779; const float MRR=15.5f,MRD=22.5f;
+const int RSX=393,RSP=11,RSY=152,RVY=167;   // range slider: 100 % at the bottom, the value below it
+const int FY=787, SM=108,SP=140, LX=483,LP=32, MX=900, CTW=164,CTH=144;   // footer: size minus / plus, looks 1 2 3, MOD switch (sprite size in pixels)
 const int TX=728,TY=458, PX=884,PY=458, RX=884,RY=660, OX=778,OY=660;
 inline void blend(uint32_t& d,int r,int g,int b,float a){ if(a<=0)return; if(a>1)a=1; int A=(int)(a*256); uint8_t* p=(uint8_t*)&d; p[0]+=((r-p[0])*A)>>8; p[1]+=((g-p[1])*A)>>8; p[2]+=((b-p[2])*A)>>8; p[3]=255; }
 struct C{int r,g,b;};
@@ -89,14 +90,14 @@ const char* B[]={"BULL","CHURCH BELL","MILK CAN","BARN DOOR","HARP","FENCE WIRE"
 }
 #include "bull.h"
 // preset bar, in points inside the display
-static const int NX0=32,NX1=224,SX0=248,SX1=308, MX0=438,MX1=520, GX0=320,GX1=460, BX0=466,BX1=536, DW=804, BE=1058, COLS=4,ROWS=7,PER=COLS*ROWS, CG=200; static const float PW=(DW-CG-8)/5.f;   // CG: width of the category column, PW: width of a name column. DW: display width, BE: right end of wave and text in pixels
+static const int SW=804, NX0=32,NX1=224,SX0=248,SX1=308, MX0=438,MX1=520, GX0=320,GX1=460, BX0=466,BX1=536, BE=1058, COLS=4,ROWS=7,PER=COLS*ROWS, CG=200; static const float PW=(SW-CG-8)/5.f;   // CG: width of the category column, PW: width of a name column. SW: display width, BE: right end of wave and text in pixels
 Editor::Editor(EditorHost* h):h_(h){
   bull_=new Bull; { float w[16]; for(int i=0;i<16;i++) w[i]=h->get(i); bull_->step(0,w); } user_=userPresets(); snap(); { string n=h->presetName()[0]?h->presetName():"Init"; for(auto* L:{&factoryPresets(),(const vector<Preset>*)&user_}) for(auto& p:*L) if(p.name==n) memcpy(ref_,p.v,sizeof ref_); }
   { int w,hh,n; tog_[0]=(uint32_t*)stbi_load_from_memory(kTogUp,sizeof kTogUp,&w,&hh,&n,4); tog_[1]=(uint32_t*)stbi_load_from_memory(kTogDn,sizeof kTogDn,&w,&hh,&n,4); pct_=(uint32_t*)stbi_load_from_memory(kPct,sizeof kPct,&w,&hh,&n,4); } look_=h->housing(); useCase();
-  int g[kLayers][4]={{0,0,W,H},{40,130,DW,182},{880,130,40,182}}; for(int i=0;i<9;i++){ for(auto& k:knobs) if(k.id==kTargetParam[i]){ int m=k.r+7; g[3+i][0]=k.x-m;g[3+i][1]=k.y-m; g[3+i][2]=g[3+i][3]=2*m; } }
-  g[kLayers-1][2]=g[kLayers-1][3]=8;
-  int d[2][4]={{0,H,W,HO-H},{40,DY+76,880,164}}; memcpy(g[12],d,sizeof d); for(int i=0;i<kMods;i++){ g[14+i][0]=MCX+MCW*i+MLX-13; g[14+i][1]=DY+MLY-13; g[14+i][2]=g[14+i][3]=26; }
-  for(int i=0;i<kLayers;i++){ layers[i].x=g[i][0];layers[i].y=g[i][1];layers[i].w=g[i][2];layers[i].h=g[i][3]; layers[i].px.assign(g[i][2]*g[i][3]*4,0xff000000u); layers[i].hidden=i==kLayers-1?true:i>=12?!h->modOpen():i>=3; }
+  int g[kLayers][4]={{0,0,W,H},{40,130,SW,182},{880,130,40,182}}; for(int i=0;i<kOwn;i++){ for(auto& k:knobs) if(k.id==kTargetParam[i]){ int m=k.r+7; g[LK+i][0]=k.x-m;g[LK+i][1]=k.y-m; g[LK+i][2]=g[LK+i][3]=2*m; } }
+  g[LH][2]=g[LH][3]=8;
+  { const int d[2][4]={{W,0,WO-W,H},{DX+24,74,230,664}}; memcpy(g[LD],d,sizeof d); } for(int i=0;i<kMods;i++){ g[LL+i][0]=DX+MLX-13; g[LL+i][1]=MLY+MRY*i-13; g[LL+i][2]=g[LL+i][3]=26; for(int k=0;k<2;k++){ const int m=k?28:21; int* q=g[LR+i*2+k]; q[0]=DX+(k?MDX:MRX)-m; q[1]=(k?MDYK:MRYK)+MRY*i-m; q[2]=q[3]=2*m; } }
+  for(int i=0;i<kLayers;i++){ layers[i].x=g[i][0];layers[i].y=g[i][1];layers[i].w=g[i][2];layers[i].h=g[i][3]; layers[i].px.assign(g[i][2]*g[i][3]*4,0xff000000u); layers[i].hidden=i==LH||(i>=LR)?true:i>=LD?!h->modOpen():i>=LK; }
   for(float& x:last_) x=-1; strums_=h_->engine().strums.load(); seed_=(uint32_t)(uintptr_t)this*2654435761u+strums_*77u+1;
   drawPanel(); drawScreen(); drawLeds(); drawDrawer(); drawModScreen(); for(int i=0;i<kMods;i++) drawModLed(i); drawOverlays();
 }
@@ -115,11 +116,11 @@ static void mixOn(Layer& l,const uint32_t* on,int cx,int cy,int hw,int ht,int hb
 void Editor::pointer(Layer& l,int id,float x,float y,float r){ const float q=r/42, p0=24*q,p1=54*q,pw=max(3.6f,5*q); float v=h_->get(id); int s=kParams[id].steps; if(s) v=(float)stepOf(id,v)/s; float a=(v*270-135)*(float)M_PI/180, sn=sinf(a),cs=-cosf(a);
   capsule(l,x+sn*p0+2,y+cs*p0+3,x+sn*p1+2,y+cs*p1+3,pw+.5f,{0,0,0},.45f); capsule(l,x+sn*p0,y+cs*p0,x+sn*p1,y+cs*p1,pw,{0xf6,0xec,0xd0},1); }
 // a glowing arc on the rim of each modulated knob, from its setting to where it is right now
-float Editor::amt(int s,int t){ return (stepOf(modId(s,mTarget),h_->get(modId(s,mTarget)))==t?h_->get(modId(s,mDepth))*2-1:0.f)+h_->get(cellId(s,t))*2-1; }
+float Editor::amt(int s,int t){ return (mainOf(s)==t?h_->get(modId(s,mDepth))*2-1:0.f)+h_->get(cellId(s,t))*2-1; }
 bool Editor::active(int s){ for(int t=0;t<kNumTargets;t++) if(fabsf(amt(s,t))>.004f) return true; return false; }
 // the played note on the scale of the TUNE knob, or -1. Instrument: while it sounds. Effect: from the first MIDI note on, as it stays tuned to the last one
 float Editor::played(){ Engine& e=h_->engine(); if(h_->get(pBypass)>=.5f||(h_->synth()?e.level.load()<1e-4f:!e.keyed.load())) return -1; return min(1.f,max(0.f,(e.shownNote.load()-12)/72)); }
-void Editor::drawOverlays(){ bool on=h_->get(pBypass)<.5f; for(int i=0;i<9;i++){ Layer& l=layers[3+i]; bool act=false; for(int s=0;s<kMods;s++) if(modOn(s)&&fabsf(amt(s,i))>.004f) act=true;
+void Editor::drawOverlays(){ bool on=h_->get(pBypass)<.5f; for(int i=0;i<kOwn;i++){ Layer& l=layers[LK+i]; bool act=false; for(int s=0;s<kMods;s++) if(modOn(s)&&fabsf(amt(s,i))>.004f) act=true;
     const float nt=kTargetParam[i]==pTune?played():-1; if(nt>=0&&fabsf(nt-h_->get(pTune))>.004f) act=true;
     l.hidden=!act||!on; if(l.hidden) continue; Layer& p=layers[0]; for(int y=0;y<l.h*2;y++) memcpy(&l.px[y*l.w*2],&p.px[(size_t)(y+l.y*2)*p.w*2+l.x*2],l.w*8);
     int id=kTargetParam[i]; float rr=(l.w/2-7)*2*.976f, tk=max(2.2f,3.2f*rr/82); float b=h_->get(id), v=min(1.f,max(0.f,h_->engine().modded[id].load())); if(nt>=0) v=nt; auto pt=[&](float q,float r,float& x,float& y){ float a=(q*270-135)*(float)M_PI/180; x=l.w+sinf(a)*r; y=l.h-cosf(a)*r; };
@@ -127,71 +128,89 @@ void Editor::drawOverlays(){ bool on=h_->get(pBypass)<.5f; for(int i=0;i<9;i++){
 // turquoise: can be picked. yellow: already a target of this modulator
 void Editor::mapRing(Layer& l,float x,float y,float r,int t,float wd){ const C c=fabsf(amt(map_,t))>.004f?yellow:glowc; const bool hot=hov_==t; const int w=l.w*2,h=l.h*2; if(hot) wd=8; const float o=r+10;
   for(int j=max(0,(int)(y-o));j<min(h,(int)(y+o+2));j++) for(int i=max(0,(int)(x-o));i<min(w,(int)(x+o+2));i++){ float d=hypotf(i-x,j-y), e=fabsf(d-r); uint32_t& q=l.px[(size_t)j*w+i]; if(hot&&d<r) blend(q,c.r,c.g,c.b,.2f); blend(q,c.r,c.g,c.b,.3f*min(1.f,max(0.f,8.5f-e))); blend(q,c.r,c.g,c.b,min(1.f,max(0.f,wd/2+.5f-e))); } }
-int Editor::mapHit(float x,float y){ for(auto& k:knobs) for(int t=0;t<kNumTargets;t++) if(kTargetParam[t]==k.id&&hypotf(x-k.x,y-k.y)<k.r+9) return t;
-  float X=x-MCX-MCW*((map_+1)%kMods),Y=y-DY; if(hypotf(X-MRX,Y-MRYK)<MRR+3) return tNextRate; if(hypotf(X-MDX,Y-MDYK)<MRD+3) return tNextDepth; return -1; }
+int Editor::mapHit(float x,float y){ for(auto& k:knobs) for(int t=0;t<kOwn;t++) if(kTargetParam[t]==k.id&&hypotf(x-k.x,y-k.y)<k.r+9) return t;
+  for(int i=0;i<kMods;i++){ if(hypotf(x-DX-MRX,y-MRYK-MRY*i)<MRR+3) return tRate+i; if(hypotf(x-DX-MDX,y-MDYK-MRY*i)<MRD+3) return tDepth+i; } return -1; }
 void Editor::redrawMap(){ drawPanel(); drawLeds(); drawDrawer(); }
 void Editor::startMap(int s){ if(page_==Save&&ui) ui->closeText(); page_=Main; msg_.clear(); touched_=-1; map_=s; hov_=-1; blink_=0; if(ui) ui->focus(true); redrawMap(); }
 void Editor::endMap(){ if(map_<0) return; map_=-1; hov_=-1; if(ui) ui->focus(false); redrawMap(); }
 void Editor::hover(float x,float y){ if(map_<0) return; int t=mapHit(x,y); if(t!=hov_){ hov_=t; redrawMap(); } }
 void Editor::mapDown(float x,float y,bool add){ const int s=map_,t=mapHit(x,y); if(t<0){ endMap(); return; } const bool first=!active(s); if(!modOn(s)) put(onId(s),1);
-  if(add&&!first){ int id=t==stepOf(modId(s,mTarget),h_->get(modId(s,mTarget)))?modId(s,mDepth):cellId(s,t); if(fabsf(h_->get(id)-.5f)<.002f) put(id,.7f); }
-  else { if(fabsf(h_->get(cellId(s,t))-.5f)>.0001f) put(cellId(s,t),.5f); put(modId(s,mTarget),t/10.f); if(fabsf(h_->get(modId(s,mDepth))-.5f)<.002f) put(modId(s,mDepth),.7f); }
+  if(add&&!first){ int id=t==mainOf(s)?modId(s,mDepth):cellId(s,t); if(fabsf(h_->get(id)-.5f)<.002f) put(id,.7f); }
+  else { setTarget(s,t); if(fabsf(h_->get(modId(s,mDepth))-.5f)<.002f) put(modId(s,mDepth),.7f); }
   if(add) redrawMap(); else endMap(); }
-void Editor::drawDrawer(){ Layer& l=layers[12]; for(int y=0;y<l.h*2;y++) for(int x=0;x<W*2;x++) l.px[(size_t)y*W*2+x]=y<16?0xff16100fu:bg2_[(size_t)(y-16)*W*2+x];
-  for(int s=0;s<kMods;s++){ float x=(MCX+MCW*s)*2,y=(DY-H)*2; pointer(l,modId(s,mRate),x+MRX*2,y+MRYK*2,MRR); pointer(l,modId(s,mDepth),x+MDX*2,y+MDYK*2,MRD); }
-  for(int s=0;s<kMods;s++){ const float x=(MCX+MCW*s)*2,y=(RSY+DY-H)*2, a=x+RSX*2,b=a+RSP*6; const int v=stepOf(rangeId(s),h_->get(rangeId(s))); const float k=a+v*RSP*2;
-    capsule(l,a,y+1.5f,b,y+1.5f,8.5f,{255,255,255},.35f); capsule(l,a,y,b,y,8,{0x16,0x15,0x18},1); for(int i=0;i<4;i++) capsule(l,a+i*RSP*2,y,a+i*RSP*2,y,1.8f,{0x8a,0x88,0x90},.9f);
-    capsule(l,k-4+2,y+3,k+4+2,y+3,10,{0,0,0},.35f); capsule(l,k-4,y,k+4,y,10,{0x0c,0x0c,0x0e},1); capsule(l,k-4,y-1,k+4,y-1,8,{0x4a,0x49,0x50},1); capsule(l,k-4,y+1.5f,k+4,y+1.5f,7,{0x2b,0x2a,0x2f},1); capsule(l,k,y-5,k,y+5,1.8f,{0xf6,0xec,0xd0},1);
-    for(int j=0;j<28;j++) for(int i=0;i<64;i++){ const uint8_t* p=(const uint8_t*)&pct_[(j+v*28)*64+i]; const size_t q=(size_t)((int)y-14+j)*W*2+(int)x+RVX*2-32+i; if(p[3]) blend(l.px[q],p[0],p[1],p[2],p[3]/255.f); } }
-  if(map_>=0){ int n=(map_+1)%kMods; float x=(MCX+MCW*n)*2,y=(DY-H)*2; mapRing(l,x+MRX*2,y+MRYK*2,(MRR+2)*2,tNextRate,4); mapRing(l,x+MDX*2,y+MDYK*2,(MRD+2)*2,tNextDepth,4); }
-  for(int b=0;b<2;b++) if(glow2_[b]>0) for(int y=2;y<66*2;y++) for(int x=(BX[b]-32)*2;x<(BX[b]+32)*2;x++){ const uint8_t* p=(const uint8_t*)&on2_[(size_t)y*W*2+x]; blend(l.px[(size_t)(y+16)*W*2+x],p[0],p[1],p[2],glow2_[b]*min({1.f,(x-(BX[b]-32)*2)/16.f,((BX[b]+32)*2-1-x)/16.f,(y-2)/16.f,(66*2-y)/16.f})); }
+void Editor::setTarget(int s,int t){ if(fabsf(h_->get(cellId(s,t))-.5f)>.0001f) put(cellId(s,t),.5f); put(modId(s,mTarget),(float)t/(kNumTargets-1)); }
+void Editor::drawDrawer(){ Layer& l=layers[LD]; const int w=l.w*2, gap=(DX-W)*2; for(int y=0;y<H*2;y++){ uint32_t* d=&l.px[(size_t)y*w]; for(int x=0;x<gap;x++) d[x]=0xff16100fu; memcpy(d+gap,&bg2_[(size_t)y*DW*2],DW*8); }
+  for(int s=0;s<kMods;s++){ const float x=gap,y=MRY*s*2; pointer(l,modId(s,mRate),x+MRX*2,y+MRYK*2,MRR); pointer(l,modId(s,mDepth),x+MDX*2,y+MDYK*2,MRD); }
+  for(int s=0;s<kMods;s++){ const float x=gap+RSX*2, a=(RSY+MRY*s)*2, b=a-RSP*6; const int v=stepOf(rangeId(s),h_->get(rangeId(s))); const float k=a-v*RSP*2;
+    capsule(l,x+1.5f,a,x+1.5f,b,8.5f,{255,255,255},.35f); capsule(l,x,a,x,b,8,{0x16,0x15,0x18},1); for(int i=0;i<4;i++) capsule(l,x,a-i*RSP*2,x,a-i*RSP*2,1.8f,{0x8a,0x88,0x90},.9f);
+    capsule(l,x-6+2,k+3,x+6+2,k+3,8.5f,{0,0,0},.35f); capsule(l,x-6,k,x+6,k,8.5f,{0x0c,0x0c,0x0e},1); capsule(l,x-6,k-1,x+6,k-1,6.5f,{0x4a,0x49,0x50},1); capsule(l,x-6,k+1.5f,x+6,k+1.5f,5.5f,{0x2b,0x2a,0x2f},1); capsule(l,x-7,k,x+7,k,1.8f,{0xf6,0xec,0xd0},1);
+    for(int j=0;j<28;j++) for(int i=0;i<64;i++){ const uint8_t* p=(const uint8_t*)&pct_[(j+v*28)*64+i]; if(p[3]) blend(l.px[(size_t)((RVY+MRY*s)*2-14+j)*w+(int)x-32+i],p[0],p[1],p[2],p[3]/255.f); } }
+  if(map_>=0) for(int s=0;s<kMods;s++){ const float x=gap,y=MRY*s*2; mapRing(l,x+MRX*2,y+MRYK*2,(MRR+2)*2,tRate+s,4); mapRing(l,x+MDX*2,y+MDYK*2,(MRD+2)*2,tDepth+s,4); }
+  for(int b=0;b<2;b++) if(glow2_[b]>0) for(int y=(BY-30)*2;y<(BY+30)*2;y++) for(int x=(BX[b]-30)*2;x<(BX[b]+30)*2;x++){ const uint8_t* p=(const uint8_t*)&on2_[(size_t)y*DW*2+x]; blend(l.px[(size_t)y*w+gap+x],p[0],p[1],p[2],glow2_[b]*min({1.f,(x-(BX[b]-30)*2)/16.f,((BX[b]+30)*2-1-x)/16.f,(y-(BY-30)*2)/16.f,((BY+30)*2-1-y)/16.f})); }
   l.dirty=true; }
-void Editor::drawModLed(int s){ Layer& l=layers[14+s]; for(int y=0;y<l.h*2;y++)for(int x=0;x<l.w*2;x++){ size_t q=(size_t)(y+(l.y-DY)*2)*W*2+x+l.x*2; uint32_t& d=l.px[y*l.w*2+x]; d=bg2_[q]; const uint8_t* p=(const uint8_t*)&on2_[q]; float r=hypotf(x-l.w,y-l.h)/l.w; blend(d,p[0],p[1],p[2],led2_[s]*min(1.f,max(0.f,(1-r)*4))); } l.dirty=true; }
-static const int GX=64,ROW[6]={0,34,66,98,130,164}, GG=78; static const float GC=(880-GG)/11.f, GH=24, GR=17.5f;   // drawer display: heading column, row edges in points
-// small buttons in the drawer display. st 0 off, 1 filled, 2 frame, 3 blinking
-static void key(Layer& l,int x,int w,const char* t,int st){ const int y=ROW[4]*2+10,h=48; const C fr=st==0?C{0x3b,0x2f,0x78}:C{0x7a,0x5c,0xff}; if(st==1||st==3) rect(l,x,y,x+w,y+h,st==3?pink:C{0x5b,0x2f,0x9c},1); else { rect(l,x,y,x+w,y+3,fr,1); rect(l,x,y+h-3,x+w,y+h,fr,1); rect(l,x,y,x+3,y+h,fr,1); rect(l,x+w-3,y,x+w,y+h,fr,1); }
-  float tw=text(l,t,0,0,36,cyan,1,false); text(l,t,x+(w-tw)/2,y+36,36,st==0?label:st==2?cyan:C{255,255,255},1); }
-void Editor::drawModScreen(){ Layer& l=layers[13]; int w=l.w*2,h=l.h*2; bool on=h_->get(pBypass)<.5f; fill(l.px.begin(),l.px.end(),0xff1a0608u); char v[40];
-  if(pick_>=0){ int s=pick_/2; bool tg=pick_&1; char b[40]; rect(l,0,0,w,56,{0x33,0x20,0x5f},.7f); snprintf(b,40,"MOD %d %s",s+1,tg?"TARGET":"SHAPE"); text(l,b,24,42,46,yellow,1); text(l,"CLOSE",w-110,42,46,label,1); int id=modId(s,tg?mTarget:mShape),n=kParams[id].steps+1,c=stepOf(id,h_->get(id)); for(int i=0;i<n;i++){ int cx=(i%6)*(w/6),cy=68+(i/6)*78; if(i==c) rect(l,cx+8,cy,cx+w/6-8,cy+64,pink,.55f); text(l,tg?kTargets[i]:kShapes[i],cx+26,cy+48,46,cyan,1); } }
+void Editor::drawModLed(int s){ Layer& l=layers[LL+s]; for(int y=0;y<l.h*2;y++)for(int x=0;x<l.w*2;x++){ size_t q=(size_t)(y+l.y*2)*DW*2+x+(l.x-DX)*2; uint32_t& d=l.px[y*l.w*2+x]; d=bg2_[q]; const uint8_t* p=(const uint8_t*)&on2_[q]; float r=hypotf(x-l.w,y-l.h)/l.w; blend(d,p[0],p[1],p[2],led2_[s]*min(1.f,max(0.f,(1-r)*4))); } l.dirty=true; }
+// RATE and DEPTH in the drawer get the same arcs when another modulator moves them
+void Editor::drawRateArcs(){ Engine& e=h_->engine(); const bool on=h_->modOpen()&&h_->get(pBypass)<.5f; for(int s=0;s<kMods;s++) for(int k=0;k<2;k++){ Layer& l=layers[LR+s*2+k]; bool act=false; for(int j=0;j<kMods&&on;j++) if(modOn(j)&&fabsf(amt(j,(k?tDepth:tRate)+s))>.004f) act=true; if(l.hidden==act){ l.hidden=!act; } if(!act) continue;
+    const Layer& p=layers[LD]; for(int y=0;y<l.h*2;y++) memcpy(&l.px[y*l.w*2],&p.px[(size_t)(y+l.y*2)*p.w*2+(l.x-p.x)*2],l.w*8);
+    const float b=h_->get(modId(s,k?mDepth:mRate)), v=min(1.f,max(0.f,b+(k?e.depthMod[s].load()*.5f:e.rateMod[s].load()))), rr=(k?MRD:MRR)*2*.976f; auto pt=[&](float q,float& x,float& y){ const float a=(q*270-135)*(float)M_PI/180; x=l.w+sinf(a)*rr; y=l.h-cosf(a)*rr; };
+    const int n=max(1,(int)(fabsf(v-b)*40)); float x0,y0,x1,y1; pt(b,x0,y0); for(int i=1;i<=n;i++){ pt(b+(v-b)*i/n,x1,y1); capsule(l,x0,y0,x1,y1,2.2f,glowc,.9f); x0=x1;y0=y1; } pt(v,x1,y1); capsule(l,x1,y1,x1,y1,8,cyan,.22f); capsule(l,x1,y1,x1,y1,4.5f,{0xe8,0xff,0xfa},1); l.dirty=true; } }
+// drawer display, in points: heading, then one row per modulator, level with its plate
+static const int GH=28, CX0=28,CX1=158, KY=56,KH=20, OBX=6,OBW=28, MBX=38,MBW=34, TGX=80, PRY=36,PRH=36, GG=76,GC=19,GR=22;
+// st 0 off, 1 filled, 2 frame, 3 blinking
+static void key(Layer& l,int x,int y,int w,int h,const char* t,int st){ const C fr=st==0?C{0x3b,0x2f,0x78}:C{0x7a,0x5c,0xff}; if(st==1||st==3) rect(l,x,y,x+w,y+h,st==3?pink:C{0x5b,0x2f,0x9c},1); else { rect(l,x,y,x+w,y+3,fr,1); rect(l,x,y+h-3,x+w,y+h,fr,1); rect(l,x,y,x+3,y+h,fr,1); rect(l,x+w-3,y,x+w,y+h,fr,1); }
+  float tw=text(l,t,0,0,34,cyan,1,false); text(l,t,x+(w-tw)/2,y+h/2+11,34,st==0?label:st==2?cyan:C{255,255,255},1); }
+void Editor::drawModScreen(){ Layer& l=layers[LS]; const int w=l.w*2,h=l.h*2; const bool on=h_->get(pBypass)<.5f; fill(l.px.begin(),l.px.end(),0xff1a0608u); char v[40]; auto right=[&](const char* t,float x,float y,float z,C c,float a){ text(l,t,x-text(l,t,0,0,z,c,1,false),y,z,c,a); };
+  if(pick_>=0){ const int s=pick_/3,k=pick_%3; rect(l,0,0,w,GH*2,{0x33,0x20,0x5f},.7f); snprintf(v,40,"MOD %d %s",s+1,k==0?"SHAPE":k==1?"TARGET":"TIME"); text(l,v,20,40,40,yellow,1); right("CLOSE",w-16,40,40,label,1);
+    const int n=k==0?10:k==1?(int)kNumTargets:(int)kNotes, half=(n+1)/2, c=k==0?stepOf(modId(s,mShape),h_->get(modId(s,mShape))):k==1?mainOf(s):h_->get(modId(s,mSync))>=.5f?modNote(h_->get(modId(s,mRate))):-1;
+    for(int i=0;i<n;i++){ const int cx=(i/half)*(w/2),cy=(PRY+(i%half)*PRH)*2; if(i==c) rect(l,cx+8,cy+4,cx+w/2-8,cy+PRH*2-4,pink,.55f); text(l,k==0?kShapes[i]:k==1?kTargets[i]:kModNote[i],cx+24,cy+48,40,cyan,1); } }
   else if(grid_) drawGrid();
-  else { rect(l,0,0,GX*2,h,{0x33,0x20,0x5f},.55f); const char* hd[4]={"MOD","SHAPE","TIMING","TARGET"}; for(int i=0;i<4;i++) text(l,hd[i],14,ROW[i+1]*2-16,36,yellow,.95f); rect(l,8,ROW[4]*2+8,GX*2-8,h-8,{0x5b,0x2f,0x9c},1); text(l,"GRID",30,h-18,40,cyan,1);
-    for(int s=0;s<kMods;s++){ int x0=(GX+s*MCW)*2; float dep=h_->get(modId(s,mDepth))*2-1; bool act=modOn(s); float al=act?1.f:.42f; rect(l,x0+4,6,x0+MCW*2-6,h-6,{0x33,0x20,0x5f},act?.42f:.2f); rect(l,x0+4,6,x0+MCW*2-6,9,act?zero:grid,.9f); int sh=stepOf(modId(s,mShape),h_->get(modId(s,mShape))), tg=stepOf(modId(s,mTarget),h_->get(modId(s,mTarget))); bool sy=h_->get(modId(s,mSync))>=.5f; int tx=x0+16;
-      char num[4]={(char)('1'+s),0}; text(l,num,tx,46,44,yellow,al); float px=0,py=0; const int pc=(int)lroundf(dep*100)*(1+stepOf(rangeId(s),h_->get(rangeId(s)))); for(int k=0;k<64;k++){ float x=tx+26+k*(abs(pc)>99?1.1f:1.3f), y=32-trace_[s][(tracePos_+k)&63]*20; if(k) capsule(l,px,py,x,y,2.f,cyan,al); px=x;py=y; } if(act) capsule(l,px,py,px,py,5.5f,yellow,1);
-      if(fabsf(dep)<.004f) snprintf(v,40,"0%%"); else snprintf(v,40,"%+d%%",pc); float tw=text(l,v,0,0,36,label,1,false); text(l,v,x0+MCW*2-14-tw,44,36,label,al);
-      text(l,kShapes[sh],tx,ROW[2]*2-16,38,cyan,al); float x=tx; if(sh!=sDice) x=text(l,sy?"SYNC":"FREE",x,ROW[3]*2-16,36,label,al)+10; formatModRate(h_->get(modId(s,mRate)),sy,sh,v,40); text(l,v,x,ROW[3]*2-16,36,cyan,al);
-      text(l,kTargets[tg],tx,ROW[4]*2-16,38,act?yellow:cyan,al); int more=0; for(int t=0;t<kNumTargets;t++) if(t!=tg&&fabsf(h_->get(cellId(s,t))-.5f)>.002f) more++; key(l,(GX+MCW*s)*2+10,64,modOn(s)?"ON":"OFF",modOn(s)?1:0); key(l,(GX+MCW*s)*2+80,68,"MAP",map_==s?(fmodf(blink_,.6f)<.3f?3:1):2);
-      if(more){ snprintf(v,40,"+%d",more); text(l,v,(GX+MCW*s)*2+156,h-18,36,label,1); } } }
+  else { text(l,"MODULATORS",20,40,40,yellow,1); key(l,(230-58)*2,8,52*2,42,"GRID",1);
+    for(int s=0;s<kMods;s++){ const int y0=(GH+s*MRY)*2; const float dep=h_->get(modId(s,mDepth))*2-1; const bool act=modOn(s), sy=h_->get(modId(s,mSync))>=.5f; const float al=act?1.f:.42f; const int sh=stepOf(modId(s,mShape),h_->get(modId(s,mShape))), tg=mainOf(s), pc=(int)lroundf(dep*100)*(1+stepOf(rangeId(s),h_->get(rangeId(s))));
+      rect(l,0,y0,w,y0+3,act?zero:grid,.9f); rect(l,CX0*2,y0+12,CX1*2+6,y0+KY*2-6,{0x0c,0x08,0x26},1); snprintf(v,40,"%d",s+1); text(l,v,20,y0+40,42,yellow,al);
+      int more=0; for(int t=0;t<kNumTargets;t++) if(t!=tg&&fabsf(h_->get(cellId(s,t))-.5f)>.002f) more++; if(more){ snprintf(v,40,"+%d",more); text(l,v,14,y0+76,32,label,al); }
+      // dim: the whole shape. bright: what arrives at the target. FOLLOW and HIT stand on their zero line
+      const bool uni=sh==sFollow||sh==sHit; const float tall=uni?80:40, mid=y0+(uni?(dep<0?14:KY*2-16):KY)+(uni?0:2), x0=CX0*2+4, dx=(CX1*2-x0-6)/(kTrace-1.f); auto at=[&](const float* q,int k){ return mid-min(1.f,max(-1.f,q[(tracePos_+k)%kTrace]))*tall; };
+      for(int k=1;k<kTrace;k++) capsule(l,x0+(k-1)*dx,at(wave_[s],k-1),x0+k*dx,at(wave_[s],k),1.2f,zero,.55f*al);
+      for(int x=(int)x0;x<(int)(x0+dx*(kTrace-1));x++){ const float k=(x-x0)/dx; const int i=min(kTrace-2,(int)k); const float a=at(trace_[s],i), y=a+(at(trace_[s],i+1)-a)*(k-i); rect(l,x,(int)min(y,mid),x+1,(int)max(y,mid),cyan,.16f*al); }
+      for(int k=1;k<kTrace;k++) capsule(l,x0+(k-1)*dx,at(trace_[s],k-1),x0+k*dx,at(trace_[s],k),2.2f,cyan,al);
+      if(act){ const float X=x0+dx*(kTrace-1),Y=at(trace_[s],kTrace-1); capsule(l,X,Y,X,Y,10,yellow,.3f); capsule(l,X,Y,X,Y,5.5f,yellow,1); }
+      if(pc) snprintf(v,40,"%+d%%",pc); else snprintf(v,40,"0%%"); right(v,w-14,y0+34,36,label,al); if(sh!=sDice) right(sy?"SYNC":"FREE",w-14,y0+70,36,label,al); formatModRate(h_->get(modId(s,mRate)),sy,sh,v,40); right(v,w-14,y0+(sh==sDice?88:106),36,cyan,al);
+      key(l,OBX*2,y0+KY*2,OBW*2,KH*2,act?"ON":"OFF",act?1:0); key(l,MBX*2,y0+KY*2,MBW*2,KH*2,"MAP",map_==s?(fmodf(blink_,.6f)<.3f?3:1):2); text(l,kTargets[tg],TGX*2,y0+KY*2+31,36,yellow,al); right(kShapes[sh],w-14,y0+KY*2+31,36,cyan,al); } }
   for(int y=0;y<h;y+=6) rect(l,0,y,w,y+2,{0,0,0},.32f); if(!on) rect(l,0,0,w,h,{4,3,12},.65f); l.dirty=true; }
-// rows are modulators, columns are targets; the amount is dragged right in the field
-void Editor::drawGrid(){ Layer& l=layers[13]; int w=l.w*2,h=l.h*2; rect(l,0,0,w,(int)GH*2,{0x33,0x20,0x5f},.7f); rect(l,8,6,GG*2-12,(int)GH*2-4,{0x5b,0x2f,0x9c},1); text(l,"BACK",40,38,36,cyan,1);
-  for(int t=0;t<kNumTargets;t++){ const char* n=kTargets[t]; float tw=text(l,n,0,0,31,yellow,1,false); text(l,n,(GG+(t+.5f)*GC)*2-tw/2,36,31,yellow,.95f); }
-  for(int s=0;s<kMods;s++){ float y0=(GH+s*GR)*2; bool act=active(s)&&modOn(s); char v[24]; snprintf(v,24,"%d %s",s+1,kShapes[stepOf(modId(s,mShape),h_->get(modId(s,mShape)))]); text(l,v,14,y0+27,32,act?cyan:label,act?1.f:.5f); if(s) rect(l,8,(int)y0,w-8,(int)y0+1,grid,.6f); int tg=stepOf(modId(s,mTarget),h_->get(modId(s,mTarget)));
-    for(int t=0;t<kNumTargets;t++){ float a=min(1.f,max(-1.f,amt(s,t))), cx=(GG+(t+.5f)*GC)*2; int x0=(int)(cx-GC+6),x1=(int)(cx+GC-6); rect(l,x0,(int)y0+4,x1,(int)y0+32,{0x33,0x20,0x5f},.35f); if(fabsf(a)<.004f){ rect(l,(int)cx-3,(int)y0+16,(int)cx+3,(int)y0+20,grid,1); continue; }
-      int e=(int)(cx+a*(GC-6)); rect(l,min((int)cx,e),(int)y0+4,max((int)cx,e),(int)y0+32,a>0?pink:C{0x3a,0x6c,0xff},modOn(s)?.6f:.22f); snprintf(v,24,"%+d",(int)lroundf(a*100)*(1+stepOf(rangeId(s),h_->get(rangeId(s))))); float tw=text(l,v,0,0,32,cyan,1,false); text(l,v,cx-tw/2,y0+27,32,t==tg?C{255,240,140}:C{255,255,255},1); } } }
-void Editor::modDown(float x,float y){ x-=layers[13].x; y-=layers[13].y; int w=layers[13].w; if(pick_>=0){ if(y<30){ if(x>w-70) pick_=-1; return; } int c=(int)(x/(w/6.f)),r=(int)((y-32)/39); if(y<32||c<0||c>5||r<0) return; int id=modId(pick_/2,pick_&1?mTarget:mShape),i=r*6+c; if(i<=kParams[id].steps){ if(pick_&1) put(cellId(pick_/2,i),.5f); put(id,(float)i/kParams[id].steps); pick_=-1; } return; }
-  if(grid_){ if(y<GH){ if(x<GG) grid_=false; return; } int s=(int)((y-GH)/GR),t=(int)((x-GG)/GC); if(x<GG||s<0||s>=kMods||t<0||t>=kNumTargets){ if(x<GG&&s>=0&&s<kMods) pick_=s*2; return; }
-    int tg=stepOf(modId(s,mTarget),h_->get(modId(s,mTarget))); if(!active(s)&&t!=tg){ put(modId(s,mTarget),t/10.f); tg=t; } int id=t==tg?modId(s,mDepth):cellId(s,t);   // the first field becomes the main target, more are extras
+// the table: columns are modulators, rows are targets. Up is plus, down is minus, dragged right in the field
+void Editor::drawGrid(){ Layer& l=layers[LS]; const int w=l.w*2; char v[24]; rect(l,0,0,w,GH*2,{0x33,0x20,0x5f},.7f); key(l,12,8,GG*2-32,42,"BACK",1);
+  for(int s=0;s<kMods;s++){ snprintf(v,24,"%d",s+1); const float tw=text(l,v,0,0,38,yellow,1,false); text(l,v,(GG+(s+.5f)*GC)*2-tw/2,40,38,yellow,modOn(s)?1.f:.42f); }
+  for(int t=0;t<kNumTargets;t++){ const int y0=(GH+4+t*GR)*2, m=y0+GR; text(l,kTargets[t],12,y0+31,31,t>=tRate?label:cyan,.95f); if(t==tRate||t==tDepth) rect(l,8,y0-1,w-8,y0+1,zero,.8f);
+    for(int s=0;s<kMods;s++){ const float a=min(1.f,max(-1.f,amt(s,t))); const int x0=(GG+s*GC)*2+2,x1=x0+GC*2-4; rect(l,x0,y0+3,x1,y0+GR*2-3,{0x33,0x20,0x5f},.35f); if(fabsf(a)<.004f){ rect(l,(x0+x1)/2-3,m-2,(x0+x1)/2+3,m+2,grid,1); continue; }
+      const int e=(int)(m-a*(GR-3)); rect(l,x0,min(m,e),x1,max(m,e),a>0?pink:C{0x3a,0x6c,0xff},modOn(s)?.6f:.22f); snprintf(v,24,"%d",abs((int)lroundf(a*100))*(1+stepOf(rangeId(s),h_->get(rangeId(s))))); const float tw=text(l,v,0,0,27,cyan,1,false); text(l,v,(x0+x1)/2.f-tw/2,m+9,27,t==mainOf(s)?yellow:C{255,255,255},1); } } }
+void Editor::modDown(float x,float y){ x-=layers[LS].x; y-=layers[LS].y; const int w=layers[LS].w;
+  if(pick_>=0){ const int s=pick_/3,k=pick_%3, n=k==0?10:k==1?(int)kNumTargets:(int)kNotes, half=(n+1)/2; if(y<GH){ if(x>w-64) pick_=-1; return; } const int row=(int)((y-PRY)/PRH), i=(x>=w/2?half:0)+row; if(y<PRY||row<0||row>=half||i>=n) return;
+    if(k==0) put(modId(s,mShape),i/9.f); else if(k==1) setTarget(s,i); else { put(modId(s,mRate),i/(kNotes-1.f)); if(h_->get(modId(s,mSync))<.5f) put(modId(s,mSync),1); } pick_=-1; return; }
+  if(grid_){ const int s=(int)((x-GG)/GC), t=(int)((y-GH-4)/GR); if(y<GH){ if(x<GG-4) grid_=false; else if(x>=GG&&s<kMods) pick_=s*3; return; } if(x<GG||y<GH+4||s>=kMods||t>=kNumTargets) return;
+    if(!active(s)&&t!=mainOf(s)) setTarget(s,t); const int id=t==mainOf(s)?modId(s,mDepth):cellId(s,t);   // the first field becomes the main target, more are extras
     drag_=id; kind_=0; cell_=true; moved_=false; h_->begin(id); acc_=h_->get(id); touch(id); return; }
-  if(x<GX){ if(y>=ROW[4]) grid_=true; return; } int s=(int)((x-GX)/MCW); if(s>=kMods) return; if(y>=ROW[4]){ float q=x-GX-s*MCW; if(q<39){ if(!active(s)){ if(!modOn(s)) put(onId(s),1); put(modId(s,mDepth),.7f); } else put(onId(s),modOn(s)?0.f:1.f); }   // without any effect the first click starts it at +40 %
-     else if(q<76){ if(map_==s) endMap(); else startMap(s); } else for(int t=0;t<kNumTargets;t++) if(t!=stepOf(modId(s,mTarget),h_->get(modId(s,mTarget)))&&fabsf(h_->get(cellId(s,t))-.5f)>.002f){ grid_=true; break; } return; }
-  if(y<ROW[2]) pick_=s*2; else if(y<ROW[3]){ if(stepOf(modId(s,mShape),h_->get(modId(s,mShape)))!=sDice){ int id=modId(s,mSync); put(id,h_->get(id)>=.5f?0.f:1.f); } } else pick_=s*2+1; }
+  if(y<GH){ if(x>=w-60) grid_=true; return; } const int s=(int)((y-GH)/MRY); if(s>=kMods) return; const float q=y-GH-s*MRY;
+  if(q>=KY){ if(x<OBX+OBW+2){ if(!active(s)){ if(!modOn(s)) put(onId(s),1); put(modId(s,mDepth),.7f); } else put(onId(s),modOn(s)?0.f:1.f); }   // without any effect the first click starts it at +40 %
+    else if(x<MBX+MBW+3){ if(map_==s) endMap(); else startMap(s); } else if(x<w-62) pick_=s*3+1; else pick_=s*3; return; }
+  if(x<CX1+6){ int more=0; for(int t=0;t<kNumTargets;t++) if(t!=mainOf(s)&&fabsf(h_->get(cellId(s,t))-.5f)>.002f) more++; if(x<CX0&&q>22&&more) grid_=true; else pick_=s*3; return; }
+  if(q<20) grid_=true; else if(stepOf(modId(s,mShape),h_->get(modId(s,mShape)))==sDice) return; else if(q<37){ const int id=modId(s,mSync); put(id,h_->get(id)>=.5f?0.f:1.f); } else pick_=s*3+2; }
 void Editor::clearMods(){ for(int s=0;s<kMods;s++){ put(modId(s,mDepth),.5f); if(h_->get(rangeId(s))!=0) put(rangeId(s),0); for(int t=0;t<kNumTargets;t++) if(h_->get(cellId(s,t))!=.5f) put(cellId(s,t),.5f); } }
-void Editor::diceMods(){ clearMods(); int pool[]={tStructure,tBright,tDamping,tPosition,tTune,tDrive,tMix,tDrunk,tNextRate}; for(int i=8;i>0;i--) swap(pool[i],pool[(int)(rnd()*(i+.999f))]); int n=2+(int)(rnd()*3.99f);
+void Editor::diceMods(){ clearMods(); int pool[]={tStructure,tBright,tDamping,tPosition,tTune,tDrive,tMix,tDrunk,tStoned,tSpaced,tRate+(int)(rnd()*7.99f)}; for(int i=10;i>0;i--) swap(pool[i],pool[(int)(rnd()*(i+.999f))]); int n=2+(int)(rnd()*3.99f);
   for(int s=0;s<kMods;s++){ if(!modOn(s)) put(onId(s),1); int sh=(int)(rnd()*9.99f),t=pool[s]; if(t==tTune&&sh!=sRandom&&sh!=sDice&&rnd()<.7f) sh=sRandom; float d=.2f+.55f*rnd(); if(t==tTune&&sh!=sRandom&&sh!=sDice) d*=.08f; if(t==tMix||t==tDrive) d*=.6f; if(rnd()<.35f) d=-d; if(s>=n) d=0; bool sy=rnd()<.75f;
-    put(modId(s,mShape),sh/9.f); put(modId(s,mSync),sy); put(modId(s,mRate),sy?(2+(int)(rnd()*11.99f))/15.f:.25f+.45f*rnd()); put(modId(s,mTarget),t/10.f); put(modId(s,mDepth),.5f+d/2); } }
+    put(modId(s,mShape),sh/9.f); put(modId(s,mSync),sy); put(modId(s,mRate),sy?rateForBeats(kOldBeats[2+(int)(rnd()*11.99f)]):.25f+.45f*rnd()); put(modId(s,mTarget),(float)t/(kNumTargets-1)); put(modId(s,mDepth),.5f+d/2); } }
 void Editor::changeSize(int d){ static const int st[]={50,60,70,80,90,100,115,130,150}; float old=h_->uiScale(); int c=(int)lroundf(old*100),n=c; if(d==0) n=(int)lroundf(kStdScale*100); else if(d>0){ for(int i=0;i<9;i++) if(st[i]>c+1){ n=st[i]; break; } } else for(int i=8;i>=0;i--) if(st[i]<c-1){ n=st[i]; break; }
   h_->uiScale()=n/100.f; if(resize&&!resize(h_->modOpen())){ h_->uiScale()=old; msg_="THE HOST KEEPS THIS WINDOW SIZE"; } else { closedScale_=0; char b[24]; snprintf(b,24,"SIZE %d%%",n); msg_=b; } msgT_=2; touched_=-1; }
 void Editor::toggleDrawer(){ endMap(); bool o=!h_->modOpen(); h_->modOpen()=o; float old=h_->uiScale(); 
-  // the open device is tall: shrink it to fit the screen, and go back to the chosen size when it closes
-  if(o){ float sh=ui?ui->screenHeight():0; closedScale_=0; if(sh>300){ float mx=floorf((sh-40)/HO*20)/20; mx=max(.5f,mx); if(old>mx){ closedScale_=old; autoScale_=h_->uiScale()=mx; } } } else if(closedScale_>0&&fabsf(old-autoScale_)<.01f) h_->uiScale()=closedScale_;
-  if(resize&&!resize(o)){ h_->uiScale()=old; h_->modOpen()=!o; msg_="THE HOST KEEPS THIS WINDOW SIZE"; msgT_=3; return; } for(int i=12;i<kLayers-1;i++){ layers[i].hidden=!o; layers[i].dirty=true; } pick_=-1; drawPanel(); }
+  // the open device is wide: shrink it to fit the screen, and go back to the chosen size when it closes
+  if(o){ const float sw=ui?ui->screenWidth():0; closedScale_=0; if(sw>400){ const float mx=max(.5f,floorf((sw-20)/WO*20)/20); if(old>mx){ closedScale_=old; autoScale_=h_->uiScale()=mx; } } } else if(closedScale_>0&&fabsf(old-autoScale_)<.01f) h_->uiScale()=closedScale_;
+  if(resize&&!resize(o)){ h_->uiScale()=old; h_->modOpen()=!o; msg_="THE HOST KEEPS THIS WINDOW SIZE"; msgT_=3; return; } for(int i=LD;i<LR;i++){ layers[i].hidden=!o; layers[i].dirty=true; } for(int i=LR;i<LH;i++) layers[i].hidden=true; pick_=-1; if(o){ drawDrawer(); drawModScreen(); for(int i=0;i<kMods;i++) drawModLed(i); } drawPanel(); }
 void Editor::drawPanel(){ Layer& l=layers[0]; memcpy(l.px.data(),bg_,(size_t)W*H*16);
   for(auto& k:knobs) pointer(l,k.id,k.x*2,k.y*2,k.r);
   { const uint32_t* t=tog_[h_->modOpen()?1:0]; for(int y=0;y<CTH;y++) for(int x=0;x<CTW;x++){ const uint8_t* p=(const uint8_t*)&t[y*CTW+x]; size_t yy=(size_t)(y+FY*2-CTH/2); if(p[3]&&yy<(size_t)H*2) blend(l.px[yy*W*2+x+MX*2-CTW/2],p[0],p[1],p[2],p[3]/255.f); } }
   if(stepOf(pSource,h_->get(pSource))==1) mixOn(l,on_,TX,TY,46,54,54,1);
   mixOn(l,on_,PX,PY,46,46,46,pluckGlow_); mixOn(l,on_,RX,RY,46,46,46,rndGlow_); mixOn(l,on_,OX,OY,42,46,46,h_->get(pBypass)>=.5f?0:1);
   if(map_>=0){ for(uint32_t& d:l.px){ d=((d>>1)&0x7f7f7fu)|0xff000000u; } const uint32_t* q=nullptr; (void)q;
-    for(auto& k:knobs) for(int t=0;t<kNumTargets;t++) if(kTargetParam[t]==k.id){ const float R=(k.r+4)*2.f; for(int y=(int)(k.y*2-R);y<k.y*2+R;y++) for(int x=(int)(k.x*2-R);x<k.x*2+R;x++) if(hypotf(x-k.x*2,y-k.y*2)<R) l.px[(size_t)y*W*2+x]=bg_[(size_t)y*W*2+x]; pointer(l,k.id,k.x*2,k.y*2,k.r); mapRing(l,k.x*2,k.y*2,(k.r+6)*2,t,5); } }
+    for(auto& k:knobs) for(int t=0;t<kOwn;t++) if(kTargetParam[t]==k.id){ const float R=(k.r+4)*2.f; for(int y=(int)(k.y*2-R);y<k.y*2+R;y++) for(int x=(int)(k.x*2-R);x<k.x*2+R;x++) if(hypotf(x-k.x*2,y-k.y*2)<R) l.px[(size_t)y*W*2+x]=bg_[(size_t)y*W*2+x]; pointer(l,k.id,k.x*2,k.y*2,k.r); mapRing(l,k.x*2,k.y*2,(k.r+6)*2,t,5); } }
   l.dirty=true; }
 // output level, left and right: 26 fields from -60 to +3 dB, one stays lit at the highest level of the last second
 void Editor::drawLeds(){ Layer& l=layers[2]; const int w=l.w*2,h=l.h*2,N=26; const bool on=h_->get(pBypass)<.5f; fill(l.px.begin(),l.px.end(),0xff1a0608u);
@@ -247,17 +266,17 @@ void Editor::drawScreen(){ Layer& l=layers[1]; int w=l.w*2,h=l.h*2; bool on=h_->
   if(!on) rect(l,0,0,w,h,{4,3,12},.65f);
   l.dirty=true; }
 
-float Editor::shown(int id){ for(int t=0;t<9;t++) if(kTargetParam[t]==id) for(int s=0;s<kMods;s++) if(modOn(s)&&fabsf(amt(s,t))>.004f) return min(1.f,max(0.f,h_->engine().modded[id].load())); return h_->get(id); }
+float Editor::shown(int id){ for(int t=0;t<kOwn;t++) if(kTargetParam[t]==id) for(int s=0;s<kMods;s++) if(modOn(s)&&fabsf(amt(s,t))>.004f) return min(1.f,max(0.f,h_->engine().modded[id].load())); return h_->get(id); }
 void Editor::tick(float dt){ stepCase(); if(map_>=0) blink_+=dt; Engine& e=h_->engine(); bool ch=false; for(int i=0;i<kNumParams;i++){ float v=h_->get(i); if(v!=last_[i]){ last_[i]=v; ch=true; } }
   uint32_t st=e.strums.load(); if(st!=strums_){ if(h_->get(pBypass)<.5f) bull_->hit(); strums_=st; pluckGlow_=1; } else if(h_->get(pPluck)<.5f) pluckGlow_=max(0.f,pluckGlow_-dt*6); if(h_->get(pPluck)>=.5f) pluckGlow_=1;
   rndGlow_= drag_==1000?1:max(0.f,rndGlow_-dt*5);
   if(shownGlow_[0]!=pluckGlow_||shownGlow_[1]!=rndGlow_){ shownGlow_[0]=pluckGlow_;shownGlow_[1]=rndGlow_; ch=true; }
   if(ch){ drawPanel(); if(h_->modOpen()) drawDrawer(); }
   { bool g2=false; for(int b=0;b<2;b++){ float t=drag_==1001+b?1:max(0.f,glow2_[b]-dt*5); if(t!=glow2_[b]){ glow2_[b]=t; g2=true; } } if(g2&&h_->modOpen()) drawDrawer(); }
-  tracePos_=(tracePos_+1)&63; for(int i=0;i<kMods;i++){ float o=e.modOut[i].load(), dep=h_->get(modId(i,mDepth))*2-1, raw=e.modRaw[i].load(); trace_[i][(tracePos_+63)&63]=modOn(i)?(dep<0?-raw:raw)*.9f:0; float t=h_->get(pBypass)<.5f?min(1.f,fabsf(o)*1.6f):0; if(fabsf(t-led2_[i])>.01f){ led2_[i]=t; if(h_->modOpen()) drawModLed(i); } }
-  if(h_->modOpen()) drawModScreen(); drawOverlays();
+  tracePos_=(tracePos_+1)%kTrace; for(int i=0;i<kMods;i++){ const float o=e.modOut[i].load(), sg=h_->get(modId(i,mDepth))<.498f?-1.f:1.f; const int now=(tracePos_+kTrace-1)%kTrace; wave_[i][now]=e.modRaw[i].load()*sg; trace_[i][now]=modOn(i)?o*sg:0; float t=h_->get(pBypass)<.5f?min(1.f,fabsf(o)*1.6f):0; if(fabsf(t-led2_[i])>.01f){ led2_[i]=t; if(h_->modOpen()) drawModLed(i); } }
+  if(h_->modOpen()) drawModScreen(); drawOverlays(); drawRateArcs();
   { bool lch=false; for(int c=0;c<2;c++){ const float p=min(4.f,e.peak[c].exchange(0)), old=met_[c], ot=top_[c]; met_[c]=p>met_[c]?p:met_[c]*powf(10.f,-dt*26/20); if(met_[c]<1e-4f) met_[c]=0; if(p>=top_[c]){ top_[c]=p; topT_[c]=1; } else if((topT_[c]-=dt)<=0) top_[c]*=powf(10.f,-dt*40/20); if(top_[c]<1e-4f) top_[c]=0; lch|=old!=met_[c]||ot!=top_[c]; } if(lch||ch) drawLeds(); }
-  if(!hint_.empty()&&!hintOff_&&drag_<0&&map_<0){ hintT_+=dt; if(hintT_>=.7f&&layers[kLayers-1].hidden) showHint(hint_,mx_,my_); }
+  if(!hint_.empty()&&!hintOff_&&drag_<0&&map_<0){ hintT_+=dt; if(hintT_>=.7f&&layers[LH].hidden) showHint(hint_,mx_,my_); }
   if(touched_>=0&&drag_<0){ touchT_-=dt; if(touchT_<=0) touched_=-1; }
   if(msgT_>0&&(msgT_-=dt)<=0&&page_==Main) msg_.clear();
   { float w[16]; for(int i=0;i<16;i++) w[i]=shown(i); if(played()>=0) w[pTune]=played(); if(h_->bull()){ bull_->stoned=h_->get(pStoned); bull_->spaced=h_->get(pSpaced); bull_->step(dt,w); } } drawScreen(); }
@@ -297,24 +316,24 @@ void Editor::screenDown(float x,float y){ x-=layers[1].x; y-=layers[1].y;
   if(mine_&&x-c*(layers[1].w/COLS)>layers[1].w/COLS-34){ if(sure_==i){ deletePreset(L[i].name); sure_=-1; user_=userPresets(); listPage_=min(listPage_,max(0,((int)user_.size()-1)/PER)); } else sure_=i; return; }
   sure_=-1; Preset p=L[i]; load(p); page_=Main; }
 int Editor::hit(float x,float y,int* k){ for(auto& n:knobs) if(hypotf(x-n.x,y-n.y)<n.r+5){ *k=0; return n.id; }
-  if(h_->modOpen()&&y>=DY){ float Y=y-DY; for(int s=0;s<kMods;s++){ float X=x-MCX-MCW*s; if(hypotf(X-MRX,Y-MRYK)<MRR+3){ *k=0; return modId(s,mRate); } if(hypotf(X-MDX,Y-MDYK)<MRD+3){ *k=0; return modId(s,mDepth); } if(X>=RSX-9&&X<RVX+18&&Y>=RSY-9&&Y<RSY+11){ *k=5; return rangeId(s); } } for(int b=0;b<2;b++) if(hypotf(x-BX[b],Y-BY)<22){ *k=4; return 1001+b; } }
+  if(h_->modOpen()&&x>=DX){ const float X=x-DX; for(int s=0;s<kMods;s++){ const float Y=y-MRY*s; if(hypotf(X-MRX,Y-MRYK)<MRR+3){ *k=0; return modId(s,mRate); } if(hypotf(X-MDX,Y-MDYK)<MRD+3){ *k=0; return modId(s,mDepth); } if(fabsf(X-RSX)<17&&Y>=RSY-RSP*3-8&&Y<RVY+8){ *k=5; return rangeId(s); } } for(int b=0;b<2;b++) if(hypotf(X-BX[b],y-BY)<22){ *k=4; return 1001+b; } }
   if(fabsf(x-TX)<32&&fabsf(y-TY)<42){ *k=1; return pSource; } if(hypotf(x-PX,y-PY)<36){ *k=2; return pPluck; } if(hypotf(x-RX,y-RY)<36){ *k=3; return 1000; } if(hypotf(x-OX,y-OY)<36){ *k=1; return pBypass; } return -1; }
 void Editor::touch(int id){ touched_=id; touchT_=2; }
-void Editor::mouseDown(float x,float y,int clicks,bool add){ hideHint(); hintOff_=true; drag_=-1; if(map_>=0){ if(!h_->modOpen()) endMap(); else if(y<H||mapHit(x,y)>=0){ mapDown(x,y,add); return; } }   // while mapping, the device only picks targets
+void Editor::mouseDown(float x,float y,int clicks,bool add){ hideHint(); hintOff_=true; drag_=-1; if(map_>=0){ if(!h_->modOpen()) endMap(); else if(x<W||mapHit(x,y)>=0){ mapDown(x,y,add); return; } }   // while mapping, the device only picks targets
   { Layer& d=layers[1]; if(x>=d.x&&x<d.x+d.w&&y>=d.y&&y<d.y+d.h){ if(page_==Main&&h_->bull()&&Bull::onRing(x-d.x,y-d.y)){ drag_=pPluck; kind_=2; h_->begin(pPluck); h_->set(pPluck,1); return; } screenDown(x,y); return; } if(fabsf(y-FY)<=17){ if(x>=40&&x<92){ changeSize(0); return; } if(fabsf(x-SM)<=16){ changeSize(-1); return; } if(fabsf(x-SP)<=16){ changeSize(1); return; }
     for(int i=0;i<3;i++) if(x>=LX-16+i*LP&&x<LX+16+i*LP){ h_->housing()=i; saveCase(i); char b[32]; snprintf(b,32,"LOOK %d: %s",i+1,kLooks[i]); msg_=b; msgT_=2; touched_=-1; return; } }
-  if(x>=824&&x<936&&fabsf(y-FY)<=24&&y<H){ toggleDrawer(); return; } Layer& m=layers[13]; if(h_->modOpen()&&x>=m.x&&x<m.x+m.w&&y>=m.y&&y<m.y+m.h){ modDown(x,y); ly_=y; if(cell_&&clicks==2){ h_->set(drag_,.5f); acc_=.5f; moved_=true; } return; } } int k=0,id=hit(x,y,&k); if(id<0) return; drag_=id; kind_=k; ly_=y; lx_=x; moved_=false;
+  if(x>=824&&x<936&&fabsf(y-FY)<=24){ toggleDrawer(); return; } Layer& m=layers[LS]; if(h_->modOpen()&&x>=m.x&&x<m.x+m.w&&y>=m.y&&y<m.y+m.h){ modDown(x,y); ly_=y; if(cell_&&clicks==2){ h_->set(drag_,.5f); acc_=.5f; moved_=true; } return; } } int k=0,id=hit(x,y,&k); if(id<0) return; drag_=id; kind_=k; ly_=y; lx_=x; moved_=false;
   if(k==0){ h_->begin(id); if(clicks==2) h_->set(id,h_->synth()?kParams[id].defSynth:kParams[id].defFx); acc_=h_->get(id); touch(id); }
   else if(k==1){ h_->begin(id); h_->set(id,h_->get(id)>=.5f?0.f:1.f); h_->end(id); if(id==pSource) touch(id); }
-  else if(k==5){ h_->begin(id); const float X=x-MCX-MCW*(id-pRange); if(X>RSX+RSP*3+8) h_->set(id,(stepOf(id,h_->get(id))+1)%4/3.f); else slide(id,x); touch(id); }   // on the value: next one
+  else if(k==5){ h_->begin(id); if(y-MRY*(id-pRange)>RSY+7) h_->set(id,(stepOf(id,h_->get(id))+1)%4/3.f); else slide(id,y); touch(id); }   // on the value: next one
   else if(k==2){ h_->begin(id); h_->set(id,1); }
   else if(k==4){ glow2_[id-1001]=1; if(id==1001) diceMods(); else clearMods(); }
   else { rndGlow_=1; randomize(); } }
 static float snapTune(int id,float v,bool fine){ return id==pTune&&!fine? roundf(v*72)/72.f : v; }
-void Editor::slide(int id,float x){ const int n=min(3,max(0,(int)lroundf((x-MCX-MCW*(id-pRange)-RSX)/RSP))); if(n!=stepOf(id,h_->get(id))) h_->set(id,n/3.f); touch(id); }
-void Editor::mouseDrag(float x,float y,bool fine){ if(drag_>=pRange&&kind_==5){ if(fabsf(x-lx_)>3||moved_){ moved_=true; slide(drag_,x); } return; } if(drag_<0||kind_!=0) return; float d=(ly_-y)/(fine?1200.f:220.f); ly_=y; acc_=min(1.f,max(0.f,acc_+d)); int s=kParams[drag_].steps; float v=s?roundf(acc_*s)/s:snapTune(drag_,acc_,fine); if(drag_>=pMod&&modWhat(drag_)==mDepth&&!fine) v=roundf(v*200)/200; if(v!=h_->get(drag_)){ if(drag_==pMode) h_->engine().audition=true; h_->set(drag_,v); moved_=true; } touch(drag_); }
+void Editor::slide(int id,float y){ const int n=min(3,max(0,(int)lroundf((RSY+MRY*(id-pRange)-y)/RSP))); if(n!=stepOf(id,h_->get(id))) h_->set(id,n/3.f); touch(id); }
+void Editor::mouseDrag(float x,float y,bool fine){ if(drag_>=pRange&&kind_==5){ if(fabsf(y-ly_)>3||moved_){ moved_=true; slide(drag_,y); } return; } if(drag_<0||kind_!=0) return; float d=(ly_-y)/(fine?1200.f:220.f); ly_=y; acc_=min(1.f,max(0.f,acc_+d)); int s=kParams[drag_].steps; float v=s?roundf(acc_*s)/s:snapTune(drag_,acc_,fine); if(drag_>=pMod&&modWhat(drag_)==mDepth&&!fine) v=roundf(v*200)/200; if(v!=h_->get(drag_)){ if(drag_==pMode) h_->engine().audition=true; h_->set(drag_,v); moved_=true; } touch(drag_); }
 void Editor::mouseUp(){ if(cell_&&drag_>=0&&!moved_&&fabsf(h_->get(drag_)-.5f)<.002f) h_->set(drag_,.7f); cell_=false; /* a plain click adds the target */ if(drag_>=0){ if(kind_==0||kind_==5) h_->end(drag_); if(kind_==2){ h_->set(drag_,0); h_->end(drag_);} } drag_=-1; }
-void Editor::wheel(float x,float y,float d,bool fine){ hideHint(); hintOff_=true; if(map_>=0&&y<H) return; int k=0,id=hit(x,y,&k); if(id<0||k!=0||drag_>=0||d==0) return; int s=kParams[id].steps; float v=h_->get(id); 
+void Editor::wheel(float x,float y,float d,bool fine){ hideHint(); hintOff_=true; if(map_>=0&&x<W) return; int k=0,id=hit(x,y,&k); if(id<0||k!=0||drag_>=0||d==0) return; int s=kParams[id].steps; float v=h_->get(id); 
   if(s||(id==pTune&&!fine)){ static float a=0; a+=d; if(fabsf(a)<4&&fabsf(d)<1) return; v+= (a>0?1.f:-1.f)/(s?s:72); a=0; } else v+=d*(fine?.0005f:.003f);
   v=min(1.f,max(0.f,v)); if(id==pMode&&v!=h_->get(id)) h_->engine().audition=true; h_->begin(id); h_->set(id,v); h_->end(id); touch(id); }
 void Editor::randomize(){ auto r=[&]{ seed_=seed_*1664525u+1013904223u; return (seed_>>8)/16777216.f; }; auto put=[&](int id,float v){ h_->begin(id); h_->set(id,v); h_->end(id); };

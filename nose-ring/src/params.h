@@ -1,13 +1,15 @@
 #pragma once
+#include <initializer_list>
 // Parameter ids are stored in projects: never renumber.
 enum Param { pMode, pTune, pStructure, pBright, pDamping, pPosition, pMix, pSource, pPluck,
              pPoly, pAuto, pDrunk, pDrive, pLevel, pBypass, pBend,
-             pMod, /* kMods modulators, kModStride ids each: Shape, Rate, Depth, Target, Sync */ pCell = pMod + 40, /* extra targets: one amount per modulator and target */ pOn = pCell + 88, /* one on/off switch per modulator, since 1.6 */ pMidi = pOn + 8, /* effect: do MIDI notes strike, or only tune? since 1.9 */ pRange, /* how far a modulator reaches: 100 to 400 %, since 1.10 */ pAgc = pRange + 8, /* effect: keeps the loudness of the input, since 1.12 */ pStoned, pSpaced, /* since 1.13 */ kNumParams };
-enum { kMods = 8, kNumTargets = 11 };
+             pMod, /* kMods modulators, kModStride ids each: Shape, Rate, Depth, Target, Sync */ pCell = pMod + 40, /* extra targets: one amount per modulator and target */ pOn = pCell + 88, /* one on/off switch per modulator, since 1.6 */ pMidi = pOn + 8, /* effect: do MIDI notes strike, or only tune? since 1.9 */ pRange, /* how far a modulator reaches: 100 to 400 %, since 1.10 */ pAgc = pRange + 8, /* effect: keeps the loudness of the input, since 1.12 */ pStoned, pSpaced, /* since 1.13 */ kBaseParams, pCell2 = kBaseParams, /* the rest of the table, since 1.14 */ kNumParams = pCell2 + 8*17 };
+// Targets: the knobs first, then RATE of 1 to 8, then DEPTH of 1 to 8. Up to 1.13 there were nine knobs, then NEXT RATE and NEXT DEPTH.
+enum { kMods = 8, kOwn = 12, kNumTargets = kOwn + 2*kMods, kOldTargets = 11 };
 enum { mShape, mRate, mDepth, mTarget, mSync, kModStride, mOn, mRange };
 inline int modId(int slot,int what){ return pMod+slot*kModStride+what; }
 struct ParamInfo { const char* name; const char* unit; int steps; float defFx, defSynth; };
-inline const ParamInfo kParams[kNumParams] = {
+inline const ParamInfo kBase[kBaseParams] = {      // as in 1.13: the defaults of old projects and presets are read from here
   {"Mode","",5,0.f,0.f}, {"Tune","",0,0.5f,0.5f},
   {"Structure","%",0,.25f,.25f}, {"Bright","%",0,.5f,.5f},
   {"Damping","%",0,.6f,.6f}, {"Position","%",0,.3f,.3f},
@@ -37,24 +39,41 @@ inline const ParamInfo kParams[kNumParams] = {
   {"Auto Gain","",1,1.f,0.f}, {"Stoned","%",0,0.f,0.f}, {"Spaced Out","%",0,0.f,0.f} };
 enum ModShape { sSine, sTri, sUp, sDown, sSquare, sRandom, sWander, sFollow, sHit, sDice };
 inline const char* const kShapes[10] = {"SINE","TRIANGLE","SAW UP","SAW DOWN","SQUARE","RANDOM","WANDER","FOLLOW","HIT","DICE"};
-enum ModTarget { tStructure, tBright, tDamping, tPosition, tTune, tMix, tDrive, tDrunk, tLevel, tNextRate, tNextDepth };
-inline const char* const kTargets[11] = {"STRUCTURE","BRIGHT","DAMPING","POSITION","TUNE","MIX","DRIVE","DRUNK","LEVEL","NEXT RATE","NEXT DEPTH"};
-inline const int kTargetParam[11] = {pStructure,pBright,pDamping,pPosition,pTune,pMix,pDrive,pDrunk,pLevel,-1,-1};
-inline const char* const kModNote[16] = {"8 BARS","4 BARS","2 BARS","1/1","1/2D","1/2","1/4D","1/2T","1/4","1/8D","1/4T","1/8","1/8T","1/16","1/16T","1/32"};
-inline const double kModBeats[16] = {32,16,8,4,3,2,1.5,4./3,1,.75,2./3,.5,1./3,.25,1./6,.125};
-inline int modNote(float n){ int i=(int)(n*15+.5f); return i<0?0:i>15?15:i; }
+enum ModTarget { tStructure, tBright, tDamping, tPosition, tTune, tMix, tDrive, tDrunk, tLevel, tAuto, tStoned, tSpaced, tRate, tDepth = tRate + kMods };
+inline const char* const kTargets[kNumTargets] = {"STRUCTURE","BRIGHT","DAMPING","POSITION","TUNE","MIX","DRIVE","DRUNK","LEVEL","AUTO","STONED","SPACED OUT",
+  "MOD1 RATE","MOD2 RATE","MOD3 RATE","MOD4 RATE","MOD5 RATE","MOD6 RATE","MOD7 RATE","MOD8 RATE","MOD1 DEPTH","MOD2 DEPTH","MOD3 DEPTH","MOD4 DEPTH","MOD5 DEPTH","MOD6 DEPTH","MOD7 DEPTH","MOD8 DEPTH"};
+inline const int kTargetParam[kOwn] = {pStructure,pBright,pDamping,pPosition,pTune,pMix,pDrive,pDrunk,pLevel,pAuto,pStoned,pSpaced};
+// note values: everything Ableton Live has and a few odd ones, T is a triplet
+enum { kNotes = 30, kOldNotes = 16 };
+inline const char* const kModNote[kNotes] = {"8 BARS","6 BARS","4 BARS","3 BARS","2 BARS","1.5 BARS","5/4","1/1","7/8","3/4","1/1T","5/8","1/2","7/16","3/8","1/2T","5/16","1/4","7/32","3/16","1/4T","1/8","3/32","1/8T","1/16","1/16T","1/32","1/32T","1/64","1/64T"};
+inline const double kModBeats[kNotes] = {32,24,16,12,8,6,5,4,3.5,3,8./3,2.5,2,1.75,1.5,4./3,1.25,1,.875,.75,2./3,.5,.375,1./3,.25,1./6,.125,1./12,.0625,1./24};
+inline const double kOldBeats[kOldNotes] = {32,16,8,4,3,2,1.5,4./3,1,.75,2./3,.5,1./3,.25,1./6,.125};
+inline int modNote(float n){ int i=(int)(n*(kNotes-1)+.5f); return i<0?0:i>=kNotes?kNotes-1:i; }
+inline float rateForBeats(double b){ int k=0; for(int i=1;i<kNotes;i++) if(__builtin_fabs(kModBeats[i]-b)<__builtin_fabs(kModBeats[k]-b)) k=i; return (float)k/(kNotes-1); }
 inline double modHz(float n){ return .02*__builtin_pow(2000.,n); }   // 0.02 to 40 Hz
 inline const char* const kModes[6] = {"MODAL","SYMPATHY","STRING","FM","CHORDS","STRING+VERB"};
 inline const char* const kAuto[9] = {"OFF","1/1","1/2","1/4","1/8","1/8T","1/16","1/16T","1/32"};
 inline const double kAutoBeats[9] = {0,4,2,1,.5,1./3,.25,1./6,.125};
+// all parameters: the ones above with the new target list, then the new fields of the table
+struct ParamTable { ParamInfo p[kNumParams]; char nm[8*17][28]; char re[16][28]; ParamTable(); const ParamInfo& operator[](int i) const { return p[i]; } };
+inline int stepAt(int s, float n){ int v=(int)(n*s+.5f); return v<0?0:v>s?s:v; }
+// Up to 1.13: other target list, 16 note values. v holds kBaseParams old values, the new fields are reset. Runs once per loaded project or preset.
+inline void convertOld(float* v){ for(int i=0;i<kMods;i++){ float& t=v[modId(i,mTarget)]; const int o=stepAt(kOldTargets-1,t), nx=(i+1)%kMods; t=(float)(o<9?o:o==9?tRate+nx:tDepth+nx)/(kNumTargets-1);
+    float& q=v[modId(i,mRate)]; if(v[modId(i,mSync)]>=.5f) q=rateForBeats(kOldBeats[stepAt(kOldNotes-1,q)]); } for(int i=pCell2;i<kNumParams;i++) v[i]=.5f; }
+inline ParamTable::ParamTable(){ for(int i=0;i<kBaseParams;i++) p[i]=kBase[i]; float d[kNumParams]; for(int i=0;i<kBaseParams;i++) d[i]=kBase[i].defFx; convertOld(d);
+  for(int i=0;i<kMods;i++){ const int nx=(i+1)%kMods+1; for(int k:{(int)mRate,(int)mTarget}){ ParamInfo& q=p[modId(i,k)]; q.defFx=q.defSynth=d[modId(i,k)]; } p[modId(i,mTarget)].steps=kNumTargets-1;
+    for(int k=0;k<2;k++){ char* c=re[i*2+k]; __builtin_snprintf(c,28,"Mod %d > Mod %d %s",i+1,nx,k?"Depth":"Rate"); p[pCell+i*kOldTargets+9+k].name=c; }
+    for(int k=0;k<17;k++){ char* c=nm[i*17+k]; if(k<3) __builtin_snprintf(c,28,"Mod %d > %s",i+1,k==0?"Auto":k==1?"Stoned":"Spaced Out"); else { const int e=(k-3)%7, j=(i+(e?e+1:0))%kMods; __builtin_snprintf(c,28,"Mod %d > Mod %d %s",i+1,j+1,k<10?"Rate":"Depth"); } p[pCell2+i*17+k]=ParamInfo{c,"%",0,.5f,.5f}; } } }
+inline const ParamTable kParams;
 inline int stepOf(int id, float n){ int s=kParams[id].steps; int v=(int)(n*s+.5f); return v<0?0:v>s?s:v; }
 inline float tuneNote(float n){ return 12.f + n*72.f; }     // default 0.5 = 48 (C2, Ableton: C1)
 inline float levelDb(float n){ return n<=0.f ? -120.f : -24.f + n*36.f; }
 void formatParam(int id, float norm, char* out, int size);
 void formatModRate(float rate,bool sync,int shape,char* out,int size);
 // Version 1.2 had four modulators and number 4 fed number 1 through NEXT. Now 8 does.
-inline void upgradeFourMods(float* v){ if(stepOf(modId(3,mTarget),v[modId(3,mTarget)])<tNextRate) return; for(int k=0;k<kModStride;k++) v[modId(7,k)]=v[modId(3,k)]; v[modId(3,mDepth)]=.5f; }
-inline int cellId(int slot,int target){ return pCell+slot*kNumTargets+target; }
+inline void upgradeFourMods(float* v){ if(stepAt(kOldTargets-1,v[modId(3,mTarget)])<9) return; for(int k=0;k<kModStride;k++) v[modId(7,k)]=v[modId(3,k)]; v[modId(3,mDepth)]=.5f; }
+// the table keeps its old ids: nine knobs, RATE and DEPTH of the next modulator. Everything else came with 1.14
+inline int cellId(int slot,int t){ if(t<=tLevel) return pCell+slot*kOldTargets+t; if(t<tRate) return pCell2+slot*17+t-tAuto; const bool dep=t>=tDepth; const int e=((t-(dep?tDepth:tRate))-slot+kMods)%kMods; return e==1?pCell+slot*kOldTargets+(dep?10:9):pCell2+slot*17+(dep?10:3)+(e?e-1:0); }
 inline int onId(int slot){ return pOn+slot; }
 inline int rangeId(int slot){ return pRange+slot; }
-inline int modWhat(int id){ return id>=pRange?mRange:id>=pOn?mOn:id>=pCell?mDepth:(id-pMod)%kModStride; }
+inline int modWhat(int id){ return id>=pCell2?mDepth:id>=pRange?mRange:id>=pOn?mOn:id>=pCell?mDepth:(id-pMod)%kModStride; }

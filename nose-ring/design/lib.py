@@ -34,7 +34,7 @@ def tag(im,t,x,y):
     b=L.point(lambda v:255 if v>90 else 0).getbbox(); L=L.crop(b); im.paste(GL,(int(X+W/2-L.width/2),int(Y+H/2-L.height/2)),L)
 def load(f):
     r=Image.open(f).convert('RGBA'); im=Image.new('RGBA',r.size,(15,16,22,255)); im.alpha_composite(r); im=im.convert('RGB')
-    return im if im.width==1920 else im.resize((1920,im.height*2),Image.LANCZOS)
+    return im if im.width in (1920,848) else im.resize((im.width*2,im.height*2),Image.LANCZOS)
 def sprite(name,w,h,pad=16):   # toggle with a soft shadow
     t=Image.open(name).convert('RGBA').resize((w*2,h*2),Image.LANCZOS); o=Image.new('RGBA',(w*2+2*pad,h*2+2*pad)); a=Image.new('L',o.size); a.paste(t.getchannel('A'),(pad+4,pad+6)); a=a.filter(ImageFilter.GaussianBlur(5)).point(lambda v:int(v*.55)); o.putalpha(a); o.alpha_composite(t,(pad,pad)); return o
 def main(f,look):
@@ -49,8 +49,10 @@ def main(f,look):
     for i in range(3): glyph(im,str(i+1),483.2+32*i,F+.6,11)
     return im
 def drawer(f,look):
-    im=load(f); c=TX[look]; put(im,svg('titel_milkshake.svg',6501*.03*2,c),40*2,12*2,0 if look=='fell' else .35); word(im,"SHAKES THE WHOLE COW",41,43,17,c,align='l')
-    word(im,"RANDOM",760,34,18,c,align='r'); word(im,"CLEAR",870,34,18,c,align='r')
+    im=load(f); c=TX[look]; put(im,svg('titel_milkshake.svg',6501*.03*2,c),26*2,14*2,0 if look=='fell' else .35); word(im,"SHAKES THE WHOLE COW",27,46,17,c,align='l')
+    word(im,"RANDOM",130,779,18,c,align='r'); word(im,"CLEAR",328,779,18,c,align='r'); px=im.load()
     for i in range(8):
-        x=155+102*i; word(im,"RATE",x-22.5,337,12.5,INK); word(im,"DEPTH",x+18.5,337,12.5,INK); word(im,str(i+1),x-16,280,19,INK)
+        y=79*i; word(im,"RATE",295,168+y,12.5,INK); word(im,"DEPTH",349,168+y,12.5,INK); word(im,str(i+1),306,119+y,18,INK)
+        for yy in range(int((116+y)*2),int((170+y)*2)):
+            for x,k,a in ((637,0,.28),(638,0,.18),(639,255,.30)): px[x,yy]=tuple(int(v+(k-v)*a) for v in px[x,yy])
     return im

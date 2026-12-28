@@ -60,10 +60,10 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
   tresult PLUGIN_API getRoutingInfo(RoutingInfo&,RoutingInfo&) override { return kNotImplemented; }
   tresult PLUGIN_API activateBus(MediaType t,BusDirection d,int32 i,TBool) override { return i>=0&&i<getBusCount(t,d)?kResultOk:kInvalidArgument; }
   tresult PLUGIN_API setActive(TBool s) override { if(s) eng_.prepare(sr_,syn_); return kResultOk; }
-  tresult PLUGIN_API setState(IBStream* s) override { if(!s) return kInvalidArgument; int32 hd[2]={0,0},g=0; if(s->read(hd,8,&g)!=kResultOk||g!=8||(hd[0]!=0x3152534E&&hd[0]!=0x3252534E)||hd[1]<1||hd[1]>256) return kResultFalse;
-    for(int i=pMod;i<kNumParams;i++) v_[i]=def(i);     // projects from before the modulators
+  tresult PLUGIN_API setState(IBStream* s) override { if(!s) return kInvalidArgument; int32 hd[2]={0,0},g=0; if(s->read(hd,8,&g)!=kResultOk||g!=8||(hd[0]!=0x3152534E&&hd[0]!=0x3252534E)||hd[1]<1||hd[1]>1024) return kResultFalse;
+    const bool old=hd[1]<=kBaseParams; for(int i=pMod;i<kNumParams;i++) v_[i]=old&&i<kBaseParams?(syn_?kBase[i].defSynth:kBase[i].defFx):def(i);     // projects from before the modulators
     for(int i=0;i<hd[1];i++){ float f; if(s->read(&f,4,&g)!=kResultOk||g!=4) return kResultFalse; if(i<kNumParams&&i!=pPluck&&i!=pBend&&std::isfinite(f)) v_[i]=f<0?0:f>1?1:f; }
-    if(hd[1]<=pMod+20){ float t[kNumParams]; for(int i=0;i<kNumParams;i++) t[i]=v_[i]; upgradeFourMods(t); for(int i=0;i<kNumParams;i++) v_[i]=t[i]; }
+    if(old){ float t[kNumParams]; for(int i=0;i<kNumParams;i++) t[i]=v_[i]; if(hd[1]<=pMod+20) upgradeFourMods(t); convertOld(t); for(int i=0;i<kNumParams;i++) v_[i]=t[i]; }
     if(hd[1]<=pAgc) v_[pAgc]=0;   // projects from before 1.12 keep their mix
     if(hd[0]==0x3152534E){ float o=v_[pDrive]; v_[pDrive]=o>.5f?(o-.5f)*2:0; }   // 1.0 stored Drive as -24..+24 dB
     char nm[32]={0}; if(s->read(nm,32,&g)==kResultOk&&g==32){ nm[31]=0; memcpy(name_,nm,32); int32 o=0; if(s->read(&o,4,&g)==kResultOk&&g==4&&!viewUp) { open_=o==1; if(s->read(&o,4,&g)==kResultOk&&g==4&&o>=40&&o<=200) scale_=o/100.f; case_=s->read(&o,4,&g)==kResultOk&&g==4&&o>=0&&o<3?o:0; if(s->read(&o,4,&g)==kResultOk&&g==4) bull_=o!=0; } } return kResultOk; }
@@ -80,7 +80,7 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
   uint32 PLUGIN_API getProcessContextRequirements() override { return kNeedTempo|kNeedTransportState|kNeedProjectTimeMusic; }
   static float at(IParamValueQueue* q,int32 off,float cur){ int32 n=q->getPointCount(),po=0; double pv=cur; for(int32 i=0;i<n;i++){ int32 o; ParamValue x; if(q->getPoint(i,o,x)!=kResultOk) continue; if(o>=off){ return (float)(o==po||o==off?x:pv+(x-pv)*(double)(off-po)/(o-po)); } po=o; pv=x; } return (float)pv; }
   tresult PLUGIN_API process(ProcessData& d) override {
-    IParameterChanges* pc=d.inputParameterChanges; int nq=pc?pc->getParameterCount():0; if(nq>192) nq=192; IParamValueQueue* qs[192]; float start[192]; int m=0;
+    IParameterChanges* pc=d.inputParameterChanges; int nq=pc?pc->getParameterCount():0; if(nq>kNumParams) nq=kNumParams; IParamValueQueue* qs[kNumParams]; float start[kNumParams]; int m=0;
     for(int i=0;i<nq;i++){ auto* q=pc->getParameterData(i); if(q&&q->getParameterId()<kNumParams&&q->getPointCount()>0){ int id=q->getParameterId(); start[m]=v_[id]; qs[m++]=q; } }
     float cur[kNumParams]; for(int i=0;i<kNumParams;i++) cur[i]=v_[i];
     if(pluckReq_.exchange(false)) eng_.pluck();
@@ -106,7 +106,7 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
   tresult PLUGIN_API getParamValueByString(ParamID id,TChar* s,ParamValue& v) override { if(id>=kNumParams||!s) return kInvalidArgument; char b[64]; int i=0; for(;s[i]&&i<63;i++) b[i]=(char)s[i]; b[i]=0; char w[64]; int st=kParams[id].steps;
     if(st){ for(int k=0;k<=st;k++){ formatParam(id,(float)k/st,w,64); if(!strcmp(w,b)){ v=(double)k/st; return kResultOk; } } return kResultFalse; }
     if(id==pTune){ for(int k=0;k<=72;k++){ formatParam(id,k/72.f,w,64); size_t L=strlen(w); if(!strncmp(w,b,L)&&(b[L]==0||b[L]==' ')){ v=(k+atof(b+L)/100)/72; v=v<0?0:v>1?1:v; return kResultOk; } } return kResultFalse; }
-    double x=atof(b); if(id>=pMod){ int k=modWhat(id); if(k==mRate){ for(int q=0;q<16;q++){ size_t L=strlen(kModNote[q]); if(!strncmp(b,kModNote[q],L)&&(b[L]==0||b[L]==' ')){ v=q/15.; return kResultOk; } } v=log((x>.02?x:.02)/.02)/log(2000.); v=v>1?1:v; return kResultOk; } x=(x+100)/200; v=x<0?0:x>1?1:x; return kResultOk; }
+    double x=atof(b); if(id>=pMod&&id!=pStoned&&id!=pSpaced){ int k=modWhat(id); if(k==mRate){ for(int q=0;q<kNotes;q++){ size_t L=strlen(kModNote[q]); if(!strncmp(b,kModNote[q],L)&&(b[L]==0||b[L]==' ')){ v=q/(kNotes-1.); return kResultOk; } } v=log((x>.02?x:.02)/.02)/log(2000.); v=v>1?1:v; return kResultOk; } x=(x+100)/200; v=x<0?0:x>1?1:x; return kResultOk; }
     if(id==pLevel) x=!strncmp(b,"-inf",4)?0:(x+24)/36; else if(id==pBend) x=x/4+.5; else x/=100; v=x<0?0:x>1?1:x; return kResultOk; }
   ParamValue PLUGIN_API normalizedParamToPlain(ParamID id,ParamValue v) override { return id<kNumParams&&kParams[id].steps?(double)stepOf(id,(float)v):v; }
   ParamValue PLUGIN_API plainParamToNormalized(ParamID id,ParamValue v) override { return id<kNumParams&&kParams[id].steps?v/kParams[id].steps:v; }
@@ -125,11 +125,11 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
 
 View::View(Plugin* p):p_(p){ p_->addRef(); } View::~View(){ removed(); p_->release(); }
 tresult View::attached(void* parent,FIDString t){ if(!nativeViewSupported(t)||!parent||nv_) return kResultFalse; p_->viewUp=true; ed_=new Editor(p_); ed_->resize=[this](bool o){ return resizeTo(o); }; nv_=nativeViewCreate(parent,ed_,size().right,size().bottom,p_->uiScale()); if(!nv_){ delete ed_; ed_=nullptr; p_->viewUp=false; return kResultFalse; } return kResultOk; }
-float View::base(){ return p_->modOpen()?Editor::HO:Editor::H; }
-ViewRect View::size(){ float s=p_->uiScale(); return ViewRect(0,0,(int32)lroundf(Editor::W*s),(int32)lroundf(base()*s)); }
+float View::base(){ return p_->modOpen()?Editor::WO:Editor::W; }   // width, the height never changes
+ViewRect View::size(){ float s=p_->uiScale(); return ViewRect(0,0,(int32)lroundf(base()*s),(int32)lroundf(Editor::H*s)); }
 // the host picked a size: take the scale from it, unless it is just the size we asked for
-void View::fit(int w,int h){ if(w<1||h<1) return; float& s=p_->uiScale(); if(!asking_&&abs(w-(int)lroundf(Editor::W*s))>2){ float n=fminf(w/(float)Editor::W,h/base()); s=n<.4f?.4f:n>2?2:n; } if(nv_) nativeViewResize(nv_,w,h,s); }
-tresult View::checkSizeConstraint(ViewRect* r){ if(!r) return kInvalidArgument; float c=p_->uiScale(),a=(r->right-r->left)/(float)Editor::W,b=(r->bottom-r->top)/base(),s=fabsf(a-c)>fabsf(b-c)?a:b; s=s<.5f?.5f:s>1.5f?1.5f:s; r->right=r->left+(int32)lroundf(Editor::W*s); r->bottom=r->top+(int32)lroundf(base()*s); return kResultTrue; }
+void View::fit(int w,int h){ if(w<1||h<1) return; float& s=p_->uiScale(); if(!asking_&&abs(h-(int)lroundf(Editor::H*s))>2){ float n=fminf(w/base(),h/(float)Editor::H); s=n<.4f?.4f:n>2?2:n; } if(nv_) nativeViewResize(nv_,w,h,s); }
+tresult View::checkSizeConstraint(ViewRect* r){ if(!r) return kInvalidArgument; float c=p_->uiScale(),a=(r->right-r->left)/base(),b=(r->bottom-r->top)/(float)Editor::H,s=fabsf(a-c)>fabsf(b-c)?a:b; s=s<.5f?.5f:s>1.5f?1.5f:s; r->right=r->left+(int32)lroundf(base()*s); r->bottom=r->top+(int32)lroundf(Editor::H*s); return kResultTrue; }
 bool View::resizeTo(bool){ if(!frame_) return false; ViewRect r=size(); asking_=true; tresult ok=frame_->resizeView(this,&r); asking_=false; if(ok!=kResultTrue){ return false; } if(nv_) nativeViewResize(nv_,r.right-r.left,r.bottom-r.top,p_->uiScale()); return true; }
 tresult View::removed(){ if(ed_) p_->viewUp=false; if(nv_) nativeViewDestroy(nv_); nv_=nullptr; if(ed_) ed_->mouseUp(); delete ed_; ed_=nullptr; return kResultOk; }
 

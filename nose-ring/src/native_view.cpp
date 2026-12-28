@@ -18,7 +18,7 @@ void* (*setI)(id,const char*,void*); void* (*getI)(id,const char*,void**); void*
 void* (*csCreate)(void*); void* (*csRGB)(); void* (*ctxCreate)(void*,size_t,size_t,size_t,size_t,void*,uint32_t); void* (*ctxImage)(void*); void (*imgRel)(void*); void (*ctxRel)(void*); 
 Class viewClass; void* cs;
 template<class R=id,class... A> R send(id o,const char* s,A... a){ return ((R(*)(id,SEL,A...))msg)(o,sel_(s),a...); }
-struct NV: NativeUi { Editor* ed; id view,timer,sub[Editor::kLayers]; bool hid[Editor::kLayers]; id field=nullptr; void* lamp=nullptr; double s=1,vh=Editor::H; float ft[4]={0}; Rc rect(double x,double y,double w,double h){ return Rc{{x*s,vh-(y+h)*s},{w*s,h*s}}; } void place(); void tips(); LampRect lampRect(double x,double y,double w,double h){ Rc r=rect(x,y,w,h); return {(float)r.o.x,(float)r.o.y,(float)r.s.w,(float)r.s.h}; } float screenHeight() override; void focus(bool on) override;
+struct NV: NativeUi { Editor* ed; id view,timer,sub[Editor::kLayers]; bool hid[Editor::kLayers]; id field=nullptr; void* lamp=nullptr; double s=1,vh=Editor::H; float ft[4]={0}; Rc rect(double x,double y,double w,double h){ return Rc{{x*s,vh-(y+h)*s},{w*s,h*s}}; } void place(); void tips(); LampRect lampRect(double x,double y,double w,double h){ Rc r=rect(x,y,w,h); return {(float)r.o.x,(float)r.o.y,(float)r.s.w,(float)r.s.h}; } float screenWidth() override; void focus(bool on) override;
   void openText(float x,float y,float w,float h,const char* t) override; std::string text() override; void closeText() override; void showFolder(const char* p) override; };
 // The update lamp lives in a small library next to the plugin (lampe/). Without it the plugin works as before, just without the lamp.
 LampCreate lampCreate; LampLayout lampLayout; LampDestroy lampDestroy;
@@ -39,13 +39,13 @@ void NV::openText(float x,float y,float w,float h,const char* t){ closeText(); f
   send<void>(f,"setFont:",displayFont(28*s)); id cell=send(f,"cell"); send<void>(cell,"setUsesSingleLineMode:",(signed char)1); send<void>(cell,"setScrollable:",(signed char)1); send<void>(cell,"setSendsActionOnEndEditing:",(signed char)0);
   id s=str(t); if(s) send<void>(f,"setStringValue:",s); send<void>(f,"setTarget:",view); send<void>(f,"setAction:",sel_("nrText:")); send<void>(view,"addSubview:",f);
   id win=send(view,"window"); if(win){ send<void>(win,"makeKeyWindow"); send<signed char>(win,"makeFirstResponder:",f); } send<void>(f,"selectText:",(id)nullptr); }
-float NV::screenHeight(){ id win=send(view,"window"), sc=win?send(win,"screen"):nullptr; if(!sc) return 0; Rc r{};
+float NV::screenWidth(){ id win=send(view,"window"), sc=win?send(win,"screen"):nullptr; if(!sc) return 0; Rc r{};
 #if defined(__x86_64__)
   auto st=sym<void(*)(Rc*,id,SEL)>("objc_msgSend_stret"); if(!st) return 0; st(&r,sc,sel_("visibleFrame"));
 #else
   r=send<Rc>(sc,"visibleFrame");
 #endif
-  return (float)r.s.h; }
+  return (float)r.s.w; }
 void NV::tips(){ send<void>(view,"removeAllToolTips"); 
   if(lamp) return; static id ver=nullptr; if(!ver) ver=send(str("NOSE-RING " NR_VERSION),"retain"); ((long(*)(id,SEL,Rc,id,void*))msg)(view,sel_("addToolTipRect:owner:userData:"),rect(690,26,230,66),ver,nullptr); }
 void NV::focus(bool on){ id win=send(view,"window"); if(!win) return; if(on){ send<void>(win,"makeKeyWindow"); send<signed char>(win,"makeFirstResponder:",view); } else if(send(win,"firstResponder")==view) send<signed char>(win,"makeFirstResponder:",(id)nullptr); }
@@ -62,7 +62,7 @@ void whl(id v,SEL,id e){ if(NV* n=self(v)){ P p=pos(v,e); double d=send<double>(
 signed char wantsKeys(id v,SEL){ NV* n=self(v); return n&&n->ed->mapping(); }
 void keyd(id v,SEL,id e){ NV* n=self(v); if(n&&n->ed->mapping()&&send<unsigned short>(e,"keyCode")==53){ n->ed->endMap(); return; } id nx=send(v,"nextResponder"); if(nx) send<void>(nx,"keyDown:",e); }
 // hover hints: only while the mouse rests over this window, no button is down and nothing covers it
-void hints(NV* n){ id win=send(n->view,"window"); if(!win||n->field){ n->ed->point(0,0,false); return; } P w=send<P>(win,"mouseLocationOutsideOfEventStream"), p=send<P,P,id>(n->view,"convertPoint:fromView:",w,nullptr); const double x=p.x/n->s,y=(n->vh-p.y)/n->s; bool in=x>=0&&x<Editor::W&&y>=0&&y<n->vh/n->s;
+void hints(NV* n){ id win=send(n->view,"window"); if(!win||n->field){ n->ed->point(0,0,false); return; } P w=send<P>(win,"mouseLocationOutsideOfEventStream"), p=send<P,P,id>(n->view,"convertPoint:fromView:",w,nullptr); const double x=p.x/n->s,y=(n->vh-p.y)/n->s; bool in=x>=0&&x<(n->ed->open()?Editor::WO:Editor::W)&&y>=0&&y<n->vh/n->s;
   if(in){ id ev=getClass("NSEvent"); in=send<unsigned long>(ev,"pressedMouseButtons")==0; if(in){ P g=send<P>(ev,"mouseLocation"); in=send<long,P,long>(getClass("NSWindow"),"windowNumberAtPoint:belowWindowWithWindowNumber:",g,0)==send<long>(win,"windowNumber"); } } n->ed->point((float)x,(float)y,in); }
 void tick(id v,SEL,id){ if(NV* n=self(v)){ if(n->ed->mapping()) if(id win=send(v,"window")){ P w=send<P>(win,"mouseLocationOutsideOfEventStream"), p=send<P,P,id>(v,"convertPoint:fromView:",w,nullptr); n->ed->hover(p.x/n->s,(n->vh-p.y)/n->s); } hints(n); n->ed->tick(1/30.f); upload(n); } }
 bool load(){ static int ok=-1; if(ok>=0) return ok; ok=0; dlopen("/usr/lib/libobjc.A.dylib",RTLD_NOW|RTLD_GLOBAL); dlopen("/System/Library/Frameworks/AppKit.framework/AppKit",RTLD_NOW|RTLD_GLOBAL); dlopen("/System/Library/Frameworks/QuartzCore.framework/QuartzCore",RTLD_NOW|RTLD_GLOBAL); dlopen("/System/Library/Frameworks/CoreText.framework/CoreText",RTLD_NOW|RTLD_GLOBAL); dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",RTLD_NOW|RTLD_GLOBAL);

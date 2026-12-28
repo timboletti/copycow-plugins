@@ -18,7 +18,7 @@ struct U : NativeUi {
   void openText(float, float, float, float, const char* s) override { t = s; } std::string text() override { return t; }
   void closeText() override {} void showFolder(const char*) override {} void focus(bool b) override { keys = b; }
 };
-static void dump2(Editor& ed, const char* f) { static uint32_t o[1920 * 2600]; memset(o, 0, sizeof o); for (auto& l : ed.layers) if (!l.hidden) for (int y = 0; y < l.h * 2; y++) memcpy(&o[(y + l.y * 2) * 1920 + l.x * 2], &l.px[y * l.w * 2], l.w * 8); FILE* q = fopen(f, "wb"); fwrite(o, 4, 1920 * Editor::HO * 2, q); fclose(q); }
+static void dump2(Editor& ed, const char* f) { static uint32_t o[2780 * 1640]; memset(o, 0, sizeof o); for (auto& l : ed.layers) if (!l.hidden) for (int y = 0; y < l.h * 2; y++) memcpy(&o[(y + l.y * 2) * 2780 + l.x * 2], &l.px[y * l.w * 2], l.w * 8); FILE* q = fopen(f, "wb"); fwrite(o, 4, 2780 * Editor::H * 2, q); fclose(q); }
 int main() {
   setenv("HOME", "/tmp/nrhome16", 1);
   static Engine e; H h; h.e = &e;
@@ -30,9 +30,9 @@ int main() {
   auto dn = [&](float x, float y) { ed.mouseDown(x, y, 1, false); ed.mouseUp(); };
   auto shift = [&](float x, float y) { ed.mouseDown(x, y, 1, true); ed.mouseUp(); };
   auto dump = [&](const char* f) {
-    static uint32_t o[1920 * 2400]; memset(o, 0, sizeof o);
-    for (auto& l : ed.layers) if (!l.hidden) for (int y = 0; y < l.h * 2; y++) memcpy(&o[(y + l.y * 2) * 1920 + l.x * 2], &l.px[y * l.w * 2], l.w * 8);
-    FILE* q = fopen(f, "wb"); fwrite(o, 4, 1920 * Editor::HO * 2, q); fclose(q);
+    static uint32_t o[2780 * 1640]; memset(o, 0, sizeof o);
+    for (auto& l : ed.layers) if (!l.hidden) for (int y = 0; y < l.h * 2; y++) memcpy(&o[(y + l.y * 2) * 2780 + l.x * 2], &l.px[y * l.w * 2], l.w * 8);
+    FILE* q = fopen(f, "wb"); fwrite(o, 4, 2780 * Editor::H * 2, q); fclose(q);
   };
   // presets are complete, each one has all modulators switched on
   auto& F = factoryPresets(); CHECK(F.size() > 50);
@@ -50,7 +50,7 @@ int main() {
   // drawer
   dn(900, 787); CHECK(h.o);
   for (int s = 0; s < kMods; s++) for (int d = 0; d < 2; d++) {
-    float x = 155 + 102 * s + (d ? 18 : -25), y = Editor::DY + (d ? 304 : 311); int id = modId(s, d ? mDepth : mRate);
+    float x = Editor::DX + (d ? 349 : 295), y = (d ? 137 : 145) + 79 * s; int id = modId(s, d ? mDepth : mRate);
     h.hit.clear(); h.v[id] = .5f; ed.mouseDown(x, y, 1, false); ed.mouseDrag(x, y - 60, false); ed.mouseUp(); CHECK(h.hit.size() == 1 && *h.hit.begin() == id && h.v[id] > .5f);
   }
   auto milkshake = [&] { for (auto& p : F) if (p.name == "Milkshake") { for (int i = 0; i < kNumParams; i++) if (inPreset(i)) h.v[i] = p.v[i]; strcpy(h.n, "Milkshake"); } h.v[pBypass] = 0; h.v[pLevel] = kParams[pLevel].defFx; };
@@ -58,38 +58,28 @@ int main() {
   // LOOKS change at once: one frame later the picture is final
   char f[32];
   for (int l : {1, 2, 0}) {
-    dn(483 + 32 * l, 787); CHECK(h.cs == l && loadCase() == l); run(1); auto first = ed.layers[12].px; uint32_t edge = ed.layers[0].px[1920 * 700 + 6]; run(12);
-    int diff = 0; for (int y = 0; y < 60; y++) for (int x = 0; x < 1920; x++) diff += first[y * 1920 + x] != ed.layers[12].px[y * 1920 + x];
+    dn(483 + 32 * l, 787); CHECK(h.cs == l && loadCase() == l); run(1); auto first = ed.layers[Editor::LD].px; uint32_t edge = ed.layers[0].px[1920 * 700 + 6]; run(12);
+    int diff = 0; for (size_t i = 0; i < 860 * 200; i++) diff += first[i] != ed.layers[Editor::LD].px[i];
     CHECK(diff == 0 && edge == ed.layers[0].px[1920 * 700 + 6]); snprintf(f, 32, "look%d.raw", l); dump(f);
   }
   // ON and MAP
-  const float ky = Editor::DY + 76 + 147; auto col = [](int s) { return 104.f + 102 * s; };
-  struct XY { float x, y; } at[11] = {{198,456},{328,456},{458,456},{588,456},{80,460},{614,660},{528,660},{236,660},{700,660},{0,0},{0,0}};
-  for (int s = 0; s < kMods; s++) for (int tg = 0; tg < kNumTargets; tg++) {
-    int nx = (s + 1) % 8; at[9] = {155.f + 102 * nx - 25, Editor::DY + 311.f}; at[10] = {155.f + 102 * nx + 18, Editor::DY + 304.f};
-    auto target = [&] { return stepOf(modId(s, mTarget), h.v[modId(s, mTarget)]); };
-    for (int k = 0; k < 11; k++) h.v[cellId(s, k)] = .5f; h.v[modId(s, mDepth)] = .5f; h.v[onId(s)] = 0;
-    dn(col(s) + 57, ky); CHECK(ed.mapping() && u.keys); dn(at[tg].x, at[tg].y);
-    CHECK(!ed.mapping() && !u.keys && target() == tg && fabsf(h.v[modId(s, mDepth)] - .7f) < 1e-4 && h.v[onId(s)] == 1);
-    dn(col(s) + 57, ky); int o = (tg + 3) % 11; shift(at[o].x, at[o].y);
-    CHECK(ed.mapping() && fabsf(h.v[cellId(s, o)] - .7f) < 1e-4 && target() == tg);
-    dn(at[o].x, at[o].y); CHECK(!ed.mapping() && h.v[cellId(s, o)] == .5f && target() == o);
-  }
+  auto on = [&](int s) { dn(Editor::DX + 39, 168 + 79 * s); }; auto mp = [&](int s) { dn(Editor::DX + 79, 168 + 79 * s); };
+  struct XY { float x, y; };   // every target: see schublade14
   milkshake(); run(20);
-  dn(col(2) + 57, ky); ed.hover(328, 456); run(1); dump("map_a.raw"); shift(588, 456); ed.hover(155 + 102 * 3 + 18, Editor::DY + 304); run(1); dump("map_b.raw");
-  ed.endMap(); CHECK(!ed.mapping()); dn(col(2) + 57, ky); dn(col(2) + 57, ky); CHECK(!ed.mapping());
-  { dn(col(2) + 57, ky); float m = h.v[pMode]; dn(62, 662); CHECK(!ed.mapping() && h.v[pMode] == m); }           // a click beside it cancels and changes nothing
-  dn(col(1) + 20, ky); CHECK(h.v[onId(1)] == 0); run(3); dump("map_c.raw"); dn(col(2) + 85, ky); run(1); dump("map_d.raw"); dn(60, Editor::DY + 88);
-  dn(786, Editor::DY + 34); for (int s = 0; s < kMods; s++) CHECK(h.v[onId(s)] == 1);                            // RANDOM switches all on
-  h.v[modId(5, mDepth)] = .8f; dn(col(5) + 20, ky); CHECK(h.v[onId(5)] == 0); dn(896, Editor::DY + 34); CHECK(h.v[onId(5)] == 0); for (int s = 0; s < kMods; s++) CHECK(h.v[modId(s, mDepth)] == .5f);   // CLEAR leaves ON alone
-  dn(col(5) + 57, ky); dn(900, 787); CHECK(ed.mapping() == false);
+  mp(2); ed.hover(328, 456); run(1); dump("map_a.raw"); shift(588, 456); ed.hover(Editor::DX + 349, 137 + 79 * 3); run(1); dump("map_b.raw");
+  ed.endMap(); CHECK(!ed.mapping()); mp(2); mp(2); CHECK(!ed.mapping());
+  { mp(2); float m = h.v[pMode]; dn(62, 662); CHECK(!ed.mapping() && h.v[pMode] == m); }           // a click beside it cancels and changes nothing
+  on(1); CHECK(h.v[onId(1)] == 0); run(3); dump("map_c.raw");
+  dn(Editor::DX + 158, 779); for (int s = 0; s < kMods; s++) CHECK(h.v[onId(s)] == 1);                            // RANDOM switches all on
+  h.v[modId(5, mDepth)] = .8f; on(5); CHECK(h.v[onId(5)] == 0); dn(Editor::DX + 356, 779); CHECK(h.v[onId(5)] == 0); for (int s = 0; s < kMods; s++) CHECK(h.v[modId(s, mDepth)] == .5f);   // CLEAR leaves ON alone
+  mp(5); dn(900, 787); CHECK(ed.mapping() == false);
   // ON without any effect starts at +40 %, with an effect it only switches
   if (!h.o) dn(900, 787); CHECK(h.o);
   for (int s = 0; s < kMods; s++) for (int was = 0; was < 2; was++) {
-    for (int k = 0; k < 11; k++) h.v[cellId(s, k)] = .5f; h.v[modId(s, mDepth)] = .5f; h.v[onId(s)] = was; float sh = h.v[modId(s, mShape)], tr = h.v[modId(s, mTarget)];
-    dn(col(s) + 20, ky); CHECK(h.v[onId(s)] == 1 && fabsf(h.v[modId(s, mDepth)] - .7f) < 1e-4);
-    dn(col(s) + 20, ky); CHECK(h.v[onId(s)] == 0 && fabsf(h.v[modId(s, mDepth)] - .7f) < 1e-4); dn(col(s) + 20, ky); CHECK(h.v[onId(s)] == 1 && h.v[modId(s, mShape)] == sh && h.v[modId(s, mTarget)] == tr);
-    h.v[modId(s, mDepth)] = .5f; h.v[cellId(s, 2)] = .8f; dn(col(s) + 20, ky); CHECK(h.v[onId(s)] == 0 && h.v[modId(s, mDepth)] == .5f); h.v[onId(s)] = 1; h.v[cellId(s, 2)] = .5f;
+    for (int k = 0; k < kNumTargets; k++) h.v[cellId(s, k)] = .5f; h.v[modId(s, mDepth)] = .5f; h.v[onId(s)] = was; float sh = h.v[modId(s, mShape)], tr = h.v[modId(s, mTarget)];
+    on(s); CHECK(h.v[onId(s)] == 1 && fabsf(h.v[modId(s, mDepth)] - .7f) < 1e-4);
+    on(s); CHECK(h.v[onId(s)] == 0 && fabsf(h.v[modId(s, mDepth)] - .7f) < 1e-4); on(s); CHECK(h.v[onId(s)] == 1 && h.v[modId(s, mShape)] == sh && h.v[modId(s, mTarget)] == tr);
+    h.v[modId(s, mDepth)] = .5f; h.v[cellId(s, 2)] = .8f; on(s); CHECK(h.v[onId(s)] == 0 && h.v[modId(s, mDepth)] == .5f); h.v[onId(s)] = 1; h.v[cellId(s, 2)] = .5f;
   }
   // the bull: a click on his ring plucks, the rest of him does nothing
   milkshake(); h.hit.clear(); ed.mouseDown(704, 279, 1, false); CHECK(h.v[pPluck] == 1); ed.mouseUp(); CHECK(h.v[pPluck] == 0 && h.hit == std::set<int>{pPluck}); h.hit.clear(); dn(704, 190); dn(640, 200); CHECK(h.hit.empty());
@@ -107,7 +97,7 @@ int main() {
   // BULL switch: other picture, same parameters, remembered
   { milkshake(); float v0[kNumParams]; memcpy(v0, h.v, sizeof v0); CHECK(h.bull()); run(20); dump("b_an.raw"); dn(40 + 510, 145); CHECK(!h.bull() && !loadBull()); run(20); dump("b_aus.raw"); h.hit.clear(); dn(704, 279); CHECK(h.hit.empty()); CHECK(!memcmp(v0, h.v, sizeof v0)); dn(40 + 510, 145); CHECK(h.bull() && loadBull()); }
   // hints: after 0.7 s at rest, gone after a click, one for everything that can be used
-  { Layer& t2 = ed.layers[Editor::kLayers - 1]; run(80); ed.point(198, 456, true); run(10); CHECK(t2.hidden); run(15); CHECK(!t2.hidden); dump2(ed, "h1.raw"); dn(198, 300); CHECK(t2.hidden); ed.point(198, 456, true); run(30); CHECK(!t2.hidden); ed.point(20, 20, true); CHECK(t2.hidden);
+  { Layer& t2 = ed.layers[Editor::LH]; run(80); ed.point(198, 456, true); run(10); CHECK(t2.hidden); run(15); CHECK(!t2.hidden); dump2(ed, "h1.raw"); dn(198, 300); CHECK(t2.hidden); ed.point(198, 456, true); run(30); CHECK(!t2.hidden); ed.point(20, 20, true); CHECK(t2.hidden);
     for (auto& k : K) { ed.point(k.x, k.y, true); run(24); CHECK(!t2.hidden); CHECK(t2.x >= 0 && t2.x + t2.w <= Editor::W && t2.y + t2.h <= Editor::H); }
     for (auto& k : std::initializer_list<XY>{{728,458},{884,458},{778,660},{884,660},{900,200},{550,145},{430,145},{310,145},{130,145},{55,145},{500,303},{704,279},{65,787},{108,787},{140,787},{483,787},{515,787},{547,787},{900,787}}) { ed.point(k.x, k.y, true); run(24); if (t2.hidden) printf("no hint at %g %g\n", k.x, k.y); CHECK(!t2.hidden && t2.x + t2.w <= Editor::W && t2.y + t2.h <= Editor::H); }
     ed.point(884, 787, true); run(24); dump2(ed, "h2.raw"); ed.point(0, 0, false); }
