@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 (2026-12-28)
+### Changed
+- The window is a little wider, so there is more room on the plates and the small print is easier to read
+
 ## 1.4.0 (2026-12-28)
 ### New
 - New layout: one plate for each job, with a rotary switch for the four stomachs

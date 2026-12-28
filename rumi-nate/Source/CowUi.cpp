@@ -43,17 +43,17 @@ struct CowEditor::Device : Component
     {
         g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = look == 3 ? black : Colours::white; const float fy = (float) ed.H - 29;
         g.drawImage (look == 3 ? ed.pics.fur : look == 2 ? ed.pics.wood : ed.pics.metal, getLocalBounds().toFloat());
-        if (auto& t = title[look == 3 ? 1 : 0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f, AffineTransform::translation (0, (float) ed.H - 828));   // gezeichnet fuer 828 hoch
-        handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 878, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
-        handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", 543, fy, 22, 2, name, 0.5f); handText (g, "MOD", 1028, fy, 22, 2, name, 0.5f);
-        g.setOpacity (1.0f); g.drawImage (ed.proc.modOpen ? down : up, Rectangle<float> (1032, fy - 33, 56, 66));
+        if (auto& t = title[look == 3 ? 1 : 0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f, AffineTransform::translation (0, (float) ed.H - 872));   // gezeichnet fuer 872 hoch
+        handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 1038, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", 623, fy, 22, 2, name, 0.5f); handText (g, "MOD", 1188, fy, 22, 2, name, 0.5f);
+        g.setOpacity (1.0f); g.drawImage (ed.proc.modOpen ? down : up, Rectangle<float> (1192, fy - 33, 56, 66));
         ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
     }
     CowEditor& ed; std::unique_ptr<Drawable> title[2], minis, logo; Image up, down; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
 };
 
 //==============================================================================
-// MILK-SHAKE, die Schublade, 1120 x 376
+// MILK-SHAKE, die Schublade, 1280 x 376
 struct CowEditor::Drawer : Component
 {
     enum What { Shape, Rate, Depth, Target, Sync };
@@ -249,7 +249,7 @@ struct CowEditor::Drawer : Component
             auto* k = minis.add (new Mini (*this, s, w)); addAndMakeVisible (k); const float cx = slotX (s) + (w == Rate ? -25.0f : 18.0f), cy = w == Rate ? 311.0f : 304.0f;
             k->setBounds (Rectangle<float> (cx - k->radius, cy - k->radius, 2 * k->radius, 2 * k->radius).toNearestInt());
         }
-        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 1056 : 946) - 22, 12, 44, 44); p->setTooltip (b ? "Stops all modulators and clears their targets." : "Rolls new modulators. The sound itself stays."); }
+        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 1216 : 1106) - 22, 12, 44, 44); p->setTooltip (b ? "Stops all modulators and clears their targets." : "Rolls new modulators. The sound itself stays."); }
     }
     void tell (int s, int what)
     {
@@ -267,8 +267,8 @@ struct CowEditor::Drawer : Component
     {
         g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (shots[jlimit (1, 3, proc.look) - 1], Rectangle<float> (0, 0, (float) W, height));
         const bool onLeather = proc.look == 3; const Colour name = onLeather ? black : Colours::white; if (auto& t = onLeather ? titleBlack : title) t->drawWithin (g, { 40, 12, 240, 22 }, RectanglePlacement (RectanglePlacement::xLeft | RectanglePlacement::yTop), 1.0f);
-        handText (g, "SHAKES THE WHOLE COW", 40, 45, 17, 0, name, 0.4f); handText (g, "RANDOM", 920, 34, 18, 2, name, 0.5f); handText (g, "CLEAR", 1030, 34, 18, 2, name, 0.5f);
-        for (int b = 0; b < 2; ++b) light (g, b ? 1056.0f : 946.0f, 34, 17, flash[b] > 0 ? 1.0f : 0.0f, 10);
+        handText (g, "SHAKES THE WHOLE COW", 40, 45, 17, 0, name, 0.4f); handText (g, "RANDOM", 1080, 34, 18, 2, name, 0.5f); handText (g, "CLEAR", 1190, 34, 18, 2, name, 0.5f);
+        for (int b = 0; b < 2; ++b) light (g, b ? 1216.0f : 1106.0f, 34, 17, flash[b] > 0 ? 1.0f : 0.0f, 10);
         for (int s = 0; s < 8; ++s)
         {
             const float x = slotX (s); light (g, x - 31, 280, 7, led[s], 6);
@@ -285,7 +285,7 @@ struct CowEditor::Drawer : Component
             const float v = act ? jmin (1.0f, std::abs (o) * 1.6f) : 0.0f; if (std::abs (v - led[s]) > 0.02f) { led[s] = v; if (isVisible()) repaint (roundToInt (slotX (s)) - 45, 266, 28, 28); }
         }
         if (! isVisible()) return;
-        for (auto& f : flash) if (f > 0 && --f == 0) repaint (900, 0, 220, 70);
+        for (auto& f : flash) if (f > 0 && --f == 0) repaint (1060, 0, 220, 70);
         for (auto* x : ranges) if (x->shown != x->value()) x->repaint(); for (auto* k : minis) if (! approximatelyEqual (k->last, k->param.getValue())) { k->last = k->param.getValue(); k->repaint(); }
         panel.repaint();
     }
@@ -338,8 +338,8 @@ void CowEditor::finish()
 {
     for (int i = 0; i < (int) specs.size(); ++i) { auto& s = specs[(size_t) i]; auto* k = device->knobs.add (new Knob (*this, i)); device->addAndMakeVisible (k); k->setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (6).toNearestInt()); }
     const int fy = H - 29; addPress ({ 30, fy - 17, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; applySize(); say ("SIZE", "90%"); }, "Back to the standard size, 90 %."); addPress ({ 92, fy - 17, 32, 34 }, "Smaller", [this] { stepSize (-1); }, "Smaller window."); addPress ({ 124, fy - 17, 32, 34 }, "Bigger", [this] { stepSize (1); }, "Bigger window.");
-    addPress ({ 850, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); auto* badge = device->presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); addPress ({ 1032, fy - 33, 56, 62 }, "MILK-SHAKE", [this] { toggleDrawer(); }, "Opens MILK-SHAKE: eight modulators that move the knobs for you.");
-    const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 547 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); }, String ("Look: ") + String (looks[i]).toLowerCase() + ". The sound stays the same.");
+    addPress ({ 1010, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); auto* badge = device->presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); addPress ({ 1192, fy - 33, 56, 62 }, "MILK-SHAKE", [this] { toggleDrawer(); }, "Opens MILK-SHAKE: eight modulators that move the knobs for you.");
+    const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 627 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); }, String ("Look: ") + String (looks[i]).toLowerCase() + ". The sound stays the same.");
     drawer = std::make_unique<Drawer> (*this); addChildComponent (*drawer); drawer->setBounds (0, H + 8, W, drawerHeight); drawer->setVisible (proc.modOpen);
     mapLayer = std::make_unique<MapLayer> (*this); addChildComponent (*mapLayer); mapLayer->setBounds (0, 0, W, H); applySize(); startTimerHz (30);
     updates.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), title.toLowerCase(), title, JucePlugin_VersionString);
