@@ -143,11 +143,14 @@
     {
      "version": "2.0.0",
      "new": [
+      "ATTACK for each cow, right next to DECAY. It fades notes in, for pads and soft starts",
+      "A stereo level meter next to MASTER. Click it for the loudest peak",
       "The keys in the display light up for what each cow plays, and they play the cow they sit under"
      ],
      "changed": [
       "TRI-MOO is a pure synth now: the sequencer is gone, and with it RUN, SEQ, SWING and the scale. Songs that used it keep their sound, but need MIDI notes from now on",
-      "More room on the panel, and the small knobs line up with the big ones",
+      "CHASE has its own knob for COW and for CALF",
+      "The bottom row is split into small plates",
       "Presets that only differed in their steps are gone"
      ]
     },
