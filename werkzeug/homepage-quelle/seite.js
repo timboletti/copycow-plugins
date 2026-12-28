@@ -51,6 +51,15 @@
     var h = document.querySelector('[data-manual]:not([hidden]) .geschichte'); o.preventDefault(); h.open = true; h.scrollIntoView({ block: h.offsetHeight > innerHeight - 100 ? 'start' : 'center' });
   }); });
   if (stand) waehle(stand.dataset.geraet);
+  /* Handy: die Liste der Plugins kommt unter das Manual, Antippen führt zurück zum Gerät */
+  var liste = document.querySelector('.start-b .wahl .tiere'), man = document.getElementById('manual');
+  if (liste && man) {
+    var platz = liste.parentNode, schmal = matchMedia('(max-width:720px)'), ab = document.createElement('section');
+    ab.className = 'buehne start-b auswahl'; ab.innerHTML = '<div class="platte wahl schraub"><h2 class="hand">PLAY ANOTHER ONE</h2></div>';
+    var um = function () { if (schmal.matches) { man.after(ab); ab.firstChild.appendChild(liste); } else { platz.prepend(liste); ab.remove(); } };
+    um(); schmal.addEventListener('change', um);
+    liste.addEventListener('click', function (o) { if (schmal.matches && o.target.closest('[data-waehle]')) stand.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+  }
   C.look(look, true);   // beim Laden nichts speichern, erst wenn jemand einen Look wählt
   document.querySelectorAll('.aelter').forEach(function (a) { a.addEventListener('click', function () { a.previousElementSibling.classList.add('alle'); a.hidden = true; }); });
   addEventListener('pagehide', function () { if (g) g.schalte(false); });
