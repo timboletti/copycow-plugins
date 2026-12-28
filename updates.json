@@ -824,8 +824,14 @@
    ]
   },
   "rumi-nate": {
-   "version": "1.4.1",
+   "version": "1.4.2",
    "changes": [
+    {
+     "version": "1.4.2",
+     "changed": [
+      "Two screws per plate instead of four, and the small black signs match the other COPYCOW plugins"
+     ]
+    },
     {
      "version": "1.4.1",
      "changed": [
