@@ -866,8 +866,22 @@
    ]
   },
   "cow-rus": {
-   "version": "1.3.0",
+   "version": "1.4.0",
    "changes": [
+    {
+     "version": "1.4.0",
+     "new": [
+      "DRUNK, STONED and SPACED OUT each have their own knob next to the switch, instead of one AMOUNT for all three. MILK-SHAKE can move each one on its own",
+      "MILK-SHAKE: big curves show the shape and what really arrives at the knob",
+      "MILK-SHAKE: 30 note values to pick from a list, odd ones like 5/8 and 7/16 too",
+      "MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and its own. Click MAP, then the knob in the drawer",
+      "MILK-SHAKE: a slider next to DEPTH makes a modulator up to four times stronger"
+     ],
+     "changed": [
+      "BOING and MONO share a plate now, it is called SQUEEZE. Both make the sound mono: BOING while you hold it, MONO until you switch it off",
+      "Your projects sound the same as before"
+     ]
+    },
     {
      "version": "1.3.0",
      "new": [
