@@ -57,8 +57,14 @@
    ]
   },
   "nose-ring": {
-   "version": "1.11.0",
+   "version": "1.12.0",
    "changes": [
+    {
+     "version": "1.12.0",
+     "new": [
+      "AUTO GAIN in the display of the effect: it stays about as loud as your dry signal, whatever preset or knob you choose. On in new instances, off in your old projects, so your mixes stay as they are"
+     ]
+    },
     {
      "version": "1.11.0",
      "new": [
@@ -145,12 +151,6 @@
      ],
      "changed": [
       "DRIVE is much stronger"
-     ]
-    },
-    {
-     "version": "1.0.0",
-     "new": [
-      "First version"
      ]
     }
    ]
