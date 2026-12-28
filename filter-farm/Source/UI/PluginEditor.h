@@ -60,9 +60,8 @@ private:
             g.fillAll (theme::screen);
             g.setFont (theme::lcd (22.0f));
             const auto r = getLocalBounds().withTrimmedLeft (32);
-            g.setColour (theme::pinkText); g.drawText ("STEP", r, juce::Justification::centredLeft, false);
-            g.setColour (theme::yellow);   g.drawText (number, r.withTrimmedLeft (44), juce::Justification::centredLeft, false);
-            g.setColour (theme::neon);     g.drawText (pattern, r.withTrimmedLeft (70), juce::Justification::centredLeft, false);
+            g.setColour (theme::yellow);   g.drawText (number, r, juce::Justification::centredLeft, false);
+            g.setColour (theme::neon);     g.drawText (pattern, r.withTrimmedLeft (26), juce::Justification::centredLeft, false);
         }
         juce::String number, pattern;
     };
@@ -101,13 +100,13 @@ private:
     Leds leds;
     MiniScreen mini;
     Glass miniGlass;
-    juce::TooltipWindow tooltips { this, 900 };
+    juce::TooltipWindow tooltips { this, 700 };
 
     Drawer drawer;
     // ---- footer: SIZE, LOOKS, MOD. None of them is a host parameter.
-    MiniButton smaller { "Smaller", "Smaller window", 3, 17 }, bigger { "Bigger", "Bigger window", 4, 17 };
+    MiniButton smaller { "Smaller", "Makes the window smaller.", 3, 17 }, bigger { "Bigger", "Makes the window bigger.", 4, 17 };
     struct Word : juce::Button { Word() : juce::Button ("Normal size") {} void paintButton (juce::Graphics&, bool, bool) override {} } normalSize;
-    std::array<MiniButton, theme::numLooks> lookButtons { MiniButton { "Look 1", "Metal", 0, 15.0f }, MiniButton { "Look 2", "Wood", 1, 15.0f }, MiniButton { "Look 3", "Cowhide", 2, 15.0f } };
+    std::array<MiniButton, theme::numLooks> lookButtons { MiniButton { "Look 1", "Painted metal.", 0, 15.0f }, MiniButton { "Look 2", "Barn wood.", 1, 15.0f }, MiniButton { "Look 3", "Cowhide with leather.", 2, 15.0f } };
     DrawerLever modButton;
     float scaleBeforeOpen = 0.0f, scaleWhenOpened = 0.0f;
     juce::String message; int messageTicks = 0;
@@ -119,11 +118,12 @@ private:
     PresetBrowser browser;
     MapLayer mapLayer { proc };
     // ---- display, second line
-    Field division { "Step", "Length of one step." }, feel { "Feel" }, direction { "Direction" };
-    Field startFrom { "Start", "Song Position: the pattern stays locked to the bars. Step 1 On Play: begins at step 1 and runs on through loops, so odd lengths keep shifting." };
-    Field transition { "Transition", "How the filter travels from one step to the next." };
-    Field restMode { "Off Steps", "What you hear on skipped steps and after a step's gate has closed. Hold keeps the last filter setting and ignores gates." };
-    Field character { "Character", "Clean: transparent. Warm: rounded. Acid: sharp and squelchy. Grit: rough and overdriven." };
+    Field division { "Step", "How long one step lasts." }, feel { "Feel", "Straight, triplet or dotted steps. Works only with HOST SYNC up." };
+    Field direction { "Direction", "The order of the steps. Ping Pong runs there and back, Drunk staggers a step ahead or back." };
+    Field startFrom { "Start", "Song Position stays locked to the bars. Step 1 On Play starts at step 1 and lets odd lengths keep shifting." };
+    Field transition { "Transition", "How the filter moves to the next step. Instant jumps, Smooth rounds the edge, Glide slides as long as GLIDE TIME says." };
+    Field restMode { "Off Steps", "Steps that are off: Dry lets the untouched sound through, Silence cuts it, Hold keeps the last filter setting." };
+    Field character { "Character", "Clean is clear, Warm is round, Acid is sharp and squelchy, Grit is rough and overdriven. HQ makes them differ more." };
     StepGrid grid;
     // ---- display, last line
     juce::TextButton editA { "EDIT A" }, editB { "EDIT B" }, copyAB { "COPY > B" }, swapAB { "SWAP" }, seedLock { "LOCK" };
@@ -132,26 +132,31 @@ private:
 
     // ---- mini display
     juce::TextButton stepBack { "<" }, stepOn { ">" }, stepMute { "ON" };
-    Field stepType { "Type", "Filter type of this step." };
+    Field stepType { "Type", "Lowpass keeps the lows, Highpass the highs, Bandpass the middle. Notch cuts a hole, Ladder is a fat lowpass." };
 
     // ---- plate, row 1
-    PushButton run { "Run", "RUN", "Starts and stops the sequencer. It moves only while the host plays, unless Host Sync is off." };
-    PushButton reset { "Reset", "RESET", "Makes the current grid position step 1." };
-    LeverSwitch hostSync { "Host Sync", "HOST SYNC", "Up: follows the song. Down: runs freely at the Rate knob's speed." };
-    Knob freeRate { "Free Rate", "RATE", "Steps per second when Host Sync is off. With Host Sync on it sets the step length." }, stepRate { "Step", "RATE", "Length of one step." };
-    Knob swing { "Swing", "SWING" }, length { "Length", "LENGTH" }, glide { "Glide Time", "GLIDE TIME", "Share of the step used for the transition." };
-    Knob release { "Gate Release", "RELEASE", "How quickly a step's gate closes." };
-    Knob stCut { "Step Cutoff", "CUTOFF" }, stRes { "Step Resonance", "RESONANCE" }, stDrv { "Step Drive", "DRIVE" }, stProb { "Step Probability", "PROBABILITY" }, stGate { "Step Gate", "GATE" };
+    PushButton run { "Run", "RUN", "Starts and stops the steps. With HOST SYNC up they move only while the song plays." };
+    PushButton reset { "Reset", "RESET", "Jumps back to step 1 right now." };
+    LeverSwitch hostSync { "Host Sync", "HOST SYNC", "Up: locked to the song. Down: runs on its own at the speed of RATE." };
+    Knob freeRate { "Free Rate", "RATE", "Speed in steps per second, slow on the left, fast on the right." }, stepRate { "Step", "RATE", "How long one step lasts: long on the left, short on the right." };
+    Knob swing { "Swing", "SWING", "Delays every second step for a shuffled groove. All the way left is straight." }, length { "Length", "LENGTH", "How many steps the pattern has before it starts again." };
+    Knob glide { "Glide Time", "GLIDE TIME", "How long the filter slides into a step. Does nothing while TRANSITION is Instant." };
+    Knob release { "Gate Release", "RELEASE", "How softly a step ends: short cuts it off, long lets it fade. Does nothing while OFF STEPS is Hold." };
+    Knob stCut { "Step Cutoff", "CUTOFF", "How bright this step is. Dark on the left with Lowpass and Ladder." }, stRes { "Step Resonance", "RESONANCE", "Whistle at the cutoff of this step: soft on the left, sharp on the right." };
+    Knob stDrv { "Step Drive", "DRIVE", "How dirty this step is. 0 is off." }, stProb { "Step Probability", "PROBABILITY", "How often this step plays. At 50 % it is left out about every second time." };
+    Knob stGate { "Step Gate", "GATE", "How much of the step you hear the filter. Short gates chop." };
     // ---- plate, row 2
-    PushButton rndGo { "Randomize", "RANDOMIZE", "Grows a new pattern in the style chosen on the display. Amount sets how much changes." };
-    Knob rndAmount { "Random Amount", "AMOUNT", "Full: a completely new pattern. Lower: your pattern stays and is only varied." };
-    PushButton skipMuted { "Skip Muted", "SKIP MUTED", "Lit: muted steps are left out of the count, so the pattern gets shorter and runs in odd lengths." };
-    Knob morph { "Morph", "MORPH", "Blends every step value from pattern A to pattern B. Can be automated." };
-    Knob cutOff { "Cutoff All", "CUTOFF", "Moves the cutoff of all steps." }, resOff { "Resonance All", "RESONANCE", "Moves the resonance of all steps." }, drvOff { "Drive All", "DRIVE", "Moves the drive of all steps." };
-    Knob input { "Input", "INPUT" }, output { "Output", "OUTPUT" }, mix { "Mix", "MIX" };
-    LeverSwitch safety { "Safety", "SAFETY", "Up: gently rounds off peaks above 0 dB. The lamp flashes when it catches one." };
+    PushButton rndGo { "Randomize", "RANDOMIZE", "Grows a new pattern in the style shown on the display. AMOUNT sets how much changes." };
+    Knob rndAmount { "Random Amount", "AMOUNT", "For RANDOMIZE: full right is a completely new pattern, lower only varies yours." };
+    PushButton skipMuted { "Skip Muted", "SKIP MUTED", "Lit: steps that are off are jumped over, so the pattern gets shorter and odd." };
+    Knob morph { "Morph", "MORPH", "Blends from pattern A on the left to pattern B on the right." };
+    Knob cutOff { "Cutoff All", "CUTOFF", "Makes all steps darker or brighter at once. In the middle nothing changes." }, resOff { "Resonance All", "RESONANCE", "Adds or takes whistle on all steps at once. In the middle nothing changes." }, drvOff { "Drive All", "DRIVE", "Makes all steps dirtier or cleaner at once. In the middle nothing changes." };
+    Knob input { "Input", "INPUT", "Level going into the filter. More input also means more dirt with DRIVE." }, output { "Output", "OUTPUT", "Level coming out at the end." };
+    Knob mix { "Mix", "MIX", "From the untouched sound on the left to the filtered sound on the right." };
+    LeverSwitch safety { "Safety", "SAFETY", "Up: softly catches peaks above 0 dB. The lamp flashes when it does." };
     SafetyLamp safetyLamp;
-    PushButton on { "On", "ON", "Lit: the effect is on. Off passes the untouched signal through." };
+    LevelScreen levels;
+    PushButton on { "On", "ON", "Lit: the effect works. Off: you hear the untouched sound." };
 
     struct Print { juce::String text; float x, y, size, width; };
     std::vector<Print> prints;              // labels on the plate
@@ -167,7 +172,6 @@ private:
     juce::String statusName, statusValue, shownPreset { "?" };
     fs::Step shownStep;
     int shownIndex = -1, shownPattern = -1, presetCount = -1;
-    float levelMeter = 0;
 
 public:
     copycow::UpdateLamp updates;            // red lamp next to the plaque. Has to stay the last member

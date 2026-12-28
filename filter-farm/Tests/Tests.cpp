@@ -448,7 +448,7 @@ static void testEditor (const juce::String& folder)
     r.set ("bypass", 0);
     {   // drawer
         buttons["Milkshake"]->onClick(); pump (60); Drawer* dr = nullptr; for (auto* c : content->getChildren()) if (auto* d = dynamic_cast<Drawer*> (c)) dr = d;
-        check (dr != nullptr && dr->isVisible() && r.p.modOpen && std::abs ((float) ed->getWidth() / (float) ed->getHeight() - 1240.0f / 1202.0f) < 0.01f, "MOD opens the drawer, window " + juce::String (ed->getWidth()) + " x " + juce::String (ed->getHeight()));
+        check (dr != nullptr && dr->isVisible() && r.p.modOpen && std::abs ((float) ed->getWidth() / (float) ed->getHeight() - 1240.0f / 1311.0f) < 0.01f, "MOD opens the drawer, window " + juce::String (ed->getWidth()) + " x " + juce::String (ed->getHeight()));
         juce::Component* scr = nullptr; std::map<juce::String, juce::Button*> db2; for (auto* c : dr->getChildren()) { if (c->getTitle() == "Milkshake display") scr = c; if (auto* b2 = dynamic_cast<juce::Button*> (c)) db2[b2->getButtonText()] = b2; }
         const auto ev = [&] (float px, float py, float dy = 0) { const auto now = juce::Time::getCurrentTime(); return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), { px, py }, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, scr, scr, now, { px, py + dy }, now, 1, dy != 0); };
         const auto click = [&] (float px, float py) { scr->mouseDown (ev (px, py)); scr->mouseUp (ev (px, py)); };
@@ -458,7 +458,7 @@ static void testEditor (const juce::String& folder)
         click (fx (2), fy (0)); auto s0 = r.p.modulation().slot[0]; const bool main = s0.target == 2 && std::abs (s0.depth - 0.4f) < 0.01f; click (fx (6), fy (0)); scr->mouseDown (ev (fx (6), fy (0))); scr->mouseDrag (ev (fx (6), fy (0) + 88, -88)); scr->mouseUp (ev (fx (6), fy (0) + 88, -88)); s0 = r.p.modulation().slot[0];
         check (main && std::abs (s0.extra[6] + 0.4f) < 0.02f, "Table: first field becomes the main target, second is an extra, dragging changes it");
         scr->mouseDoubleClick (ev (fx (6), fy (0))); check (std::abs (r.p.modulation().slot[0].extra[6]) < 0.001f, "Table: double-click clears a field");
-        r.p.setModulation (fs::randomModulation (8)); auto sm = r.p.modulation(); sm.slot[0].extra[1] = 0.3f; sm.slot[2].extra[6] = -0.4f; r.p.setModulation (sm); ed->setSize (1240, 1202);
+        r.p.setModulation (fs::randomModulation (8)); auto sm = r.p.modulation(); sm.slot[0].extra[1] = 0.3f; sm.slot[2].extra[6] = -0.4f; r.p.setModulation (sm); ed->setSize (1240, 1311);
         r.set ("skipMuted", 0); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer-table", 1.0f); click (30, 10); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer", 1.5f); click (64 + 60, 110); pump (40); shot ("drawer-pick", 1.0f); click (1150, 10);
         {   // ON and MAP
             MapLayer* map = nullptr; for (auto* c : content->getChildren()) if (auto* m = dynamic_cast<MapLayer*> (c)) map = m;
@@ -479,23 +479,23 @@ static void testEditor (const juce::String& folder)
             check (each && front, "MAP reaches all 10 targets from all 8 modulators " + missed.joinIntoString (" ")); check (shifted, "MAP with Shift adds, a new main target does not count twice");
             r.p.setModulation (backup); const auto same = [&] { const auto z = r.p.modulation(); bool k = true; for (int m = 0; m < 8; ++m) k &= z.slot[m].target == backup.slot[m].target && std::abs (z.slot[m].depth - backup.slot[m].depth) < 0.001f; return k; };
             click (colX (2, 60), 147); const bool began = map->mod == 2; ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); const bool esc = map->mod < 0; click (colX (2, 60), 147); click (colX (2, 60), 147); const bool twice = map->mod < 0; click (colX (2, 60), 147); press2 ({ 600, 60 }, false); const bool beside = map->mod < 0;
-            click (colX (2, 60), 147); const bool drawerFree = content->getComponentAt (700, 1000) != map; check (began && esc && twice && beside && drawerFree && same(), "MAP ends with Esc, a second click or a click elsewhere, without changing anything");
+            click (colX (2, 60), 147); const bool drawerFree = content->getComponentAt (700, 1110) != map; check (began && esc && twice && beside && drawerFree && same(), "MAP ends with Esc, a second click or a click elsewhere, without changing anything");
             r.p.assignTarget (2, fs::mtCutoff, false); r.p.assignTarget (2, fs::mtMix, true); map->mouseMove (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), map->spot (1).first, {}, 0.0f, 0, 0, 0, 0, map, map, juce::Time::getCurrentTime(), {}, juce::Time::getCurrentTime(), 0, false)); pump (100); shot ("map", 1.0f);
             ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); r.p.setModulation (backup);
         }
         db2["Milkshake Clear"]->onClick(); bool any = false; for (const auto& m : r.p.modulation().slot) any |= fs::isActive (m); db2["Milkshake Random"]->onClick(); int now2 = 0; for (const auto& m : r.p.modulation().slot) now2 += fs::isActive (m); check (! any && now2 >= 2, "RANDOM and CLEAR buttons");
-        buttons["Milkshake"]->onClick(); pump (40); check (! dr->isVisible() && std::abs ((float) ed->getWidth() / (float) ed->getHeight() - 1240.0f / 818.0f) < 0.01f, "MOD closes it again"); ed->setSize (1116, 736); buttons["Smaller"]->onClick(); const int w1 = ed->getWidth(); buttons["Smaller"]->onClick(); buttons["Smaller"]->onClick(); buttons["Normal size"]->onClick(); check (w1 == 992 && ed->getWidth() == 1116, "SIZE buttons: " + juce::String (w1) + " wide, a click on the word: " + juce::String (ed->getWidth()));
+        buttons["Milkshake"]->onClick(); pump (40); check (! dr->isVisible() && std::abs ((float) ed->getWidth() / (float) ed->getHeight() - 1240.0f / 927.0f) < 0.01f, "MOD closes it again"); ed->setSize (1116, 834); buttons["Smaller"]->onClick(); const int w1 = ed->getWidth(); buttons["Smaller"]->onClick(); buttons["Smaller"]->onClick(); buttons["Normal size"]->onClick(); check (w1 == 992 && ed->getWidth() == 1116, "SIZE buttons: " + juce::String (w1) + " wide, a click on the word: " + juce::String (ed->getWidth()));
     }
-    ed->setSize (868, 573); pump (50); shot ("editor-small", 1.0f); check (ed->getWidth() == 868, "Scales down to 70 %");
+    ed->setSize (868, 649); pump (50); shot ("editor-small", 1.0f); check (ed->getWidth() == 868, "Scales down to 70 %");
     {   // LOOKS
         const int chosenBefore = Rig().p.look;                                     // the test must not change the user's setting
-        r.p.setLook (0); ed->setSize (1240, 818); pump (450);
+        r.p.setLook (0); ed->setSize (1240, 927); pump (450);
         const auto pixel = [&] (int px, int py) { return ed->createComponentSnapshot (ed->getLocalBounds()).getPixelAt (px, py); };
         const auto metal = pixel (480, 20); buttons["Look 2"]->onClick(); const auto wood = pixel (480, 20); pump (100); const bool settled = pixel (480, 20) == wood; shot ("look-wood");
         buttons["Look 3"]->onClick(); pump (450); const auto leather = pixel (400, 60); shot ("look-fur");
         check (metal.getGreen() > metal.getRed() && wood.getRed() > wood.getGreen() && settled && leather.getRed() > leather.getBlue() + 40 && r.p.look == 2, "LOOKS 1, 2, 3 switch at once between paint, wood and cowhide");
-        buttons["Milkshake"]->onClick(); r.p.setModulation (fs::randomModulation (8)); ed->setSize (1240, 1202); for (int k = 0; k < 30; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("look-fur-drawer"); r.p.setLook (1); pump (450); shot ("look-wood-drawer"); r.p.setLook (2); buttons["Milkshake"]->onClick();
-        ed->setSize (1116, 736); juce::MemoryBlock state; r.p.getStateInformation (state); r.p.setLook (0);
+        buttons["Milkshake"]->onClick(); r.p.setModulation (fs::randomModulation (8)); ed->setSize (1240, 1311); for (int k = 0; k < 30; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("look-fur-drawer"); r.p.setLook (1); pump (450); shot ("look-wood-drawer"); r.p.setLook (2); buttons["Milkshake"]->onClick();
+        ed->setSize (1116, 834); juce::MemoryBlock state; r.p.getStateInformation (state); r.p.setLook (0);
         Rig fresh; const bool newInMetal = fresh.p.look == 0; fresh.p.setStateInformation (state.getData(), (int) state.getSize()); const bool project = fresh.p.look == 2 && std::abs (fresh.p.uiScale - 0.9f) < 0.005f;
         Rig after; const bool untouched = after.p.look == 0; r.p.setLook (2); Rig next; const bool last = next.p.look == 2;
         check (newInMetal && project && untouched && last, "Look and window size come back with the project; new instances start with the last look");
@@ -503,9 +503,27 @@ static void testEditor (const juce::String& folder)
         check (kept && from (nullptr, "") == 0 && from ("look", "9") == 0 && from ("housing", "wood") == 1 && ! next.p.toXml (true)->toString().contains ("look="), "Presets leave the look alone; missing or unknown means metal; wood from 1.4 stays wood");
         r.p.setLook (chosenBefore);
     }
+    {   // MILK switch, level display, hints
+        const bool before = Rig().p.milk; r.p.setMilk (true);
+        const auto at = StepGrid::milkSwitch().getCentre().toFloat(); const auto step = r.p.patterns.get (0); const auto shake = [&] { auto bb = drums (48000, 1.0); r.run (bb); pump (400); float m = 0; for (int i = 0; i < 16; ++i) m = std::max (m, grid->shake (i)); return m; };
+        grid->mouseDown (mouse (at, at)); grid->mouseUp (mouse (at, at)); const bool off1 = ! r.p.milk && step == r.p.patterns.get (0); juce::MemoryBlock saved; r.p.getStateInformation (saved); const float calm = shake(); const bool nextOff = ! Rig().p.milk;
+        grid->mouseDown (mouse (at, at)); grid->mouseUp (mouse (at, at)); const bool on2 = r.p.milk && Rig().p.milk; Rig again; again.p.setStateInformation (saved.getData(), (int) saved.getSize());
+        auto old = r.p.toXml (false); old->getChildByName ("EDITOR")->removeAttribute ("milk"); again.p.presets.load (4); const bool keeps = ! again.p.milk; Rig older; older.p.milk = false; older.p.fromXml (*old, false);
+        check (off1 && on2 && nextOff && calm == 0.0f, "A click on MILK switches the bottles, new instances follow, nothing shakes when off");
+        check (keeps && older.p.milk && ! r.p.toXml (true)->toString().contains ("milk="), "MILK is saved in the project, not in presets; older projects show the bottles");
+        LevelScreen* lv = nullptr; for (auto* c : content->getChildren()) if (auto* l = dynamic_cast<LevelScreen*> (c)) lv = l;
+        r.set ("bypass", 0); r.set ("output", 0); r.set ("input", 0); Buf tone1 (2, 4800); for (int i = 0; i < 4800; ++i) for (int c = 0; c < 2; ++c) tone1.setSample (c, i, 0.5f * std::sin ((float) i * 0.05f));
+        LevelScreen own; own.update (1.0f, 0.5f); const bool scale = own.lit (0) == 28 && std::abs (own.lit (1) - 25) <= 1; Buf quiet (2, 48000); quiet.clear(); for (int k = 0; k < 30; ++k) { r.run (quiet); pump (100); } const int silent = lv->lit (0) + lv->lit (1); r.run (tone1); pump (60); const int loud = lv->lit (0);
+        check (scale && silent == 0 && loud > 18, "Level display: " + juce::String (own.lit (0)) + " bars at 0 dB, " + juce::String (own.lit (1)) + " at -6 dB, empty in silence, " + juce::String (loud) + " with a tone");
+        juce::StringArray bad; int hints = 0; FilterFarmLook lk; const auto test = [&] (const juce::String& name, const juce::String& tip) { ++hints; const auto box = lk.getTooltipBounds (tip, { 600, 60 }, { 0, 0, 620, 463 }); if (tip.isEmpty() || tip.length() > 120 || ! tip.endsWithChar ('.') || ! juce::Rectangle<int> (0, 0, 620, 463).contains (box)) bad.add (name + " (" + juce::String (tip.length()) + ")"); };
+        std::function<void (juce::Component&)> visit = [&] (juce::Component& c) { for (auto* k : c.getChildren()) { const auto cls = dynamic_cast<Knob*> (k) || dynamic_cast<juce::Button*> (k) || dynamic_cast<juce::ComboBox*> (k); if (cls) test (k->getTitle().isEmpty() ? k->getName() : k->getTitle(), dynamic_cast<juce::TooltipClient*> (k)->getTooltip()); else visit (*k); } }; visit (*content);
+        for (int y = 2; y < grid->getHeight(); y += 4) test ("grid " + juce::String (y), grid->hintAt ({ 200, y })); test ("milk", grid->hintAt (at.toInt()));
+        check (bad.isEmpty(), juce::String (hints) + " hints: all there, at most 120 characters, inside the window " + bad.joinIntoString (", "));
+        r.p.setMilk (before); r.p.milk = true;
+    }
     {   // the milk bottles
         r.set ("direction", 0); r.set ("division", 3); r.set ("length", 16); r.set ("morph", 0); r.set ("skipMuted", 0); r.set ("bypass", 0); r.set ("cutoffOffset", 0); r.set ("driveOffset", 0); r.set ("resOffset", 0);
-        auto pt = r.p.patterns.get (0); for (size_t i = 0; i < 16; ++i) { pt[i] = {}; pt[i].cutoff = 0.15f + 0.055f * (float) i; pt[i].resonance = (float) i / 15; pt[i].drive = i > 11 ? 0.8f : 0; pt[i].type = i == 3 ? 2 : i == 6 ? 1 : 0; } pt[5].enabled = pt[10].enabled = false; r.p.patterns.set (0, pt); r.p.patterns.set (1, pt); ed->setSize (1240, 818);
+        auto pt = r.p.patterns.get (0); for (size_t i = 0; i < 16; ++i) { pt[i] = {}; pt[i].cutoff = 0.15f + 0.055f * (float) i; pt[i].resonance = (float) i / 15; pt[i].drive = i > 11 ? 0.8f : 0; pt[i].type = i == 3 ? 2 : i == 6 ? 1 : 0; } pt[5].enabled = pt[10].enabled = false; r.p.patterns.set (0, pt); r.p.patterns.set (1, pt); ed->setSize (1240, 927);
         const auto play = [&] (int ticks, std::function<void()> each) { for (int k = 0; k < ticks; ++k) { auto bb = drums (48000, 0.034); r.run (bb); pump (34); if (each) each(); } };
         play (60, {}); std::array<float, 16> top {}; int most = 0; play (140, [&] { int moving = 0; for (int i = 0; i < 16; ++i) { top[(size_t) i] = std::max (top[(size_t) i], grid->shake (i)); moving += grid->shake (i) > 0.2f; } most = std::max (most, moving); });
         int played = 0; for (int i = 0; i < 16; ++i) played += top[(size_t) i] > 0.7f; check (played == 14 && top[5] < 0.01f && top[10] < 0.01f, "Bottles shake when their step plays, muted ones stay still"); check (most <= 4, "Only the latest bottles move (" + juce::String (most) + " at most)"); shot ("milk");
@@ -517,7 +535,7 @@ static void testEditor (const juce::String& folder)
         check (r.p.getName() == "CC FILTER-FARM", "Name in the DAW: " + r.p.getName());
     }
     {   // preset list
-        r.p.setLook (0); ed->setSize (1240, 818); pump (450); PresetBrowser* br = nullptr; Field* pf = nullptr; for (auto* c : content->getChildren()) { if (auto* x2 = dynamic_cast<PresetBrowser*> (c)) br = x2; if (auto* f2 = dynamic_cast<PresetField*> (c)) pf = f2; }
+        r.p.setLook (0); ed->setSize (1240, 927); pump (450); PresetBrowser* br = nullptr; Field* pf = nullptr; for (auto* c : content->getChildren()) { if (auto* x2 = dynamic_cast<PresetBrowser*> (c)) br = x2; if (auto* f2 = dynamic_cast<PresetField*> (c)) pf = f2; }
         const auto on = [&] (juce::Component* target, juce::Component* origin, juce::Point<int> at) { const auto now = juce::Time::getCurrentTime(); return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at.toFloat(), juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, target, origin, now, at.toFloat(), now, 1, false); };
         const auto click = [&] (juce::Component* c, juce::Point<int> at) { const auto e = on (c, c, at); c->mouseDown (e); pump (300); const bool whileDown = br->isVisible(); c->mouseUp (e); pump (300); return whileDown; };
         const bool held = click (pf, { 120, 11 }), stays = br->isVisible(); check (held && stays, "PRESET opens the list on a click, and it stays open after letting go");
@@ -533,7 +551,7 @@ static void testEditor (const juce::String& folder)
         pf->showPopup();
     }
     {   // a new instance without a preset
-        Rig n; std::unique_ptr<juce::AudioProcessorEditor> e2 (n.p.createEditorAndMakeActive()); const auto* screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay(); const bool small = screen != nullptr && (screen->userBounds.getWidth() < 1190 || screen->userBounds.getHeight() < 800); check ((e2->getWidth() == 1116 && e2->getHeight() == 736) || (small && e2->getWidth() < 1116), "A new instance opens at " + juce::String (e2->getWidth()) + " x " + juce::String (e2->getHeight())); float most = std::abs (n.p.apvts.getRawParameterValue ("driveOffset")->load()); for (int k = 0; k < 32; ++k) most = std::max (most, n.p.patterns.get (k / 16, k % 16).drive); check (most == 0.0f, "A new instance starts without drive"); pump (200); std::swap (ed, e2); shot ("new-instance"); std::swap (ed, e2); n.p.editorBeingDeleted (e2.get());
+        Rig n; std::unique_ptr<juce::AudioProcessorEditor> e2 (n.p.createEditorAndMakeActive()); const auto* screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay(); const bool small = screen != nullptr && (screen->userBounds.getWidth() < 1190 || screen->userBounds.getHeight() < 800); check ((e2->getWidth() == 1116 && e2->getHeight() == 834) || (small && e2->getWidth() < 1116), "A new instance opens at " + juce::String (e2->getWidth()) + " x " + juce::String (e2->getHeight())); float most = std::abs (n.p.apvts.getRawParameterValue ("driveOffset")->load()); for (int k = 0; k < 32; ++k) most = std::max (most, n.p.patterns.get (k / 16, k % 16).drive); check (most == 0.0f, "A new instance starts without drive"); pump (200); std::swap (ed, e2); shot ("new-instance"); std::swap (ed, e2); n.p.editorBeingDeleted (e2.get());
     }
     r.p.editorBeingDeleted (ed.get()); ed.reset();
 }
@@ -660,7 +678,8 @@ static void takePictures (const juce::File& folder)
     };
     r.set ("division", 3);
     take ("metall.png", theme::height); r.p.look = 1; take ("holz.png", theme::height); r.p.look = 2; take ("fell.png", theme::height);
-    r.p.look = 0; r.p.modOpen = true; take ("milkshake.png", theme::height + 8 + Drawer::height);
+    r.p.look = 0; r.p.milk = false; take ("no_milk.png", theme::height); r.p.milk = true;
+    r.p.modOpen = true; take ("milkshake.png", theme::height + 8 + Drawer::height);
     r.p.editorBeingDeleted (ed.get()); ed.reset();
 }
 

@@ -36,6 +36,7 @@ FilterFarmProcessor::FilterFarmProcessor()
         for (int t = 0; t < fs::kNumTargets; ++t) q.cell[(size_t) t] = apvts.getRawParameterValue (cellId (m, t));
     }
     look = lookFromNumber (juce::PropertiesFile (settingsOptions()).getIntValue ("look", 1));
+    milk = juce::PropertiesFile (settingsOptions()).getBoolValue ("milk", true);
     // Start patterns. They come without drive: a new instance should not colour the sound until you ask for it.
     const auto start = [] (fs::CharacterStyle style) { auto p = fs::generateCharacter (style, 1); for (auto& step : p) step.drive = 0.0f; return p; };
     patterns.set (0, start (fs::CharacterStyle::Groove));
@@ -275,7 +276,13 @@ void FilterFarmProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypas
         }
     if (wrapperType == wrapperType_Standalone) t.available = false;               // the standalone app has no transport
 
+    // Peaks for the level display. Only reads the signal.
+    const auto keep = [] (std::atomic<float>& a, float v) { if (std::isfinite (v)) a.store (std::max (a.load (std::memory_order_relaxed), v), std::memory_order_relaxed); };
+    float peak = 0; for (int ch = 0; ch < std::min (ins, outs); ++ch) peak = std::max (peak, buffer.getMagnitude (ch, 0, n));
+    keep (meterIn, peak * juce::Decibels::decibelsToGain (raw[pInput]->load (std::memory_order_relaxed)));
     engine.process (buffer, std::min (ins, outs), p, t, patterns);
+    peak = 0; for (int ch = 0; ch < std::min (ins, outs); ++ch) peak = std::max (peak, buffer.getMagnitude (ch, 0, n));
+    keep (meterOut, peak);
     if (ins == 1 && outs == 2 && buffer.getNumChannels() > 1) buffer.copyFrom (1, 0, buffer, 0, 0, n);
     for (int ch = outs; ch < buffer.getNumChannels(); ++ch) buffer.clear (ch, 0, n);
 }
@@ -339,6 +346,7 @@ std::unique_ptr<juce::XmlElement> FilterFarmProcessor::toXml (bool asPreset) con
         ed->setAttribute ("preset", presets.currentName());
         ed->setAttribute ("modOpen", modOpen.load() ? 1 : 0);
         ed->setAttribute ("look", look.load() + 1);
+        ed->setAttribute ("milk", milk.load() ? 1 : 0);
         ed->setAttribute ("uiScale", (double) uiScale.load());
     }
     return xml;
@@ -420,6 +428,7 @@ bool FilterFarmProcessor::fromXml (const juce::XmlElement& xml, bool asPreset)
             modOpen = ed->getIntAttribute ("modOpen") != 0;
             // Unknown or missing: metal. 1.4 stored "housing" instead.
             look = ed->hasAttribute ("look") ? lookFromNumber (ed->getIntAttribute ("look")) : ed->getStringAttribute ("housing") == "wood" ? 1 : 0;
+            milk = ed->getIntAttribute ("milk", 1) != 0;                                   // projects from before 1.11 show the bottles
             const auto size = (float) ed->getDoubleAttribute ("uiScale");
             uiScale = std::isfinite (size) && size > 0.0f ? juce::jlimit (0.5f, 2.0f, size) : 0.0f;
         }
@@ -441,6 +450,15 @@ void FilterFarmProcessor::setLook (int l)
     juce::PropertiesFile f (settingsOptions());
     f.setValue ("look", l + 1);
     f.saveIfNeeded();
+}
+
+void FilterFarmProcessor::setMilk (bool b)
+{
+    milk = b;
+    juce::PropertiesFile f (settingsOptions());
+    f.setValue ("milk", b);
+    f.saveIfNeeded();
+    patternChanged();
 }
 
 void FilterFarmProcessor::patternChanged() { updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }

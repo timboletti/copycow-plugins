@@ -163,6 +163,46 @@ private:
     float light = 0.0f, flash = 0.0f;
 };
 
+/** Narrow display next to the big one: level going in and coming out, 2 dB for each bar. */
+class LevelScreen : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    LevelScreen() { setTitle ("Level"); setTooltip ("Level going in and coming out. Yellow is loud, pink is 0 dB and above."); }
+    void update (float in, float out)
+    {
+        const float now[] = { in, out }; std::array<int, 4> next {};
+        for (int k = 0; k < 2; ++k)
+        {
+            level[k] = std::max (now[k], level[k] * 0.80f); peak[k] = now[k] >= peak[k] ? now[k] : peak[k] * 0.965f;
+            next[(size_t) k] = bars (level[k]); next[(size_t) k + 2] = bars (peak[k]);
+        }
+        if (next != shown) { shown = next; repaint(); }
+    }
+    int lit (int side) const { return shown[(size_t) side]; }
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (theme::screen);
+        const float top = 9.0f, foot = 26.0f, step = ((float) getHeight() - top - foot) / (float) count;
+        for (int k = 0; k < 2; ++k)
+        {
+            const float x = k ? 22.0f : 5.0f;
+            for (int i = 0; i < count; ++i)
+            {
+                const bool on = i < shown[(size_t) k] || i == shown[(size_t) k + 2] - 1;
+                g.setColour ((i >= zero ? theme::pink : i >= zero - 6 ? theme::yellow : theme::neon).withAlpha (on ? 1.0f : 0.15f));
+                g.fillRect (x, (float) getHeight() - foot - (float) (i + 1) * step, 13.0f, step - 2.5f);
+            }
+            g.setFont (theme::lcd (15.0f)); g.setColour (theme::pinkText);
+            g.drawText (k ? "OUT" : "IN", juce::Rectangle<float> (k ? 17.0f : -3.0f, (float) getHeight() - 22.0f, 24, 16), juce::Justification::centred, false);
+        }
+        g.setColour (juce::Colours::black.withAlpha (0.32f)); for (int y = 0; y < getHeight(); y += 3) g.fillRect (0, y, getWidth(), 1);
+    }
+private:
+    static constexpr int count = 30, zero = 27;                       // bar 27 lights at 0 dB
+    static int bars (float v) { return v < 1.0e-4f ? 0 : juce::jlimit (0, count, juce::roundToInt (std::floor (20.0f * std::log10 (v) * 0.5f + 0.001f)) + zero + 1); }
+    float level[2] {}, peak[2] {}; std::array<int, 4> shown {};
+};
+
 /** Small button in the footer. The housing picture holds the button itself, black or lit red; this adds the character and the mouse. */
 class MiniButton : public juce::Button
 {
@@ -190,7 +230,7 @@ private:
 class DrawerLever : public juce::Button
 {
 public:
-    DrawerLever() : juce::Button ("Milkshake") { setTitle ("Milk-Shake"); setTooltip ("Down: opens MILK-SHAKE, the modulation section."); }
+    DrawerLever() : juce::Button ("Milkshake") { setTitle ("Milk-Shake"); setTooltip ("Down: opens MILK-SHAKE, eight modulators that move the knobs for you."); }
     bool open = false;
     void paintButton (juce::Graphics& g, bool, bool) override
     {

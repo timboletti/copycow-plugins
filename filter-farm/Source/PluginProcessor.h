@@ -72,6 +72,9 @@ public:
     std::atomic<bool> seedLocked { false };
     std::atomic<float> randomAmount { 1.0f };
     std::atomic<bool> modOpen { false };
+    std::atomic<bool> milk { true };                             // milk bottles on the display, or a plain curve
+    void setMilk (bool);
+    std::atomic<float> meterIn { 0 }, meterOut { 0 };            // peaks for the level display, which resets them
     std::atomic<int> look { 0 };            // 0 metal, 1 wood, 2 cowhide. Saved with the project, never in presets
     void setLook (int);                     // chosen by hand: also the start value for new instances
     std::atomic<float> uiScale { 0.0f };    // 0 = choose a size that fits the screen
