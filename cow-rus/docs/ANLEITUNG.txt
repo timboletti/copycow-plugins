@@ -60,6 +60,10 @@ L R       Pegel am Ausgang
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade nach rechts auf. MAP anklicken, dann einen Regler.
+Matte Kurve: die ganze Form. Helle Kurve: was davon am Regler ankommt.
+Klick auf die Kurve oder die Form: Formen. Auf die Zeit: Liste mit 30 Notenwerten, T = Triole.
+Auf SYNC: frei laufend. Auf die Prozente oder GRID: Tabelle mit allen Zielen.
+Modulatoren bewegen auch einander: MAP anklicken, dann RATE oder DEPTH in der Schublade.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
 
 FENSTER

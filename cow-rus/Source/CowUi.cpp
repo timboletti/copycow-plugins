@@ -54,6 +54,7 @@ struct CowEditor::Device : Component
 struct CowEditor::Drawer : Component
 {
     enum What { Shape, Rate, Depth, Target, Sync };
+    static constexpr int len = 96;   // Punkte der Kurve, gut drei Sekunden
     static constexpr float top = 102, pitch = 88; static float rowY (int s) { return top + pitch * (float) s; }   // Zeilen, y in der Schublade
 
     static String id (int s, int what) { static const char* n[] = { "Shape", "Rate", "Depth", "Target", "Sync" }; return "mod" + String (s + 1) + n[what]; }
@@ -66,7 +67,12 @@ struct CowEditor::Drawer : Component
         Mini (Drawer& d, int s, int w) : drawer (d), slot (s), what (w), radius (w == Rate ? 17.0f : 22.5f), param (*d.proc.apvts.getParameter (id (s, w))) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (id (s, w)); }
         void paint (Graphics& g) override
         {
-            if (drawer.canMap (slot)) { const auto c = std::abs (milkshake::amount (drawer.proc.modSettings().slot[drawer.ed.mapping], drawer.own() + (what == Rate ? 0 : 1))) > 0.004f ? yellow : Colour (0xff2df5d0); g.setColour (c.withAlpha (0.2f)); g.fillEllipse (getLocalBounds().toFloat()); g.setColour (c); g.drawEllipse (getLocalBounds().toFloat().reduced (1.5f), 2.5f); }
+            if (drawer.canMap (slot)) { const auto c = std::abs (milkshake::amount (drawer.proc.modSettings().slot[drawer.ed.mapping], drawer.own() + slot + (what == Rate ? 0 : 8))) > 0.004f ? yellow : Colour (0xff2df5d0); g.setColour (c.withAlpha (0.2f)); g.fillEllipse (getLocalBounds().toFloat()); g.setColour (c); g.drawEllipse (getLocalBounds().toFloat().reduced (1.5f), 2.5f); }
+            if (std::abs (shown) > 0.004f)   // Leuchtbogen wie am Hauptgeraet
+            {
+                const auto mid = getLocalBounds().toFloat().getCentre(); auto rad = [] (float x) { return degreesToRadians (-135.0f + 270.0f * x); }; const float a = param.getValue(), b = jlimit (0.0f, 1.0f, a + shown); Path arc; arc.addCentredArc (mid.x, mid.y, radius * 0.92f, radius * 0.92f, 0, rad (jmin (a, b)), rad (jmax (a, b)), true);
+                g.setColour (teal.withAlpha (0.9f)); g.strokePath (arc, PathStrokeType (2.4f, PathStrokeType::curved, PathStrokeType::rounded)); const auto t = mid.getPointOnCircumference (radius * 0.92f, rad (b)); g.setColour (Colour (0xffe8fffa)); g.fillEllipse (t.x - 2.4f, t.y - 2.4f, 4.8f, 4.8f);
+            }
             const float w = jmax (3.0f, radius * 0.12f); Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * radius, w, 0.35f * radius, w * 0.5f);
             g.setColour (cream); g.fillPath (p, AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * param.getValue())).translated (getLocalBounds().toFloat().getCentre()));
         }
@@ -75,32 +81,34 @@ struct CowEditor::Drawer : Component
             if (drawer.ed.mapping >= 0) return {}; if (what == Depth) return "How far the target moves. In the middle nothing moves, left of it goes the other way.";
             const int s = drawer.proc.modSettings().slot[slot].shape; return s == milkshake::Dice ? "Does nothing here: DICE rolls on every hit." : s == milkshake::Follow || s == milkshake::Hit ? "How fast it falls back." : "Speed. In SYNC it locks to note values, in FREE it runs on its own.";
         }
-        void mouseDown (const MouseEvent& e) override { held = ! drawer.canMap (slot); if (! held) { drawer.ed.assign (drawer.own() + (what == Rate ? 0 : 1), e.mods.isShiftDown()); return; } start = param.getValue(); param.beginChangeGesture(); drawer.tell (slot, what); }
+        void mouseDown (const MouseEvent& e) override { held = ! drawer.canMap (slot); if (! held) { drawer.ed.assign (drawer.own() + slot + (what == Rate ? 0 : 8), e.mods.isShiftDown()); return; } start = param.getValue(); param.beginChangeGesture(); drawer.tell (slot, what); }
         void mouseDrag (const MouseEvent& e) override { if (held) set (start - (float) e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 1200.0f : 220.0f)); }
         void mouseUp (const MouseEvent&) override { if (held) param.endChangeGesture(); held = false; }
         void mouseDoubleClick (const MouseEvent&) override { if (held) set (param.getDefaultValue()); }
         void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& w) override { param.beginChangeGesture(); set (param.getValue() + w.deltaY * 0.25f); param.endChangeGesture(); }
         void set (float v) { v = jlimit (0.0f, 1.0f, v); if (what == Depth) v = std::round (v * 200.0f) / 200.0f; param.setValueNotifyingHost (v); drawer.proc.dirty = true; repaint(); drawer.tell (slot, what); }
-        Drawer& drawer; int slot, what; float radius; RangedAudioParameter& param; float start = 0, last = -1; bool held = false;
+        Drawer& drawer; int slot, what; float radius; RangedAudioParameter& param; float start = 0, last = -1, shown = 0; bool held = false;
     };
-    bool canMap (int slot) const { return ed.mapping >= 0 && slot == (ed.mapping + 1) % 8; }
+    bool canMap (int) const { return ed.mapping >= 0; }   // jeder darf an jeden, auch an sich selbst
 
     //==========================================================================
     // Display, 230 x 736: Kopfzeile 28, dann acht Zeilen auf der Hoehe ihrer Platten
     struct Panel : Component, TooltipClient
     {
         explicit Panel (Drawer& d) : drawer (d), gr ((PH - head - 5) / (float) d.total()) { setMouseCursor (MouseCursor::PointingHandCursor); }
-        static constexpr float PW = 230, PH = 736, head = 28, gg = 74, gc = (PW - gg - 3) / 8, ph = 38;   // gg, gc, gr: Tabelle. ph: Zeile in der Auswahl
+        static constexpr float PW = 230, PH = 736, head = 28, gg = 74, gc = (PW - gg - 3) / 8, ph = 36;   // gg, gc, gr: Tabelle. ph: Zeile in der Auswahl
+        enum List { Shapes, Targets, Times }; int count() const { return pick % 3 == Targets ? drawer.total() : pick % 3 == Times ? milkshake::kNumNotes : (int) milkshake::kNumShapes; }
+        static constexpr float cx0 = 28, cx1 = 160, cy = 34, amp = 26, low = 64;   // Kurve und Unterkante des oberen Teils einer Zeile
         int pickAt (Point<float> p) const { return p.y < 34 ? -1 : (int) ((p.y - 34) / ph) * 2 + (p.x > PW * 0.5f ? 1 : 0); }
 
         String getTooltip() override
         {
             const auto p = getMouseXYRelative().toFloat(); const auto m = drawer.proc.modSettings(); static const char* const shapes[] = { "Smooth wave up and down.", "Straight up and down.", "Rises, then jumps back.", "Falls, then jumps back.", "Jumps between two values.", "Jumps to a new random value every time.", "Wanders smoothly to random values.", "Follows the input: the louder it gets, the higher it goes.", "Jumps up on every hit and falls back.", "Rolls a new value on every hit." };
-            if (pick >= 0) { const int i = pickAt (p); if (i < 0) return p.x > PW - 70 ? "Back without changing anything." : ""; if (pick & 1) return i < drawer.own() ? "Move this one." : i == drawer.own() ? "Changes the speed of the next modulator." : i < drawer.total() ? "Changes the depth of the next modulator." : ""; return i < (int) milkshake::kNumShapes ? shapes[i] : ""; }
+            if (pick >= 0) { const int i = pickAt (p); if (i < 0) return p.x > PW - 70 ? "Back without changing anything." : ""; if (pick % 3 == Times) return i < milkshake::kNumNotes ? "Runs at this speed, in time with the song. T means triplet." : ""; if (pick % 3 == Targets) return i < drawer.own() ? String ("Move this one.") : i < drawer.own() + 8 ? "Changes the speed of modulator " + String (i - drawer.own() + 1) + "." : i < drawer.total() ? "Changes the depth of modulator " + String (i - drawer.own() - 7) + "." : String(); return i < (int) milkshake::kNumShapes ? shapes[i] : ""; }
             if (grid) return p.y < head ? (p.x < gg ? "Back to the eight modulators." : "Each column is one modulator. Click to pick another shape.") : p.x < gg ? "What can be moved." : "Drag up or down: how far this modulator moves it. Double-click clears it.";
             if (p.y < head) return p.x > PW - 60 ? "Shows every modulator and every target in one table." : ""; const int s = (int) ((p.y - head) / pitch); if (s > 7) return {}; const float y = p.y - head - (float) s * pitch;
-            if (y < 26 || (y < 45 && p.x < PW * 0.5f)) return String (shapes[m.slot[s].shape]) + " Click for more shapes."; if (y < 45) return "SYNC follows the song, FREE does not. Click to switch."; if (y < 64) return "What it moves. Click to pick something else.";
-            return p.x < 46 ? "This modulator on or off." : p.x < 92 ? "Click MAP, then click the knob you want to move. Shift adds more, Esc cancels." : "Opens the table with all targets.";
+            if (y < low) { if (p.x < cx1 + 6) return String (shapes[m.slot[s].shape]) + " The bright curve is what it does, the dim one its full shape. Click for more shapes."; if (y < 24) return "How far it moves the target. Click for the table with all targets."; if (m.slot[s].shape == milkshake::Dice) return "Rolls on every hit, so it has no speed."; return y < 43 ? "SYNC follows the song, FREE does not. Click to switch." : "Its speed. Click for the list of all note values."; }
+            return p.x < 39 ? "This modulator on or off." : p.x < 78 ? "Click MAP, then click the knob you want to move. Shift adds more, Esc cancels." : p.x < 156 ? "What it moves. Click to pick something else." : "Its shape. Click to pick another one.";
         }
         void paint (Graphics& g) override
         {
@@ -111,13 +119,13 @@ struct CowEditor::Drawer : Component
         }
         void paintPick (Graphics& g, const milkshake::Settings& m)
         {
-            const bool target = pick & 1; const int s = pick / 2, n = target ? drawer.total() : (int) milkshake::kNumShapes, cur = target ? m.slot[s].target : m.slot[s].shape;
-            text (g, "MOD " + String (s + 1) + (target ? " TARGET" : " SHAPE"), 10, 22, yellow, 20); text (g, "CLOSE", PW - 10, 22, mint, 20, 2);
+            const int kind = pick % 3, s = pick / 3, n = count(); const auto& q = m.slot[s]; const int cur = kind == Targets ? q.target : kind == Shapes ? q.shape : q.sync ? milkshake::noteIndex (q.rate) : -1;
+            text (g, "MOD " + String (s + 1) + (kind == Targets ? " TARGET" : kind == Shapes ? " SHAPE" : " TIME"), 10, 22, yellow, 20); text (g, "CLOSE", PW - 10, 22, mint, 20, 2);
             for (int i = 0; i < n; ++i)
             {
                 const float w = PW * 0.5f, x = (float) (i % 2) * w, y = 36 + (float) (i / 2) * ph;
                 if (i == cur) { g.setColour (pink.withAlpha (0.55f)); g.fillRect (x + 5, y, w - 9, ph - 6); }
-                text (g, target ? drawer.proc.targets[i] : milkshake::kShapeNames[i], x + 11, y + 22, i == cur ? Colours::white : mint, 20);
+                text (g, kind == Targets ? drawer.proc.targets[i] : String (kind == Shapes ? milkshake::kShapeNames[i] : milkshake::kNoteNames[i]), x + 11, y + 22, i == cur ? Colours::white : mint, 20);
             }
         }
         void paintNormal (Graphics& g, const milkshake::Settings& m)
@@ -127,18 +135,25 @@ struct CowEditor::Drawer : Component
             {
                 const auto& q = m.slot[s]; const float y = head + (float) s * pitch, tx = 11; const bool isOn = drawer.proc.modOn (s); const float al = isOn ? 1.0f : 0.42f;
                 g.setColour (plum.withAlpha (isOn ? 0.42f : 0.2f)); g.fillRect (4.0f, y + 2, PW - 8, pitch - 4); g.setColour ((isOn ? violet : Colour (0xff3b2f78)).withAlpha (0.9f)); g.fillRect (4.0f, y + 2, PW - 8, 1.5f);
-                text (g, String (s + 1), tx, y + 21, yellow.withAlpha (al), 22);
-                Path p; float px = 0, py = 0; for (int k = 0; k < 64; ++k) { px = tx + 17 + (float) k * 1.9f; py = y + 14 - drawer.trace[s][(drawer.tracePos + k) & 63] * 8.5f; if (k) p.lineTo (px, py); else p.startNewSubPath (px, py); }
-                g.setColour (mint.withAlpha (al)); g.strokePath (p, PathStrokeType (1.5f)); if (isOn) { g.setColour (yellow); g.fillEllipse (px - 2.5f, py - 2.5f, 5, 5); }
-                const int depth = roundToInt (q.depth * 100); text (g, (depth > 0 ? "+" : "") + String (depth) + "%", PW - 10, y + 20, rose.withAlpha (al), 18, 2);
-                text (g, milkshake::kShapeNames[q.shape], tx, y + 41, mint.withAlpha (al), 19);
-                char b[32]; milkshake::rateText (q.rate, q.sync, q.shape, b, 32); text (g, b, PW - 10, y + 41, mint.withAlpha (al), 18, 2); if (q.shape != milkshake::Dice) text (g, q.sync ? "SYNC" : "FREE", PW - 15 - widthOf (pixel (18), b), y + 41, rose.withAlpha (al), 18, 2);
-                text (g, drawer.proc.targets[q.target], tx, y + 60, (isOn ? yellow : mint).withAlpha (al), 19);
-                int more = 0; for (int t = 0; t < drawer.total(); ++t) if (t != q.target && std::abs (milkshake::amount (q, t)) > 0.004f) ++more;
-                const Rectangle<float> bOn (10, y + 65, 34, 19), bMap (50, y + 65, 40, 19); const bool mapping = drawer.ed.mapping == s; const float by = y + 80;
+                // Kurve ueber die volle Hoehe: matt die ganze Form, hell das, was davon ankommt
+                const float mid = y + cy, w = cx1 - cx0; const bool up = milkshake::isUnipolar (q.shape); const float sign = q.depth < 0 ? -1.0f : 1.0f, zero = up ? mid + sign * amp : mid, tall = up ? 2 * amp : amp;
+                g.setColour (Colour (0xff0b0820).withAlpha (0.75f)); g.fillRect (cx0 - 2, y + 5, w + 6, 2 * amp + 6); g.setColour (violet.withAlpha (0.3f * al)); for (float x = cx0; x < cx1; x += 7) g.fillRect (x, zero - (up ? sign : 0.5f), 3.0f, 1.0f);
+                Path full, line, fill; float px = 0, py = 0; fill.startNewSubPath (cx0, zero);
+                for (int k = 0; k < len; ++k)
+                {
+                    const int i = (drawer.tracePos + k) % len; px = cx0 + w * (float) k / (float) (len - 1); const float a = zero - sign * drawer.wave[s][i] * tall; py = jlimit (mid - amp, mid + amp, zero - drawer.trace[s][i] * tall);
+                    if (k) { full.lineTo (px, a); line.lineTo (px, py); } else { full.startNewSubPath (px, a); line.startNewSubPath (px, py); } fill.lineTo (px, py);
+                }
+                fill.lineTo (cx1, zero); fill.closeSubPath(); g.setColour (violet.withAlpha (0.55f * al)); g.strokePath (full, PathStrokeType (1.2f));
+                if (isOn) { g.setColour (mint.withAlpha (0.16f)); g.fillPath (fill); g.setColour (mint); g.strokePath (line, PathStrokeType (2.2f, PathStrokeType::curved)); g.setColour (yellow.withAlpha (0.3f)); g.fillEllipse (px - 6, py - 6, 12, 12); g.setColour (yellow); g.fillEllipse (px - 3.2f, py - 3.2f, 6.4f, 6.4f); }
+                text (g, String (s + 1), tx - 1, y + 21, yellow.withAlpha (al), 22); int more = 0; for (int t = 0; t < drawer.total(); ++t) if (t != q.target && std::abs (milkshake::amount (q, t)) > 0.004f) ++more; if (more) text (g, "+" + String (more), 7, y + 58, rose, 17);
+                const int depth = roundToInt (q.depth * 100); text (g, (depth > 0 ? "+" : "") + String (depth) + "%", PW - 9, y + 20, rose.withAlpha (al), 19, 2);
+                char b[32]; milkshake::rateText (q.rate, q.sync, q.shape, b, 32); const bool dice = q.shape == milkshake::Dice; if (! dice) text (g, q.sync ? "SYNC" : "FREE", PW - 9, y + 39, rose.withAlpha (0.8f * al), 17, 2); text (g, b, PW - 9, y + (dice ? 48 : 58), mint.withAlpha (al), 19, 2);
+                // eine Zeile: ON, MAP, Ziel, Form
+                const Rectangle<float> bOn (8, y + 67, 28, 18), bMap (40, y + 67, 34, 18); const bool mapping = drawer.ed.mapping == s; const float by = y + 81;
                 g.setColour (isOn ? purple : Colour (0xff3b2f78)); if (isOn) g.fillRect (bOn); else g.drawRect (bOn, 1.0f); text (g, isOn ? "ON" : "OFF", bOn.getCentreX(), by, isOn ? Colours::white : Colour (0xff9a8fd0), 18, 1);
                 if (mapping) { g.setColour (Time::getMillisecondCounter() / 300 % 2 ? pink : purple); g.fillRect (bMap); } else { g.setColour (violet); g.drawRect (bMap, 1.0f); } text (g, "MAP", bMap.getCentreX(), by, mapping ? Colours::white : mint, 18, 1);
-                if (more) text (g, "+" + String (more) + " MORE", PW - 10, by, rose, 18, 2);
+                text (g, drawer.proc.targets[q.target], 81, by, (isOn ? yellow : mint).withAlpha (al), 18); text (g, milkshake::kShapeNames[q.shape], PW - 9, by, mint.withAlpha (al), 18, 2);
             }
         }
         // Tabelle: Spalten sind die Modulatoren, Zeilen die Ziele. Balken steigen oder fallen wie beim Ziehen
@@ -148,7 +163,7 @@ struct CowEditor::Drawer : Component
             for (int s = 0; s < 8; ++s) text (g, String (s + 1), gg + ((float) s + 0.5f) * gc, 20, drawer.proc.modOn (s) ? yellow : Colour (0xffb06f9c), 19, 1);
             for (int t = 0; t < drawer.total(); ++t)
             {
-                const float y = head + (float) t * gr, mid = y + gr * 0.5f, hh = gr * 0.5f - 1.5f; text (g, drawer.proc.targets[t], 7, mid + 5, mint, 15);
+                const float y = head + (float) t * gr, mid = y + gr * 0.5f, hh = gr * 0.5f - 1.5f; text (g, drawer.proc.targets[t], 7, mid + 4.5f, t < drawer.own() ? mint : rose, 14);
                 for (int s = 0; s < 8; ++s)
                 {
                     const auto& q = m.slot[s]; const bool isOn = drawer.proc.modOn (s); const float a = milkshake::amount (q, t), x = gg + (float) s * gc + 1, w = gc - 2;
@@ -165,27 +180,30 @@ struct CowEditor::Drawer : Component
             auto& proc = drawer.proc; const auto m = proc.modSettings(); const float x = e.position.x, y = e.position.y; drag = nullptr; proc.dirty = true;
             if (pick >= 0)
             {
-                const bool target = pick & 1; const int s = pick / 2;
-                const int i = pickAt (e.position); if (i < 0) { if (x > PW - 70) pick = -1; repaint(); return; }
-                if (i < (target ? drawer.total() : (int) milkshake::kNumShapes)) { if (target) proc.setParam (drawer.cell (s, i), 0); proc.setParam (id (s, target ? Target : Shape), (float) i); pick = -1; }
+                const int kind = pick % 3, s = pick / 3, i = pickAt (e.position); if (i < 0) { if (x > PW - 70) pick = -1; repaint(); return; }
+                if (i < count())
+                {
+                    if (kind == Times) { proc.setParam (id (s, Sync), 1); proc.setParam (id (s, Rate), (float) i / (float) (milkshake::kNumNotes - 1)); }
+                    else { if (kind == Targets) proc.setParam (drawer.cell (s, i), 0); proc.setParam (id (s, kind == Targets ? Target : Shape), (float) i); }
+                    pick = -1;
+                }
                 repaint(); return;
             }
             if (grid)
             {
                 if (x < gg) { if (y < head) grid = false; repaint(); return; }
                 const int s = (int) ((x - gg) / gc), t = (int) ((y - head) / gr); if (s > 7) return;
-                if (y < head) { pick = s * 2; repaint(); return; }
+                if (y < head) { pick = s * 3 + Shapes; repaint(); return; }
                 if (t >= drawer.total()) return;
                 int main = m.slot[s].target; if (! active (m.slot[s]) && t != main) { proc.setParam (id (s, Target), (float) t); main = t; }   // erstes Feld wird Hauptziel
                 drag = proc.apvts.getParameter (t == main ? id (s, Depth) : drawer.cell (s, t)); drag->beginChangeGesture(); start = drag->getValue(); moved = false; return;
             }
             if (y < head) { if (x > PW - 62) grid = true; repaint(); return; }
             const int s = (int) ((y - head) / pitch); if (s > 7) return; const float ry = y - head - (float) s * pitch;
-            if (ry < 26 || (ry < 45 && x < PW * 0.5f)) pick = s * 2;
-            else if (ry < 45) { if (m.slot[s].shape != milkshake::Dice) proc.setParam (id (s, Sync), m.slot[s].sync ? 0.0f : 1.0f); }
-            else if (ry < 64) pick = s * 2 + 1;
-            else if (x < 46) { const bool idle = ! active (m.slot[s]); if (idle) proc.setParam (id (s, Depth), 0.4f); proc.setParam ("mod" + String (s + 1) + "On", proc.modOn (s) && ! idle ? 0.0f : 1.0f); }
-            else if (x < 92) drawer.ed.setMapping (drawer.ed.mapping == s ? -1 : s); else grid = true;
+            const bool dice = m.slot[s].shape == milkshake::Dice;
+            if (ry < low) { if (x < cx1 + 6) pick = s * 3 + Shapes; else if (ry < 24) grid = true; else if (dice) {} else if (ry < 43) proc.setParam (id (s, Sync), m.slot[s].sync ? 0.0f : 1.0f); else pick = s * 3 + Times; }
+            else if (x < 39) { const bool idle = ! active (m.slot[s]); if (idle) proc.setParam (id (s, Depth), 0.4f); proc.setParam ("mod" + String (s + 1) + "On", proc.modOn (s) && ! idle ? 0.0f : 1.0f); }
+            else if (x < 78) drawer.ed.setMapping (drawer.ed.mapping == s ? -1 : s); else pick = s * 3 + (x < 156 ? Targets : Shapes);
             repaint();
         }
         void mouseDrag (const MouseEvent& e) override { if (drag && (moved || std::abs (e.getDistanceFromDragStartY()) > 2)) { moved = true; drag->setValueNotifyingHost (std::round (jlimit (0.0f, 1.0f, start - (float) e.getDistanceFromDragStartY() / 180.0f) * 200.0f) / 200.0f); repaint(); } }
@@ -240,21 +258,21 @@ struct CowEditor::Drawer : Component
     }
     void tick()   // 30-mal pro Sekunde
     {
-        const auto m = proc.modSettings(); tracePos = (tracePos + 1) & 63;
+        const auto m = proc.modSettings(); tracePos = (tracePos + 1) % len;
         for (int s = 0; s < 8; ++s)
         {
             const float o = proc.engineMod.out[s].load(); const bool on = proc.modOn (s), act = Panel::active (m.slot[s]) && on;
-            trace[s][(tracePos + 63) & 63] = on ? jlimit (-1.0f, 1.0f, m.slot[s].depth < 0 ? -o : o) : 0.0f;
+            const int now = (tracePos + len - 1) % len; wave[s][now] = proc.engineMod.wave[s].load(); trace[s][now] = on ? jlimit (-1.0f, 1.0f, (m.slot[s].depth < 0 ? -o : o)) : 0.0f;
             const float v = act ? jmin (1.0f, std::abs (o) * 1.6f) : 0.0f; if (std::abs (v - led[s]) > 0.02f) { led[s] = v; if (isVisible()) repaint (276, roundToInt (rowY (s)) + 5, 28, 28); }
         }
         if (! isVisible()) return;
         for (auto& f : flash) if (f > 0 && --f == 0) repaint (0, 828, MW, 65);
-        for (auto* k : minis) if (! approximatelyEqual (k->last, k->param.getValue())) { k->last = k->param.getValue(); k->repaint(); }
+        for (auto* k : minis) { const float v = k->param.getValue(), a = k->what == Rate ? proc.engineMod.rateMod[k->slot].load() : proc.engineMod.depthMod[k->slot].load() * 0.5f; if (! approximatelyEqual (k->last, v) || std::abs (a - k->shown) > 0.004f) { k->last = v; k->shown = std::abs (a) < 0.004f ? 0 : a; k->repaint(); } }
         panel.repaint();
     }
 
     CowEditor& ed; CowProcessor& proc; Panel panel; OwnedArray<Mini> minis; OwnedArray<Press> presses;
-    Image shots[3], lit; std::unique_ptr<Drawable> title, titleBlack; float trace[8][64] {}, led[8] {}; int tracePos = 0, flash[2] {};
+    Image shots[3], lit; std::unique_ptr<Drawable> title, titleBlack; float trace[8][len] {}, wave[8][len] {}, led[8] {}; int tracePos = 0, flash[2] {};
 };
 
 //==============================================================================

@@ -127,12 +127,22 @@ void RusProcessor::convert (ValueTree& s)
     auto get = [&s] (const String& id, float def) { auto c = s.getChildWithProperty ("id", id); return c.isValid() ? (float) c.getProperty ("value") : def; };
     auto put = [&s] (const String& id, float v) { auto c = s.getChildWithProperty ("id", id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
     if (! s.getChildWithProperty ("id", "tipsy").isValid()) { const bool on = get ("drunk", 0) > 0.005f; put ("tipsy", on ? 1.0f : 0.0f); put ("stoned", 0); put ("spaced", 0); if (! on) put ("drunk", 0.5f); }
-    if (s.getChildWithProperty ("id", "stonedby").isValid()) return;
-    for (auto* id : { "stonedby", "spacedby" }) put (id, get ("drunk", 0.5f)); const bool high[] = { get ("tipsy", 0) > 0.5f, get ("stoned", 0) > 0.5f, get ("spaced", 0) > 0.5f }; const int goal[] = { DrunkBy, StonedBy, SpacedBy };
+    if (! s.getChildWithProperty ("id", "stonedby").isValid())
+    {
+        for (auto* id : { "stonedby", "spacedby" }) put (id, get ("drunk", 0.5f));
+        const bool high[] = { get ("tipsy", 0) > 0.5f, get ("stoned", 0) > 0.5f, get ("spaced", 0) > 0.5f }; const int goal[] = { DrunkBy, StonedBy, SpacedBy };
+        for (int m = 0; m < 8; ++m)
+        {   // NEXT RATE und NEXT DEPTH sind um zwei Plaetze gerutscht. Wer AMOUNT bewegt hat, bewegt jetzt die Regler der eingeschalteten Zustaende
+            const String id = "mod" + String (m + 1); const int t = roundToInt (get (id + "Target", 0)); const float extra = get (cellId (m, DrunkBy), 0);
+            if (t >= 10) put (id + "Target", (float) (t + 2)); int main = -1; for (int k = 0; k < 3; ++k) if (high[k]) { if (t == DrunkBy && main < 0) { main = goal[k]; put (id + "Target", (float) main); } else put (cellId (m, goal[k]), t == DrunkBy ? get (id + "Depth", 0) : extra); }
+        }
+    }
+    if ((int) s.getProperty ("shake", 1) >= 2) return;
     for (int m = 0; m < 8; ++m)
-    {   // NEXT RATE und NEXT DEPTH sind um zwei Plaetze gerutscht, wer AMOUNT bewegt hat, bewegt jetzt die Regler der eingeschalteten Zustaende
-        const String id = "mod" + String (m + 1); const int t = roundToInt (get (id + "Target", 0)); const float extra = get (cellId (m, DrunkBy), 0);
-        if (t >= 10) put (id + "Target", (float) (t + 2)); int main = -1; for (int k = 0; k < 3; ++k) if (high[k]) { if (t == DrunkBy && main < 0) { main = goal[k]; put (id + "Target", (float) main); } else put (cellId (m, goal[k]), t == DrunkBy ? get (id + "Depth", 0) : extra); }
+    {   // bis 1.3.0 hatte MILK-SHAKE 16 statt 30 Notenwerte und nur NEXT RATE und NEXT DEPTH statt aller acht
+        const String id = "mod" + String (m + 1); const int next = (m + 1) % 8, t = roundToInt (get (id + "Target", 0));
+        if (get (id + "Sync", 1) > 0.5f) put (id + "Rate", milkshake::rateFromV1 (get (id + "Rate", 8.0f / 15.0f))); if (t >= numOwn) put (id + "Target", (float) (numOwn + next + (t > numOwn ? 8 : 0)));
+        for (int d = 0; d < 2; ++d) if (auto c = s.getChildWithProperty ("id", id + (d ? "ToNEXTDEPTH" : "ToNEXTRATE")); c.isValid()) { put (cellId (m, numOwn + 8 * d + next), (float) c.getProperty ("value")); s.removeChild (c, nullptr); }
     }
 }
 
