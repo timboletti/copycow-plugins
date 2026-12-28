@@ -15,6 +15,8 @@ private:
     int lights() const override;
     juce::String knobText (int) const override;
     void tickPanel() override;
+    int soundOf (int c) const { return juce::jlimit (0, 23, juce::roundToInt (tri.value (TriProcessor::soundId (c)))); }
+    int hot = 0;                                 // Lampe an MASTER, zaehlt herunter
     float led[3] {};
 public:
     copycow::UpdateLamp updates;                 // muss das letzte Member bleiben

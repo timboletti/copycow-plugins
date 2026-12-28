@@ -38,7 +38,7 @@ public:
     juce::MidiKeyboardState keyboard;                                         // Tasten im Display
 private:
     struct { std::atomic<float>*sound, *v[trimoo::kPerCow], *on, *seq, *cud, *lock, *dir, *speed, *ear, *length; } p[3];
-    std::atomic<float>*filter, *drive, *chase, *swing, *wide, *pan[3], *mode, *scale, *root, *run, *on;
+    std::atomic<float>*filter, *drive, *chase, *swing, *wide, *master, *pan[3], *mode, *scale, *root, *run, *on;
     std::vector<std::unique_ptr<std::array<juce::uint8, 4096>>> bankStore; std::array<juce::String, 3> bankText;
     void setBank (int bank, const juce::uint8* data);
     int modAt = 0;

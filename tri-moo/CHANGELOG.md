@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 (2026-12-28)
+
+### New
+- MASTER sets the overall volume, up to +6 dB, with a red light that warns you when it gets too loud. Presets and RANDOM leave it alone
+- Every knob, button and field explains itself when you hover over it. HARMO, TIMBRE and MORPH tell you what they do for the chosen sound
+
+### Changed
+- The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new
+
 ## 1.3.0 (2026-12-28)
 
 ### New

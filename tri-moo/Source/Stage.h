@@ -208,6 +208,33 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     void toggleSeq (int c) { proc.switchSeq (c); message (String (trimoo::kCowNames[c]) + " SEQ", proc.seqOn (c) ? "ON" : "OFF, PLAY YOUR KEYS"); }
     void setSound (int c, int sound) { proc.setParam (TriProcessor::soundId (c), (float) sound); proc.dirty = true; proc.hear (c); message (trimoo::kCowNames[c], trimoo::kSoundNames[sound]); }
     void clearStep() { ed.stepCow = ed.step = -1; ed.redraw(); }
+    String tipMain (Point<float> p) override   // gleiche Flaechen wie clickMain
+    {
+        const auto s = proc.settings();
+        if (view == Sounds)
+        {
+            if (p.y < 38) return p.x > 925 && p.x < 1104 && dxBank() >= 0 ? "Loads your own DX7 bank, a .syx file with 32 voices. It is saved with the song." : p.x > 1110 ? "Back to the cows." : "";
+            const int r = (int) ((p.y - 42) / 61.5f), k = (int) std::floor ((p.x - 90) / 184); return r >= 0 && r < 4 && k >= 0 && k < 6 ? tips::sound[r * 6 + k].what : "";
+        }
+        if (view == Scales) return p.y < 38 ? (p.x > 1100 ? "Back to the cows." : "") : p.y < 114 ? "Root note of the sequencers." : "Scale of the sequencers. Steps can only land on its notes.";
+        if (p.y < 36) return p.x > 880 ? "Root note and scale of the sequencers. Click to change them." : ""; int c = -1; for (int i = 0; i < 3; ++i) if (p.x >= (float) panelX[i] && p.x < (float) (panelX[i] + PW)) c = i; if (c < 0) return {}; const float u = p.x - (float) panelX[c]; const auto& q = s.cow[c];
+        if (p.y < 168)
+        {
+            const bool L = u > PW - 105 && u < PW - 54, R = u >= PW - 54; const char* lock = "Protects this cow from RANDOM and CUD.";
+            if ((L || R) && p.y > 70)
+            {
+                if (! q.seq) return R && p.y < 93 ? lock : "";
+                static const char* const dir[] = { "Steps run forward.", "Steps run backward.", "Steps run back and forth.", "Steps stagger around at random." }; static const char* const speed[] = { "Half speed.", "Normal speed.", "Double speed.", "Triplets." };
+                static const char* const ear[] = { "Plays its steps no matter what.", "Only plays when the others rest.", "Plays right after the others." };
+                if (p.y < 93) return R ? "Slowly chews the steps into something new while it runs." : String (dir[q.dir]) + " Click for the next way."; if (p.y < 115) return R ? String (lock) : String (speed[q.speed]) + " Click for the next one.";
+                if (p.y < 138) return s.mode == trimoo::Split ? String (ear[q.ear]) + " Click to change how it listens." : String(); return u > PW - 78 ? "Number of steps, 1 to 16. Different lengths drift against each other." : "";
+            }
+            if (ed.stepCow == c && p.y > 138 && u < 106) return "Clears the HARMO, TIMBRE and MORPH values of this step."; return "Click the cow for the list of sounds.";
+        }
+        if (! q.seq) return p.y > 258 ? "Turns the sequencer on for this cow." : "Click to play a note. Your MIDI keyboard works too."; if (p.y < stepTop) return {};
+        return s.mode == trimoo::Stack && c != leader (s) ? "In STACK this cow follows the steps of the first cow that is awake." : "Click: on, accent, off. Drag up or down for the note. Hold to give this step its own HARMO, TIMBRE and MORPH.";
+    }
+    static int leader (const trimoo::Settings& s) { for (int i = 0; i < 3; ++i) if (s.cow[i].on && s.cow[i].seq) return i; return 0; }
     void clickMain (const MouseEvent& e) override
     {
         const auto p = e.position; const auto s = proc.settings(); downAt = 0; keyNote = -1;

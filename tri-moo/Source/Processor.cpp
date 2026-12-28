@@ -27,7 +27,7 @@ static CowProcessor::Layout makeLayout()
         l.add (std::make_unique<AudioParameterInt> (ParameterID { id ("Steps"), 1 }, n + "Steps", 1, kSteps, kSteps));
     }
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "filter", 1 }, "Filter", NormalisableRange<float> (0, 1), 1.0f, AudioParameterFloatAttributes().withLabel ("Hz").withStringFromValueFunction ([] (float v, int) { return String (roundToInt (cutoffHz (v))); })));
-    P::knob (l, "drive", "Drive", 0); P::knob (l, "chase", "Chase", 0); P::knob (l, "swing", "Swing", 0); P::knob (l, "wide", "Wide", 0);
+    P::knob (l, "drive", "Drive", 0); P::knob (l, "chase", "Chase", 0); P::knob (l, "swing", "Swing", 0); P::knob (l, "wide", "Wide", 0); P::knob (l, "master", "Master", 0.75f);
     P::choice (l, "mode", "Mode", modes, Split); P::choice (l, "scale", "Scale", scales, 0); P::choice (l, "root", "Root", roots, 0); P::flag (l, "run", "Run", false); P::flag (l, "on", "On", true);
     P::addMods (l, TriProcessor::own(), { Harmo, 8 + Timbre, Timbre, 16 + Morph, 8 + Morph, 24, 16 + Timbre, 16 + Harmo });
     return l;
@@ -41,7 +41,7 @@ TriProcessor::TriProcessor() : CowProcessor (makeLayout(), "TRIMOO", own(), 1u <
         auto& q = p[c]; q.sound = raw (soundId (c)); for (int k = 0; k < kPerCow; ++k) q.v[k] = raw (cid (c, knobNames[k]));
         pan[c] = raw (cid (c, "Pan")); q.on = raw (cid (c, "On")); q.seq = raw (cid (c, "Seq")); q.cud = raw (cid (c, "Cud")); q.lock = raw (cid (c, "Lock")); q.dir = raw (cid (c, "Dir")); q.speed = raw (cid (c, "Speed")); q.ear = raw (cid (c, "Ear")); q.length = raw (cid (c, "Steps"));
     }
-    filter = raw ("filter"); drive = raw ("drive"); chase = raw ("chase"); swing = raw ("swing"); wide = raw ("wide"); mode = raw ("mode"); scale = raw ("scale"); root = raw ("root"); run = raw ("run"); on = raw ("on");
+    filter = raw ("filter"); drive = raw ("drive"); chase = raw ("chase"); swing = raw ("swing"); wide = raw ("wide"); master = raw ("master"); mode = raw ("mode"); scale = raw ("scale"); root = raw ("root"); run = raw ("run"); on = raw ("on");
     loadPreset (0);
 }
 
@@ -55,7 +55,7 @@ Settings TriProcessor::settings() const
         d.pan = pan[c]->load(); d.on = yes (q.on); d.seq = yes (q.seq) && yes (run);   // RUN aus: alle Kuehe haengen an den Tasten
          d.cud = yes (q.cud); d.lock = yes (q.lock); d.dir = at (q.dir, 0, 3); d.speed = at (q.speed, 0, 3); d.ear = at (q.ear, 0, 2); d.length = at (q.length, 1, kSteps);
     }
-    s.filter = filter->load(); s.drive = drive->load(); s.chase = chase->load(); s.swing = swing->load(); s.wide = wide->load(); s.mode = at (mode, 0, 2); s.scale = at (scale, 0, kScales - 1); s.root = at (root, 0, 11); s.run = yes (run); s.on = yes (on); return s;
+    s.filter = filter->load(); s.drive = drive->load(); s.chase = chase->load(); s.swing = swing->load(); s.wide = wide->load(); s.master = master->load(); s.mode = at (mode, 0, 2); s.scale = at (scale, 0, kScales - 1); s.root = at (root, 0, 11); s.run = yes (run); s.on = yes (on); return s;
 }
 
 void TriProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitchMask); chunkPos = 0; modAt = 0; envelope = 0; current.fill (0); engine.prepare (sr); setLatencySamples (engine.latency()); }

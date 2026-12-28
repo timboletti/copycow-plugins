@@ -31,6 +31,9 @@ inline const Scale kScale[kScales] = { { "MINOR PENTA", 5, { 0, 3, 5, 7, 10 } },
 inline const char* const kRootNames[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 inline int degree (int scale, int n) { const auto& s = kScale[scale]; return n / s.size * 12 + s.step[n % s.size]; }
 
+// MASTER: 0,75 = 0 dB, ganz rechts +6 dB, ganz links still
+inline float masterGain (float v) { return v <= 0.0001f ? 0.0f : std::pow (v / 0.75f, 2.4094f); }
+
 // Ziele von MILK-SHAKE: acht je Kuh, dann FILTER, DRIVE, PAN je Kuh und WIDE
 enum Target { Tune, Harmo, Timbre, Morph, Decay, Aux, Tint, Level, kPerCow };
 constexpr int kFilterTarget = kCows * kPerCow, kDriveTarget = kFilterTarget + 1, kPanTarget = kDriveTarget + 1, kWideTarget = kPanTarget + kCows, kTargets = kWideTarget + 1;
@@ -66,7 +69,7 @@ struct CowSettings
     bool on = true, seq = true, cud = false, lock = false; int dir = 0, speed = 1, ear = 0, length = 16;
     std::array<float, kPerCow> v { 0.5f, 0.5f, 0.5f, 0.5f, 0.4f, 0, 0.5f, 0.7f }; float pan = 0.5f;
 };
-struct Settings { CowSettings cow[kCows]; float filter = 1, drive = 0, chase = 0, swing = 0, wide = 0; int mode = Split, scale = 0, root = 0; bool run = true, on = true; };
+struct Settings { CowSettings cow[kCows]; float filter = 1, drive = 0, chase = 0, swing = 0, wide = 0, master = 0.75f; int mode = Split, scale = 0, root = 0; bool run = true, on = true; };
 struct Transport { bool playing = false; double ppq = 0, bpm = 120; };
 
 inline float semis (float tune) { return (tune - 0.5f) * 48; }
@@ -92,6 +95,7 @@ public:
     }
     int latency() const { return PlaitsVoice::latency (rate); }
     float level() const { return peak; }
+    std::atomic<bool> tooLoud { false };
 
     void noteOn (int note, float velocity, const Settings& s)
     {
@@ -140,7 +144,7 @@ private:
         void reset() { live = 0; fade = 0; next = 0; at = -1; walk = -1; lock = 0; note = 48; lastHit = -1.0e9; keyNote = -1; age = 0; gain = 0; duck = 1; duckHold = 0; bright = 0; engine[0] = engine[1] = 8; }
     };
     std::array<CowState, kCows> cows; double rate = 48000, expected = 0, passed = -1.0e9; bool was = false, first = true; int heldNotes[16] {}, numHeld = 0, pass = 0, passKey = -1, seen[kCows] {}; unsigned clock = 0; uint32_t seed = 77;
-    float low[2] {}, band[2] {}, lastIn[2] {}, peak = 0, sFilter = 0, sDrive = 0, sOn = 1, sWide = 0, sideLow[2] {}; double swirl = 0; std::array<float, 8192> line {}; unsigned lineAt = 0;   // line: Verzoegerung fuer WIDE
+    float low[2] {}, band[2] {}, lastIn[2] {}, peak = 0, sFilter = 0, sDrive = 0, sOn = 1, sWide = 0, sMaster = 1, sideLow[2] {}; double swirl = 0; std::array<float, 8192> line {}; unsigned lineAt = 0;   // line: Verzoegerung fuer WIDE
 
     float random() { seed = seed * 1664525u + 1013904223u; return (float) (seed >> 8) / 16777216.0f; }
     static double stepTime (long long k, int speed, float swing) { return (double) k * kSpeedBeats[speed] + (speed == 1 && (k & 1) ? swing * 0.125 : 0); }
@@ -245,15 +249,17 @@ private:
             }
         }
         widen (left, right, n, clamp01 (s.wide + o[kWideTarget]), smooth);
+        const float mTo = masterGain (clamp01 (s.master)), m0 = first ? mTo : sMaster; sMaster = m0 + (mTo - m0) * smooth; float loudest = 0;
         for (int ch = 0; ch < 2; ++ch)
         {
             float* z = ch ? right : left;
             for (int j = 0; j < n; ++j)
             {
-                const float u = (float) (j + 1) / (float) n; float y = z[j]; const float m = std::abs (y); if (m > 0.75f) y = std::copysign (0.75f + 0.25f * std::tanh ((m - 0.75f) * 4), y);   // Sicherung am Ausgang
+                const float u = (float) (j + 1) / (float) n; float y = z[j] * (m0 + (sMaster - m0) * u); loudest = std::max (loudest, std::abs (y)); const float m = std::abs (y); if (m > 0.75f) y = std::copysign (0.75f + 0.25f * std::tanh ((m - 0.75f) * 4), y);   // Sicherung am Ausgang
                 z[j] = y * (on0 + (sOn - on0) * u); if (! std::isfinite (z[j])) { z[j] = 0; low[ch] = band[ch] = lastIn[ch] = 0; } peak = std::max (std::abs (z[j]), peak * 0.9996f);
             }
         }
+        if (loudest > 1.06f && s.on) tooLoud.store (true, std::memory_order_relaxed);   // hier drueckt die Sicherung hoerbar
         first = false;
     }
     // WIDE: verzoegertes Mittensignal ohne Tiefen, links dazu und rechts abgezogen. In Mono hebt es sich genau auf

@@ -1,10 +1,13 @@
-COPYCOW TRI-MOO 1.3.0
+COPYCOW TRI-MOO 1.4.0
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+HINWEISE
+Mit der Maus kurz ueber einem Regler, Knopf oder Feld stehen bleiben: Dann steht da, was er macht.
 
 SOFORT LOSLEGEN
 TRI-MOO als Instrument auf eine MIDI-Spur ziehen und losspielen: tiefe Tasten (bis B1) spielen
@@ -46,6 +49,8 @@ WIDE      macht alle drei zusammen breit. Die Tiefen bleiben dabei in der Mitte,
           Mono klingt es wie ohne WIDE
 CHASE     jeder Schlag vom BULL duckt die anderen beiden
 SWING     Shuffle
+MASTER    Gesamtlautstaerke, Doppelklick: 0 dB, ganz rechts +6 dB. Die rote Lampe daneben warnt, wenn es
+          zu laut wird. Presets und RANDOM lassen MASTER stehen
 RUN       Sequencer an oder aus. Aus: alle Kuehe spielen von den Tasten
 Rechts oben im Display: Grundton und Tonleiter.
 
@@ -65,7 +70,7 @@ Das Ziel COLOR macht den Ausklang heller oder dunkler.
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 
 UPDATES
-Eine rote Lampe neben der COPYCOW-Plakette zeigt, dass es eine neue Version gibt. Klick auf Lampe oder
+Leuchtet die Lampe neben der COPYCOW-Plakette rot, gibt es eine neue Version. Klick auf Lampe oder
 Plakette zeigt die Neuerungen. TRI-MOO schaut hoechstens einmal am Tag nach und laedt nichts selbst.
 Abschalten: Rechtsklick auf die Plakette.
 
