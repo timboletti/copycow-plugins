@@ -22,7 +22,7 @@ window.COPYCOW_DOWNLOADS = {
   'cow-rus': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1UnEz_2mzhvqy55KqBKMbjJwOeGcT8VcQ' },
   'herd-again': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1oGZM2lp9VBCJCQ1qVYAoGpI3YygIRCne' },
   'deja-moo': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1Gqa44E3stDXvLCx4l7dR4sqIkROA-avR' },
-  'rumi-nate': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1xQH-t6PRGskD40k7TXnH1uxxe7g9Ndws' },
+  'rumi-nate': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1xQH-t6PRGskD40k7TXnH1uxxe7g9Ndws' },
   'pump-house': { version: '0.7.1', datei: 'https://drive.google.com/uc?export=download&id=194vS9pJqzHKOhIA40590x6J2jiJIkcHu' },
   'mouhve-over': { version: '0.7.3', datei: 'https://drive.google.com/uc?export=download&id=1h3ZBL49_NovLhqVOySzqSUfkhLE8GwZ2' },
   'fat-cow': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1tfBPWYyrzQqk8PQQ8JGg1I6oAgJO-lhu' },
