@@ -8,7 +8,7 @@
 - Many more note values, everything Ableton Live has and a few odd ones like 5/8, 7/16 and 3/16, in MILK-SHAKE, ECHO and PHASER. Click the time in MILK-SHAKE for the whole list
 ### Changed
 - Holding ACCENT is a real fill now: filter, resonance and drive open up further the longer you hold it
-- PUNCH is called ACCENT
+- PUNCH is called ACCENT and sits next to DECAY, where it belongs on an acid box
 - MILK-SHAKE: the 100 to 400 % slider sits right next to DEPTH, because that is what it multiplies
 
 ## 1.2.1 (2026-12-28)
