@@ -1,0 +1,12 @@
+# CC DEJA-MOO
+
+Digitales Delay (VST3, macOS). Jedes Echo ist eine Murmel mit eigener Zeit, Tonhoehe, eigenem Ort und eigener Lautstaerke.
+
+- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
+- `Source/Engine.h`: Klang. Jeder Anschlag ist eine Aufnahme (vom Anschlag bis zum naechsten), jedes Echo spielt sie als Ganzes in seiner Tonhoehe ab, gelesen mit 48-Punkt-Sinc. Haltende Toene werden weich in lange Stuecke geteilt. Keine Grains, keine Rueckkopplung, 0 Samples Latenz
+- Die Murmeln liegen in einem Ring aus 16. Der Klang darf ihn veraendern (DEJA MOO links), das Fenster tauscht einzelne aus. Er steht im Projekt, damit ein festgehaltenes Muster bleibt
+- Die Idee kommt vom DEJA-VU-Regler von Mutable Instruments Marbles, es steckt kein fremder Code darin
+- `Source/Processor.cpp`: Parameter und 420 Presets. `throwRing()` wuerfelt je Preset 60 Muster und nimmt das melodischste
+- `Source/Editor.cpp`: die Szene. Die Echos kommen fertig vom Klang, Bild und Ton koennen nicht auseinanderlaufen. Die Kuh ist eine eigene, grafische Zeichnung, nicht die aus den anderen Plugins
+- `Source/Cow*`: Geruest aus HERD-AGAIN, hier 960 breit
+- `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Holz `ulme` und Fell `normande` stehen in `design/farben.txt`

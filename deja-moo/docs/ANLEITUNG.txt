@@ -1,0 +1,60 @@
+COPYCOW DEJA-MOO 1.0.0
+Heard this bull before
+
+INSTALLIEREN
+"CC DEJA-MOO 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+Jedes Echo ist eine Murmel. Auf ihr steht, wann das Echo kommt, wie hoch es klingt,
+wo es sitzt und wie laut es ist. Erst wuerfeln lassen, dann festhalten.
+Steht die Maus auf einem Regler oder Taster, erklaert ihn das Display oben rechts.
+
+DIE HAUPTREGLER
+DEJA MOO   links: jedes Echo wird neu gewuerfelt. Mitte: das Muster wiederholt sich.
+           Rechts: dieselben Murmeln in anderer Reihenfolge
+TIME       Abstand der Echos. Mit SYNC in Notenwerten, sonst in Millisekunden
+SPREAD     wie weit die Tonhoehen streuen. Ganz links bleibt alles auf dem Original
+STEPS      SLIDE gleitet von Ton zu Ton, FREE laesst alles zu, danach rastet es auf
+           Tonleiter, Dreiklang und Oktaven
+
+DIE KLEINEN REGLER
+LENGTH     Laenge des Musters, 1 bis 16 Murmeln. Krumme Laengen laufen gegen den Takt
+JITTER     von genau im Raster bis stolpernd
+BIAS       eher tiefe oder eher hohe Echos
+REPEATS    1 bis 14 Echos je Anschlag
+TONE       links glasklar, nach rechts immer weniger Bits
+WIDE       Breite
+MIX        Anteil der Echos. Auf einer Return-Spur ganz aufdrehen
+
+TASTER
+KEEP IT    haelt das gerade gehoerte Muster fest. Noch einmal: laesst wieder los
+RANDOM     neuer Sound mit neuen Murmeln
+ON         Effekt an und aus
+
+IM DISPLAY
+Oben       NEW, SAME und SHUFFLE sind die drei Stellungen von DEJA MOO
+SYNC       Zeit im Takt des Songs
+SCALE      MINOR, MAJOR, PENTA, SUS, gerechnet ab dem gespielten Ton
+Murmeln    ein Klick wuerfelt nur diese neu, ein Klick auf einen leeren Platz
+           verlaengert das Muster
+ROLL ALL   wuerfelt alle neu
+
+GUT ZU WISSEN
+Hoehere Echos sind kuerzer, tiefere laenger, wie bei einem Sampler. Haltende Flaechen
+teilt DEJA-MOO weich in lange Stuecke, jedes bekommt eigene Echos.
+Das Muster wird mit dem Projekt gespeichert und beginnt bei jedem Start vorne.
+
+PRESETS
+Name im Display anklicken: 420 Presets in sieben Gruppen.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
+Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License).
