@@ -80,7 +80,9 @@ struct Tape
 };
 
 // Waerme: nach jeder zweiten Stufe gibt es bei Pegel leicht nach, dazu ein Hauch gerader Obertoene am Eingang
-inline double soft (double x) { return x / std::sqrt (1 + 0.08 * x * x); }
+inline double soft (double x) { const double u = 0.08 * x * x; return u < 0.05 ? x * (1 - u * (0.5 - u * (0.375 - u * (0.3125 - u * 0.2734375)))) : x / std::sqrt (1 + u); }   // leise als Reihe, das spart die Wurzel
+// Sinus und Cosinus eines Umlaufs von 0 bis 1, auf neun Stellen genau und viel schneller als std::sin
+inline void turn (double ph, double& s, double& c) { const int k = (int) (ph * 4 + 0.5); const double r = (ph - k * 0.25) * 2 * cow::pi, q = r * r, a = r * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72)))), b = 1 - q / 2 * (1 - q / 12 * (1 - q / 30 * (1 - q / 56 * (1 - q / 90)))); switch (k & 3) { case 0: s = a; c = b; break; case 1: s = b; c = -a; break; case 2: s = -a; c = -b; break; default: s = -b; c = a; } }
 inline double tube (double x, double warm) { return soft (x) + 0.035 * warm * x * x / (1 + x * x); }   // warm nur bis FLANGE: danach wuerde aus dem Gleichanteil ein Fremdton
 // Die acht Stufen liegen wie in echten Pedalen nicht alle auf einer Frequenz. Angaben in Oktaven, die Mitte bleibt auf TUNE
 constexpr double kSpread[8] = { -1.15, 1.15, -0.7, 0.7, -0.35, 0.35, -0.1, 0.1 };
@@ -95,7 +97,7 @@ public:
     void prepare (double sampleRate)
     {
         base = sampleRate; over = base < 60000; if (over) { rs.prepare (1); sr = base * 2; } else sr = base;
-        hil.design (30, sr); { const double w = std::tan (cow::pi * 150 / sr), q2 = std::sqrt (2.0) * w, n = 1 / (1 + q2 + w * w); b0 = n; b1 = 2 * (w * w - 1) * n; b2 = (1 - q2 + w * w) * n; low1 = low2 = 0; } Tape::table(); for (auto& c : ch) { c = {}; c.comb.prepare ((int) (0.04 * sr)); c.loop.prepare ((int) (0.1 * sr)); c.space.prepare ((int) (1.2 * sr)); }
+        hil.design (30, sr); { const double w = std::tan (cow::pi * 150 / sr), q2 = std::sqrt (2.0) * w, n = 1 / (1 + q2 + w * w); b0 = n; b1 = 2 * (w * w - 1) * n; b2 = (1 - q2 + w * w) * n; low1 = low2 = 0; split = false; quiet = 0; widest = 0; } Tape::table(); for (auto& c : ch) { c = {}; c.comb.prepare ((int) (0.04 * sr)); c.loop.prepare ((int) (0.1 * sr)); c.space.prepare ((int) (1.2 * sr)); }
         for (auto& d : dryLine) d.fill (0); dryPos = 0; t = 0; env = 0; wander = 0; count = 0; fresh = true; level = 0; phaseL = 0; phaseR = 0; wetLevel = 0; inLevel = 0;
     }
 
@@ -121,7 +123,7 @@ public:
     }
 
 private:
-    struct Chan { std::array<double, 8> z {}, a {}; Hilbert::State h; Tape comb, loop, space; double ph = 0, inc = 0, d = 0, lp = 0, dcX = 0, dcY = 0, outX = 0, outY = 0; };
+    struct Chan { std::array<double, 8> z {}, a {}; Hilbert::State h; Tape comb, loop, space; double ph = 0, inc = 0, d = 0, f0 = -1, open = -1, lp = 0, dcX = 0, dcY = 0, outX = 0, outY = 0; };
     struct Smooth { double twist = 0, hz = 0, most = 5, fb = 0, wide = 0, note = 60, far = 0.31, still = 0, follow = 0, wob = 0, dep = 0, drunk = 0, stoned = 0, spaced = 0; };
 
     void want (const Settings& s, double bpm, double beat, bool playing, int n)
@@ -143,10 +145,13 @@ private:
         const double hang = 1 - now.stoned * 0.94 * cow::clamp (0.5 + 1.4 * std::sin (t * 0.9), 0, 1), sag = now.stoned * (0.5 + 0.5 * std::sin (t * 0.37)); lk = 1 - std::exp (-2 * cow::pi * std::min (sr * 0.45, 19000 * std::pow (0.05, now.stoned)) / sr); if (now.stoned < 1.0e-4) lk = 1;
         ld = 1 + sh * std::max (0.0, sr / tone - 1.76); wander += now.wob * hang * 16 / sr; wander -= std::floor (wander); const double saw = wander < 0.92 ? wander / 0.92 * 2 - 1 : 1 - (wander - 0.92) / 0.08 * 2;
         const double e = std::min (1.0, env);
+        // Ohne WIDE und DRUNK sind rechts und der Bass-Kanal gleich, dann ruht der dritte. Danach erst wieder in einer Pause, sonst knackt es
+        if (now.wide > 0 || now.drunk > 0) { if (! split) { split = true; auto &a = ch[1], &b = ch[2]; b.z = a.z; b.a = a.a; b.h = a.h; b.comb = a.comb; b.loop = a.loop; b.ph = a.ph; b.inc = a.inc; b.d = a.d; b.f0 = a.f0; b.open = a.open; b.lp = a.lp; b.dcX = a.dcX; b.dcY = a.dcY; low1 = low2 = 0; } quiet = 0; }
+        else if (split) { quiet = widest < 1.0e-7 ? quiet + 1 : 0; widest = 0; if (quiet * 16 > 0.5 * sr) split = false; }
         for (int n = 0; n < 3; ++n)
         {
             auto& c = ch[(size_t) n]; const int i = n == 1 ? 1 : 0; const double dr = now.drunk * (std::sin (t * 1.31 + i * 2) + std::sin (t * 0.47 + i) + 0.5 * std::sin (t * 3.7 + i * 3)) * 0.5;
-            const double top = sr * 0.47, f0 = std::min (top, tone * 4 * std::pow (2.0, dr * 1.4)), open = u * u; for (size_t j = 0; j < 8; ++j) { const double fj = std::min (top, f0 * std::pow (2.0, kSpread[j])), g = std::tan (cow::pi * fj * std::pow (top / fj, open) / sr); c.a[j] = (g - 1) / (g + 1); } c.d = cow::clamp ((sr / tone - 1.76) * dl * (1 + dr * 0.3), 0, 0.039 * sr);
+            const double top = sr * 0.47, f0 = std::min (top, tone * 4 * std::pow (2.0, dr * 1.4)), open = u * u; if (! juce::exactlyEqual (c.f0, f0) || ! juce::exactlyEqual (c.open, open)) { c.f0 = f0; c.open = open; auto& other = ch[(size_t) (n == 0 ? 1 : 0)]; if (n > 0 && juce::exactlyEqual (other.f0, f0) && juce::exactlyEqual (other.open, open)) c.a = other.a; else for (size_t j = 0; j < 8; ++j) { const double fj = std::min (top, f0 * std::pow (2.0, kSpread[j])), g = std::tan (cow::pi * fj * std::pow (top / fj, open) / sr); c.a[j] = (g - 1) / (g + 1); } } c.d = cow::clamp ((sr / tone - 1.76) * dl * (1 + dr * 0.3), 0, 0.039 * sr);
             double F = now.hz * hang * (1 + dr * 1.2) + (now.hz < 0 ? -1 : 1) * now.follow * e * now.most * 0.7; if (i) F *= 1 - 2 * now.wide;
             if (rg > 0) { const double ring = tone * std::pow (2.0, (now.dep * saw + dr * 2.5 - sag * 5 + (i ? std::round (now.wide * 12) : 0)) / 12 + now.follow * e * 2), sign = F < 0 ? -1 : 1; F = sign * std::pow (std::max (0.05, std::abs (F)), 1 - rg) * std::pow (std::min (ring, sr * 0.2), rg); }
             c.inc = F / sr; if (locked) { double off = (lockAt + lockDone) * (i ? 1 - 2 * now.wide : 1) - c.ph; off -= std::round (off); c.inc += off * 0.0006; }
@@ -160,23 +165,24 @@ private:
         for (int k = 0; k < n; ++k)
         {
             if (! (count++ & 15)) coef(); const double a = std::abs (L[k]) + std::abs (R[k]); env += (a - env) * (a > env ? att : rel); double out[3];
-            for (size_t i = 0; i < 3; ++i)
+            const size_t lanes = split ? 3 : 2;
+            for (size_t i = 0; i < lanes; ++i)
             {
                 auto& c = ch[i]; double v = x[i][k]; if (fb > 1.0e-6) v += fb * std::tanh (c.loop.read (ld - 1) * 1.5) / 1.5; if (now.spaced > 1.0e-4) v += now.spaced * 0.62 * std::tanh (ch[i ? 0 : 1].space.read (now.far * sr * (i ? 1.5 : 1)));   // SPACED OUT: springt auf die andere Seite und laeuft neu durch
                 v = tube (v, warm); for (size_t j = 0; j < 8; ++j) { const double y = c.a[j] * v + c.z[j]; c.z[j] = v - c.a[j] * y; v = j & 1 ? soft (y) : y; }
                 c.comb.put (v); if (c.d > 1.0e-6) v = c.comb.read (c.d);
-                double I, Q; hil.tick (c.h, v, I, Q); c.ph += c.inc; c.ph -= std::floor (c.ph); const double w = c.ph * 2 * cow::pi, y1 = I * std::cos (w) + q * Q * std::sin (w), y = y1 + (v - y1) * hold; c.lp += (y - c.lp) * lk;
+                double I, Q; hil.tick (c.h, v, I, Q); c.ph += c.inc; c.ph -= std::floor (c.ph); double si, co; turn (c.ph, si, co); const double y1 = I * co + q * Q * si, y = y1 + (v - y1) * hold; c.lp += (y - c.lp) * lk;
                 const double o = c.lp - c.dcX + slowDc * c.dcY; c.dcX = c.lp; c.dcY = o; out[i] = o;
             }
-            for (size_t i = 0; i < 3; ++i) ch[i].loop.put (out[i]);
+            for (size_t i = 0; i < lanes; ++i) ch[i].loop.put (out[i]);
             // WIDE und DRUNK duerfen den Bass nicht auseinanderziehen: unter etwa 120 Hz laeuft rechts wie links. Nur bei RING nicht, da ist WIDE ein Intervall
-            { const double gap = out[1] - out[2], hp = b0 * gap + low1; low1 = -2 * b0 * gap - b1 * hp + low2; low2 = b0 * gap - b2 * hp; out[1] = out[2] + hp + (gap - hp) * (1 - q); }
+            if (split) { const double gap = out[1] - out[2], hp = b0 * gap + low1; low1 = -2 * b0 * gap - b1 * hp + low2; low2 = b0 * gap - b2 * hp; widest = std::max (widest, std::abs (out[1]) + std::abs (out[2])); out[1] = out[2] + hp + (gap - hp) * (1 - q); }
             for (size_t i = 0; i < 2; ++i) { ch[i].space.put (out[i]); auto& c = ch[i]; const double o = out[i] - c.outX + dc * c.outY; c.outX = out[i]; c.outY = o; (i ? R : L)[k] = (float) o; }
         }
     }
 
     double base = 48000, sr = 96000; bool over = true; cow::Resampler rs; Hilbert hil; std::array<Chan, 3> ch;   // links, rechts und rechts ohne Eigenleben: daraus kommt der Bass, siehe core()
     Smooth now, goal; std::array<std::array<float, 128>, 2> dryLine {}; int dryPos = 0; unsigned count = 0;
-    double warm = 1, b0 = 0, b1 = 0, b2 = 0, low1 = 0, low2 = 0; double t = 0, env = 0, wander = 0, q = 1, hold = 0, fb = 0, lk = 1, ld = 1, mix = 0, mixGoal = 0, ringGain = 1, ringGoal = 1, level = 0, lockAt = 0, lockStep = 0, lockDone = 0; bool fresh = true, locked = false;
+    double warm = 1, b0 = 0, b1 = 0, b2 = 0, low1 = 0, low2 = 0; double t = 0, env = 0, wander = 0, q = 1, hold = 0, fb = 0, lk = 1, ld = 1, mix = 0, mixGoal = 0, ringGain = 1, ringGoal = 1, level = 0, lockAt = 0, lockStep = 0, lockDone = 0; int quiet = 0; double widest = 0; bool split = false, fresh = true, locked = false;
 };
 } // namespace moo
