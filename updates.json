@@ -2,8 +2,17 @@
  "format": 1,
  "plugins": {
   "electric-cowbell": {
-   "version": "2.3.0",
+   "version": "2.4.0",
    "changes": [
+    {
+     "version": "2.4.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "2.3.0",
      "changed": [
@@ -48,8 +57,17 @@
    ]
   },
   "nose-ring": {
-   "version": "1.10.1",
+   "version": "1.11.0",
    "changes": [
+    {
+     "version": "1.11.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.10.0",
      "new": [
@@ -138,8 +156,17 @@
    ]
   },
   "tri-moo": {
-   "version": "1.2.0",
+   "version": "1.3.0",
    "changes": [
+    {
+     "version": "1.3.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects stay as they are"
+     ]
+    },
     {
      "version": "1.2.0",
      "changed": [
@@ -183,8 +210,18 @@
    ]
   },
   "milky-way": {
-   "version": "1.0.1",
+   "version": "1.1.0",
    "changes": [
+    {
+     "version": "1.1.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects keep their settings",
+      "MOO and the output stage are cleaner: far less aliasing, same tone and loudness. Adds 1 ms of latency, which the host compensates"
+     ]
+    },
     {
      "version": "1.0.1",
      "changed": [
@@ -200,8 +237,17 @@
    ]
   },
   "graze": {
-   "version": "2.1.0",
+   "version": "2.2.0",
    "changes": [
+    {
+     "version": "2.2.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "2.1.0",
      "changed": [
@@ -273,8 +319,17 @@
    ]
   },
   "mooseq": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [
@@ -312,8 +367,17 @@
    ]
   },
   "hay-wire": {
-   "version": "1.0.1",
+   "version": "1.1.0",
    "changes": [
+    {
+     "version": "1.1.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.0.1",
      "changed": [
@@ -330,8 +394,17 @@
    ]
   },
   "pitch-fork": {
-   "version": "1.11.0",
+   "version": "1.12.0",
    "changes": [
+    {
+     "version": "1.12.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.11.0",
      "changed": [
@@ -414,22 +487,21 @@
       "The drawer is now called MILK-SHAKE",
       "New instances open at 90 %, a click on SIZE brings that size back"
      ]
-    },
-    {
-     "version": "1.6.1",
-     "new": [
-      "New target RATE: moves from note value to note value in sync, continuously when sync is off"
-     ],
-     "changed": [
-      "MAP now reaches every target of the grid. RATE and DEPTH of the next modulator light up in the drawer",
-      "RANGE can be clicked while mapping and assigns DEPTH, the effect is the same"
-     ]
     }
    ]
   },
   "filter-farm": {
-   "version": "1.9.0",
+   "version": "1.10.0",
    "changes": [
+    {
+     "version": "1.10.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.9.0",
      "new": [
@@ -534,8 +606,17 @@
    ]
   },
   "mouh-saic": {
-   "version": "1.7.2",
+   "version": "1.8.0",
    "changes": [
+    {
+     "version": "1.8.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.7.2",
      "changed": [
@@ -608,8 +689,29 @@
    ]
   },
   "cow-rus": {
-   "version": "1.0.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "The display tells you when a knob needs I, II or TWINS switched on to do anything"
+     ],
+     "changed": [
+      "Plain knob names: WIDTH, DEPTH, DETUNE, MIX, RATE, DELAY and PUNCH instead of STRETCH, SWAY, TUG, CREAM, TROT, DAWDLE and KICK",
+      "DETUNE is much stronger, up to 60 cents each way instead of 25. Sounds with TWINS are detuned more than before, in saved projects too",
+      "The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your own presets stay as they are",
+      "The DRUMS presets are properly wide now, KICK used to keep almost everything dry"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
@@ -627,8 +729,23 @@
    ]
   },
   "herd-again": {
-   "version": "1.1.0",
+   "version": "1.2.1",
    "changes": [
+    {
+     "version": "1.2.1",
+     "changed": [
+      "The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new"
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [
@@ -711,8 +828,17 @@
    ]
   },
   "rumi-nate": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [
@@ -738,8 +864,17 @@
    ]
   },
   "pump-house": {
-   "version": "0.7.1",
+   "version": "0.8.0",
    "changes": [
+    {
+     "version": "0.8.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "0.7.1",
      "new": [
@@ -783,8 +918,17 @@
    ]
   },
   "mouhve-over": {
-   "version": "0.7.3",
+   "version": "0.8.0",
    "changes": [
+    {
+     "version": "0.8.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "0.7.3",
      "changed": [
@@ -835,8 +979,17 @@
    ]
   },
   "fat-cow": {
-   "version": "1.3.0",
+   "version": "1.4.0",
    "changes": [
+    {
+     "version": "1.4.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.3.0",
      "changed": [
@@ -891,8 +1044,17 @@
    ]
   },
   "mad-cow": {
-   "version": "1.3.0",
+   "version": "1.4.0",
    "changes": [
+    {
+     "version": "1.4.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
+     ]
+    },
     {
      "version": "1.3.0",
      "new": [
