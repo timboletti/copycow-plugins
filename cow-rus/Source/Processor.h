@@ -8,7 +8,7 @@ public:
     RusProcessor();
     enum { Width, Sway, Detune, Mix, Rate, Delay, Drunk, Sub, Dust, Punch, count };
     static constexpr const char* ids[count] = { "width", "sway", "detune", "mix", "rate", "delay", "drunk", "sub", "dust", "punch" };
-    static const juce::StringArray& own() { static const juce::StringArray a { "STRETCH", "SWAY", "TUG", "CREAM", "TROT", "DAWDLE", "DRUNK", "MONO SUB", "DUST", "KICK" }; return a; }
+    static const juce::StringArray& own() { static const juce::StringArray a { "WIDTH", "DEPTH", "DETUNE", "MIX", "RATE", "DELAY", "DRUNK", "MONO SUB", "DUST", "PUNCH" }; return a; }
 
     void prepareEngine (double sr) override { engine.prepare (sr); setLatencySamples (engine.latency()); }
     void render (float* l, float* r, int n, const float* o) override { engine.process (l, r, n, settings (o)); }

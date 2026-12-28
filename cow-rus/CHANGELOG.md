@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+### New
+- The display tells you when a knob needs I, II or TWINS switched on to do anything
+### Changed
+- Plain knob names: WIDTH, DEPTH, DETUNE, MIX, RATE, DELAY and PUNCH instead of STRETCH, SWAY, TUG, CREAM, TROT, DAWDLE and KICK
+- DETUNE is much stronger, up to 60 cents each way instead of 25. Sounds with TWINS are detuned more than before, in saved projects too
+- The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new
+
 ## 1.1.0 (2026-12-28)
 ### New
 - A small red light next to the COPYCOW badge tells you when there is an update, and what is new

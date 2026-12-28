@@ -16,7 +16,7 @@ struct Settings
 };
 inline double subHz (double v) { return v < 0.02 ? 0.0 : 20 * std::pow (25.0, v); }
 inline double rateOf (double v) { return std::pow (4.0, v * 2 - 1); }
-inline double centsOf (double v) { return v * 25; }
+inline double centsOf (double v) { return 60 * std::pow (v, 1.575); }   // je Seite. Unten fein, oben kraeftig
 inline double delayMs (double v) { return v * 40; }
 
 // Fenster-Sinc-Interpolation. Tabelle einmal fuer alle
@@ -97,7 +97,8 @@ struct Twin
     double tick (double x, double base, double drift, double sr, bool fine)
     {
         pos = (pos + 1) & mask; v[(size_t) pos] = x; off += drift; old += drift; const double top = reach (sr);
-        if (fade >= 1 && (off < 0 || off > top)) jump (base, sr, off < 0);
+        const double floor = std::max (0.0, -drift) * 0.025 * sr;   // Platz lassen, damit der alte Kopf beim Ueberblenden weiterlaufen kann
+        if (fade >= 1 && (off < floor || off > top)) jump (base, sr, off < floor);
         double y = read (base + std::max (0.0, off), fine);
         if (fade < 1)
         {

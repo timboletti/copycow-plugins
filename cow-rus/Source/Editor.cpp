@@ -2,7 +2,7 @@
 using namespace cowui;
 
 //==============================================================================
-// Die Kuh ist so lang, wie der Klang breit ist. SWAY laeuft als Welle durch sie, TWINS stellt zwei verschobene Kuehe dazu
+// Die Kuh ist so lang, wie der Klang breit ist. DEPTH laeuft als Welle durch sie, TWINS stellt zwei verschobene Kuehe dazu
 struct RusEditor::Stage : Screen
 {
     explicit Stage (RusEditor& e) : Screen (e.rusProc, 250), ed (e), proc (e.rusProc) { Random r (7); for (auto& m : moths) for (auto& v : m) v = r.nextFloat(); }
@@ -96,7 +96,7 @@ struct RusEditor::Stage : Screen
         held = false; if (boingBox().expanded (4).contains (e.position)) { boing = true; proc.setParam ("boing", 1); message ("BOING", "HOLD IT"); return; } if (clickHq (e.position)) return; if (safeBox().expanded (6).contains (e.position)) { ed.toggle ("safe", "SAFE"); return; }
         if (e.position.x < 706 && e.position.y > 36) { held = true; side = e.position.x < 355 ? -1.0f : 1.0f; auto* p = proc.apvts.getParameter ("width"); start = p->getValue(); p->beginChangeGesture(); }
     }
-    void mouseDrag (const MouseEvent& e) override { if (! held || browser) return; auto* p = proc.apvts.getParameter ("width"); p->setValueNotifyingHost (jlimit (0.0f, 1.0f, start + (float) e.getDistanceFromDragStartX() * side / 260)); proc.dirty = true; message ("STRETCH", "WIDTH " + String (roundToInt (p->getValue() * 200)) + "%"); }
+    void mouseDrag (const MouseEvent& e) override { if (! held || browser) return; auto* p = proc.apvts.getParameter ("width"); p->setValueNotifyingHost (jlimit (0.0f, 1.0f, start + (float) e.getDistanceFromDragStartX() * side / 260)); proc.dirty = true; message ("WIDTH", String (roundToInt (p->getValue() * 200)) + "%"); }
     void mouseUp (const MouseEvent&) override { if (boing) { boing = false; proc.setParam ("boing", 0); message ("BOING", "BOING BOING"); } if (held) proc.apvts.getParameter ("width")->endChangeGesture(); held = false; }
     RusEditor& ed; RusProcessor& proc; float moths[26][3] {}; float time = 0, phase = 0, length = 0.5f, front = 0, amp = 0, waves = 0.0112f, twin = 0, apart = 30, lift = 20, tipsy = 0, tilt = 0, dust = 0, tuck = 0, start = 0, side = 1; int last = 0, quiet = 30; bool live = false, running = false, held = false, boing = false; float bounce = 1;
 };
@@ -118,10 +118,13 @@ int RusEditor::lights() const { int v = 0, k = 0; for (auto* id : { "one", "two"
 String RusEditor::knobText (int i) const
 {
     const float v = proc.value (RusProcessor::ids[i]); const String pc = String (roundToInt (v * 100)) + "%";
-    switch (i)   // vorn der Kuhname, hier im Klartext, was er tut
+    // Ohne passenden roten Knopf tut der Regler nichts, dann das sagen statt eines Werts
+    if ((i == RusProcessor::Detune || i == RusProcessor::Delay) && proc.value ("twins") < 0.5f) return "NEEDS TWINS";
+    if ((i == RusProcessor::Sway || i == RusProcessor::Rate) && proc.value ("one") < 0.5f && proc.value ("two") < 0.5f) return "NEEDS I OR II";
+    switch (i)
     {
-        case RusProcessor::Width: return "WIDTH " + String (roundToInt (v * 200)) + "%"; case RusProcessor::Sway: return "DEPTH " + pc; case RusProcessor::Detune: return "DETUNE +-" + String (rus::centsOf (v), 1) + " CENT"; case RusProcessor::Mix: return "MIX " + pc;
-        case RusProcessor::Rate: return "SPEED X" + String (rus::rateOf (v), 2); case RusProcessor::Delay: return "DELAY " + String (rus::delayMs (v), 1) + " MS"; case RusProcessor::Sub: return v < 0.02f ? String ("OFF") : String (roundToInt (rus::subHz (v))) + " HZ"; case RusProcessor::Dust: return v < 0.005f ? String ("CLEAN") : "NOISE " + pc; case RusProcessor::Punch: return v < 0.005f ? String ("OFF") : "DRY HITS " + pc; default: return v < 0.005f ? String ("SOBER") : pc;
+        case RusProcessor::Width: return String (roundToInt (v * 200)) + "%"; case RusProcessor::Detune: return "+-" + String (rus::centsOf (v), 1) + " CENT"; case RusProcessor::Rate: return "X" + String (rus::rateOf (v), 2); case RusProcessor::Delay: return String (rus::delayMs (v), 1) + " MS";
+        case RusProcessor::Sub: return v < 0.02f ? String ("OFF") : String (roundToInt (rus::subHz (v))) + " HZ"; case RusProcessor::Drunk: case RusProcessor::Dust: case RusProcessor::Punch: return v < 0.005f ? String ("OFF") : pc; default: return pc;
     }
 }
 void RusEditor::paintPanel (Graphics& g)

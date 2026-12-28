@@ -6,15 +6,15 @@ static CowProcessor::Layout makeLayout()
 {
     CowProcessor::Layout l; using P = CowProcessor;
     auto shown = [&l] (const char* id, const char* name, float def, const char* unit, String (*f) (float)) { l.add (std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, name, NormalisableRange<float> (0, 1), def, AudioParameterFloatAttributes().withLabel (unit).withStringFromValueFunction ([f] (float v, int) { return f (v); }))); };
-    shown ("width", "Stretch (Width)", 0.55f, "%", [] (float v) { return String (roundToInt (v * 200)); });
-    P::knob (l, "sway", "Sway (Depth)", 0.5f);
-    shown ("detune", "Tug (Detune)", 0.36f, "ct", [] (float v) { return String (rus::centsOf (v), 1); });
-    P::knob (l, "mix", "Cream (Mix)", 0.5f);
-    shown ("rate", "Trot (Rate)", 0.5f, "x", [] (float v) { return String (rus::rateOf (v), 2); });
-    shown ("delay", "Dawdle (Delay)", 0.35f, "ms", [] (float v) { return String (rus::delayMs (v), 1); });
+    shown ("width", "Width", 0.55f, "%", [] (float v) { return String (roundToInt (v * 200)); });
+    P::knob (l, "sway", "Depth", 0.5f);
+    shown ("detune", "Detune", 0.36f, "ct", [] (float v) { return String (rus::centsOf (v), 1); });
+    P::knob (l, "mix", "Mix", 0.5f);
+    shown ("rate", "Rate", 0.5f, "x", [] (float v) { return String (rus::rateOf (v), 2); });
+    shown ("delay", "Delay", 0.35f, "ms", [] (float v) { return String (rus::delayMs (v), 1); });
     P::knob (l, "drunk", "Drunk", 0.0f);
     shown ("sub", "Mono Sub", 0.55f, "Hz", [] (float v) { return v < 0.02f ? String ("Off") : String (roundToInt (rus::subHz (v))); });
-    P::knob (l, "dust", "Dust", 0.1f); P::knob (l, "punch", "Kick (Punch)", 0.0f);
+    P::knob (l, "dust", "Dust", 0.1f); P::knob (l, "punch", "Punch", 0.0f);
     P::flag (l, "one", "I", true); P::flag (l, "two", "II", false); P::flag (l, "twins", "Twins", false);
     P::flag (l, "mono", "Mono Check", false); P::flag (l, "safe", "Safe", false); P::flag (l, "on", "On", true); P::flag (l, "hq", "HQ", false); P::flag (l, "boing", "Boing", false);
     P::addMods (l, RusProcessor::own(), { 0, 1, 6, 2, 5, 3, 9, 4 });

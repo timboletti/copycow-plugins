@@ -1,13 +1,13 @@
-COPYCOW COW-RUS 1.1.0
+COPYCOW COW-RUS 1.2.0
 Say no to mono
 
 INSTALLIEREN
-"CC COW-RUS 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COW-RUS 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 SOFORT LOSLEGEN
-Auf einen Synth legen, I druecken, STRETCH aufdrehen. Je breiter, desto laenger die Kuh.
+Auf einen Synth legen, I druecken, WIDTH aufdrehen. Je breiter, desto laenger die Kuh.
 
 DIE DREI ROTEN KNOEPFE, frei kombinierbar
 I         langsamer Chorus nach dem Juno-60
@@ -15,17 +15,18 @@ II        schnellerer Chorus. I und II zusammen: schnelles, flaches Flirren
 TWINS     zwei Kopien, links etwas hoeher, rechts etwas tiefer
 
 REGLER
-STRETCH   Breite. 100 % laesst sie, wie sie ist, 0 % ist Mono. Geht auch direkt an der Kuh
-SWAY      Tiefe des Chorus. 50 % entspricht dem Juno-60
-TUG       wie weit die Zwillinge verstimmt sind
-CREAM     Anteil von Chorus und Zwillingen
-TROT      Tempo des Chorus. X1.00 entspricht dem Juno-60
-DAWDLE    wie weit die Zwillinge hinterherhinken
+WIDTH     Breite. 100 % laesst sie, wie sie ist, 0 % ist Mono. Geht auch direkt an der Kuh
+DEPTH     Tiefe des Chorus. 50 % entspricht dem Juno-60
+DETUNE    wie weit die Zwillinge verstimmt sind, bis 60 Cent je Seite
+MIX       Anteil von Chorus und Zwillingen
+RATE      Tempo des Chorus. X1.00 entspricht dem Juno-60
+DELAY     wie weit die Zwillinge hinterherhinken
 DRUNK     alles eiert
 MONO SUB  alles unter dieser Frequenz kommt in die Mitte, auch Stereo-Bass aus dem Eingang
 DUST      Rauschen und dumpfer, rauscht nur mit, wenn etwas spielt
-KICK      Anschlaege bleiben trocken in der Mitte, breit wird nur, was danach kommt
-SWAY und TROT wirken nur mit I oder II, TUG und DAWDLE nur mit TWINS.
+PUNCH     Anschlaege bleiben trocken in der Mitte, breit wird nur, was danach kommt
+DEPTH und RATE wirken nur mit I oder II, DETUNE und DELAY nur mit TWINS.
+Fehlt der Knopf, steht es beim Drehen im Display.
 
 IM DISPLAY
 BOING     halten: alles wird Mono. Loslassen: es federt in die Breite und wackelt aus.
@@ -49,7 +50,7 @@ HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 
 NEUE VERSIONEN
-Leuchtet neben der COPYCOW-Plakette eine rote Lampe, gibt es ein Update. Ein Klick zeigt,
+Leuchtet die Lampe neben der COPYCOW-Plakette rot, gibt es ein Update. Ein Klick zeigt,
 was neu ist. Nachgeschaut wird hoechstens einmal am Tag, Rechtsklick auf die Plakette
 schaltet das ab.
 
