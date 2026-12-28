@@ -39,14 +39,15 @@ Automation, der Parameter heisst "Tip The Cow".
 
 ANZEIGE
 Der Pegel rechts neben dem Display zeigt IN und OUT, OUT ist die Summe nach LEVEL.
-COWS unten rechts im Display haelt Kuh und Kugeln an, Pegel und Leuchten laufen weiter.
+COWS unten rechts im Display: Ist es aus, verschwindet die Kuh und du siehst den Hall selbst als
+Landschaft. Links Baesse, rechts Hoehen, Neues entsteht vorne. Die gelbe Linie ist dein Eingang.
 Mit der Maus auf einem Regler erscheint darunter der einfache Name (BELLY: SIZE), kurz darauf die Erklaerung.
 
 PRESETS
 Name im Display anklicken: die Presets in sieben Gruppen. RANDOM auf dem Blech LUCK wuerfelt.
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+MOD unten rechts klappt die Schublade nach rechts auf. MAP anklicken, dann einen Regler.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
 Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
 

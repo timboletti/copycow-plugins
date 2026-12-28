@@ -3,7 +3,9 @@
 ## 1.5.0 (2026-12-28)
 ### New
 - Rest the mouse on a knob or button and its plain name appears below the cow name: BELLY is SIZE, DIGEST is DECAY
+- Switch COWS off and the display shows the reverb itself as a landscape: lows left, highs right, new sound in front, each stomach with its own kind of line
 ### Changed
+- MILK-SHAKE now opens to the right instead of below, so the window stays low
 - RANDOM has its own plate called LUCK
 - Smaller screws, LOW CUT and HIGH CUT in one size, and a tidier look without the small print
 

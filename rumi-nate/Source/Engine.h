@@ -254,6 +254,7 @@ public:
         inS = juce::jmax (peakIn, inS * std::exp (-n / (0.09 * sr))); inLevel.store ((float) inS, std::memory_order_relaxed); outS = juce::jmax (peakOut, outS * std::exp (-n / (0.09 * sr))); outLevel.store ((float) outS, std::memory_order_relaxed); wetLevel.store (s.on ? (float) levelS : 0.0f, std::memory_order_relaxed); tapNow.store (tapPos, std::memory_order_relaxed);
     }
     // fuer die Anzeige
+    double rate() const { return sr; }
     std::atomic<float> inLevel { 0 }, outLevel { 0 }, wetLevel { 0 }, vowelNow { 0 }, nightPos { 0 }, chewSeconds { 1.5f }, hitSize { 0 }; std::atomic<int> hits { 0 }, burps { 0 }, flicks { 0 }, hiccups { 0 }, nights { 0 }, tipCount { 0 }, tapNow { 0 }; cow::Tap inTap, wetTap;
 
 private:
