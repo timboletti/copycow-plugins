@@ -5,7 +5,7 @@ using namespace juce;
 static CowProcessor::Layout makeLayout()
 {
     CowProcessor::Layout l; using P = CowProcessor; StringArray rooms (rumi::kRoomNames, rumi::kRooms);
-    const float def[rumi::kKnobs] = { 0.4f, 0.55f, 0.5f, 0.5f, 0.5f, 0, 0, 0, 0, 0, 0, 0 }; const char* names[rumi::kKnobs] = { "Gulp", "Belly", "Digest", "Gas", "Mood", "Chew", "Burp", "Moo", "Tail Flick", "Hiccup", "Herd", "Night" };
+    const float def[rumi::kKnobs] = { 0.4f, 0.55f, 0.5f, 0.5f, 0.5f, 0, 0, 0, 0, 0, 0, 0 }; const char* names[rumi::kKnobs] = { "Dry/Wet", "Belly", "Digest", "Gas", "Mood", "Chew", "Burp", "Moo", "Tail Flick", "Hiccup", "Herd", "Night" };
     P::choice (l, "room", "Stomach", rooms, 0); for (int k = 0; k < rumi::kKnobs; ++k) P::knob (l, RumiProcessor::knobId (k), names[k], def[k]);
     P::flag (l, "hold", "Hold It In", false); P::flag (l, "tip", "Tip The Cow", false); P::flag (l, "on", "On", true);
     P::addMods (l, RumiProcessor::own(), { rumi::Mood, rumi::Gas, rumi::Gulp, rumi::Digest, rumi::Belly, rumi::Moo, rumi::Flick, rumi::Chew });

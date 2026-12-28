@@ -1,8 +1,8 @@
-COPYCOW RUMI-NATE 1.0.0
+COPYCOW RUMI-NATE 1.1.0
 Four stomachs, no hurry
 
 INSTALLIEREN
-"CC RUMI-NATE 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC RUMI-NATE 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -14,7 +14,7 @@ OMASUM     Platte, dicht und glatt
 ABOMASUM   Digitalhall der 70er, koernig und warm
 
 DIE HAUPTREGLER
-GULP       Anteil des Halls. Auf einer Return-Spur ganz aufdrehen
+DRY/WET    links nur dein Signal, rechts nur Hall. Auf einer Return-Spur ganz auf WET
 BELLY      Groesse des Raums
 DIGEST     Laenge des Halls
 GAS        Dichte und Bewegung
@@ -30,7 +30,7 @@ TAIL FLICK wedelt den Hall im Takt weg, auf den Offbeats
 HICCUP     der Hall bleibt ab und zu haengen
 HERD       mehrere verstimmte Halle, breit verteilt
 NIGHT      Rueckwaertshall, atmet auf den naechsten Schlag zu
-Kuh anklicken: Sie faellt um und der Hall leiert herunter. Geht auch als
+TIP THE COW oder ein Klick auf die Kuh: Sie faellt um und der Hall leiert herunter. Geht auch als
 Automation, der Parameter heisst "Tip The Cow".
 
 PRESETS

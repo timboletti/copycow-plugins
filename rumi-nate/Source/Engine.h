@@ -9,7 +9,7 @@ enum Room { Rumen, Reticulum, Omasum, Abomasum, kRooms };
 enum Knob { Gulp, Belly, Digest, Gas, Mood, Chew, Burp, Moo, Flick, Hiccup, Herd, Night, kKnobs };
 inline const char* const kRoomNames[kRooms] = { "RUMEN", "RETICULUM", "OMASUM", "ABOMASUM" };
 inline const char* const kRoomKinds[kRooms] = { "DEEP SPACE", "SPRING", "PLATE", "70S DIGITAL" };
-inline const char* const kKnobNames[kKnobs] = { "GULP", "BELLY", "DIGEST", "GAS", "MOOD", "CHEW", "BURP", "MOO", "TAIL FLICK", "HICCUP", "HERD", "NIGHT" };
+inline const char* const kKnobNames[kKnobs] = { "DRY/WET", "BELLY", "DIGEST", "GAS", "MOOD", "CHEW", "BURP", "MOO", "TAIL FLICK", "HICCUP", "HERD", "NIGHT" };
 
 struct Settings { std::array<float, kKnobs> v {}; int room = 0; bool hold = false, tip = false, on = true; };
 struct Clock { double beat = 0, bpm = 120; };

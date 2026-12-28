@@ -12,7 +12,10 @@ struct RumiEditor::Xray : Screen
         seen = { en.hits.load(), en.burps.load(), en.flicks.load(), en.hiccups.load(), en.nights.load(), en.tipCount.load() }; lastMs = Time::getMillisecondCounterHiRes(); quietSince = time;
     }
     enum Event { Hit, Burps, Flicks, Hics, Nights, Tips, kEvents };
-    struct Star { float a, b, c; }; struct Bit { float t, size; bool back; }; struct Puff { float t, x, y, r; };
+    struct Star { float a, b, c; };
+    // Eine Kugel je Anschlag: rutscht den Hals hinunter und fliegt im Magen umher, bis der Hall verklungen ist
+    struct Bit { float t, size; bool back; int room = -1; float own = 1, level = 1, x = 0, y = 0, dir = 0, lane = 0; Point<float> trail[7] {}; };
+    static constexpr float travel = 0.55f, backTravel = 1.05f; static constexpr int maxBits = 12; struct Puff { float t, x, y, r; };
     struct Organ { float x, y, a, b; };
     static const Organ& organ (int r) { static const Organ o[kRooms] = { { 682, 148, 100, 51 }, { 394, 164, 38, 35 }, { 484, 117, 35, 33 }, { 506, 187, 62, 23 } }; return o[r]; }
     using P = Point<float>;
@@ -24,11 +27,55 @@ struct RumiEditor::Xray : Screen
         const float in = en.inLevel.load(), w = en.wetLevel.load(); const int tap = en.tapNow.load(); running = tap != lastTap; lastTap = tap;
         if (now[Hit] != seen[Hit] && live.on && ! live.hold) { const float z = jlimit (0.4f, 1.0f, en.hitSize.load()); bits.push_back ({ time, z, false }); if (live.v[Chew] > 0.02f) bits.push_back ({ time + en.chewSeconds.load() - 0.5f, z * (0.4f + 0.6f * live.v[Chew]), true }); }
         for (int i = Burps; i < kEvents; ++i) if (now[(size_t) i] != seen[(size_t) i]) started[i] = time; seen = now;
-        input = jmax (running ? in : 0.0f, input - dt * 1.2f); const float want = running ? jlimit (0.0f, 1.0f, std::sqrt (w) * 1.35f) : 0.0f; glow += (want - glow) * (want > glow ? 0.45f : 0.12f); vow += (en.vowelNow.load() - vow) * 0.3f;
-        if (input > 0.004f || glow > 0.06f || isMouseOver (true) || Time::getMillisecondCounter() < msgUntil) quietSince = time; asleep += ((time - quietSince > 12 && ! live.hold ? 1.0f : 0.0f) - asleep) * (time - quietSince > 12 ? 0.05f : 0.16f); if (asleep < 0.002f) asleep = 0;
-        bits.erase (std::remove_if (bits.begin(), bits.end(), [this] (const Bit& b) { return time - b.t > 1.3f; }), bits.end()); puffs.erase (std::remove_if (puffs.begin(), puffs.end(), [this] (const Puff& p) { return time - p.t > 4; }), puffs.end());
+        input = jmax (running ? in : 0.0f, input - dt * 1.2f);
+        // Der Hall in Dezibel: So klingt das Bild genauso lange aus wie der Ton. Dazu Baesse und Hoehen getrennt
+        const float heard = running ? jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (w, -100.0f) + 66) / 56) : 0.0f, want = std::pow (heard, 2.2f); tailNow += (heard - tailNow) * (heard > tailNow ? 0.6f : 0.25f); glow += (want - glow) * (want > glow ? 0.45f : 0.2f); listen (tap); vow += (en.vowelNow.load() - vow) * 0.3f;
+        if (input > 0.004f || tailNow > 0.05f || isMouseOver (true) || Time::getMillisecondCounter() < msgUntil) quietSince = time; asleep += ((time - quietSince > 12 && ! live.hold ? 1.0f : 0.0f) - asleep) * (time - quietSince > 12 ? 0.05f : 0.16f); if (asleep < 0.002f) asleep = 0;
+        moveBits (dt); puffs.erase (std::remove_if (puffs.begin(), puffs.end(), [this] (const Puff& p) { return time - p.t > 4; }), puffs.end());
         if (live.v[Gas] > 0.04f && phase (Tips, 3.3f) < 0 && asleep < 0.1f && puffs.size() < 30 && random.nextFloat() < live.v[Gas] * (0.04f + idle() * 0.4f)) { const auto& o = organ (live.room); puffs.push_back ({ time, o.x + (random.nextFloat() - 0.5f) * o.a * 1.3f, o.y - o.b * 0.4f, 8 + random.nextFloat() * 16 }); }
         if (tipOff > 0 && --tipOff == 0) proc.setParam ("tip", 0);
+    }
+    void listen (int tap)
+    {
+        const int n = running ? jlimit (0, 2048, tap - heardTo) : 0; const float kl = 0.024f, kh = 0.25f; double lo = 0, hi = 0; for (int i = tap - n; i < tap; ++i) { const float x = en.wetTap.get (i); lp += (x - lp) * kl; hp += (x - hp) * kh; lo += lp * lp; hi += (x - hp) * (x - hp); } heardTo = tap;
+        auto level = [n] (double e, float top) { return n > 0 ? jlimit (0.0f, 1.0f, (Decibels::gainToDecibels ((float) std::sqrt (e / n), -100.0f) + 60) / (60 + top)) : 0.0f; };
+        const float l = level (lo, -14), h = level (hi, -26); low += (l * l - low) * (l * l > low ? 0.5f : 0.16f); high += (h * h - high) * (h * h > high ? 0.6f : 0.2f);
+    }
+    // Ausschlag des Halls an einer Stelle: Waben und Blaetter schwingen mit der echten Welle
+    float ripple (int k) const { if (! running) return 0; const float x = en.wetTap.get (en.tapNow.load() - 8 - k * 37); return x / (std::abs (x) + 0.12f); }
+    void moveBits (float dt)
+    {
+        const auto& v = live.v; const float decay = jmax (0.15f, (float) decaySeconds (v[Digest], live.room));
+        // Klingt etwas ohne neuen Anschlag, etwa eine Flaeche, fliegt trotzdem eine Kugel
+        if (bits.empty() && tailNow > 0.35f && live.on) { Bit b { time - (live.hold ? travel : 0), 0.7f, false }; bits.push_back (b); }
+        int newest = -1, count = 0; for (int i = (int) bits.size(); --i >= 0;) if (time - bits[(size_t) i].t > (bits[(size_t) i].back ? backTravel : travel)) { newest = i; break; }
+        for (int i = (int) bits.size(); --i >= 0;)
+        {
+            auto& b = bits[(size_t) i]; const float q = time - b.t; if (q < 0) continue; ++count; if (! live.hold) b.own -= dt * 0.9f / decay; if (q < (b.back ? backTravel : travel)) continue;
+            if (b.room < 0) { b.room = live.room; const auto w = route (live.room); const auto& o = organ (live.room); b.x = w.back().x - o.x; b.y = 0; b.dir = b.t * 7.3f; b.lane = b.x; for (auto& t : b.trail) t = { b.x, b.y }; }
+            // Die juengste Kugel haengt direkt am Pegel und bleibt, solange etwas klingt. Die aelteren verklingen mit der Laenge des Halls
+            const float want = b.room != live.room || count > maxBits ? 0.0f : i == newest ? tailNow : jmin (jmax (0.0f, b.own), tailNow * 1.6f); b.level += (want - b.level) * (want > b.level ? 0.3f : 0.14f); fly (b, dt);
+        }
+        bits.erase (std::remove_if (bits.begin(), bits.end(), [] (const Bit& b) { return b.room >= 0 && b.level < 0.035f; }), bits.end());
+    }
+    void fly (Bit& b, float dt) const
+    {
+        const auto& o = organ (b.room); const float a = o.a * 0.84f, h = o.b * (b.room == Abomasum ? 0.6f : 0.76f), lively = (0.35f + 0.65f * b.level + 0.5f * low) * (0.6f + live.v[Gas] * 0.8f) * (phase (Tips, 3.3f) >= 0 ? 0.35f : 1.0f); float speed = 0;
+        switch (b.room)
+        {
+            case Rumen: b.dir += dt * (std::sin (time * 0.7f + b.t * 5) * 1.6f + 0.5f); speed = 62; break;                                    // schwebt in weiten Boegen
+            case Reticulum: speed = 74 * (0.55f + 0.45f * std::sin (time * 9 + b.t)); break;                                                   // federt
+            case Omasum: { const float up = std::sin (b.dir) < 0 ? -1.0f : 1.0f; b.dir = up * MathConstants<float>::halfPi; b.x += (b.lane - b.x) * jmin (1.0f, dt * 6); speed = 58; break; }   // gleitet zwischen den Blaettern
+            default: b.dir += dt * std::sin (time * 1.3f + b.t * 3) * 2.2f; speed = 52; break;                                                 // Bildpunkte, gezeichnet im Raster
+        }
+        b.x += std::cos (b.dir) * speed * lively * dt; b.y += std::sin (b.dir) * speed * lively * dt; const float u = b.x / a, w = b.y / h, d = std::sqrt (u * u + w * w);
+        if (d > 1)
+        {
+            b.x /= d; b.y /= d; float nx = u / a, ny = w / h; const float l = std::sqrt (nx * nx + ny * ny); nx /= l; ny /= l; float vx = std::cos (b.dir), vy = std::sin (b.dir); const float dot = vx * nx + vy * ny;
+            if (b.room == Omasum) { b.dir = b.y > 0 ? -1.57f : 1.57f; b.lane += (std::fmod (b.t * 3.7f, 1.0f) > 0.5f ? 1.0f : -1.0f) * 11.2f; if (std::abs (b.lane) > a * 0.75f) b.lane = b.lane > 0 ? -a * 0.7f : a * 0.7f; }
+            else if (dot > 0) { vx -= 2 * dot * nx; vy -= 2 * dot * ny; b.dir = std::atan2 (vy, vx) + std::sin (time * 13 + b.t) * 0.35f; }
+        }
+        for (int k = 6; k > 0; --k) b.trail[k] = b.trail[k - 1]; b.trail[0] = { b.x, b.y };
     }
     float phase (int e, float length) const { const float p = (time - started[e]) / length; return p >= 0 && p < 1 ? p : -1; }
     float idle() const { return jmax (glow, (0.2f + 0.08f * std::sin (time * 1.2f)) * (1 - 0.7f * asleep)); }
@@ -64,20 +111,29 @@ struct RumiEditor::Xray : Screen
     }
     void stomach (Graphics& g, int i, float shine) const
     {
-        const auto& m = organ (i); const bool sel = live.room == i; const float s = sel ? 0.84f + live.v[Belly] * 0.22f + (live.hold ? 0.03f : 0) + shine * 0.05f : 0.84f; Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (i == Abomasum ? -0.05f : 0.0f).scaled (s).translated (m.x, m.y));
+        const auto& m = organ (i); const bool sel = live.room == i; const float s = sel ? 0.84f + live.v[Belly] * 0.22f + (live.hold ? 0.03f : 0) + shine * 0.03f + low * 0.045f : 0.84f; Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (i == Abomasum ? -0.05f : 0.0f).scaled (s * (sel ? 1 + low * 0.03f * std::sin (time * 7) : 1), s).translated (m.x, m.y));
         Path o; if (i == Rumen) { o.startNewSubPath (-m.a, -6); o.cubicTo (-m.a, -m.b * 1.15f, -20, -m.b * 1.2f, 6, -m.b * 0.86f); o.cubicTo (40, -m.b * 1.25f, m.a, -m.b, m.a, 2); o.cubicTo (m.a, m.b, 40, m.b * 1.2f, 10, m.b * 0.84f); o.cubicTo (-30, m.b * 1.25f, -m.a, m.b, -m.a, -6); }
         else if (i == Abomasum) { o.startNewSubPath (-m.a, -4); o.cubicTo (-m.a, -30, -10, -24, 30, -15); o.cubicTo (56, -10, 66, 0, 58, 8); o.cubicTo (20, 30, -m.a, 30, -m.a, -4); } else o.addEllipse (-m.a, -m.b, 2 * m.a, 2 * m.b); o.closeSubPath();
         const Colour edge = sel ? tint (0.74f, 1) : violet; if (sel) for (int k = 4; k > 0; --k) { g.setColour (tint (0.6f, 0.05f + shine * 0.11f)); stroke (g, o, 3 + (float) k * (3 + shine * 5)); }
         g.setColour (Colour (0xff0d0926)); g.fillPath (o); if (sel) { g.setGradientFill (ColourGradient (tint (0.62f, 0.16f + shine * 0.84f), 0, 0, tint (0.38f, 0.1f + shine * 0.5f), m.a, 0, true)); g.fillPath (o); }
         {
             Graphics::ScopedSaveState inside (g); g.reduceClipRegion (o); const Colour c = sel ? tint (0.74f, 0.75f) : violet.withAlpha (0.56f), full = sel ? tint (0.8f, 1) : violet;
-            if (i == Rumen) for (auto& q : stars) { const float z = std::fmod (q.c + space[0], 1.0f), an = q.a * 6.283f, r = z * z * m.a * 1.2f, w = 1 + z * 2.6f; g.setColour (full.withMultipliedAlpha (z * (sel ? 0.55f + shine * 0.45f : 0.6f))); g.fillRect (std::cos (an) * r, std::sin (an) * r * 0.55f, w, w); }
-            if (i == Reticulum) { Path comb; for (int y = -4; y < 5; ++y) for (int x = -4; x < 5; ++x) { const float bo = sel ? std::sin (time * 22 + (float) x * 1.3f) * shine * 3.5f : 0, X = (float) x * 15 + (y & 1 ? 7.5f : 0) + bo, Y = (float) y * 13 + bo * 0.6f; for (int k = 0; k < 6; ++k) { const P v (X + std::sin ((float) k * 1.0472f) * 7.4f, Y + std::cos ((float) k * 1.0472f) * 7.4f); if (k) comb.lineTo (v); else comb.startNewSubPath (v); } comb.closeSubPath(); } g.setColour (c); g.strokePath (comb, PathStrokeType (1.6f)); }
-            if (i == Omasum) { Path leaf; for (int k = -6; k < 7; ++k) { const float q = sel ? std::sin (time * 30 + (float) k * 1.9f) * shine * 3 : 0, x = (float) k; leaf.startNewSubPath (x * 5.6f, -36); leaf.quadraticTo (x * 8.6f + q * 2, 0, x * 5.6f, 36); } g.setColour (c); g.strokePath (leaf, PathStrokeType (1.6f)); }
-            if (i == Abomasum) for (int k = 0; k < 26; ++k) { auto& q = stars[(size_t) k]; const float z = std::fmod (q.c + space[1], 1.0f), w = 3 + (float) ((int) (q.a * 3)) * 2; g.setColour (full.withMultipliedAlpha (std::sin (z * 3.14f) * 0.9f)); g.fillRect (std::round ((q.b * 120 - 60) / 4) * 4, std::round ((24 - z * 50) / 4) * 4, w, w); }
+            if (i == Rumen) for (auto& q : stars) { const float z = std::fmod (q.c + space[0], 1.0f), an = q.a * 6.283f, r = z * z * m.a * 1.2f, w = 1 + z * (2.6f + (sel ? high * 2.2f * q.b : 0)); g.setColour (full.withMultipliedAlpha (z * (sel ? jmin (1.0f, 0.5f + shine * 0.25f + high * (0.5f + 0.5f * std::sin (time * 11 + q.b * 40))) : 0.6f))); g.fillRect (std::cos (an) * r, std::sin (an) * r * 0.55f, w, w); }
+            if (i == Reticulum) { Path comb; for (int y = -4; y < 5; ++y) for (int x = -4; x < 5; ++x) { const float bo = sel ? ripple (x + 4) * (0.6f + 3.2f * shine) : 0, X = (float) x * 15 + (y & 1 ? 7.5f : 0) + bo, Y = (float) y * 13 + bo * 0.6f; for (int k = 0; k < 6; ++k) { const P v (X + std::sin ((float) k * 1.0472f) * 7.4f, Y + std::cos ((float) k * 1.0472f) * 7.4f); if (k) comb.lineTo (v); else comb.startNewSubPath (v); } comb.closeSubPath(); } g.setColour (c); g.strokePath (comb, PathStrokeType (1.6f)); }
+            if (i == Omasum) { Path leaf; for (int k = -6; k < 7; ++k) { const float q = sel ? ripple (k + 6) * (0.6f + 4 * shine) : 0, x = (float) k; leaf.startNewSubPath (x * 5.6f, -36); leaf.quadraticTo (x * 8.6f + q * 2, 0, x * 5.6f, 36); } g.setColour (c); g.strokePath (leaf, PathStrokeType (1.6f)); }
+            if (i == Abomasum) for (int k = 0; k < 26; ++k) { auto& q = stars[(size_t) k]; const float z = std::fmod (q.c + space[1], 1.0f), w = 3 + (float) ((int) (q.a * 3)) * 2; g.setColour (full.withMultipliedAlpha (std::sin (z * 3.14f) * (sel ? 0.45f + 0.5f * jmax (shine, high) : 0.9f))); g.fillRect (std::round ((q.b * 120 - 60) / 4) * 4, std::round ((24 - z * 50) / 4) * 4, w, w); }
         }
+        for (auto& b : bits) if (b.room == i) ball (g, b);
         g.setColour (edge); stroke (g, o, sel ? 3.0f : 1.8f);
     }
+    // Groesse und Helligkeit folgen dem Pegel, der Schweif der Bewegung
+    void ball (Graphics& g, const Bit& b) const
+    {
+        const float r = jmin (organ (b.room).b * 0.23f, (4 + b.size * 5) * (0.6f + live.v[Gulp] * 0.7f)) * (0.52f + 0.48f * b.level + low * 0.25f), a = jmin (1.0f, b.level * 3.2f); const Colour c = b.back ? pink : yellow; auto snap = [&] (float x) { return b.room == Abomasum ? std::round (x / 4) * 4 : x; };
+        for (int k = 6; k > 0; --k) { const float z = r * (1 - (float) k * 0.11f); g.setColour (c.withAlpha (a * 0.30f * (1 - (float) k / 8))); const P t (snap (b.trail[k].x), snap (b.trail[k].y)); if (b.room == Abomasum) g.fillRect (t.x - z, t.y - z, 2 * z, 2 * z); else g.fillEllipse (t.x - z, t.y - z, 2 * z, 2 * z); }
+        const float x = snap (b.x), y = snap (b.y); g.setColour (c.withAlpha (a * 0.22f)); g.fillEllipse (x - r * 1.9f, y - r * 1.9f, r * 3.8f, r * 3.8f); g.setColour (c.withAlpha (a)); if (b.room == Abomasum) g.fillRect (x - r, y - r, 2 * r, 2 * r); else g.fillEllipse (x - r, y - r, 2 * r, 2 * r);
+    }
+    bool chewing() const { return std::any_of (bits.begin(), bits.end(), [this] (const Bit& b) { return b.back && time - b.t > 0.35f && time - b.t < 1.2f; }); }
     static std::vector<P> route (int r) { const auto& m = organ (r); switch (r) { case Rumen: return { { 206, 150 }, { 264, 136 }, { 330, 120 }, { 430, 92 }, { 560, 104 }, { m.x - 60, m.y } }; case Reticulum: return { { 206, 150 }, { 264, 136 }, { 330, 128 }, { m.x, m.y } }; case Omasum: return { { 206, 150 }, { 264, 136 }, { 330, 120 }, { 410, 104 }, { m.x, m.y } }; default: return { { 206, 150 }, { 264, 136 }, { 330, 120 }, { 410, 112 }, { 442, 150 }, { m.x, m.y } }; } }
     void bubble (Graphics& g, const String& s, float x, float y, float z) const { const float w = widthOf (pixel (z), s) + 16; g.setColour (yellow); g.fillRect (x - w, y - z * 0.8f, w, z * 1.05f); Path p; p.addTriangle (x - 14, y + z * 0.2f, x + 6, y + z * 0.2f + 12, x - 2, y + z * 0.1f); g.fillPath (p); text (g, s, x - w + 8, y, dark, z); }
 
@@ -96,7 +152,7 @@ struct RumiEditor::Xray : Screen
 
             const float hic = phase (Hics, 0.4f), bu = phase (Burps, 1.15f), fk = phase (Flicks, 0.45f), tp = phase (Tips, 3.3f), pi = MathConstants<float>::pi; const bool mooing = v[Moo] > 0.05f && glow > 0.12f;
             float flip = 1; if (tp >= 0) flip = tp < 0.33f ? std::cos (tp / 0.33f * pi) : tp < 0.52f ? -1.0f : -std::cos ((tp - 0.52f) / 0.48f * pi);
-            const bool chewing = std::any_of (bits.begin(), bits.end(), [this] (const Bit& b) { return b.back && time - b.t > 0.4f; }); const auto way = route (live.room);
+            const bool chews = chewing(); const auto way = route (live.room);
             {
                 Graphics::ScopedSaveState cow (g); const float jump = hic >= 0 ? std::sin (hic * pi) * -13 * (0.4f + v[Hiccup] * 0.6f) : 0; auto t = AffineTransform::translation (0, jump); if (flip != 1) t = AffineTransform::translation (0, -168).scaled (1, std::abs (flip) < 0.06f ? 0.06f : flip).translated (0, 168 + jump); g.addTransform (t);
                 const float sink = asleep * asleep * (3 - 2 * asleep), drop = 46 * sink, nod = 52 * sink, breath = std::sin (time * (1.2f - 0.4f * sink)) * (2 + 2 * sink);
@@ -105,7 +161,7 @@ struct RumiEditor::Xray : Screen
                     Graphics::ScopedSaveState trunk (g); g.addTransform (AffineTransform::translation (0, drop)); tail (g, skin, line, fk >= 0 ? std::sin (fk * pi) * v[Flick] : 0);
                     if (sink < 0.6f) { const float d = v[Belly] * 14; Path u; u.startNewSubPath (684, 206); u.quadraticTo (684, 236 + d, 710, 236 + d); u.quadraticTo (736, 236 + d, 736, 204); solid (g, u, Colour (0xff3a1838), rose, 2.6f); for (float x : { 700.0f, 720.0f }) { Path q; q.startNewSubPath (x, 235 + d); q.lineTo (x, 242 + d); stroke (g, q, 2.6f); } }
                     Path neck; neck.startNewSubPath (276, 78 + nod); neck.quadraticTo (304, 88 + nod * 0.5f, 342, 90); neck.lineTo (330, 170); neck.quadraticTo (296, 166 + nod * 0.4f, 268, 146 + nod); solid (g, neck, skin, line, 2.6f);
-                    const Path hull = body ((v[Belly] * 40 + breath + inhale * 16) * (1 - 0.8f * sink)); g.setColour (skin); g.fillPath (hull);
+                    const Path hull = body ((v[Belly] * 40 + low * 10 + breath + inhale * 16) * (1 - 0.8f * sink)); g.setColour (skin); g.fillPath (hull);
                     {
                         Graphics::ScopedSaveState inside (g); g.reduceClipRegion (hull); g.setColour (violet.withAlpha (0.16f)); g.fillPath (ellipse (590, 84, 62, 34)); g.fillPath (ellipse (785, 170, 42, 40)); g.fillPath (ellipse (342, 118, 30, 26));
                         Path ribs; for (int k = 0; k < 11; ++k) { const float x = (float) k * 36; ribs.startNewSubPath (356 + x, 84); ribs.quadraticTo (338 + x, 150, 362 + x, 216); } g.setColour (line.withAlpha (0.2f)); stroke (g, ribs, 4); Path spine; spine.startNewSubPath (334, 100); spine.quadraticTo (560, 76, 806, 100); const float gap[] = { 9, 6 }; Path bones; PathStrokeType (7).createDashedStroke (bones, spine, gap, 2); g.fillPath (bones);
@@ -113,8 +169,8 @@ struct RumiEditor::Xray : Screen
                     g.setColour (line); stroke (g, hull, 2.6f);
                     auto shift = [nod] (P p) { return p.x < 300 ? P (p.x, p.y + nod) : p; }; Path pipe; for (size_t k = 0; k < way.size(); ++k) if (k) pipe.lineTo (shift (way[k])); else pipe.startNewSubPath (shift (way[k])); g.setColour (plum); stroke (g, pipe, 12); g.setColour (tint (0.6f, 0.35f)); stroke (g, pipe, 2);
                     for (int i : { 1, 2, 3, 0 }) stomach (g, i, live.room == i ? shine : 0);
-                    for (auto& b : bits) { const float q = time - b.t; if (q < 0) continue; float p = q / 0.55f; if (b.back) p = q < 0.5f ? 1 - q / 0.5f : (q - 0.5f) / 0.55f; if (p > 1) continue; const float f = jlimit (0.0f, 0.9999f, p) * (float) (way.size() - 1); const auto k = (size_t) f; const P at = shift (way[k] + (way[k + 1] - way[k]) * (f - (float) k)); const float r = (4 + b.size * 5) * (0.6f + v[Gulp] * 0.7f); g.setColour (b.back ? pink : yellow); g.fillPath (ellipse (at.x, at.y, r, r)); }
-                    const float open = jlimit (0.0f, 1.1f, live.hold ? 0.0f : jmax (jmax (input * 2.2f * (0.4f + v[Gulp]), chewing ? 0.35f + 0.35f * std::sin (time * 9) : 0.0f), jmax (bu >= 0 ? std::sin (bu * pi) * 1.1f : 0.0f, mooing ? 0.2f + vow * 0.8f : 0.0f)));
+                    for (auto& b : bits) { const float q = time - b.t; if (q < 0 || b.room >= 0) continue; float p = q / 0.55f; if (b.back) p = q < 0.5f ? 1 - q / 0.5f : (q - 0.5f) / 0.55f; p = jmin (p, 1.0f); const float f = jlimit (0.0f, 0.9999f, p) * (float) (way.size() - 1); const auto k = (size_t) f; const P at = shift (way[k] + (way[k + 1] - way[k]) * (f - (float) k)); const float r = (4 + b.size * 5) * (0.6f + v[Gulp] * 0.7f); g.setColour (b.back ? pink : yellow); g.fillPath (ellipse (at.x, at.y, r, r)); }
+                    const float open = jlimit (0.0f, 1.1f, live.hold ? 0.0f : jmax (jmax (input * 2.2f * (0.4f + v[Gulp]), chews ? 0.35f + 0.35f * std::sin (time * 9) : 0.0f), jmax (bu >= 0 ? std::sin (bu * pi) * 1.1f : 0.0f, mooing ? 0.2f + vow * 0.8f : 0.0f)));
                     g.addTransform (AffineTransform::translation (0, nod)); head (g, skin, line, 2.6f, sink > 0.3f ? 0 : open, live.hold ? 0.85f + std::sin (time * 16) * 0.05f : 0, live.hold ? 1.5f : tp >= 0 ? 1.4f : sink > 0.3f || std::fmod (time, 4.7f) < 0.13f ? 0.0f : night > 0.5f ? 0.45f : 1.0f);
                 }
             }
@@ -139,12 +195,13 @@ struct RumiEditor::Xray : Screen
     void clickMain (const MouseEvent& e) override
     {
         const int r = roomAt (e.position); quietSince = time; if (r >= 0) { if (proc.value ("hold") > 0.5f && r != roundToInt (proc.value ("room"))) { message ("HOLD IT IN", "RELEASE FIRST"); return; } proc.setParam ("room", (float) r); proc.dirty = true; message (kRoomNames[r], kRoomKinds[r]); return; }
-        if (e.position.x > 180 && e.position.x < 850 && e.position.y > 44 && phase (Tips, 3.3f) < 0) { proc.setParam ("tip", 1); tipOff = 8; message ("TIPPING", "SORRY COW"); if (! running) started[Tips] = time; }
+        if (e.position.x > 180 && e.position.x < 850 && e.position.y > 44) tipOver();
     }
+    void tipOver() { if (phase (Tips, 3.3f) >= 0) return; quietSince = time; proc.setParam ("tip", 1); tipOff = 8; message ("TIPPING", "SORRY COW"); if (! running) started[Tips] = time; }
     void mouseMove (const MouseEvent& e) override { const int r = roomAt (e.position); if (r != over) { over = r; repaint(); } }
     void mouseExit (const MouseEvent&) override { over = -1; }
     RumiEditor& ed; RumiProcessor& proc; Engine& en; Settings live; std::array<Star, 60> stars; std::vector<Bit> bits; std::vector<Puff> puffs; std::array<int, kEvents> seen {}; Random random; double lastMs = 0;
-    float time = 100, started[kEvents] { -99, -99, -99, -99, -99, -99 }, glow = 0, input = 0, vow = 0, asleep = 0, quietSince = 100, space[2] {}; int lastTap = 0, tipOff = 0, over = -1; bool running = false;
+    float time = 100, started[kEvents] { -99, -99, -99, -99, -99, -99 }, glow = 0, input = 0, vow = 0, asleep = 0, quietSince = 100, space[2] {}, tailNow = 0, low = 0, high = 0, lp = 0, hp = 0; int lastTap = 0, heardTo = 0, tipOff = 0, over = -1; bool running = false;
 };
 
 //==============================================================================
@@ -154,31 +211,33 @@ RumiEditor::RumiEditor (RumiProcessor& p) : CowEditor (p, 828, "RUMI-NATE", "FOU
     auto x = std::make_unique<Xray> (*this); xray = x.get(); setScreen (std::move (x), 130);
     for (int k = 0; k < kKnobs; ++k)
     {
-        const char* label = kKnobNames[k]; const String id = RumiProcessor::knobId (k); const bool main = k < Chew; const float cx = k < Mood ? 108 + 134 * (float) k : main ? 636.0f : 108 + 145 * (float) (k - Chew);
-        addKnob ({ [label] { return String (label); }, [id] { return id; }, cx, main ? 524.0f : 688.0f, k < Mood ? 54.0f : main ? 40.0f : 34.0f, main ? 598.0f : 743.0f, k < Mood ? 28.0f : main ? 25.0f : 21.0f, k, label });
+        const char* label = kKnobNames[k]; const String id = RumiProcessor::knobId (k); const bool main = k < Chew; const float cx = k < Mood ? 108 + 134 * (float) k : main ? 636.0f : 108 + 127 * (float) (k - Chew);
+        addKnob ({ [label, k] { return k == Gulp ? String() : String (label); }, [id] { return id; }, cx, main ? 524.0f : 688.0f, k < Mood ? 54.0f : main ? 40.0f : 34.0f, main ? 598.0f : 743.0f, k < Mood ? 28.0f : main ? 25.0f : 21.0f, k, label });
     }
-    addPress ({ 714, 474, 100, 100 }, "Hold it in", [this] { hold(); }); addPress ({ 864, 504, 72, 72 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 974, 504, 72, 72 }, "On", [this] { toggle ("on", "RUMI-NATE"); });
+    addPress ({ 714, 474, 100, 100 }, "Hold it in", [this] { hold(); }); addPress ({ 864, 504, 72, 72 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 974, 504, 72, 72 }, "On", [this] { toggle ("on", "RUMI-NATE"); }); addPress ({ 961, 652, 72, 72 }, "Tip the cow", [this] { xray->tipOver(); });
     finish();
 }
 void RumiEditor::hold() { const bool h = proc.value ("hold") > 0.5f; proc.setParam ("hold", h ? 0.0f : 1.0f); say ("HOLD IT IN", h ? "RELEASED" : "HMMMPF"); }
-int RumiEditor::lights() const { return (proc.value ("hold") > 0.5f ? 1 : 0) | (proc.value ("on") > 0.5f ? 2 : 0); }
+int RumiEditor::lights() const { return (proc.value ("hold") > 0.5f ? 1 : 0) | (proc.value ("on") > 0.5f ? 2 : 0) | (tipping() ? 4 : 0); }
+bool RumiEditor::tipping() const { return xray != nullptr && xray->phase (Xray::Tips, 3.3f) >= 0; }
 String RumiEditor::knobText (int i) const
 {
     const auto s = rumiProc.settings(); const float v = s.v[(size_t) i]; const String pc = String (roundToInt (v * 100)) + "%";
-    switch (i) { case Gulp: return "MIX " + pc; case Belly: return "SIZE " + String (roundToInt (sizeMetres (v))) + " M"; case Digest: { const double d = decaySeconds (v, s.room); return "DECAY " + (d < 10 ? String (d, 1) : String (roundToInt (d))) + " S"; } case Gas: return "DIFFUSION " + pc; case Mood: return (v < 0.35f ? "DARK " : v > 0.65f ? "BRIGHT " : "MILD ") + pc; default: return v < 0.015f ? String ("OFF") : pc; }
+    switch (i) { case Gulp: return v < 0.005f ? String ("DRY 100%") : v > 0.995f ? String ("WET 100%") : "WET " + pc; case Belly: return "SIZE " + String (roundToInt (sizeMetres (v))) + " M"; case Digest: { const double d = decaySeconds (v, s.room); return "DECAY " + (d < 10 ? String (d, 1) : String (roundToInt (d))) + " S"; } case Gas: return "DIFFUSION " + pc; case Mood: return (v < 0.35f ? "DARK " : v > 0.65f ? "BRIGHT " : "MILD ") + pc; default: return v < 0.015f ? String ("OFF") : pc; }
 }
 void RumiEditor::paintPanel (Graphics& g)
 {
-    for (int i = 0; i < 15; ++i) { const float x = i < 8 ? 868 + 25 * (float) i : 160 + 145 * (float) (i - 8), y = i < 8 ? 474.0f : 662.0f; light (g, { x - 10, y - 10, 20, 20 }, led[i], true, 8); }
-    if (proc.value ("hold") > 0.5f) light (g, { 724, 484, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 868, 508, 64, 64 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 978, 508, 64, 64 }, 1, true, 12);
-    handText (g, "HOLD IT IN", 764, 598, 23, 1, ink); handText (g, "RANDOM", 900, 598, 22, 1, ink); handText (g, "ON", 1010, 598, 22, 1, ink);
+    for (int i = 0; i < 15; ++i) { const float x = i < 8 ? 868 + 25 * (float) i : 160 + 127 * (float) (i - 8), y = i < 8 ? 474.0f : 662.0f; light (g, { x - 10, y - 10, 20, 20 }, led[i], true, 8); }
+    if (proc.value ("hold") > 0.5f) light (g, { 724, 484, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 868, 508, 64, 64 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 978, 508, 64, 64 }, 1, true, 12); if (tipping()) light (g, { 965, 656, 64, 64 }, 1, true, 12);
+    handText (g, "HOLD IT IN", 764, 598, 23, 1, ink); handText (g, "RANDOM", 900, 598, 22, 1, ink); handText (g, "ON", 1010, 598, 22, 1, ink); handText (g, "TIP THE COW", 995, 743, 20, 1, ink);
+    handText (g, "DRY", 106, 598, 24, 2, ink); handText (g, "WET", 118, 598, 24, 0, ink); g.drawLine (109.0f, 608, 115.0f, 588, 2.3f);   // die Handschrift hat keinen Schraegstrich
 }
 void RumiEditor::tickPanel()
 {
     if (xray == nullptr) return; const auto& s = xray->live; const auto& v = s.v; const bool on = s.on; const float pi = MathConstants<float>::pi; auto pulse = [&] (int e, float len) { const float p = xray->phase (e, len); return p < 0 ? 0.0f : std::sin (p * pi); };
-    const bool chewing = std::any_of (xray->bits.begin(), xray->bits.end(), [this] (const Xray::Bit& b) { return b.back && xray->time > b.t + 0.3f; });
+    const bool chewing = xray->chewing();
     float want[15]; for (int i = 0; i < 8; ++i) want[i] = on ? jlimit (0.0f, 1.0f, xray->glow * 8.6f - (float) i) : 0;
     const float act[7] = { chewing ? 1.0f : 0.35f, 0.35f + 0.65f * pulse (Xray::Burps, 1.15f), 0.35f + 0.6f * jmin (1.0f, xray->glow * 2) * xray->vow, 0.3f + 0.7f * pulse (Xray::Flicks, 0.45f), 0.3f + 0.7f * pulse (Xray::Hics, 0.4f), 0.4f + 0.6f * xray->glow, 0.3f + 0.7f * (xray->running ? jlimit (0.0f, 1.0f, rumiProc.engine.nightPos.load()) : 0.0f) };
     for (int i = 0; i < 7; ++i) want[8 + i] = on && v[(size_t) (Chew + i)] > 0.015f ? act[i] : 0;
-    bool a = false, b = false; for (int i = 0; i < 15; ++i) if (std::abs (want[i] - led[i]) > 0.03f || (want[i] == 0 && led[i] != 0)) { led[i] = want[i]; (i < 8 ? a : b) = true; } if (a) redraw ({ 845, 452, 225, 44 }); if (b) for (int i = 0; i < 7; ++i) redraw ({ 142 + 145 * i, 644, 36, 36 });
+    bool a = false, b = false; for (int i = 0; i < 15; ++i) if (std::abs (want[i] - led[i]) > 0.03f || (want[i] == 0 && led[i] != 0)) { led[i] = want[i]; (i < 8 ? a : b) = true; } if (a) redraw ({ 845, 452, 225, 44 }); if (b) for (int i = 0; i < 7; ++i) redraw ({ 142 + 127 * i, 644, 36, 36 });
 }

@@ -10,7 +10,7 @@ public:
     void hold();
 private:
     void paintPanel (juce::Graphics&) override;
-    int lights() const override;
+    int lights() const override; bool tipping() const;
     juce::String knobText (int) const override;
     void tickPanel() override;
     RumiProcessor& rumiProc; Xray* xray = nullptr; float led[15] {}, glow = 0;

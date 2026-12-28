@@ -17,6 +17,22 @@ int main (int argc, char** argv)
     std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; RumiProcessor p; Host h; h.bpm = 120; const double sr = 48000; auto P = [&] (const char* id, float v) { p.setParam (id, v); };
     auto plain = [&] (int room) { p.loadPreset (0); P ("room", (float) room); for (auto* id : { "chew", "burp", "moo", "flick", "hiccup", "herd", "night" }) P (id, 0); P ("gulp", 1); P ("belly", 0.55f); P ("digest", 0.5f); P ("gas", 0.6f); P ("mood", 0.5f); };
 
+    // "CowTests ordner film": nur Bilder ueber die Zeit, je Magen eine Sekunde Anschlaege, dann Stille
+    if (argc > 2)
+    {
+        const File dir (argv[1]); dir.createDirectory(); p.sizePercent = 100; p.look = 1; p.prepareToPlay (44100, 1470); const Sound in = plucks (44100, 12, 0.33, 1);
+        for (int r = 0; r < kRooms; ++r)
+        {
+            plain (r); P ("gulp", 0.5f); P ("digest", 0.45f); P ("chew", r == 0 ? 0.5f : 0.0f); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& fe = static_cast<RumiEditor&> (*e); int shots = 0;
+            for (int i = 0; i < 240; ++i)
+            {
+                Sound b (2, 1470); for (int c = 0; c < 2; ++c) b.copyFrom (c, 0, in, c, i * 1470, 1470); h.ppq += 1470 / 44100.0 * h.bpm / 60; MidiBuffer m; p.processBlock (b, m); MessageManager::getInstance()->runDispatchLoopUntil (33);
+                if (i % 24 == 12) { std::cout << kRoomNames[r] << " " << String (i / 30.0, 1) << " s: Hall " << String (Decibels::gainToDecibels (p.engine.wetLevel.load(), -100.0f), 1) << " dB\n"; save (dir.getChildFile (String ("film_") + String (r) + "_" + String (shots++) + ".png"), fe.screen->createComponentSnapshot (fe.screen->getLocalBounds(), true, 1.0f)); }
+            }
+        }
+        return 0;
+    }
+
     for (int r = 0; r < kRooms; ++r)
     {
         plain (r); const String n = kRoomNames[r]; const auto x = plucks (sr, 6, 0.5, 6); const double ref = level (x, sr, 1, 6); double lo = 99, hi = -99;
@@ -34,7 +50,7 @@ int main (int argc, char** argv)
     // Umschalten und Drehen ohne Knacken, geprueft an einem tiefen Dauerton
     { plain (0); const auto x = sine (sr, 12, 110, 0.35f); double still = 0; for (int r = 0; r < 4; ++r) { P ("room", (float) r); still = jmax (still, jump (run (p, h, x, sr, 128), 4800)); } const double sw = jump (run (p, h, x, sr, 128, true, [&] (int k) { if (k % 300 == 0) P ("room", (float) (k / 300 % 4)); if (k % 1100 == 500) P ("on", 0); if (k % 1100 == 650) P ("on", 1); if (k % 900 == 700) P ("hold", 1); if (k % 900 == 850) P ("hold", 0); }), 4800); P ("on", 1); P ("hold", 0);
       const double tn = jump (run (p, h, x, sr, 128, true, [&] (int k) { P ("belly", 0.5f + 0.4f * (float) std::sin (k * 0.01)); P ("digest", 0.5f + 0.3f * (float) std::sin (k * 0.017)); P ("gas", 0.5f + 0.4f * (float) std::sin (k * 0.013)); }), 4800); std::cout << "      Kruemmung: Stand " << still << ", Umschalten " << sw << ", Drehen " << tn << "\n"; CHECK (sw < still * 4 + 0.02 && tn < still * 4 + 0.02, "Umschalten und Drehen ohne Knacken"); }
-    { plain (0); P ("gulp", 0); const auto x = plucks (sr, 2, 0.5, 2); CHECK (diff (x, run (p, h, x, sr, 512), 0, 0) < 1.0e-6f, "GULP 0 ist das Original"); }
+    { plain (0); P ("gulp", 0); const auto x = plucks (sr, 2, 0.5, 2); CHECK (diff (x, run (p, h, x, sr, 512), 0, 0) < 1.0e-6f, "DRY/WET auf 0 ist das Original"); }
 
     common (p, h);
 
