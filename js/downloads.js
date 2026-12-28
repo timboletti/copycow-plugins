@@ -6,7 +6,7 @@
 window.COPYCOW_SPENDE = 'https://ko-fi.com/timboletti';   // Ko-fi-Link, leer = kein Spendenknopf
 
 window.COPYCOW_DOWNLOADS = {
-  'electric-cowbell': { version: '2.3.0', datei: 'https://drive.google.com/uc?export=download&id=13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK' },
+  'electric-cowbell': { version: '2.5.0', datei: 'https://drive.google.com/uc?export=download&id=13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK' },
   'nose-ring': { version: '1.10.1', datei: 'https://drive.google.com/uc?export=download&id=1GAim0q6OMUTBJ9CXJWUkofqdfprinto9' },
   'tri-moo': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO' },
   'milky-way': { version: '1.0.1', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT' },
