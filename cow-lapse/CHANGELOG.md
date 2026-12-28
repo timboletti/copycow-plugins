@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0 (2026-12-29)
+### New
+- COW, a small switch in the display. Off shows the chopped sound itself as fine lines. Pink is what you hear right now
+- MASTER in its own slim display, with a level meter for left and right. Click the meter to clear the peak
+- Drag the corner of the window to any size
+### Changed
+- MILK-SHAKE opens to the right, every modulator sits next to its knobs
+- CATCH is now called LOOP. The display always tells you if you hear LIVE or LOOP, click it to switch
+- DRAG OUT works right away, it switches LOOP on by itself
+- A new housing without screws: effects, chops and buttons each have their own plate
+### Fixed
+- A loud click that could happen when MILK-SHAKE made chops extremely short
+
 ## 1.0.0 (2026-12-28)
 ### New
 - First version: chops the last 1, 2 or 4 bars into 2 to 32 pieces and falls apart in time

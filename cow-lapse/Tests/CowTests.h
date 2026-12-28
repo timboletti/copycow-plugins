@@ -59,7 +59,7 @@ inline void common (CowProcessor& p, Host& h)
     }
     CHECK ((int) states.size() == p.numPresets(), "Alle Einstellungen verschieden (" << (int) states.size() << ")"); CHECK (broken == 0, "Alle Presets sauber (" << broken << " kaputt)");
     CHECK (low > -7 && high < 6, "Presets aehnlich laut wie der Eingang: " << low << " dB (" << lowName << ") bis " << high << " dB (" << highName << ")");
-    int bad = 0; for (int i = 0; i < 60; ++i) { p.randomise(); p.randomiseMods(); const auto out = run (p, h, in, sr, 256); bad += ! clean (out) || out.getMagnitude (0, out.getNumSamples()) > 3.5f || rms (out, 24000) < 0.002; } CHECK (bad == 0, "60 mal RANDOM ueberall: sauber und hoerbar (" << bad << ")");
+    int bad = 0; for (int i = 0; i < 300; ++i) { p.randomise(); p.randomiseMods(); const auto out = run (p, h, in, sr, 256); bad += ! clean (out) || out.getMagnitude (0, out.getNumSamples()) > 3.5f || rms (out, 24000) < 0.002; } CHECK (bad == 0, "300 mal RANDOM ueberall: sauber und hoerbar (" << bad << ")");
     p.clearMods();
     for (double rate : { 44100.0, 88200.0, 96000.0, 192000.0 }) { p.loadPreset (12); const auto x = reese (rate, 1); const auto y = run (p, h, x, rate, 333); CHECK (clean (y) && rms (y, (int) rate / 4) > 0.01, "Samplerate " << rate << ", Latenz " << p.getLatencySamples()); }
     // Fester Aufbau statt Zufall: frei laufend muss alles bitgenau gleich sein, im Takt darf ein Sprung um ein Teilstueck (32 Samples) verrutschen

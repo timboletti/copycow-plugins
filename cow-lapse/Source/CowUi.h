@@ -7,7 +7,7 @@
 namespace cowui
 {
 using namespace juce;
-constexpr int W = 960, SW = W - 80, drawerHeight = 376;   // SW: Breite der Displays
+constexpr int W = 1064, DW = W, SW = 880, MW = 424, MH = 934, gap = 6;   // SW: Breite des grossen Displays, MW x MH: Schublade rechts
 const Colour ink (0xffffffff), neon (0xffff2d8e), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xffff2d8e), dark (0xff060608), pale (0xffb3a6ea), plum (0xff34142a), purple (0xff8f1d55), night (0xff1b1546);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
@@ -113,19 +113,25 @@ public:
 
     void setScreen (std::unique_ptr<Screen>, int y);
     void addKnob (KnobSpec);
-    void addPress (Rectangle<int>, const String& name, std::function<void()>);
+    void addPress (Rectangle<int>, const String& name, std::function<void()>, const String& tip = {}); void place (Component&, Rectangle<int>);
     void finish();                                 // nach allen Reglern aufrufen
     void attachLamp (copycow::UpdateLamp&, const String& folder);   // zuletzt im Konstruktor
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
     void say (const String& a, const String& b) { screen->message (a, b); }
     void setMapping (int slot); void assign (int target, bool add);
-    void setLook (int); void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
+    void tag (Graphics&, const String&, float x, float y); void setLook (int); void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;
-    CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, closedSize = 0, autoSize = 0, state = -1, flash = 0;
+    CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, closedSize = 0, autoSize = 0, fitting = 0, state = -1, flash = 0;
     std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr;
-    TooltipWindow tooltips { this, 400 };
+    struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
+    {
+        static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xffeef2ff)); TextLayout l; l.createLayout (a, w); return l; }
+        Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
+        void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (dark); g.setColour (neon); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
+    } tipLook;
+    TooltipWindow tooltips { this, 700 };
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

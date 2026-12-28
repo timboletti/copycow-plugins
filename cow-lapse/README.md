@@ -11,4 +11,8 @@ Glitch-Effekt (VST3, macOS). Schneidet die letzten 1, 2 oder 4 Takte in Chops, s
 - MILK-SHAKE: HIT und DICE loesen bei jedem Chop aus, nicht beim Eingang
 - Ziele der Modulation nie umsortieren, neue ans Ende von `kOwn`
 - Gehaeuse: `design/`, gerendert mit `render_device.py` aus dem Design-Kit und den Zusaetzen in `design/farben.txt`
+- MASTER sitzt hinter allem, nicht in Presets, RANDOM oder DRAG OUT. 0,75 = 0 dB
+- Schalter COW: an die Kuh, aus die Wellenform (`paintWave`). Beide zeichnen aus denselben Spalten (`col`)
+- Drei Platten: EFFECTS, CHOPS, PLAY. Der Parameter von LOOP heisst wegen alter Projekte weiter `catch`
+- Keine Schrauben und keine schwarzen Schilder auf den Platten, nur Schrift, von Tim so gewuenscht (28.12.2026)
 - Tests: `-DCOW_TESTS=ON`, mit Ordner als Argument auch Bilder und Bedienung

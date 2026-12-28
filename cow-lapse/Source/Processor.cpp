@@ -7,14 +7,14 @@ static CowProcessor::Layout makeLayout()
 {
     CowProcessor::Layout l; using P = CowProcessor; using H = LapseProcessor; const Settings def; const char* names[kKnobs] = { "Stripes", "Shift", "Fade", "Shuffle", "Twins", "Mutate", "Mix", "Dry Wet", "Repeat Size", "Pitch Tune", "Crush Grit", "Reverse Chunks", "Half Stretch", "Stop Curve", "Mute Holes", "Repeat Amount", "Reverse Amount", "Half Amount", "Pitch Amount", "Stop Amount", "Crush Amount", "Mute Amount" };
     for (int k = 0; k < kKnobs; ++k) P::knob (l, H::knobId (k), names[k], def.v[(size_t) k]);
-    P::choice (l, "cut", "Cut", { "GRID", "HITS", "FREE" }, 0); P::choice (l, "bars", "Bars", { "1", "2", "4" }, 1); P::flag (l, "keepOne", "Keep The One", true); P::flag (l, "fx", "Effects", true); P::flag (l, "catch", "Catch", false); P::flag (l, "on", "On", true); P::knob (l, "from", "Part Start", 0); P::knob (l, "to", "Part End", 1);
+    P::choice (l, "cut", "Cut", { "GRID", "HITS", "FREE" }, 0); P::choice (l, "bars", "Bars", { "1", "2", "4" }, 1); P::flag (l, "keepOne", "Keep The One", true); P::flag (l, "fx", "Effects", true); P::flag (l, "catch", "Loop", false); P::flag (l, "on", "On", true); P::knob (l, "from", "Part Start", 0); P::knob (l, "to", "Part End", 1); P::knob (l, "master", "Master", 0.75f);
     P::addMods (l, H::own(), { Shuffle, Tune, Size, Twins, Grit, Shift, DryWet, Mix });
     return l;
 }
 LapseProcessor::LapseProcessor() : CowProcessor (makeLayout(), "COWLAPSE", own())
 {
     auto raw = [this] (const char* id) { return apvts.getRawParameterValue (id); };
-    for (int k = 0; k < kKnobs; ++k) p.knob[(size_t) k] = raw (knobId (k)); p.mode = raw ("cut"); p.bars = raw ("bars"); p.one = raw ("keepOne"); p.fx = raw ("fx"); p.caught = raw ("catch"); p.on = raw ("on"); p.a = raw ("from"); p.b = raw ("to");
+    for (int k = 0; k < kKnobs; ++k) p.knob[(size_t) k] = raw (knobId (k)); p.mode = raw ("cut"); p.bars = raw ("bars"); p.one = raw ("keepOne"); p.fx = raw ("fx"); p.caught = raw ("catch"); p.on = raw ("on"); p.a = raw ("from"); p.b = raw ("to"); master = raw ("master");
     dice.s = (uint32_t) random.nextInt() | 1; loadPreset (0); history.clear();
 }
 Settings LapseProcessor::settings (const float* o) const
@@ -31,13 +31,19 @@ static std::unique_ptr<Clip> fitted (const Clip& c, double sr)
 }
 void LapseProcessor::prepareEngine (double sr)
 {
-    if (auto c = engine.grab()) { clip = std::move (c); clipId = engine.frozenId.load(); } engine.prepare (sr); setLatencySamples (0);
+    if (auto c = engine.grab()) { clip = std::move (c); clipId = engine.frozenId.load(); } engine.prepare (sr); gain = -1; setLatencySamples (0);
     if (clip != nullptr && p.caught->load() > 0.5f) engine.give (fitted (*clip, sr));
+}
+void LapseProcessor::output (float* l, float* r, int n)
+{
+    const float want = p.on->load() > 0.5f ? masterGain (master->load()) : 1.0f, glide = 1 - (float) std::exp (-1 / (getSampleRate() * 0.01)); if (gain < 0) gain = want; float top[2] {};
+    for (int i = 0; i < n; ++i) { gain += (want - gain) * glide; if (std::abs (want - gain) < 1.0e-5f) gain = want; l[i] *= gain; r[i] *= gain; top[0] = jmax (top[0], std::abs (l[i])); top[1] = jmax (top[1], std::abs (r[i])); }
+    for (size_t c = 0; c < 2; ++c) if (top[c] > outPeak[c].load (std::memory_order_relaxed)) outPeak[c].store (top[c], std::memory_order_relaxed);
 }
 void LapseProcessor::saveExtra (ValueTree& t) const
 {
     const auto q = engine.pattern.load(); auto line = [] (auto& a, int digits) { StringArray s; for (auto x : a) s.add (digits ? String ((double) x, digits) : String ((int) x)); return s.joinIntoString (" "); };
-    t.setProperty ("cells", line (q.cells, 0), nullptr); t.setProperty ("ord", line (q.ord, 0), nullptr); t.setProperty ("len", line (q.len, 0), nullptr); t.setProperty ("count", q.n, nullptr); t.setProperty ("snap", snap, nullptr); t.setProperty ("throwA", line (q.a, 6), nullptr); t.setProperty ("throwB", line (q.b, 6), nullptr); t.setProperty ("throwT", line (q.t, 6), nullptr); t.setProperty ("throwU", line (q.u, 6), nullptr); t.setProperty ("cuts", line (q.cut, 6), nullptr);
+    t.setProperty ("cells", line (q.cells, 0), nullptr); t.setProperty ("ord", line (q.ord, 0), nullptr); t.setProperty ("len", line (q.len, 0), nullptr); t.setProperty ("count", q.n, nullptr); t.setProperty ("snap", snap, nullptr); t.setProperty ("cow", cow != 0, nullptr); t.setProperty ("throwA", line (q.a, 6), nullptr); t.setProperty ("throwB", line (q.b, 6), nullptr); t.setProperty ("throwT", line (q.t, 6), nullptr); t.setProperty ("throwU", line (q.u, 6), nullptr); t.setProperty ("cuts", line (q.cut, 6), nullptr);
     if (p.caught->load() < 0.5f) return; const int id = engine.frozenId.load();
     if (tape.id != id || tape.text.isEmpty())
     {
@@ -47,7 +53,7 @@ void LapseProcessor::saveExtra (ValueTree& t) const
 }
 void LapseProcessor::loadExtra (const ValueTree& t)
 {
-    snap = jlimit (0, 4, (int) t.getProperty ("snap", 2)); Pattern q; auto read = [&t] (const char* id, auto& a, double lo, double hi) { StringArray s; s.addTokens (t.getProperty (id).toString(), " ", ""); if (s.size() != (int) a.size()) return; for (size_t i = 0; i < a.size(); ++i) a[i] = (std::decay_t<decltype (a[0])>) jlimit (lo, hi, s[(int) i].getDoubleValue()); };
+    snap = jlimit (0, 4, (int) t.getProperty ("snap", 2)); cow = (bool) t.getProperty ("cow", true) ? 1 : 0; Pattern q; auto read = [&t] (const char* id, auto& a, double lo, double hi) { StringArray s; s.addTokens (t.getProperty (id).toString(), " ", ""); if (s.size() != (int) a.size()) return; for (size_t i = 0; i < a.size(); ++i) a[i] = (std::decay_t<decltype (a[0])>) jlimit (lo, hi, s[(int) i].getDoubleValue()); };
     q.roll (dice); read ("cells", q.cells, 0, 254); read ("ord", q.ord, 0, kMax - 1); read ("len", q.len, 0, kMax - 1); read ("throwA", q.a, 0, 0.999999); read ("throwB", q.b, 0, 0.999999); read ("throwT", q.t, 0, 1); read ("throwU", q.u, 0, 1); read ("cuts", q.cut, 0, 1); q.n = jlimit (0, kMax, (int) t.getProperty ("count", 0)); engine.pattern.store (q); history.clear();
     const String text = t.getProperty ("loop").toString(); clip = nullptr; tape = {}; if (text.isEmpty()) return; MemoryBlock mb; if (! mb.fromBase64Encoding (text.fromFirstOccurrenceOf ("|", false, false))) return;
     FlacAudioFormat f; std::unique_ptr<AudioFormatReader> r (f.createReaderFor (new MemoryInputStream (mb, false), true)); if (r == nullptr || r->lengthInSamples < 64 || r->lengthInSamples > (int64) (13 * r->sampleRate)) return; const int n = (int) r->lengthInSamples; AudioBuffer<float> b (2, n); r->read (&b, 0, n, 0, true, true);
