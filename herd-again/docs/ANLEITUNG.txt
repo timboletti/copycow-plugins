@@ -33,8 +33,9 @@ Zeigt den Pegel: IN ist, was hineingeht, FX sind die Echos. Pink heisst, es wird
 DIE PLATTEN
 Jede Platte ist eine Gruppe, oben links steht, wofuer sie da ist.
 
-ROUTE
+TYPE
 MODE       wie die beiden Delays zusammenarbeiten
+DIGI       sauber und genau statt Tape. Beim Drehen an TIME zieht der Ton nicht mit
 
 ECHO
 TIME A, B  Zeit der beiden Seiten. Mit SYNC in Notenwerten, sonst in Millisekunden
@@ -48,18 +49,11 @@ PLAY
 LOOP       haelt beide Seiten als Loop
 TAPE STOP  bremst das Band und laesst es wieder anlaufen
 
-OUTPUT
-WIDE       Breite
-DUCK       Echos machen Platz, solange du spielst
-MIX        Anteil der Echos. Ganz rechts hoerst du nur Echos, auch wenn MILK-SHAKE an MIX
-           zieht. Auf einer Return-Spur ganz aufdrehen
-ON         Effekt an oder aus
-
 SOUND
 DIRT       altes Band: leiert, wird dumpf und zerrt. Bei DIGI ist es Bitcrush
 SMEAR      hintere Echos verwischen zu einer Flaeche
-TONE       links dunkel, rechts duenn
-DIGI       sauber und genau statt Tape. Beim Drehen an TIME zieht der Ton nicht mit
+LOW CUT    nimmt den Echos die Baesse, 20 bis 1200 Hz. Ganz links aus
+HIGH CUT   nimmt den Echos die Hoehen, 20 kHz bis 300 Hz. Ganz rechts aus
 
 MOOD
 DRUNK      Echos torkeln in Zeit, Tonhoehe und Panorama
@@ -68,6 +62,13 @@ SPACED OUT einzelne Echos rueckwaerts oder eine Oktave hoeher
 
 LUCK
 RANDOM     wuerfelt einen neuen Klang
+
+OUTPUT
+WIDE       Breite
+DUCK       Echos machen Platz, solange du spielst
+MIX        Anteil der Echos. Ganz rechts hoerst du nur Echos, auch wenn MILK-SHAKE an MIX
+           zieht. Auf einer Return-Spur ganz aufdrehen
+ON         Effekt an oder aus
 
 UNTEN IM DISPLAY, links fuer A, rechts fuer B
 LOOP       nur diese Seite laeuft weiter, auf der anderen spielst du neu.

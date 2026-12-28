@@ -13,8 +13,11 @@
 
 namespace herd {
 
-enum Knob { TimeA, TimeB, Repeats, Pitch, Speed, Dirt, Smear, Tone, Wide, Duck, Mix, kKnobs };
-inline const char* const kKnobNames[kKnobs] = { "TIME A", "TIME B", "REPEATS", "PITCH", "SPEED", "DIRT", "SMEAR", "TONE", "WIDE", "DUCK", "MIX" };
+enum Knob { TimeA, TimeB, Repeats, Pitch, Speed, Dirt, Smear, HighCut, Wide, Duck, Mix, LowCut, kKnobs };
+inline const char* const kKnobNames[kKnobs] = { "TIME A", "TIME B", "REPEATS", "PITCH", "SPEED", "DIRT", "SMEAR", "HIGH CUT", "WIDE", "DUCK", "MIX", "LOW CUT" };
+// Schnitte nur in den Echos. LOW CUT ganz links und HIGH CUT ganz rechts sind aus
+inline double lowCutHz (double v) { return 20 * std::pow (60.0, v); }
+inline double highCutHz (double v) { return 300 * std::pow (20000.0 / 300, v); }
 enum Mode { Sky, Pong, Moon, Ufo, kModes };
 inline const char* const kModeNames[kModes] = { "SKY", "PONG", "MOON", "UFO" };
 inline const char* const kModeKinds[kModes] = { "DUAL, A LEFT AND B RIGHT", "PING-PONG, LEFT AND RIGHT", "IN LINE, A RUNS INTO B", "CROSSED, A AND B SWAP" };
@@ -25,7 +28,7 @@ constexpr int kEchoes = 24;
 
 struct Settings
 {
-    std::array<float, kKnobs> v { 0.7f, 0.8f, 0.55f, 0.5f, 0.5f, 0.25f, 0.1f, 0.5f, 0.8f, 0, 0.5f }; int mode = 0, scale = 0; std::array<bool, 2> loop {}, rev {}, half {};
+    std::array<float, kKnobs> v { 0.7f, 0.8f, 0.55f, 0.5f, 0.5f, 0.25f, 0.1f, 1, 0.8f, 0, 0.5f, 0 }; int mode = 0, scale = 0; std::array<bool, 2> loop {}, rev {}, half {};
     bool sync = true, link = false, dub = false, last = false, drunk = false, stoned = false, spaced = false, digi = false, stop = false, on = true, wet = false;   // wet: MIX steht ganz rechts
 };
 struct Clock { double beat = 0, bpm = 120; };
@@ -86,7 +89,7 @@ public:
         sr = sampleRate; N = 1; while (N < (int) (13 * sr)) N *= 2; M = N - 1; step = sr > 150000 ? 16 : sr > 70000 ? 8 : 4; for (auto& t : tape) { t.m.assign ((size_t) (N + pad), 0); t.s.assign ((size_t) (N + pad), 0); t.low.assign ((size_t) (N / step + lowPad), 0); t.lowSum = 0; t.marks.fill (-1); t.numMarks = 0; t.fast = t.slow = t.fastH = t.slowH = 0; t.lastM = 0; t.since = 0; t.live = 1; t.phase = 0; }
         R = 1; while (R < (int) (1.5 * sr)) R *= 2; rawM.assign ((size_t) R, 0); rawS.assign ((size_t) R, 0); for (auto& l : loops) { l.m.assign ((size_t) (4.7 * sr) + 8, 0); l.s = l.m; l.on = false; }
         static const double ms[2][5] = { { 7.1, 13.1, 23.9, 41.9, 67.1 }, { 7.9, 14.3, 22.3, 44.3, 63.7 } }; for (size_t c = 0; c < 2; ++c) for (size_t k = 0; k < 5; ++k) { blur[c][k].b.assign ((size_t) (ms[c][k] * 0.001 * sr) + 1, 0); blur[c][k].p = 0; }
-        for (auto& h : heads) h = Head(); w = 0; loud = 0; count = 0; env = 0; duck = 1; stopAt = -1; stopOff = 0; stopGain = 1; wasStop = false; mix = 0; full = 0; for (auto& d : levels) for (auto& l : d) l = 0; os.prepare (sr > 150000 ? 1 : sr > 70000 ? 2 : 3); sinc = &Sinc::get(); for (auto& c : core) { c.prepare (sr * os.factor); c.set (0); } bump = {}; dubLow = {}; soft = {}; magnet = 0; pre = 1; post = 1.25f; first = true; gate = gateTo = 1; pend = false; onset = -1; inFast = inSlow = 0; inSince = 0; crushLeft = 0; held = {}; toneLo = toneHi = {}; wetEnv = 0; noise = 22222; lastMode = -1; now.store (0);
+        for (auto& h : heads) h = Head(); w = 0; loud = 0; count = 0; env = 0; duck = 1; stopAt = -1; stopOff = 0; stopGain = 1; wasStop = false; mix = 0; full = 0; for (auto& d : levels) for (auto& l : d) l = 0; os.prepare (sr > 150000 ? 1 : sr > 70000 ? 2 : 3); sinc = &Sinc::get(); for (auto& c : core) { c.prepare (sr * os.factor); c.set (0); } bump = {}; dubLow = {}; soft = {}; magnet = 0; pre = 1; post = 1.25f; first = true; gate = gateTo = 1; pend = false; onset = -1; inFast = inSlow = 0; inSince = 0; crushLeft = 0; held = {}; toneLo = toneHi = {}; cuts = {}; wetEnv = 0; noise = 22222; lastMode = -1; now.store (0);
     }
     static constexpr int kEvents = 64;
     struct Event { std::atomic<int64_t> at { 0 }; std::atomic<float> size { 0 }; std::atomic<int> kind { 0 }; };   // kind 0 und 1: Band A und B, 2: Eingang
@@ -147,7 +150,7 @@ private:
 
     void update (const Settings& s, const Clock& clock, bool playing)
     {
-        searches = 0; const bool jump = first || s.mode != lastMode; lastMode = s.mode; lay (s, clock.bpm, echoes); const double t = (double) w / sr; for (int k : { (int) Dirt, (int) Tone, (int) Smear }) { auto& q = soft[(size_t) k]; q += (s.v[(size_t) k] - q) * (first ? 1.0f : 0.08f); if (std::abs (q - s.v[(size_t) k]) < 1.0e-4f) q = s.v[(size_t) k]; } const float dirt = s.digi ? 0 : soft[Dirt];
+        searches = 0; const bool jump = first || s.mode != lastMode; lastMode = s.mode; lay (s, clock.bpm, echoes); const double t = (double) w / sr; for (int k : { (int) Dirt, (int) LowCut, (int) HighCut, (int) Smear }) { auto& q = soft[(size_t) k]; q += (s.v[(size_t) k] - q) * (first ? 1.0f : 0.08f); if (std::abs (q - s.v[(size_t) k]) < 1.0e-4f) q = s.v[(size_t) k]; } const float dirt = s.digi ? 0 : soft[Dirt];
         // LAST NOTE: Nach einer Pause kommt der letzte Ton nachtraeglich aufs Band
         const double gap = cow::clamp (std::min (seconds (s, 0, clock.bpm), seconds (s, 1, clock.bpm)) * 1.2, 0.12, 0.6);
         if (s.last && pend && (double) (w - onset) > gap * sr)
@@ -252,8 +255,10 @@ private:
     void finish (float* L, float* Rr, int n, const Settings& s, float* wl, float* wr, float* xl, float* xr)
     {
         for (size_t c = 0; c < 2; ++c) { float* x = c ? xr : xl; for (auto& a : blur[c]) { const int len = (int) a.b.size(); for (int j = 0; j < n; ++j) { float& b = a.b[(size_t) a.p]; const float d = b, v = x[j] + d * 0.64f; b = v; x[j] = d - v * 0.64f; if (++a.p >= len) a.p = 0; } } }
-        const float tw = s.digi ? 0 : soft[Dirt], grit = soft[Dirt], tone = soft[Tone], amount = std::min (1.0f, tw * 8), drive = 1 + tw * 2.4f, makeup = 1.5f / std::pow (drive, 0.72f), steps = std::pow (2.0f, 13 - grit * 9.5f), hold = (1 + grit * grit * 15) * (float) (sr / 48000); const bool crush = s.digi && grit > 0.02f;
-        const float lo = 1 - (float) std::exp (-2 * cow::pi * std::min (tone < 0.5f ? 400 * std::pow (55.0, tone * 2.0) : 22000.0, sr * 0.45) / sr), hi = 1 - (float) std::exp (-2 * cow::pi * (tone > 0.5f ? 25 * std::pow (60.0, (tone - 0.5) * 2) : 25.0) / sr), mc = 1 - (float) std::exp (-1 / (0.02 * sr)), want = s.on ? s.v[Mix] : 0.0f; float peak = 0;
+        const float tw = s.digi ? 0 : soft[Dirt], grit = soft[Dirt], amount = std::min (1.0f, tw * 8), drive = 1 + tw * 2.4f, makeup = 1.5f / std::pow (drive, 0.72f), steps = std::pow (2.0f, 13 - grit * 9.5f), hold = (1 + grit * grit * 15) * (float) (sr / 48000); const bool crush = s.digi && grit > 0.02f;
+        const float lo = 1 - (float) std::exp (-2 * cow::pi * std::min (22000.0, sr * 0.45) / sr), hi = 1 - (float) std::exp (-2 * cow::pi * 25 / sr), mc = 1 - (float) std::exp (-1 / (0.02 * sr)), want = s.on ? s.v[Mix] : 0.0f; float peak = 0;
+        // 12 dB je Oktave. Die Filter laufen immer mit, darum knackt das Einschalten nicht
+        cow::Coef cutLow, cutHigh; cutLow.set (lowCutHz (soft[LowCut]), sr, 0.7071); cutHigh.set (std::min (highCutHz (soft[HighCut]), sr * 0.45), sr, 0.7071); const float useLow = std::min (1.0f, soft[LowCut] * 25), useHigh = std::min (1.0f, (1 - soft[HighCut]) * 25);
         // Band und Begrenzer laufen achtfach ueberabgetastet, damit nur Obertoene entstehen und nichts zurueckspiegelt
         cow::Coef belly; belly.set (85, sr, 0.9); for (int j = 0; j < n; ++j)
         {
@@ -272,14 +277,14 @@ private:
         {
             float l = wl[j], r = wr[j];
             if (crush) { if (--crushLeft <= 0) { crushLeft += hold; held[0] = std::round (l * steps) / steps; held[1] = std::round (r * steps) / steps; } l = held[0]; r = held[1]; }
-            float* x[2] = { &l, &r }; for (size_t c = 0; c < 2; ++c) { toneLo[c] += (*x[c] - toneLo[c]) * lo; toneHi[c] += (toneLo[c] - toneHi[c]) * hi; *x[c] = (toneLo[c] - toneHi[c]) * gainNow[(size_t) j]; }
+            float* x[2] = { &l, &r }; for (size_t c = 0; c < 2; ++c) { toneLo[c] += (*x[c] - toneLo[c]) * lo; toneHi[c] += (toneLo[c] - toneHi[c]) * hi; double y = toneLo[c] - toneHi[c], p, b, h; cuts[c][0].tick (y, cutLow, p, b, h); y += (h - y) * useLow; cuts[c][1].tick (y, cutHigh, p, b, h); y += (p - y) * useHigh; *x[c] = (float) y * gainNow[(size_t) j]; }
             mix += (want - mix) * mc; if (std::abs (want - mix) < 1.0e-5f) mix = want; full += ((s.on && s.wet ? 1.0f : 0.0f) - full) * mc; if (full > 0.99999f) full = 1; const float dg = (1 - mix * mix) * (1 - full), wg = 1.3f * mix * (2 - mix); L[j] = L[j] * dg + l * wg; Rr[j] = Rr[j] * dg + r * wg; peak = std::max (peak, std::max (std::abs (l), std::abs (r)));
         }
         wetLevel.store (s.on ? peak : 0, std::memory_order_relaxed);
     }
 
     double sr = 48000; int N = 1, M = 0, R = 1, lastMode = -1; int64_t w = 0, count = 0, onset = -1; std::array<Tape, 2> tape; std::array<Loop, 2> loops; std::vector<float> rawM, rawS; std::array<std::array<Blur, 5>, 2> blur; std::array<Head, kEchoes> heads; Echoes echoes;
-    int step = 4, searches = 0; int64_t loud = 0; const Sinc* sinc = nullptr; cow::Resampler os; std::array<TapeCore, 2> core; std::array<cow::Svf, 2> bump; std::array<std::array<cow::Svf, 4>, 2> dubLow; std::array<float, kKnobs> soft {}; float magnet = 0, pre = 1, post = 1.25f;
+    int step = 4, searches = 0; int64_t loud = 0; const Sinc* sinc = nullptr; cow::Resampler os; std::array<TapeCore, 2> core; std::array<cow::Svf, 2> bump; std::array<std::array<cow::Svf, 2>, 2> cuts; std::array<std::array<cow::Svf, 4>, 2> dubLow; std::array<float, kKnobs> soft {}; float magnet = 0, pre = 1, post = 1.25f;
     std::array<double, 32> wob {}, stopNow {}; std::array<float, 32> gainNow {}; std::array<float, 2> held {}, toneLo {}, toneHi {};
     float env = 0, duck = 1, gate = 1, gateTo = 1, mix = 0, full = 0, wetEnv = 0, crushLeft = 0; double inFast = 0, inSlow = 0, inSince = 0, stopAt = -1, stopOff = 0, stopGain = 1; uint32_t noise = 1; bool feedBoth = false, pend = false, first = true, wasStop = false;
 };

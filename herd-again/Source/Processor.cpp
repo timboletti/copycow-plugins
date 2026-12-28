@@ -4,10 +4,10 @@ using namespace juce;
 
 static CowProcessor::Layout makeLayout()
 {
-    CowProcessor::Layout l; using P = CowProcessor; using H = HerdProcessor; const herd::Settings def; const char* names[herd::kKnobs] = { "Time A", "Time B", "Repeats", "Pitch", "Speed", "Dirt", "Smear", "Tone", "Wide", "Duck", "Mix" };
+    CowProcessor::Layout l; using P = CowProcessor; using H = HerdProcessor; const herd::Settings def; const char* names[herd::kKnobs] = { "Time A", "Time B", "Repeats", "Pitch", "Speed", "Dirt", "Smear", "High Cut", "Wide", "Duck", "Mix", "Low Cut" };
     P::choice (l, "mode", "Mode", StringArray (herd::kModeNames, herd::kModes), 0); for (int k = 0; k < herd::kKnobs; ++k) P::knob (l, H::knobId (k), names[k], def.v[(size_t) k]); P::choice (l, "scale", "Scale", StringArray (herd::kScaleNames, herd::kScales), 0);
     const char* flags[H::kFlags] = { "Loop A", "Loop B", "Reverse A", "Reverse B", "Half A", "Half B", "Sync", "Link", "Overdub", "Last Note", "Drunk", "Stoned", "Spaced Out", "Digi", "Tape Stop", "On" }; for (int f = 0; f < H::kFlags; ++f) P::flag (l, H::flagId (f), flags[f], f == H::Sync || f == H::On);
-    P::addMods (l, H::own(), { herd::Pitch, herd::Wide, herd::Mix, herd::Repeats, herd::Dirt, herd::Tone, herd::Smear, herd::Speed });
+    P::addMods (l, H::own(), { herd::Pitch, herd::Wide, herd::Mix, herd::Repeats, herd::Dirt, herd::HighCut, herd::Smear, herd::Speed });
     return l;
 }
 HerdProcessor::HerdProcessor() : CowProcessor (makeLayout(), "HERDAGAIN", own())
@@ -33,7 +33,8 @@ namespace
 {
 using namespace herd; using H = HerdProcessor;
 constexpr float T32 = 0, S16 = .2f, T8 = .3f, D16 = .4f, E8 = .5f, T4 = .6f, D8 = .7f, Q4 = .8f, D4 = .9f;
-struct Recipe { const char* name; int mode; std::array<float, kKnobs> v; int f1 = -1, f2 = -1, scale = 0; };          // TIME A, B, REPEATS, PITCH, SPEED | DIRT, SMEAR, TONE, WIDE, DUCK, MIX
+constexpr int Tone = HighCut;   // In der Liste steht hier eine Klangfarbe: unter .5 dunkel, darueber duenn. cuts() macht daraus LOW CUT und HIGH CUT
+struct Recipe { const char* name; int mode; std::array<float, LowCut> v; int f1 = -1, f2 = -1, scale = 0; };          // TIME A, B, REPEATS, PITCH, SPEED | DIRT, SMEAR, TONE, WIDE, DUCK, MIX
 struct Bank { const char* name; Recipe r[6]; };
 const Bank banks[7] = {
  { "DUB", {
@@ -91,6 +92,11 @@ const Mood moods[10] = { { "PLAIN", 0, 0, 0, 0, 0, 0, 0, 0 }, { "WARM", .03f, 0,
 // Laune * 6 + Rezept, je Bank. Nur was sich hoerbar unterscheidet: WARM, BRIGHT, POLITE, BLURRY und RUSTY sind kaum vom Rezept zu trennen
 const std::vector<int> kept[7] = {
  { 0, 1, 2, 3, 4, 5, 33, 38, 39, 41 }, { 0, 1, 2, 3, 4, 5, 30, 32, 34, 35, 36, 37, 38, 41 }, { 0, 1, 2, 3, 4, 5, 34 }, { 1, 2, 3, 4, 5, 15, 17, 34 }, { 0, 1, 3, 4, 5, 20, 35 }, { 0, 1, 2, 3, 4, 5, 32 }, { 0, 1, 2, 3, 4, 5, 17, 39 } };
+void cuts (float* v, float tone)
+{
+    v[HighCut] = tone < .48f ? jlimit (0.2f, 1.0f, (float) (std::log (400 * std::pow (55.0, tone * 2.0) * 1.5 / 300) / std::log (20000.0 / 300))) : 1.0f;
+    v[LowCut] = tone > .52f ? jlimit (0.0f, 1.0f, (float) (std::log (jmax (20.0, 25 * std::pow (60.0, (tone - .5) * 2) * 0.8) / 20) / std::log (60.0))) : 0.0f;
+}
 struct Pick { const Recipe& r; const Mood& m; };
 Pick pick (int i) { size_t b = 0; while (i >= (int) kept[b].size()) i -= (int) kept[b++].size(); const int k = kept[b][(size_t) i]; return { banks[b].r[k % 6], moods[k / 6] }; }
 }
@@ -100,15 +106,15 @@ String HerdProcessor::bankName (int b) const { return banks[b].name; }
 String HerdProcessor::presetTitle (int i) const { const auto q = pick (i); return (&q.m == moods ? String() : String (q.m.name) + " ") + q.r.name; }
 void HerdProcessor::applyPreset (int i)
 {
-    const auto q = pick (i); const auto& r = q.r; const auto& m = q.m; auto v = r.v; auto add = [&v] (int k, float d, float lo, float hi) { v[(size_t) k] = jlimit (lo, hi, v[(size_t) k] + d); };
-    add (Repeats, m.rep, .1f, .95f); add (Pitch, m.pitch, 0, 1); add (Speed, m.speed, 0, 1); add (Dirt, m.dirt, 0, 1); add (Smear, m.smear, 0, 1); add (Tone, m.tone, .2f, .8f); add (Duck, m.duck, 0, .9f); add (Mix, m.mix, .2f, .7f);
+    const auto q = pick (i); const auto& r = q.r; const auto& m = q.m; std::array<float, kKnobs> v {}; std::copy (r.v.begin(), r.v.end(), v.begin()); auto add = [&v] (int k, float d, float lo, float hi) { v[(size_t) k] = jlimit (lo, hi, v[(size_t) k] + d); };
+    add (Repeats, m.rep, .1f, .95f); add (Pitch, m.pitch, 0, 1); add (Speed, m.speed, 0, 1); add (Dirt, m.dirt, 0, 1); add (Smear, m.smear, 0, 1); add (Tone, m.tone, .2f, .8f); cuts (v.data(), v[Tone]); add (Duck, m.duck, 0, .9f); add (Mix, m.mix, .2f, .7f);
     setParam ("mode", (float) r.mode); for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (v[(size_t) k] * 100) / 100); setParam ("scale", (float) r.scale); for (int f = 0; f < On; ++f) setParam (flagId (f), f == r.f1 || f == r.f2 || f == Sync ? 1.0f : 0.0f);
 }
 void HerdProcessor::randomise()
 {
     static const StringArray a { "SECOND", "LATE", "LOST", "DIZZY", "LUNAR", "MUDDY", "BORROWED", "SLEEPY", "RUBBER", "MIDNIGHT", "WOBBLY", "FAMOUS" }, n { "BALLOON", "HERD", "SERVE", "COWBELL", "TRACTOR", "ORBIT", "PASTURE", "RETURN", "MILKMAN", "JOYRIDE", "ABDUCTION", "MOOD" };
     const float times[] = { E8, T4, D8, Q4, D4, T8, D16 }; auto maybe = [this] (float c) { return random.nextFloat() < c; }; const int ta = random.nextInt (7), tb = (ta + 1 + random.nextInt (6)) % 7;
-    setParam ("mode", (float) random.nextInt (kModes)); const float set[kKnobs] = { times[ta], times[tb], in (.4f, .78f), maybe (.3f) ? .5f : in (.1f, .95f), maybe (.5f) ? .5f : in (.1f, .85f), in (0, .75f), maybe (.5f) ? .1f : in (.3f, 1), in (.35f, .65f), in (.6f, 1), maybe (.5f) ? 0 : in (.2f, .7f), in (.42f, .58f) }; for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (set[k] * 100) / 100);
+    setParam ("mode", (float) random.nextInt (kModes)); float set[kKnobs] = { times[ta], times[tb], in (.4f, .78f), maybe (.3f) ? .5f : in (.1f, .95f), maybe (.5f) ? .5f : in (.1f, .85f), in (0, .75f), maybe (.5f) ? .1f : in (.3f, 1), maybe (.5f) ? 1 : in (.5f, .9f), in (.6f, 1), maybe (.5f) ? 0 : in (.2f, .7f), in (.42f, .58f), maybe (.5f) ? 0 : in (.15f, .55f) }; for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (set[k] * 100) / 100);
     setParam ("scale", maybe (.6f) ? 0 : (float) (1 + random.nextInt (4))); const float chance[On] = { 0, 0, .15f, .2f, 0, 0, 1, 0, 0, .1f, .25f, .2f, .25f, .25f, 0 }; for (int f = RevA; f < On; ++f) if (f != HalfA && f != HalfB && f != Dub) setParam (flagId (f), f == Sync || maybe (chance[f]) ? 1.0f : 0.0f);   // laufende Loops bleiben
     presetName = a[random.nextInt (a.size())] + " " + n[random.nextInt (n.size())]; dirty = false;
 }

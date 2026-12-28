@@ -7,7 +7,7 @@ class HerdProcessor : public CowProcessor
 public:
     HerdProcessor();
     static const juce::StringArray& own() { static const juce::StringArray a (herd::kKnobNames, herd::kKnobs); return a; }
-    static const char* knobId (int k) { static const char* const id[herd::kKnobs] = { "timeA", "timeB", "repeats", "pitch", "speed", "dirt", "smear", "tone", "wide", "duck", "mix" }; return id[k]; }
+    static const char* knobId (int k) { static const char* const id[herd::kKnobs] = { "timeA", "timeB", "repeats", "pitch", "speed", "dirt", "smear", "highcut", "wide", "duck", "mix", "lowcut" }; return id[k]; }
     enum Flag { LoopA, LoopB, RevA, RevB, HalfA, HalfB, Sync, Link, Dub, Last, Drunk, Stoned, Spaced, Digi, Stop, On, kFlags };
     static const char* flagId (int f) { static const char* const id[kFlags] = { "loopA", "loopB", "revA", "revB", "halfA", "halfB", "sync", "link", "overdub", "lastNote", "drunk", "stoned", "spaced", "digi", "tapeStop", "on" }; return id[f]; }
 

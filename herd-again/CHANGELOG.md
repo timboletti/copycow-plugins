@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 (2026-12-28)
+### New
+- LOW CUT and HIGH CUT for the echoes, each with its own knob. They replace TONE, which could only do one of the two
+### Changed
+- OUTPUT with WIDE, DUCK, MIX and ON sits at the bottom right, as on the other devices
+- DIGI moved next to MODE, and DRUNK, STONED and SPACED OUT are evenly spaced
+- The presets use the new filters, so some of them sound a little different
+
 ## 1.5.0 (2026-12-28)
 ### New
 - A small level display next to the big one: IN is your sound, FX the echoes. It replaces the row of red lamps
