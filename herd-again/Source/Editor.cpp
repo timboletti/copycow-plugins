@@ -281,7 +281,7 @@ HerdEditor::HerdEditor (HerdProcessor& p) : CowEditor (p, 828, "HERD-AGAIN", "YO
     for (int k = 0; k < kKnobs; ++k) { const char* label = kKnobNames[k]; const String id = HP::knobId (k); const bool big = k < Speed; addKnob ({ [label] { return String (label); }, [id] { return id; }, big ? 228 + 132 * (float) k : 100 + 92 * (float) (k - Speed), big ? 526.0f : 686.0f, big ? 54.0f : 34.0f, big ? 598.0f : 743.0f, big ? 28.0f : 22.0f, k, label }); }
     button ({ 706, 480, 92, 92 }, "LOOP", [this] { loopAll(); }); button ({ 806, 480, 92, 92 }, "TAPE STOP", [this] { tapeStop(); }); button ({ 916, 506, 68, 68 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 1006, 506, 68, 68 }, "ON", [this] { toggle ("on", "HERD-AGAIN"); });
     const char* names[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; const int at[] = { 748, 848, 950, 1040 }; for (int i = 0; i < 4; ++i) { const String n (names[i]); const String id (HP::flagId (HP::Drunk + i)); button ({ at[i] - 36, 622, 72, 108 }, n, [this, id, n] { toggle (id, n); }); }
-    finish();
+    finish(); updates.attach (content(), *badge, screen->getBounds().reduced (3), pixelFace(), "herd-again", "HERD-AGAIN", JucePlugin_VersionString);
 }
 void HerdEditor::pullForTest (int side, float x, float y) { stage->zone = side; stage->pull[0] = x; stage->pull[1] = y; }
 float HerdEditor::shine (int d) const { float m = 0; for (size_t i = 0; i < kEchoes; ++i) if (stage->aim[i].g > 0 && stage->aim[i].d == d) m = jmax (m, stage->glow (i, 6) * std::sqrt (stage->aim[i].g)); return m; }

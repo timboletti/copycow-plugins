@@ -207,7 +207,7 @@ dict(id='deja-moo',name='DEJA-MOO',zusatz='HEARD THIS BULL BEFORE',art='Digital 
  lang='Let it roll new echoes until you hear something you like, then press KEEP IT. The pattern repeats, or plays the same marbles in a different order. Each echo plays the whole hit like a sampler, so pitched echoes stay clean.',
  lack='#93a51e',tinte=[S,S,S],regler=[],taster=[],schalter='')]
 MEHR['cow-rus']=['Chorus after the Juno-60, two speeds','TWINS: one copy tuned up on the left, one down on the right','MONO SUB, SAFE and a mono meter against thin mixes','KICK leaves drum hits dry and in the middle','420 presets and '+MS]
-MEHR['herd-again']=['Four modes: SKY, PONG, MOON and UFO','LOOP, REVERSE and HALF for each side, plus OVERDUB','Tape that follows in pitch, or clean DIGI','Pull the picture to change time, pitch and width','420 presets and '+MS]
+MEHR['herd-again']=['Four modes: SKY, PONG, MOON and UFO','LOOP, REVERSE and HALF for each side, plus OVERDUB','Tape that follows in pitch, or clean DIGI','Pull the picture to change time, pitch and width','Presets and '+MS]
 MEHR['deja-moo']=['Patterns from 1 to 16 marbles','Pitches that slide, or snap to scales, chords and octaves','Click a marble to roll only that one','No latency','420 presets and '+MS]
 A['cow-rus']=dict(start=['Drop CC COW-RUS on a synth track.','Press I and turn up STRETCH. The wider, the longer the cow.','Hold BOING for a moment and let go.'],
  teile=[('THE RED BUTTONS',[('I','Slow chorus after the Juno-60'),('II','Faster chorus. Both together shimmer fast'),('TWINS','Two copies, one a little higher on the left, one lower on the right'),('MONO','Lets you listen in mono. Remember to switch it off again')]),

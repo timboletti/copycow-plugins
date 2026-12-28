@@ -307,12 +307,13 @@ void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::mov
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
 void CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f) { auto* b = device->presses.add (new Press (n, std::move (f))); b->setTooltip (n); b->setBounds (r); device->addAndMakeVisible (b); }
 void CowEditor::redraw() { device->repaint(); }
+Component& CowEditor::content() { return *device; }
 void CowEditor::redraw (Rectangle<int> r) { device->repaint (r); }
 void CowEditor::finish()
 {
     for (int i = 0; i < (int) specs.size(); ++i) { auto& s = specs[(size_t) i]; auto* k = device->knobs.add (new Knob (*this, i)); device->addAndMakeVisible (k); k->setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (6).toNearestInt()); }
     const int fy = H - 29; addPress ({ 30, fy - 17, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; applySize(); say ("SIZE", "90%"); }); addPress ({ 92, fy - 17, 32, 34 }, "Smaller", [this] { stepSize (-1); }); addPress ({ 124, fy - 17, 32, 34 }, "Bigger", [this] { stepSize (1); });
-    addPress ({ 850, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); device->presses.getLast()->setMouseCursor (MouseCursor::NormalCursor); addPress ({ 1032, fy - 33, 56, 62 }, "MILK-SHAKE", [this] { toggleDrawer(); });
+    addPress ({ 850, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); badge = device->presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); addPress ({ 1032, fy - 33, 56, 62 }, "MILK-SHAKE", [this] { toggleDrawer(); });
     const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 547 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); });
     drawer = std::make_unique<Drawer> (*this); addChildComponent (*drawer); drawer->setBounds (0, H + 8, W, drawerHeight); drawer->setVisible (proc.modOpen);
     mapLayer = std::make_unique<MapLayer> (*this); addChildComponent (*mapLayer); mapLayer->setBounds (0, 0, W, H); applySize(); startTimerHz (30);

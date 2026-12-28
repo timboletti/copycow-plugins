@@ -27,7 +27,7 @@ double HerdProcessor::getTailLengthSeconds() const
 }
 
 //==============================================================================
-// 420 Presets: erstes Wort = Laune (10), Rest = Rezept (7 Baenke zu 6)
+// Presets: ein Rezept, manchmal mit einer Laune davor. Welche es gibt, steht in "kept", ausgesucht per Klangvergleich (CowTests <Ordner> presets)
 namespace
 {
 using namespace herd; using H = HerdProcessor;
@@ -87,12 +87,19 @@ const Bank banks[7] = {
 struct Mood { const char* name; float rep, pitch, speed, dirt, smear, tone, duck, mix; };
 const Mood moods[10] = { { "PLAIN", 0, 0, 0, 0, 0, 0, 0, 0 }, { "WARM", .03f, 0, 0, .15f, .08f, -.08f, 0, .01f }, { "SHORT", -.20f, 0, 0, -.05f, -.05f, .03f, 0, 0 }, { "ENDLESS", .16f, 0, 0, .04f, .12f, -.03f, .12f, 0 }, { "BRIGHT", 0, .02f, 0, -.12f, 0, .10f, .05f, -.02f },
  { "SLEEPY", .04f, -.05f, .16f, .08f, .20f, -.10f, .05f, .02f }, { "NERVOUS", .02f, .04f, -.18f, .03f, 0, .04f, -.05f, -.01f }, { "POLITE", -.06f, 0, 0, -.08f, .04f, 0, .45f, 0 }, { "BLURRY", .05f, 0, .04f, .05f, .40f, -.04f, .10f, .02f }, { "RUSTY", 0, -.03f, 0, .35f, 0, -.06f, 0, .02f } };
+// Laune * 6 + Rezept, je Bank. Nur was sich hoerbar unterscheidet: WARM, BRIGHT, POLITE, BLURRY und RUSTY sind kaum vom Rezept zu trennen
+const std::vector<int> kept[7] = {
+ { 0, 1, 2, 3, 4, 5, 33, 38, 39, 41 }, { 0, 1, 2, 3, 4, 5, 30, 32, 34, 35, 36, 37, 38, 41 }, { 0, 1, 2, 3, 4, 5, 34 }, { 1, 2, 3, 4, 5, 15, 17, 34 }, { 0, 1, 3, 4, 5, 20, 35 }, { 0, 1, 2, 3, 4, 5, 32 }, { 0, 1, 2, 3, 4, 5, 17, 39 } };
+struct Pick { const Recipe& r; const Mood& m; };
+Pick pick (int i) { size_t b = 0; while (i >= (int) kept[b].size()) i -= (int) kept[b++].size(); const int k = kept[b][(size_t) i]; return { banks[b].r[k % 6], moods[k / 6] }; }
 }
+int HerdProcessor::numBanks() const { return 7; }
+int HerdProcessor::bankSize (int b) const { return (int) kept[b].size(); }
 String HerdProcessor::bankName (int b) const { return banks[b].name; }
-String HerdProcessor::presetTitle (int i) const { return (i % perBank / 6 ? String (moods[i % perBank / 6].name) + " " : String()) + banks[i / perBank].r[i % 6].name; }
+String HerdProcessor::presetTitle (int i) const { const auto q = pick (i); return (&q.m == moods ? String() : String (q.m.name) + " ") + q.r.name; }
 void HerdProcessor::applyPreset (int i)
 {
-    const auto& r = banks[i / perBank].r[i % 6]; const auto& m = moods[i % perBank / 6]; auto v = r.v; auto add = [&v] (int k, float d, float lo, float hi) { v[(size_t) k] = jlimit (lo, hi, v[(size_t) k] + d); };
+    const auto q = pick (i); const auto& r = q.r; const auto& m = q.m; auto v = r.v; auto add = [&v] (int k, float d, float lo, float hi) { v[(size_t) k] = jlimit (lo, hi, v[(size_t) k] + d); };
     add (Repeats, m.rep, .1f, .95f); add (Pitch, m.pitch, 0, 1); add (Speed, m.speed, 0, 1); add (Dirt, m.dirt, 0, 1); add (Smear, m.smear, 0, 1); add (Tone, m.tone, .2f, .8f); add (Duck, m.duck, 0, .9f); add (Mix, m.mix, .2f, .7f);
     setParam ("mode", (float) r.mode); for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (v[(size_t) k] * 100) / 100); setParam ("scale", (float) r.scale); for (int f = 0; f < On; ++f) setParam (flagId (f), f == r.f1 || f == r.f2 || f == Sync ? 1.0f : 0.0f);
 }

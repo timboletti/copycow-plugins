@@ -63,7 +63,11 @@ public:
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
-    static constexpr int perBank = 60, bankCount = 7, numPresets = perBank * bankCount;
+    virtual int bankSize (int) const = 0;                                     // Kategorien duerfen verschieden gross sein
+    int bankStart (int b) const { int n = 0; for (int i = 0; i < b; ++i) n += bankSize (i); return n; }
+    int numPresets() const { return bankStart (numBanks()); }
+    int bankOf (int i) const { int b = 0; while (b < numBanks() - 1 && i >= bankStart (b + 1)) ++b; return b; }
+    int findPreset (const juce::String& name) const { for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == name) return i; return -1; }
 
     //==============================================================================
     void prepareToPlay (double sr, int) override { rate = sr; engineMod.prepare (numOwn, -1); chunkPos = 0; envelope = fast = slow = 0; sinceHit = 1.0e6; ppqFree = 0; prepareEngine (sr); }
@@ -146,7 +150,7 @@ public:
     }
     void loadPreset (int i)
     {
-        presetIndex = (i % numPresets + numPresets) % numPresets; applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
+        const int total = numPresets(); presetIndex = (i % total + total) % total; applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
         presetName = presetTitle (presetIndex); dirty = false;
     }
 
@@ -161,7 +165,8 @@ public:
     {
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
         auto s = juce::ValueTree::fromXml (*xml); apvts.replaceState (s);
-        presetIndex = juce::jlimit (0, numPresets - 1, (int) s.getProperty ("preset", 0)); presetName = s.getProperty ("presetName", "COW").toString(); dirty = s.getProperty ("dirty", false);
+        // Preset ueber den Namen suchen, die Nummern aendern sich
+        presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = juce::jmax (0, findPreset (presetName)); dirty = s.getProperty ("dirty", false);
         look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }

@@ -1,6 +1,7 @@
 #pragma once
 #include "CowUi.h"
 #include "Processor.h"
+#include "updatelamp.h"
 
 class HerdEditor : public cowui::CowEditor
 {
@@ -16,4 +17,6 @@ private:
     void tickPanel() override;
     void button (juce::Rectangle<int>, const juce::String& name, std::function<void()>);
     HerdProcessor& herdProc; std::vector<std::pair<juce::Rectangle<int>, juce::String>> areas; float led[8] {}, meter = 0; int stopOff = 0;
+public:
+    copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };

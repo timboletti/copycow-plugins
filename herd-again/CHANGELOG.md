@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+### New
+- A small red light next to the COPYCOW badge tells you when there is an update, and what is new
+### Changed
+- Fewer presets, but every one of them is different. Your projects and your own presets stay as they are
+
 ## 1.1.0 (2026-12-28)
 ### New
 - Pull the picture: drag a side outwards for a longer TIME, up or down for PITCH. Drag the middle outwards for WIDE, up or down for REPEATS. The figures stretch, squash and spring back. Double-click a side to set PITCH back to steady

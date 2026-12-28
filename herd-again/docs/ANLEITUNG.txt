@@ -1,8 +1,8 @@
-COPYCOW HERD-AGAIN 1.1.0
+COPYCOW HERD-AGAIN 1.2.0
 You herd it twice
 
 INSTALLIEREN
-"CC HERD-AGAIN 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HERD-AGAIN 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -56,7 +56,7 @@ LAST NOTE  nur der letzte Ton vor einer Pause bekommt Echos. Weil dafuer die Pau
 SCALE      PITCH rastet auf Toene einer Tonleiter, gerechnet ab dem gespielten Ton
 
 PRESETS
-Name im Display anklicken: 420 Presets in sieben Gruppen. RANDOM wuerfelt,
+Name im Display anklicken: Presets in sieben Gruppen. RANDOM wuerfelt,
 laufende Loops bleiben dabei stehen.
 
 MILK-SHAKE, DIE MODULATION
@@ -65,6 +65,11 @@ HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke
 Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet links neben der COPYCOW-Plakette eine rote Lampe.
+Klick darauf zeigt, was neu ist. Das Plugin schaut hoechstens einmal am Tag nach und
+installiert nichts selbst. Rechtsklick auf die Plakette schaltet das Nachschauen ab.
 
 LIZENZEN
 JUCE 8 (juce.com), VT323 (SIL Open Font License).

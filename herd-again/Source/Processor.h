@@ -17,7 +17,7 @@ public:
     herd::Settings liveSettings() const { float o[herd::kKnobs]; for (int i = 0; i < herd::kKnobs; ++i) o[i] = liveOffset (i); return settings (o); }
     double getTailLengthSeconds() const override;
 
-    int numBanks() const override { return bankCount; }
+    int numBanks() const override; int bankSize (int) const override;
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;

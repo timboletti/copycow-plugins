@@ -6,7 +6,7 @@ Dual Looping Delay (VST3, macOS). Vier Modi mit je einer eigenen Szene, die Echo
 - `Source/Engine.h`: Klang. Zwei Baender (A und B), bis zu 24 Lesekoepfe, jedes Echo hat seinen eigenen. Gepitcht wird durch schnelleres oder langsameres Lesen: Der Kopf springt an jedem Anschlag auf seinen Platz zurueck, dazwischen sucht er eine Stelle, an der die Welle gleich weiterlaeuft. Tape darf dabei weit wandern (Echos werden langsamer), DIGI kaum. Das letzte Echo laeuft zurueck aufs Band. Kein fremder Code
 - Klangqualitaet: Lesen mit 48-Punkt-Sinc (Grenze sinkt beim Hochpitchen), Band (`Tape.h`, aus FAT-COW) und Begrenzer 8-fach ueberabgetastet. Die Verzoegerung davon gleichen die Lesekoepfe aus, das Plugin meldet darum 0 Samples. Messwerte: `CowTests klang`
 - `lay()` in `Engine.h` legt die Echos fuer Klang und Bild fest, beide koennen also nicht auseinanderlaufen
-- `Source/Processor.cpp`: Parameter und 420 Presets
+- `Source/Processor.cpp`: Parameter und Presets. Welche es gibt, steht in `kept`
 - `Source/Editor.cpp`: die vier Szenen, gesteuert von den Anschlaegen auf den Baendern
 - `Source/Cow*`: Geruest aus RUMI-NATE, Schrift hier immer schwarz
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Holz `laerche` und Fell `grauvieh` stehen in `design/farben.txt`
