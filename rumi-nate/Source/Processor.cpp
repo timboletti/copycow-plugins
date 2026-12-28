@@ -5,7 +5,7 @@ using namespace juce;
 static CowProcessor::Layout makeLayout()
 {
     CowProcessor::Layout l; using P = CowProcessor; StringArray rooms (rumi::kRoomNames, rumi::kRooms);
-    const float def[rumi::kKnobs] = { 0.4f, 0.55f, 0.5f, 0.5f, 0.5f, 0, 0, 0, 0, 0, 0, 0 }; const char* names[rumi::kKnobs] = { "Dry/Wet", "Belly", "Digest", "Gas", "Mood", "Chew", "Burp", "Moo", "Tail Flick", "Hiccup", "Herd", "Night" };
+    const float def[rumi::kKnobs] = { 0.4f, 0.55f, 0.5f, 0.5f, 0.5f, 0, 0, 0, 0, 0, 0, 0, 0, 1 }; const char* names[rumi::kKnobs] = { "Dry/Wet", "Belly", "Digest", "Gas", "Mood", "Chew", "Burp", "Moo", "Tail Flick", "Hiccup", "Herd", "Night", "Low Cut", "High Cut" };
     P::choice (l, "room", "Stomach", rooms, 0); for (int k = 0; k < rumi::kKnobs; ++k) P::knob (l, RumiProcessor::knobId (k), names[k], def[k]);
     P::flag (l, "hold", "Hold It In", false); P::flag (l, "tip", "Tip The Cow", false); P::flag (l, "on", "On", true);
     P::addMods (l, RumiProcessor::own(), { rumi::Mood, rumi::Gas, rumi::Gulp, rumi::Digest, rumi::Belly, rumi::Moo, rumi::Flick, rumi::Chew });
@@ -101,7 +101,7 @@ String RumiProcessor::presetTitle (int i) const { const int k = kept[i]; return 
 void RumiProcessor::applyPreset (int i)
 {
     const int k0 = kept[i]; const auto& r = banks[k0 / 60].r[k0 % 6]; const auto& m = moods[k0 % 60 / 6]; auto v = r.v; const float move[] = { m.gulp, m.belly, m.digest, m.gas, m.mood };
-    for (size_t k = 0; k < 5; ++k) v[k] = jlimit (0.02f, 1.0f, v[k] + move[k]); for (size_t k = Chew; k < kKnobs; ++k) v[k] *= m.extra; auto& a = v[(size_t) m.add]; a = jlimit (0.0f, 1.0f, a + m.addBy);
+    for (size_t k = 0; k < 5; ++k) v[k] = jlimit (0.02f, 1.0f, v[k] + move[k]); for (size_t k = Chew; k < kKnobs; ++k) v[k] *= m.extra; auto& a = v[(size_t) m.add]; a = jlimit (0.0f, 1.0f, a + m.addBy); v[LowCut] = 0; v[HighCut] = 1;
     setParam ("room", (float) r.room); for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (v[(size_t) k] * 100) / 100); setParam ("hold", 0);
 }
 void RumiProcessor::randomise()

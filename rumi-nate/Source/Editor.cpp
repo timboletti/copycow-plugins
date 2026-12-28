@@ -211,7 +211,8 @@ RumiEditor::RumiEditor (RumiProcessor& p) : CowEditor (p, 828, "RUMI-NATE", "FOU
     auto x = std::make_unique<Xray> (*this); xray = x.get(); setScreen (std::move (x), 130);
     for (int k = 0; k < kKnobs; ++k)
     {
-        const char* label = kKnobNames[k]; const String id = RumiProcessor::knobId (k); const bool main = k < Chew; const float cx = k < Mood ? 108 + 134 * (float) k : main ? 636.0f : 108 + 127 * (float) (k - Chew);
+        const char* label = kKnobNames[k]; const String id = RumiProcessor::knobId (k); const bool main = k < Chew, cut = k >= LowCut; const float cx = k < Mood ? 108 + 134 * (float) k : main ? 636.0f : 108 + 127 * (float) (k - Chew);
+        if (cut) { addKnob ({ [] { return String(); }, [id] { return id; }, k == LowCut ? 782.0f : 928.0f, 799, 17, 799, 22, k, label }); continue; }
         addKnob ({ [label, k] { return k == Gulp ? String() : String (label); }, [id] { return id; }, cx, main ? 524.0f : 688.0f, k < Mood ? 54.0f : main ? 40.0f : 34.0f, main ? 598.0f : 743.0f, k < Mood ? 28.0f : main ? 25.0f : 21.0f, k, label });
     }
     addPress ({ 714, 474, 100, 100 }, "Hold it in", [this] { hold(); }); addPress ({ 864, 504, 72, 72 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 974, 504, 72, 72 }, "On", [this] { toggle ("on", "RUMI-NATE"); }); addPress ({ 961, 652, 72, 72 }, "Tip the cow", [this] { xray->tipOver(); });
@@ -223,13 +224,14 @@ bool RumiEditor::tipping() const { return xray != nullptr && xray->phase (Xray::
 String RumiEditor::knobText (int i) const
 {
     const auto s = rumiProc.settings(); const float v = s.v[(size_t) i]; const String pc = String (roundToInt (v * 100)) + "%";
-    switch (i) { case Gulp: return v < 0.005f ? String ("DRY 100%") : v > 0.995f ? String ("WET 100%") : "WET " + pc; case Belly: return "SIZE " + String (roundToInt (sizeMetres (v))) + " M"; case Digest: { const double d = decaySeconds (v, s.room); return "DECAY " + (d < 10 ? String (d, 1) : String (roundToInt (d))) + " S"; } case Gas: return "DIFFUSION " + pc; case Mood: return (v < 0.35f ? "DARK " : v > 0.65f ? "BRIGHT " : "MILD ") + pc; default: return v < 0.015f ? String ("OFF") : pc; }
+    switch (i) { case Gulp: return v < 0.005f ? String ("DRY 100%") : v > 0.995f ? String ("WET 100%") : "WET " + pc; case Belly: return "SIZE " + String (roundToInt (sizeMetres (v))) + " M"; case Digest: { const double d = decaySeconds (v, s.room); return "DECAY " + (d < 10 ? String (d, 1) : String (roundToInt (d))) + " S"; } case Gas: return "DIFFUSION " + pc; case Mood: return (v < 0.35f ? "DARK " : v > 0.65f ? "BRIGHT " : "MILD ") + pc; case LowCut: return v < 0.015f ? String ("OFF") : String (roundToInt (lowCutHz (v))) + " HZ"; case HighCut: { const double f = highCutHz (v); return v > 0.985f ? String ("OFF") : f < 9950 ? String (f / 1000, 1) + " KHZ" : String (roundToInt (f / 1000)) + " KHZ"; } default: return v < 0.015f ? String ("OFF") : pc; }
 }
 void RumiEditor::paintPanel (Graphics& g)
 {
     for (int i = 0; i < 15; ++i) { const float x = i < 8 ? 868 + 25 * (float) i : 160 + 127 * (float) (i - 8), y = i < 8 ? 474.0f : 662.0f; light (g, { x - 10, y - 10, 20, 20 }, led[i], true, 8); }
     if (proc.value ("hold") > 0.5f) light (g, { 724, 484, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 868, 508, 64, 64 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 978, 508, 64, 64 }, 1, true, 12); if (tipping()) light (g, { 965, 656, 64, 64 }, 1, true, 12);
     handText (g, "HOLD IT IN", 764, 598, 23, 1, ink); handText (g, "RANDOM", 900, 598, 22, 1, ink); handText (g, "ON", 1010, 598, 22, 1, ink); handText (g, "TIP THE COW", 995, 743, 20, 1, ink);
+    { const Colour name = proc.look == 3 ? black : Colours::white; handText (g, "LOW CUT", 758, 799, 19, 2, name, 0.5f); handText (g, "HIGH CUT", 904, 799, 19, 2, name, 0.5f); }
     handText (g, "DRY", 106, 598, 24, 2, ink); handText (g, "WET", 118, 598, 24, 0, ink); g.drawLine (109.0f, 608, 115.0f, 588, 2.3f);   // die Handschrift hat keinen Schraegstrich
 }
 void RumiEditor::tickPanel()

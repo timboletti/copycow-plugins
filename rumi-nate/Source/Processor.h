@@ -7,7 +7,7 @@ class RumiProcessor : public CowProcessor
 public:
     RumiProcessor();
     static const juce::StringArray& own() { static const juce::StringArray a (rumi::kKnobNames, rumi::kKnobs); return a; }
-    static const char* knobId (int k) { static const char* const id[rumi::kKnobs] = { "gulp", "belly", "digest", "gas", "mood", "chew", "burp", "moo", "flick", "hiccup", "herd", "night" }; return id[k]; }
+    static const char* knobId (int k) { static const char* const id[rumi::kKnobs] = { "gulp", "belly", "digest", "gas", "mood", "chew", "burp", "moo", "flick", "hiccup", "herd", "night", "lowcut", "highcut" }; return id[k]; }
 
     void prepareEngine (double sr) override { engine.prepare (sr); setLatencySamples (0); }
     void render (float* l, float* r, int n, const float* o) override { engine.process (l, r, n, settings (o), clockNow.playing, { clockNow.beat, clockNow.bpm }); }
@@ -21,7 +21,7 @@ public:
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;
     void randomise() override;
-    bool calmTarget (int t) const override { return t == rumi::Gulp || t == rumi::Belly || t == rumi::Digest; }
+    bool calmTarget (int t) const override { return t == rumi::Gulp || t == rumi::Belly || t == rumi::Digest || t == rumi::LowCut || t == rumi::HighCut; }
     juce::AudioProcessorEditor* createEditor() override;
     rumi::Engine engine;
 private:

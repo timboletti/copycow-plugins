@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (2026-12-28)
+### New
+- LOW CUT and HIGH CUT at the bottom. They cut only the reverb, your dry signal stays as it is. Both can be modulated
+### Changed
+- In older projects, modulators that point at NEXT RATE or NEXT DEPTH need to be set again
+
 ## 1.2.0 (2026-12-28)
 ### New
 - A small red light next to the COPYCOW badge tells you when there is an update, and what is new
