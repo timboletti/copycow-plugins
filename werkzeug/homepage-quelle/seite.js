@@ -51,12 +51,12 @@
     var h = document.querySelector('[data-manual]:not([hidden]) .geschichte'); o.preventDefault(); h.open = true; h.scrollIntoView({ block: h.offsetHeight > innerHeight - 100 ? 'start' : 'center' });
   }); });
   if (stand) waehle(stand.dataset.geraet);
-  /* Handy: die Liste der Plugins kommt unter das Manual, Antippen führt zurück zum Gerät */
-  var liste = document.querySelector('.start-b .wahl .tiere'), man = document.getElementById('manual');
+  /* Handy: die Tafel THE HERD kommt unter das Manual, Antippen führt zurück zum Gerät */
+  var liste = document.querySelector('.start-b .herdentafel'), man = document.getElementById('manual');
   if (liste && man) {
     var platz = liste.parentNode, schmal = matchMedia('(max-width:720px)'), ab = document.createElement('section');
-    ab.className = 'buehne start-b auswahl'; ab.innerHTML = '<div class="platte wahl schraub"><h2 class="hand">PLAY ANOTHER ONE</h2></div>';
-    var um = function () { if (schmal.matches) { man.after(ab); ab.firstChild.appendChild(liste); } else { platz.prepend(liste); ab.remove(); } };
+    ab.className = 'buehne start-b auswahl';
+    var um = function () { if (schmal.matches) { man.after(ab); ab.appendChild(liste); } else { platz.append(liste); ab.remove(); } };
     um(); schmal.addEventListener('change', um);
     liste.addEventListener('click', function (o) { if (schmal.matches && o.target.closest('[data-waehle]')) stand.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   }
