@@ -27,6 +27,9 @@ HQ, OBEN RECHTS IM DISPLAY
 Rosa = an. Rechnet mit 4-facher statt 2-facher Abtastrate: DIRT und ZAP werden sauberer.
 Tonhoehe, Ausklang und CRUSH bleiben gleich. Presets und RANDOM lassen HQ, wie es ist.
 
+PEGEL, NEBEN DEM DISPLAY
+Was links und rechts herauskommt. Rosa heisst: kurz vor der Grenze.
+
 COWS, NEBEN HQ
 Blendet die Tiere aus, die Kurven bekommen dann das ganze Display. Der Klang bleibt gleich.
 

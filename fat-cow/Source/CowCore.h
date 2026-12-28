@@ -114,6 +114,7 @@ public:
             chunkPos = (chunkPos + n) & 31; at += n;
         }
         for (int c = 2; c < audio.getNumChannels(); ++c) audio.clear (c, 0, total);
+        for (int c = 0; c < 2; ++c) { auto& p = outPeak[(size_t) c]; p.store (juce::jmax (p.load (std::memory_order_relaxed), audio.getMagnitude (stereo ? c : 0, 0, total)), std::memory_order_relaxed); }   // fuer die Anzeige
     }
 
     //==============================================================================
@@ -186,7 +187,7 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     const juce::StringArray targets; const int numOwn;
-    milkshake::Engine engineMod;
+    milkshake::Engine engineMod; std::array<std::atomic<float>, 2> outPeak {};   // Spitze am Ausgang seit der letzten Anzeige
     int presetIndex = 0, look = 0, sizePercent = 90, cows = -1;   // cows: Tiere im Display, -1 = wie zuletzt gewaehlt
     juce::String presetName; bool dirty = false, modOpen = false;
     juce::Random random;

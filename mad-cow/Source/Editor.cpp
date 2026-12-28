@@ -34,8 +34,8 @@ struct MadEditor::Menu : Component
 struct MadEditor::Chain : Screen
 {
     Chain (MadEditor& e) : Screen (e.madProc, 160), ed (e), proc (e.madProc) { demo.prepare (48000); }
-    static float left (int i) { return jmax (10.0f, slotX (i) + 32 - 68); } static float right (int i) { return jmin (870.0f, slotX (i) + 32 + 68); }
-    static int slotAt (float x) { return jlimit (0, 5, (int) ((x + 16) / 153.6f)); }
+    static float left (int i) { return 10 + 132.2f * (float) i; } static float right (int i) { return left (i) + 123; }
+    static int slotAt (float x) { return jlimit (0, 5, (int) ((x - 5.4f) / 132.2f)); }
 
     void tick() override
     {
@@ -45,7 +45,7 @@ struct MadEditor::Chain : Screen
     }
     void paintMain (Graphics& g) override
     {
-        const auto s = proc.liveSettings(); paintHq (g); paintCows (g); header (g, 728, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
+        const auto s = proc.liveSettings(); paintHq (g); paintCows (g); header (g, 652, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
         const float room = proc.cows ? 62.0f : 0.0f;   // Platz fuer die Kuh neben der Kurve
         const float loud = Decibels::decibelsToGain ((s.out - 0.5f) * 24);   // OUT macht die Kurven hoeher oder flacher
         for (int i = 0; i < kSlots; ++i)

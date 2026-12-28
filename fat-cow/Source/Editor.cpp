@@ -7,7 +7,7 @@ struct FatEditor::Scope : Screen
     Scope (FatEditor& e) : Screen (e.fatProc, 220), ed (e), proc (e.fatProc) { demo.prepare (48000); }
     using Settings = fat::Settings;
     static constexpr float left = 14, top = 38, high = 134;
-    float wide() const { return proc.cows ? 546.0f : 850.0f; } float bandStep() const { return (wide() + 3) / 3; } float typeStep() const { return (wide() + 4) / 5; }   // ohne Kuehe gehoert das ganze Display der Kurve
+    float wide() const { return proc.cows ? 470.0f : 774.0f; } float bandStep() const { return (wide() + 3) / 3; } float typeStep() const { return (wide() + 4) / 5; }   // ohne Kuehe gehoert das ganze Display der Kurve
 
     void tick() override
     {
@@ -37,7 +37,7 @@ struct FatEditor::Scope : Screen
     }
     void paintMain (Graphics& g) override
     {
-        const auto s = proc.liveSettings(); const int chosen = proc.shownBand(); header (g, proc.cows ? 560.0f : 728.0f, s.multi ? "BAND " + String (fat::kBandNames[chosen]) : live ? String ("IN / OUT") : String());
+        const auto s = proc.liveSettings(); const int chosen = proc.shownBand(); header (g, proc.cows ? 484.0f : 652.0f, s.multi ? "BAND " + String (fat::kBandNames[chosen]) : live ? String ("IN / OUT") : String());
         auto tag = [&] (const String& t, float x, float y, Colour c, int align = 0) { const float w = widthOf (pixel (18), t), x0 = align == 2 ? x - w : x; g.setColour (dark.withAlpha (0.82f)); g.fillRect (x0 - 4, y - 14, w + 8, 18.0f); text (g, t, x0, y, c, 18); };
         if (! s.multi) scope (g, 3, { left, top, wide(), high }, 2400, s, false);
         else for (int b = 0; b < 3; ++b)
@@ -47,14 +47,14 @@ struct FatEditor::Scope : Screen
         }
         if (s.multi) for (int b = 0; b < 2; ++b) { const float f = b ? s.splitHigh : s.splitLow; const String t = f < 1000 ? String (roundToInt (f)) : String (f / 1000, 1) + "K"; const float w = widthOf (pixel (18), t) + 10, x = left + bandStep() * (float) (b + 1) - 1.5f; g.setColour (hoverSplit == b ? purple : night); g.fillRect (x - w / 2, 95.0f, w, 20.0f); g.setColour (violet); g.drawRect (x - w / 2, 95.0f, w, 20.0f, 1.0f); text (g, t, x, 110, mint, 18, 1); }   // zuletzt, damit keine Kurve ueber die Zahl laeuft
         for (int i = 0; i < 5; ++i) { const float x = left + typeStep() * (float) i, tw = typeStep() - 4; const bool on = s.band[chosen].type == i; g.setColour (on ? pink : night); g.fillRect (x, 181.0f, tw, 28.0f); text (g, fat::kTypeNames[i], x + tw / 2, 202, on ? dark : mint, 23, 1); }
-        if (proc.cows) { g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); paintMeadow (g, s, s.band[chosen].cow); } paintHq (g); paintCows (g);
+        if (proc.cows) { g.setColour (Colour (0xff3b2f78)); g.drawLine (498.5f, 12, 498.5f, 208, 1); paintMeadow (g, s, s.band[chosen].cow); } paintHq (g); paintCows (g);
     }
     // Die Weide zeigt die uebrigen Regler: TILT = Hang, BIAS = die Kuh steht schief, TONE = Mond oder Sonne, SUB KEEP = Erde unter den Hufen, MIX = wie durchsichtig sie ist
     void paintMeadow (Graphics& g, const Settings& s, int kind)
     {
-        const float ground = 198, cx = 712, tilt = s.tilt * 2 - 1, bias = s.bias * 2 - 1, tone = s.tone * 2 - 1; Graphics::ScopedSaveState all (g); g.reduceClipRegion (576, 4, 300, 212);
+        const float ground = 198, cx = 636, tilt = s.tilt * 2 - 1, bias = s.bias * 2 - 1, tone = s.tone * 2 - 1; Graphics::ScopedSaveState all (g); g.reduceClipRegion (500, 4, 300, 212);
         {
-            const float x = 612, y = 42, r = 9 + std::abs (tone) * 5; const float a = 0.35f + 0.65f * jmin (1.0f, std::abs (tone) * 2.5f);
+            const float x = 536, y = 42, r = 9 + std::abs (tone) * 5; const float a = 0.35f + 0.65f * jmin (1.0f, std::abs (tone) * 2.5f);
             if (tone >= 0)
             {
                 g.setColour (yellow.withAlpha (0.16f * a)); g.fillEllipse (x - r - 7, y - r - 7, 2 * r + 14, 2 * r + 14); g.setColour (yellow.withAlpha (a)); g.fillEllipse (x - r, y - r, 2 * r, 2 * r);
@@ -67,8 +67,8 @@ struct FatEditor::Scope : Screen
             }
         }
         g.addTransform (AffineTransform::rotation (-tilt * 0.1f, cx, ground));   // nach rechts gedreht geht es bergauf, zu den Hoehen
-        if (s.sub >= 0.03f) { const float deep = 3 + s.sub * 15; g.setColour (purple.withAlpha (0.75f)); g.fillRect (560.0f, ground, 330.0f, deep); g.setColour (teal.withAlpha (0.8f)); g.drawLine (560, ground + deep, 890, ground + deep, 1.4f); }
-        const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 560, ground, 890, ground }, dash, 2, 1.2f);
+        if (s.sub >= 0.03f) { const float deep = 3 + s.sub * 15; g.setColour (purple.withAlpha (0.75f)); g.fillRect (484.0f, ground, 330.0f, deep); g.setColour (teal.withAlpha (0.8f)); g.drawLine (484, ground + deep, 814, ground + deep, 1.4f); }
+        const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 484, ground, 814, ground }, dash, 2, 1.2f);
         const float solid = 0.22f + 0.78f * s.mix; Graphics::ScopedSaveState cow (g); g.addTransform (AffineTransform (1, -bias * 0.2f, bias * 0.2f * ground, 0, 1, 0)); if (solid < 0.995f) g.beginTransparencyLayer (solid); paintCow (g, cx, ground - 1, fatShown, time, kind); if (solid < 0.995f) g.endTransparencyLayer();
     }
     // Drei Tiere fuer drei Haerten: Kalb, Kuh und Bulle. f = FAT, alle drei werden damit dicker
@@ -124,7 +124,7 @@ struct FatEditor::Scope : Screen
     {
         if (p.y >= 179 && p.x >= left && p.x < left + wide() + 4) { const char* const t[] = { "FOLD: loud parts fold back on themselves. Bright, buzzing, almost like a synth.", "DIODE: the classic guitar pedal, from warm to fuzzy.", "TAPE: rounds off peaks and highs, like a tape recorded too hot.", "OCTAVE: adds a second voice one octave up, raw and hollow.", "GLUE: gently presses everything together. Good on drums and whole mixes." }; return t[jlimit (0, 4, (int) ((p.x - left) / typeStep()))]; }
         if (p.x < left + wide() + 2 && p.y > 36 && p.y < 174) return splitAt (p) >= 0 ? "Drag to move the border between two bands." : proc.value ("multi") > 0.5f ? "Click a band to give it its own FAT, effect and cow." : "Your sound: dashed before, solid after.";
-        return p.x > 576 && proc.cows ? "She shows your knobs: FAT fills her up, TILT makes a hill, BIAS makes her lean, TONE brings moon or sun." : "";
+        return p.x > 500 && proc.cows ? "She shows your knobs: FAT fills her up, TILT makes a hill, BIAS makes her lean, TONE brings moon or sun." : "";
     }
     void mouseDrag (const MouseEvent& e) override { if (dragSplit < 0 || browser) return; auto* q = proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow"); q->setValueNotifyingHost (jlimit (0.0f, 1.0f, start + (float) (e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY()) / 260.0f)); proc.dirty = true; message (dragSplit ? "SPLIT HIGH" : "SPLIT LOW", String (roundToInt (proc.value (dragSplit ? "splitHigh" : "splitLow"))) + " HZ"); }
     void mouseUp (const MouseEvent&) override { if (dragSplit >= 0) proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow")->endChangeGesture(); dragSplit = -1; }

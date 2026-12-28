@@ -5,6 +5,7 @@
 ### New
 
 - MILK-SHAKE opens on the right, each modulator sits next to its own knobs
+- Level meter in its own window next to the display: how loud it comes out, left and right
 - COWS switch in the display hides the cows and gives the space to the curves
 - Hold the mouse over any knob, button or part of the display and it tells you what you will hear
 

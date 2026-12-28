@@ -190,8 +190,7 @@ if cfg.get('wood') or LOOK=='fell': # Holz: weicher gerundete Kante
     pr=[(0,-.2)]+arc(0,-.05,.15,9)+[(.24,.10),(.5,.10)]; ed=[1.0]*11+[.3,0]
 if ('paint' in cfg or cfg.get('wood') or LOOK=='fell') and cfg.get('r') is not None: rect(0,0,W,H,cfg['r'],pr,'paint',edge=ed)
 z0=.10
-s=cfg.get('screen')
-if s:
+for s in ([cfg['screen']] if cfg.get('screen') else [])+cfg.get('screens',[]):
   rect(s[0]-16,s[1]-16,s[2]+32,s[3]+32,14,[(0,z0-.01)]+arc(0,z0+.07,.05)+[(.115,z0+.12)]+[(.15,z0+.085),(.17,z0-.02)],'black',cap=False)
   rect(s[0]-2,s[1]-2,s[2]+4,s[3]+4,4,[(0,z0+.004),(.001,z0+.005)],'glass')
 pl=cfg.get('plate')

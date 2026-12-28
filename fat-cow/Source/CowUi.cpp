@@ -281,6 +281,30 @@ struct CowEditor::MapLayer : Component
     CowEditor& ed; int over = -1;
 };
 
+// Pegel im eigenen Fenster neben dem Display: was links und rechts herauskommt. Die Spitze bleibt kurz stehen
+struct CowEditor::Meter : Component, SettableTooltipClient
+{
+    explicit Meter (CowProcessor& p) : proc (p) { setTitle ("Level"); setTooltip ("How loud it comes out, left and right. Pink is close to the limit."); }
+    static constexpr int count = 22;
+    static int bars (float v) { return roundToInt (v * count); }
+    void tick()
+    {
+        for (size_t k = 0; k < 2; ++k) { const float top = proc.outPeak[k].exchange (0.0f), want = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (top, -60.0f) + 42) / 42); level[k] += (want - level[k]) * (want > level[k] ? 0.6f : 0.18f); peak[k] = jmax (level[k], peak[k] - 0.007f); }
+        const std::array<int, 4> next { bars (level[0]), bars (level[1]), bars (peak[0]), bars (peak[1]) }; if (next != shown) { shown = next; repaint(); }
+    }
+    void paint (Graphics& g) override
+    {
+        const float h = (float) getHeight(), step = (h - 40) / (float) count; g.setColour (dark); g.fillRect (2, 2, getWidth() - 4, getHeight() - 4);
+        for (size_t k = 0; k < 2; ++k)
+        {
+            const float x = k ? 21.5f : 6.5f; for (int i = 0; i < count; ++i) { const bool lit = i < shown[k] || i == shown[k + 2] - 1; g.setColour ((i > 19 ? pink : i > 15 ? yellow : mint).withAlpha (lit ? 1.0f : 0.16f)); g.fillRect (x, h - 28 - (float) (i + 1) * step, 12.0f, step * 0.68f); }
+            text (g, k ? "R" : "L", x + 6, h - 10, pale, 18, 1);
+        }
+        g.setColour (Colours::black.withAlpha (0.3f)); for (int y = 3; y < getHeight() - 3; y += 3) g.fillRect (2, y, getWidth() - 4, 1);
+    }
+    CowProcessor& proc; float level[2] {}, peak[2] {}; std::array<int, 4> shown {};
+};
+
 //==============================================================================
 CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures a, Pictures b, String pn) : AudioProcessorEditor (p), proc (p), H (height), title (n), motto (m), prefsName (pn), pics (a), drawerPics (b)
 {
@@ -289,7 +313,7 @@ CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures 
     if (proc.cows < 0) { ApplicationProperties ap; ap.setStorageParameters (prefs()); proc.cows = ap.getUserSettings()->getBoolValue ("cows", true) ? 1 : 0; }
 }
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
-void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, 880, screen->h); screen->setCows = [this] (bool on) { setCows (on); }; }
+void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); meter = std::make_unique<Meter> (proc); device->addAndMakeVisible (*meter); meter->setBounds (880, y, 40, screen->h); screen->setCows = [this] (bool on) { setCows (on); }; }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
 void CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f, const String& tip) { auto* b = device->presses.add (new Press (n, std::move (f))); b->setTooltip (tip.isEmpty() ? n : tip); if (! b->down) b->setMouseCursor (MouseCursor::NormalCursor); b->setBounds (r); device->addAndMakeVisible (b); }
 void CowEditor::redraw() { device->repaint(); }
@@ -355,6 +379,6 @@ void CowEditor::timerCallback()
         const int t = k->spec().target; bool on = false; if (t >= 0) for (int q = 0; q < 8; ++q) if (proc.modOn (q) && std::abs (milkshake::amount (m.slot[q], t)) > 0.004f) on = true;
         const float v = k->param().getValue(), o = t >= 0 ? proc.liveOffset (t) : 0; if (! approximatelyEqual (k->last, v) || on != k->modulated || (on && std::abs (o - k->shown) > 0.002f)) { k->last = v; k->modulated = on; k->shown = o; k->repaint(); }
     }
-    tickPanel(); drawer->tick(); screen->tick(); screen->repaint();
+    tickPanel(); meter->setAlpha (proc.value ("on") > 0.5f ? 1.0f : 0.35f); meter->tick(); drawer->tick(); screen->tick(); screen->repaint();
 }
 } // namespace cowui

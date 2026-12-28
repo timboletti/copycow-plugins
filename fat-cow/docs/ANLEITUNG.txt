@@ -28,6 +28,9 @@ FOLD, OCTAVE und GLUE behalten ihren Charakter. Presets und RANDOM lassen HQ, wi
 LOW, MID und HIGH bekommen je ein eigenes FAT, eine eigene Art und Haerte. Band im
 Display anklicken, dann drehen. Die Zahlen zwischen den Baendern lassen sich ziehen.
 
+PEGEL, NEBEN DEM DISPLAY
+Was links und rechts herauskommt. Rosa heisst: kurz vor der Grenze.
+
 COWS, NEBEN HQ
 Blendet die Tiere aus, die Kurven bekommen dann das ganze Display. Der Klang bleibt gleich.
 
