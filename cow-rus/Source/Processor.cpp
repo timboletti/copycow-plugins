@@ -142,6 +142,7 @@ void RusProcessor::convert (ValueTree& s)
     {   // bis 1.3.0 hatte MILK-SHAKE 16 statt 30 Notenwerte und nur NEXT RATE und NEXT DEPTH statt aller acht
         const String id = "mod" + String (m + 1); const int next = (m + 1) % 8, t = roundToInt (get (id + "Target", 0));
         if (get (id + "Sync", 1) > 0.5f) put (id + "Rate", milkshake::rateFromV1 (get (id + "Rate", 8.0f / 15.0f))); if (t >= numOwn) put (id + "Target", (float) (numOwn + next + (t > numOwn ? 8 : 0)));
+        put (id + "Range", 0);
         for (int d = 0; d < 2; ++d) if (auto c = s.getChildWithProperty ("id", id + (d ? "ToNEXTDEPTH" : "ToNEXTRATE")); c.isValid()) { put (cellId (m, numOwn + 8 * d + next), (float) c.getProperty ("value")); s.removeChild (c, nullptr); }
     }
 }

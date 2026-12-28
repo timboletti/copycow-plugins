@@ -6,6 +6,7 @@
 - MILK-SHAKE: big curves show the shape and what really arrives at the knob
 - MILK-SHAKE: 30 note values to pick from a list, odd ones like 5/8 and 7/16 too
 - MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and its own. Click MAP, then the knob in the drawer
+- MILK-SHAKE: a slider next to DEPTH makes a modulator up to four times stronger
 ### Changed
 - BOING and MONO share a plate now, it is called SQUEEZE. Both make the sound mono: BOING while you hold it, MONO until you switch it off
 - Your projects sound the same as before
