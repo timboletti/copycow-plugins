@@ -38,7 +38,7 @@ inline const Unit kUnit[kUnits] = {
 
 struct Tone   // was die Regler gerade sagen
 {
-    float cut = .34f, res = .72f, env = .58f, dec = .38f, acc = .7f, drv = .15f, sub = .25f, slide = 4.0f / 11, pitch = 0;
+    float cut = .34f, res = .72f, env = .58f, dec = .38f, acc = .7f, drv = .15f, sub = .25f, slide = 4.0f / 11, pitch = 0, squeeze = 0;   // squeeze: ACCENT gehalten, 0 bis 1
     bool square = false, subSquare = false, moo = false; int character = 0, type = 0, unit = 0; double mooHz = 110;
     float phaser = .25f, echo = .25f, reverb = .2f, room = .4f; double phaserHz = .5, lowCut = 200, echoSeconds = .3, master = 1;
 };
@@ -63,8 +63,10 @@ struct Voice
     void off() { gate = false; }
     bool silent() const { return ! gate && va < 1e-5 && vs < 1e-5 && std::abs (sl[3]) < 1e-6 && mm < 1e-4 && std::abs (y4) < 1e-6; }
 
-    void run (float* out, int count, const Tone& p)
+    void run (float* out, int count, const Tone& knobs)
     {
+        Tone p = knobs; if (const float z = p.squeeze; z > 0) { p.acc = std::max (p.acc, .8f) + .45f * z; p.res = std::min (1.0f, p.res + (1 - p.res) * .75f * z); p.env = std::min (1.0f, p.env + .3f * z); p.drv = std::min (1.0f, p.drv + .3f * z); p.cut = std::min (1.0f, p.cut + .42f * z); }
+        const double lift = std::pow (10, .28 * p.squeeze);   // der Lautheitsausgleich vom DRIVE soll es nicht wieder leise machen
         const auto& U = kUnit[p.unit].v; const auto& m = kChar[p.character]; const double ug = std::pow (10, U[9] / 20), cSl = 1 - ex (.022 * .4 * std::pow (12.5, p.slide));
         if (! p.moo && mr > .5 && silent()) { bool rest = true; for (float x : ring[0]) if (std::abs (x) > 1e-7f) rest = false; if (rest) { std::fill (out, out + count, 0.0f); advance (p); wd = std::fmod (wd + kTau * .13 / sr * count, kTau); return; } }
         for (int i = 0; i < count; ++i)
@@ -111,7 +113,7 @@ struct Voice
                 push (1, low); at = at + 1 == taps ? 0 : at + 1;
             }
             double o = pull (0); if (p.character == 4) { hc += 1; if (hc >= sr / 14000) { hc -= sr / 14000; hold = std::round (o * 22) / 22; } o = hold; }
-            dcy = o - dcx + .998 * dcy; dcx = o; out[i] = (float) (dcy * sg * m.gain * ug * .475 + pull (1) * P.sub * .52);
+            dcy = o - dcx + .998 * dcy; dcx = o; out[i] = (float) (dcy * sg * m.gain * ug * lift * .475 + pull (1) * P.sub * .52);
         }
     }
 
@@ -146,7 +148,7 @@ struct Effects
     void prepare (double rate)
     {
         sr = rate; const int n[10] = { 150, 214, 319, 527, 2182, 2690, 4501, 2525, 2197, 6312 }; for (size_t i = 0; i < 10; ++i) { len[i] = (int) std::lround (n[i] * sr / 48000); buf[i].assign ((size_t) len[i] + 1, 0); pos[i] = 0; }
-        size = (int) std::ceil (sr * 3.1); eL.assign ((size_t) size, 0); eR = eL; ew = 0; et = 0; eh = e1 = e2 = wo = l1 = l2 = rl = rh = fbL = fbR = q1 = q2 = cL = cR = cP = 0; ea = ra = pa = 0; rt = .4; zL.fill (0); zR.fill (0); tick = 0;
+        size = (int) std::ceil (sr * 6.2); eL.assign ((size_t) size, 0); eR = eL; ew = 0; et = 0; eh = e1 = e2 = wo = l1 = l2 = rl = rh = fbL = fbR = q1 = q2 = cL = cR = cP = 0; ea = ra = pa = 0; rt = .4; zL.fill (0); zR.fill (0); tick = 0;
     }
     // L kommt mono herein. seconds: laufende Zeit fuer den PHASER, damit Bild und Ton zusammenpassen
     void run (float* L, float* R, int count, const Tone& p, double turn)

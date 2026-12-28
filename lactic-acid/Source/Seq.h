@@ -91,6 +91,7 @@ inline int mutate (Pattern& p, Rng& r, bool keepTones, bool keepBeat, int O)
 
 // Alles, was die Reihe gerade bestimmt
 struct Play { float notes = .8f, accs = .4f, slides = .3f, swing = 0, dose = .5f, mutate = 0; int mood = 0, scale = 0, key = 9; bool allAccents = false, chain = false; int cur = 0;
+    bool cut = false; float tones = 0, steps = 0; int bar = 16;   // cut: MILK-SHAKE bewegt TONES oder STEPS, dann beginnt die Line in jedem Takt neu. Nur so bleibt sie im Takt und klingt beim Export gleich
     bool on (const Step& s) const { return s.w < notes; }
     bool acc (const Step& s) const { return on (s) && (allAccents || s.wa < accs); }
     bool sld (const Step& s) const { return on (s) && s.ws < slides; }
@@ -98,9 +99,12 @@ struct Play { float notes = .8f, accs = .4f, slides = .3f, swing = 0, dose = .5f
     int octave() const { return kScale[scale].n; }
     int note (int n, int shift) const { const auto& s = kScale[scale]; return 24 + key + (key < 4 ? 12 : 0) + s.s[n % s.n] + 12 * (n / s.n) + shift; } };
 
+inline Pattern fit (Pattern q, const Play& p) { if (p.cut) { q.R = std::clamp (q.R + (int) std::lround (p.steps * 15), 1, kSteps); q.P = std::clamp (q.P + (int) std::lround (p.tones * 15), 1, kSteps); } return q; }
+inline Bank fit (Bank b, const Play& p) { if (p.cut) for (auto& q : b) q = fit (q, p); return b; }
 struct Where { int pattern = 0, i = 0, ti = 0, base = 0; };   // Muster, Schritt, Ton, Ton des ersten Schritts
 inline Where locate (const Bank& b, const Play& p, int64_t n)
 {
+    if (p.cut) { const int m = wrap (n, p.bar), k = p.chain ? wrap ((n - m) / p.bar, kPatterns) : p.cur; const auto& q = b[(size_t) k]; const int i = m % q.R; return { k, i, m % q.P, wrap (m - i, q.P) }; }
     if (! p.chain) { const auto& q = b[(size_t) p.cur]; const int i = wrap (n, q.R); return { p.cur, i, wrap (n, q.P), wrap (n - i, q.P) }; }
     int all = 0; for (auto& q : b) all += q.R; int m = wrap (n, all), k = 0; while (m >= b[(size_t) k].R) m -= b[(size_t) k++].R; return { k, m, m % b[(size_t) k].P, 0 };
 }

@@ -5,16 +5,19 @@
 
 namespace acid
 {
-enum Target { Cutoff, Reso, Env, Decay, Sub, Punch, Drive, Pitch, Notes, Accents, Slides, SlideTime, Swing, Mutate, Dose, Phaser, LowCut, Echo, Reverb, RevTime, kTargets };
-inline const char* const kTargetNames[kTargets] = { "CUTOFF", "RESO", "ENV", "DECAY", "SUB", "PUNCH", "DRIVE", "PITCH", "NOTES", "ACCENTS", "SLIDES", "SLIDE TIME", "SWING", "MUTATE", "DOSE", "PHASER", "LOW CUT", "ECHO", "REVERB", "REV TIME" };
-inline const char* const kIds[kTargets] = { "cut", "res", "env", "dec", "sub", "acc", "drv", "", "notes", "accs", "slides", "st", "swing", "ferm", "dose", "pa", "pl", "ea", "ra", "rt" };
+enum Target { Cutoff, Reso, Env, Decay, Sub, Punch, Drive, Pitch, Notes, Accents, Slides, SlideTime, Swing, Mutate, Dose, Phaser, LowCut, Echo, Reverb, RevTime, Tones, Steps, kTargets };
+inline const char* const kTargetNames[kTargets] = { "CUTOFF", "RESO", "ENV", "DECAY", "SUB", "ACCENT", "DRIVE", "PITCH", "NOTES", "ACCENTS", "SLIDES", "SLIDE TIME", "SWING", "MUTATE", "DOSE", "PHASER", "LOW CUT", "ECHO", "REVERB", "REV TIME", "TONES", "STEPS" };
+inline const char* const kIds[kTargets] = { "cut", "res", "env", "dec", "sub", "acc", "drv", "", "notes", "accs", "slides", "st", "swing", "ferm", "dose", "pa", "pl", "ea", "ra", "rt", "", "" };
 inline const char* const kCharNames[5] = { "FRESH", "CREAM", "KEFIR", "BLUE", "POWDER" }; inline const char* const kTypeNames[3] = { "WARM", "BITE", "FOLD" };
 // Raster: Schritte je Viertel. Gerade, Achteltriolen, Sechzehnteltriolen
 constexpr int kDivs = 3, kDiv[kDivs] = { 4, 3, 6 }; inline const char* const kDivNames[kDivs] = { "1/16", "1/8T", "1/16T" };
-// Taktwerte der Reihe nach, in Sechzehnteln. T = Triole, D = punktiert. kOld: Stellen aus 1.0.0, Presets und alte Projekte zaehlen so
-constexpr int kSweeps = 13, kEchos = 11;
-inline const char* const kSweepNames[kSweeps] = { "8 BARS", "4 BARS", "3 BARS", "2 BARS", "1 BAR", "1/2 DOTTED", "1 BAR TRIPLET", "1/2", "1/4 DOTTED", "1/2 TRIPLET", "1/4", "1/4 TRIPLET", "1/8" }; constexpr double kSweepSteps[kSweeps] = { 128, 64, 48, 32, 16, 12, 32.0 / 3, 8, 6, 16.0 / 3, 4, 8.0 / 3, 2 }; constexpr int kOldSweep[6] = { 0, 1, 3, 4, 7, 10 };
-inline const char* const kEchoNames[kEchos] = { "1/16 TRIPLET", "1/16", "1/8 TRIPLET", "1/16 DOTTED", "1/8", "1/4 TRIPLET", "1/8 DOTTED", "1/4", "5/16", "1/2 TRIPLET", "1/4 DOTTED" }; constexpr double kEchoSteps[kEchos] = { 2.0 / 3, 1, 4.0 / 3, 1.5, 2, 8.0 / 3, 3, 4, 5, 16.0 / 3, 6 }; constexpr int kOldEcho[6] = { 1, 4, 6, 7, 8, 10 };
+// Taktwerte der Reihe nach, in Sechzehnteln: alles aus Ableton und ein paar krumme. T = Triole
+constexpr int kSweeps = 20, kEchos = 18;
+inline const char* const kSweepNames[kSweeps] = { "8 BARS", "6 BARS", "4 BARS", "3 BARS", "2 BARS", "1.5 BARS", "5/4", "1 BAR", "7/8", "3/4", "1/1T", "5/8", "1/2", "3/8", "1/2T", "5/16", "1/4", "3/16", "1/4T", "1/8" }; constexpr double kSweepSteps[kSweeps] = { 128, 96, 64, 48, 32, 24, 20, 16, 14, 12, 32.0 / 3, 10, 8, 6, 16.0 / 3, 5, 4, 3, 8.0 / 3, 2 };
+inline const char* const kEchoNames[kEchos] = { "1/32", "1/16T", "1/16", "1/8T", "3/32", "1/8", "1/4T", "3/16", "1/4", "5/16", "1/2T", "3/8", "7/16", "1/2", "5/8", "3/4", "7/8", "1 BAR" }; constexpr double kEchoSteps[kEchos] = { 0.5, 2.0 / 3, 1, 4.0 / 3, 1.5, 2, 8.0 / 3, 3, 4, 5, 16.0 / 3, 6, 7, 8, 10, 12, 14, 16 };
+// Listen aus 1.0.0 (zaehlen auch in den Presets) und aus 1.1 und 1.2, fuer alte Projekte
+constexpr double kSweepV1[6] = { 128, 64, 32, 16, 8, 4 }, kEchoV1[6] = { 1, 2, 3, 4, 5, 6 }, kSweepV2[13] = { 128, 64, 48, 32, 16, 12, 32.0 / 3, 8, 6, 16.0 / 3, 4, 8.0 / 3, 2 }, kEchoV2[11] = { 2.0 / 3, 1, 4.0 / 3, 1.5, 2, 8.0 / 3, 3, 4, 5, 16.0 / 3, 6 };
+template <int N> constexpr int place (const double (&list)[N], double steps) { int best = 0; for (int i = 1; i < N; ++i) { const double a = list[i] - steps, b = list[best] - steps; if (a * a < b * b) best = i; } return best; }
 }
 
 class AcidProcessor : public CowProcessor
@@ -33,6 +36,7 @@ public:
     bool skipTarget (int t) const override { return t == acid::Pitch || t == acid::Swing || t == acid::Mutate; }
     void saveExtra (juce::ValueTree&) const override;
     void loadExtra (const juce::ValueTree&) override;
+    void convert (juce::ValueTree&) override;
     juce::AudioProcessorEditor* createEditor() override;
 
     // --- Muster, gemeinsam fuer Oberflaeche und Audio ---
@@ -64,5 +68,6 @@ private:
     struct { std::atomic<float>*square, *subSquare, *synth, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *drunk, *stoned, *spaced, *hold, *moo, *unit, *vol, *div; } p {};
     mutable juce::SpinLock lock; acid::Bank bank, original;
     acid::Bank mine; acid::Runner runner; acid::Rng chance { 20261228 };   // mine: Stand des Audio-Threads
-    std::array<Event, 128> queue {}; int queued = 0, ids = 0, heldKey = -1; std::array<int, 128> sounding {}; juce::int64 clock = 0, nextStep = 0; double expected = -1e9; bool wasPlaying = false; int lastTotal = -1; double sweepAt = 0; float mutePeak = -1; int div = 4; juce::Array<int> keys; juce::MidiBuffer in;
+    std::array<Event, 128> queue {}; std::atomic<bool> cutting { false };   // cutting: MILK-SHAKE bewegt TONES oder STEPS
+    int queued = 0, ids = 0, heldKey = -1; std::array<int, 128> sounding {}; juce::int64 clock = 0, nextStep = 0; double expected = -1e9; bool wasPlaying = false; int lastTotal = -1; double sweepAt = 0; float mutePeak = -1, squeeze = 0; int div = 4; juce::Array<int> keys; juce::MidiBuffer in;
 };

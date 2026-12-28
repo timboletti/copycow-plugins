@@ -33,3 +33,14 @@ gerendert werden. Vorlage: MOO-BIUS 1.2.1, Schild in `CowEditor::tag` (`moo-bius
 Aendert sich dabei die Aufteilung, erst Tim ein Mockup zeigen. Kit-Abschnitt: "Schilder auf den Platten".
 
 Offen: deja-moo, electric-cowbell, milky-way, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house, tri-moo
+
+## MILK-SHAKE nach dem neuen Standard
+
+Seit 28.12.2026 gilt die Schublade aus LACTIC-ACID 1.3.0: klappt nach rechts auf, MOD liegt quer, hohe Kurven, ON, MAP,
+Ziel und Form in einer Zeile, 30 Notenwerte wie in Ableton und ein paar krumme, jeder Modulator bewegt RATE und DEPTH von
+jedem, auch Laengen wie STEPS sind Ziele. Der Schieber 100 bis 400 % steht senkrecht direkt neben DEPTH, RATE links
+hinter einer feinen Linie, die kleinen Bleche haben keine Schrauben. **Alte Projekte dabei umrechnen**, Muster:
+`AcidProcessor::convert` (`lactic-acid/Source/Processor.cpp`). Vorlage: `lactic-acid/Source/CowUi.cpp`, `CowCore.h`,
+`milkshake.h`, Layout `lactic-acid/design/layout_schublade.json`. Kit: `MILKSHAKE.md`, Abschnitt "Stand 28.12.2026".
+
+Offen: cow-lapse, cow-rus, deja-moo, electric-cowbell, fat-cow, filter-farm, herd-again, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pitch-fork, pump-house, rumi-nate, tri-moo

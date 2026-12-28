@@ -10,10 +10,10 @@ class CowProcessor : public juce::AudioProcessor
 public:
     using Layout = juce::AudioProcessorValueTreeState::ParameterLayout;
 
-    // own: eigene Ziele der Modulation, NEXT RATE und NEXT DEPTH kommen von selbst dazu
+    // own: eigene Ziele der Modulation, RATE und DEPTH aller acht Modulatoren kommen von selbst dazu
     CowProcessor (Layout layout, const juce::String& tag, const juce::StringArray& own, int pitch)
         : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-          apvts (*this, nullptr, tag, std::move (layout)), targets (withNext (own)), numOwn (own.size()), pitchTarget (pitch)
+          apvts (*this, nullptr, tag, std::move (layout)), targets (withMods (own)), numOwn (own.size()), pitchTarget (pitch)
     {
         auto raw = [this] (const juce::String& id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
         for (int s = 0; s < 8; ++s)
@@ -26,7 +26,7 @@ public:
     }
 
     //==============================================================================
-    static juce::StringArray withNext (juce::StringArray a) { a.add ("NEXT RATE"); a.add ("NEXT DEPTH"); return a; }
+    static juce::StringArray withMods (juce::StringArray a) { for (auto* w : { " RATE", " DEPTH" }) for (int s = 1; s < 9; ++s) a.add ("MOD" + juce::String (s) + w); return a; }
     static juce::AudioParameterFloatAttributes percent()
     {
         return juce::AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 100.0f)); })
@@ -39,11 +39,11 @@ public:
     static void addMods (Layout& l, const juce::StringArray& own, const std::array<int, 8>& firstTarget)
     {
         juce::StringArray shapes; for (auto* n : milkshake::kShapeNames) shapes.add (n);
-        const auto all = withNext (own); const int shape[] = { 0, 6, 8, 5, 6, 0, 8, 9 };
+        const auto all = withMods (own); const int shape[] = { 0, 6, 8, 5, 6, 0, 8, 9 };
         for (int s = 0; s < 8; ++s)
         {
             const juce::String id = "mod" + juce::String (s + 1), name = "Mod " + juce::String (s + 1) + " ";
-            choice (l, id + "Shape", name + "Shape", shapes, shape[s]); knob (l, id + "Rate", name + "Rate", 8.0f / 15.0f);
+            choice (l, id + "Shape", name + "Shape", shapes, shape[s]); knob (l, id + "Rate", name + "Rate", 17.0f / 29.0f);
             l.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id + "Depth", 1 }, name + "Depth", juce::NormalisableRange<float> (-1, 1), 0.0f, percent()));
             choice (l, id + "Target", name + "Target", all, firstTarget[(size_t) s]); flag (l, id + "Sync", name + "Sync", true); flag (l, id + "On", name + "On", true); choice (l, id + "Range", name + "Range", { "100%", "200%", "300%", "400%" }, 0);
             for (auto& t : all) l.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { cellIdFor (s, t), 1 }, name + "to " + t, juce::NormalisableRange<float> (-1, 1), 0.0f, percent()));
@@ -93,6 +93,8 @@ public:
         return m;
     }
     void clearMods() { for (int s = 0; s < 8; ++s) { setParam ("mod" + juce::String (s + 1) + "Depth", 0); setParam ("mod" + juce::String (s + 1) + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); } }
+    // meist gerade und Triolen, jeder vierte Wurf etwas Krummes
+    double syncBeats() { static const double plain[] = { 32, 16, 8, 4, 3, 2, 1.5, 4.0 / 3, 1, 0.75, 2.0 / 3, 0.5, 1.0 / 3, 0.25 }, odd[] = { 12, 6, 5, 3.5, 2.5, 1.75, 1.25, 0.875, 0.375 }; return random.nextInt (4) == 0 ? odd[random.nextInt (9)] : plain[random.nextInt (14)]; }
     void randomiseMods()
     {
         clearMods(); std::vector<int> pool; for (int t = 0; t < numOwn; ++t) if (! skipTarget (t)) pool.push_back (t);
@@ -103,7 +105,7 @@ public:
             const juce::String id = "mod" + juce::String (s + 1); const int t = pool[(size_t) s % pool.size()]; float d = 0.2f + 0.55f * random.nextFloat();
             if (calmTarget (t)) d *= 0.6f; if (random.nextFloat() < 0.35f) d = -d; if (s >= active) d = 0; const bool sync = random.nextFloat() < 0.75f;
             setParam (id + "Shape", (float) random.nextInt (milkshake::kNumShapes)); setParam (id + "Sync", sync ? 1.0f : 0.0f);
-            setParam (id + "Rate", sync ? (float) random.nextInt (14) / 15.0f : 0.2f + 0.45f * random.nextFloat()); setParam (id + "Target", (float) t); setParam (id + "Depth", d); setParam (id + "On", 1);
+            setParam (id + "Rate", sync ? milkshake::rateForBeats (syncBeats()) : 0.2f + 0.45f * random.nextFloat()); setParam (id + "Target", (float) t); setParam (id + "Depth", d); setParam (id + "On", 1);
         }
         dirty = true;
     }
@@ -132,7 +134,7 @@ public:
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return true; }
-    double getTailLengthSeconds() const override { return 8; }
+    double getTailLengthSeconds() const override { return 20; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}

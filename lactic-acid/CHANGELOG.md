@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 (2026-12-28)
+### New
+- MILK-SHAKE: much taller curves. The bright one shows what reaches the target, the dim one the full shape
+- MILK-SHAKE: every modulator can move RATE and DEPTH of every other one
+- TONES and STEPS can be modulated
+- Many more note values, everything Ableton Live has and a few odd ones like 5/8, 7/16 and 3/16, in MILK-SHAKE, ECHO and PHASER. Click the time in MILK-SHAKE for the whole list
+### Changed
+- Holding ACCENT is a real fill now: filter, resonance and drive open up further the longer you hold it
+- PUNCH is called ACCENT
+- MILK-SHAKE: the 100 to 400 % slider sits right next to DEPTH, because that is what it multiplies
+
 ## 1.2.1 (2026-12-28)
 ### Changed
 - Two screws per plate instead of four, and the labels moved into the free corner

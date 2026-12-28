@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.2.1
+COPYCOW LACTIC-ACID 1.3.0
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.2.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -36,7 +36,7 @@ CUTOFF     oeffnet das Filter
 RESO       laesst es pfeifen
 ENV        wie weit jede Note das Filter aufreisst
 DECAY      wie lange das dauert. Accents bleiben immer kurz
-PUNCH      wie hart Accents zuschlagen, mehrere hintereinander schaukeln sich auf
+ACCENT     wie hart Accents zuschlagen, mehrere hintereinander schaukeln sich auf
 DRIVE      Verzerrung, TYPE waehlt WARM, BITE oder FOLD
 
 SEQUENCER
@@ -50,7 +50,7 @@ STYLE      Rezept fuer RANDOM: CLASSIC, ROLLING, ANSWER, HYPNO, WILD.
            Drehen kocht den letzten Wurf neu, selbst Gemaltes bleibt
 RANDOM     neue Line
 UNDO       holt die eigene Line zurueck, nachdem MUTATE daran war
-ACCENT     gedrueckt halten: alles wird Accent
+ACCENT     gedrueckt halten: alles wird Accent, Filter, RESO und DRIVE gehen immer weiter auf
 MOO        gedrueckt halten: der Synth muht auf dem Grundton
 
 EFFECTS, MOOD, OUTPUT
@@ -78,7 +78,10 @@ Laeuft der Song, verschiebt eine gehaltene Taste die ganze Line, C3 ist unveraen
 Steht der Song, spielen die Tasten direkt den Synth, gebundene Tasten gleiten.
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade rechts auf. Jeder Modulator steht neben seinen Reglern. MAP anklicken, dann einen Regler.
+MOD unten rechts klappt die Schublade rechts auf. Jeder Modulator steht neben seinen Reglern.
+Helle Kurve: was am Ziel ankommt. Matte Kurve: die ganze Form. Ein Klick auf die Zeit zeigt alle Notenwerte.
+Mit MAP kann jeder Modulator auch RATE und DEPTH jedes anderen bewegen. Bewegt er TONES oder STEPS,
+beginnt die Line in jedem Takt neu. MAP anklicken, dann einen Regler.
 HIT und DICE reagieren auf jede Note, FOLLOW folgt den Anschlaegen.
 Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
 
