@@ -31,7 +31,7 @@ inline void handText (Graphics& g, const String& t, float x, float centreY, floa
 inline Image picture (const char* data, int size) { return ImageCache::getFromMemory (data, size); }
 inline std::unique_ptr<Drawable> vector (const char* data, int size) { auto xml = parseXML (String::fromUTF8 (data, size)); return xml ? Drawable::createFromSVG (*xml) : nullptr; }
 
-struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName; };
+struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName; String tip {}; };
 
 class CowEditor;
 
@@ -44,7 +44,7 @@ struct Press : Component, SettableTooltipClient
 
 //==============================================================================
 // Display mit Kopfzeile und Preset-Liste
-struct Screen : Component
+struct Screen : Component, TooltipClient
 {
     Screen (CowProcessor& p, int height) : base (p), h (height) { setMouseCursor (MouseCursor::PointingHandCursor); }
     void message (const String& a, const String& b) { msgA = a; msgB = b; msgUntil = Time::getMillisecondCounter() + 1600; repaint(); }
@@ -52,6 +52,14 @@ struct Screen : Component
     virtual void clickMain (const MouseEvent&) = 0;
     virtual void tick() {}
     virtual bool selfPaced() const { return false; }
+    virtual String tipMain (Point<float>) { return {}; }
+    String getTooltip() override
+    {
+        const auto p = getMouseXYRelative().toFloat();
+        if (browser) return p.y < 36 ? (p.x > SW - 100 ? "Back to the display." : "") : p.x < listX - 6 ? "Pick a style." : "Click a preset to load it.";
+        if (p.y < 34 && p.x < nameEnd + 24) return p.x < 28 ? "Previous preset." : p.x > nameEnd ? "Next preset." : "Opens the preset list. A star means you changed something.";
+        return tipMain (p);
+    }
     void paint (Graphics& g) override
     {
         g.setColour (dark); g.fillRect (3, 3, SW - 6, h - 6); if (browser) paintBrowser (g); else paintMain (g);
@@ -112,7 +120,7 @@ public:
 
     void setScreen (std::unique_ptr<Screen>, int y);
     void addKnob (KnobSpec);
-    void addPress (Rectangle<int>, const String& name, std::function<void()>);
+    void addPress (Rectangle<int>, const String& name, std::function<void()>, const String& tip = {});
     void finish();                                 // nach allen Reglern aufrufen
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
@@ -123,7 +131,13 @@ public:
     struct Knob; struct Device; struct Drawer; struct MapLayer;
     CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, closedSize = 0, autoSize = 0, state = -1, flash = 0;
     std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Component* badge = nullptr; Component& content();
-    TooltipWindow tooltips { this, 400 };
+    struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
+    {
+        static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }
+        Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
+        void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
+    } tipLook;
+    TooltipWindow tooltips { this, 700 };
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

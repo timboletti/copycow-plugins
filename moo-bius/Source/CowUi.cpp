@@ -50,7 +50,7 @@ struct CowEditor::Device : Component
     {
         g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = look == 2 ? Colours::white : black; const float fy = (float) ed.H - 29;
         g.drawImage (look == 3 ? ed.pics.fur : look == 2 ? ed.pics.wood : ed.pics.metal, getLocalBounds().toFloat());
-        if (auto& t = title[look == 2 ? 0 : 1]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 718, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        if (auto& t = title[look == 2 ? 0 : 1]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f, AffineTransform::translation (0, (float) ed.H - 867)); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 718, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
         handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", 463, fy, 22, 2, name, 0.5f); handText (g, "MOD", 868, fy, 22, 2, name, 0.5f);
         g.setOpacity (1.0f); g.drawImage (ed.proc.modOpen ? down : up, Rectangle<float> (872, fy - 33, 56, 66));
         ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
@@ -311,6 +311,7 @@ struct CowEditor::MapLayer : Component
 CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures a, Pictures b, String pn) : AudioProcessorEditor (p), proc (p), H (height), title (n), motto (m), prefsName (pn), pics (a), drawerPics (b)
 {
     if (proc.look == 0) { ApplicationProperties ap; ap.setStorageParameters (prefs()); proc.look = jlimit (1, 3, ap.getUserSettings()->getIntValue ("look", 1)); }
+    if (proc.cows < 0) { ApplicationProperties ap; ap.setStorageParameters (prefs()); proc.cows = ap.getUserSettings()->getBoolValue ("cows", true) ? 1 : 0; }
     device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false);
 }
 CowEditor::~CowEditor() { stopTimer(); }
@@ -362,6 +363,16 @@ void CowEditor::toggleDrawer()
 }
 void CowEditor::stepSize (int dir) { int i = 0; while (i < numElementsInArray (sizes) - 1 && sizes[i] < proc.sizePercent) ++i; proc.sizePercent = sizes[jlimit (0, numElementsInArray (sizes) - 1, i + dir)]; applySize(); say ("SIZE", String (proc.sizePercent) + "%"); }
 void CowEditor::setLook (int l) { proc.look = l; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("look", l); a.saveIfNeeded(); device->repaint(); drawer->repaint(); }
+void CowEditor::setCows (bool on) { proc.cows = on ? 1 : 0; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("cows", on); a.saveIfNeeded(); }
+// Schwarzes Praegeschild oben links auf einer Platte, sagt wozu sie da ist
+void CowEditor::tag (Graphics& g, const String& t, float x, float y)
+{
+    const auto f = tim (18); GlyphArrangement a; float at = 0; for (int i = 0; i < t.length(); ++i) { const String c = t.substring (i, i + 1); a.addLineOfText (f, c, at, 0); at += widthOf (f, c) + 1.5f; }
+    Path p; a.createPath (p); const auto b = p.getBounds(); const Rectangle<float> r (x, y, b.getWidth() + 22, 23);
+    g.setColour (Colours::black.withAlpha (0.2f)); g.fillRoundedRectangle (r.translated (1, 2).expanded (1), 3); g.setColour (Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (r.translated (1, 1.5f), 2);
+    g.setGradientFill (ColourGradient (Colour (0xff2a272d), 0, r.getY(), Colour (0xff131116), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 2); g.setColour (Colours::white.withAlpha (0.18f)); g.fillRect (r.getX() + 1, r.getY(), r.getWidth() - 2, 1.0f);
+    p.applyTransform (AffineTransform::translation (r.getCentreX() - b.getCentreX(), r.getCentreY() - b.getCentreY())); g.setColour (cream); g.fillPath (p); g.strokePath (p, PathStrokeType (0.5f));
+}
 void CowEditor::timerCallback()
 {
     if (flash > 0) --flash; const int now = lights() * 2 + (flash > 0 ? 1 : 0); if (now != state) { state = now; device->repaint(); screen->setAlpha (proc.value ("on") > 0.5f ? 1.0f : 0.35f); }

@@ -101,7 +101,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         using namespace cowui; const int e = trimoo::kEngineOf[sound]; const float X = (float) panelX[c], cx = X + 160, gy = 160, mid = 84, ring = glow[c], gl = proc.moves ? ring : 0.0f, sz = 1;   // ring: Klang, gl: Deko
         ignoreUnused (sz); const Colour cl = col (c);
         std::array<float, 4> v; for (int k = 0; k < 3; ++k) { v[(size_t) k] = jlimit (0.0f, 1.0f, s.v[(size_t) (k + 1)] + proc.liveOffset (c * 8 + 1 + k)); } v[3] = jlimit (0.0f, 1.0f, s.v[trimoo::Aux] + proc.liveOffset (c * 8 + trimoo::Aux)); const float h = v[0], tm = v[1], m = v[2];
-        const auto& w = wave (c, sound, v); const float amp = (0.35f + 0.65f * ring) * (0.25f + s.v[trimoo::Level] * 0.75f); Graphics::ScopedSaveState clip (g); g.reduceClipRegion (panelX[c], 42, PW, 124); g.setColour (Colour (0xff0f0b2a)); g.fillRect (panelX[c], 42, PW, 124);
+        const auto& w = wave (c, sound, v); const float amp = (0.35f + 0.65f * ring) * (0.25f + s.v[trimoo::Level] * 0.75f); Graphics::ScopedSaveState clip (g); g.reduceClipRegion (panelX[c], 42, PW, 150); g.setColour (Colour (0xff0f0b2a)); g.fillRect (panelX[c], 42, PW, 150); g.addTransform (AffineTransform::translation (0, 26));   // die Szene steht unter den Namen
         auto waveLine = [&] (float y, float a, float x0, float x1, int from) { Path p; for (int k = 0; k < 256; k += 2) { const float px = mix (x0, x1, (float) k / 254), py = y - w[(size_t) ((k + from) & 255)] * a; if (k) p.lineTo (px, py); else p.startNewSubPath (px, py); } return p; };
         // dahinter
         if (e == 5) for (int r = 6; r >= 0; --r)
@@ -153,11 +153,11 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         tag ("LOCK", 72, s.lock);
         if (ribbon) { paintRibbon (g, c, sound); return; }
         // Tasten: zwei Oktaven je Kuh. Es leuchtet, was diese Kuh gerade spielt
-        const int note = s.on ? proc.engine.playing[(size_t) c].load() : -1, lit = note < 0 ? -1 : note % 24; g.setColour (Colour (0xff0f0b2a)); g.fillRect (X, 173.0f, (float) PW, 114.0f);
-        for (int k = 0; k < 14; ++k) { g.setColour (lit == white (k) ? cl : Colour (0xffcfc8ee).withMultipliedAlpha (s.on ? 1.0f : 0.35f)); g.fillRect (keyX (X, k), 180.0f, 22.0f, 76.0f); } for (int k = 0; k < 14; ++k) if (hasBlack (k)) { g.setColour (lit == white (k) + 1 ? pink : dark); g.fillRect (keyX (X, k) + 16, 180.0f, 14.0f, 46.0f); }
-        static const char* const area[] = { "LOW KEYS, UP TO B1", "MIDDLE KEYS, C2 TO B3", "HIGH KEYS, FROM C4" }; text (g, ! s.on ? "ASLEEP" : all.mode == trimoo::Stack ? "PLAYS EVERY KEY" : all.mode == trimoo::Pass ? "TAKES TURNS" : area[c], X + PW / 2.0f, 278, cl, 19, 1);
+        const int note = s.on ? proc.engine.playing[(size_t) c].load() : -1, lit = note < 0 ? -1 : note % 24; g.setColour (Colour (0xff0f0b2a)); g.fillRect (X, 197.0f, (float) PW, 90.0f);
+        for (int k = 0; k < 14; ++k) { g.setColour (lit == white (k) ? cl : Colour (0xffcfc8ee).withMultipliedAlpha (s.on ? 1.0f : 0.35f)); g.fillRect (keyX (X, k), 206.0f, 16.5f, 48.0f); } for (int k = 0; k < 14; ++k) if (hasBlack (k)) { g.setColour (lit == white (k) + 1 ? pink : dark); g.fillRect (keyX (X, k) + 12, 206.0f, 10.5f, 29.0f); }
+        static const char* const area[] = { "LOW KEYS, UP TO B1", "MIDDLE KEYS, C2 TO B3", "HIGH KEYS, FROM C4" }; text (g, ! s.on ? "ASLEEP" : all.mode == trimoo::Stack ? "PLAYS EVERY KEY" : all.mode == trimoo::Pass ? "TAKES TURNS" : area[c], X + PW / 2.0f, 276, cl, 18, 1);
     }
-    static int white (int k) { const int n[] = { 0, 2, 4, 5, 7, 9, 11 }; return n[k % 7] + 12 * (k / 7); } static bool hasBlack (int k) { return k % 7 != 2 && k % 7 != 6; } static float keyX (float X, int k) { return X + (PW - 14 * 24) / 2.0f + (float) k * 24; }
+    static int white (int k) { const int n[] = { 0, 2, 4, 5, 7, 9, 11 }; return n[k % 7] + 12 * (k / 7); } static bool hasBlack (int k) { return k % 7 != 2 && k % 7 != 6; } static float keyX (float X, int k) { return X + (PW - 14 * 18) / 2.0f + (float) k * 18; }
     void paintRibbon (Graphics& g, int c, int sound)
     {
         using namespace cowui; const float X = (float) panelX[c]; ribbonAt = ribbonShown == c ? ribbonAt + ((float) sound - ribbonAt) * 0.4f : (float) sound; ribbonShown = c; Graphics::ScopedSaveState save (g); g.reduceClipRegion (panelX[c], 172, PW, 119); g.fillAll (Colour (0xff0b0820)); g.setColour (pink); g.fillRect (X + PW / 2.0f - 46, 174.0f, 92.0f, 113.0f);
@@ -174,7 +174,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     void paintMain (Graphics& g) override
     {
         using namespace cowui; if (view == Sounds) { paintSounds (g); return; }
-        const auto s = proc.settings(); header (g, 1136, proc.moves ? "MOVES" : "STILL"); paintSlider (g);
+        const auto s = proc.settings(); header (g, 1136, "COWS"); paintSlider (g);
         const char* what[] = { "ALL TOGETHER", "EACH ITS OWN KEYS", "ONE BY ONE" }; text (g, trimoo::kModeNames[s.mode], 594, 28, rose, 24, 2); text (g, what[s.mode], 606, 28, pale, 22); for (int c = 0; c < 3; ++c) paintPanelOf (g, c, s);
         if (dropping) { g.setColour (dark.withAlpha (0.85f)); g.fillRect (3, 38, 1194, 254); text (g, "DROP YOUR DX7 BANK", 600, 170, yellow, 40, 1); }
     }
@@ -190,7 +190,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
             const int r = (int) ((p.y - 42) / 61.5f), k = (int) std::floor ((p.x - 90) / 184); return r >= 0 && r < 4 && k >= 0 && k < 6 ? tips::sound[r * 6 + k].what : "";
         }
         if (onSlider (p)) return "Lets the cows move or stand still. The sound stays the same."; if (p.y < 36) return {}; int c = -1; for (int i = 0; i < 3; ++i) if (p.x >= (float) panelX[i] && p.x < (float) (panelX[i] + PW)) c = i; if (c < 0) return {}; const float u = p.x - (float) panelX[c];
-        if (p.y < 168) return u >= PW - 54 && p.y > 70 && p.y < 93 ? "Protects this cow from RANDOM." : "Click the cow for the list of sounds.";
+        if (p.y < 193) return u >= PW - 54 && p.y > 70 && p.y < 93 ? "Protects this cow from RANDOM." : "Click the cow for the list of sounds.";
         return "Click to play a note. Your MIDI keyboard works too. The keys light up for what this cow plays.";
     }
     void clickMain (const MouseEvent& e) override
@@ -203,8 +203,8 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         }
         if (onSlider (p)) { slide(); return; } if (p.y < 36) return;
         int c = -1; for (int i = 0; i < 3; ++i) if (p.x >= (float) panelX[i] && p.x < (float) (panelX[i] + PW)) c = i; if (c < 0) return; const float u = p.x - (float) panelX[c];
-        if (p.y < 168) { if (u >= PW - 54 && p.y > 70 && p.y < 93) toggle (c, "Lock", "LOCK"); else openSounds (c); return; }
-        const float a = p.x - keyX ((float) panelX[c], 0); const int k = (int) (a / 24); if (a < 0 || k > 13 || p.y < 180 || p.y > 256) return; int n = white (k); if (p.y < 226) { const float in = a - (float) k * 24; if (in > 15 && hasBlack (k)) ++n; else if (in < 6 && k > 0 && hasBlack (k - 1)) --n; }
+        if (p.y < 193) { if (u >= PW - 54 && p.y > 70 && p.y < 93) toggle (c, "Lock", "LOCK"); else openSounds (c); return; }
+        const float a = p.x - keyX ((float) panelX[c], 0); const int k = (int) (a / 18); if (a < 0 || k > 13 || p.y < 206 || p.y > 254) return; int n = white (k); if (p.y < 235) { const float in = a - (float) k * 18; if (in > 11.5f && hasBlack (k)) ++n; else if (in < 4.5f && k > 0 && hasBlack (k - 1)) --n; }
         keyNote = 24 + 24 * c + n; proc.keyboard.noteOn (1, keyNote, 0.8f); repaint();   // die Lage, die bei SPLIT dieser Kuh gehoert
     }
     void mouseUp (const MouseEvent&) override { if (keyNote >= 0) { proc.keyboard.noteOff (1, keyNote, 0); keyNote = -1; repaint(); } }

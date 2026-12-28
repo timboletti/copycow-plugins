@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 (2026-12-28)
+### New
+- COWS, a small switch in the display. Off shows only the echoes: one ring each, lit exactly while it sounds, fading with it. Beads on the rings show the pitch
+- Every knob, button and switch explains itself when you rest the mouse on it
+### Changed
+- The half circles behind the cows now follow the real loudness of each echo
+- RANDOM in MILK-SHAKE no longer picks MIX
+### Fixed
+- MIX all the way right is only echoes now, even when MILK-SHAKE moves MIX
+- The scenes follow PITCH again: balloons, ball, moon jump and UFO beams bend up or down
+
 ## 1.2.1 (2026-12-28)
 ### Changed
 - The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new

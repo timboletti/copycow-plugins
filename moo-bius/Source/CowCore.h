@@ -158,7 +158,7 @@ public:
     void getStateInformation (juce::MemoryBlock& data) override
     {
         auto s = apvts.copyState(); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr);
-        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
+        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("cows", cows == 1, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
         if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
     }
     void setStateInformation (const void* data, int size) override
@@ -167,7 +167,7 @@ public:
         auto s = juce::ValueTree::fromXml (*xml); convert (s); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern koennen sich aendern
         dirty = s.getProperty ("dirty", false);
-        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
+        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); cows = s.getProperty ("cows", true) ? 1 : 0; sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }
@@ -183,7 +183,8 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     const juce::StringArray targets; const int numOwn;
     milkshake::Engine engineMod;
-    int presetIndex = 0, look = 0, sizePercent = 90; juce::String presetName; bool dirty = false, modOpen = false;
+    int presetIndex = 0, look = 0, sizePercent = 90, cows = -1;   // cows: Bild im Display, -1 = wie zuletzt gewaehlt
+    juce::String presetName; bool dirty = false, modOpen = false;
     struct ClockNow { double beat = 0, bpm = 120; bool playing = false; } clockNow;   // gilt fuer das Stueck, das render gerade bekommt
     juce::Random random;
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }

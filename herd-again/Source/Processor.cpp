@@ -19,7 +19,8 @@ herd::Settings HerdProcessor::settings (const float* o) const
 {
     herd::Settings s; for (size_t k = 0; k < herd::kKnobs; ++k) s.v[k] = jlimit (0.0f, 1.0f, p.knob[k]->load() + (o ? o[k] : 0.0f)); auto f = [this] (int i) { return p.flag[(size_t) i]->load() > 0.5f; };
     s.mode = jlimit (0, herd::kModes - 1, roundToInt (p.mode->load())); s.scale = jlimit (0, herd::kScales - 1, roundToInt (p.scale->load())); s.loop = { f (LoopA), f (LoopB) }; s.rev = { f (RevA), f (RevB) }; s.half = { f (HalfA), f (HalfB) };
-    s.sync = f (Sync); s.link = f (Link); s.dub = f (Dub); s.last = f (Last); s.drunk = f (Drunk); s.stoned = f (Stoned); s.spaced = f (Spaced); s.digi = f (Digi); s.stop = f (Stop); s.on = f (On); return s;
+    s.sync = f (Sync); s.link = f (Link); s.dub = f (Dub); s.last = f (Last); s.drunk = f (Drunk); s.stoned = f (Stoned); s.spaced = f (Spaced); s.digi = f (Digi); s.stop = f (Stop); s.on = f (On);
+    s.wet = p.knob[herd::Mix]->load() > 0.995f; return s;   // ganz rechts heisst: nur Echo, auch wenn MILK-SHAKE an MIX zieht
 }
 double HerdProcessor::getTailLengthSeconds() const
 {
