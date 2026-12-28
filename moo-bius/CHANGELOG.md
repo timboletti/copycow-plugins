@@ -3,6 +3,8 @@
 ## 1.2.1 (2026-12-28)
 ### Fixed
 - The words below the curve looked like a second preset name. Now they plainly say what the curve does: RISING, FALLING or STILL
+### Changed
+- More room around every label, knob and switch. The device is a little taller for that
 
 ## 1.2.0 (2026-12-28)
 ### New

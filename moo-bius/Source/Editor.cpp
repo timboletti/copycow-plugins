@@ -14,9 +14,9 @@ String hintFor (const String& n)
     const auto i = h.find (n); return i == h.end() ? String() : i->second;
 }
 // Klickschalter: Lampe und Schrift je Stellung
-const Point<float> zoneLamp[4] = { { 72, 552 }, { 118, 472.3f }, { 210, 472.3f }, { 256, 552 } }, zoneName[4] = { { 72, 594 }, { 112, 449 }, { 216, 449 }, { 256, 594 } };
+const Point<float> zoneLamp[4] = { { 72, 567 }, { 118, 487.3f }, { 210, 487.3f }, { 256, 567 } }, zoneName[4] = { { 72, 613 }, { 112, 457 }, { 216, 457 }, { 256, 613 } };
 const char* const moodIds[3] = { "drunk", "stoned", "spaced" }; const char* const moodNames[3] = { "DRUNK", "STONED", "SPACED OUT" }; constexpr int moodX (int i) { return i == 0 ? 130 : i == 1 ? 263 : 395; }
-const Point<float> wayLamp[3] = { { 355, 495 }, { 412, 472 }, { 469, 495 } }; const char* const wayName[3] = { "DOWN", "STILL", "UP" };
+const Point<float> wayLamp[3] = { { 354, 515 }, { 418, 485 }, { 482, 515 } }; const char* const wayName[3] = { "DOWN", "STILL", "UP" };
 constexpr float pi = MathConstants<float>::pi, tau = 2 * pi;
 const Colour sky (0xff5a9bff), pinkCow (0xffff9cc4), stripeBack (0xff2a1a55);
 float smooth (float x) { x = jlimit (0.0f, 1.0f, x); return x * x * (3 - 2 * x); }
@@ -189,17 +189,17 @@ struct MooEditor::Meter : Component
 
 //==============================================================================
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
-MooEditor::MooEditor (MooProcessor& p) : CowEditor (p, 895, "MOO-BIUS", "WHAT GOES AROUND COWS AROUND", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "MOO-BIUS"), mooProc (p)
+MooEditor::MooEditor (MooProcessor& p) : CowEditor (p, 925, "MOO-BIUS", "WHAT GOES AROUND COWS AROUND", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "MOO-BIUS"), mooProc (p)
 {
     auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), 130);
     auto put = [this] (int k, float kx, float ky, float r, float ly, float font) { const char* label = kKnobNames[k]; const String id = MooProcessor::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, font, k, label }); };
     // TWIST ist ein Klickschalter mit Nase, daneben SPEED mit SYNC, rechts der Klang, unten Launen, Ausgang und RANDOM
-    put (Twist, 164, 552, 58, 650, 28); specs.back().strip = picture (BinaryData::nase_jpg, BinaryData::nase_jpgSize); specs.back().steps = 4; specs.back().next = [this] { const int z = (int) std::floor (proc.value ("twist") * 3 + 0.01f) + 1; setZone (z > 3 ? 0 : z); };
-    put (Speed, 412, 552, 54, 650, 28); put (Feedback, 690, 476, 37, 532, 22); put (Tune, 862, 476, 37, 532, 22); put (Follow, 690, 598, 37, 654, 22); put (Wide, 862, 598, 37, 654, 22); put (Amount, 528, 768, 37, 825, 22); put (Mix, 666, 768, 37, 825, 22);
-    meter = std::make_unique<Meter> (mooProc); place (*meter, { 880, 130, 40, 250 }); for (int i = 0; i < 3; ++i) button (Rectangle<float> (46, 44).withCentre (wayLamp[i].translated (0, -13)).toNearestInt(), wayName[i], [this, i] { setWay (i); });
+    put (Twist, 164, 567, 58, 667, 28); specs.back().strip = picture (BinaryData::nase_jpg, BinaryData::nase_jpgSize); specs.back().steps = 4; specs.back().next = [this] { const int z = (int) std::floor (proc.value ("twist") * 3 + 0.01f) + 1; setZone (z > 3 ? 0 : z); };
+    put (Speed, 418, 567, 54, 667, 28); put (Feedback, 700, 483, 37, 543, 22); put (Tune, 856, 483, 37, 543, 22); put (Follow, 700, 607, 37, 667, 22); put (Wide, 856, 607, 37, 667, 22); put (Amount, 522, 786, 37, 851, 22); put (Mix, 666, 786, 37, 851, 22);
+    meter = std::make_unique<Meter> (mooProc); place (*meter, { 880, 130, 40, 250 }); for (int i = 0; i < 3; ++i) button (Rectangle<float> (52, 52).withCentre (wayLamp[i].translated (0, -15)).toNearestInt(), wayName[i], [this, i] { setWay (i); });
     for (int i = 0; i < 4; ++i) button (Rectangle<float> (zoneLamp[i], zoneName[i]).expanded (20, 14).toNearestInt(), kZones[i], [this, i] { setZone (i); });
-    for (int i = 0; i < 3; ++i) { const String id = moodIds[i], n = moodNames[i]; button ({ moodX (i) - 36, 728, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
-    auto round = [] (int cx, int cy) { return Rectangle<int> (64, 64).withCentre ({ cx, cy }); }; button (round (544, 552), "SYNC", [this] { toggle ("sync", "SYNC"); }); button (round (876, 768), "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button (round (756, 768), "ON", [this] { toggle ("on", "MOO-BIUS"); });
+    for (int i = 0; i < 3; ++i) { const String id = moodIds[i], n = moodNames[i]; button ({ moodX (i) - 36, 742, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
+    auto round = [] (int cx, int cy) { return Rectangle<int> (64, 64).withCentre ({ cx, cy }); }; button (round (546, 567), "SYNC", [this] { toggle ("sync", "SYNC"); }); button (round (876, 786), "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button (round (756, 786), "ON", [this] { toggle ("on", "MOO-BIUS"); });
     finish(); attachLamp (updates, "moo-bius");
 }
 MooEditor::~MooEditor() { stopTimer(); }
@@ -220,17 +220,17 @@ String MooEditor::knobText (int i) const
 }
 void MooEditor::paintPanel (Graphics& g)
 {
-    for (auto& t : { std::tuple<const char*, float, float> { "EFFECT", 54, 409 }, { "MOTION", 344, 409 }, { "SOUND", 646, 409 }, { "MOOD", 54, 695 }, { "OUTPUT", 643, 693 }, { "LUCK", 841.5f, 693 } }) tag (g, std::get<0> (t), std::get<1> (t), std::get<2> (t));
-    for (int i = 0; i < 3; ++i) { light (g, Rectangle<float> (18, 18).withCentre (wayLamp[i]), way[i], true, 9); handText (g, wayName[i], wayLamp[i].x, wayLamp[i].y - 25, 22, 1, ink); }
+    for (auto& t : { std::tuple<const char*, float, float> { "EFFECT", 54, 409 }, { "MOTION", 344, 409 }, { "SOUND", 646, 409 }, { "MOOD", 54, 709 }, { "OUTPUT", 643, 707 }, { "LUCK", 841.5f, 707 } }) tag (g, std::get<0> (t), std::get<1> (t), std::get<2> (t));
+    for (int i = 0; i < 3; ++i) { light (g, Rectangle<float> (18, 18).withCentre (wayLamp[i]), way[i], true, 9); handText (g, wayName[i], wayLamp[i].x, wayLamp[i].y - 30, 22, 1, ink); }
     for (int i = 0; i < 4; ++i) { light (g, Rectangle<float> (18, 18).withCentre (zoneLamp[i]), zoneLight (i), true, 9); handText (g, kZones[i], zoneName[i].x, zoneName[i].y, 22, 1, ink); }
-    for (int i = 0; i < 3; ++i) { const float x = (float) moodX (i); if (proc.value (moodIds[i]) > 0.5f) light (g, { x - 36, 728, 72, 88 }, 1, false, 0); handText (g, moodNames[i], x, 825, 22, 1, ink); }
-    const char* names[3] = { "SYNC", "RANDOM", "ON" }; const bool on[3] = { proc.value ("sync") > 0.5f, flash > 0, proc.value ("on") > 0.5f }; const Point<float> at[3] = { { 544, 552 }, { 876, 768 }, { 756, 768 } };
-    for (int i = 0; i < 3; ++i) { if (on[i]) light (g, Rectangle<float> (56, 56).withCentre (at[i]), 1, true, 10); handText (g, names[i], at[i].x, i ? 825.0f : 608.0f, 22, 1, ink); }
+    for (int i = 0; i < 3; ++i) { const float x = (float) moodX (i); if (proc.value (moodIds[i]) > 0.5f) light (g, { x - 36, 742, 72, 88 }, 1, false, 0); handText (g, moodNames[i], x, 851, 22, 1, ink); }
+    const char* names[3] = { "SYNC", "RANDOM", "ON" }; const bool on[3] = { proc.value ("sync") > 0.5f, flash > 0, proc.value ("on") > 0.5f }; const Point<float> at[3] = { { 546, 567 }, { 876, 786 }, { 756, 786 } };
+    for (int i = 0; i < 3; ++i) { if (on[i]) light (g, Rectangle<float> (56, 56).withCentre (at[i]), 1, true, 10); handText (g, names[i], at[i].x, i ? 851.0f : 629.0f, 22, 1, ink); }
 }
 void MooEditor::tickPanel()
 {
     if (stage == nullptr) return; const auto s = mooProc.liveSettings(); meter->setAlpha (s.on ? 1.0f : 0.35f); meter->tick (s.on);
     // DOWN und UP pulsieren einmal je Umlauf, ganz schnelle Umlaeufe leuchten durch
     const double hz = std::abs (ringing (s) ? wanderHz (s, mooProc.bpmNow.load()) : shiftHz (s, mooProc.bpmNow.load())), x = swing (s); lap = std::fmod (lap + (float) (jmin (hz, 6.0) / 30), 1.0f); const float beat = 0.5f + 0.5f * std::cos (lap * tau), pulse = hz > 6 ? 0.8f : 0.3f + 0.7f * beat * beat;
-    bool change = false; for (int i = 0; i < 3; ++i) { const float want = ! s.on ? 0.0f : i == 1 ? (x == 0 ? 1.0f : 0.0f) : (i == 0) == (x < 0) && x != 0 ? pulse : 0.0f; if (std::abs (want - way[i]) > 0.02f || (want == 0 && way[i] != 0)) { way[i] = want; change = true; } } if (change) redraw ({ 330, 450, 164, 70 });
+    bool change = false; for (int i = 0; i < 3; ++i) { const float want = ! s.on ? 0.0f : i == 1 ? (x == 0 ? 1.0f : 0.0f) : (i == 0) == (x < 0) && x != 0 ? pulse : 0.0f; if (std::abs (want - way[i]) > 0.02f || (want == 0 && way[i] != 0)) { way[i] = want; change = true; } } if (change) redraw ({ 336, 466, 166, 68 });
 }
