@@ -38,7 +38,7 @@
     {
      "version": "2.0.0",
      "new": [
-      "420 presets in 15 categories",
+      "Many presets",
       "Three looks: metal, wood and cowhide"
      ],
      "changed": [
@@ -194,7 +194,7 @@
     {
      "version": "1.0.0",
      "new": [
-      "First version: eight voice pad synth with bow, blow and strike, four resonators, MOO, 420 presets and MILK-SHAKE"
+      "First version: eight voice pad synth with bow, blow and strike, four resonators, MOO, many presets and MILK-SHAKE"
      ]
     }
    ]
@@ -216,7 +216,7 @@
       "Eleven channels in the order of a TR-8S: three toms, rim, clap, open hat, crash and ride are new",
       "New built-in sounds, 808 or 909 per channel, one switch for all",
       "TR-8S output: channel 10 with the matching notes",
-      "420 new presets in 14 groups",
+      "Many new presets",
       "Right click a channel for note, sound, solo and more"
      ],
      "changed": [
@@ -299,7 +299,7 @@
       "Drag cows to change the order of the arp, click one to send her to sleep",
       "DRUNK, STONED and SPACED OUT, and one big WILD knob for all of them",
       "KEEP freezes the round you just heard, UNDO goes back up to 50 steps",
-      "420 presets, CLIMB over up to four octaves, nine ways through the herd including CHOIR",
+      "Many presets, CLIMB over up to four octaves, nine ways through the herd including CHOIR",
       "Built-in sound and a chord of its own, so it plays as soon as you press play",
       "DRAG MIDI: pull four bars into a clip",
       "MILK-SHAKE: range switch from 100 to 400 % for every modulator, new target OCTAVE"
@@ -491,7 +491,7 @@
      "version": "1.5.0",
      "new": [
       "Three looks: metal, wood and cowhide",
-      "420 presets in 12 categories"
+      "Many presets"
      ]
     },
     {
@@ -511,6 +511,24 @@
      "version": "1.0.0",
      "new": [
       "First version, then called FILTERSTEP"
+     ]
+    }
+   ]
+  },
+  "cow-lapse": {
+   "version": "1.0.0",
+   "changes": [
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: chops the last 1, 2 or 4 bars into 2 to 32 pieces and falls apart in time",
+      "Seven effects per chop: REPEAT, REVERSE, HALF, PITCH, STOP, CRUSH and MUTE. Each has an AMOUNT and a TWEAK, and you can stack them",
+      "SHUFFLE mixes the order, TWINS lets chops come twice, MUTATE changes the loop every round. Or drag the chops by hand",
+      "CATCH holds what you just heard. Pull the edges to loop only a part. The caught loop is saved with your project",
+      "CUT on an even grid, on the hits (good for vocals) or free by hand, with SHIFT to slide all cuts",
+      "FX OFF takes all effects out, the shuffle keeps going",
+      "DRAG OUT pulls the caught loop onto a track as audio",
+      "Presets, RANDOM, BACK and the MILK-SHAKE modulation. No latency"
      ]
     }
    ]
@@ -563,7 +581,7 @@
      "version": "1.4.0",
      "new": [
       "Three looks: metal, wood and cowhide",
-      "420 presets in 14 categories"
+      "Many presets"
      ]
     },
     {
@@ -603,7 +621,7 @@
       "MONO to check your mix, a stereo view and a mono meter",
       "HQ button: 4x oversampling, a modelled bucket brigade with its own clock and longer interpolation",
       "DRUNK and DUST for worn out tape days",
-      "420 presets, RANDOM and the MILK-SHAKE modulation"
+      "Many presets, RANDOM and the MILK-SHAKE modulation"
      ]
     }
    ]
@@ -648,7 +666,7 @@
       "Tape or DIGI: turn TIME on tape and the pitch follows, DIRT is worn tape or bitcrush",
       "SPEED, SMEAR, DUCK, LAST NOTE and TAPE STOP",
       "DRUNK, STONED and SPACED OUT, in any combination",
-      "420 presets, RANDOM and the MILK-SHAKE modulation",
+      "Many presets, RANDOM and the MILK-SHAKE modulation",
       "Built for sound: pitched echoes stay clean even on held chords, high notes do not fold back, drums keep their punch",
       "DIRT is a modelled tape with magnetic hysteresis, running at 8x oversampling. No latency on your dry signal"
      ]
@@ -667,7 +685,7 @@
       "STEPS goes from sliding pitches to scales, chords and octaves",
       "Click a marble in the display to roll only that one, or ROLL ALL",
       "TONE from crystal clear to broken bits",
-      "420 presets, RANDOM and the MILK-SHAKE modulation",
+      "Many presets, RANDOM and the MILK-SHAKE modulation",
       "Built for sound: every echo plays the whole hit like a sampler, so pitched echoes stay clean and never flutter. No latency"
      ]
     }
@@ -694,7 +712,7 @@
       "First version: a reverb that is digested. Four stomachs, four rooms: deep space, spring, plate and 70s digital",
       "HOLD IT IN freezes the tail for as long as you like while you keep playing on top",
       "CHEW, BURP, MOO, TAIL FLICK, HICCUP, HERD and NIGHT, one knob each",
-      "420 presets, RANDOM and the MILK-SHAKE modulation",
+      "Many presets, RANDOM and the MILK-SHAKE modulation",
       "Leave the cow alone for a while and she lies down. Click her and she falls over"
      ]
     }
@@ -740,7 +758,7 @@
      "version": "0.5.0",
      "new": [
       "Three looks: metal, wood and cowhide",
-      "420 presets in 14 categories"
+      "Many presets"
      ]
     }
    ]
@@ -792,7 +810,7 @@
      "version": "0.6.0",
      "new": [
       "Three looks: metal, wood and cowhide",
-      "420 presets in 14 categories"
+      "Many presets"
      ]
     }
    ]
