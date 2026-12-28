@@ -66,7 +66,7 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
     }
     String tipAt (P p) const
     {
-        if (keysChip().contains (p)) return "Your notes set the pitch, overlapping notes glide. Off: every note plays TUNE"; if (dragChip().contains (p)) return "Drag this kick into your project as a 24 bit WAV"; if (hqChip().contains (p)) return "16 times oversampling for the cleanest highs, 8 times when off. Exports always use 16"; if (eqChip().contains (p)) return "Equalizer on or off";
+        if (keysChip().contains (p)) return "Your notes set the pitch, overlapping notes glide. Off: every note plays TUNE"; if (dragChip().contains (p)) return "Drag this kick into your project as a 24 bit WAV"; if (hqChip().contains (p)) return "8 times oversampling for the cleanest highs, 4 times when off to save CPU. WAV files always get 16"; if (eqChip().contains (p)) return "Equalizer on or off";
         if (cowChip().contains (p)) return "Sends the cow out, or back in. The wave gets the space"; if (p.y < 36) return {}; if (proc.cow && p.x < 222) return "Kick it"; if (p.x > GX && p.x < END && p.y < 214) return p.getDistanceFrom (handle (0)) < p.getDistanceFrom (handle (1)) ? "Drag the left point: SNAP and SWEEP. Click to kick" : "Drag the right point: DECAY and TUNE. Click to kick"; if (p.x > EX) return "Drag the points, double click resets"; return {};
     }
     void wave()
@@ -141,7 +141,7 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
     //==========================================================================
     void clickMain (const MouseEvent& e) override
     {
-        const auto p = e.position; grab = -1; if (keysChip().contains (p)) { ed.toggle ("keys", "KEYS", "ON", "OFF"); return; } if (cowChip().contains (p)) { ed.showCow (! proc.cow); return; } if (hqChip().contains (p)) { ed.toggle ("hq", "HQ", "16X", "8X"); return; } if (eqChip().contains (p)) { ed.toggle ("eqOn", "EQ", "ON", "OFF"); return; } if (dragChip().contains (p)) { grab = 9; message ("DRAG WAV", "TO A TRACK"); return; }
+        const auto p = e.position; grab = -1; if (keysChip().contains (p)) { ed.toggle ("keys", "KEYS", "ON", "OFF"); return; } if (cowChip().contains (p)) { ed.showCow (! proc.cow); return; } if (hqChip().contains (p)) { ed.toggle ("hq", "HQ", "8X", "4X"); return; } if (eqChip().contains (p)) { ed.toggle ("eqOn", "EQ", "ON", "OFF"); return; } if (dragChip().contains (p)) { grab = 9; message ("DRAG WAV", "TO A TRACK"); return; }
         moved = false; if (p.y < 36) return; if (proc.cow && p.x < 220) { proc.hit(); return; }
         if (p.x > EX - 16) { if (! s.eq) { proc.setParam ("eqOn", 1); s.eq = true; } int b = 0; auto far = [&] (int i) { const auto q = eqHandle (i); return std::hypot (q.x - p.x, (q.y - p.y) * .5f); }; for (int i = 1; i < 3; ++i) if (far (i) < far (b)) b = i; grab = 2 + b; begin (0, eqIds[b]); if (b == 1) begin (1, "eqMidHz"); from = s; sayEq (b); return; }
         if (p.x > GX - 10 && p.x < END + 8 && p.y < 216) { auto far = [&] (int i) { const auto q = handle (i); return std::hypot (q.x - p.x, (q.y - p.y) * .6f); }; grab = far (0) < far (1) ? 0 : 1; begin (0, grab ? "decay" : "snap"); begin (1, grab ? "tune" : "sweep"); from = s; }
