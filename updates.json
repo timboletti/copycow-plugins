@@ -48,8 +48,17 @@
    ]
   },
   "buck-it": {
-   "version": "1.0.0",
+   "version": "1.1.0",
    "changes": [
+    {
+     "version": "1.1.0",
+     "new": [
+      "53 more presets, 92 in total: most of them clean and punchy, short and tight or deep and round"
+     ],
+     "fixed": [
+      "The arrows next to the preset name stay where they are, so you can click through the presets without moving the mouse"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
