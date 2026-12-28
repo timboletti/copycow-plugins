@@ -54,6 +54,8 @@ DIRT       altes Band: leiert, wird dumpf und zerrt. Bei DIGI ist es Bitcrush
 SMEAR      hintere Echos verwischen zu einer Flaeche
 LOW CUT    nimmt den Echos die Baesse, 20 bis 1200 Hz. Ganz links aus
 HIGH CUT   nimmt den Echos die Hoehen, 20 kHz bis 300 Hz. Ganz rechts aus
+WIDE       Breite
+DUCK       Echos machen Platz, solange du spielst
 
 MOOD
 DRUNK      Echos torkeln in Zeit, Tonhoehe und Panorama
@@ -64,8 +66,6 @@ LUCK
 RANDOM     wuerfelt einen neuen Klang
 
 OUTPUT
-WIDE       Breite
-DUCK       Echos machen Platz, solange du spielst
 MIX        Anteil der Echos. Ganz rechts hoerst du nur Echos, auch wenn MILK-SHAKE an MIX
            zieht. Auf einer Return-Spur ganz aufdrehen
 ON         Effekt an oder aus
@@ -87,9 +87,12 @@ Name im Display anklicken: Presets in sieben Gruppen. RANDOM wuerfelt,
 laufende Loops bleiben dabei stehen.
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+MOD unten rechts klappt die Schublade nach rechts auf. Acht Modulatoren bewegen die Regler von
+selbst. MAP anklicken, dann einen Regler. Auch RATE und DEPTH der Modulatoren sind Ziele.
+Die helle Kurve zeigt, was ankommt, die matte die ganze Form.
+Ein Klick auf die Zeit oeffnet die Liste aller Notenwerte, GRID zeigt alles in einer Tabelle.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
-Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+Der Schieber neben DEPTH verstaerkt ihn bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 

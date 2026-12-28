@@ -22,6 +22,7 @@ public:
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;
     void randomise() override;
+    void convert (juce::ValueTree&) override;
     bool calmTarget (int t) const override { return t == herd::Repeats; }
     bool skipTarget (int t) const override { return t == herd::TimeA || t == herd::TimeB || t == herd::Mix; }
     void saveExtra (juce::ValueTree& s) const override { s.setProperty ("cows", cows == 1, nullptr); }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 (2026-12-29)
+### New
+- MILK-SHAKE opens on the right and has tall curves. The bright one shows what reaches the knob, the dim one the full shape
+- MILK-SHAKE: every modulator can move RATE and DEPTH of every other one
+- Many more note values in MILK-SHAKE, up to 8 bars and with a few odd ones like 5/8 and 7/16. Click the time for the whole list
+- Drag the corner of the window to resize it
+### Changed
+- WIDE and DUCK moved to SOUND, since both shape the echoes. OUTPUT is just MIX and ON now
+- MILK-SHAKE: the 100 to 400 % slider sits right next to DEPTH, because that is what it multiplies
+
 ## 1.6.0 (2026-12-28)
 ### New
 - LOW CUT and HIGH CUT for the echoes, each with its own knob. They replace TONE, which could only do one of the two

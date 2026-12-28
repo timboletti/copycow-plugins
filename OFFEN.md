@@ -43,4 +43,4 @@ hinter einer feinen Linie, die kleinen Bleche haben keine Schrauben. **Alte Proj
 `AcidProcessor::convert` (`lactic-acid/Source/Processor.cpp`). Vorlage: `lactic-acid/Source/CowUi.cpp`, `CowCore.h`,
 `milkshake.h`, Layout `lactic-acid/design/layout_schublade.json`. Kit: `MILKSHAKE.md`, Abschnitt "Stand 28.12.2026".
 
-Offen: cow-lapse, cow-rus, deja-moo, electric-cowbell, fat-cow, filter-farm, herd-again, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, pitch-fork, pump-house, rumi-nate, tri-moo
+Offen: cow-lapse, cow-rus, deja-moo, electric-cowbell, fat-cow, filter-farm, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, pitch-fork, pump-house, rumi-nate, tri-moo

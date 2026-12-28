@@ -100,6 +100,21 @@ void cuts (float* v, float tone)
 struct Pick { const Recipe& r; const Mood& m; };
 Pick pick (int i) { size_t b = 0; while (i >= (int) kept[b].size()) i -= (int) kept[b++].size(); const int k = kept[b][(size_t) i]; return { banks[b].r[k % 6], moods[k / 6] }; }
 }
+void HerdProcessor::convert (ValueTree& s)
+{
+    if ((int) s.getProperty ("shake", 1) >= 2) return; auto find = [&s] (const String& id) { return s.getChildWithProperty ("id", id); };
+    auto get = [&find] (const String& id, float def) { auto c = find (id); return c.isValid() ? (float) c.getProperty ("value") : def; };
+    auto put = [&] (const String& id, float v) { auto c = find (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
+    auto move = [&] (const String& from, const String& to) { if (auto c = find (from); c.isValid()) { const float v = c.getProperty ("value"); s.removeChild (c, nullptr); put (to, v); } };
+    const bool old = ! find ("lowcut").isValid(); const int own = old ? LowCut : (int) kKnobs;   // bis 1.5.0 gab es TONE statt LOW CUT und HIGH CUT
+    if (old) { float v[kKnobs] {}; cuts (v, get ("tone", 0.5f)); put ("lowcut", v[LowCut]); put ("highcut", v[HighCut]); if (auto c = find ("tone"); c.isValid()) s.removeChild (c, nullptr); }
+    for (int m = 0; m < 8; ++m)
+    {   // bis 1.6.0 hatte MILK-SHAKE 16 statt 30 Notenwerte und nur NEXT RATE und NEXT DEPTH statt aller acht
+        const String id = "mod" + String (m + 1); const int next = (m + 1) % 8, t = roundToInt (get (id + "Target", 0)); move (id + "ToTONE", id + "ToHIGHCUT");
+        if (get (id + "Sync", 1) > 0.5f) put (id + "Rate", milkshake::rateFromV1 (get (id + "Rate", 8.0f / 15.0f))); if (t >= own) put (id + "Target", (float) (kKnobs + next + (t > own ? 8 : 0)));
+        for (int d = 0; d < 2; ++d) move (id + (d ? "ToNEXTDEPTH" : "ToNEXTRATE"), cellId (m, kKnobs + 8 * d + next));
+    }
+}
 int HerdProcessor::numBanks() const { return 7; }
 int HerdProcessor::bankSize (int b) const { return (int) kept[b].size(); }
 String HerdProcessor::bankName (int b) const { return banks[b].name; }
