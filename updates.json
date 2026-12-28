@@ -145,6 +145,7 @@
      "new": [
       "ATTACK for each cow, right next to DECAY. It fades notes in, for pads and soft starts",
       "A stereo level meter next to MASTER. Click it for the loudest peak",
+      "A small slider in the display lets the cows move or stand still",
       "The keys in the display light up for what each cow plays, and they play the cow they sit under"
      ],
      "changed": [
