@@ -28,6 +28,7 @@ public:
     void randomise() override;
     void saveExtra (juce::ValueTree&) const override;
     void loadExtra (const juce::ValueTree&) override;
+    void convert (juce::ValueTree&) override;
     bool calmTarget (int t) const override { return t == lapse::Mix || t == lapse::DryWet || t == lapse::Stripes; }
     bool skipTarget (int t) const override { return t == lapse::Mutate || t == lapse::Fade; }
     juce::AudioProcessorEditor* createEditor() override;

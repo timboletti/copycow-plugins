@@ -51,6 +51,19 @@ void LapseProcessor::saveExtra (ValueTree& t) const
     }
     t.setProperty ("loop", tape.text, nullptr);
 }
+// 1.0.0: elf eigene Ziele, 16 Notenwerte statt 30, nur NEXT RATE und NEXT DEPTH statt aller acht. Ablauf aus LACTIC-ACID 1.3.0
+void LapseProcessor::convert (ValueTree& s)
+{
+    if ((int) s.getProperty ("mods", 1) >= 2) return; constexpr int oldOwn = 11;
+    auto at = [&s] (const String& id) { return s.getChildWithProperty ("id", id); }; auto put = [&] (const String& id, float v) { auto c = at (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
+    for (int k = 0; k < 8; ++k)
+    {
+        const String id = "mod" + String (k + 1); const int next = (k + 1) % 8;
+        if (auto c = at (id + "Rate"); c.isValid()) if (auto y = at (id + "Sync"); ! y.isValid() || (float) y["value"] > 0.5f) c.setProperty ("value", milkshake::rateFromV1 ((float) c["value"]), nullptr);
+        if (auto c = at (id + "Target"); c.isValid()) { const int t = roundToInt ((float) c["value"]); if (t >= oldOwn) c.setProperty ("value", (float) (numOwn + next + (t > oldOwn ? 8 : 0)), nullptr); }
+        for (int d = 0; d < 2; ++d) if (auto c = at (id + (d ? "ToNEXTDEPTH" : "ToNEXTRATE")); c.isValid()) { put (cellId (k, numOwn + 8 * d + next), (float) c["value"]); s.removeChild (c, nullptr); }
+    }
+}
 void LapseProcessor::loadExtra (const ValueTree& t)
 {
     snap = jlimit (0, 4, (int) t.getProperty ("snap", 2)); cow = (bool) t.getProperty ("cow", true) ? 1 : 0; Pattern q; auto read = [&t] (const char* id, auto& a, double lo, double hi) { StringArray s; s.addTokens (t.getProperty (id).toString(), " ", ""); if (s.size() != (int) a.size()) return; for (size_t i = 0; i < a.size(); ++i) a[i] = (std::decay_t<decltype (a[0])>) jlimit (lo, hi, s[(int) i].getDoubleValue()); };

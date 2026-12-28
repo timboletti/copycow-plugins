@@ -5,8 +5,10 @@
 - COW, a small switch in the display. Off shows the chopped sound itself as fine lines. Pink is what you hear right now
 - MASTER in its own slim display, with a level meter for left and right. Click the meter to clear the peak
 - Drag the corner of the window to any size
+- MILK-SHAKE moves every knob now, also CHUNKS, STRETCH, CURVE, HOLES and all AMOUNTs. And every modulator can move RATE and DEPTH of all eight
+- 30 note values for the modulators, with triplets and odd ones like 5/8 or 7/16. Click the time to pick one
 ### Changed
-- MILK-SHAKE opens to the right, every modulator sits next to its knobs
+- MILK-SHAKE opens to the right and shows big curves, every modulator sits next to its knobs. Old projects sound the same
 - CATCH is now called LOOP. The display always tells you if you hear LIVE or LOOP, click it to switch
 - DRAG OUT works right away, it switches LOOP on by itself
 - A new housing without screws: effects, chops and buttons each have their own plate

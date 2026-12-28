@@ -70,6 +70,9 @@ Der festgehaltene Loop wird mit dem Projekt gespeichert. Presets aendern ihn nic
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade nach rechts auf. MAP anklicken, dann einen Regler.
+Jeder Regler ist ein Ziel, dazu RATE und DEPTH aller acht Modulatoren.
+Im Display: matt ist die ganze Form, hell das, was davon ankommt. Klick auf die Kurve waehlt
+die Form, Klick auf die Zeit eine von 30 Notenlaengen, SYNC oder FREE schaltet um.
 HIT und DICE reagieren auf jeden Chop, FOLLOW auf die Lautstaerke.
 Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
 

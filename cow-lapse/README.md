@@ -9,7 +9,7 @@ Glitch-Effekt (VST3, macOS). Schneidet die letzten 1, 2 oder 4 Takte in Chops, s
 - MIX mischt nur neue gegen alte Reihenfolge, DRY/WET nur die Effekte
 - Der festgehaltene Loop steht als FLAC im Projekt
 - MILK-SHAKE: HIT und DICE loesen bei jedem Chop aus, nicht beim Eingang
-- Ziele der Modulation nie umsortieren, neue ans Ende von `kOwn`
+- MILK-SHAKE nach LACTIC-ACID 1.3.0: alle 22 Regler sind Ziele, dahinter MOD1 bis MOD8 RATE und DEPTH. Die Liste nie umsortieren, Projekte aus 1.0.0 rechnet `convert` um
 - Gehaeuse: `design/`, gerendert mit `render_device.py` aus dem Design-Kit und den Zusaetzen in `design/farben.txt`
 - MASTER sitzt hinter allem, nicht in Presets, RANDOM oder DRAG OUT. 0,75 = 0 dB
 - Schalter COW: an die Kuh, aus die Wellenform (`paintWave`). Beide zeichnen aus denselben Spalten (`col`)

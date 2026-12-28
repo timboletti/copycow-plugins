@@ -14,8 +14,8 @@
 namespace lapse {
 
 // Erst die Regler, die MILK-SHAKE bewegen darf, dann der Rest
-enum Knob { Stripes, Shift, Fade, Shuffle, Twins, Mutate, Mix, DryWet, Size, Tune, Grit, kOwn, Chunks = kOwn, Stretch, Curve, Holes, Amount1, kKnobs = Amount1 + 7 };
-inline const char* const kKnobNames[kOwn] = { "STRIPES", "SHIFT", "FADE", "SHUFFLE", "TWINS", "MUTATE", "MIX", "DRY WET", "SIZE", "TUNE", "GRIT" };
+enum Knob { Stripes, Shift, Fade, Shuffle, Twins, Mutate, Mix, DryWet, Size, Tune, Grit, Chunks, Stretch, Curve, Holes, Amount1, kKnobs = Amount1 + 7, kOwn = kKnobs };   // alle sind Ziele der Modulation, bis 1.0.0 nur die ersten elf
+inline const char* const kKnobNames[kOwn] = { "STRIPES", "SHIFT", "FADE", "SHUFFLE", "TWINS", "MUTATE", "MIX", "DRY WET", "SIZE", "TUNE", "GRIT", "CHUNKS", "STRETCH", "CURVE", "HOLES", "REPEAT AMT", "REVERSE AMT", "HALF AMT", "PITCH AMT", "STOP AMT", "CRUSH AMT", "MUTE AMT" };
 constexpr int kMax = 32, kFx = 7, kBins = 2048;
 enum Effect { Repeat = 1, Reverse, Half, Pitch, Stop, Crush, Hole };
 inline const char* const kFxNames[kFx + 1] = { "ERASE", "REPEAT", "REVERSE", "HALF", "PITCH", "STOP", "CRUSH", "MUTE" };
