@@ -77,15 +77,39 @@ def git(seite, *a, ok=False):
     if r.returncode and not ok: sys.exit(f'git {" ".join(a)}: {r.stderr}')
     return r
 
+def fein(seite, f):
+    """Seiten bestehen aus sehr langen Zeilen: je Tag eine Zeile daraus machen und noch einmal zusammenfuehren. None = echter Konflikt"""
+    with tempfile.TemporaryDirectory() as T:
+        for i in '123':
+            r = subprocess.run(['git', '-C', seite, 'show', f':{i}:{f}'], capture_output=True)
+            if r.returncode: return None
+            HP.schreib(f'{T}/{i}', re.sub(r'\?v=\w+', '', r.stdout.decode('utf8')).replace('\n', '\n\x02\n').replace('><', '>\x01\n<'))
+        r = subprocess.run(['git', 'merge-file', '-p', f'{T}/2', f'{T}/1', f'{T}/3'], capture_output=True)
+        # beide Seiten haben an derselben Stelle etwas ergaenzt: steckt eins im andern, gilt das laengere
+        t = re.sub(r'^<{7}[^\n]*\n(.*?)^={7}\n(.*?)^>{7}[^\n]*\n', lambda m: m[1] if m[2] in m[1] else m[2] if m[1] in m[2] else m[0], r.stdout.decode('utf8'), flags=re.M | re.S)
+        return None if '<<<<<<<' in t else t.replace('\x01\n', '').replace('\n\x02\n', '\n')
+
 def einig(seite):
-    """Loest Scheinkonflikte: nur die Pruefsumme ?v= ist anders, oder updates.json, die ohnehin neu entsteht"""
-    ohne = lambda t: re.sub(r'\?v=\w+', '', t)
+    """Loest Scheinkonflikte. Je Plugin gewinnt die neuere Version, die Pruefsummen ?v= und updates.json entstehen ohnehin neu"""
+    v = [dict(re.findall(r"'([a-z-]+)': \{ version: '([\d.]+)'", git(seite, 'show', f'{x}:js/downloads.js').stdout)) for x in ('HEAD', 'MERGE_HEAD')]
+    dort = lambda p: n(v[1].get(p, '0')) > n(v[0].get(p, '0'))                  # im Zweig ist dieses Plugin neuer
     for f in git(seite, 'diff', '--name-only', '--diff-filter=U').stdout.split('\n')[:-1]:
+        b = re.match(r'img/echt/(.+?)(-holz|-fell|-shake|-gone|-grid)?\.webp$', f)
         if f == 'updates.json': git(seite, 'checkout', '--ours', f)
-        else:
-            t = re.sub(r'^<{7}[^\n]*\n(.*?)^={7}\n(.*?)^>{7}[^\n]*\n', lambda m: m[1] if ohne(m[1]) == ohne(m[2]) else m[0], HP.lies(f'{seite}/{f}'), flags=re.M | re.S)
-            if '\n<<<<<<<' in t or t.startswith('<<<<<<<'): return False
+        elif b and b[1] in v[0]: git(seite, 'checkout', '--theirs' if dort(b[1]) else '--ours', f)
+        elif f == 'js/downloads.js':
+            def zeilen(m):
+                z = [dict(re.findall(r"^( *'[a-z-]+': )(.*\n)", x, re.M)) for x in (m[1], m[2])]
+                if list(z[0]) != list(z[1]) or ''.join(k + x for k, x in z[0].items()) != m[1]: return m[0]
+                return ''.join(k + z[dort(k.strip(" ':"))][k] for k in z[0])
+            t = re.sub(r'^<{7}[^\n]*\n(.*?)^={7}\n(.*?)^>{7}[^\n]*\n', zeilen, HP.lies(f'{seite}/{f}'), flags=re.M | re.S)
+            if '<<<<<<<' in t: return False
             HP.schreib(f'{seite}/{f}', t)
+        elif f.endswith('.html'):
+            t = fein(seite, f)
+            if t is None: return False
+            HP.schreib(f'{seite}/{f}', t)
+        else: return False
         git(seite, 'add', f)
     return git(seite, 'commit', '--no-edit', ok=True).returncode == 0
 
