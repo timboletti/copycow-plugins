@@ -8,7 +8,7 @@ namespace hay
 {
 constexpr int kBanks = 7, kPerBank = 60;
 inline const char* kBankNames[] = { "BASS", "ROLLING", "ARPS", "MELODY", "ODD LOOPS", "SPARSE", "GONE" };
-struct Preset { std::string name; Settings s; };
+struct Preset { std::string name; Settings s; int tone = 0; };      // tone: 0 PLUCK, 1 BASS, 2 KEYS, 3 BELL
 
 // Feste Wuerfelnummern der behaltenen Presets, aufsteigend, eine Zeile je Bank. Name und Klang haengen an der Nummer
 constexpr int kKept[] = {
@@ -73,6 +73,7 @@ inline Preset rollPreset (int index)
     {
         int heard = 0; State q = stateBefore (s, 0); for (int k = 0; k < 32; ++k) heard += advance (s, q, k).sounds ? 1 : 0; if (heard < 12) s.speed = 2;
     }
+    static const int tones[kBanks][3] = { { 1, 1, 0 }, { 1, 0, 1 }, { 3, 0, 3 }, { 2, 2, 0 }, { 0, 2, 1 }, { 3, 2, 3 }, { 2, 3, 0 } }; p.tone = tones[bank][i % 3];
     s.seed = 1000u + (uint32_t) index; p.name = std::string (first[i % 20]) + " " + second[bank][i / 20]; return p;
 }
 inline Preset makePreset (int i) { return rollPreset (kKept[wrap (i, kNumPresets)]); }

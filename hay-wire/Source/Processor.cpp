@@ -30,6 +30,7 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
         number (HayProcessor::sid (k, "Note"), n + "Note", 0, 9, 0); number (HayProcessor::sid (k, "Hops"), n + "Hops", 1, 8, 2); flag (HayProcessor::sid (k, "Hold"), n + "Hold", false); flag (HayProcessor::sid (k, "Skip"), n + "Skip", false);
     }
     choice ("tone", "Sound Type", StringArray (hay::kToneNames, hay::kTones), 0);      // neu in 1.2.0, darum ganz hinten
+    knob ("master", "Master", 0.75f);                                                              // neu in 1.3.0
     return l;
 }
 
@@ -38,7 +39,7 @@ HayProcessor::HayProcessor() : AudioProcessor (BusesProperties().withOutput ("Ou
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     for (int k = 0; k < 8; ++k) stacks[(size_t) k] = { raw (sid (k, "Note")), raw (sid (k, "Hops")), raw (sid (k, "Hold")), raw (sid (k, "Skip")) };
     route = raw ("route"); speed = raw ("speed"); home = raw ("home"); wire = raw ("wire"); length = raw ("length"); swing = raw ("swing"); drunk = raw ("drunk"); stoned = raw ("stoned"); spaced = raw ("spaced");
-    run = raw ("run"); sound = raw ("sound"); tone = raw ("tone"); key = raw ("key"); scale = raw ("scale"); octave = raw ("octave"); loadPreset (0);
+    run = raw ("run"); sound = raw ("sound"); tone = raw ("tone"); master = raw ("master"); key = raw ("key"); scale = raw ("scale"); octave = raw ("octave"); loadPreset (0);
 }
 
 bool HayProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
@@ -51,7 +52,7 @@ hay::Settings HayProcessor::settings() const
     s.wire = wire->load(); s.length = length->load(); s.swing = swing->load(); s.drunk = on (drunk); s.stoned = on (stoned); s.spaced = on (spaced); s.run = on (run); s.seed = seed.load(); return s;
 }
 
-void HayProcessor::prepareToPlay (double sr, int) { sampleRate = sr; queued = 0; held.fill (0); wasPlaying = false; expected = -1.0e9; heldKey = -1; transpose = 0; voices.prepare (sr); }
+void HayProcessor::prepareToPlay (double sr, int) { sampleRate = sr; queued = 0; held.fill (0); wasPlaying = false; expected = -1.0e9; heldKey = -1; transpose = 0; voices.prepare (sr); gain = -1; }
 
 void HayProcessor::allOff (MidiBuffer& m, int at)
 {
@@ -111,6 +112,7 @@ void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     int count = 0, keep = 0;
     for (int i = 0; i < queued; ++i) { auto e = queue[(size_t) i]; if (e.at < size) due[(size_t) count++] = e; else { e.at -= size; queue[(size_t) keep++] = e; } }
     queued = keep; std::sort (due.begin(), due.begin() + count, [] (const Event& a, const Event& b) { return a.at != b.at ? a.at < b.at : (a.velocity <= 0) != (b.velocity <= 0) ? a.velocity <= 0 : a.pair < b.pair; });
+    const float wanted = (float) masterGain (master->load()), glide = 1 - std::exp (-1 / ((float) sampleRate * 0.02f)); if (gain < 0) gain = wanted;
     int next = 0; const bool audible = sound->load() > 0.5f; if (! audible) voices.silence(); voices.tone = jlimit (0, hay::kTones - 1, roundToInt (tone->load()));
     for (int n = 0; n < size; ++n)
     {
@@ -122,7 +124,7 @@ void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             if (e.velocity > 0) { if (now > 0) { midi.addEvent (MidiMessage::noteOff (1, e.note), n); voices.off (e.note); } midi.addEvent (MidiMessage::noteOn (1, e.note, e.velocity), n); ++now; if (audible) voices.on (e.note, e.velocity); }
             else if (now > 0 && --now == 0) { midi.addEvent (MidiMessage::noteOff (1, e.note), n); voices.off (e.note); }
         }
-        const float v = voices.next(); for (int c = 0; c < audio.getNumChannels(); ++c) audio.setSample (c, n, v);
+        gain += (wanted - gain) * glide; const float v = voices.next() * gain; for (int c = 0; c < audio.getNumChannels(); ++c) audio.setSample (c, n, v);
     }
 }
 
@@ -139,7 +141,7 @@ void HayProcessor::applyPreset (const hay::Preset& p)
     const auto& s = p.s; auto b = [] (bool x) { return x ? 1.0f : 0.0f; };
     for (int k = 0; k < 8; ++k) { const auto& a = s.stack[k]; setParam (sid (k, "Note"), (float) a.note); setParam (sid (k, "Hops"), (float) a.hops); setParam (sid (k, "Hold"), b (a.hold)); setParam (sid (k, "Skip"), b (a.skip)); for (int j = 0; j < 8; ++j) hopStates[(size_t) (k * 8 + j)] = (int8_t) a.hop[j]; }
     setParam ("route", (float) s.route); setParam ("speed", (float) s.speed); setParam ("home", (float) s.home); setParam ("wire", s.wire); setParam ("length", s.length); setParam ("swing", s.swing);
-    setParam ("drunk", b (s.drunk)); setParam ("stoned", b (s.stoned)); setParam ("spaced", b (s.spaced)); setParam ("key", (float) s.key); setParam ("scale", (float) s.scale); setParam ("octave", (float) s.octave);
+    setParam ("drunk", b (s.drunk)); setParam ("stoned", b (s.stoned)); setParam ("spaced", b (s.spaced)); setParam ("key", (float) s.key); setParam ("scale", (float) s.scale); setParam ("octave", (float) s.octave); setParam ("tone", (float) p.tone);
     seed = s.seed; presetName = String (p.name); dirty = false;
 }
 

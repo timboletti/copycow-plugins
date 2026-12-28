@@ -145,6 +145,7 @@ red=(.62,.006,.008,1)
 def glow(s): return P(Base_Color=(.8,.02,.012,1),Roughness=.12,Coat_Weight=1.0,Emission_Color=(1,.012,.006,1),Emission_Strength=s)
 M={'paint':mat('paint',fell if LOOK=='fell' else wood if cfg.get('wood') else paint),'alu':mat('alu',brushed),'leder':mat('leder',leder),'leder2':mat('leder2',lambda nt,p:leder(nt,p,1.9)),'garn':mat('garn',P(Base_Color=(.86,.74,.52,1),Roughness=.75)),'plak':mat('plak',lambda nt,p:(brushed(nt,p),sv(p,Anisotropic=0.0))),'spun':mat('spun',spun((.15,.15,.165,1),.17)),'silver':mat('silver',spun((.82,.81,.79,1),.2)),
  'black':mat('black',P(Base_Color=(.018,.018,.02,1),Metallic=.3,Roughness=.38)),'chrome':mat('chrome',P(Base_Color=(.86,.86,.87,1),Metallic=1.0,Roughness=.09)),
+ 'satin':mat('satin',P(Base_Color=(.80,.79,.78,1),Metallic=1.0,Roughness=.34)),'satin2':mat('satin2',P(Base_Color=(.60,.60,.61,1),Metallic=1.0,Roughness=.40)),
  'steel':mat('steel',P(Base_Color=(.5,.5,.5,1),Metallic=1.0,Roughness=.28)),'dark':mat('dark',P(Base_Color=(.004,.004,.004,1),Roughness=.7)),
  'glass':mat('glass',P(Base_Color=(.003,.003,.006,1),Roughness=.1,Specular_IOR_Level=.18)),
  'red':mat('red',P(Base_Color=red,Roughness=.14,Coat_Weight=1.0)),'redon':mat('redon',glow(.22)),
@@ -253,9 +254,9 @@ for x,y,r,*q in cfg.get('leds',[]):
     lathe(x,y,R([(.098,0),(.098,.05),(.088,.09),(.066,.12),(.035,.136),(.003,.141)]),'ledon' if ON else 'led',64,z0 if cfg.get('ledz') else zp,ang=80)
 ON=state=='b'
 for x,y in cfg.get('toggles',[]):
-    lathe(x,y,[(.31,0),(.31,.02),(.30,.028),(.2,.028)],'steel',96,zp)
-    lathe(x,y,[(.265,.02),(.265,.10),(.235,.125),(.16,.125)],'chrome',6,zp,ang=20)
-    lathe(x,y,[(.165,.1),(.165,.19),(.15,.205),(.115,.205),(.105,.12),(.004,.11)],'chrome',96,zp)
+    lathe(x,y,[(.31,0),(.31,.02),(.30,.028),(.2,.028)],'black',96,zp)
+    lathe(x,y,[(.265,.02),(.265,.10),(.235,.125),(.16,.125)],'satin2',6,zp,ang=20)
+    lathe(x,y,[(.165,.1),(.165,.19),(.15,.205),(.115,.205),(.105,.12),(.004,.11)],'satin',96,zp)
     o=lathe(x,y,[(.05,.05),(.06,.2),(.085,.5),(.092,.58),(.085,.64),(.06,.675),(.03,.69),(.003,.694)],'chrome',64,zp+.02,ang=80); o.rotation_euler=(math.radians(34 if ON else -34),0,0)
 if cfg.get('sprite'):
     zs=z0 if bd or cfg.get('minis') else zp
