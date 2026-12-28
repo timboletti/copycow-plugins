@@ -26,7 +26,7 @@
   var tipp = matchMedia('(hover: none)').matches;
   function satz(id) { var d = C.geraete[id], t = document.getElementById('i-toy'), l = document.getElementById('i-lupe'); if (!t) return; t.textContent = tipp ? d.satz.replace('Hover over', 'Tap') : d.satz; l.hidden = !d.echt; document.getElementById('i-bald').hidden = !!d.echt; if (d.echt) { l.href = d.echt; l.querySelector('img').src = d.echt; l.querySelector('img').alt = 'Show the real ' + d.name + ' in large'; } }
   /* Geräte ohne Demo: das echte Bild, auf dem nur LOOKS geht. Zahlen: Mitte der drei Taster in Prozent */
-  var KN = { 'buck-it': [[50.3, 53.6, 57], 96.6], 'cow-lapse': [[50.3, 53.6, 56.9], 96.7], 'cow-rus': [[50.3, 53.7, 56.9], 96.1], 'deja-moo': [[50.3, 53.6, 57], 96.1], 'herd-again': [[50.2, 53.1, 55.9], 96.5], 'milky-way': [[50.2, 52.7, 55.2], 96.7], 'rumi-nate': [[50.2, 53.1, 55.9], 96.4], 'milk-bar': [[13.2, 14.9, 16.5], 93.6], 'tri-moo': [[50.2, 52.7, 55.2], 96.7], 'hay-wire': [[50.2, 53.1, 55.9], 96.3] };
+  var KN = { 'buck-it': [[50.3, 53.6, 57], 96.6], 'cow-lapse': [[50.3, 53.3, 56.3], 96.9], 'cow-rus': [[50.3, 53.7, 56.9], 96.1], 'deja-moo': [[50.3, 53.6, 57], 96.1], 'herd-again': [[50.2, 53.1, 55.9], 96.5], 'milky-way': [[50.2, 52.7, 55.2], 96.7], 'rumi-nate': [[50.2, 53.1, 55.9], 96.4], 'milk-bar': [[13.2, 14.9, 16.5], 93.6], 'tri-moo': [[50.2, 52.7, 55.2], 96.7], 'hay-wire': [[50.2, 53.1, 55.9], 96.3] };
   function Bild(id) {
     var e = document.createElement('div'), i = document.createElement('img'), o = this; e.className = 'echtbild ' + id; e.appendChild(i); stand.textContent = ''; stand.appendChild(e);
     this.m = { direkt: true }; this.on = false; this.schalte = function () {}; this.weg = function () { e.remove(); };
