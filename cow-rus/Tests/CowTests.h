@@ -50,14 +50,14 @@ inline void click (Component* c, Point<float> a, Point<float> b, bool drag = fal
 inline void common (CowProcessor& p, Host& h)
 {
     const double sr = 48000; const auto in = reese (sr, 2);
-    std::set<String> names; for (int i = 0; i < CowProcessor::numPresets; ++i) names.insert (p.presetTitle (i)); CHECK ((int) names.size() == CowProcessor::numPresets, "420 verschiedene Presetnamen");
+    std::set<String> names; for (int i = 0; i < p.numPresets(); ++i) names.insert (p.presetTitle (i)); CHECK ((int) names.size() == p.numPresets(), p.numPresets() << " verschiedene Presetnamen");
     std::set<String> states; int broken = 0; double low = 99, high = -99; String lowName, highName; const double want = ear (in, sr, (int) sr / 2);
-    for (int i = 0; i < CowProcessor::numPresets; ++i)
+    for (int i = 0; i < p.numPresets(); ++i)
     {
         p.loadPreset (i); String s; for (auto* q : p.getParameters()) s << String (q->getValue(), 3) << ","; states.insert (s); const auto out = run (p, h, in, sr, 512); broken += ! clean (out) || out.getMagnitude (0, out.getNumSamples()) > 2.5f;
         const double d = ear (out, sr, (int) sr / 2) - want; if (d < low) { low = d; lowName = p.presetName; } if (d > high) { high = d; highName = p.presetName; }
     }
-    CHECK ((int) states.size() == CowProcessor::numPresets, "420 verschiedene Einstellungen (" << (int) states.size() << ")"); CHECK (broken == 0, "Alle Presets sauber (" << broken << " kaputt)");
+    CHECK ((int) states.size() == p.numPresets(), "Alle Einstellungen verschieden (" << (int) states.size() << ")"); CHECK (broken == 0, "Alle Presets sauber (" << broken << " kaputt)");
     CHECK (low > -7 && high < 6, "Presets aehnlich laut wie der Eingang: " << low << " dB (" << lowName << ") bis " << high << " dB (" << highName << ")");
     int bad = 0; for (int i = 0; i < 60; ++i) { p.randomise(); p.randomiseMods(); const auto out = run (p, h, in, sr, 256); bad += ! clean (out) || out.getMagnitude (0, out.getNumSamples()) > 3.5f || rms (out, 24000) < 0.002; } CHECK (bad == 0, "60 mal RANDOM ueberall: sauber und hoerbar (" << bad << ")");
     p.clearMods();
@@ -76,7 +76,7 @@ inline void common (CowProcessor& p, Host& h)
     {
         const auto t0 = Time::getMillisecondCounterHiRes(); p.loadPreset (125); run (p, h, reese (sr, 10), sr, 256); std::cout << "      CPU: " << String ((Time::getMillisecondCounterHiRes() - t0) / 100, 1) << " % eines Kerns\n";
     }
-    { p.loadPreset (200); p.setParam ("mod2Depth", 0.6f); p.look = 3; p.dirty = true; MemoryBlock mb; p.getStateInformation (mb); const auto a = run (p, h, in, sr, 512); p.loadPreset (3); p.look = 1; p.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (p.look == 3 && p.dirty && p.presetIndex == 200 && diff (a, run (p, h, in, sr, 512), 0, 0) < 1.0e-6f, "Projekt speichern und laden"); p.clearMods(); p.look = 1; }
+    { p.loadPreset (20); p.setParam ("mod2Depth", 0.6f); p.look = 3; p.dirty = true; MemoryBlock mb; p.getStateInformation (mb); const auto a = run (p, h, in, sr, 512); p.loadPreset (3); p.look = 1; p.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (p.look == 3 && p.dirty && p.presetIndex == 20 && diff (a, run (p, h, in, sr, 512), 0, 0) < 1.0e-6f, "Projekt speichern und laden"); p.clearMods(); p.look = 1; }
 }
 inline Image snap (Component& e) { return e.createComponentSnapshot (e.getLocalBounds(), true, 1.0f); }
 inline void save (const File& f, const Image& i) { f.deleteFile(); FileOutputStream s (f); PNGImageFormat().writeImageToStream (i, s); }

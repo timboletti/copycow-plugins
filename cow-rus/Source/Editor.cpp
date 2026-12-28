@@ -111,6 +111,7 @@ RusEditor::RusEditor (RusProcessor& p) : CowEditor (p, 730, "COW-RUS", "SAY NO T
     addPress ({ 604, 460, 72, 72 }, "I, slow chorus", [this] { mode ("one", "I", "SLOW WAVE"); }); addPress ({ 709, 460, 72, 72 }, "II, faster chorus", [this] { mode ("two", "II", "QUICK WAVE"); }); addPress ({ 814, 460, 72, 72 }, "Twins, one up and one down", [this] { mode ("twins", "TWINS", "ONE UP ONE DOWN"); });
     addPress ({ 612, 578, 56, 56 }, "Listen in mono", [this] { const bool on = proc.value ("mono") > 0.5f; proc.setParam ("mono", on ? 0.0f : 1.0f); say ("MONO CHECK", on ? "OFF" : "ON"); }); addPress ({ 717, 578, 56, 56 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 822, 578, 56, 56 }, "On", [this] { toggle ("on", "COW-RUS"); });
     finish();
+    updates.attach (content(), *badge, screen->getBounds().reduced (3), pixelFace(), "cow-rus", "COW-RUS", JucePlugin_VersionString);
 }
 void RusEditor::mode (const char* id, const char* name, const char* what) { const bool on = proc.value (id) < 0.5f; proc.setParam (id, on ? 1.0f : 0.0f); proc.dirty = true; say (name, ! on ? "OFF" : String (id) != "twins" && proc.value ("one") > 0.5f && proc.value ("two") > 0.5f ? "FAST SHIVER" : what); }
 int RusEditor::lights() const { int v = 0, k = 0; for (auto* id : { "one", "two", "twins", "mono", "on" }) v |= (proc.value (id) > 0.5f ? 1 : 0) << k++; return v; }

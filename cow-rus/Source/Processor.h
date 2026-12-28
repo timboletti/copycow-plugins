@@ -15,7 +15,9 @@ public:
     rus::Settings settings (const float* offsets = nullptr) const;
     rus::Settings liveSettings() const { float o[count]; for (int i = 0; i < count; ++i) o[i] = liveOffset (i); return settings (o); }
 
-    int numBanks() const override { return bankCount; }
+    int numBanks() const override { return 7; }
+    int numPresets() const override;
+    int bankOf (int) const override;
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;

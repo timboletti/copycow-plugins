@@ -1,6 +1,7 @@
 #pragma once
 #include "CowUi.h"
 #include "Processor.h"
+#include "updatelamp.h"
 
 class RusEditor : public cowui::CowEditor
 {
@@ -14,4 +15,6 @@ private:
     void tickPanel() override;
     void mode (const char* id, const char* name, const char* what);
     RusProcessor& rusProc; float led[8] {}, glow = 0;
+public:
+    copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };

@@ -57,13 +57,17 @@ public:
     virtual int numBanks() const = 0;
     virtual juce::String bankName (int) const = 0;
     virtual juce::String presetTitle (int) const = 0;
+    virtual int numPresets() const = 0;                                       // nach Bank sortiert, die Baenke duerfen verschieden gross sein
+    virtual int bankOf (int preset) const = 0;
+    int bankSize (int b) const { int n = 0; for (int i = 0; i < numPresets(); ++i) n += bankOf (i) == b; return n; }
+    int bankStart (int b) const { int i = 0; while (i < numPresets() && bankOf (i) < b) ++i; return i; }
+    bool isPreset (int i) const { return i == presetIndex && presetName == presetTitle (i); }
     virtual void applyPreset (int) = 0;
     virtual void randomise() = 0;
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
-    static constexpr int perBank = 60, bankCount = 7, numPresets = perBank * bankCount;
 
     //==============================================================================
     void prepareToPlay (double sr, int) override { rate = sr; engineMod.prepare (numOwn, -1); chunkPos = 0; envelope = fast = slow = 0; sinceHit = 1.0e6; ppqFree = 0; prepareEngine (sr); }
@@ -145,7 +149,7 @@ public:
     }
     void loadPreset (int i)
     {
-        presetIndex = (i % numPresets + numPresets) % numPresets; applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
+        presetIndex = (i % numPresets() + numPresets()) % numPresets(); applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
         presetName = presetTitle (presetIndex); dirty = false;
     }
 
@@ -160,7 +164,8 @@ public:
     {
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
         auto s = juce::ValueTree::fromXml (*xml); apvts.replaceState (s);
-        presetIndex = juce::jlimit (0, numPresets - 1, (int) s.getProperty ("preset", 0)); presetName = s.getProperty ("presetName", "COW").toString(); dirty = s.getProperty ("dirty", false);
+        presetName = s.getProperty ("presetName", "COW").toString(); dirty = s.getProperty ("dirty", false);
+        presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern verschieben sich. Die Regler kommen immer aus dem Projekt
         look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }
