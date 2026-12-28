@@ -304,13 +304,38 @@ struct HayEditor::Screen : Component, TooltipClient
     HayEditor& ed; HayProcessor& proc; float lift[8] {}, glow[8] {}, fade[8] { 3, 3, 3, 3, 3, 3, 3, 3 }, squash[8] {}, time = 0, flash = 0, nameEnd = 200; uint32 msgUntil = 0; String msgA, msgB; Random dice;
 };
 
+// Pegel als Lampenreihe im Displayrahmen, 3 dB je Lampe, die oberste ist 0 dB
+struct HayEditor::Meter : Component, SettableTooltipClient
+{
+    static constexpr int count = 13; static constexpr float gap = 19.5f;
+    explicit Meter (HayProcessor& p) : proc (p) { setTitle ("Level"); setTooltip ("How loud the built-in sound is. If the top lamp turns red, turn MASTER down. Dark at MIDI."); }
+    static int lamps (float peak) { return peak < 0.0158f ? 0 : jlimit (0, count, (int) std::floor (Decibels::gainToDecibels (peak) / 3 + 0.01f) + count); }
+    void tick()
+    {
+        const float now = proc.level.exchange (0); shown = jmax (now, shown * 0.86f); if (now >= top) { top = now; hold = 30; } else if (hold > 0) --hold; else top *= 0.9f;
+        const int a = lamps (shown), b = lamps (top); if (a != lit || b != peak) { lit = a; peak = b; repaint(); }
+    }
+    void paint (Graphics& g) override
+    {
+        for (int i = 0; i < count; ++i)
+        {
+            const Point<float> c ((float) getWidth() * 0.5f, (float) getHeight() - 7 - (float) i * gap); const bool on = i < lit || (peak > 0 && i == peak - 1); const Colour q = i == count - 1 ? Colour (0xffff3a28) : i >= count - 3 ? yellow : mint;
+            auto dot = [&] (float r) { return Rectangle<float> (2 * r, 2 * r).withCentre (c); };
+            if (on) { ColourGradient glow (q.withAlpha (0.45f), c, q.withAlpha (0.0f), c.translated (7, 0), true); g.setGradientFill (glow); g.fillEllipse (dot (7)); }
+            g.setColour (Colour (0xff050507)); g.fillEllipse (dot (3.9f)); g.setColour (Colours::white.withAlpha (0.13f)); g.drawEllipse (dot (3.9f), 0.8f);
+            g.setColour (on ? q : q.withMultipliedBrightness (0.2f).withMultipliedSaturation (0.7f)); g.fillEllipse (dot (2.8f)); g.setColour (Colours::white.withAlpha (on ? 0.7f : 0.18f)); g.fillEllipse (Rectangle<float> (1.6f, 1.6f).withCentre (c.translated (-0.9f, -1.0f)));
+        }
+    }
+    HayProcessor& proc; float shown = 0, top = 0; int lit = 0, peak = 0, hold = 0;
+};
+
 //==============================================================================
 struct HayEditor::Device : Component
 {
-    explicit Device (HayEditor& e) : ed (e), proc (e.proc), screen (e)
+    explicit Device (HayEditor& e) : ed (e), proc (e.proc), screen (e), meter (e.proc)
     {
         setOpaque (true); shots[0] = picture (BinaryData::metall_jpg, BinaryData::metall_jpgSize); shots[1] = picture (BinaryData::holz_jpg, BinaryData::holz_jpgSize); shots[2] = picture (BinaryData::fell_jpg, BinaryData::fell_jpgSize); lit = picture (BinaryData::an_jpg, BinaryData::an_jpgSize); cutLevers();
-        title = vector (BinaryData::titel_svg, BinaryData::titel_svgSize); minis = vector (BinaryData::minis_svg, BinaryData::minis_svgSize); logo = vector (BinaryData::logo_svg, BinaryData::logo_svgSize); addAndMakeVisible (screen); screen.setBounds (40, 130, SW, SH);
+        title = vector (BinaryData::titel_svg, BinaryData::titel_svgSize); minis = vector (BinaryData::minis_svg, BinaryData::minis_svgSize); logo = vector (BinaryData::logo_svg, BinaryData::logo_svgSize); addAndMakeVisible (screen); screen.setBounds (40, 130, SW, SH); addAndMakeVisible (meter); meter.setBounds (1081, 141, 14, 248);
         for (int k = 0; k < 8; ++k) { const float x = 112.0f + 128.0f * (float) k; const String n = "STACK " + String (k + 1); knob ({ HayProcessor::sid (k, "Note"), n, "NOTE", x, 508, 38, 561, 23, "The note this stack plays, in ten steps of the scale. Turn right for higher." }); knob ({ HayProcessor::sid (k, "Hops"), n, "HOPS", x, 606, 27, 646, 20, "How often the note repeats before moving on, 1 to 8 times." }); }
         knob ({ "route", "ROUTE", "ROUTE", 70, 754, 30, 807, 20, "The order the stacks are played in: onward, backward, there and back, zigzag or every third." }); knob ({ "speed", "ONE HOP", "SPEED", 245, 754, 30, 807, 20, "How long one hop lasts. Left is slow (1/4), right is fast (1/32)." }); knob ({ "length", "LENGTH", "LENGTH", 326, 754, 27, 807, 20, "How long each note rings. Left is short and dry, right almost runs into the next one." }); knob ({ "swing", "SWING", "SWING", 402, 754, 27, 807, 20, "Pushes every second hop later, for a shuffle. Fully left is straight." }); knob ({ "home", "BACK HOME", "HOME", 150, 754, 27, 807, 20, "Starts the melody over every 1, 2, 4 or 8 bars. Fully left it never does and drifts against the beat." }); knob ({ "wire", "HAYWIRE", "HAYWIRE", 763, 754, 42, 811, 22, "Jumps to other stacks by chance and makes the three moods stronger. Your melody stays stored." }); knob ({ "master", "MASTER", "MASTER", 1041, 754, 34, 807, 20, "How loud the built-in sound is. Double-click for 0 dB. Your MIDI notes, presets and RANDOM leave it alone." });
         for (auto& l : levers) add ({ l.x - 38, 710, 76, 86 }, l.tip, [this, l] { const bool on = proc.value (l.id) > 0.5f; proc.setParam (l.id, on ? 0.0f : 1.0f); if (String (l.id) != "run") proc.dirty = true; screen.message (l.label, on ? "OFF" : l.on); repaint(); });
@@ -354,7 +379,7 @@ struct HayEditor::Device : Component
         for (auto* k : knobs) handText (g, k->spec.label, k->spec.x, k->spec.labelY, k->spec.font, 1, ink); for (auto& l : levers) handText (g, l.label, (float) l.x, 807, l.font, 1, ink); handText (g, "RANDOM", 931, 807, 17, 1, ink);
         if (rnd > 0) light (g, { 901, 724, 60, 60 }, 1, true, 12); for (int k = 0; k < 8; ++k) light (g, { 147 + 128 * (float) k, 596, 20, 20 }, led[k], true, 9);
     }
-    HayEditor& ed; HayProcessor& proc; Screen screen; OwnedArray<Knob> knobs; OwnedArray<Press> presses; Press* badge = nullptr; Image shots[3], lit, thrown[4]; std::unique_ptr<Drawable> title, minis, logo; Colour shown { 0xff111111 }; int rnd = 0, state = -1; float led[8] {};
+    HayEditor& ed; HayProcessor& proc; Screen screen; Meter meter; OwnedArray<Knob> knobs; OwnedArray<Press> presses; Press* badge = nullptr; Image shots[3], lit, thrown[4]; std::unique_ptr<Drawable> title, minis, logo; Colour shown { 0xff111111 }; int rnd = 0, state = -1; float led[8] {};
 };
 
 void HayEditor::Knob::tell()
@@ -383,7 +408,7 @@ void HayEditor::setCows (bool on) { proc.cows = on; ApplicationProperties a; a.s
 void HayEditor::setLook (int l) { proc.look = l; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("look", l); a.saveIfNeeded(); device->repaint(); }
 void HayEditor::timerCallback()
 {
-    device->screen.tick (1.0f / 30.0f); if (device->rnd > 0 && --device->rnd == 0) device->repaint (875, 698, 112, 112);
+    device->screen.tick (1.0f / 30.0f); device->meter.tick(); if (device->rnd > 0 && --device->rnd == 0) device->repaint (875, 698, 112, 112);
     int st = 0; for (auto& l : levers) st = st * 2 + (proc.value (l.id) > 0.5f); if (st != device->state) { device->state = st; device->repaint (440, 690, 470, 130); }
     for (int k = 0; k < 8; ++k) { const float v = jlimit (0.0f, 1.0f, device->screen.glow[k] * 1.2f); if (std::abs (v - device->led[k]) > 0.04f || (v < 0.02f && device->led[k] >= 0.02f)) { device->led[k] = v; device->repaint (134 + 128 * k, 583, 46, 46); } }
     for (auto* k : device->knobs) if (! approximatelyEqual (k->last, k->param.getValue())) { k->last = k->param.getValue(); k->repaint(); }

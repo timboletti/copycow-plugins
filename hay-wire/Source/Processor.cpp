@@ -112,7 +112,7 @@ void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     int count = 0, keep = 0;
     for (int i = 0; i < queued; ++i) { auto e = queue[(size_t) i]; if (e.at < size) due[(size_t) count++] = e; else { e.at -= size; queue[(size_t) keep++] = e; } }
     queued = keep; std::sort (due.begin(), due.begin() + count, [] (const Event& a, const Event& b) { return a.at != b.at ? a.at < b.at : (a.velocity <= 0) != (b.velocity <= 0) ? a.velocity <= 0 : a.pair < b.pair; });
-    const float wanted = (float) masterGain (master->load()), glide = 1 - std::exp (-1 / ((float) sampleRate * 0.02f)); if (gain < 0) gain = wanted;
+    const float wanted = (float) masterGain (master->load()), glide = 1 - std::exp (-1 / ((float) sampleRate * 0.02f)); if (gain < 0) gain = wanted; float loudest = 0;
     int next = 0; const bool audible = sound->load() > 0.5f; if (! audible) voices.silence(); voices.tone = jlimit (0, hay::kTones - 1, roundToInt (tone->load()));
     for (int n = 0; n < size; ++n)
     {
@@ -124,8 +124,9 @@ void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             if (e.velocity > 0) { if (now > 0) { midi.addEvent (MidiMessage::noteOff (1, e.note), n); voices.off (e.note); } midi.addEvent (MidiMessage::noteOn (1, e.note, e.velocity), n); ++now; if (audible) voices.on (e.note, e.velocity); }
             else if (now > 0 && --now == 0) { midi.addEvent (MidiMessage::noteOff (1, e.note), n); voices.off (e.note); }
         }
-        gain += (wanted - gain) * glide; const float v = voices.next() * gain; for (int c = 0; c < audio.getNumChannels(); ++c) audio.setSample (c, n, v);
+        gain += (wanted - gain) * glide; const float v = voices.next() * gain; loudest = jmax (loudest, std::abs (v)); for (int c = 0; c < audio.getNumChannels(); ++c) audio.setSample (c, n, v);
     }
+    if (loudest > level.load()) level = loudest;
 }
 
 //==============================================================================

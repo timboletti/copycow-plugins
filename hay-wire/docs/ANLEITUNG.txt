@@ -43,6 +43,7 @@ Klang           PLUCK, BASS, KEYS, BELL oder MIDI (stumm, spielt nur deinen Synt
                 blaettern. Presets bringen ihren Klang mit, bei MIDI bleiben sie stumm.
 Kuh / Bloecke   Zwei Symbole oben rechts: Kuh und Heu oder nur Noten, Weg und
                 Abspielpunkt. Der Klang bleibt gleich.
+Lampen rechts   Pegel des eingebauten Klangs. Wird die oberste rot, MASTER zurueckdrehen.
 Oben rechts     Wie lang eine Runde ist, z. B. 18 HOPS = 1 BAR + 2/16.
 
 

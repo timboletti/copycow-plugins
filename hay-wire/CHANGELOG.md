@@ -4,6 +4,7 @@
 
 ### New
 - MASTER sets how loud the built-in sound is, up to 6 dB more. Your MIDI notes stay as they are
+- A small level meter in the frame right of the display
 - Every preset brings its own sound now. At MIDI they stay silent
 
 ### Changed

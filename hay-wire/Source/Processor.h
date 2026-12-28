@@ -46,7 +46,7 @@ public:
     // Was die Kuh gerade tut, vom Audio-Thread zur Anzeige
     struct Step { hay::Hop hop; float seconds = 0.13f; };
     std::array<Step, 64> steps {}; juce::AbstractFifo fifo { 64 };
-    std::atomic<bool> playing { false }; std::atomic<int> transpose { 0 };
+    std::atomic<bool> playing { false }; std::atomic<int> transpose { 0 }; std::atomic<float> level { 0 };      // hoechster Pegel seit dem letzten Blick
 
 private:
     struct Event { int at = 0, note = -1; float velocity = 0; int pair = 0; bool primary = false; Step step; };   // note -1 = nur Anzeige, velocity 0 = Note aus
