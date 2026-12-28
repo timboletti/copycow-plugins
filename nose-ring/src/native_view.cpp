@@ -8,6 +8,7 @@ bool nativeViewSupported(const char*){ return false; } void* nativeViewCreate(vo
 #else
 // AppKit through the Objective-C runtime; everything is looked up at run time.
 #include <dlfcn.h>
+#include "../lampe/lampe.h"
 #include <sys/stat.h>
 typedef void* id; typedef void* SEL; typedef void* Class; struct P{double x,y;}; struct S{double w,h;}; struct Rc{P o;S s;};
 namespace {
@@ -17,8 +18,12 @@ void* (*setI)(id,const char*,void*); void* (*getI)(id,const char*,void**); void*
 void* (*csCreate)(void*); void* (*csRGB)(); void* (*ctxCreate)(void*,size_t,size_t,size_t,size_t,void*,uint32_t); void* (*ctxImage)(void*); void (*imgRel)(void*); void (*ctxRel)(void*); 
 Class viewClass; void* cs;
 template<class R=id,class... A> R send(id o,const char* s,A... a){ return ((R(*)(id,SEL,A...))msg)(o,sel_(s),a...); }
-struct NV: NativeUi { Editor* ed; id view,timer,sub[Editor::kLayers]; bool hid[Editor::kLayers]; id field=nullptr; double s=1,vh=Editor::H; float ft[4]={0}; Rc rect(double x,double y,double w,double h){ return Rc{{x*s,vh-(y+h)*s},{w*s,h*s}}; } void place(); void tips(); float screenHeight() override; void focus(bool on) override;
+struct NV: NativeUi { Editor* ed; id view,timer,sub[Editor::kLayers]; bool hid[Editor::kLayers]; id field=nullptr; void* lamp=nullptr; double s=1,vh=Editor::H; float ft[4]={0}; Rc rect(double x,double y,double w,double h){ return Rc{{x*s,vh-(y+h)*s},{w*s,h*s}}; } void place(); void tips(); LampRect lampRect(double x,double y,double w,double h){ Rc r=rect(x,y,w,h); return {(float)r.o.x,(float)r.o.y,(float)r.s.w,(float)r.s.h}; } float screenHeight() override; void focus(bool on) override;
   void openText(float x,float y,float w,float h,const char* t) override; std::string text() override; void closeText() override; void showFolder(const char* p) override; };
+// The update lamp lives in a small library next to the plugin (lampe/). Without it the plugin works as before, just without the lamp.
+LampCreate lampCreate; LampLayout lampLayout; LampDestroy lampDestroy;
+bool lampReady(){ static int ok=-1; if(ok>=0) return ok; ok=0; Dl_info d; if(!dladdr((void*)&lampReady,&d)||!d.dli_fname) return false; std::string p=d.dli_fname; size_t k=p.rfind("/MacOS/"); if(k==std::string::npos) return false; void* h=dlopen((p.substr(0,k)+"/Frameworks/updatelamp.dylib").c_str(),RTLD_NOW|RTLD_LOCAL); if(!h) return false;
+  lampCreate=(LampCreate)dlsym(h,"lampCreate"); lampLayout=(LampLayout)dlsym(h,"lampLayout"); lampDestroy=(LampDestroy)dlsym(h,"lampDestroy"); return ok=lampCreate&&lampLayout&&lampDestroy; }
 NV* self(id v){ void* p=nullptr; getI(v,"nv",&p); return (NV*)p; }
 id str(const char* s){ return send(getClass("NSString"),"stringWithUTF8String:",s); }
 void upload(NV* n){ id ct=getClass("CATransaction"); send<void>(ct,"begin"); send<void>(ct,"setDisableActions:",(signed char)1);
@@ -42,9 +47,9 @@ float NV::screenHeight(){ id win=send(view,"window"), sc=win?send(win,"screen"):
 #endif
   return (float)r.s.h; }
 void NV::tips(){ static id nm[3]={nullptr,nullptr,nullptr}; send<void>(view,"removeAllToolTips"); for(int i=0;i<3;i++){ if(!nm[i]) nm[i]=send(str(i==0?"Metal":i==1?"Wood":"Cowhide"),"retain"); Rc r=rect(467+32*i,688,32,34); ((long(*)(id,SEL,Rc,id,void*))msg)(view,sel_("addToolTipRect:owner:userData:"),r,nm[i],nullptr); }
-  static id ver=nullptr; if(!ver) ver=send(str("NOSE-RING " NR_VERSION),"retain"); ((long(*)(id,SEL,Rc,id,void*))msg)(view,sel_("addToolTipRect:owner:userData:"),rect(690,26,230,66),ver,nullptr); }
+  if(lamp) return; static id ver=nullptr; if(!ver) ver=send(str("NOSE-RING " NR_VERSION),"retain"); ((long(*)(id,SEL,Rc,id,void*))msg)(view,sel_("addToolTipRect:owner:userData:"),rect(690,26,230,66),ver,nullptr); }
 void NV::focus(bool on){ id win=send(view,"window"); if(!win) return; if(on){ send<void>(win,"makeKeyWindow"); send<signed char>(win,"makeFirstResponder:",view); } else if(send(win,"firstResponder")==view) send<signed char>(win,"makeFirstResponder:",(id)nullptr); }
-void NV::place(){ tips(); id ct=getClass("CATransaction"); send<void>(ct,"begin"); send<void>(ct,"setDisableActions:",(signed char)1); for(int i=0;i<Editor::kLayers;i++){ Layer& l=ed->layers[i]; send<void,Rc>(sub[i],"setFrame:",rect(l.x,l.y,l.w,l.h)); } send<void>(ct,"commit"); if(field){ send<void,Rc>(field,"setFrame:",rect(ft[0],ft[1],ft[2],ft[3])); send<void>(field,"setFont:",displayFont(28*s)); } }
+void NV::place(){ tips(); id ct=getClass("CATransaction"); send<void>(ct,"begin"); send<void>(ct,"setDisableActions:",(signed char)1); for(int i=0;i<Editor::kLayers;i++){ Layer& l=ed->layers[i]; send<void,Rc>(sub[i],"setFrame:",rect(l.x,l.y,l.w,l.h)); } send<void>(ct,"commit"); if(field){ send<void,Rc>(field,"setFrame:",rect(ft[0],ft[1],ft[2],ft[3])); send<void>(field,"setFont:",displayFont(28*s)); } if(lamp) lampLayout(lamp,lampRect(690,26,230,66),lampRect(40,130,880,182)); }
 std::string NV::text(){ if(!field) return ""; id s=send(field,"stringValue"); const char* c=s?send<const char*>(s,"UTF8String"):nullptr; return c?c:""; }
 void NV::closeText(){ if(!field) return; id f=field; field=nullptr; id win=send(view,"window"); if(win) send<signed char>(win,"makeFirstResponder:",(id)nullptr); send<void>(f,"setTarget:",(id)nullptr); send<void>(f,"removeFromSuperview"); send(f,"autorelease"); }
 void NV::showFolder(const char* p){ std::string d=p; for(size_t i=1;i<=d.size();i++) if(i==d.size()||d[i]=='/') mkdir(d.substr(0,i).c_str(),0755); id s=str(p); if(!s) return; id u=send(getClass("NSURL"),"fileURLWithPath:",s); send<signed char>(send(getClass("NSWorkspace"),"sharedWorkspace"),"openURL:",u); }
@@ -73,7 +78,8 @@ void* nativeViewCreate(void* parent,Editor* ed,int w,int h,float scale){ if(!loa
   for(int i=0;i<Editor::kLayers;i++){ Layer& l=ed->layers[i]; id c=send(getClass("CALayer"),"layer"); Rc f=n->rect(l.x,l.y,l.w,l.h); send<void,Rc>(c,"setFrame:",f); send<void,double>(c,"setContentsScale:",2.0); send<void>(c,"setOpaque:",(signed char)1); send<void,double>(c,"setZPosition:",-1.0); send<void>(root,"addSublayer:",c); n->sub[i]=c; n->hid[i]=false; l.dirty=true; }
   n->tips(); upload(n); send<void>((id)parent,"addSubview:",n->view);
   n->timer=((id(*)(id,SEL,double,id,SEL,id,signed char))msg)(getClass("NSTimer"),sel_("timerWithTimeInterval:target:selector:userInfo:repeats:"),1/30.,n->view,sel_("nrTick:"),nullptr,1);
-  send<void>(send(getClass("NSRunLoop"),"mainRunLoop"),"addTimer:forMode:",n->timer,str("kCFRunLoopCommonModes")); poolPop(pool); return n; }
+  send<void>(send(getClass("NSRunLoop"),"mainRunLoop"),"addTimer:forMode:",n->timer,str("kCFRunLoopCommonModes")); if(lampReady()){ size_t b; const void* f=displayFontData(&b); n->lamp=lampCreate(n->view,f,b,NR_VERSION,n->lampRect(690,26,230,66),n->lampRect(40,130,880,182)); n->tips(); }
+  poolPop(pool); return n; }
 void nativeViewResize(void* v,int w,int h,float scale){ NV* n=(NV*)v; if(w<1||h<1) return; void* pool=poolPush(); S z{(double)w,(double)h}; n->s=scale; n->vh=h; send<void,S>(n->view,"setFrameSize:",z); n->place(); poolPop(pool); }
-void nativeViewDestroy(void* v){ NV* n=(NV*)v; void* pool=poolPush(); send<void>(n->timer,"invalidate"); n->closeText(); n->ed->ui=nullptr; setI(n->view,"nv",nullptr); send<void>(n->view,"removeFromSuperview"); send<void>(n->view,"release"); poolPop(pool); delete n; }
+void nativeViewDestroy(void* v){ NV* n=(NV*)v; void* pool=poolPush(); if(n->lamp) lampDestroy(n->lamp); send<void>(n->timer,"invalidate"); n->closeText(); n->ed->ui=nullptr; setI(n->view,"nv",nullptr); send<void>(n->view,"removeFromSuperview"); send<void>(n->view,"release"); poolPop(pool); delete n; }
 #endif

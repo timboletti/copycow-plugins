@@ -49,6 +49,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+Update lamp (Contents/Frameworks/updatelamp.dylib): built with JUCE 9 (https://juce.com), AGPLv3. Source: https://github.com/timboletti/copycow-plugins
 stb_image, stb_truetype by Sean Barrett: public domain / MIT.
 Display font VT323 by Peter Hull: SIL Open Font License 1.1 (https://openfontlicense.org).
 VST is a registered trademark of Steinberg Media Technologies GmbH.
