@@ -1,6 +1,7 @@
 #pragma once
 #include "CowUi.h"
 #include "Processor.h"
+#include "updatelamp.h"
 
 class MilkEditor : public cowui::CowEditor
 {
@@ -13,4 +14,6 @@ private:
     juce::String knobText (int) const override;
     void tickPanel() override;
     struct SayButton; std::unique_ptr<SayButton> sayButton; float led[8] {};
+public:
+    copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };

@@ -1,8 +1,8 @@
-COPYCOW MILKY-WAY 1.0.1
+COPYCOW MILKY-WAY 1.1.0
 Pads from outer grass
 
 INSTALLIEREN
-"CC MILKY-WAY 1.0.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MILKY-WAY 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -44,7 +44,11 @@ MIDI
 Modulationsrad dreht MOO auf, Pitchbend plus minus 2 Halbtoene, Haltepedal, Anschlagstaerke.
 
 PRESETS
-Name im Display anklicken: 420 Presets.
+Name im Display anklicken: alle Presets, nach Gruppen sortiert.
+
+UPDATES
+Rote Lampe neben der COPYCOW-Plakette: es gibt eine neue Version. Klick zeigt, was neu ist.
+Es wird hoechstens einmal am Tag nachgeschaut. Rechtsklick auf die Plakette schaltet das ab.
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.

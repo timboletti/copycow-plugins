@@ -1,4 +1,5 @@
 #include "MilkCore.h"
+#include "Clean2x.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -62,13 +63,15 @@ struct MilkCore::Impl
 
     Stimme v[kVoices]; elements::Reverb reverb; uint16_t memory[32768]; Resampler resampler; Controls c; std::array<float, kParams> now {};
     float l[kBlock], r[kBlock]; int readyAt = kBlock, counter = 0; double clock = 0; float bendTo = 0, bendNow = 0, wheelTo = 0, wheelNow = 0, mooPhase = 0, sayT = -1, say = 0; bool pedal = false, wasHold = false, wasSay = false, first = true; int solo = -1;
+    // Saettigung mit doppelter Abtastrate. Der Klangkern selbst bleibt bei 32 kHz
+    using Half = clean2x::HalfBand<31>; struct Clean { Half mooHalf, endHalf; clean2x::Tanh mooSat; clean2x::Excess end; clean2x::Delay<Half::latency> mooDry, endDry; } clean[2]; static constexpr int cleanDelay = 2 * Half::latency;
     Band form[2][3]; float dcIn[2] {}, dcOut[2] {}, hp[2] {}, dry = 1, wet = 0; Shown* shown = nullptr;
 
     void init()
     {
         stmlib::Random::Seed (0x21); reverb.Init (memory); std::memset (memory, 0, sizeof (memory));
         for (int i = 0; i < kVoices; ++i) { auto& s = v[i]; s.index = i; s.note = -1; s.active = s.gate = s.down = s.latched = s.restart = false; for (size_t k = 0; k < 8; ++k) s.phase[k] = std::fmod ((float) (i * 8 + (int) k) * 2.399963f, pi2); }
-        readyAt = kBlock; clock = 0; mooPhase = 0; sayT = -1; say = 0; first = true; pedal = wasHold = wasSay = false; bendTo = bendNow = wheelTo = wheelNow = 0; solo = -1; for (int k = 0; k < 2; ++k) { dcIn[k] = dcOut[k] = hp[k] = 0; for (auto& b : form[k]) b.a = b.b = 0; }
+        readyAt = kBlock; clock = 0; mooPhase = 0; sayT = -1; say = 0; first = true; pedal = wasHold = wasSay = false; bendTo = bendNow = wheelTo = wheelNow = 0; solo = -1; for (int k = 0; k < 2; ++k) { clean[k] = Clean(); clean[k].mooSat (0.25f); clean[k].end.soft = 0.26; dcIn[k] = dcOut[k] = hp[k] = 0; for (auto& b : form[k]) b.a = b.b = 0; }
     }
 
     //==============================================================================
@@ -126,7 +129,7 @@ struct MilkCore::Impl
         const float dryTo = 1 - 0.75f * moo, wetTo = moo * lerp (0.6f, 1.15f, open) * 0.85f; float* ch[2] = { l, r };
         for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i)
         {
-            const float f = (float) (i + 1) / kBlock, x = ch[k][i], d = std::tanh (x * 2.2f + 0.25f) - 0.2449187f; hp[k] += (d - hp[k]) * 0.009f; const float e = d - hp[k];
+            const float f = (float) (i + 1) / kBlock, d = clean[k].mooHalf.process (ch[k][i], [&] (float y) { return clean[k].mooSat (y * 2.2f + 0.25f) - 0.2449187f; }), x = clean[k].mooDry (ch[k][i]); hp[k] += (d - hp[k]) * 0.009f; const float e = d - hp[k];
             ch[k][i] = x * lerp (dry, dryTo, f) + (form[k][0] (e) * a[0] + form[k][1] (e) * a[1] + form[k][2] (e) * a[2]) * lerp (wet, wetTo, f);
         }
         dry = dryTo; wet = wetTo;
@@ -135,7 +138,7 @@ struct MilkCore::Impl
         const float out = now[Level] * now[Level] * 1.5f * (c.on ? 1.0f : 0.0f);
         for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i)
         {
-            float x = ch[k][i]; dcOut[k] = x - dcIn[k] + 0.997f * dcOut[k]; dcIn[k] = x; x = dcOut[k] * (last + (out - last) * (float) (i + 1) / kBlock); const float m = std::abs (x); if (m > 0.7f) x = std::copysign (0.7f + 0.29f * std::tanh ((m - 0.7f) / 0.29f), x); ch[k][i] = std::isfinite (x) ? x : 0.0f;
+            float x = ch[k][i]; dcOut[k] = x - dcIn[k] + 0.997f * dcOut[k]; dcIn[k] = x; x = dcOut[k] * (last + (out - last) * (float) (i + 1) / kBlock); const float cut = clean[k].endHalf.process (x, clean[k].end); x = std::min (0.97f, std::max (-0.97f, clean[k].endDry (x) - cut)); ch[k][i] = std::isfinite (x) ? x : 0.0f;
         }
         last = out; if (! std::isfinite (dcOut[0] + dcOut[1])) init();
         if (shown) { shown->open.store (open, std::memory_order_relaxed); shown->saying.store (say, std::memory_order_relaxed); shown->moo.store (moo, std::memory_order_relaxed); } readyAt = 0; ignore (sounding);
@@ -188,7 +191,7 @@ struct MilkCore::Impl
 MilkCore::MilkCore() : impl (new Impl) { impl->init(); impl->shown = &shown; }
 MilkCore::~MilkCore() = default;
 void MilkCore::prepare (double rate) { impl.reset (new Impl); impl->init(); impl->shown = &shown; impl->resampler.prepare (rate); for (size_t i = 0; i < kVoices; ++i) { shown.env[i] = 0; shown.gate[i] = false; } }
-int MilkCore::latency (double rate) { return (int) std::lround (Resampler::taps / 2 * rate / kCoreRate); }
+int MilkCore::latency (double rate) { return (int) std::lround ((Resampler::taps / 2 + Impl::cleanDelay) * rate / kCoreRate); }
 void MilkCore::noteOn (int n, float v) { impl->noteOn (n, v); }
 void MilkCore::noteOff (int n) { impl->noteOff (n); }
 void MilkCore::allNotesOff (bool quick) { for (auto& s : impl->v) { s.gate = s.down = s.latched = false; if (quick && s.active) { s.restart = true; s.wantNote = -1; } } impl->retrigger = 0; }

@@ -61,7 +61,12 @@ public:
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
-    static constexpr int perBank = 60, bankCount = 7, numPresets = perBank * bankCount;
+    virtual int numPresets() const = 0;
+    virtual int bankOf (int preset) const = 0;
+    int bankStart (int bank) const { int i = 0; while (i < numPresets() && bankOf (i) < bank) ++i; return i; }
+    int bankSize (int bank) const { return bankStart (bank + 1) - bankStart (bank); }
+    // Wo steht ein Preset jetzt? Gibt es den Namen nicht (mehr), vorn anfangen
+    int findPreset (const juce::String& name) const { for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == name) return i; return 0; }
 
     //==============================================================================
     void releaseResources() override {}
@@ -105,7 +110,7 @@ public:
     }
     void loadPreset (int i)
     {
-        presetIndex = (i % numPresets + numPresets) % numPresets; applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
+        presetIndex = (i % numPresets() + numPresets()) % numPresets(); applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
         presetName = presetTitle (presetIndex); dirty = false;
     }
 
@@ -120,7 +125,7 @@ public:
     {
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
         auto s = juce::ValueTree::fromXml (*xml); apvts.replaceState (s);
-        presetIndex = juce::jlimit (0, numPresets - 1, (int) s.getProperty ("preset", 0)); presetName = s.getProperty ("presetName", "COW").toString(); dirty = s.getProperty ("dirty", false);
+        presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = findPreset (presetName); dirty = s.getProperty ("dirty", false);
         look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }

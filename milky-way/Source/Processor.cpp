@@ -59,7 +59,7 @@ void MilkProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
 }
 
 //==============================================================================
-// 420 Presets: erstes Wort = Stimmung (10), zweites Wort = Klang (7 Baenke zu 6)
+// Raster: erstes Wort = Stimmung (10), zweites Wort = Klang (7 Baenke zu 6). Welche davon Presets sind, steht in Trim.h
 namespace
 {
 struct Sound { const char* name; int mode; float v[15]; };   // BOW BLOW STRIKE TEXTURE ATTACK RELEASE SHAPE LIGHT DAMP SPOT MOO STRAY HERD BULL SPACE
@@ -122,11 +122,13 @@ const Mood moods[10] = {
 }
 
 String MilkProcessor::bankName (int b) const { return banks[b].name; }
-String MilkProcessor::presetTitle (int i) const { return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].s[i % 6].name; }
+int MilkProcessor::numPresets() const { return numKept; }
+int MilkProcessor::bankOf (int i) const { return kept[i].grid / 60; }
+String MilkProcessor::presetTitle (int i) const { const int q = kept[i].grid; return String (moods[q % 60 / 6].name) + " " + banks[q / 60].s[q % 6].name; }
 void MilkProcessor::applyPreset (int i)
 {
-    const auto& s = banks[i / perBank].s[i % 6]; const auto& m = moods[i % perBank / 6]; setParam ("mode", (float) s.mode);
-    for (int k = 0; k < 15; ++k) setParam (pid (k), jlimit (0.0f, 1.0f, s.v[k] + m.d[k])); setParam ("level", (float) presetLevel[i] / 100.0f); setParam ("tune", 0);
+    const int q = kept[i].grid; const auto& s = banks[q / 60].s[q % 6]; const auto& m = moods[q % 60 / 6]; setParam ("mode", (float) s.mode);
+    for (int k = 0; k < 15; ++k) setParam (pid (k), jlimit (0.0f, 1.0f, s.v[k] + m.d[k])); setParam ("level", (float) kept[i].level / 100.0f); setParam ("tune", 0);
 }
 void MilkProcessor::randomise()
 {

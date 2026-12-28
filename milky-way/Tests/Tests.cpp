@@ -1,5 +1,6 @@
 #include <iostream>
 #include <set>
+#include "Clean2x.h"
 #include "Editor.h"
 #include "Stage.h"
 using namespace juce;
@@ -29,10 +30,18 @@ static void plain (MilkProcessor& p, int mode) { p.clearMods(); p.setParam ("mod
 
 int main (int argc, char** argv)
 {
-    std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; MilkProcessor p; Host h; const double sr = 48000; const char* names[] = { "BODY", "STRING", "CHORD", "OMEN" };
+    std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; MilkProcessor p; Host h; const double sr = 48000; auto at = [] (const char* name) { static MilkProcessor q; const int i = q.findPreset (name); jassert (q.presetTitle (i) == name); return i; }; const char* names[] = { "BODY", "STRING", "CHORD", "OMEN" };
+    if (argc > 1 && String (argv[1]) == "pegel")   // Lautheit und Spitze je Preset, zum Vergleich zweier Fassungen
+    {
+        for (int i = 0; i < p.numPresets(); ++i) { p.loadPreset (i); const auto y = run (p, h, 44100, 3.6, score (44100, { { 45, 0, 3.4 }, { 52, 0, 3.4 }, { 60, 0, 3.4 }, { 64, 0, 3.4 } }), 512); std::cout << "x " << toDb (rms (y, 0.1, 3.4, 44100)) << " " << y.getMagnitude (0, y.getNumSamples()) << " " << p.presetName.replaceCharacter (' ', '_') << "\n"; } return 0;
+    }
+    if (argc > 2 && String (argv[1]) == "proben")   // jedes Preset mit derselben Phrase als Rohdaten (float, stereo, 44100), um aehnliche zu finden
+    {
+        FileOutputStream o ((File (argv[2]))); for (int i = 0; i < p.numPresets(); ++i) { p.loadPreset (i); const auto y = run (p, h, 44100, 6, score (44100, { { 45, 0, 4 }, { 57, 0, 4 }, { 64, 0, 4 }, { 72, 1.5, 2.2 } }), 512); for (int c = 0; c < 2; ++c) o.write (y.getReadPointer (c), (size_t) y.getNumSamples() * 4); } return 0;
+    }
     if (argc > 1 && String (argv[1]) == "trim")   // Lautheit angleichen: gibt die Zeile fuer Source/Trim.h aus
     {
-        String t; for (int i = 0; i < CowProcessor::numPresets; ++i) { p.loadPreset (i); p.setParam ("level", 0.75f); const auto y = run (p, h, 44100, 3.6, score (44100, { { 45, 0, 3.4 }, { 52, 0, 3.4 }, { 60, 0, 3.4 }, { 64, 0, 3.4 } }), 512); const double d = toDb (rms (y, 0.4, 3, 44100)); t << roundToInt (jlimit (45.0, 95.0, 75 * std::sqrt (std::pow (10.0, (-18.5 - d) / 20)))) << (i % 30 == 29 ? ",\n" : ","); } std::cout << t; return 0;
+        String t; for (int i = 0; i < p.numPresets(); ++i) { p.loadPreset (i); p.setParam ("level", 0.75f); const auto y = run (p, h, 44100, 3.6, score (44100, { { 45, 0, 3.4 }, { 52, 0, 3.4 }, { 60, 0, 3.4 }, { 64, 0, 3.4 } }), 512); const double d = toDb (rms (y, 0.4, 3, 44100)); t << i << ":" << roundToInt (jlimit (45.0, 95.0, 75 * std::sqrt (std::pow (10.0, (-18.5 - d) / 20)))) << (i % 30 == 29 ? ",\n" : ","); } std::cout << t; return 0;
     }
     const bool onlyPictures = argc > 3;
     if (! onlyPictures)
@@ -56,17 +65,25 @@ int main (int argc, char** argv)
     { plain (p, Body); MidiBuffer m; m.addEvent (MidiMessage::pitchWheel (1, 16383), 0); m.addEvents (score (sr, { { 55, 0.01, 3 } }), 0, -1, 0); const double c = centsOff (run (p, h, sr, 3, m), sr, 48000, 72000, 220); CHECK (std::abs (c) < 24, "Pitchbend: G3 plus zwei Halbtoene ist A3 (" << c << " Cent)"); }
     { bool ok = true; plain (p, Body); p.setParam ("herd", .6f); const auto y = run (p, h, sr, 8, score (sr, { { 45, 0, 7.5 }, { 52, 0, 7.5 }, { 60, 0, 7.5 } }), 256, true, [&] (double t) { p.setParam ("mode", (float) ((int) (t * 2) % 4)); }); ok = clean (y); CHECK (ok && rms (y, 7, .4, sr) > 0.01, "Umschalten im laufenden Ton"); }
 
+    {   // Saettigung: was neben den Obertoenen liegt, ist Aliasing
+        clean2x::HalfBand<31> hb; clean2x::Tanh sat; const int n = 8000, k0 = 877; std::vector<double> y (n); for (int i = 0; i < 2 * n; ++i) { const float v = hb.process ((float) (0.6 * std::sin (2 * MathConstants<double>::pi * k0 * i / n)), [&] (float x) { return sat (x * 2.2f); }); if (i >= n) y[(size_t) (i - n)] = v; }
+        double in = 0, out = 0; for (int k = 1; k < 3900; ++k) { double re = 0, im = 0; for (int i = 0; i < n; ++i) { const double w = 2 * MathConstants<double>::pi * (double) k * i / n; re += y[(size_t) i] * std::cos (w); im += y[(size_t) i] * std::sin (w); } (k % k0 ? out : in) += re * re + im * im; } const double a = 10 * std::log10 (out / in); CHECK (a < -45, "Saettigung sauber, Aliasing bei " << a << " dB");
+    }
     // Technik
     for (double rate : { 22050.0, 44100.0, 88200.0, 96000.0, 192000.0 }) { p.loadPreset (0); const auto y = run (p, h, rate, 2, score (rate, { { 45, 0, 1.8 }, { 57, 0, 1.8 } }), 333); CHECK (clean (y) && rms (y, 1, .8, rate) > 0.01, "Samplerate " << rate << ", Latenz " << p.getLatencySamples()); }
-    for (int pr : { 0, 130, 254, 330 }) { p.loadPreset (pr); p.setParam ("mod1Depth", 0.5f); const auto s = score (sr, { { 45, 0.013, 2 }, { 57, 0.5, 2 } }); const auto a = run (p, h, sr, 3, s, 64), b = run (p, h, sr, 3, s, 1024), c = run (p, h, sr, 3, s, 480); CHECK (diff (a, b) < 2.0e-3f && diff (a, c) < 2.0e-3f, "Gleich bei 64, 480 und 1024 Samples, " << p.presetName << " (" << diff (a, b) << ", " << diff (a, c) << ")"); } p.clearMods();
-    { p.loadPreset (64); auto l = p.getBusesLayout(); l.outputBuses.getReference (0) = AudioChannelSet::mono(); const bool ok = p.setBusesLayout (l); const auto y = run (p, h, sr, 1, score (sr, { { 45, 0, 1 } })); CHECK (ok && clean (y) && rms (y, .5, .5, sr) > 0.003, "Mono laeuft"); l.outputBuses.getReference (0) = AudioChannelSet::stereo(); p.setBusesLayout (l); }
-    { p.loadPreset (200); p.setParam ("mod2Depth", 0.6f); p.setParam ("moo", .33f); p.look = 3; p.dirty = true; MemoryBlock mb; p.getStateInformation (mb); const auto s = score (sr, { { 45, 0, 1 } }); const auto x = run (p, h, sr, 2, s); p.loadPreset (3); p.look = 1; p.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (p.look == 3 && p.dirty && p.presetIndex == 200 && diff (x, run (p, h, sr, 2, s)) < 1.0e-5f, "Projekt speichern und laden"); p.clearMods(); p.look = 1; }
+    for (int pr : { 0, at ("BREATHY CREAM"), at ("LOST THUNDER"), at ("HEAVY PUDDLE") }) { p.loadPreset (pr); p.setParam ("mod1Depth", 0.5f); const auto s = score (sr, { { 45, 0.013, 2 }, { 57, 0.5, 2 } }); const auto a = run (p, h, sr, 3, s, 64), b = run (p, h, sr, 3, s, 1024), c = run (p, h, sr, 3, s, 480); CHECK (diff (a, b) < 2.0e-3f && diff (a, c) < 2.0e-3f, "Gleich bei 64, 480 und 1024 Samples, " << p.presetName << " (" << diff (a, b) << ", " << diff (a, c) << ")"); } p.clearMods();
+    { p.loadPreset (at ("PLAIN MONKS")); auto l = p.getBusesLayout(); l.outputBuses.getReference (0) = AudioChannelSet::mono(); const bool ok = p.setBusesLayout (l); const auto y = run (p, h, sr, 1, score (sr, { { 45, 0, 1 } })); CHECK (ok && clean (y) && rms (y, .5, .5, sr) > 0.003, "Mono laeuft"); l.outputBuses.getReference (0) = AudioChannelSet::stereo(); p.setBusesLayout (l); }
+    { p.loadPreset (at ("BRIGHT SITAR")); p.setParam ("mod2Depth", 0.6f); p.setParam ("moo", .33f); p.look = 3; p.dirty = true; MemoryBlock mb; p.getStateInformation (mb); const auto s = score (sr, { { 45, 0, 1 } }); const auto x = run (p, h, sr, 2, s); p.loadPreset (3); p.look = 1; p.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (p.look == 3 && p.dirty && p.presetName == "BRIGHT SITAR" && p.presetIndex == at ("BRIGHT SITAR") && diff (x, run (p, h, sr, 2, s)) < 1.0e-5f, "Projekt speichern und laden"); p.clearMods(); p.look = 1; }
+    {   // Projekt mit einem Preset, das es nicht mehr gibt: Regler und Name bleiben
+        p.loadPreset (5); p.setParam ("shape", .81f); p.presetName = "TIPSY MONSOON"; p.presetIndex = 317; MemoryBlock mb; p.getStateInformation (mb); const auto s = score (sr, { { 45, 0, 1 } }); const auto x = run (p, h, sr, 2, s); p.loadPreset (0); p.setStateInformation (mb.getData(), (int) mb.getSize());
+        CHECK (p.presetName == "TIPSY MONSOON" && p.presetIndex == 0 && diff (x, run (p, h, sr, 2, s)) < 1.0e-5f, "Altes Projekt mit entferntem Preset klingt gleich");
+    }
     {
-        std::set<String> titles, states; int broken = 0; double low = 99, high = -99; String lowName, highName, who; for (int i = 0; i < CowProcessor::numPresets; ++i) { titles.insert (p.presetTitle (i)); p.loadPreset (i); String s; for (auto* q : p.getParameters()) s << String (q->getValue(), 3) << ","; states.insert (s); const auto y = run (p, h, 44100, 3, score (44100, { { 45, 0, 2.6 }, { 52, 0, 2.6 }, { 60, 0, 2.6 }, { 64, 0, 2.6 } }), 512); if (! clean (y)) { ++broken; who << p.presetName << ", "; } const double d = toDb (rms (y, 1, 1.6, 44100)); if (d < low) { low = d; lowName = p.presetName; } if (d > high) { high = d; highName = p.presetName; } }
-        CHECK (titles.size() == 420 && states.size() == 420, "420 verschiedene Presets (" << (int) titles.size() << ", " << (int) states.size() << ")"); CHECK (broken == 0, "Alle Presets sauber " << who); CHECK (low > -30 && high < -8, "Lautheit der Presets " << low << " dB (" << lowName << ") bis " << high << " dB (" << highName << ")");
+        std::set<String> titles, states; int broken = 0; double low = 99, high = -99; String lowName, highName, who; for (int i = 0; i < p.numPresets(); ++i) { titles.insert (p.presetTitle (i)); p.loadPreset (i); String s; for (auto* q : p.getParameters()) s << String (q->getValue(), 3) << ","; states.insert (s); const auto y = run (p, h, 44100, 3, score (44100, { { 45, 0, 2.6 }, { 52, 0, 2.6 }, { 60, 0, 2.6 }, { 64, 0, 2.6 } }), 512); if (! clean (y)) { ++broken; who << p.presetName << ", "; } const double d = toDb (rms (y, 1, 1.6, 44100)); if (d < low) { low = d; lowName = p.presetName; } if (d > high) { high = d; highName = p.presetName; } }
+        CHECK ((int) titles.size() == p.numPresets() && (int) states.size() == p.numPresets(), "Lauter verschiedene Presets (" << (int) titles.size() << ", " << (int) states.size() << ")"); CHECK (broken == 0, "Alle Presets sauber " << who); CHECK (low > -30 && high < -8, "Lautheit der Presets " << low << " dB (" << lowName << ") bis " << high << " dB (" << highName << ")");
     }
     { int bad = 0; for (int i = 0; i < 50; ++i) { p.randomise(); p.randomiseMods(); const auto y = run (p, h, sr, 2.5, score (sr, { { 41, 0, 2.5 }, { 57, 0, 2.5 }, { 64, 0, 2.5 } })); bad += ! clean (y) || rms (y, 0, 2.5, sr) < 0.003; } CHECK (bad == 0, "50 mal RANDOM ueberall: sauber und hoerbar (" << bad << ")"); p.clearMods(); }
-    { std::vector<Note> v; for (int i = 0; i < 8; ++i) v.push_back ({ 40 + 5 * i, 0, 10 }); for (int pr : { 0, 6 + 1, 180, 300 }) { p.loadPreset (pr); const auto t0 = Time::getMillisecondCounterHiRes(); run (p, h, sr, 10, score (sr, v)); std::cout << "      CPU mit 8 Stimmen, " << p.presetName << ": " << String ((Time::getMillisecondCounterHiRes() - t0) / 100, 1) << " % eines Kerns\n"; } }
+    { std::vector<Note> v; for (int i = 0; i < 8; ++i) v.push_back ({ 40 + 5 * i, 0, 10 }); for (int pr : { 0, at ("PLAIN MEADOW"), at ("PLAIN FENCE"), at ("PLAIN DRIZZLE") }) { p.loadPreset (pr); const auto t0 = Time::getMillisecondCounterHiRes(); run (p, h, sr, 10, score (sr, v)); std::cout << "      CPU mit 8 Stimmen, " << p.presetName << ": " << String ((Time::getMillisecondCounterHiRes() - t0) / 100, 1) << " % eines Kerns\n"; } }
 
     // Oberflaeche
     {
@@ -79,15 +96,17 @@ int main (int argc, char** argv)
     {
         const File dir (argv[1]); dir.createDirectory(); p.sizePercent = 100; const float scale = argc > 2 ? (float) atof (argv[2]) : 1.0f;
         auto chords = [] (double rate) { std::vector<Note> v; const int c[4][5] = { { 41, 53, 60, 64, 67 }, { 45, 52, 60, 64, 71 }, { 38, 53, 57, 60, 67 }, { 40, 55, 60, 62, 67 } }; for (int i = 0; i < 4; ++i) for (int n : c[i]) v.push_back ({ n, i * 5.0, i * 5.0 + 4.6 }); return score (rate, v); };
-        if (! onlyPictures) for (int pr : { 0, 60, 62, 120, 180, 240, 300, 303, 364 }) { p.loadPreset (pr); wav (dir.getChildFile (p.presetName + ".wav"), run (p, h, 44100, 23, chords (44100), 512), 44100); }
+        if (! onlyPictures) for (int pr : { 0, at ("PLAIN MOO"), at ("PLAIN BOTTLES"), at ("PLAIN FENCE"), at ("PLAIN BULL"), at ("PLAIN DRIZZLE") }) { p.loadPreset (pr); wav (dir.getChildFile (p.presetName + ".wav"), run (p, h, 44100, 23, chords (44100), 512), 44100); }
         auto shot = [&] (const String& n, double seconds, std::vector<int> notes, std::function<void (MilkEditor&)> f = {})
         {
             p.setPlayHead (&h); p.prepareToPlay (44100, 1470); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& me = static_cast<MilkEditor&> (*e); for (int i = 0; i < (int) (seconds * 30); ++i) { Sound b (2, 1470); MidiBuffer m; if (i == 3) for (int q : notes) m.addEvent (MidiMessage::noteOn (1, q, 0.8f), 0); p.processBlock (b, m); MessageManager::getInstance()->runDispatchLoopUntil (34); }
             if (f) { f (me); MessageManager::getInstance()->runDispatchLoopUntil (120); } const auto img = me.createComponentSnapshot (me.getLocalBounds(), true, scale); const auto file = dir.getChildFile (n); file.deleteFile(); FileOutputStream o (file); PNGImageFormat().writeImageToStream (img, o);
         };
-        p.modOpen = false; p.look = 1; p.loadPreset (60); shot ("metall.png", 3.4, { 41, 53, 60, 64, 67 }); p.look = 2; p.loadPreset (120); shot ("holz.png", 3.2, { 45, 57, 64, 71 }); p.look = 3; p.loadPreset (63); shot ("fell.png", 3.4, { 38, 57, 65, 72 });
-        p.look = 1; p.loadPreset (4); p.loadPreset (183); shot ("chord.png", 3.2, { 45, 57 }); p.loadPreset (243); shot ("omen.png", 3.2, { 36, 48, 55 }); p.loadPreset (300); shot ("rain.png", 1.2, { 48, 60, 67, 76 }); shot ("leer.png", 0.6, {}); shot ("liste.png", 0.4, {}, [] (MilkEditor& e) { click (e.stage, { 80, 20 }); });
-        p.modOpen = true; p.loadPreset (60); for (int i = 0; i < 4; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.4f : 0.5f); p.setParam (p.cellId (0, Light), 0.3f); shot ("milkshake.png", 3.0, { 41, 53, 60, 64, 67 }); p.look = 3; shot ("milkshake_fell.png", 0.4, {}); p.look = 1; shot ("mod_grid.png", 0.5, {}, [] (MilkEditor& e) { Component* c = nullptr; for (int i = 0; i < e.getNumChildComponents(); ++i) if (e.getChildComponent (i)->getHeight() == 376) c = e.getChildComponent (i); click (c->getChildComponent (0), { 30, 150 }); });
+        p.modOpen = false; p.look = 1; p.loadPreset (at ("PLAIN MOO")); shot ("metall.png", 3.4, { 41, 53, 60, 64, 67 }); p.look = 2; p.loadPreset (at ("PLAIN BOTTLES")); shot ("holz.png", 3.2, { 45, 57, 64, 71 }); p.look = 3; p.loadPreset (at ("PLAIN CALVES")); shot ("fell.png", 3.4, { 38, 57, 65, 72 });
+        p.look = 1; p.loadPreset (at ("PLAIN ORCHESTRA")); shot ("chord.png", 3.2, { 45, 57 }); p.loadPreset (at ("PLAIN THUNDER")); shot ("omen.png", 3.2, { 36, 48, 55 }); p.loadPreset (at ("PLAIN DRIZZLE")); shot ("rain.png", 1.2, { 48, 60, 67, 76 }); shot ("leer.png", 0.6, {}); shot ("liste.png", 0.4, {}, [] (MilkEditor& e) { click (e.stage, { 80, 20 }); });
+        const auto news = [] (MilkEditor& e) { e.updates.read (R"({"plugins":{"milky-way":{"version":"99.0.0","changes":[{"version":"99.0.0","new":["Test"]}]}}})"); };
+        p.look = 1; p.loadPreset (0); shot ("lampe.png", 0.4, {}, news); p.look = 3; shot ("lampe_liste.png", 0.4, {}, [&] (MilkEditor& e) { news (e); e.updates.showPanel (true); }); p.look = 1;
+        p.modOpen = true; p.loadPreset (at ("PLAIN MOO")); for (int i = 0; i < 4; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.4f : 0.5f); p.setParam (p.cellId (0, Light), 0.3f); shot ("milkshake.png", 3.0, { 41, 53, 60, 64, 67 }); p.look = 3; shot ("milkshake_fell.png", 0.4, {}); p.look = 1; shot ("mod_grid.png", 0.5, {}, [] (MilkEditor& e) { Component* c = nullptr; for (int i = 0; i < e.getNumChildComponents(); ++i) if (e.getChildComponent (i)->getHeight() == 376) c = e.getChildComponent (i); click (c->getChildComponent (0), { 30, 150 }); });
     }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

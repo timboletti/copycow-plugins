@@ -13,9 +13,11 @@ public:
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     double getTailLengthSeconds() const override { return 20.0; }
 
-    int numBanks() const override { return bankCount; }
+    int numBanks() const override { return 7; }
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
+    int numPresets() const override;
+    int bankOf (int) const override;
     void applyPreset (int) override;
     void randomise() override;
     bool calmTarget (int t) const override { return t == milky::Tune || t == milky::Damp || t == milky::Space; }

@@ -26,6 +26,7 @@ MilkEditor::MilkEditor (MilkProcessor& p) : CowEditor (p, 872, "MILKY-WAY", "PAD
     addPress ({ 708, 710, 64, 64 }, "Hold", [this] { const bool h = proc.value ("hold") > 0.5f; proc.setParam ("hold", h ? 0.0f : 1.0f); say ("HOLD", h ? "OFF" : "NOTES KEEP FLOATING"); });
     addPress ({ 848, 710, 64, 64 }, "Random", [this] { proc.randomise(); flash = 6; stage->closeAll(); }); addPress ({ 1138, 710, 64, 64 }, "On", [this] { toggle ("on", "MILKY-WAY"); });
     finish(); sayButton = std::make_unique<SayButton> (*this); addToDevice (*sayButton, { 998, 705, 74, 74 });
+    updates.attach (deviceArea(), *badge, screen->getBounds().reduced (3), pixelFace(), "milky-way", "MILKY-WAY", JucePlugin_VersionString);
 }
 int MilkEditor::lights() const { return roundToInt (proc.value ("mode")) | (proc.value ("hold") > 0.5f ? 4 : 0) | (proc.value ("say") > 0.5f ? 8 : 0) | (proc.value ("on") > 0.5f ? 16 : 0) | (proc.look << 5); }
 String MilkEditor::knobText (int i) const
