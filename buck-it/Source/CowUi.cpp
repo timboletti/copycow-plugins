@@ -50,8 +50,8 @@ struct CowEditor::Device : Component
     {
         g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = look == 3 ? black : Colours::white; const float fy = (float) ed.H - 29;
         g.drawImage (look == 3 ? ed.pics.fur : look == 2 ? ed.pics.wood : ed.pics.metal, getLocalBounds().toFloat());
-        if (auto& t = title[look == 3 ? 1 : 0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 718, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
-        handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", 463, fy, 22, 2, name, 0.5f); g.setOpacity (1.0f);
+        if (auto& t = title[look == 3 ? 1 : 0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 918, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", 563, fy, 22, 2, name, 0.5f); g.setOpacity (1.0f);
         ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x + s.shift, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
     }
     CowEditor& ed; std::unique_ptr<Drawable> title[2], minis, logo; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
@@ -61,9 +61,9 @@ struct CowEditor::Device : Component
 CowEditor::CowEditor (BuckProcessor& p, int height, String n, String m, Pictures a) : AudioProcessorEditor (p), proc (p), H (height), title (n), motto (m), pics (a)
 {
     if (proc.look == 0) { ApplicationProperties ap; ap.setStorageParameters (prefs()); proc.look = jlimit (1, 3, ap.getUserSettings()->getIntValue ("look", 1)); }
-    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false);
+    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false); tooltips.setLookAndFeel (&tipLook);
 }
-CowEditor::~CowEditor() { stopTimer(); }
+CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
 void CowEditor::attachLamp (copycow::UpdateLamp& u, const String& folder) { u.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), folder, title, JucePlugin_VersionString); }
 void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); screenY = y; }
 void CowEditor::place (Component& c, Rectangle<int> r) { device->addAndMakeVisible (c); c.setBounds (r); }
@@ -75,8 +75,8 @@ void CowEditor::finish()
 {
     for (int i = 0; i < (int) specs.size(); ++i) { auto& s = specs[(size_t) i]; auto* k = device->knobs.add (new Knob (*this, i)); device->addAndMakeVisible (k); k->setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (s.steps > 0 ? s.half - s.r : 6).toNearestInt()); k->drawn = k->param().getValue(); }
     const int fy = H - 29; addPress ({ 30, fy - 17, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; applySize(); say ("SIZE", "90%"); }, "Back to 90 %"); addPress ({ 92, fy - 17, 32, 34 }, "Smaller", [this] { stepSize (-1); }); addPress ({ 124, fy - 17, 32, 34 }, "Bigger", [this] { stepSize (1); });
-    badge = addPress ({ 690, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); badge->setMouseCursor (MouseCursor::NormalCursor);
-    const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 467 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); });
+    badge = addPress ({ 890, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); badge->setMouseCursor (MouseCursor::NormalCursor);
+    const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 567 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); });
     applySize(); startTimerHz (40);
 }
 void CowEditor::light (Graphics& g, Rectangle<float> r, float amount, bool round, float spread)
@@ -89,9 +89,17 @@ void CowEditor::resized() { if (device) device->setTransform (AffineTransform::s
 void CowEditor::applySize() { setSize (roundToInt (W * proc.sizePercent / 100.0), roundToInt (H * proc.sizePercent / 100.0)); resized(); }
 void CowEditor::stepSize (int dir) { int i = 0; while (i < numElementsInArray (sizes) - 1 && sizes[i] < proc.sizePercent) ++i; proc.sizePercent = sizes[jlimit (0, numElementsInArray (sizes) - 1, i + dir)]; applySize(); say ("SIZE", String (proc.sizePercent) + "%"); }
 void CowEditor::setLook (int l) { proc.look = l; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("look", l); a.saveIfNeeded(); device->repaint(); }
+void CowEditor::tag (Graphics& g, const String& t, float x, float y)
+{
+    const auto f = tim (18); GlyphArrangement a; float at = 0; for (int i = 0; i < t.length(); ++i) { const String c = t.substring (i, i + 1); a.addLineOfText (f, c, at, 0); at += widthOf (f, c) + 1.5f; }
+    Path p; a.createPath (p); const auto b = p.getBounds(); const Rectangle<float> r (x, y, b.getWidth() + 22, 23);
+    g.setColour (Colours::black.withAlpha (0.2f)); g.fillRoundedRectangle (r.translated (1, 2).expanded (1), 3); g.setColour (Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (r.translated (1, 1.5f), 2);
+    g.setGradientFill (ColourGradient (Colour (0xff2a272d), 0, r.getY(), Colour (0xff131116), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 2); g.setColour (Colours::white.withAlpha (0.18f)); g.fillRect (r.getX() + 1, r.getY(), r.getWidth() - 2, 1.0f);
+    p.applyTransform (AffineTransform::translation (r.getCentreX() - b.getCentreX(), r.getCentreY() - b.getCentreY())); g.setColour (cream); g.fillPath (p); g.strokePath (p, PathStrokeType (0.5f));
+}
 void CowEditor::timerCallback()
 {
-    if (flash > 0) --flash; const int now = lights() * 2 + (flash > 0 ? 1 : 0); if (now != state) { state = now; device->repaint(); }
+    if (flash > 0) --flash; const int now = lights() * 2 + (flash > 0 ? 1 : 0); if (now != state) { state = now; device->repaint(); screen->setAlpha (proc.value ("on") > 0.5f ? 1.0f : 0.35f); }
     for (auto* k : device->knobs) { const float v = k->param().getValue(); if (! approximatelyEqual (k->last, v)) { k->last = v; k->repaint(); } k->glide(); }
     tickPanel(); screen->tick(); screen->repaint();
 }

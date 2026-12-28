@@ -62,7 +62,7 @@ private:
     void note (const juce::MidiMessage&);
     void play (double n, float velocity);
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
-    std::array<std::atomic<float>*, buck::kKnobs> knob; std::atomic<float>*circuit, *low, *mid, *midHz, *high, *eq, *hq, *keys;
+    std::array<std::atomic<float>*, buck::kKnobs> knob; std::atomic<float>*circuit, *low, *mid, *midHz, *high, *eq, *hq, *keys, *level, *on;
     buck::Engine engine; std::array<int, 16> held {}; int numHeld = 0, done = 0; std::atomic<int> wanted { 0 }, playing { -1 }; std::atomic<juce::uint32> lastMidi { 0 };
     juce::Random random;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BuckProcessor)

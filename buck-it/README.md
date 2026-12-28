@@ -9,4 +9,5 @@ Kick-Drum-Instrument (VST3, macOS), acht Schaltungen, ohne MILK-SHAKE.
 - Verlauf von Tonhoehe und Pegel (`sweepAt`, `levelAt`, `bend`) ist an echten Kicks gemessen: erst sehr schnell, dann langsam, und der Pegel steht laenger, bevor er faellt
 - `Source/Presets.h`: Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen
 - `Source/CowUi.*`: Geruest aus MOO-BIUS, ohne Schublade. Die Raeder sind `Assets/nase.jpg` und `nase2.jpg`, je 7 x 7 Bilder von -105 bis 105 Grad
+- Lautstaerke: `level` ist der Regler LEVEL. `out` (in der DAW Trim) gleicht die Presets untereinander an und hat keinen Regler mehr, alte Projekte brauchen ihn
 - `design/`: Layouts fuer `render_nase.py`, Holz `eibe`, Fell `telemark`

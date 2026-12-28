@@ -10,12 +10,14 @@ const Colour circuitColour[kCircuits] = { Colour (0xff7dffe6), Colour (0xffffe45
 const char* const circuitTip[kCircuits] = { "A real drum: short and dry, with beater and skin", "The tight knock of the 909", "Folded and clipped, for peak time", "Three oscillators bend each other, from dry thud to clang", "A stretched rubber band, the pitch snaps back and wobbles", "Soft start, a bit of tape and crackle", "The ringing circuit of the 808, long and round", "Drier and harder than MOO, like the second kick in TRI-MOO" };
 const Colour dim (0xff8f84c4), frame (0xff5a4f94);
 const char* const eqIds[3] = { "eqLow", "eqMid", "eqHigh" }; const char* const eqNames[3] = { "LOW", "MID", "HIGH" };
-Point<float> ring (int i, float r) { const float a = degreesToRadians (-105.0f + 30.0f * (float) i); return { 200 + r * std::sin (a), 536 - r * std::cos (a) }; }
+Point<float> ring (int i, float r) { const float a = degreesToRadians (-105.0f + 30.0f * (float) i); return { 210 + r * std::sin (a), 572 - r * std::cos (a) }; }
 String msText (double s) { return s < 1 ? String (roundToInt (s * 1000)) + " MS" : String (s, 2) + " S"; }
 String dBText (double g) { return (g > .05 ? "+" : "") + String (std::abs (g) < .05 ? 0.0 : g, 1) + " DB"; }
 String hzText (float f) { return f < 1000 ? String (roundToInt (f)) + " HZ" : String (f / 1000, 1) + " KHZ"; }
 const char* const diceTip[kDice] = { "Anything goes, mostly clean", "Clean and punchy, no overdrive", "Short and tight", "Long and round, more low end", "Like a real drum", "Driven and dirty", "The strange ones", "The kick you have, a little different" };
-Point<float> diceLamp (int i) { return { 704 + 82.0f * (float) (i / 4), 702 + 22.0f * (float) (i % 4) }; }
+Point<float> diceLamp (int i) { return { 596 + 84.0f * (float) (i / 4), 752 + 25.0f * (float) (i % 4) }; }
+// Namen stehen 12 Pixel neben der Lampe, die beiden oberen darueber
+Point<float> circuitName (int i) { const auto a = ring (i, 100); return i == 3 ? Point<float> (202, a.y - 28) : i == 4 ? Point<float> (218, a.y - 28) : a + Point<float> (i > 4 ? 20.0f : -20.0f, i == 2 || i == 5 ? -6.0f : 0.0f); }
 float ease (float x) { x = jlimit (0.0f, 1.0f, x); return x * x * (3 - 2 * x); }
 }
 
@@ -28,7 +30,7 @@ String BuckEditor::tell (const Settings& s, int k, double note)
         case Sweep: return x < .01f ? String ("OFF") : "+" + String (roundToInt (sweepAt (0, sweepSemis (x), 1, 0, s.circuit))) + " SEMI";
         case Decay: return msText (decaySeconds (x, s.circuit)); case Snap: return msText (snapSeconds (x)); case Hold: return x < .02f ? String ("OFF") : msText (holdSeconds (x));
         case Attack: { const int q = roundToInt (x * 200 - 100); return std::abs (q) < 2 ? String ("NEUTRAL") : (q > 0 ? "HARDER " : "SOFTER ") + String (std::abs (q)) + "%"; }
-        case Shape: return String (kShapeNames[s.circuit]) + " " + String (roundToInt (x * 100)) + "%"; case Out: return x < .001f ? String ("SILENT") : dBText (20 * std::log10 (gainOf (x))); default: return off;
+        case Shape: return String (kShapeNames[s.circuit]) + " " + String (roundToInt (x * 100)) + "%"; default: return off;
     }
 }
 
@@ -36,7 +38,7 @@ String BuckEditor::tell (const Settings& s, int k, double note)
 // Links stampft die Kuh, in der Mitte steht die Kick mit ihrer Tonhoehe, rechts der EQ
 struct BuckEditor::Stage : Screen, SettableTooltipClient
 {
-    using P = Point<float>; static constexpr float END = 516, EX = 540, EW = 250; static constexpr int N = 480, B = 84;   // Mitte: Welle bis END, rechts der EQ
+    using P = Point<float>; static constexpr float END = 640, EX = 664, EW = 320; static constexpr int N = 480, B = 107;   // Mitte: Welle bis END, rechts der EQ
     Stage (BuckEditor& e) : Screen (e.proc, 250), ed (e), proc (e.proc), fft (12), window (4096, dsp::WindowingFunction<float>::hann) { s = proc.settings(); seen = proc.hits.load(); inside = proc.cow ? 1.0f : 0.0f; layout(); }
     // Ohne Kuh bekommt die Welle den ganzen Platz
     void layout() { GX = 22 + 214 * ease (inside); GW = END - GX; }
@@ -54,7 +56,7 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
     P eqHandle (int i) const { return { fx (i == 0 ? 46 : i == 1 ? s.midHz : 9500), ey (i == 0 ? s.low : i == 1 ? s.mid : s.high) }; }
     Colour col() const { return circuitColour[s.circuit]; }
     static constexpr float chipY = 221;
-    static Rectangle<float> keysChip() { return { 272, chipY, 54, 23 }; } static Rectangle<float> dragChip() { return { 338, chipY, 88, 23 }; } static Rectangle<float> hqChip() { return { END - 40, 9, 40, 23 }; } static Rectangle<float> cowChip() { return { 8, 219, 76, 26 }; } static Rectangle<float> eqChip() { return { EX, 9, 40, 23 }; }
+    static Rectangle<float> keysChip() { return { 372, chipY, 54, 23 }; } static Rectangle<float> dragChip() { return { 440, chipY, 88, 23 }; } static Rectangle<float> hqChip() { return { END - 40, 9, 40, 23 }; } static Rectangle<float> cowChip() { return { 8, 219, 76, 26 }; } static Rectangle<float> eqChip() { return { EX, 9, 40, 23 }; }
 
     //==========================================================================
     void tick() override
@@ -162,7 +164,7 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
     void mouseDoubleClick (const MouseEvent& e) override { if (browser || e.position.x < EX - 16 || e.position.y < 40) return; int b = 0; for (int i = 1; i < 3; ++i) if (std::abs (eqHandle (i).x - e.position.x) < std::abs (eqHandle (b).x - e.position.x)) b = i; proc.setParam (eqIds[b], 0); proc.dirty = true; sayEq (b); }
 
     BuckEditor& ed; BuckProcessor& proc; Settings s, from; double note = 31, lastMs = 0, waveMs = 0, age = 9; float time = 0; int seen = 0, grab = -1, scopeSeen = -1; String drawnFor; RangedAudioParameter* held[2] {};
-    float GX = 236, GW = 280, inside = 1; bool moved = false; float low[N + 1] {}, high[N + 1] {}, bars[B] {}, data[8192] {}; dsp::FFT fft; dsp::WindowingFunction<float> window;
+    float GX = 236, GW = 404, inside = 1; bool moved = false; float low[N + 1] {}, high[N + 1] {}, bars[B] {}, data[8192] {}; dsp::FFT fft; dsp::WindowingFunction<float> window;
 };
 
 // Pegel im eigenen Fenster wie bei MOO-BIUS, die Spitze bleibt kurz stehen
@@ -180,21 +182,23 @@ struct BuckEditor::Meter : Component
 
 //==============================================================================
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
-BuckEditor::BuckEditor (BuckProcessor& p) : CowEditor (p, 851, "BUCK-IT", "LOW END TO DIE FOR", { PIC (metall), PIC (holz), PIC (fell), PIC (an) })
+BuckEditor::BuckEditor (BuckProcessor& p) : CowEditor (p, 925, "BUCK-IT", "LOW END TO DIE FOR", { PIC (metall), PIC (holz), PIC (fell), PIC (an) })
 {
     if (proc.cow < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); proc.cow = a.getUserSettings()->getIntValue ("cow", 1) ? 1 : 0; }
-    auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), 130); meter = std::make_unique<Meter>(); place (*meter, { 880, 130, 40, 250 });
+    auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), 130); meter = std::make_unique<Meter>(); place (*meter, { 1080, 130, 40, 250 });
     auto put = [this] (int k, const char* label, float kx, float ky, float radius, float ly, float font, const char* tip) { const String id = BuckProcessor::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, radius, ly, font, label, tip }); };
-    // Oben links CIRCUIT, oben rechts der Grundklang, unten links was fett macht, unten rechts RANDOM
-    put (Tune, "TUNE", 478, 476, 54, 548, 26, "The note of the kick. Shift for fine tuning"); specs.back().snap = kTuneRange; put (Sweep, "SWEEP", 661, 476, 54, 548, 26, "How far the pitch falls: from soft thud to laser"); put (Decay, "DECAY", 844, 476, 54, 548, 26, "How long the kick rings");
-    put (Snap, "SNAP", 441, 597, 28, 642, 21, "How fast the pitch falls: left knocks, right goes peow"); put (Hold, "HOLD", 551, 597, 28, 642, 21, "Keeps the kick at full level before it fades. Punch and weight"); put (Click, "CLICK", 661, 597, 28, 642, 21, "The beater. Helps the kick cut through on small speakers"); put (Attack, "ATTACK", 771, 597, 28, 642, 21, "Left softens the first hit, right makes it harder"); put (Shape, "SHAPE", 881, 597, 28, 642, 21, "The character of the circuit, something else in each one"); specs.back().shift = -7;
-    put (Drive, "DRIVE", 90, 727, 40, 783, 23, "Two transistor stages, from warm to broken"); put (Boom, "BOOM", 186, 727, 40, 783, 23, "A tuned resonance below the kick, always in phase"); put (Comp, "COMP", 282, 727, 40, 783, 23, "Squeezes a copy and adds it. More is denser and louder");
-    put (Rumble, "RUMBLE", 372, 733, 28, 783, 21, "Techno rumble between the kicks, ducks out of the way"); put (Vary, "VARY", 452, 733, 28, 783, 21, "Every hit a little different"); put (Out, "OUT", 532, 733, 28, 783, 21, "Output level"); specs.back().shift = -4;
-    addKnob ({ [] { return String ("CIRCUIT"); }, [] { return String ("circuit"); }, 200, 536, 64, 638, 26, "CIRCUIT", "Eight kick drums in one. Click for the next, or drag" }); specs.back().strip = PIC (nase); specs.back().steps = kCircuits; specs.back().next = [this] { setCircuit ((circuit() + 1) % kCircuits); };
-    addKnob ({ [] { return String(); }, [] { return String ("dice"); }, 644, 734, 40, 783, 21, "RANDOM", "What RANDOM may come up with. Click for the next, or drag" }); specs.back().strip = PIC (nase2); specs.back().steps = kDice; specs.back().half = 51; specs.back().next = [this] { setDice ((dice() + 1) % kDice); };
-    for (int i = 0; i < kCircuits; ++i) { const auto a = ring (i, 100); const bool right = i > 3, top = i == 3 || i == 4; const float tx = top ? 200 + (right ? 8.0f : -8.0f) : ring (i, 116).x, ty = top ? 423 : ring (i, 114).y; auto r = Rectangle<float> (right ? tx : tx - 76, ty - 14, 76, 28); addPress (r.getUnion (Rectangle<float> (22, 22).withCentre (a)).toNearestInt(), kCircuitNames[i], [this, i] { setCircuit (i); }, circuitTip[i]); }
-    for (int i = 0; i < kDice; ++i) { const auto a = diceLamp (i); addPress (Rectangle<float> (a.x - 8, a.y - 11, i < 4 ? 74.0f : 72.0f, 22).toNearestInt(), kDiceNames[i], [this, i] { setDice (i); }, diceTip[i]); }
-    addPress (Rectangle<int> (62, 62).withCentre ({ 892, 732 }), "RANDOM", [this] { proc.randomise(); flash = 7; screen->browser = false; proc.audition(); }, "Rolls a new kick of the kind the wheel points at");
+    // Fuenf Platten nach dem Weg des Klangs, der Ausgang ganz rechts unten
+    put (Tune, "TUNE", 571, 476, 54, 558, 28, "The note of the kick. Hold Shift for fine tuning"); specs.back().snap = kTuneRange; put (Sweep, "SWEEP", 771, 476, 54, 558, 28, "How far the pitch falls. Left is a soft thud, right a laser. 0 is off"); put (Decay, "DECAY", 971, 476, 54, 558, 28, "How long the kick rings");
+    put (Snap, "SNAP", 507, 613, 29, 666, 22, "How fast the pitch falls: left knocks, right goes peow"); put (Hold, "HOLD", 639, 613, 29, 666, 22, "Keeps the kick at full level before it fades. More punch and weight. 0 is off"); put (Click, "CLICK", 771, 613, 29, 666, 22, "The beater. Helps the kick cut through on small speakers. 0 is off"); put (Attack, "ATTACK", 903, 613, 29, 666, 22, "Left softens the first hit, right makes it harder. The middle does nothing"); put (Shape, "SHAPE", 1035, 613, 29, 666, 22, "The character of the circuit, something else in each one. Left is clean");
+    put (Drive, "DRIVE", 96, 789, 40, 855, 25, "Two transistor stages, from warm to broken. 0 is off"); put (Boom, "BOOM", 206, 789, 40, 855, 25, "A low resonance on the note of the kick, always in phase. 0 is off"); put (Comp, "COMP", 316, 789, 40, 855, 25, "Squeezes a copy of the kick and adds it. More is denser and louder. 0 is off");
+    put (Rumble, "RUMBLE", 406, 789, 29, 855, 22, "Techno rumble between the kicks, ducks out of the way. 0 is off"); put (Vary, "VARY", 793, 789, 29, 855, 22, "Every hit sounds a little different. 0 is off");
+    addKnob ({ [] { return String ("LEVEL"); }, [] { return String ("level"); }, 1004, 789, 40, 855, 25, "LEVEL", "How loud BUCK-IT is. Presets and RANDOM leave it alone. Double click for 0 dB" });
+    addKnob ({ [] { return String(); }, [] { return String ("circuit"); }, 210, 572, 64, 638, 26, "CIRCUIT", "Eight kick drums in one. Click for the next, or drag" }); specs.back().strip = PIC (nase); specs.back().steps = kCircuits; specs.back().next = [this] { setCircuit ((circuit() + 1) % kCircuits); };
+    addKnob ({ [] { return String(); }, [] { return String ("dice"); }, 530, 790, 40, 783, 21, "RANDOM", "What RANDOM may come up with. Click for the next, or drag" }); specs.back().strip = PIC (nase2); specs.back().steps = kDice; specs.back().half = 51; specs.back().next = [this] { setDice ((dice() + 1) % kDice); };
+    for (int i = 0; i < kCircuits; ++i) { const auto a = ring (i, 100), t = circuitName (i); const bool right = i > 3; auto r = Rectangle<float> (right ? t.x : t.x - 66, t.y - 13, 66, 26); addPress (r.getUnion (Rectangle<float> (24, 24).withCentre (a)).toNearestInt(), kCircuitNames[i], [this, i] { setCircuit (i); }, circuitTip[i]); }
+    for (int i = 0; i < kDice; ++i) { const auto a = diceLamp (i); addPress (Rectangle<float> (a.x - 10, a.y - 12, 84, 24).toNearestInt(), kDiceNames[i], [this, i] { setDice (i); }, diceTip[i]); }
+    addPress (Rectangle<int> (70, 70).withCentre ({ 872, 789 }), "RANDOM", [this] { proc.randomise(); flash = 7; screen->browser = false; proc.audition(); }, "Rolls a new kick of the kind the wheel points at");
+    addPress (Rectangle<int> (70, 70).withCentre ({ 1094, 789 }), "ON", [this] { const bool now = proc.value ("on") < .5f; proc.setParam ("on", now ? 1.0f : 0.0f); say ("BUCK-IT", now ? "ON" : "OFF"); }, "Switches BUCK-IT on and off. Off is silence");
     finish(); attachLamp (updates, "buck-it");
 }
 BuckEditor::~BuckEditor() {}
@@ -202,11 +206,12 @@ void BuckEditor::setCircuit (int c) { proc.setParam ("circuit", (float) c); proc
 void BuckEditor::setDice (int d) { proc.setParam ("dice", (float) d); say ("RANDOM", kDiceNames[d]); }
 void BuckEditor::showCow (bool on) { proc.cow = on ? 1 : 0; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("cow", proc.cow); a.saveIfNeeded(); say ("COW", on ? "IS BACK" : "IS OUT"); }
 void BuckEditor::toggle (const String& id, const String& name, const String& on, const String& off) { const bool now = proc.value (id) < .5f; proc.setParam (id, now ? 1.0f : 0.0f); if (id == "eqOn") proc.dirty = true; say (name, now ? on : off); }
-String BuckEditor::knobText (int i) const { const String id = specs[(size_t) i].id(); if (id == "circuit") return kCircuitNames[circuit()]; if (id == "dice") return kDiceNames[dice()]; for (int k = 0; k < kKnobs; ++k) if (id == BuckProcessor::knobId (k)) return tell (proc.settings(), k, proc.tuneNote()); return {}; }
+String BuckEditor::knobText (int i) const { const String id = specs[(size_t) i].id(); if (id == "circuit") return kCircuitNames[circuit()]; if (id == "dice") return kDiceNames[dice()]; if (id == "level") { const float x = proc.value ("level"); return x < .001f ? String ("SILENT") : dBText (20 * std::log10 (gainOf (x))); } for (int k = 0; k < kKnobs; ++k) if (id == BuckProcessor::knobId (k)) return tell (proc.settings(), k, proc.tuneNote()); return {}; }
 void BuckEditor::paintPanel (Graphics& g)
 {
-    for (int i = 0; i < kCircuits; ++i) { if (i == circuit()) light (g, Rectangle<float> (18, 18).withCentre (ring (i, 100)), 1, true, 9); const bool right = i > 3, top = i == 3 || i == 4; handText (g, kCircuitNames[i], top ? 200 + (right ? 8.0f : -8.0f) : ring (i, 116).x, top ? 423 : ring (i, 114).y, 21, right ? 0 : 2, ink); }
-    for (int i = 0; i < kDice; ++i) { const auto a = diceLamp (i); if (i == dice()) light (g, Rectangle<float> (14, 14).withCentre (a), 1, true, 7); handText (g, kDiceNames[i], a.x + 11, a.y, 16, 0, ink, .5f); }
-    if (flash > 0) light (g, Rectangle<float> (50, 50).withCentre ({ 892, 732 }), 1, true, 9); handText (g, "RANDOM", 892, 783, 20, 1, ink);
+    struct Sign { const char* text; float x, y; }; for (auto& t : { Sign { "CIRCUIT", 34, 409 }, { "BODY", 416, 409 }, { "WEIGHT", 34, 709 }, { "LUCK", 476, 709 }, { "OUTPUT", 940, 709 } }) tag (g, t.text, t.x, t.y);
+    for (int i = 0; i < kCircuits; ++i) { if (i == circuit()) light (g, Rectangle<float> (18, 18).withCentre (ring (i, 100)), 1, true, 9); const auto t = circuitName (i); handText (g, kCircuitNames[i], t.x, t.y, 21, i > 3 ? 0 : 2, ink); }
+    for (int i = 0; i < kDice; ++i) { const auto a = diceLamp (i); if (i == dice()) light (g, Rectangle<float> (14, 14).withCentre (a), 1, true, 7); handText (g, kDiceNames[i], a.x + 16, a.y, 17, 0, ink, .5f); }
+    if (flash > 0) light (g, Rectangle<float> (54, 54).withCentre ({ 872, 789 }), 1, true, 9); if (proc.value ("on") > .5f) light (g, Rectangle<float> (54, 54).withCentre ({ 1094, 789 }), 1, true, 9); handText (g, "RANDOM", 872, 855, 22, 1, ink); handText (g, "ON", 1094, 855, 25, 1, ink);
 }
 void BuckEditor::tickPanel() { if (meter) meter->tick (proc.peak.exchange (0)); }

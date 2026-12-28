@@ -20,7 +20,7 @@ constexpr double kPi = 3.14159265358979323846;
 struct Settings
 {
     std::array<float, kKnobs> v { .29f, .5f, .45f, .5f, .1f, .3f, .5f, .3f, .2f, 0, 0, 0, 0, .75f };
-    int circuit = Punch; float low = 0, mid = 0, midHz = 400, high = 0; bool eq = true, hq = true;
+    int circuit = Punch; float low = 0, mid = 0, midHz = 400, high = 0; bool eq = true, hq = true, on = true; float level = .75f;   // level und on gehoeren zum Ausgang, Presets lassen sie in Ruhe
 };
 
 // Umrechnungen, auch fuers Display
@@ -68,10 +68,10 @@ public:
     void reset()
     {
         for (auto& l : line) std::fill (l.begin(), l.end(), 0.0f); std::fill (ld, ld + 4, 0.0); std::fill (rq, rq + 4, 0.0); rumbling = false; duck = 0; rz[0] = rz[1] = rz[2] = rz[3] = rz[4] = rz[5] = 0;
-        s = {}; s.out = gainOf (now.v[Out]); for (auto& k : s.smooth) k = -1; std::fill (ring.begin(), ring.end(), 0.0); snaps.assign ((size_t) kSnaps, s); head = 0; eqNow = { now.eq ? now.low : 0, now.eq ? now.mid : 0, now.eq ? now.high : 0, std::log (now.midHz) }; dirty = true; tick = 0; outSmooth = s.out;
+        s = {}; s.out = loud; for (auto& k : s.smooth) k = -1; std::fill (ring.begin(), ring.end(), 0.0); snaps.assign ((size_t) kSnaps, s); head = 0; eqNow = { now.eq ? now.low : 0, now.eq ? now.mid : 0, now.eq ? now.high : 0, std::log (now.midHz) }; dirty = true; tick = 0; outSmooth = s.out;
         for (int i = 0; i < ahead; ++i) advance();
     }
-    void set (const Settings& n) { const bool hq = n.hq; now = n; loud = gainOf (n.v[Out]); if (forced == 0 && (hq ? 8 : 4) != os && ! busy()) { setFactor (hq ? 8 : 4); reset(); } dirty = true; }
+    void set (const Settings& n) { const bool hq = n.hq; now = n; loud = n.on ? gainOf (n.v[Out]) * gainOf (n.level) : 0; if (forced == 0 && (hq ? 8 : 4) != os && ! busy()) { setFactor (hq ? 8 : 4); reset(); } dirty = true; }
     bool busy() const { return s.v.alive || std::abs (s.boom[0]) + std::abs (s.boom[1]) > 1e-4 || rumbling; }
     int factor() const { return os; }
     double lastGr() const { return s.gr; }
@@ -260,7 +260,7 @@ private:
     // Auf normaler Rate: RUMBLE und der Ausgang
     double finish (double x)
     {
-        const double want = gainOf (now.v[Out]); outSmooth += (want - outSmooth) * .002; rum += (now.v[Rumble] - rum) * .0008; const double e = std::abs (x) / std::max (.05, outSmooth); duck = e > duck ? duck + (e - duck) * .03 : duck * (1 - 1 / (.085 * sr));
+        const double want = loud; outSmooth += (want - outSmooth) * .002; rum += (now.v[Rumble] - rum) * .0008; const double e = std::abs (x) / std::max (.05, outSmooth); duck = e > duck ? duck + (e - duck) * .03 : duck * (1 - 1 / (.085 * sr));
         if (rum > .0005 || rumbling)
         {
             const double fb = .5 + .4 * now.v[Rumble]; double a[4], sum = 0; for (int j = 0; j < 4; ++j) { ld[j] += (line[j][(size_t) at[j]] - ld[j]) * std::min (1.0, .06 * 48000 / sr); a[j] = ld[j]; sum += a[j]; } sum *= .5; const bool feed = now.v[Rumble] > .001f; rumbling = false;

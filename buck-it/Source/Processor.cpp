@@ -6,32 +6,33 @@ using namespace buck;
 
 static AudioProcessorValueTreeState::ParameterLayout makeLayout()
 {
-    AudioProcessorValueTreeState::ParameterLayout l; using F = AudioParameterFloat; const Settings def; const char* names[kKnobs] = { "Tune", "Sweep", "Decay", "Snap", "Hold", "Click", "Attack", "Shape", "Drive", "Boom", "Comp", "Rumble", "Vary", "Out" };
+    AudioProcessorValueTreeState::ParameterLayout l; using F = AudioParameterFloat; const Settings def; const char* names[kKnobs] = { "Tune", "Sweep", "Decay", "Snap", "Hold", "Click", "Attack", "Shape", "Drive", "Boom", "Comp", "Rumble", "Vary", "Trim" };
     auto percent = AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100)); }).withValueFromStringFunction ([] (const String& t) { return t.getFloatValue() / 100; });
     for (int k = 0; k < kKnobs; ++k) l.add (std::make_unique<F> (ParameterID { BuckProcessor::knobId (k), 1 }, names[k], NormalisableRange<float> (0, 1), def.v[(size_t) k], percent));
     StringArray c; for (auto* n : kCircuitNames) c.add (n); l.add (std::make_unique<AudioParameterChoice> (ParameterID { "circuit", 1 }, "Circuit", c, (int) Punch));
     auto dB = AudioParameterFloatAttributes().withLabel ("dB"); for (auto n : { "Low", "Mid", "High" }) l.add (std::make_unique<F> (ParameterID { "eq" + String (n), 1 }, "EQ " + String (n), NormalisableRange<float> (-15, 15), 0.0f, dB));
     NormalisableRange<float> hz (120, 7500); hz.setSkewForCentre (950); l.add (std::make_unique<F> (ParameterID { "eqMidHz", 1 }, "EQ Mid Freq", hz, 400.0f, AudioParameterFloatAttributes().withLabel ("Hz")));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "eqOn", 1 }, "EQ On", true)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "keys", 1 }, "Keys", false)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "hq", 1 }, "HQ", true)); StringArray d; for (auto* n : kDiceNames) d.add (n); l.add (std::make_unique<AudioParameterChoice> (ParameterID { "dice", 1 }, "Random Kind", d, (int) Clean, AudioParameterChoiceAttributes().withAutomatable (false)));
+    l.add (std::make_unique<F> (ParameterID { "level", 1 }, "Level", NormalisableRange<float> (0, 1), .75f, percent)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "on", 1 }, "On", true));
     return l;
 }
 
 BuckProcessor::BuckProcessor() : AudioProcessor (BusesProperties().withOutput ("Output", AudioChannelSet::stereo(), true)), apvts (*this, nullptr, "BUCKIT", makeLayout())
 {
     auto raw = [this] (const char* id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
-    for (int k = 0; k < kKnobs; ++k) knob[(size_t) k] = raw (knobId (k)); circuit = raw ("circuit"); low = raw ("eqLow"); mid = raw ("eqMid"); midHz = raw ("eqMidHz"); high = raw ("eqHigh"); eq = raw ("eqOn"); hq = raw ("hq"); keys = raw ("keys");
+    for (int k = 0; k < kKnobs; ++k) knob[(size_t) k] = raw (knobId (k)); circuit = raw ("circuit"); low = raw ("eqLow"); mid = raw ("eqMid"); midHz = raw ("eqMidHz"); high = raw ("eqHigh"); eq = raw ("eqOn"); hq = raw ("hq"); keys = raw ("keys"); level = raw ("level"); on = raw ("on");
     loadPreset (0);
 }
 Settings BuckProcessor::settings() const
 {
     Settings s; for (size_t k = 0; k < kKnobs; ++k) s.v[k] = jlimit (0.0f, 1.0f, knob[k]->load()); s.circuit = jlimit (0, (int) kCircuits - 1, roundToInt (circuit->load()));
-    s.low = low->load(); s.mid = mid->load(); s.midHz = midHz->load(); s.high = high->load(); s.eq = eq->load() > 0.5f; s.hq = hq->load() > 0.5f || isNonRealtime(); return s;
+    s.low = low->load(); s.mid = mid->load(); s.midHz = midHz->load(); s.high = high->load(); s.eq = eq->load() > 0.5f; s.hq = hq->load() > 0.5f || isNonRealtime(); s.level = level->load(); s.on = on->load() > 0.5f; return s;
 }
 
 //==============================================================================
 void BuckProcessor::prepareToPlay (double sr, int) { rate = sr; engine.set (settings()); engine.prepare (sr); engine.set (settings()); numHeld = 0; done = wanted.load(); peak = 0; }
 bool BuckProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
-void BuckProcessor::play (double n, float velocity) { engine.trigger (n, velocity); ++hits; }
+void BuckProcessor::play (double n, float velocity) { if (on->load() < 0.5f) return; engine.trigger (n, velocity); ++hits; }
 
 // Ohne KEYS klingt jede Note gleich hoch. Mit KEYS gilt die Note, eine zweite bei gehaltener erster gleitet hinueber
 void BuckProcessor::note (const MidiMessage& m)
@@ -40,7 +41,7 @@ void BuckProcessor::note (const MidiMessage& m)
     {
         const int n = m.getNoteNumber(); lastMidi = Time::getMillisecondCounter(); if (numHeld < (int) held.size()) held[(size_t) numHeld++] = n;
         if (! keysOn()) { play (tuneNote(), m.getFloatVelocity()); return; }
-        int k = n; while (k > 72) k -= 12; while (k < 12) k += 12; playing = k; if (numHeld > 1) { engine.slide (k); if (! engine.busy()) ++hits; } else play (k, m.getFloatVelocity());
+        int k = n; while (k > 72) k -= 12; while (k < 12) k += 12; playing = k; if (numHeld > 1 && on->load() > 0.5f) { engine.slide (k); if (! engine.busy()) ++hits; } else play (k, m.getFloatVelocity());
     }
     else if (m.isNoteOff()) { int j = 0; for (int i = 0; i < numHeld; ++i) if (held[(size_t) i] != m.getNoteNumber()) held[(size_t) j++] = held[(size_t) i]; numHeld = j; }
     else if (m.isAllNotesOff() || m.isAllSoundOff()) numHeld = 0;
@@ -58,7 +59,7 @@ void BuckProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
 //==============================================================================
 std::vector<float> BuckProcessor::renderKick (double sr, int factor, double seconds, bool bare) const
 {
-    Engine e; auto s = settings(); if (bare) { s.v[Rumble] = s.v[Vary] = 0; s.v[Out] = .75f; s.eq = false; } e.set (s); e.prepare (sr, factor); e.set (s); std::vector<float> out ((size_t) (sr * seconds)); std::array<float, 256> skip {};
+    Engine e; auto s = settings(); s.level = .75f; s.on = true; if (bare) { s.v[Rumble] = s.v[Vary] = 0; s.v[Out] = .75f; s.eq = false; } e.set (s); e.prepare (sr, factor); e.set (s); std::vector<float> out ((size_t) (sr * seconds)); std::array<float, 256> skip {};
     for (int i = 0; i < (bare ? 1 : (int) (sr / 25600) + 1); ++i) e.process (skip.data(), nullptr, 256); e.trigger (shownNote(), 1); const int n = (int) out.size(); for (int at = 0; at < n; at += 256) { if (at > 2048 && ! e.busy()) break; e.process (out.data() + at, nullptr, jmin (256, n - at)); }
     return out;
 }

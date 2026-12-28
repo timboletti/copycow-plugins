@@ -14,7 +14,7 @@ public:
     Stage* stage = nullptr;
 private:
     void paintPanel (juce::Graphics&) override;
-    int lights() const override { return circuit() * kDice + dice(); }
+    int lights() const override { return (circuit() * kDice + dice()) * 2 + (proc.value ("on") > 0.5f ? 1 : 0); }
     juce::String knobText (int) const override;
     void tickPanel() override;
     std::unique_ptr<Meter> meter;

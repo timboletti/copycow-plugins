@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+### New
+- OUTPUT with LEVEL and ON. LEVEL goes up to +6 dB, presets and RANDOM leave it alone
+- Every plate has a sign: CIRCUIT, BODY, WEIGHT, LUCK and OUTPUT
+### Changed
+- New layout with a wider display and more room around every knob and label, two screws per plate
+- VARY moved to LUCK. OUT is gone from the device, LEVEL takes over. Old projects keep their loudness
+
 ## 1.1.2 (2026-12-28)
 ### Changed
 - Needs less than half the CPU, and next to nothing between the kicks. It sounds the same
