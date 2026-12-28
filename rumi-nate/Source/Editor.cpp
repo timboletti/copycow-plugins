@@ -183,10 +183,10 @@ struct RumiEditor::Xray : Screen
         header (g, SW - 18, String (kRoomNames[live.room]) + ", " + kRoomKinds[live.room]); motionSwitch (g); text (g, "DECAY " + (live.hold ? String ("FOREVER") : seconds()), 18, 282, pale, 20);
     }
     // Kleiner Schieber unten rechts im Display: haelt nur die Deko an
-    static Rectangle<float> motionArea() { return { SW - 112.0f, 266, 98, 20 }; }
+    static Rectangle<float> motionArea() { return { SW - 96.0f, 266, 84, 20 }; }
     void motionSwitch (Graphics& g) const
     {
-        const bool on = proc.motion; const Colour c = on ? mint : pale.withAlpha (0.7f); text (g, "MOTION", SW - 48, 282, pale.withAlpha (on ? 0.9f : 0.6f), 18, 2);
+        const bool on = proc.motion; const Colour c = on ? mint : pale.withAlpha (0.7f); text (g, "COWS", SW - 48, 282, pale.withAlpha (on ? 0.9f : 0.6f), 18, 2);
         const Rectangle<float> r (SW - 40.0f, 270, 24, 12); g.setColour (c.withAlpha (on ? 0.25f : 0.0f)); g.fillRoundedRectangle (r, 6); g.setColour (c); g.drawRoundedRectangle (r, 6, 1.4f); g.fillEllipse (on ? r.getRight() - 10 : r.getX() + 2, r.getY() + 2, 8, 8);
     }
     String seconds() const { const double s = decaySeconds (live.v[Digest], live.room); return (s < 10 ? String (s, 1) : String (roundToInt (s))) + " S"; }
@@ -198,9 +198,16 @@ struct RumiEditor::Xray : Screen
     int roomAt (P p) const { if (browser) return -1; p.x -= left; if (asleep < 0.3f && phase (Tips, 3.3f) < 0) for (int i : { 1, 2, 3, 0 }) { const auto& o = organ (i); const float a = (p.x - o.x) / o.a, b = (p.y - o.y) / o.b; if (a * a + b * b < 1.1f) return i; } return -1; }
     void clickMain (const MouseEvent& e) override
     {
-        if (motionArea().contains (e.position)) { proc.motion = ! proc.motion; message ("MOTION", proc.motion ? "ON" : "OFF"); return; }
+        if (motionArea().contains (e.position)) { ed.setMotion (! proc.motion); return; }
         const int r = roomAt (e.position); quietSince = time; if (r >= 0) { pick (r); return; }
         if (e.position.x > 180 + left && e.position.x < 850 + left && e.position.y > 44) tipOver();
+    }
+    String tipMain (P p) override
+    {
+        if (motionArea().contains (p)) return "Lets the cows move or stand still. Sound, glow and meters go on either way.";
+        static const char* rooms[] = { "RUMEN: deep space, huge and soft. Click to choose it.", "RETICULUM: a spring that rattles with every hit. Click to choose it.", "OMASUM: a plate, dense and smooth. Click to choose it.", "ABOMASUM: digital reverb from the 70s, grainy and warm. Click to choose it." };
+        if (const int r = roomAt (p); r >= 0) return rooms[r]; if (p.y > 266 && p.x < 260) return "How long the reverb takes to die away.";
+        return p.x > 180 + left && p.x < 850 + left && p.y > 44 ? "Your sound goes in at the front and is digested in one of four stomachs. Click the cow and she falls over." : "";
     }
     void pick (int r) { if (proc.value ("hold") > 0.5f && r != roundToInt (proc.value ("room"))) { message ("HOLD IT IN", "RELEASE FIRST"); return; } proc.setParam ("room", (float) r); proc.dirty = true; message (kRoomNames[r], kRoomKinds[r]); }
     bool tipping() const { return phase (Tips, 3.3f) >= 0 || calm - tippedAt < 3.3f; }
@@ -212,14 +219,14 @@ struct RumiEditor::Xray : Screen
 };
 
 //==============================================================================
-// Pegel im eigenen Fenster: links was hineingeht, rechts der Hall. Die Spitze bleibt kurz stehen
-struct RumiEditor::Meter : Component
+// Pegel im eigenen Fenster: links was hineingeht, rechts die Summe nach LEVEL. Die Spitze bleibt kurz stehen
+struct RumiEditor::Meter : Component, SettableTooltipClient
 {
-    explicit Meter (Engine& e) : en (e) { setInterceptsMouseClicks (false, false); setTitle ("Level"); }
+    explicit Meter (Engine& e) : en (e) { setTitle ("Level"); setTooltip ("Level going in and coming out. Match them with LEVEL. In the pink it gets too loud."); }
     static constexpr int count = 30;
     void tick (bool running)
     {
-        for (int k = 0; k < 2; ++k) { const float a = running ? (k ? en.wetLevel : en.inLevel).load() : 0, want = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (a, -60.0f) + 48) / 48); level[k] += (want - level[k]) * (want > level[k] ? 0.6f : 0.18f); peak[k] = jmax (level[k], peak[k] - 0.007f); }
+        for (int k = 0; k < 2; ++k) { const float a = running ? (k ? en.outLevel : en.inLevel).load() : 0, want = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (a, -60.0f) + 48) / 48); level[k] += (want - level[k]) * (want > level[k] ? 0.6f : 0.18f); peak[k] = jmax (level[k], peak[k] - 0.007f); }
         const std::array<int, 4> now { bars (level[0]), bars (level[1]), bars (peak[0]), bars (peak[1]) }; if (now != shown) { shown = now; repaint(); }
     }
     static int bars (float v) { return roundToInt (v * count); }
@@ -229,7 +236,7 @@ struct RumiEditor::Meter : Component
         for (int k = 0; k < 2; ++k)
         {
             const float x = k ? 22.0f : 6.0f; for (int i = 0; i < count; ++i) { const bool lit = i < shown[(size_t) k] || i == shown[(size_t) k + 2] - 1; g.setColour ((i > 26 ? pink : i > 20 ? yellow : mint).withAlpha (lit ? 1.0f : 0.16f)); g.fillRect (x, 250 - (float) i * 8, 12.0f, 5.5f); }
-            text (g, k ? "FX" : "IN", x + 6, 276, pale, 16, 1);
+            text (g, k ? "OUT" : "IN", k ? 27.0f : 11.0f, 275, pale, 13, 1);
         }
         g.setColour (Colours::black.withAlpha (0.3f)); for (int y = 3; y < getHeight() - 3; y += 3) g.fillRect (2, y, getWidth() - 4, 1);
     }
@@ -255,25 +262,29 @@ namespace
 {
 struct Spot { float x, y, r; const char* sub; };   // sub: klein darunter, was der Regler wirklich macht
 const float nameY[] = { 610, 793 }, subY[] = { 631, 810 };
-const Spot spots[kKnobs] = { { 942, 744, 36, "MIX" }, { 390, 542, 54, "SIZE" }, { 512, 542, 54, "DECAY" }, { 614, 548, 38, "DENSITY" }, { 704, 548, 38, "TONE" },
-    { 74, 742, 31, "ECHO" }, { 464, 742, 31, "SWELL" }, { 550, 742, 31, "VOWELS" }, { 254, 742, 31, "GATE" }, { 164, 742, 31, "STUTTER" }, { 636, 742, 31, "DETUNE" }, { 344, 742, 31, "REVERSE" }, { 744, 740, 26, "CUT" }, { 814, 740, 26, "CUT" } };
+const Spot spots[kKnobs] = { { 902, 744, 34, "MIX" }, { 390, 542, 54, "SIZE" }, { 512, 542, 54, "DECAY" }, { 614, 548, 38, "DENSITY" }, { 704, 548, 38, "TONE" },
+    { 74, 742, 31, "ECHO" }, { 464, 742, 31, "SWELL" }, { 550, 742, 31, "VOWELS" }, { 254, 742, 31, "GATE" }, { 164, 742, 31, "STUTTER" }, { 636, 742, 31, "DETUNE" }, { 344, 742, 31, "REVERSE" }, { 740, 742, 24, "CUT" }, { 803, 742, 24, "CUT" }, { 984, 744, 30, "VOLUME" } };
 const Point<float> lamps[11] = { { 107, 560 }, { 133, 509 }, { 205, 509 }, { 231, 560 }, { 119, 718 }, { 507, 718 }, { 593, 718 }, { 299, 718 }, { 209, 718 }, { 679, 718 }, { 389, 718 } };   // erst die Maegen, dann CHEW bis NIGHT
 const Point<float> stomachs[kRooms] = { { 84, 592 }, { 88, 489 }, { 252, 489 }, { 254, 592 } };
+const char* const hints[kKnobs] = {
+    "Left is only your signal, right is only reverb. On a return track turn it all the way to WET.", "Size of the room. Small sounds like a box, big like a hall.", "How long the reverb rings.", "Left you hear single echoes, right a thick cloud. It also makes the tail move more.", "Left the tail gets darker, right it stays bright.",
+    "The reverb comes back in time with the song, quieter and darker each time. 0 is off.", "When you stop playing, the reverb swells up once and drops in pitch. 0 is off.", "The cow sings the reverb: it slowly opens and closes its mouth. 0 is off.", "Swishes the reverb away on every offbeat. 0 is off.", "Now and then the reverb gets stuck and stutters in time. More makes it happen more often. 0 is off.", "Several detuned reverbs, spread wide. 0 is off.", "The reverb plays backwards and breathes in towards the beat. 0 is off.",
+    "Takes the lows out of the reverb only. All the way left is off.", "Takes the highs out of the reverb only. All the way right is off.", "Volume of everything that comes out, dry and wet. The middle is 0 dB. Presets leave it alone." };
 struct Tag { const char* name; float x, y; };
-const Tag tags[] = { { "STOMACH", 62, 465 }, { "ROOM", 362, 465 }, { "HANDS ON", 804, 465 }, { "IN TIME", 62, 689 }, { "COW", 460, 689 }, { "EQ", 742, 689 }, { "OUTPUT", 902, 689 } };
+const Tag tags[] = { { "STOMACH", 62, 465 }, { "ROOM", 362, 465 }, { "HANDS ON", 804, 465 }, { "IN TIME", 62, 689 }, { "COW", 460, 689 }, { "EQ", 742, 689 }, { "OUTPUT", 886, 689 } };
 }
 RumiEditor::RumiEditor (RumiProcessor& p) : CowEditor (p, 903, "RUMI-NATE", "FOUR STOMACHS NO HURRY", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "RUMI-NATE"), rumiProc (p)
 {
     auto x = std::make_unique<Xray> (*this); xray = x.get(); setScreen (std::move (x), 130);
     for (int k = 0; k < kKnobs; ++k)
     {
-        const char* name = kKnobNames[k]; const String id = RumiProcessor::knobId (k); const auto& s = spots[k]; const String label = k == Gulp ? "" : k == LowCut ? "LOW" : k == HighCut ? "HIGH" : name;
-        addKnob ({ [label] { return label; }, [id] { return id; }, s.x, s.y, s.r, nameY[s.y > 650], s.r > 50 ? 28.0f : s.r > 35 ? 24.0f : 20.0f, k, name });
+        const char* name = kKnobNames[k]; static_assert (std::size (spots) == kKnobs); const String id = RumiProcessor::knobId (k); const auto& s = spots[k]; const String label = k == Gulp ? "" : k == LowCut ? "LOW" : k == HighCut ? "HIGH" : name;
+        addKnob ({ [label] { return label; }, [id] { return id; }, s.x, s.y, s.r, nameY[s.y > 650], s.r > 50 ? 28.0f : s.r > 35 ? 24.0f : 20.0f, k, name, String (hints[k]) + (k == Gulp ? "" : " Double-click resets it.") });
     }
-    addPress ({ 780, 492, 100, 100 }, "Hold it in", [this] { hold(); }); addPress ({ 905, 511, 74, 74 }, "Tip the cow", [this] { xray->tipOver(); }); addPress ({ 1005, 515, 66, 66 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 1007, 711, 66, 66 }, "On", [this] { toggle ("on", "RUMI-NATE"); });
+    addPress ({ 780, 492, 100, 100 }, "Hold it in", [this] { hold(); }, "Freezes the reverb for as long as you like. What you play next stays dry on top."); addPress ({ 905, 511, 74, 74 }, "Tip the cow", [this] { xray->tipOver(); }, "The cow falls over and drags the reverb down in pitch. Then she gets up again."); addPress ({ 1005, 515, 66, 66 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }, "Rolls a new reverb: stomach, room and extras. LEVEL and EQ stay."); addPress ({ 1024, 714, 60, 60 }, "On", [this] { toggle ("on", "RUMI-NATE"); }, "Off lets your original sound through, untouched.");
     meter = std::make_unique<Meter> (p.engine); place (*meter, { 1040, 130, 40, 290 }); selector = std::make_unique<Selector> (*this); place (*selector, Rectangle<int> (102, 102).withCentre ({ 169, 560 }));
-    for (int i = 0; i < kRooms; ++i) { addPress (Rectangle<float> (100, 44).withCentre (stomachs[i].translated (0, 10)).toNearestInt(), kRoomNames[i], [this, i] { xray->pick (i); }); addPress (Rectangle<float> (24, 24).withCentre (lamps[i]).toNearestInt(), kRoomNames[i], [this, i] { xray->pick (i); }); }
-    finish();
+    for (int i = 0; i < kRooms; ++i) { static const char* what[] = { "Deep space, huge and soft.", "A spring that rattles with every hit.", "A plate, dense and smooth.", "Digital reverb from the 70s, grainy and warm." }; addPress (Rectangle<float> (100, 44).withCentre (stomachs[i].translated (0, 10)).toNearestInt(), kRoomNames[i], [this, i] { xray->pick (i); }, what[i]); addPress (Rectangle<float> (24, 24).withCentre (lamps[i]).toNearestInt(), kRoomNames[i], [this, i] { xray->pick (i); }, what[i]); }
+    selector->setTooltip ("Four stomachs, four rooms. Click for the next one or drag to pick. HOLD IT IN locks it."); finish();
 }
 RumiEditor::~RumiEditor() = default;
 void RumiEditor::hold() { const bool h = proc.value ("hold") > 0.5f; proc.setParam ("hold", h ? 0.0f : 1.0f); say ("HOLD IT IN", h ? "RELEASED" : "HMMMPF"); }
@@ -282,21 +293,21 @@ bool RumiEditor::tipping() const { return xray != nullptr && xray->tipping(); }
 String RumiEditor::knobText (int i) const
 {
     const auto s = rumiProc.settings(); const float v = s.v[(size_t) i]; const String pc = String (roundToInt (v * 100)) + "%";
-    switch (i) { case Gulp: return v < 0.005f ? String ("DRY 100%") : v > 0.995f ? String ("WET 100%") : "WET " + pc; case Belly: return "SIZE " + String (roundToInt (sizeMetres (v))) + " M"; case Digest: { const double d = decaySeconds (v, s.room); return "DECAY " + (d < 10 ? String (d, 1) : String (roundToInt (d))) + " S"; } case Gas: return "DIFFUSION " + pc; case Mood: return (v < 0.35f ? "DARK " : v > 0.65f ? "BRIGHT " : "MILD ") + pc; case LowCut: return v < 0.015f ? String ("OFF") : String (roundToInt (lowCutHz (v))) + " HZ"; case HighCut: { const double f = highCutHz (v); return v > 0.985f ? String ("OFF") : f < 9950 ? String (f / 1000, 1) + " KHZ" : String (roundToInt (f / 1000)) + " KHZ"; } default: return v < 0.015f ? String ("OFF") : pc; }
+    switch (i) { case Gulp: return v < 0.005f ? String ("DRY 100%") : v > 0.995f ? String ("WET 100%") : "WET " + pc; case Belly: return "SIZE " + String (roundToInt (sizeMetres (v))) + " M"; case Digest: { const double d = decaySeconds (v, s.room); return "DECAY " + (d < 10 ? String (d, 1) : String (roundToInt (d))) + " S"; } case Gas: return "DIFFUSION " + pc; case Mood: return (v < 0.35f ? "DARK " : v > 0.65f ? "BRIGHT " : "MILD ") + pc; case LowCut: return v < 0.015f ? String ("OFF") : String (roundToInt (lowCutHz (v))) + " HZ"; case Level: { const double d = levelDb (v); return (d > 0.05 ? "+" : "") + String (std::abs (d) < 0.05 ? 0.0 : d, 1) + " DB"; } case HighCut: { const double f = highCutHz (v); return v > 0.985f ? String ("OFF") : f < 9950 ? String (f / 1000, 1) + " KHZ" : String (roundToInt (f / 1000)) + " KHZ"; } default: return v < 0.015f ? String ("OFF") : pc; }
 }
 void RumiEditor::paintPanel (Graphics& g)
 {
     for (int i = 0; i < 11; ++i) light (g, Rectangle<float> (20, 20).withCentre (lamps[i]), led[i], true, 8);
-    if (proc.value ("hold") > 0.5f) light (g, { 790, 502, 80, 80 }, 1, true, 14); if (tipping()) light (g, { 911, 517, 62, 62 }, 1, true, 12); if (flash > 0) light (g, { 1009, 519, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1011, 715, 58, 58 }, 1, true, 12);
-    auto small = [&g] (const char* t, float x, float y) { handText (g, t, x, y, 15.5f, 1, ink.withAlpha (0.78f), 0.4f); };
+    if (proc.value ("hold") > 0.5f) light (g, { 790, 502, 80, 80 }, 1, true, 14); if (tipping()) light (g, { 911, 517, 62, 62 }, 1, true, 12); if (flash > 0) light (g, { 1009, 519, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1027, 717, 54, 54 }, 1, true, 12);
+    constexpr float subSize = 15.5f; auto small = [&g] (const char* t, float x, float y) { handText (g, t, x, y, subSize, 1, ink.withAlpha (0.78f), 0.4f); };
     for (auto& t : tags)   // geaetzte Schilder oben auf den Blechen
     {
         const Font f = tim (18); GlyphArrangement a; a.addLineOfText (f, t.name, 0, 0); const float w = a.getBoundingBox (0, -1, true).getWidth() + 18; g.setColour (Colours::white.withAlpha (0.35f)); g.fillRoundedRectangle (t.x, t.y - 9, w, 20, 2.5f); g.setColour (Colour (0xff17151a)); g.fillRoundedRectangle (t.x, t.y - 10, w, 20, 2.5f); handText (g, t.name, t.x + w * 0.5f, t.y, 18, 1, cream, 0.5f);
     }
     for (int i = 0; i < kRooms; ++i) { handText (g, kRoomNames[i], stomachs[i].x, stomachs[i].y, 18, 1, ink); small (i == 0 ? "DEEP SPACE" : i == 1 ? "SPRING" : i == 2 ? "PLATE" : "DIGITAL", stomachs[i].x, stomachs[i].y + 17); }
     for (auto& s : spots) small (s.sub, s.x, subY[s.y > 650]);
-    handText (g, "HOLD IT IN", 830, nameY[0], 21, 1, ink); small ("FREEZE", 830, subY[0]); handText (g, "TIP THE COW", 942, nameY[0], 18, 1, ink); small ("TAPE STOP", 942, subY[0]); handText (g, "RANDOM", 1038, nameY[0], 19, 1, ink); small ("DICE", 1038, subY[0]); handText (g, "ON", 1040, nameY[1], 22, 1, ink);
-    handText (g, "DRY", 936, nameY[1], 24, 2, ink); handText (g, "WET", 948, nameY[1], 24, 0, ink); g.setColour (ink); g.drawLine (939.0f, nameY[1] + 10, 945.0f, nameY[1] - 10, 2.3f);   // die Handschrift hat keinen Schraegstrich
+    handText (g, "HOLD IT IN", 830, nameY[0], 21, 1, ink); small ("FREEZE", 830, subY[0]); handText (g, "TIP THE COW", 942, nameY[0], 18, 1, ink); small ("TAPE STOP", 942, subY[0]); handText (g, "RANDOM", 1038, nameY[0], 19, 1, ink); small ("DICE", 1038, subY[0]); handText (g, "ON", 1054, nameY[1], 22, 1, ink);
+    handText (g, "DRY", 897, nameY[1], 20, 2, ink); handText (g, "WET", 907, nameY[1], 20, 0, ink); g.setColour (ink); g.drawLine (899.5f, nameY[1] + 8, 904.5f, nameY[1] - 8, 2.0f);   // die Handschrift hat keinen Schraegstrich
 }
 void RumiEditor::tickPanel()
 {

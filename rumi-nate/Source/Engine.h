@@ -6,10 +6,10 @@
 namespace rumi {
 
 enum Room { Rumen, Reticulum, Omasum, Abomasum, kRooms };
-enum Knob { Gulp, Belly, Digest, Gas, Mood, Chew, Burp, Moo, Flick, Hiccup, Herd, Night, LowCut, HighCut, kKnobs };
+enum Knob { Gulp, Belly, Digest, Gas, Mood, Chew, Burp, Moo, Flick, Hiccup, Herd, Night, LowCut, HighCut, Level, kKnobs };
 inline const char* const kRoomNames[kRooms] = { "RUMEN", "RETICULUM", "OMASUM", "ABOMASUM" };
 inline const char* const kRoomKinds[kRooms] = { "DEEP SPACE", "SPRING", "PLATE", "70S DIGITAL" };
-inline const char* const kKnobNames[kKnobs] = { "DRY/WET", "BELLY", "DIGEST", "GAS", "MOOD", "CHEW", "BURP", "MOO", "TAIL FLICK", "HICCUP", "HERD", "NIGHT", "LOW CUT", "HIGH CUT" };
+inline const char* const kKnobNames[kKnobs] = { "DRY/WET", "BELLY", "DIGEST", "GAS", "MOOD", "CHEW", "BURP", "MOO", "TAIL FLICK", "HICCUP", "HERD", "NIGHT", "LOW CUT", "HIGH CUT", "LEVEL" };
 
 struct Settings { std::array<float, kKnobs> v {}; int room = 0; bool hold = false, tip = false, on = true; };
 struct Clock { double beat = 0, bpm = 120; };
@@ -18,6 +18,8 @@ inline double decaySeconds (float digest, int room) { static const double k[] = 
 // Schnitte nur im Hall. LOW CUT ganz links und HIGH CUT ganz rechts sind aus
 inline double lowCutHz (double v) { return 20 * std::pow (50.0, v); }
 inline double highCutHz (double v) { return 1000 * std::pow (20.0, v); }
+// LEVEL fuer die Summe: Mitte 0 dB, links bis -24, rechts bis +12
+inline double levelDb (double v) { return v < 0.5 ? (v - 0.5) * 48 : (v - 0.5) * 24; }
 inline double sizeFactor (float belly) { return 0.35 * std::pow (4.6, (double) belly); }
 inline double sizeMetres (float belly) { return 3 * std::pow (30.0, (double) belly); }
 
@@ -158,7 +160,7 @@ public:
     void prepare (double sampleRate)
     {
         sr = sampleRate; for (auto& t : tank) t.prepare (sr); for (int c = 0; c < 2; ++c) { herd[c].prepare ((int) (0.06 * sr)); chew[c].prepare ((int) (3.2 * sr)); hic[c].prepare ((int) (2.5 * sr)); night[c].prepare ((int) (8.2 * sr)); burp[c].prepare ((int) (0.8 * sr)); tipR[c].prepare ((int) (0.7 * sr)); dc[c] = 0; dcIn[c] = 0; chewLow[c] = cow::Lowpass1(); burpLow[c] = cow::Svf(); for (auto& f : vowel[c]) f = cow::Svf(); }
-        for (auto& g : am) g.set (0.006, sr); dry.set (0.008, sr); wet.set (0.008, sr); active = 0; tank[0].fade = 0; tank[1].fade = tank[1].fadeTo = 0; first = true; free = 0; lastStep = -1; segLast = 0; segPos = 0; lastSeg = -1; burpPos = -1; tipPos = -1; hicPos = -1; flickPos = 1.0e9; envIn = envSlow = 0; armed = false; quiet = 0; wasTip = false; wasHold = false; sinceHit = 1.0e9; chewLen = chewOld = 0; chewMix = 1; tapPos = 0; for (auto& c : cutF) for (auto& f : c) f = cow::Svf(); levelS = 0; inS = 0; for (int i = 0; i < 4; ++i) herdPhase[i] = i * 1.7;
+        for (auto& g : am) g.set (0.006, sr); dry.set (0.008, sr); wet.set (0.008, sr); gain.set (0.008, sr); active = 0; tank[0].fade = 0; tank[1].fade = tank[1].fadeTo = 0; first = true; free = 0; lastStep = -1; segLast = 0; segPos = 0; lastSeg = -1; burpPos = -1; tipPos = -1; hicPos = -1; flickPos = 1.0e9; envIn = envSlow = 0; armed = false; quiet = 0; wasTip = false; wasHold = false; sinceHit = 1.0e9; chewLen = chewOld = 0; chewMix = 1; tapPos = 0; for (auto& c : cutF) for (auto& f : c) f = cow::Svf(); levelS = 0; outS = 0; inS = 0; for (int i = 0; i < 4; ++i) herdPhase[i] = i * 1.7;
         burpC.set (2400, sr, 0.9); chewC = cow::Shelf::coef (1500, sr);
     }
     // position: Songposition in Vierteln am Anfang des Stuecks. Steht der Song, laeuft eine eigene Uhr im Tempo weiter
@@ -166,7 +168,7 @@ public:
     {
         const double inc = clock.bpm / 60 / sr, spb = 60 * sr / clock.bpm; double beat = playing ? clock.beat : free; free = beat + n * inc; const auto& v = s.v;
         // Magen wechseln: der alte klingt aus, der neue beginnt leer
-        if (first) { tank[active].start (s.room); tank[active].fade = tank[active].fadeTo = 1; for (int i = 0; i < kKnobs; ++i) am[i].v = amount (s, i); mixTargets (s); dry.v = dryTo; wet.v = wetTo; first = false; }
+        if (first) { tank[active].start (s.room); tank[active].fade = tank[active].fadeTo = 1; for (int i = 0; i < kKnobs; ++i) am[i].v = amount (s, i); mixTargets (s); dry.v = dryTo; wet.v = wetTo; gain.v = gainTo; first = false; }
         else if (s.room != tank[active].room && ! s.hold)
         {
             auto& other = tank[1 - active]; if (other.fade > 0) { if (other.fadeStep > -1 / (0.02 * sr)) other.fadeOut (0.012); }
@@ -178,7 +180,7 @@ public:
         double chewBeats = 1, best = 1.0e9; for (double b : { 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0 }) if (const double d = std::abs (std::log (b * 60 / clock.bpm / 1.4)); d < best) { best = d; chewBeats = b; }
         const int chewWant = juce::jmin ((int) (3.1 * sr), (int) std::lround (chewBeats * spb)); if (chewLen == 0) chewLen = chewOld = chewWant; else if (std::abs (chewWant - chewLen) > 2 && chewMix >= 1) { chewOld = chewLen; chewLen = chewWant; chewMix = 0; } chewSeconds.store ((float) (chewLen / sr), std::memory_order_relaxed);
         const double vow = 0.5 - 0.5 * std::cos (2 * cow::pi * std::fmod (beat / 8, 1.0)); vowelNow.store ((float) vow, std::memory_order_relaxed); vc[0].set (210 + 310 * vow, sr, 3.2); vc[1].set (560 + 420 * vow, sr, 4.5); vc[2].set (2250 + 250 * vow, sr, 6);
-        const int fadeN = (int) (0.006 * sr); double peakIn = 0;
+        const int fadeN = (int) (0.006 * sr); double peakOut = 0, peakIn = 0;
 
         for (int i = 0; i < n; ++i, beat += inc)
         {
@@ -246,22 +248,22 @@ public:
             if ((tapPos & 7) == 0) { cutC[0].set (lowCutHz (a[LowCut]), sr, 0.7071); cutC[1].set (juce::jmin (0.45 * sr, highCutHz (1 - a[HighCut])), sr, 0.7071); }
             for (int c = 0; c < 2; ++c) { double p, b, h; cutF[c][0].tick (w[c], cutC[0], p, b, h); w[c] += (float) ((h - w[c]) * juce::jmin (1.0, a[LowCut] * 25)); cutF[c][1].tick (w[c], cutC[1], p, b, h); w[c] += (float) ((p - w[c]) * juce::jmin (1.0, a[HighCut] * 25)); }
             const double m = juce::jmax (std::abs (w[0]), std::abs (w[1])); levelS += (m - levelS) * (m > levelS ? 0.02 : 0.0004);
-            const double d = near (dry, dryTo), z = near (wet, wetTo); l[i] = (float) (in[0] * d + w[0] * z); r[i] = (float) (in[1] * d + w[1] * z);
+            const double d = near (dry, dryTo), z = near (wet, wetTo), q = near (gain, gainTo); l[i] = (float) ((in[0] * d + w[0] * z) * q); r[i] = (float) ((in[1] * d + w[1] * z) * q); peakOut = juce::jmax (peakOut, (double) std::abs (l[i]), (double) std::abs (r[i]));
             inTap.put (tapPos, (in[0] + in[1]) * 0.5); wetTap.put (tapPos, (w[0] + w[1]) * 0.5); ++tapPos;
         }
-        inS = juce::jmax (peakIn, inS * std::exp (-n / (0.09 * sr))); inLevel.store ((float) inS, std::memory_order_relaxed); wetLevel.store (s.on ? (float) levelS : 0.0f, std::memory_order_relaxed); tapNow.store (tapPos, std::memory_order_relaxed);
+        inS = juce::jmax (peakIn, inS * std::exp (-n / (0.09 * sr))); inLevel.store ((float) inS, std::memory_order_relaxed); outS = juce::jmax (peakOut, outS * std::exp (-n / (0.09 * sr))); outLevel.store ((float) outS, std::memory_order_relaxed); wetLevel.store (s.on ? (float) levelS : 0.0f, std::memory_order_relaxed); tapNow.store (tapPos, std::memory_order_relaxed);
     }
     // fuer die Anzeige
-    std::atomic<float> inLevel { 0 }, wetLevel { 0 }, vowelNow { 0 }, nightPos { 0 }, chewSeconds { 1.5f }, hitSize { 0 }; std::atomic<int> hits { 0 }, burps { 0 }, flicks { 0 }, hiccups { 0 }, nights { 0 }, tipCount { 0 }, tapNow { 0 }; cow::Tap inTap, wetTap;
+    std::atomic<float> inLevel { 0 }, outLevel { 0 }, wetLevel { 0 }, vowelNow { 0 }, nightPos { 0 }, chewSeconds { 1.5f }, hitSize { 0 }; std::atomic<int> hits { 0 }, burps { 0 }, flicks { 0 }, hiccups { 0 }, nights { 0 }, tipCount { 0 }, tapNow { 0 }; cow::Tap inTap, wetTap;
 
 private:
     static double amount (const Settings& s, int k) { const double v = k == HighCut ? 1 - s.v[HighCut] : s.v[(size_t) k]; return v < 0.015 ? 0 : v; }
-    void mixTargets (const Settings& s) { const double g = s.on ? s.v[Gulp] : 0; dryTo = g <= 0 ? 1 : std::cos (g * cow::pi / 2); wetTo = g <= 0 ? 0 : std::sin (g * cow::pi / 2); if (g >= 1) dryTo = 0; }
+    void mixTargets (const Settings& s) { const double g = s.on ? s.v[Gulp] : 0; dryTo = g <= 0 ? 1 : std::cos (g * cow::pi / 2); wetTo = g <= 0 ? 0 : std::sin (g * cow::pi / 2); if (g >= 1) dryTo = 0; gainTo = s.on ? std::pow (10.0, levelDb (s.v[Level]) / 20) : 1; }
     static double near (Glide& g, double to) { if (std::abs (to - g.v) < 1.0e-5) return g.v = to; return g.to (to); }
     static float soft (float x) { const float a = std::abs (x); return a < 0.8f ? x : std::copysign (0.8f + 0.7f * std::tanh ((a - 0.8f) / 0.7f), x); }
     double relEnv() const { return 1 - 1 / (0.03 * sr); }
     void startBurp() { if (burpPos >= 0) return; burpPos = 0; burps.fetch_add (1, std::memory_order_relaxed); }
-    double sr = 44100, free = 0, dryTo = 1, wetTo = 0, envIn = 0, envSlow = 0, sinceHit = 0, flickPos = 1.0e9, chewMix = 1, levelS = 0, inS = 0, chewC = 0.1, herdPhase[4] {}, dc[2] {}, dcIn[2] {}; Glide am[kKnobs], dry, wet; Tank tank[2]; int active = 0, burpPos = -1, tipPos = -1, hicPos = -1, hicLoop = 1000, hicEnd = 0, segPos = 0, segLast = 0, quiet = 0, chewLen = 0, chewOld = 0, tapPos = 0; long long lastStep = -1, lastSeg = -1; bool first = true, armed = false, wasTip = false, wasHold = false;
+    double sr = 44100, free = 0, dryTo = 1, gainTo = 1, outS = 0, wetTo = 0, envIn = 0, envSlow = 0, sinceHit = 0, flickPos = 1.0e9, chewMix = 1, levelS = 0, inS = 0, chewC = 0.1, herdPhase[4] {}, dc[2] {}, dcIn[2] {}; Glide am[kKnobs], dry, wet, gain; Tank tank[2]; int active = 0, burpPos = -1, tipPos = -1, hicPos = -1, hicLoop = 1000, hicEnd = 0, segPos = 0, segLast = 0, quiet = 0, chewLen = 0, chewOld = 0, tapPos = 0; long long lastStep = -1, lastSeg = -1; bool first = true, armed = false, wasTip = false, wasHold = false;
     Ring herd[2], chew[2], hic[2], night[2], burp[2], tipR[2]; cow::Lowpass1 chewLow[2]; cow::Svf vowel[2][3], burpLow[2], cutF[2][2]; cow::Coef vc[3], burpC, cutC[2];
 };
 } // namespace rumi

@@ -2,8 +2,12 @@
 
 namespace cowui
 {
-struct CowEditor::Knob : Component
+// Hinweise zu den Formen der Modulatoren, wie in TRI-MOO
+namespace tips { static const char* const shapes[milkshake::kNumShapes] = { "Smooth up and down.", "Straight up and down.", "Rises, then jumps back.", "Falls, then jumps back.", "Jumps between two values.", "A new random value every round.", "Drifts slowly between random values.", "Follows how loud your sound is.", "Jumps up on every hit, then falls. RATE sets how fast.", "A new random value on every hit." }; }
+
+struct CowEditor::Knob : Component, TooltipClient
 {
+    String getTooltip() override { return ed.mapping >= 0 || held ? String() : spec().tip; }
     Knob (CowEditor& e, int i) : ed (e), index (i) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (spec().mapName); }
     const KnobSpec& spec() const { return ed.specs[(size_t) index]; }
     RangedAudioParameter& param() const { return *ed.proc.apvts.getParameter (spec().id()); }
@@ -60,8 +64,13 @@ struct CowEditor::Drawer : Component
     int own() const { return proc.numOwn; } int total() const { return proc.targets.size(); }
 
     //==========================================================================
-    struct Mini : Component
+    struct Mini : Component, TooltipClient
     {
+        String getTooltip() override
+        {
+            if (drawer.ed.mapping >= 0 || held) return {}; if (what == Depth) return "How far the target moves. In the middle nothing moves, left of it goes the other way.";
+            const int s = drawer.proc.modSettings().slot[slot].shape; return s == milkshake::Dice ? "Does nothing here: DICE rolls on every hit." : s == milkshake::Follow || s == milkshake::Hit ? "How fast it falls back." : "Speed. In SYNC it locks to note values, in FREE it runs on its own.";
+        }
         Mini (Drawer& d, int s, int w) : drawer (d), slot (s), what (w), radius (w == Rate ? 15.5f : 22.5f), param (*d.proc.apvts.getParameter (id (s, w))) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (id (s, w)); }
         void paint (Graphics& g) override
         {
@@ -81,7 +90,7 @@ struct CowEditor::Drawer : Component
     // Schieber 100 bis 400 %
     struct Range : Component, SettableTooltipClient
     {
-        Range (Drawer& d, int s) : drawer (d), param (*d.proc.apvts.getParameter ("mod" + String (s + 1) + "Range")) { setTitle ("Mod " + String (s + 1) + " Range"); setTooltip ("Multiplies the effect of this modulator"); setMouseCursor (MouseCursor::PointingHandCursor); }
+        Range (Drawer& d, int s) : drawer (d), param (*d.proc.apvts.getParameter ("mod" + String (s + 1) + "Range")) { setTitle ("Mod " + String (s + 1) + " Range"); setTooltip ("Makes this modulator stronger, up to four times."); setMouseCursor (MouseCursor::PointingHandCursor); }
         static constexpr float first = 9, pitch = 11;
         int value() const { return roundToInt (param.getValue() * 3); }
         void set (int v) { v = jlimit (0, 3, v); if (v != value()) { param.setValueNotifyingHost ((float) v / 3); drawer.proc.dirty = true; drawer.panel.repaint(); repaint(); } }
@@ -101,8 +110,21 @@ struct CowEditor::Drawer : Component
     bool canMap (int slot) const { return ed.mapping >= 0 && slot == (ed.mapping + 1) % 8; }
 
     //==========================================================================
-    struct Panel : Component
+    struct Panel : Component, TooltipClient
     {
+        String getTooltip() override
+        {
+            const auto p = getMouseXYRelative().toFloat(); const auto m = drawer.proc.modSettings();
+            if (pick >= 0)
+            {
+                if (p.y < 32) return p.x > DW - 100 ? "Back without changing anything." : ""; const int i = (int) ((p.y - 34) / 39) * 6 + jlimit (0, 5, (int) (p.x / (DW / 6.0f)));
+                if (pick & 1) return i < drawer.own() ? "Move this knob." : i == drawer.own() ? "Changes the speed of the next modulator." : i < drawer.total() ? "Changes the depth of the next modulator." : ""; return i < (int) milkshake::kNumShapes ? tips::shapes[i] : "";
+            }
+            if (grid) return p.y < gh ? (p.x < gg ? "Back to the eight modulators." : "The knobs. Each row below is one modulator.") : p.x < gg ? "Click to pick another shape." : "Drag up or down: how far this modulator moves this knob. Double-click clears it.";
+            if (p.x < gx) return p.y > 130 ? "Shows every modulator and every knob in one table." : ""; const int s = (int) ((p.x - gx) / mw); if (s > 7) return {}; const float rx = p.x - gx - (float) s * mw;
+            if (p.y < 66) return String (tips::shapes[m.slot[s].shape]) + " Click for more shapes."; if (p.y < 98) return "SYNC follows the song, FREE does not. Click to switch."; if (p.y < 130) return "The knob it moves. Click to pick another one.";
+            return rx < 42 ? "This modulator on or off." : rx < 86 ? "Click MAP, then click the knob you want to move. Shift adds more knobs, Esc cancels." : "Opens the table with all targets.";
+        }
         explicit Panel (Drawer& d) : drawer (d), gc ((DW - 78.0f) / (float) d.total()) { setMouseCursor (MouseCursor::PointingHandCursor); }
         static constexpr float gx = 64, mw = (DW - gx) / 8, gg = 78, gh = 24, gr = 17.5f;
 
@@ -227,7 +249,7 @@ struct CowEditor::Drawer : Component
             auto* k = minis.add (new Mini (*this, s, w)); addAndMakeVisible (k); const float cx = slotX (s) + (w == Rate ? -25.0f : 18.0f), cy = w == Rate ? 311.0f : 304.0f;
             k->setBounds (Rectangle<float> (cx - k->radius, cy - k->radius, 2 * k->radius, 2 * k->radius).toNearestInt());
         }
-        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 1056 : 946) - 22, 12, 44, 44); }
+        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 1056 : 946) - 22, 12, 44, 44); p->setTooltip (b ? "Stops all modulators and clears their targets." : "Rolls new modulators. The sound itself stays."); }
     }
     void tell (int s, int what)
     {
@@ -301,21 +323,23 @@ struct CowEditor::MapLayer : Component
 CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures a, Pictures b, String pn) : AudioProcessorEditor (p), proc (p), H (height), title (n), motto (m), prefsName (pn), pics (a), drawerPics (b)
 {
     if (proc.look == 0) { ApplicationProperties ap; ap.setStorageParameters (prefs()); proc.look = jlimit (1, 3, ap.getUserSettings()->getIntValue ("look", 1)); }
-    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false);
+    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false); tooltips.setLookAndFeel (&tipLook);
+    if (! proc.motionKnown) { ApplicationProperties ap; ap.setStorageParameters (prefs()); proc.motion = ap.getUserSettings()->getBoolValue ("motion", true); proc.motionKnown = true; }
 }
-CowEditor::~CowEditor() { stopTimer(); }
+CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
+void CowEditor::setMotion (bool on) { proc.motion = on; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("motion", on); a.saveIfNeeded(); say ("COWS", on ? "MOVING" : "STANDING STILL"); }
 void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
 void CowEditor::place (Component& c, Rectangle<int> r) { device->addAndMakeVisible (c); c.setBounds (r); }
-void CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f) { auto* b = device->presses.add (new Press (n, std::move (f))); b->setTooltip (n); b->setBounds (r); device->addAndMakeVisible (b); }
+void CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f, const String& tip) { auto* b = device->presses.add (new Press (n, std::move (f))); b->setTooltip (tip.isEmpty() ? n : tip); b->setBounds (r); device->addAndMakeVisible (b); }
 void CowEditor::redraw() { device->repaint(); }
 void CowEditor::redraw (Rectangle<int> r) { device->repaint (r); }
 void CowEditor::finish()
 {
     for (int i = 0; i < (int) specs.size(); ++i) { auto& s = specs[(size_t) i]; auto* k = device->knobs.add (new Knob (*this, i)); device->addAndMakeVisible (k); k->setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (6).toNearestInt()); }
-    const int fy = H - 29; addPress ({ 30, fy - 17, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; applySize(); say ("SIZE", "90%"); }); addPress ({ 92, fy - 17, 32, 34 }, "Smaller", [this] { stepSize (-1); }); addPress ({ 124, fy - 17, 32, 34 }, "Bigger", [this] { stepSize (1); });
-    addPress ({ 850, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); auto* badge = device->presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); addPress ({ 1032, fy - 33, 56, 62 }, "MILK-SHAKE", [this] { toggleDrawer(); });
-    const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 547 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); });
+    const int fy = H - 29; addPress ({ 30, fy - 17, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; applySize(); say ("SIZE", "90%"); }, "Back to the standard size, 90 %."); addPress ({ 92, fy - 17, 32, 34 }, "Smaller", [this] { stepSize (-1); }, "Smaller window."); addPress ({ 124, fy - 17, 32, 34 }, "Bigger", [this] { stepSize (1); }, "Bigger window.");
+    addPress ({ 850, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); auto* badge = device->presses.getLast(); badge->setMouseCursor (MouseCursor::NormalCursor); addPress ({ 1032, fy - 33, 56, 62 }, "MILK-SHAKE", [this] { toggleDrawer(); }, "Opens MILK-SHAKE: eight modulators that move the knobs for you.");
+    const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 547 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); }, String ("Look: ") + String (looks[i]).toLowerCase() + ". The sound stays the same.");
     drawer = std::make_unique<Drawer> (*this); addChildComponent (*drawer); drawer->setBounds (0, H + 8, W, drawerHeight); drawer->setVisible (proc.modOpen);
     mapLayer = std::make_unique<MapLayer> (*this); addChildComponent (*mapLayer); mapLayer->setBounds (0, 0, W, H); applySize(); startTimerHz (30);
     updates.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), title.toLowerCase(), title, JucePlugin_VersionString);

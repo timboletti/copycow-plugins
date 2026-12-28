@@ -167,7 +167,7 @@ public:
         auto s = juce::ValueTree::fromXml (*xml); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = juce::jmax (0, findPreset (presetName));   // die Nummer kann sich aendern, der Name nicht
          dirty = s.getProperty ("dirty", false);
-        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); motion = s.getProperty ("motion", true); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
+        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); motion = s.getProperty ("motion", true); motionKnown = true; modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }
@@ -183,7 +183,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     const juce::StringArray targets; const int numOwn;
     milkshake::Engine engineMod;
-    int presetIndex = 0, look = 0, sizePercent = 90; juce::String presetName; bool dirty = false, modOpen = false, motion = true;
+    int presetIndex = 0, look = 0, sizePercent = 90; juce::String presetName; bool dirty = false, modOpen = false, motion = true, motionKnown = false;
     struct ClockNow { double beat = 0, bpm = 120; bool playing = false; } clockNow;   // gilt fuer das Stueck, das render gerade bekommt
     juce::Random random;
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
