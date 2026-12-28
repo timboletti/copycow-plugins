@@ -1,10 +1,26 @@
 # COPYCOW Plugins
 
-Ein Ordner je Effekt. Aendert sich ein Ordner auf `main`, baut GitHub nur diesen Effekt
-und legt den fertigen Installer unter **Releases** ab.
+Ein Ordner je Effekt. **Gebaut wird nur auf Tims Mac, nicht mehr bei GitHub** (Tim, 28.12.2026). GitHub hebt Quellcode
+und fertige Installer (**Releases**) auf und haelt die Homepage aktuell.
 
 Neuer Effekt: Ordner anlegen, darin `scripts/build_mac.sh`. Mit `--no-install` muss es
-bauen, testen und nach `dist/` schreiben: `<NAME> <VERSION> Installer.pkg`.
+bauen, testen und nach `dist/` schreiben: `CC <NAME> <VERSION> Installer.pkg`.
+
+## Jede neue Version, immer alle Schritte
+
+1. Versionsnummer im Quellcode erhoehen, Eintrag mit Datum oben in `CHANGELOG.md` (Englisch, `### New`, `### Changed`
+   oder `### Fixed`), sichtbare Aenderungen auch in `docs/screenshots`. `python3 werkzeug/abgleich.py pruefen` muss durchlaufen.
+2. Nach `main` schieben.
+3. Auf dem Mac bauen, siehe naechster Abschnitt. Die Bau-Datei legt den Installer auch gleich ins Google Drive.
+   Baut der Chat selbst, danach `Drive abgleichen.command` doppelklicken (lassen).
+4. Den Rest macht `.github/workflows/abgleich.yml` bis zu zweimal in der Stunde von selbst: Liegt im Drive eine neuere Version, kommen
+   Nummer, Change History, Bilder und Update-Lampe auf die Homepage, und der Installer wird als Release abgelegt.
+5. Haben sich Regler oder Texte geaendert: Seite in einem Zweig `homepage-<plugin>-<version>` anpassen (von `gh-pages`
+   abzweigen, erst `homepage.py neu` laufen lassen) und hochschieben. Er wird uebernommen, sobald die Version im Drive
+   liegt. Dieselben Texte in `werkzeug/homepage-quelle/inhalt.py` nachtragen.
+
+Was noch fehlt, steht unter Actions > Abgleich in der Uebersicht des letzten Laufs.
+Neue Plugins brauchen einmal von Hand eine eigene Seite und den Drive-Link in `js/downloads.js`.
 
 Das Projekt ist oeffentlich, Bauen kostet deshalb nichts. Vor dem Hochladen pruefen:
 keine Passwoerter, keine privaten Daten, keine fremden Schriftdateien.
@@ -16,7 +32,7 @@ Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt w
 (`FILTER-FARM`, `PITCH-FORK` ...). Darin liegt genau eine Datei:
 
 - **Normalfall:** der aktuelle Installer, `CC <NAME> <VERSION> Installer.pkg`. Kommt ein neuer, wird
-  der alte geloescht. Der Chat baut ihn selbst, ueber GitHub oder im Hintergrund auf dem Mac.
+  der alte geloescht. Der Chat baut ihn selbst im Hintergrund auf dem Mac.
 - **Nur wenn das nicht geklappt hat:** `Neu bauen.command` aus `werkzeug/`, fuer alle Plugins dieselbe
   Datei. Sie holt den Quellcode von hier, baut in einem Zwischenordner, installiert fuer den ganzen Mac, legt den Installer
   in den Ordner und loescht danach alles andere, auch sich selbst.
@@ -28,19 +44,13 @@ Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt w
 ohne neu zu bauen, und legt sie in den Homepage-Ordner. Hintergruende und Texte stehen in
 `werkzeug/installer/look.tgz`, gemacht mit `make_look.py`. Ein neues Plugin dort und in der Liste im Skript eintragen.
 
-`werkzeug/homepage.py` bringt die Homepage (Zweig `gh-pages`, https://timboletti.github.io/copycow-plugins/) auf eine
-neue Version: Nummer am Download, Change History, Bilder. **Seit 28.12.2026 gehoert das zu jeder neuen Version dazu**
-(Tims Wunsch, vorher nur auf Ansage). Reihenfolge, sonst meldet die Update-Lampe etwas, das man noch nicht laden kann:
+`Drive abgleichen.command` (Vorlage in `werkzeug/`) liegt dauerhaft in `COPYCOW Plugins`. Sie vergleicht jeden
+Plugin-Ordner mit dem Drive und ersetzt nur Aelteres. Geschrieben wird in die vorhandene Datei, nie loeschen und neu anlegen,
+sonst aendert sich der Download-Link. Chats koennen in den Drive-Ordner nicht selbst schreiben, nur lesen.
 
-1. Installer als `CC <NAME> Installer.pkg` (ohne Version) nach `Downloads/COPYCOW Plugins/Fuer Google Drive` legen.
-   `Neu bauen.command` macht das selbst, oder schreibt direkt ins Drive, wenn Google Drive auf dem Mac eingerichtet ist.
-2. Er kommt in den Drive-Ordner COPYCOW PLUGINS, Tim waehlt dort "Vorhandene Datei ersetzen". So bleibt der Link gleich.
-3. Erst dann `homepage.py neu` und nach `gh-pages`. Haben sich Regler geaendert, auch den Anleitungstext auf der Seite
-   und in `werkzeug/homepage-quelle/inhalt.py` anpassen.
-
-Damit es klappt: jede Version mit Datum in `CHANGELOG.md`, auf Englisch, mit `### New`,
-`### Changed` oder `### Fixed`, und aktuelle Bilder in `docs/screenshots`. Ein neues Plugin braucht eine eigene Seite,
-Quelle in `werkzeug/homepage-quelle`.
+`werkzeug/homepage.py` ist das Werkzeug fuer die Homepage (Zweig `gh-pages`, https://timboletti.github.io/copycow-plugins/),
+`werkzeug/abgleich.py` ruft es auf. Nie eine Version auf die Homepage bringen, die noch nicht im Drive liegt,
+sonst meldet die Update-Lampe etwas, das man noch nicht laden kann.
 
 Bei Max-for-Live-Devices (`OCHS`) liegt dort statt dessen nur die aktuelle `.amxd`.
 

@@ -1,0 +1,45 @@
+name: Abgleich
+# Baut KEINE Plugins, das macht nur Tims Mac (seit 28.12.2026).
+# Schaut nach, welche Installer im Google Drive liegen, und zieht Homepage, Change History,
+# Update-Lampe und Releases nach. Von Hand starten: Actions > Abgleich > Run workflow.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  push:
+    branches: [main, 'homepage-*']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: abgleich
+jobs:
+  abgleich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/checkout@v4
+        with: { ref: gh-pages, path: seite, fetch-depth: 0 }
+      - run: pip install -q Pillow
+      - name: Homepage nachziehen
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 werkzeug/abgleich.py lauf seite
+          cd seite
+          git add -A
+          git diff --cached --quiet || git commit -qm "Homepage auf dem Stand vom Google Drive"
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/gh-pages)" ]; then
+            git push origin HEAD:gh-pages
+            gh api -X POST "repos/$GH_REPO/pages/builds" >/dev/null || true
+          fi
+      - name: Releases anlegen
+        run: python3 werkzeug/abgleich.py releases seite
+      - name: Changelogs pruefen
+        if: github.event_name == 'push'
+        run: python3 werkzeug/abgleich.py pruefen

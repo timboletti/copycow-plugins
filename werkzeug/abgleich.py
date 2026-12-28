@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Haelt Google Drive, Homepage, Change History und GitHub-Releases auf demselben Stand. Baut nichts.
+
+  python3 werkzeug/abgleich.py pruefen              Changelogs und Versionsnummern im Quellcode, ohne Internet
+  python3 werkzeug/abgleich.py lauf SEITE           was im Drive liegt, auf die Homepage bringen (SEITE = Klon von gh-pages)
+  python3 werkzeug/abgleich.py releases SEITE       fehlende Releases aus dem Drive anlegen (braucht gh)
+
+Massgeblich ist der Installer im Drive: Erst wenn er dort liegt, nennt die Homepage die neue Version,
+sonst meldet die Update-Lampe etwas, das man noch nicht laden kann.
+Texte: Zweige `homepage-*` (von gh-pages abgezweigt) werden uebernommen, sobald alle Versionen darin im Drive liegen.
+"""
+import glob, os, re, struct, subprocess, sys, tempfile, time, urllib.request, zlib
+import xml.etree.ElementTree as ET
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import homepage as HP
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GERAETE = {'ochs': 'COPYCOW OCHS.amxd', 'milk-bar': 'CC MILK-BAR.amxd'}   # Max-Devices, liegen fertig im Projekt
+n = HP.n
+warnungen = []
+def warne(t): warnungen.append(t); print('ACHTUNG ', t)
+
+def plugins(): return sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(f'{REPO}/*/CHANGELOG.md'))
+
+def quelle(p):
+    """Versionsnummer im Quellcode"""
+    for d, m in ((f'{p}/VERSION', r'(\d+\.\d+\.\d+)'), (f'{p}/src/version.h', r'"(\d+\.\d+\.\d+)"'), (f'{p}/CMakeLists.txt', r'(?i)project\s*\([^)]*VERSION\s+(\d+\.\d+\.\d+)')):
+        if os.path.exists(f'{REPO}/{d}'):
+            x = re.search(m, HP.lies(f'{REPO}/{d}'))
+            if x: return x[1]
+
+def fehler(p):
+    """Was an Version und Changelog eines Plugins nicht stimmt, sonst None"""
+    v = quelle(p); L = HP.eintraege(f'{REPO}/{p}/CHANGELOG.md')
+    if not v: return f'{p}: keine Versionsnummer im Quellcode gefunden'
+    if v not in L: return f'{p} {v}: fehlt in CHANGELOG.md'
+    if max(L, key=n) != v: return f'{p}: Quellcode ist {v}, CHANGELOG.md nennt schon {max(L, key=n)}'
+    if not L[v][0]: return f'{p} {v}: Datum fehlt in CHANGELOG.md'
+    if not any(L[v][1].values()): return f'{p} {v}: Eintrag braucht ### New, ### Changed oder ### Fixed, auf Englisch'
+
+def pkg_version(b):
+    if b[:4] != b'xar!': raise ValueError('kein Installer')
+    hs, = struct.unpack('>H', b[4:6]); c, = struct.unpack('>Q', b[8:16])
+    for f in ET.fromstring(zlib.decompress(b[hs:hs + c])).iter('file'):
+        if f.findtext('name') == 'PackageInfo':
+            d = f.find('data'); o = hs + c + int(d.findtext('offset')); x = b[o:o + int(d.findtext('length'))]
+            if len(x) < int(d.findtext('length')): raise ValueError('unvollstaendig')
+            return ET.fromstring(zlib.decompress(x) if 'gzip' in d.find('encoding').get('style') else x).get('version')
+    raise ValueError('ohne Versionsnummer')
+
+def links(seite): return {k: i for k, i in re.findall(r"'([a-z-]+)': \{[^}]*?[?&]id=([\w-]+)'", HP.lies(f'{seite}/js/downloads.js'))}
+
+def hole(kennung):
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(f'https://drive.usercontent.google.com/download?id={kennung}&export=download&confirm=t', timeout=120) as r: return r.read()
+        except OSError as e:
+            letzter = e; time.sleep(5 * (i + 1))
+    raise letzter
+
+_drive = {}
+def drive(seite):
+    """{plugin: (version, inhalt)} fuer alles, was die Homepage verlinkt"""
+    if not _drive:
+        for p, i in links(seite).items():
+            try:
+                b = hole(i)
+                if p in GERAETE:
+                    gleich = b == open(f'{REPO}/{p}/{GERAETE[p]}', 'rb').read()
+                    if gleich: _drive[p] = (quelle(p), b)
+                    else: warne(f'{p}: das Device im Drive ist nicht das aus dem Projekt ({quelle(p)})')
+                else: _drive[p] = (pkg_version(b), b)
+            except Exception as e: warne(f'{p}: Datei im Drive nicht lesbar ({e})')
+    return _drive
+
+def git(seite, *a, ok=False):
+    r = subprocess.run(['git', '-C', seite, *a], capture_output=True, text=True)
+    if r.returncode and not ok: sys.exit(f'git {" ".join(a)}: {r.stderr}')
+    return r
+
+def einig(seite):
+    """Loest Scheinkonflikte: nur die Pruefsumme ?v= ist anders, oder updates.json, die ohnehin neu entsteht"""
+    ohne = lambda t: re.sub(r'\?v=\w+', '', t)
+    for f in git(seite, 'diff', '--name-only', '--diff-filter=U').stdout.split('\n')[:-1]:
+        if f == 'updates.json': git(seite, 'checkout', '--ours', f)
+        else:
+            t = re.sub(r'^<{7}[^\n]*\n(.*?)^={7}\n(.*?)^>{7}[^\n]*\n', lambda m: m[1] if ohne(m[1]) == ohne(m[2]) else m[0], HP.lies(f'{seite}/{f}'), flags=re.M | re.S)
+            if '\n<<<<<<<' in t or t.startswith('<<<<<<<'): return False
+            HP.schreib(f'{seite}/{f}', t)
+        git(seite, 'add', f)
+    return git(seite, 'commit', '--no-edit', ok=True).returncode == 0
+
+def zweige(seite, D):
+    """Uebernimmt fertige Zweige. Liefert Plugins, deren Zweig noch wartet: die springen erst mit ihm zusammen um"""
+    S = HP.stand(seite); halt = set()
+    for z in git(seite, 'for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin/homepage-*').stdout.split():
+        if git(seite, 'merge-base', '--is-ancestor', z, 'HEAD', ok=True).returncode == 0: continue
+        s = git(seite, 'show', f'{z}:js/downloads.js', ok=True).stdout
+        fehlt = [f'{p} {v}' for p, v in re.findall(r"'([a-z-]+)': \{ version: '([\d.]+)'", s) if p not in D or n(D[p][0]) < n(v)]
+        if fehlt:
+            warne(f'{z} wartet auf das Drive: {", ".join(fehlt)}')
+            # hoechstens einen Tag warten, sonst bliebe die Homepage wegen eines vergessenen Zweigs stehen
+            if time.time() - int(git(seite, 'log', '-1', '--format=%ct', z).stdout) < 86400:
+                halt |= {p for p, v in re.findall(r"'([a-z-]+)': \{ version: '([\d.]+)'", s) if p in S and n(v) > n(S[p])}
+            continue
+        if git(seite, 'merge', '--no-edit', '-m', f'{z.split("/")[1]} uebernommen', z, ok=True).returncode and not einig(seite):
+            git(seite, 'merge', '--abort', ok=True); warne(f'{z} laesst sich nicht zusammenfuehren, bitte von Hand'); continue
+        print(f'{z} uebernommen')
+    return halt
+
+def lauf(seite):
+    D = drive(seite); halt = zweige(seite, D); S = HP.stand(seite)
+    for p in plugins():
+        f = fehler(p)
+        if f: warne(f)
+        if p not in S: warne(f'{p}: hat noch keine Seite auf der Homepage'); continue
+        if p not in D: continue
+        v = D[p][0]
+        if n(v) > n(S[p]) and p in halt: warne(f'{p}: {v} liegt im Drive und kommt mit dem wartenden Zweig auf die Homepage')
+        elif n(v) > n(S[p]):
+            try: HP.neu(seite, p, v)
+            except SystemExit as e: warne(str(e.code)); v = S[p]
+        elif n(v) < n(S[p]): warne(f'{p}: Homepage nennt {S[p]}, im Drive liegt nur {v}')
+        q = quelle(p)
+        if q and n(q) > n(D[p][0]): warne(f'{p}: neu ist {q}, im Drive liegt noch {D[p][0]}')
+    HP.frisch(seite); HP.lampe(seite)
+    S = HP.stand(seite)
+    z = ['| Plugin | Quellcode | Drive | Homepage |', '|---|---|---|---|'] + [f'| {p} | {quelle(p) or "?"} | {D[p][0] if p in D else "-"} | {S.get(p, "-")} |' for p in plugins()]
+    t = '\n'.join(z) + '\n\n' + ('\n'.join('- ' + w for w in warnungen) if warnungen else 'Alles auf demselben Stand.') + '\n'
+    print('\n' + t)
+    if os.environ.get('GITHUB_STEP_SUMMARY'): open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(t)
+
+def releases(seite):
+    gh = lambda *a: subprocess.run(['gh', *a], capture_output=True, text=True)
+    for p, (v, b) in drive(seite).items():
+        name = GERAETE.get(p, f'CC {p.upper()} {v} Installer.pkg'); tag = f'{p}-{v}'; titel = f'CC {p.upper()} {v}'
+        da = gh('release', 'view', tag, '--json', 'assets', '--jq', '.assets[].name')
+        if da.returncode == 0 and name.replace(' ', '.') in da.stdout.split('\n'): continue
+        e = HP.eintraege(f'{REPO}/{p}/CHANGELOG.md').get(v)
+        if not e: warne(f'{p} {v}: kein Release, weil der Eintrag in CHANGELOG.md fehlt'); continue
+        text = '\n\n'.join(f'### {t}\n' + '\n'.join(f'- {x}' for x in e[1][t]) for t in ('New', 'Changed', 'Fixed') if e[1].get(t)) or titel
+        with tempfile.TemporaryDirectory() as T:
+            open(f'{T}/{name}', 'wb').write(b)
+            if da.returncode:
+                r = gh('release', 'create', tag, '--title', titel, '--notes', text, f'{T}/{name}')
+            else: r = gh('release', 'upload', tag, f'{T}/{name}')
+        print(f'Release {tag}' if r.returncode == 0 else f'Release {tag} FEHLER: {r.stderr}')
+        if r.returncode: warnungen.append(tag)
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a == ['pruefen']:
+        F = [f for f in map(fehler, plugins()) if f]
+        print('\n'.join(F) or f'{len(plugins())} Changelogs in Ordnung'); sys.exit(bool(F))
+    elif len(a) == 2 and a[0] == 'lauf': lauf(a[1])
+    elif len(a) == 2 and a[0] == 'releases': releases(a[1]); sys.exit(any('-' in w and ' ' not in w for w in warnungen))
+    else: sys.exit(__doc__)
