@@ -1,0 +1,74 @@
+COPYCOW COW-LAPSE 1.0.0
+Controlled breakdown
+
+INSTALLIEREN
+"CC COW-LAPSE 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+COW-LAPSE schneidet die letzten Takte in Chops, mischt sie und macht sie kaputt.
+Die Kuh zeigt genau, was du hoerst. Steht die Maus auf einem Regler, erklaert ihn
+die Zeile unten im Display.
+
+SCHNELL ANFANGEN
+1. Auf eine Drum- oder Vocalspur legen und abspielen. Rueckwaerts und gemischte Chops
+   kommen ab dem zweiten Durchlauf, vorher ist noch nichts aufgenommen
+2. SHUFFLE und TWINS aufdrehen, oder RANDOM druecken
+3. Gefaellt es: CATCH haelt fest, was gerade lief
+
+IM DISPLAY
+CUT        GRID schneidet gleichmaessig, HITS an den Einsaetzen, FREE von Hand
+SNAP       Raster fuer den Ausschnitt
+SORT       alle Chops zurueck in die alte Reihenfolge
+DRAG OUT   zieht den festgehaltenen Loop als Audio auf eine Spur
+KEEP THE ONE  der erste Chop bleibt sauber und an seinem Platz
+BARS       1, 2 oder 4 Takte
+Wellenform Raender ziehen waehlt einen Ausschnitt, die Mitte schiebt ihn (schaltet CATCH ein)
+Pfeile     verschieben einen einzelnen Schnitt
+Kuh        Chop ziehen verschiebt ihn, Klick setzt den gewaehlten Effekt
+Zeilen     jede Zeile ist ein Effekt. Klicken oder malen, mehrere uebereinander gehen
+
+DIE EFFEKTE            AMOUNT                    TWEAK
+REPEAT                 wie viel davon stottert   SIZE, wie fein
+REVERSE                wie viel rueckwaerts      CHUNKS, in wie vielen Teilen
+HALF                   wie viel in halbem Tempo  STRETCH, wie lang gedehnt
+PITCH                  wie weit                  TUNE, plus und minus 12 Halbtoene
+STOP                   wie stark gebremst        CURVE, spaet oder frueh
+CRUSH                  wie kaputt                GRIT, wie grob
+MUTE                   wie lang das Loch         HOLES, eins oder viele
+FX ON      alle Effekte raus oder rein, die Reihenfolge laeuft weiter
+DRY/WET    alle Effekte gegen die sauberen Chops
+DICE       wuerfelt neue Effekte. WIPE nimmt alle weg
+
+DIE REGLER
+STRIPES    2 bis 32 Chops
+SHIFT      schiebt alle Schnitte, bis sie auf den Silben sitzen
+FADE       blendet jeden Schnitt weich ein und aus. Ganz links knackst es absichtlich
+SHUFFLE    mischt die Reihenfolge
+TWINS      Chops kommen doppelt oder oefter
+MUTATE     veraendert den Loop bei jedem Durchlauf
+MIX        neue Reihenfolge gegen die alte, die Effekte bleiben
+
+TASTER
+CATCH      haelt den Loop fest, der Eingang ist dann egal. Noch einmal: wieder live
+RANDOM     alles neu
+BACK       einen Schritt zurueck
+
+GUT ZU WISSEN
+Der festgehaltene Loop wird mit dem Projekt gespeichert. Presets aendern ihn nicht.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+HIT und DICE reagieren auf jeden Chop, FOLLOW auf die Lautstaerke.
+Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette.
+Ein Klick darauf zeigt die Neuerungen. COW-LAPSE schaut hoechstens einmal am Tag nach,
+Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License).

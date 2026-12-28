@@ -1,0 +1,6 @@
+In render_device.py ergaenzen:
+WOODS: 'kohle':((.050,.045,.044),(.010,.009,.0095),(.0015,.0012,.0014),1.35,1.0,.40)
+FUR:   'glitch':((.016,.013,.016),(.95,.030,.26))
+red = (.85,.008,.23,1), glow: Base (.85,.02,.25,1), Emission (1,.015,.24,1), Taster glow(.45)
+Garn (.95,.05,.32,1), Lederkante (.004,.004,.005,1)
+Aluplatten nehmen "alucol" aus dem Layout, die Plakette bleibt silbern

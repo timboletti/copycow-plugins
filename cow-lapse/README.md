@@ -1,0 +1,14 @@
+# CC COW-LAPSE
+
+Glitch-Effekt (VST3, macOS). Schneidet die letzten 1, 2 oder 4 Takte in Chops, sortiert sie um und verbiegt sie einzeln.
+
+- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
+- `Source/Engine.h`: Klang. Der Eingang laeuft in ein Band, 64 Marken je Fenster merken sich, wo jede Stelle zuletzt und davor liegt. Was rueckwaerts oder schneller laufen muss, nimmt die Aufnahme aus dem Durchlauf davor. Deshalb 0 Samples Latenz
+- `makeFrame` (Schnitte, Reihenfolge) und `makePieces` (ein Chop als Stuecke) benutzen Klang und Bild gemeinsam. Aendert sich dort etwas, stimmt beides weiter ueberein
+- SHUFFLE und TWINS liegen ueber der Reihenfolge von Hand und veraendern sie nicht. Erst wenn man einen Chop zieht, werden sie fest (`bake`)
+- MIX mischt nur neue gegen alte Reihenfolge, DRY/WET nur die Effekte
+- Der festgehaltene Loop steht als FLAC im Projekt
+- MILK-SHAKE: HIT und DICE loesen bei jedem Chop aus, nicht beim Eingang
+- Ziele der Modulation nie umsortieren, neue ans Ende von `kOwn`
+- Gehaeuse: `design/`, gerendert mit `render_device.py` aus dem Design-Kit und den Zusaetzen in `design/farben.txt`
+- Tests: `-DCOW_TESTS=ON`, mit Ordner als Argument auch Bilder und Bedienung

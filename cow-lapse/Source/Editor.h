@@ -1,0 +1,22 @@
+#pragma once
+#include "CowUi.h"
+#include "Processor.h"
+
+class LapseEditor : public cowui::CowEditor
+{
+public:
+    explicit LapseEditor (LapseProcessor&);
+    struct Stage; struct NameBox;
+    juce::String hoverHint() const; void hit (int which); void setBrush (int);
+    Stage* stage = nullptr; int brush = 1;
+private:
+    void paintPanel (juce::Graphics&) override;
+    int lights() const override;
+    juce::String knobText (int) const override;
+    void touched (int) override { lapseProc.keep(); }
+    void tickPanel() override;
+    void button (juce::Rectangle<int>, const juce::String& name, std::function<void()>);
+    LapseProcessor& lapseProc; std::vector<std::pair<juce::Rectangle<int>, juce::String>> areas; std::unique_ptr<NameBox> nameBox; std::vector<int> knobOf; int flashed = 0;
+public:
+    copycow::UpdateLamp updates;   // muss das letzte Member bleiben
+};
