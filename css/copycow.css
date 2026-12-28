@@ -251,4 +251,14 @@ dt{font-weight:600}dd{margin:0}
 @media(min-width:1081px){.gruppe.fuenfer{grid-template-columns:repeat(6,minmax(0,1fr))}.fuenfer .tier{grid-column:span 2}.fuenfer .tier:nth-last-child(2){grid-column:2/span 2}}
 
 /* Handy: Liste der Plugins unter dem Manual, siehe seite.js */
-.auswahl{padding-block:0 6px}.auswahl .hand{font-size:27px;margin-bottom:14px}.auswahl .tiere{margin-bottom:0}
+.auswahl{padding-block:0 6px}
+
+/* Rechte Spalte der Startseite: oben Beschreibung und Download, darunter die Herde. Beide ohne Schrauben */
+.spalte{display:grid;gap:22px;min-width:0}
+.wahl,.start-b .wahl{padding:28px 28px 26px}
+.herdentafel .hv{font-size:38px;margin-bottom:18px}
+.start-b .herdentafel .tiere{margin-bottom:0}
+@media(min-width:1081px){.herdentafel .kat+.kat{margin-top:18px}.herdentafel .kat h2{margin:0 0 3px}.start-b .herdentafel button{padding:.5px 0}
+/* Das Gerät läuft mit, solange die längere Liste daneben noch zu sehen ist */
+.start-b .stall>div:first-child{position:sticky;top:calc(84px - var(--dw)*.2)}}
+@media(max-width:1080px){.herdentafel .tiere{row-gap:24px}.herdentafel .kat h2{margin-bottom:4px}}
