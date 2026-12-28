@@ -3,28 +3,31 @@
 using namespace theme;
 using zap::Kind;
 using PK = panel::Kind;
+static void drawPointer (juce::Graphics& g, juce::Point<float> c, float r, float degrees, bool hover)
+{
+    const float a = juce::degreesToRadians (degrees), R = r * 0.73f, len = juce::jmax (7.0f, r * 0.42f), w = juce::jmax (2.6f, r * 0.105f);
+    const juce::Point<float> dir (std::sin (a), -std::cos (a)); juce::Path p; p.startNewSubPath (c + dir * (R - len)); p.lineTo (c + dir * R);
+    const juce::PathStrokeType st (w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
+    g.setColour (juce::Colours::black.withAlpha (0.45f)); g.strokePath (p, st, juce::AffineTransform::translation (0.8f, 1.0f)); g.setColour (hover ? juce::Colours::white : pointer); g.strokePath (p, st);
+}
 
 struct ParamCell::Dial : juce::Slider
 {
-    ParamCell& cell; const zap::Def& def; const panel::Item* const item; bool mine = false; int pair = -1; float pair0 = 0, own0 = 0;
+    ParamCell& cell; const zap::Def& def; const panel::Item* const item; bool mine = false;
     explicit Dial (ParamCell& c) : cell (c), def (zap::defOf (c.index)), item (c.item)
     {
         setSliderStyle (RotaryVerticalDrag); setTextBoxStyle (NoTextBox, true, 0, 0); setVelocityModeParameters (1.0, 1, 0.0, true, juce::ModifierKeys::shiftModifier);
         setMouseDragSensitivity (item != nullptr && item->kind == PK::Dial ? 130 : 200); setWantsKeyboardFocus (false); setTooltip (juce::String (juce::CharPointer_UTF8 (def.tip)));
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
     }
-    bool isSwitch() const { return item != nullptr && (item->kind == PK::Toggle || item->kind == PK::Toggle3); }
+    bool isSwitch() const { return item != nullptr && (item->kind == PK::Toggle); }
     void choose (int v) { ScopedDragNotification n (*this); setValue (v, juce::sendNotificationSync); }
     void mouseEnter (const juce::MouseEvent& e) override { cell.ctx.onTouch (cell.index); juce::Slider::mouseEnter (e); }
     void mouseDown (const juce::MouseEvent& e) override
     {
         mine = true; cell.ctx.onTouch (cell.index); cell.ctx.onGrab (cell.index);
         if (e.mods.isPopupMenu()) { cell.showMenu(); return; }
-        if (isSwitch())
-        {
-            if (item->kind == PK::Toggle3) choose (juce::jlimit (0, 2, (int) (e.position.y / (float) getHeight() * 3))); else choose (1 - (int) getValue());
-            return;
-        }
+        if (isSwitch()) { choose (1 - (int) getValue()); return; }
         if (item == nullptr && def.kind == Kind::Choice) { cell.showMenu(); return; }
         if (item != nullptr && item->kind == PK::Dial) // the letters around the dial are targets, too
         {
@@ -36,14 +39,9 @@ struct ParamCell::Dial : juce::Slider
     void mouseDrag (const juce::MouseEvent& e) override { if (! mine) juce::Slider::mouseDrag (e); }
     void mouseUp (const juce::MouseEvent& e) override { if (! mine) juce::Slider::mouseUp (e); mine = false; }
     void mouseDoubleClick (const juce::MouseEvent&) override { if (! isSwitch() && def.kind != Kind::Choice) cell.ctx.onTypeValue (cell.index); }
-    // CHANNEL on 1 + 2: the other channel moves along. Knobs keep their distance, switches and choices become equal.
-    void startedDragging() override { pair = cell.ctx.partner (cell.index); if (pair >= 0) { auto& q = cell.ctx.proc.param (pair); pair0 = q.getValue(); own0 = zap::toNorm (def, (float) getValue()); q.beginChangeGesture(); } }
-    void stoppedDragging() override { if (pair >= 0) cell.ctx.proc.param (pair).endChangeGesture(); pair = -1; }
     void valueChanged() override
     {
         if (isMouseOverOrDragging()) cell.ctx.onTouch (cell.index);
-        if (pair < 0) return;
-        const float now = zap::toNorm (def, (float) getValue()), n = def.kind == Kind::Float ? juce::jlimit (0.0f, 1.0f, pair0 + now - own0) : now; auto& q = cell.ctx.proc.param (pair); if (q.getValue() != n) q.setValueNotifyingHost (n);
     }
 
     void paint (juce::Graphics& g) override
@@ -58,15 +56,11 @@ struct ParamCell::Dial : juce::Slider
         if (isSwitch())
         {
             const juce::Rectangle<float> d (c.x - item->patch, c.y - item->patch, item->patch * 2, item->patch * 2);
-            // the panel is rendered with every lever up
-            if (item->kind == PK::Toggle3) { if (v > 0.75f) drawPart (g, item->on, d); else if (v > 0.25f) drawPart (g, item->mid, d); }
-            else if ((v < 0.5f) != (cell.index % zap::NumP == zap::pMute && cell.index < 2 * zap::NumP)) drawPart (g, item->on, d); // MUTE is shown as on / off: lever up means the channel plays
+            const bool mute = cell.index < 2 * zap::NumP && cell.index % zap::NumP == zap::pMute, down = def.kind == Kind::Choice || mute ? v > 0.5f : v < 0.5f; // MUTE is shown as on / off: lever up means the channel plays
+            if (down) drawPart (g, item->on, d); // the panel is rendered with every lever up
             return;
         }
-        const float a = juce::degreesToRadians (item->kind == PK::Dial ? -75.0f + 150.0f * v : -135.0f + 270.0f * v), R = item->r * 0.73f, len = juce::jmax (7.0f, item->r * 0.42f), w = juce::jmax (2.6f, item->r * 0.105f);
-        const juce::Point<float> dir (std::sin (a), -std::cos (a)); juce::Path p; p.startNewSubPath (c + dir * (R - len)); p.lineTo (c + dir * R);
-        const juce::PathStrokeType st (w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
-        g.setColour (juce::Colours::black.withAlpha (0.45f)); g.strokePath (p, st, juce::AffineTransform::translation (0.8f, 1.0f)); g.setColour (isMouseOverOrDragging() ? juce::Colours::white : pointer); g.strokePath (p, st);
+        drawPointer (g, c, item->r, item->kind == PK::Dial ? -75.0f + 150.0f * v : -135.0f + 270.0f * v, isMouseOverOrDragging());
     }
 };
 
@@ -75,10 +69,10 @@ ParamCell::ParamCell (UiContext& c, int i, const panel::Item* it, juce::String l
     auto& p = ctx.proc.param (index); setTitle (p.getName (64));
     dial = std::make_unique<Dial> (*this); dial->setTitle (p.getName (64)); addAndMakeVisible (*dial);
     attachment = std::make_unique<juce::SliderParameterAttachment> (p, *dial);
-    dial->setDoubleClickReturnValue (false, 0); addChildComponent (shield); ctx.proc.stateChanged.addChangeListener (this);
+    dial->setDoubleClickReturnValue (false, 0); 
     if (item != nullptr) placeOnPanel();
 }
-ParamCell::~ParamCell() { ctx.proc.stateChanged.removeChangeListener (this); }
+ParamCell::~ParamCell() = default;
 void ParamCell::placeOnPanel()
 {
     const float half = item->kind == PK::Dial ? 56.0f : juce::jmax (30.0f, item->r + 6, handWidth (label, 19) * 0.5f + 3), top = item->y - (item->kind == PK::Dial ? 56.0f : juce::jmax (item->r + 4, 30.0f));
@@ -92,51 +86,56 @@ float ParamCell::fieldWidth (int i, const juce::String& l)
 }
 void ParamCell::resized()
 {
-    shield.setBounds (getLocalBounds());
     if (item == nullptr) { const int x = (int) std::ceil (textWidth (screenFont (17), label)) + 5; dial->setBounds (x, 0, getWidth() - x, getHeight()); return; }
-    const float h = item->kind == PK::Dial ? 55.0f : item->kind == PK::Knob ? item->r + 2 : 36.0f, w = item->kind == PK::Toggle || item->kind == PK::Toggle3 ? 26.0f : h;
+    const float h = item->kind == PK::Dial ? 55.0f : item->kind == PK::Knob ? item->r + 2 : 36.0f, w = item->kind == PK::Toggle ? 26.0f : h;
     dial->setBounds (juce::Rectangle<float> (item->x - w - (float) getX(), item->y - h - (float) getY(), w * 2, h * 2).toNearestInt());
 }
 void ParamCell::paint (juce::Graphics& g)
 {
     if (item == nullptr) { g.setColour (name.withAlpha (connected ? 1.0f : 0.5f)); g.setFont (screenFont (17)); g.drawText (label, getLocalBounds(), juce::Justification::centredLeft, false); return; }
     g.setOrigin (-getX(), -getY()); const auto col = theme::label.withAlpha (connected ? 1.0f : 0.45f);
-    const auto id = juce::String (item->id).fromFirstOccurrenceOf ("_", false, false);
-    const float size = item->y > 660 || id == "pan" || id == "sense" || id == "pedal" || id == "mute" ? 17.0f : 19.0f;
-    const float nudge = juce::String (item->id) == "spread" ? -6.0f : juce::String (item->id) == "flt_type" ? 5.0f : 0.0f; // clear of the corner screws
-    if (label.isNotEmpty()) handText (g, label, item->x + nudge, item->labelY, size, col);
+    if (label.isNotEmpty()) handText (g, label, item->x, item->labelY, item->r > 25 ? 19.0f : 17.0f, col);
     if (item->kind == PK::Dial) for (int n = 0; n < 6; ++n)
     {
         const float a = juce::degreesToRadians (-75.0f + 30.0f * (float) n); handText (g, juce::String::charToString ((juce::juce_wchar) ('A' + n)), item->x + std::sin (a) * (item->r + 15), item->y - std::cos (a) * (item->r + 15), 17, col);
     }
 }
-void ParamCell::paintOverChildren (juce::Graphics& g)
-{
-    const bool can = zap::defOf (index).rnd, locked = can && ctx.proc.locks.isLocked (index);
-    if (shield.isVisible()) { g.setColour ((locked ? hot : curveGlow).withAlpha (shield.isMouseOver() ? 0.42f : locked ? 0.34f : 0.16f)); g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (1), 5); }
-    if (! locked || item == nullptr) return;
-    g.setOrigin (-getX(), -getY());
-    const bool round = item->kind == PK::Knob || item->kind == PK::Dial;
-    padlock (g, item->x + (round ? item->r - 3 : 16.0f), item->y + (round ? item->r - 3 : 14.0f), lockRed);
-}
 void ParamCell::setConnected (bool c) { if (connected == c) return; connected = c; dial->setAlpha (c || (item != nullptr && dial->isSwitch()) ? 1.0f : 0.4f); repaint(); }
-void ParamCell::setLockMode (bool on) { shield.setVisible (on && zap::defOf (index).rnd); shield.setMouseCursor (juce::MouseCursor::PointingHandCursor); shield.toFront (false); repaint(); }
-void ParamCell::toggleLock() { auto& l = ctx.proc.locks.param[(size_t) index]; l = ! l; ctx.proc.updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); repaint(); }
 void ParamCell::showMenu()
 {
     auto& p = ctx.proc.param (index); juce::PopupMenu m; m.addSectionHeader (p.getName (64).toUpperCase());
     if (p.def.kind == Kind::Choice) { const int now = (int) p.value(); for (int i = 0; i < (int) p.def.choices.size(); ++i) m.addItem (100 + i, p.def.choices[(size_t) i], true, i == now); m.addSeparator(); }
     else if (p.def.kind != Kind::Bool) m.addItem (4, "Type a value");
-    if (p.def.rnd) m.addItem (1, "Lock against RANDOM", true, ctx.proc.locks.param[(size_t) index]);
     m.addItem (2, "Reset to default");
     if (const int cc = ZapProcessor::ccForParam (index); cc >= 0) { m.addSeparator(); m.addItem (3, "MIDI CC " + juce::String (cc), false); }
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (dial.get()), [safe = juce::Component::SafePointer<ParamCell> (this)] (int r)
     {
         if (safe == nullptr || r == 0) return;
-        auto& q = safe->ctx.proc.param (safe->index); const int other = safe->ctx.partner (safe->index); auto put = [&] (float n) { for (int i : { safe->index, other }) if (i >= 0) { auto& w = safe->ctx.proc.param (i); w.beginChangeGesture(); w.setValueNotifyingHost (n); w.endChangeGesture(); } };
-        if (r == 1) safe->toggleLock(); else if (r == 2) put (q.getDefaultValue()); else if (r == 4) safe->ctx.onTypeValue (safe->index); else if (r >= 100) put (zap::toNorm (q.def, (float) (r - 100)));
+        auto& q = safe->ctx.proc.param (safe->index); auto put = [&q] (float n) { q.beginChangeGesture(); q.setValueNotifyingHost (n); q.endChangeGesture(); };
+        if (r == 2) put (q.getDefaultValue()); else if (r == 4) safe->ctx.onTypeValue (safe->index); else if (r >= 100) put (zap::toNorm (q.def, (float) (r - 100)));
     });
 }
+
+AmountKnob::AmountKnob (const panel::Item& i) : item (i)
+{
+    setSliderStyle (RotaryVerticalDrag); setTextBoxStyle (NoTextBox, true, 0, 0); setRange (0, 1, 0.01); setDoubleClickReturnValue (true, 0.8); setMouseDragSensitivity (200); setWantsKeyboardFocus (false); setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    const float h = i.r + 2; setBounds (juce::Rectangle<float> (i.x - h, i.y - h, 2 * h, 2 * h).toNearestInt()); setTitle ("Random amount"); setTooltip ("How far RANDOM moves away from the current sound. Left: small changes. Right: a new sound. At the far right there are no rules.");
+}
+void AmountKnob::paint (juce::Graphics& g) { drawPointer (g, getLocalBounds().toFloat().getCentre(), item.r, -135.0f + 270.0f * (float) getValue(), isMouseOverOrDragging()); }
+SoundPicker::SoundPicker()
+{
+    setBounds (panel::Lcd[0], panel::Lcd[1], panel::Lcd[2], panel::Lcd[3]); setTitle ("Random sound"); const int n = (int) zap::Sound::Count;
+    auto add = [this] (Button& b, const char* t, juce::Rectangle<int> r, const char* tip, std::function<void()> f) { b.setButtonText (t); b.setBounds (r); b.setTooltip (tip); b.onClick = std::move (f); addAndMakeVisible (b); };
+    add (prev, "<", { 3, 4, 22, 22 }, "The kind of sound before.", [this, n] { onChange ((now + n - 1) % n); }); add (next, ">", { getWidth() - 25, 4, 22, 22 }, "The next kind of sound.", [this, n] { onChange ((now + 1) % n); });
+    add (name, "", { 28, 4, getWidth() - 56, 22 }, "The kind of sound RANDOM aims for.", [this, n]
+    {
+        juce::PopupMenu m; for (int i = 0; i < n; ++i) m.addItem (i + 1, juce::String (zap::soundName ((zap::Sound) i)).toUpperCase(), true, i == now);
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (name), [safe = juce::Component::SafePointer<SoundPicker> (this)] (int r) { if (safe != nullptr && r > 0) safe->onChange (r - 1); });
+    });
+}
+void SoundPicker::set (int s) { now = s; name.setButtonText (juce::String (zap::soundName ((zap::Sound) s)).toUpperCase().replace ("ELECTRO PERCUSSION", "ELECTRO PERC").replace ("NOISE PERCUSSION", "NOISE PERC")); }
+void SoundPicker::paint (juce::Graphics& g) { g.fillAll (screenBg); }
+void SoundPicker::paintOverChildren (juce::Graphics& g) { g.setColour (juce::Colours::black.withAlpha (0.32f)); for (int y = 0; y < getHeight(); y += 3) g.fillRect (0, y, getWidth(), 1); }
 
 void ChannelTag::paint (juce::Graphics& g)
 {

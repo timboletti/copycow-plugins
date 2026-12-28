@@ -3,7 +3,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 namespace theme
 {
-const juce::Colour ink { 0xff111111 }, label { 0xff14110f }, pointer { 0xfff6ecd0 }, lockRed { 0xffc41018 };
+const juce::Colour ink { 0xff111111 }, label { 0xff14110f }, pointer { 0xfff6ecd0 };
 const juce::Colour screenBg { 0xff08061a }, grid { 0xff3b2f78 }, zero { 0xff7a5cff }, curve { 0xff7dffe6 }, curveGlow { 0xff2df5d0 };
 const juce::Colour barDark { 0xff33205f }, bar { 0xff5b2f9c }, hot { 0xffff3d8b }, dot { 0xffffe45c }, name { 0xffff6ba6 };
 
@@ -26,7 +26,6 @@ void drawPart (juce::Graphics&, const int (&atlas)[4], juce::Rectangle<float> de
 struct Fade { int from = 0, to = 0; float mix = 1; int look() const { return mix > 0.5f ? to : from; } }; // from one look to the other
 void drawCasing (juce::Graphics&, Assets::Picture, const Fade&, juce::Rectangle<float>);
 void inkText (juce::Graphics&, const juce::String&, float rightX, float y, float size); // handwriting, right-aligned, centred on what is visible
-void padlock (juce::Graphics&, float x, float y, juce::Colour);
 
 struct Look : juce::LookAndFeel_V4 // everything that lives on the screen, plus menus and dialogs
 {

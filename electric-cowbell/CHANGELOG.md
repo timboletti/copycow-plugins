@@ -1,5 +1,18 @@
 # CC ELECTRIC-COWBELL
 
+## 2.5.0 (2026-12-28)
+### New
+- New layout: one block per channel with its own screen, meter and controls, side by side
+- A cowbell drawn in lines swings next to each waveform
+- RANDOM has its own strip: pick the channel and the kind of sound, set AMOUNT and choose what to KEEP
+### Changed
+- Much simpler: second filter, SAT, CLIP, DRIFT, PUNCH, extra envelope controls, second LFO, SPREAD, PHASE, S/H extras, master WIDTH and VELOCITY are gone
+- One WAVE knob per channel instead of one per oscillator
+- SWEEP and LFO are off when RANGE or DEPTH is at zero
+- MILK-SHAKE moves MIX and FM instead of PUNCH and CUTOFF
+- Existing projects and your own presets still open, but sound different if they used something that is gone
+- Factory presets are adapted to the new layout, and those that no longer worked are gone
+
 ## 2.4.0 (2026-12-28)
 ### New
 - A small red light next to the COPYCOW badge tells you when there is an update, and what is new

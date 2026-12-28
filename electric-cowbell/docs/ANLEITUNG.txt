@@ -1,4 +1,4 @@
-CC ELECTRIC-COWBELL 2.4.0
+CC ELECTRIC-COWBELL 2.5.0
 Zappel Beeple Blub Blub Boink
 von COPYCOW, für macOS 11 oder neuer (Apple Silicon und Intel), VST3 und AU
 
@@ -16,62 +16,39 @@ SCHNELLSTART
 BEDIENUNG ALLGEMEIN
 - Maus auf einen Regler: Name und Wert stehen im Display.
 - Doppelklick: Wert eintippen. Umschalttaste beim Ziehen: feiner.
-- Rechtsklick: zurücksetzen, sperren, Liste der Werte.
+- Rechtsklick: zurücksetzen, Liste der Werte.
 - Graue Beschriftung: Der Regler hat gerade keine Wirkung, zum Beispiel
-  weil der zugehörige Schalter aus ist.
+  weil SWEEP RANGE oder LFO DEPTH auf null steht.
 - Maus über die COPYCOW-Plakette: Versionsnummer.
 - Rote Lampe neben der Plakette: Es gibt eine neuere Version. Klick zeigt, was neu ist.
   Rechtsklick auf die Plakette schaltet das tägliche Nachschauen ab.
 
 
-DISPLAY, LINKS
+DISPLAYS (links Kanal 1, rechts Kanal 2)
 <  >                 Voriges und nächstes Preset
-Preset-Name          Öffnet die Liste der Presets, nach Kategorien sortiert
-Wellenform           So sieht ein Schlag von Kanal 1 und Kanal 2 aus
-Kuhglocke 1 und 2    Schwingt beim Anschlag ihres Kanals. Tiefes TUNE: große
+Preset-Name          Öffnet die Presets: links die Kategorien, rechts die Liste
+Wellenform           So sieht ein Schlag des Kanals aus
+Kuhglocke            Schwingt beim Anschlag ihres Kanals. Tiefes TUNE: große
                      Glocke, hohes TUNE: kleine. Langes DECAY: Sie pendelt
                      länger. NOISE: zackige Schallwellen. Kanal aus: dunkel
-CH 1 NOTE            Taste, die nur Kanal 1 schlägt (ab Werk C1)
-CH 2 NOTE            Taste, die nur Kanal 2 schlägt (ab Werk D1)
-BOTH NOTE            Taste, die beide schlägt (ab Werk C#1)
-                     Diese drei gelten nur, wenn KEYS auf DRUMS + KEYS steht
+KEYS                 KEYS ONLY: Alle Tasten spielen melodisch
+                     DRUMS + KEYS: CH 1 NOTE, CH 2 NOTE und BOTH NOTE schlagen
+                     ihren Kanal, alle anderen Tasten spielen melodisch
+WHEEL                Bereich des Pitch-Rads in Halbtönen
 MIDI CH              MIDI-Kanal, auf den das Plugin hört (OMNI = alle)
 VOICES               Stimmen je Kanal, 1 bis 8. 1 ist wie das Original: Ein
                      neuer Schlag löst den klingenden ab
-KEYS                 KEYS ONLY: Alle Tasten spielen melodisch
-                     DRUMS + KEYS: Die drei Tasten oben schlagen ihren Kanal
-WHEEL                Bereich des Pitch-Rads in Halbtönen
+CH 1 NOTE            Taste, die nur Kanal 1 schlägt (ab Werk C1)
+CH 2 NOTE            Taste, die nur Kanal 2 schlägt (ab Werk D1)
+BOTH NOTE            Taste, die beide schlägt (ab Werk C#1)
 MODE E               Quelle für OSC MODE E: MANUAL mit Rauschen wie in der
                      alten Bedienungsanleitung, CIRCUIT ohne wie in der Schaltung
-
-
-DISPLAY, RECHTS: RANDOMIZER
-FULL                 Ganz neuer, musikalisch sinnvoller Klang
-SUBTLE               Kleine Änderungen, der Charakter bleibt
-EXTREME              Ohne Regeln
-CHARACTER            Neuer Klang der Art, die im Feld darunter steht
-AMOUNT               Wie weit sich RANDOM vom aktuellen Klang entfernt
-KEEP THESE AS THEY ARE
-                     OSC, TUNE, DECAY, FILTER, SWEEP, LFO, S/H und ANALOG
-                     sperren: RANDOM lässt sie in Ruhe
-PICK SINGLE CONTROLS TO LOCK
-                     Einschalten und einzelne Regler anklicken, um sie zu
-                     sperren oder freizugeben
-UNDO                 Zurück zum Klang davor, bis zu 200 Schritte
-SAVE AS PRESET       Klang als eigenes Preset speichern
-
-
-PLATTE RECHTS OBEN
-RANDOM               Würfelt einen neuen Klang mit einem Zufallsnamen
-1 / 1+2 / 2          Welche Kanäle RANDOM würfelt
-UNDO, SAVE           Wie im Display
 
 
 CHANNEL 1 UND CHANNEL 2 (gleich aufgebaut)
 HIT                  Schlägt den Kanal an
 Kleiner roter Knopf  Leuchtet, wenn die Tasten diesen Kanal spielen. Ein Klick
-                     nimmt den Kanal dazu oder heraus. Er hängt mit dem
-                     Schalter CHANNEL auf der unteren Platte zusammen
+                     nimmt den Kanal dazu oder heraus, einer bleibt immer an
 OSC MODE             A  Ein Oszillator
                      B  Oszillator 1 moduliert Oszillator 2 (FM)
                      C  Beide gemischt
@@ -83,11 +60,11 @@ TUNE                 Tonhöhe, 30 Hz bis 1,92 kHz. Höher gestimmt klingt der
 DECAY                Ausklingzeit, 12 ms bis 2,5 s
 WIDTH                Wie weit der Schlag das Filter öffnet
 SWEEP SPEED          Wie schnell die Tonhöhe von TUNE wegfährt
-SWEEP RANGE          Wie weit sie fährt, bis 5 Oktaven
-SWEEP UP/OFF/DOWN    Richtung der Fahrt oder aus
+SWEEP RANGE          Wie weit sie fährt, bis 5 Oktaven. Null: kein Sweep
+SWEEP UP/DOWN        Richtung der Fahrt
 LFO SPEED            Tempo des LFO, 0,4 bis 50 Hz
-LFO DEPTH            Wie weit der LFO die Tonhöhe bewegt
-LFO-Schalter         Rechteck (springt), aus, Dreieck (gleitet)
+LFO DEPTH            Wie weit der LFO die Tonhöhe bewegt. Null: aus
+LFO-Schalter         Rechteck (springt) oder Dreieck (gleitet)
 S/H                  Jeder Schlag hält eine andere Tonhöhe aus dem LFO fest
 OUTPUT               Lautstärke des Kanals
 PAN                  Position links/rechts
@@ -95,66 +72,25 @@ SENSE                Empfindlichkeit: Links kommen nur harte Schläge durch,
                      rechts ist jeder Schlag voll da
 PEDAL                Stimmung um bis zu 24 Halbtöne verschieben
 CH 1 / CH 2          Kanal an oder aus
+MIXER                Hatte das Original nicht. Ab Werk verändert er nichts
+  WAVE               Wellenform: Original, Sinus, Sägezahn, Rechteck, Fold
+  MIX                Verhältnis von Oszillator 1 zu 2
+  DETUNE             Verstimmt Oszillator 2 um bis zu 24 Halbtöne
+  FM                 Zusätzliche Frequenzmodulation von 1 nach 2
+  NOISE              Mischt in jedem Modus Rauschen dazu
 
 
-UNTERE PLATTE: ZUSÄTZE, DIE DAS ORIGINAL NICHT HATTE
-In Grundstellung verändern sie nichts.
-
-CHANNEL 1/1+2/2      Welchen Kanal die Tasten spielen und welchen diese Platte
-                     bearbeitet. Bei 1+2 bewegen sich beide Kanäle zusammen
-                     und behalten ihren Abstand
-
-OSCILLATORS
-OSC 1, OSC 2         Wellenform: Original, Sinus, Sägezahn, Rechteck, Fold
-PHASE                FREE läuft frei, RESET macht jeden Schlag gleich,
-                     RANDOM startet zufällig
-MIX                  Verhältnis von Oszillator 1 zu 2
-DETUNE               Verstimmt Oszillator 2 um bis zu 24 Halbtöne
-FM                   Zusätzliche Frequenzmodulation von 1 nach 2
-NOISE                Mischt in jedem Modus Rauschen dazu
-
-PUNCH
-PUNCH                Zweite, schnelle Tonhöhenfahrt am Anfang des Schlags
-TIME                 Wie lange sie dauert
-
-ENVELOPE
-ATTACK               Weicher Einstieg, bis 200 ms
-HOLD                 Hält den Schlag auf voller Stärke, bis 500 ms
-CURVE                Links knackiger, rechts voller mit schnellem Ende
-GATE                 Loslassen der Taste beendet den Klang
-RELEASE              Ausklingen nach dem Loslassen (nur mit GATE)
-
-SECOND FILTER
-FILTER               Aus, Tiefpass, Hochpass, Bandpass
-CUTOFF               Grenzfrequenz
-RESO                 Resonanz
-DRIVE                Übersteuert den Filtereingang
-ENV                  Wie weit der Schlag das Filter bewegt
-
-LFO 2
-WAVE                 Sinus, Dreieck, Sägezahn auf/ab, Rechteck, Zufall
-TARGET               Ziel: Tonhöhe, Cutoff, FM, Lautstärke oder Panorama
-START                ON HIT startet mit jedem Schlag neu, FREE läuft durch
-RATE                 0,05 bis 200 Hz
-DEPTH                Stärke
-
-S/H
-CLOCK                HIT: eine Tonhöhe je Schlag. LFO SPEED: springt während
-                     des Klangs weiter
-RANGE                Wie weit S/H die Tonhöhe wirft
-
-ANALOG
-DRIFT                Langsames Wandern und kleine Unterschiede je Schlag
-SAT                  Warme Sättigung
-CLIP                 Kappt die Spitzen: lauter und flacher
-SPREAD               Macht den Kanal breiter
-
-
-MASTER
+RANDOM-LEISTE
+CHANNEL 1 / 1+2 / 2  Welche Kanäle gewürfelt werden
+RANDOM TYPE          Beliebig oder gezielt Kick, Tom, Laser und so weiter
+AMOUNT               Links kleine Änderungen, rechts ein ganz neuer Klang, ganz
+                     rechts ohne Regeln
+RANDOM               Würfelt einen neuen Klang mit einem Zufallsnamen
+KEEP                 Was leuchtet, bleibt beim Würfeln, wie es ist.
+                     TONE: OSC MODE, WIDTH und Mixer. MOVE: SWEEP, LFO und S/H
+UNDO                 Zurück zum Klang davor, bis zu 200 Schritte
+SAVE                 Klang als eigenes Preset speichern
 LEVEL                Gesamtlautstärke
-WIDTH                Stereobreite: 0 % ist mono, 100 % lässt alles, wie es ist.
-                     Darüber wandert Kanal 1 nach links, Kanal 2 nach rechts
-VELOCITY             Wie stark der Anschlag zählt
 
 
 FUSSZEILE
@@ -175,14 +111,13 @@ SHAPE                SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE: Grundformen
                      HIT schlägt bei jedem Schlag aus und klingt ab
                      DICE würfelt bei jedem Schlag einen Wert
 TIMING               Klick wechselt SYNC (Notenwerte im Songtakt) und FREE (Hz)
-TARGET               Ziel. Je Kanal: TUNE, DECAY, WIDTH, RANGE, PUNCH, NOISE,
-                     CUTOFF, PAN. Dazu NEXT RATE und NEXT DEPTH, sie bewegen
+TARGET               Ziel. Je Kanal: TUNE, DECAY, WIDTH, RANGE, MIX, NOISE,
+                     FM, PAN. Dazu NEXT RATE und NEXT DEPTH, sie bewegen
                      den nächsten Modulator
 ON                   Schaltet den Modulator aus und ein, Einstellungen bleiben
 MAP                  Ziel am Gerät wählen: MAP anklicken, dann einen Regler mit
                      Ring. Mit Umschalttaste kommen weitere Ziele dazu.
-                     Esc oder ein Klick daneben beendet es. Für PUNCH, NOISE
-                     und CUTOFF des anderen Kanals vorher dessen Namen anklicken
+                     Esc oder ein Klick daneben beendet es
 GRID                 Tabelle mit allen Stärken: klicken fügt hinzu, ziehen
                      ändert, Doppelklick stellt auf 0
 RATE                 Tempo, bei FOLLOW und HIT die Abklingzeit
@@ -197,6 +132,7 @@ GUT ZU WISSEN
 - MIDI-CC: Kanal 1 auf 20 bis 31, Kanal 2 auf 102 bis 113, Kanal aus/an auf
   80 und 81. Alle Parameter stehen in docs/PARAMETERS.md.
 - Für RANDOM das UNDO des Plugins nehmen, nicht das von Live.
-- Alte Projekte mit ZAPSTOCK oder Electric Cowbell laden weiter.
+- Alte Projekte laden weiter. Was es seit 2.5 nicht mehr gibt (zweites Filter,
+  SAT, CLIP, PUNCH, LFO 2, SPREAD und so weiter), klingt dort nicht mehr mit.
 
 Kein Produkt von Pearl oder Behringer und nicht mit ihnen verbunden.

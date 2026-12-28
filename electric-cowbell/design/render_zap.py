@@ -188,12 +188,14 @@ if cfg.get('wood') or LOOK=='fell': # Holz: weicher gerundete Kante
     pr=[(0,-.2)]+arc(0,-.05,.15,9)+[(.24,.10),(.5,.10)]; ed=[1.0]*11+[.3,0]
 if ('paint' in cfg or cfg.get('wood') or LOOK=='fell') and cfg.get('r') is not None: rect(0,0,W,H,cfg['r'],pr,'paint',edge=ed)
 z0=.10
-s=cfg.get('screen')
-if s:
+for s in cfg.get('screens') or ([cfg['screen']] if cfg.get('screen') else []):
   rect(s[0]-16,s[1]-16,s[2]+32,s[3]+32,14,[(0,z0-.01)]+arc(0,z0+.07,.05)+[(.115,z0+.12)]+[(.15,z0+.085),(.17,z0-.02)],'black',cap=False)
   rect(s[0]-2,s[1]-2,s[2]+4,s[3]+4,4,[(0,z0+.004),(.001,z0+.005)],'glass')
 pl=cfg.get('plate')
 for pl in ([pl] if pl else [])+cfg.get("plates",[]): rect(pl[0],pl[1],pl[2],pl[3],7,[(0,z0-.01)]+arc(0,z0+.02,.022),"alu")
+for s in cfg.get('lcds',[]): # kleines Display auf einer Platte
+  rect(s[0]-7,s[1]-7,s[2]+14,s[3]+14,7,[(0,z0+.02)]+arc(0,z0+.055,.03)+[(.052,z0+.085),(.066,z0+.07),(.075,z0+.03)],'black',cap=False)
+  rect(s[0]-2,s[1]-2,s[2]+4,s[3]+4,2,[(0,z0+.046),(.001,z0+.047)],'glass')
 bd=cfg.get('badge')
 if bd: rect(bd[0],bd[1],bd[2],bd[3],9,[(0,z0-.01)]+arc(0,z0+.03,.03)+[(.052,z0+.060),(.066,z0+.046),(.08,z0+.046)],'plak')
 zp=z0+.042

@@ -1,4 +1,4 @@
-// The screen: presets, waveforms, values, setup fields, randomizer and the preset browser.
+// The two screens, one per channel, as one component with a gap: waveforms, bells, values, setup fields and the preset browser.
 #pragma once
 #include "Controls.h"
 
@@ -6,18 +6,18 @@ struct BellPose;
 class Screen : public juce::Component, private juce::Timer
 {
 public:
-    static constexpr int X = 40, Y = 130, Width = 1130, Height = 232;
-    Screen (UiContext&, std::function<void()> askSave, std::function<void (juce::String, juce::String, std::function<void (juce::String)>)> askText, std::function<void (bool)> lockMode);
+    static constexpr int X = panel::ScreenX[0], Y = panel::ScreenY, Half = panel::ScreenW, Second = panel::ScreenX[1] - X, Width = Second + Half, Height = panel::ScreenH;
+    Screen (UiContext&, std::function<void (juce::String, juce::String, std::function<void (juce::String)>)> askText);
     ~Screen() override;
     void paint (juce::Graphics&) override;
     void paintOverChildren (juce::Graphics&) override;
-    void sync();                       // presets, locks, randomizer settings
-    void tick (const zap::State&, int extChannel);
-    void touch (int index) { touched = index; repaint (460, 6, 268, 28); }
+    bool hitTest (int x, int) override { return x < Half || x >= Second; }
+    void sync();                       // preset name and browser
+    void tick (const zap::State&);
+    void touch (int index);            // the control under the hand: its value stands above the bell of its channel
     void hit (int channel);            // starts the dot that rides along the waveform
     void typeValue (int index);
     void showBrowser (bool);
-    void setLockButton (bool);
     std::vector<std::unique_ptr<ParamCell>> fields;
 private:
     struct Browser; struct Button : juce::TextButton { Button() { setWantsKeyboardFocus (false); } };
@@ -25,12 +25,13 @@ private:
     void stepPreset (int);
     void updateWaves (const zap::State&);
     void timerCallback() override;
+    juce::Rectangle<int> valueArea (int channel) const { return { channel * Second + 400, 6, 252, 26 }; }
     struct BellPose bellPose (int channel) const; float bellTime (int channel) const { return 0.7f + (float) length[channel] * 1.1f; } double rungAt[2] { -1, -1 }; float bellFrom[2] {};
     float playPosition (int channel) const; // 0..1 along the picture, < 0: not playing
-    UiContext& ctx; ZapProcessor& proc; std::function<void (bool)> onLockMode;
-    Button bPrev, bPreset, bNext, bStyle[4], bGroup[8], bLock, bUndo, bSave;
-    juce::ComboBox characterBox; juce::Slider amount; std::unique_ptr<juce::TextEditor> typing;
+    UiContext& ctx; ZapProcessor& proc;
+    Button bPrev, bPreset, bNext; std::unique_ptr<juce::TextEditor> typing;
     std::unique_ptr<Browser> browser;
-    zap::State shown; bool first = true; int ext = 0, touched = 0; bool lockOn = false; juce::uint32 lastWave = 0; bool waveDirty = true;
-    static constexpr int Cols = 344; std::vector<std::pair<float, float>> wave[2]; double hitAt[2] { -1, -1 }; float length[2] { 1, 1 }; // seconds shown
+    zap::State shown; bool first = true; int touched[2] { zap::chParam (0, zap::pTune), zap::chParam (1, zap::pTune) }; juce::uint32 lastWave = 0; bool waveDirty = true;
+    static constexpr int WaveX = 12, WaveW = 468, WaveY = 36, WaveH = 104, BellX = 492, BellW = 152, BellH = 138;
+    std::vector<std::pair<float, float>> wave[2]; double hitAt[2] { -1, -1 }; float length[2] { 1, 1 }; // seconds shown
 };

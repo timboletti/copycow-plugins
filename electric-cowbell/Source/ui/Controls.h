@@ -7,37 +7,52 @@ struct UiContext
 {
     ZapProcessor& proc;
     std::function<void (int)> onTouch;      // a control was moved or pointed at: the screen shows its value
-    std::function<void (int)> onGrab;       // a control was pressed: the lower plate follows its channel
-    std::function<int (int)> partner;       // the same control of the other channel while both are edited together, else -1
+    std::function<void (int)> onGrab;       // a control was pressed: with one channel on the keys, the keys follow
     std::function<void (int)> onTypeValue;  // double-click: type a value on the screen
     std::function<void (int)> onMap;        // MAP: pick targets for this modulator on the instrument, -1 or the same again: stop
     int mapping = -1;                       // the modulator that is picking
 };
 
 // A parameter control. On the plate: knob, mode dial or toggle switch from the rendered panel. On the screen: a value field.
-class ParamCell : public juce::Component, private juce::ChangeListener
+class ParamCell : public juce::Component
 {
 public:
     ParamCell (UiContext&, int paramIndex, const panel::Item*, juce::String fieldLabel = {}); // no item: screen field
     ~ParamCell() override;
     void resized() override;
     void paint (juce::Graphics&) override;
-    void paintOverChildren (juce::Graphics&) override;
     void setConnected (bool);            // dims a control that has no effect at the moment
-    void setLockMode (bool);
     void placeOnPanel();                 // bounds from the layout table
     static float fieldWidth (int index, const juce::String& label);
     const int index;
 
 private:
     struct Dial;
-    void changeListenerCallback (juce::ChangeBroadcaster*) override { repaint(); }
     void mouseDown (const juce::MouseEvent& e) override { if (e.mods.isPopupMenu()) showMenu(); }
     void showMenu();
-    void toggleLock();
     UiContext& ctx; const panel::Item* const item; const juce::String label; bool connected = true;
-    struct Shield : juce::Component { ParamCell& c; explicit Shield (ParamCell& p) : c (p) { setRepaintsOnMouseActivity (true); } void mouseDown (const juce::MouseEvent&) override { c.toggleLock(); } } shield { *this };
     std::unique_ptr<Dial> dial; std::unique_ptr<juce::SliderParameterAttachment> attachment;
+};
+
+// AMOUNT in the RANDOM strip: looks like the other knobs, but belongs to the randomizer, not to the sound.
+class AmountKnob : public juce::Slider
+{
+public:
+    explicit AmountKnob (const panel::Item&);
+    void paint (juce::Graphics&) override;
+private:
+    const panel::Item& item;
+};
+// The small display in the RANDOM strip: which kind of sound is rolled.
+class SoundPicker : public juce::Component
+{
+public:
+    SoundPicker();
+    void set (int sound); std::function<void (int)> onChange;
+    void paint (juce::Graphics&) override;
+    void paintOverChildren (juce::Graphics&) override;
+private:
+    struct Button : juce::TextButton { Button() { setWantsKeyboardFocus (false); } } prev, name, next; int now = 0;
 };
 
 // Red push button. Lights up when pressed; the HIT buttons also follow their channel.
@@ -69,7 +84,7 @@ private:
 class ChannelTag : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    explicit ChannelTag (int c) : ch (c) { setBounds (46, c == 0 ? 410 : 550, 130, 28); setMouseCursor (juce::MouseCursor::PointingHandCursor); setTooltip ("Add this channel to the selection or take it out."); }
+    explicit ChannelTag (int c) : ch (c) { setBounds (panel::BlockX[c] + 22, 378, 130, 28); setMouseCursor (juce::MouseCursor::PointingHandCursor); setTooltip ("Add this channel to the selection or take it out."); }
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override { if (onClick) onClick(); }
     std::function<void()> onClick;

@@ -7,18 +7,18 @@
 | Oscillator engine, pseudo saw | `dsp/Oscillator.h` |
 | Original modes A to F | `dsp/SyncussionModes.h` |
 | Pitch envelope (EG1), hit envelope (EG2) | `dsp/Envelopes.h` |
-| WIDTH filter, second filter | `dsp/Filters.h` |
-| LFO, S/H source, LFO 2 | `dsp/Lfo.h` |
-| Trigger, voices, S/H, extended synthesis, channel output | `dsp/Channel.h` |
+| WIDTH filter | `dsp/Filters.h` |
+| LFO, S/H source | `dsp/Lfo.h` |
+| Trigger, voices, S/H, mixer, channel output | `dsp/Channel.h` |
 | Two channels, note routing, master | `dsp/Engine.h` |
 | Randomizer | `Randomizer.*` |
 | Presets | `PresetManager.*`, `FactoryPresets.*` (generated from `docs/presets.txt`) |
 | Plugin and interface | `PluginProcessor.*`, `PluginEditor.*`, `ui/` |
 
 ## Signal path of a channel
-oscillators and noise -> WIDTH filter -> *second filter* -> amplifier -> decimation -> *saturation* -> *clip* -> OUTPUT -> pan, *spread*
+oscillators and noise -> WIDTH filter -> amplifier -> decimation -> OUTPUT -> pan
 
-Parts in italics are extras the original did not have. A test checks for all six modes that the output with neutral extras equals the engine with the extras left out (difference below 1e-6).
+The mixer (WAVE, MIX, DETUNE, FM, NOISE) is an extra the original did not have; at its defaults it is neutral. Sounds from before 2.5 are translated once while loading: `State::adoptBefore25`.
 
 ## Real time
 - Voices run at 4x (44.1 / 48 kHz), 2x (88.2 / 96 kHz) or 1x (176.4 / 192 kHz). Latency is reported to the host: 11, 7 or 0 samples.

@@ -1,128 +1,105 @@
 Dusseldorf Tom|5.5|5.5
-Pad Sensitive|5.8|5.9
-Hold That Thought|5.6|5.6
+Pad Sensitive|5.8|5.91
+Hold That Thought|5.6|5.64
 Two-Tone Siren|5.3|5.3
-Snare by Halves|6.0|8.5
-Rising Doubt|5.3|5.4
+Snare by Halves|6|8.52
+Rising Doubt|5.3|5.41
 Sequin Rain|5.5|5.5
 Afro Pick|5.6|5.5
-Wrong Number|5.3|5.3
+Wrong Number|5.3|5.29
 Random Voltage|5.6|5.7
-Lottery Night|6.3|5.6
+Lottery Night|6.3|5.59
 Left Hand Right Hand|5.5|6.4
 Tight Eighties|5.6|5.9
 Velvet Hammer|5.4|5.6
-Hit Harder|6.1|6.0
-Barn Door|4.6|10.0
-Long Goodbye|4.8|6.1
-Cardboard Kick|5.9|5.4
-Knuckle Kick|5.7|7.3
+Hit Harder|6.1|6.06
+Barn Door|5.07|5.91
+Long Goodbye|5.51|6.34
+Cardboard Kick|6.26|6.71
+Knuckle Kick|5.88|7.23
 Electro Tom High|5.5|5.6
-Rubber Conga|6.0|6.2
-Hexagon Dreams|4.7|4.6
-Double Skin|5.2|5.0
-Gated Holiday|4.5|4.5
-Pasture Bongo|7.0|7.2
-Paper Tom|6.6|6.5
+Rubber Conga|6|6.2
+Hexagon Dreams|5.27|5.13
+Double Skin|6.27|6.26
+Gated Holiday|4.82|4.82
+Pasture Bongo|7|7.25
+Paper Tom|6.6|6.73
 Down the Well|5.3|5.3
 Bungee Cow|5.4|5.3
-Gate Crasher|3.6|4.7
-Slow Pulse|5.3|5.4
-Cellar Tabla|6.0|6.0
-Warm Stable|4.2|10.0
-Dub Bucket|5.4|7.0
-Canoe|6.8|6.6
-Wet Clay|5.5|5.5
-Slow Breather|5.3|5.4
-Cheap Snare|5.3|9.5
-Snappy Lunch|4.72|6.8
-Golf Audience|5.0|4.41
-Table Tennis|7.3|7.0
-Late for Work|7.5|5.3
-Bottle Cap|8.2|9.7
-Open House Hat|7.7|6.5
-Ride the Tram|7.5|6.4
-Hubcap|7.1|6.2
-Pan Lid|5.7|7.3
-Trophy Cabinet|7.6|6.7
-Shaker of Seeds|8.6|8.8
+Gate Crasher|4.58|5.01
+Slow Pulse|5.3|5.34
+Cellar Tabla|6|6
+Warm Stable|5|7.35
+Dub Bucket|5.35|5.75
+Canoe|6.8|6.55
+Wet Clay|5.42|9.52
+Slow Breather|5.58|5.61
+Cheap Snare|5.93|6.4
+Snappy Lunch|8.54|6.8
+Golf Audience|8.56|7.19
+Table Tennis|7.31|7
+Bottle Cap|8.35|10
+Open House Hat|5.3|6.14
+Ride the Tram|5.18|5.34
+Hubcap|5.76|5.55
+Trophy Cabinet|6.18|5.63
+Shaker of Seeds|6.95|7.28
 Zap No. 1|5.6|5.5
 Backwards Ray|5.3|5.3
-Dirty Blaster|5.5|6.0
-Stutter Beam|5.4|5.4
-Arcade Cow|5.2|5.2
+Dirty Blaster|5.5|6.02
+Stutter Beam|5.4|5.41
+Arcade Cow|5.32|5.2
 Twin Photon|5.9|5.8
 Cosmic Hiccup|5.6|5.6
-Slow Laser|5.3|5.7
-Tractor Beam|5.9|5.3
-Lift Off Latte|5.3|5.3
-UFO Over Bochum|5.3|5.3
-Robot Vocabulary|5.8|6.0
-Computer Says Moo|5.1|8.8
-Airlock|10.0|4.3
-Orbit Decay|6.2|4.9
+Slow Laser|5.3|5.71
+Tractor Beam|5.9|5.35
+Lift Off Latte|5.3|5.31
+UFO Over Bochum|5.3|5.31
+Robot Vocabulary|5.8|6.03
+Orbit Decay|5.44|5.44
 Theremin Uncle|5.3|5.4
-Crop Circle|5.7|5.3
-Flying Saucer Tea|5.7|5.0
-Bleep Therapy|5.3|5.7
-Robot Small Talk|5.3|5.5
-Modem Memories|5.1|5.4
-Fax From Mars|5.4|5.4
-Astronaut Ice|5.7|5.9
+Crop Circle|5.7|5.28
+Flying Saucer Tea|5.7|4.99
+Bleep Therapy|5.29|5.8
+Astronaut Ice|5.36|5.64
 Glass Udder|5.3|5.4
-Chatter Block|5.8|6.1
-Growl Tom|4.5|4.5
-Glass Knee|5.4|5.4
-Crystal Cow|5.7|5.4
-Sideband Reunion|5.4|6.1
-Milk Bottle|5.9|6.0
-Fence Post|6.7|6.9
-Closed Tin Hat|7.9|6.6
-Ring Gate|6.6|6.8
-Alpine Cowbell|9.1|8.2
-Radiator Tap|5.8|6.1
-Wind Chime Bill|4.9|5.0
+Chatter Block|5.88|6.23
+Growl Tom|5.51|5.49
+Glass Knee|5.39|5.39
+Crystal Cow|5.76|5.39
+Sideband Reunion|5.38|5.94
+Milk Bottle|5.9|6
+Fence Post|6.7|6.93
+Closed Tin Hat|7.45|6.43
+Ring Gate|5.76|5.79
+Alpine Cowbell|5.49|6.11
+Radiator Tap|5.78|6.11
+Wind Chime Bill|4.9|4.99
 Silver Spoon|5.7|4.9
-Submarine Door|6.2|5.4
-Moo|8.4|8.3
-Duckling|5.7|6.2
-Toad Hall|5.9|9.4
-Fly in the Soup|7.8|8.1
-Cricket Match|7.6|7.7
-Boing|5.0|5.8
-Spring Mattress|5.0|5.4
-Press Shop|4.2|4.9
-Zeche Kick|4.4|4.3
-Broken Conveyor|5.3|5.8
-Rust Burst|5.51|4.2
-Night Shift|4.6|5.4
-Assembly Line|3.7|7.6
-Chainsaw Choir|4.3|3.83
-Fuse Box|5.6|4.1
-Rubber Bass|4.6|5.0
-Barn Bass|4.0|5.1
-Acid Reflux|3.9|6.0
-Harp Dealer|6.2|5.5
-Marimba Mia|5.1|5.3
-Lead Balloon|5.0|5.7
-Lead Zeppelcow|5.7|4.4
-Church Organ Cow|4.2|4.8
-Pad Thai|5.0|5.7
-Strawberry Filter|4.5|6.7
-Step Aside|5.0|5.1
+Submarine Door|5.32|5.45
+Duckling|5.7|6.21
+Toad Hall|5.45|5.85
+Cricket Match|5.84|4.68
+Boing|5.58|5.9
+Spring Mattress|5.08|5.43
+Press Shop|5.38|6.04
+Zeche Kick|5.86|6.58
+Broken Conveyor|5.3|5.79
+Rust Burst|7.34|7.82
+Night Shift|5.19|7.09
+Chainsaw Choir|6.24|6.07
+Fuse Box|8.5|6.79
+Rubber Bass|5.99|5.05
+Barn Bass|5.27|5.05
+Acid Reflux|4.99|5.13
+Harp Dealer|6.12|6
+Marimba Mia|5.06|5.12
+Strawberry Filter|5.22|5.04
+Step Aside|4.97|5.1
 Random Walkies|5.1|4.8
-Every Hit Differs|5.7|6.6
-Drunk Drummer|5.5|9.1
-Frothy|5.5|4.5
-Curdled|5.3|4.9
-Wobble Permit|4.2|5.7
-Copy of a Copy|5.9|6.1
-Reverse Milking|5.0|7.0
-Four Stomachs|9.0|8.0
+Every Hit Differs|5.7|7.09
+Drunk Drummer|5.5|6.28
+Curdled|5.34|7.06
+Wobble Permit|5.99|5.43
+Four Stomachs|5.16|5.09
 Loose Contact|5.7|5.3
-Hiccup Machine|4.2|4.1
-Seasick Sailor|5.5|5.7
-Ghost Milker|5.0|4.1
-Seance|4.7|4.13
-Glitch in Aisle 5|5.7|6.1
-Fifth Stomach|8.6|4.4

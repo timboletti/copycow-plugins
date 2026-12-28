@@ -22,24 +22,4 @@ struct WidthFilter
         return z;
     }
 };
-
-// Extended: resonant state-variable filter with a soft limit on the resonance.
-struct ResoFilter
-{
-    float s1 = 0, s2 = 0, g = 0.1f, k = 1.0f;
-    void reset() { s1 = s2 = 0; }
-    void set (float hz, float res, float dt)
-    {
-        g = tanApprox (kPi * std::clamp (hz, 16.0f, 0.2f / dt) * dt);
-        k = 1.7f * (1.0f - res) * (1.0f - res) + 0.045f;
-    }
-    float tick (float x, int type)
-    {
-        const float h = (x - (g + k) * s1 - s2) / (1.0f + g * (g + k));
-        const float bp = g * h + s1; s1 = g * h + bp;
-        const float lp = g * bp + s2; s2 = g * bp + lp;
-        s1 = 2.5f * tanhFast (s1 * 0.4f);
-        return type == 1 ? lp : type == 2 ? h : type == 3 ? bp * std::min (1.0f, 0.35f + k) * 1.4f : x;
-    }
-};
 }

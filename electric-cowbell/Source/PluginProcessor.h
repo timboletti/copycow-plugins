@@ -62,8 +62,7 @@ public:
 
     // ---- actions, message thread only
     void randomize();
-    void nameRandomSound();            // with the current request and locks
-    void anotherVariation();     // rolls again from the sound the last randomisation started from
+    void nameRandomSound();            // 
     void undo();
     static constexpr float panelWidth = 1440.0f;
     void assignTarget (int mod, int target, bool add); // MAP: a click on a control
@@ -76,14 +75,13 @@ public:
     void triggerFromGui (int channel, float velocity) { guiHit[channel].store (velocity); }
 
     zap::RandomRequest request;
-    zap::Locks locks;
     PresetManager presets;
     juce::String presetName, presetCategory;
     bool presetFactory = true;
     static constexpr float fullSize = 1120.0f / panelWidth, standardSize = 0.9f * fullSize; /* 100 % is 1120 points wide, new windows open at 90 % */ float uiScale = standardSize;  bool drawerOpen = false; int look = 0; // 0 metal, 1 wood, 2 fur and leather: kept in the project, not a parameter
     void setLook (int);
     zap::Modulation modulation;
-    juce::ChangeBroadcaster stateChanged; // presets, locks, undo: anything that is not a parameter
+    juce::ChangeBroadcaster stateChanged; // presets, randomizer, undo: anything that is not a parameter
 
     std::atomic<float> hitMeter[2] { 0.0f, 0.0f }, envMeter[2] { 0.0f, 0.0f }, outMeter[2] { 0.0f, 0.0f };
 
@@ -108,7 +106,6 @@ private:
 
     struct Snapshot { NormState values; juce::String name, category; bool factory; };
     std::vector<Snapshot> history;
-    std::optional<Snapshot> variationBase; NormState variationResult {};
     zap::Randomizer randomizer;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ZapProcessor)
 };

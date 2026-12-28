@@ -53,12 +53,6 @@ void inkText (juce::Graphics& g, const juce::String& t, float right, float y, fl
     juce::GlyphArrangement a; a.addLineOfText (handFont (s), t, 0, 0); juce::Path p; a.createPath (p); const auto b = p.getBounds(); p.applyTransform (juce::AffineTransform::translation (right - b.getRight(), y - b.getCentreY()));
     g.setColour (ink); g.fillPath (p); g.strokePath (p, juce::PathStrokeType (1.1f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
-void padlock (juce::Graphics& g, float x, float y, juce::Colour c)
-{
-    g.setColour (c); g.fillRoundedRectangle (x, y - 1, 10, 8, 1.5f);
-    juce::Path p; p.addArc (x + 2, y - 7, 6, 11, -1.5708f, 1.5708f, true); g.strokePath (p, juce::PathStrokeType (1.8f));
-}
-
 Look::Look()
 {
     setDefaultSansSerifTypeface (assets().screen);

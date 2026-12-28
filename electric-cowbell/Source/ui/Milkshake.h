@@ -39,7 +39,7 @@ class ModArcs : public juce::Component
 public:
     explicit ModArcs (UiContext&);
     void paint (juce::Graphics&) override;
-    void tick (const zap::State&, int shownChannel);
+    void tick (const zap::State&);
 private:
     juce::Rectangle<int> area (int t) const;
     UiContext& ctx; const panel::Item* item[zap::kOwnTargets] {}; float from[zap::kOwnTargets] {}, to[zap::kOwnTargets] {}; bool on[zap::kOwnTargets] {};
@@ -49,11 +49,10 @@ private:
 class MapLayer : public juce::Component
 {
 public:
-    MapLayer (UiContext&, std::function<void (int)> showChannel);
-    void start (int mod, int shownChannel);
-    void setShown (int channel) { if (shown != channel) { shown = channel; repaint(); } }
+    explicit MapLayer (UiContext&);
+    void start();
     void tick (const zap::State& s) { if (isVisible()) { state = s; repaint(); } }
-    juce::Point<float> centre (int target) const; float radius (int target) const; bool reachable (int target) const;
+    juce::Point<float> centre (int target) const; float radius (int target) const;
     void paint (juce::Graphics&) override;
     bool hitTest (int x, int y) override;
     void mouseMove (const juce::MouseEvent&) override;
@@ -61,6 +60,6 @@ public:
     void mouseDown (const juce::MouseEvent&) override;
     bool keyPressed (const juce::KeyPress&) override;
 private:
-    int targetAt (juce::Point<float>) const; int channelAt (juce::Point<float>) const;
-    UiContext& ctx; std::function<void (int)> showChannel; const panel::Item* item[zap::kOwnTargets] {}; zap::State state; int shown = 0, over = -1;
+    int targetAt (juce::Point<float>) const;
+    UiContext& ctx; const panel::Item* item[zap::kOwnTargets] {}; zap::State state; int over = -1;
 };

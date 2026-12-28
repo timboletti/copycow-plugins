@@ -103,7 +103,6 @@ void ZapProcessor::handleMidi (const juce::MidiMessage& m)
     if (m.getChannel() > 0 && ! engine.listensTo (m.getChannel())) return;
     if (m.isNoteOn()) modulation.hit (engine);
     if (m.isNoteOn()) engine.noteOn (m.getNoteNumber(), m.getFloatVelocity());
-    else if (m.isNoteOff()) engine.noteOff (m.getNoteNumber());
     else if (m.isPitchWheel()) engine.pitchWheel ((float) (m.getPitchWheelValue() - 8192) / 8192.0f);
     else if (m.isAllSoundOff()) engine.panic();
     else if (m.isController() && paramForCc (m.getControllerNumber()) >= 0) ccIn[(size_t) m.getControllerNumber()].store (m.getControllerValue(), std::memory_order_relaxed);
@@ -143,7 +142,7 @@ void ZapProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
     for (int c = 0; c < 2; ++c)
     {
         if (const float h = engine.takeHit (c); h > 0) hitMeter[c].store (h);
-        const float p = buffer.getMagnitude (juce::jmin (c, buffer.getNumChannels() - 1), 0, total);
+        const float p = engine.takeLevel (c); // each channel has its own meter
         if (p > outMeter[c].load()) outMeter[c].store (p);
     }
 }
@@ -192,20 +191,7 @@ void ZapProcessor::nameRandomSound() // every roll gets a name of its own; SAVE 
 void ZapProcessor::randomize()
 {
     pushHistory();
-    variationBase = history.back();
-    apply (randomizer.generate (currentState(), request, locks), true);
-    variationResult = normState();
-    nameRandomSound();
-    stateChanged.sendChangeMessage();
-}
-void ZapProcessor::anotherVariation()
-{
-    // only while the last result is still on the panel; after edits, "another" starts from the edited sound
-    if (! variationBase.has_value() || normState() != variationResult) { randomize(); return; }
-    pushHistory();
-    State from; for (int i = 0; i < kNumParams; ++i) from.v[i] = fromNorm (defOf (i), variationBase->values[(size_t) i]);
-    apply (randomizer.generate (from, request, locks), true);
-    variationResult = normState();
+    apply (randomizer.generate (currentState(), request), true);
     nameRandomSound();
     stateChanged.sendChangeMessage();
 }
@@ -215,7 +201,6 @@ void ZapProcessor::undo()
     const auto s = history.back(); history.pop_back();
     applyNorm (s.values);
     presetName = s.name; presetCategory = s.category; presetFactory = s.factory;
-    variationBase.reset();
     stateChanged.sendChangeMessage();
 }
 void ZapProcessor::loadPreset (const PresetInfo& info)
@@ -226,7 +211,6 @@ void ZapProcessor::loadPreset (const PresetInfo& info)
     pushHistory();
     apply (s, true);
     presetName = p.name; presetCategory = p.category; presetFactory = ! p.isUser();
-    variationBase.reset();
     stateChanged.sendChangeMessage();
 }
 void ZapProcessor::setTarget (int m, int target)
@@ -256,7 +240,7 @@ void ZapProcessor::randomizeMods()
     for (int t = 0; t < kOwnTargets; ++t)
     {
         const int c = t / (kOwnTargets / 2), p = kTargetParam[t % (kOwnTargets / 2)];
-        if (play == 2 - 2 * c || s.ch (c, pMute) > 0.5f || (p == xFCut && s.ch (c, xFType) < 0.5f) || (p == pSwRange && ((int) s.ch (c, pSwDir) == 1 || (int) s.ch (c, pMode) == 3))) continue;
+        if (play == 2 - 2 * c || s.ch (c, pMute) > 0.5f || (p == pSwRange && (int) s.ch (c, pMode) == 3) || (p == xMix && (int) s.ch (c, pMode) == 5) || (p == xFM && ((int) s.ch (c, pMode) == 0 || (int) s.ch (c, pMode) == 5))) continue;
         pool.push_back (t);
     }
     if (pool.empty()) for (int t = 0; t < kOwnTargets; ++t) pool.push_back (t);
@@ -289,19 +273,15 @@ bool ZapProcessor::savePreset (const juce::String& name, const juce::String& cat
 void ZapProcessor::getStateInformation (juce::MemoryBlock& block)
 {
     juce::XmlElement xml ("ZAPSTOCK");
-    xml.setAttribute ("version", 1);
+    xml.setAttribute ("version", 2);
     xml.setAttribute ("preset", presetName); xml.setAttribute ("category", presetCategory); xml.setAttribute ("factory", presetFactory);
     xml.setAttribute ("uiScale", uiScale); xml.setAttribute ("drawer", drawerOpen); xml.setAttribute ("look", look + 1);
     auto* v = xml.createNewChildElement ("PARAMS");
     for (auto* p : params) v->setAttribute (p->paramID, juce::String ((double) p->getValue(), 9, true)); // normalised: restores bit-exactly
     for (int m = 0; m < kMods; ++m) v->setAttribute (param (modParam (m, mTarget)).paramID + "Name", targetName ((int) param (modParam (m, mTarget)).value())); // survives a longer list
     auto* r = xml.createNewChildElement ("RANDOM");
-    r->setAttribute ("style", (int) request.style); r->setAttribute ("character", (int) request.character); r->setAttribute ("amount", request.amount);
-    r->setAttribute ("ch1", request.channel[0]); r->setAttribute ("ch2", request.channel[1]);
-    juce::StringArray locked;
-    for (int i = 0; i < kNumParams; ++i) if (locks.param[(size_t) i]) locked.add (juce::String (fullId (i)));
-    r->setAttribute ("locks", locked.joinIntoString (" "));
-    for (int c = 0; c < 2; ++c) { int bits = 0; for (int g = 0; g < (int) Group::NumGroups; ++g) if (locks.group[(size_t) c][(size_t) g]) bits |= 1 << g; r->setAttribute (c == 0 ? "groups1" : "groups2", bits); }
+    r->setAttribute ("sound", (int) request.sound); r->setAttribute ("amount", request.amount); r->setAttribute ("ch1", request.channel[0]); r->setAttribute ("ch2", request.channel[1]);
+    int keep = 0; for (int k = 0; k < kKeeps; ++k) keep |= request.keep[k] ? 1 << k : 0; r->setAttribute ("keep", keep);
     copyXmlToBinary (xml, block);
 }
 void ZapProcessor::setStateInformation (const void* data, int size)
@@ -319,18 +299,23 @@ void ZapProcessor::setStateInformation (const void* data, int size)
     if (auto* v = xml->getChildByName ("PARAMS"); v != nullptr && ! v->hasAttribute ("play")) // before 1.5 KEYS chose the channel as well
         if (const int k = juce::roundToInt (3.0 * v->getDoubleAttribute ("keys", 0.0)); k >= 0 && k <= 3) { params[(size_t) glParam (gKeys)]->setValueNotifyingHost (k > 0 ? 1.0f : 0.0f); params[(size_t) glParam (gPlay)]->setValueNotifyingHost (k == 1 ? 0.0f : k == 2 ? 1.0f : 0.5f); }
     if (auto* v = xml->getChildByName ("PARAMS"))
-        for (int m = 0; m < kMods; ++m) { auto& p = param (modParam (m, mTarget)); const auto name = v->getStringAttribute (p.paramID + "Name"); if (const int t = targetFromName (name.toStdString()); t >= 0) p.setValueNotifyingHost (toNorm (p.def, (float) t)); }
+        for (int m = 0; m < kMods; ++m) { auto& p = param (modParam (m, mTarget)); const auto name = v->getStringAttribute (p.paramID + "Name"); if (const int t = targetFromName (name.toStdString()); t >= 0) p.setValueNotifyingHost (toNorm (p.def, (float) t)); else if (name.isNotEmpty()) param (modParam (m, mDepth)).setValueNotifyingHost (0.5f); } // the control it moved is gone
+    if (auto* v = xml->getChildByName ("PARAMS"); v != nullptr && xml->getIntAttribute ("version", 1) < 2 && v->getDoubleAttribute ("engine", 1.0) > 0.5)
+    {
+        State s = currentState(); for (int c = 0; c < 2; ++c) { auto old = [&] (const char* id, double d, int steps) { return juce::roundToInt (v->getDoubleAttribute (juce::String (c == 0 ? "c1_" : "c2_") + id, d) * steps); }; s.adoptBefore25 (c, old ("sweep_dir", 0.5, 2), old ("lfo_wave", 0.5, 2), old ("osc1_wave", 0, 4), old ("osc2_wave", 0, 4)); for (int q : { pSwDir, pSwRange, pLfoWave, pLfoDepth, xWave }) param (chParam (c, q)).setValueNotifyingHost (toNorm (channelDefs()[(size_t) q], s.ch (c, q))); }
+    }
     drawerOpen = xml->getBoolAttribute ("drawer", false); look = lookFrom (xml->getStringAttribute ("look"), xml->getStringAttribute ("casing") == "wood"); // older projects: metal
     presetName = xml->getStringAttribute ("preset"); presetCategory = xml->getStringAttribute ("category"); presetFactory = xml->getBoolAttribute ("factory", true);
     uiScale = juce::jlimit (0.38f, 2.0f, (float) xml->getDoubleAttribute ("uiScale", standardSize));
     if (auto* r = xml->getChildByName ("RANDOM"))
     {
-        request.style = (RandomStyle) juce::jlimit (0, 3, r->getIntAttribute ("style")); request.character = (Character) juce::jlimit (0, (int) Character::Count - 1, r->getIntAttribute ("character"));
-        request.amount = juce::jlimit (0.0f, 1.0f, (float) r->getDoubleAttribute ("amount", 1.0));
+        request = {}; const float a = juce::jlimit (0.0f, 1.0f, (float) r->getDoubleAttribute ("amount", 0.8));
+        if (r->hasAttribute ("style")) // before 2.5: FULL, SUBTLE, EXTREME, CHARACTER
+        {
+            const int style = r->getIntAttribute ("style"); request.amount = style == 1 ? 0.15f * a : style == 2 ? a : 0.8f * a; if (style == 3) request.sound = (Sound) (1 + juce::jlimit (0, (int) Sound::Count - 2, r->getIntAttribute ("character")));
+        }
+        else { request.amount = a; request.sound = (Sound) juce::jlimit (0, (int) Sound::Count - 1, r->getIntAttribute ("sound")); const int keep = r->getIntAttribute ("keep"); for (int k = 0; k < kKeeps; ++k) request.keep[k] = (keep >> k & 1) != 0; }
         request.channel[0] = r->getBoolAttribute ("ch1", true); request.channel[1] = r->getBoolAttribute ("ch2", true);
-        locks = {};
-        for (auto& id : juce::StringArray::fromTokens (r->getStringAttribute ("locks"), " ", {})) if (const int i = indexOfId (id.toStdString()); i >= 0) locks.param[(size_t) i] = true;
-        for (int c = 0; c < 2; ++c) { const int bits = r->getIntAttribute (c == 0 ? "groups1" : "groups2"); for (int g = 0; g < (int) Group::NumGroups; ++g) locks.group[(size_t) c][(size_t) g] = (bits >> g) & 1; }
     }
     stateChanged.sendChangeMessage();
 }

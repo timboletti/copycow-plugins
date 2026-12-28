@@ -10,15 +10,15 @@
 namespace zap
 {
 enum class Kind { Float, Choice, Bool, Int };
-enum class Group { Osc, Tune, Env, Filter, Sweep, Lfo, SampleHold, Analog, Mix, Setup, Mod, NumGroups };
+enum class Group { Osc, Tune, Env, Filter, Sweep, Lfo, SampleHold, Mix, Setup, Mod, NumGroups };
 inline const char* groupName (Group g)
 {
-    static const char* n[] = { "Oscillator", "Tuning", "Envelope", "Width / Filter", "Pitch Sweep", "LFO", "Sample & Hold", "Analog", "Mixer", "Setup", "MILK-SHAKE" };
+    static const char* n[] = { "Oscillator", "Tuning", "Envelope", "Width / Filter", "Pitch Sweep", "LFO", "Sample & Hold", "Mixer", "Setup", "MILK-SHAKE" };
     return n[(int) g];
 }
 
 // How a value is shown (and, for panel faders 0..10, what it means physically).
-enum class Fmt { Panel, TuneHz, DecayTime, SweepTime, SweepRange, LfoHz, LfoDepth, OutDb, Percent, BiPercent, Semi, Ms, Hz, Oct, BiOct, Db, Note, Plain, Text };
+enum class Fmt { Panel, TuneHz, DecayTime, SweepTime, SweepRange, LfoHz, LfoDepth, OutDb, Percent, BiPercent, Semi, Db, Note, Plain, Text };
 
 // ---- physical laws of the panel faders, x = 0..1 -------------------------------------------
 inline double tuneHz     (double x) { return 30.0 * std::exp2 (6.0 * x); }                       // 30 Hz .. 1.92 kHz
@@ -49,15 +49,12 @@ struct Def
 enum P {
     pMode, pTune, pDecay, pWidth, pSwSpeed, pSwRange, pSwDir, pLfoSpeed, pLfoDepth, pLfoWave, pSH, pOutput,
     pSense, pMute, pPedal, pPan,
-    xWave1, xWave2, xMix, xDetune, xFM, xPhase, xNoise,
-    xAttack, xHold, xCurve, xGate, xRelease, xPAmt, xPTime,
-    xFType, xFCut, xFRes, xFDrive, xFEnv,
-    xL2Wave, xL2Rate, xL2Depth, xL2Dest, xL2Sync, xSHMode, xSHAmt,
-    xDrift, xSat, xClip, xSpread,
+    xWave, xMix, xDetune, xFM, xNoise,
     NumP
 };
 // Global parameters
-enum G { gESrc, gMaster, gWidth, gNote1, gNote2, gNoteBoth, gMidiCh, gVel, gBend, gKeys, gVoices, gPlay, NumG };
+enum G { gESrc, gMaster, gNote1, gNote2, gNoteBoth, gMidiCh, gBend, gKeys, gVoices, gPlay, NumG };
+enum { kUp, kDown }; enum { kSquare, kTriangle }; // SWEEP and LFO switches
 
 // MILK-SHAKE: eight modulators. Targets: eight per channel, then the next modulator's rate and depth.
 // The order of the targets is part of saved automation: never insert, only append.
@@ -73,7 +70,7 @@ const std::vector<Def>& channelDefs();
 const std::vector<Def>& globalDefs();
 const std::vector<Def>& modDefs();
 const char* targetName (int);
-int targetFromName (const std::string&); // also knows the names of older versions; -1: unknown
+int targetFromName (const std::string&); // also knows the names of older versions; -1: unknown or no longer there
 inline const Def& defOf (int index)
 {
     return index >= kModFirst ? modDefs()[(size_t) (index - kModFirst)] : index < 2 * NumP ? channelDefs()[(size_t) (index % NumP)] : globalDefs()[(size_t) (index - 2 * NumP)];
@@ -96,6 +93,14 @@ struct State // plain (un-normalised) values of every parameter
     void reset() { for (int i = 0; i < kNumParams; ++i) v[i] = defOf (i).def; }
     float& ch (int c, int p) { return v[chParam (c, p)]; }
     float ch (int c, int p) const { return v[chParam (c, p)]; }
+    // Before 2.5 the SWEEP and LFO switches had a middle position, OFF, and every oscillator its own waveform.
+    // dir, lfo: 0, 1 (off), 2 as they were stored then.
+    void adoptBefore25 (int c, int dir, int lfo, int wave1, int wave2)
+    {
+        ch (c, pSwDir) = dir == 0 ? (float) kUp : (float) kDown; if (dir == 1) ch (c, pSwRange) = 0;
+        ch (c, pLfoWave) = lfo == 0 ? (float) kSquare : (float) kTriangle; if (lfo == 1) ch (c, pLfoDepth) = 0;
+        const int m = (int) std::lround (ch (c, pMode)); ch (c, xWave) = (float) (m == 0 ? wave1 : m == 1 || wave1 == 0 ? wave2 : wave1); // the one that is heard most
+    }
     float& mod (int m, int k) { return v[modParam (m, k)]; }
     float mod (int m, int k) const { return v[modParam (m, k)]; }
     bool modOn (int m) const { return v[modOnParam (m)] > 0.5f; }

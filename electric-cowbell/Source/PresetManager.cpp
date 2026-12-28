@@ -76,7 +76,12 @@ bool PresetManager::load (const PresetInfo& p, State& s) const
             const auto v = (float) xml->getDoubleAttribute (fullId (i).c_str(), d.def);
             s.v[i] = std::isfinite (v) ? juce::jlimit (d.lo, d.hi, v) : d.def;
         }
-    for (int m = 0; m < kMods; ++m) { const int i = modParam (m, mTarget); s.v[i] = defOf (i).def; const auto name = xml->getStringAttribute (fullId (i).c_str()); if (const int t = targetFromName (name.toStdString()); t >= 0) s.v[i] = (float) t; } // stored by name
+    for (int m = 0; m < kMods; ++m) // stored by name
+    {
+        const int i = modParam (m, mTarget); s.v[i] = defOf (i).def; const auto name = xml->getStringAttribute (fullId (i).c_str());
+        if (const int t = targetFromName (name.toStdString()); t >= 0) s.v[i] = (float) t; else if (name.isNotEmpty()) s.mod (m, mDepth) = 0; // the control it moved is gone
+    }
+    if (xml->getIntAttribute ("version", 1) < 2) for (int c = 0; c < 2; ++c) { auto old = [&] (const char* id, int d) { return juce::roundToInt (xml->getDoubleAttribute (juce::String (c == 0 ? "c1_" : "c2_") + id, d)); }; s.adoptBefore25 (c, old ("sweep_dir", 1), old ("lfo_wave", 1), old ("osc1_wave", 0), old ("osc2_wave", 0)); }
     if (xml->getDoubleAttribute ("engine", 1.0) < 0.5) s.neutraliseExtras(); // saved before 1.4 in Original mode
     for (int c = 0; c < 2; ++c) if (const int i = chParam (c, pMute); xml->hasAttribute (fullId (i).c_str())) s.v[i] = xml->getDoubleAttribute (fullId (i).c_str()) > 0.5 ? 1.0f : 0.0f; // which channels are on
     return true;
@@ -88,7 +93,7 @@ bool PresetManager::save (const juce::String& name, const juce::String& category
     const auto dir = overFactory ? folder().getChildFile ("Changed Factory") : folder();
     if (dir.createDirectory().failed()) return false;
     juce::XmlElement xml ("ZapstockPreset");
-    xml.setAttribute ("version", 1); xml.setAttribute ("name", overFactory ? name : n); xml.setAttribute ("category", category);
+    xml.setAttribute ("version", 2); xml.setAttribute ("name", overFactory ? name : n); xml.setAttribute ("category", category);
     for (int i = 0; i < kNumParams; ++i) if (isSoundParam (i)) xml.setAttribute (juce::Identifier (fullId (i).c_str()), juce::String (s.v[i], 7));
     for (int m = 0; m < kMods; ++m) { const int i = modParam (m, mTarget); xml.setAttribute (juce::Identifier (fullId (i).c_str()), juce::String (targetName ((int) s.v[i]))); }
     for (int c = 0; c < 2; ++c) xml.setAttribute (juce::Identifier (fullId (chParam (c, pMute)).c_str()), juce::String (s.ch (c, pMute), 0));

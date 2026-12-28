@@ -19,48 +19,23 @@ const std::vector<Def>& channelDefs()
     { "decay","Decay","DECAY",GR::Env,K::Float,F::DecayTime,0,10,6.0f,0,false,true,{},"How long the hit rings." },
     { "width","Width","WIDTH",GR::Filter,K::Float,F::Panel,0,10,3.5f,0,false,true,{},"How far the hit opens the filter. The filter starts high and closes as the hit fades." },
     { "sweep_speed","Sweep Speed","SPEED",GR::Sweep,K::Float,F::SweepTime,0,10,6.5f,0,false,true,{},"How fast the pitch travels from TUNE to its final pitch. No effect in mode D." },
-    { "sweep_range","Sweep Range","RANGE",GR::Sweep,K::Float,F::SweepRange,0,10,3.0f,0,false,true,{},"How far the pitch travels. No effect in mode D." },
-    { "sweep_dir","Sweep Direction","SWEEP",GR::Sweep,K::Choice,F::Text,0,2,1,0,false,true,{"Up","Off","Down"},"Direction of the pitch sweep." },
+    { "sweep_range","Sweep Range","RANGE",GR::Sweep,K::Float,F::SweepRange,0,10,0,0,false,true,{},"How far the pitch travels. At zero there is no sweep. No effect in mode D." },
+    { "sweep_dir","Sweep Direction","SWEEP",GR::Sweep,K::Choice,F::Text,0,1,1,0,false,true,{"Up","Down"},"Direction of the pitch sweep." },
     { "lfo_speed","LFO Speed","SPEED",GR::Lfo,K::Float,F::LfoHz,0,10,5.0f,0,false,true,{},"LFO rate. Also decides which pitches S/H catches." },
-    { "lfo_depth","LFO Depth","DEPTH",GR::Lfo,K::Float,F::LfoDepth,0,10,3.0f,0,false,true,{},"How far the LFO moves the pitch." },
-    { "lfo_wave","LFO Wave","LFO",GR::Lfo,K::Choice,F::Text,0,2,1,0,false,true,{"Square","Off","Triangle"},"Square jumps between two pitches, triangle glides." },
-    { "sh","Sample & Hold","S/H",GR::SampleHold,K::Bool,F::Text,0,1,0,0,false,true,{"Off","On"},"Each hit catches the LFO where it is and holds that pitch. Works with the LFO switch off." },
+    { "lfo_depth","LFO Depth","DEPTH",GR::Lfo,K::Float,F::LfoDepth,0,10,0,0,false,true,{},"How far the LFO moves the pitch. At zero it is off." },
+    { "lfo_wave","LFO Wave","LFO",GR::Lfo,K::Choice,F::Text,0,1,1,0,false,true,{"Square","Triangle"},"Square jumps between two pitches, triangle glides." },
+    { "sh","Sample & Hold","S/H",GR::SampleHold,K::Bool,F::Text,0,1,0,0,false,true,{"Off","On"},"Each hit catches the LFO where it is and holds that pitch. Works with DEPTH at zero, too." },
     { "output","Output","OUTPUT",GR::Mix,K::Float,F::OutDb,0,10,7.0f,0,false,false,{},"Channel level." },
     { "sense","Sensitivity","SENSE",GR::Setup,K::Float,F::Panel,0,10,5.0f,0,false,false,{},"Trigger input sensitivity. Low: only hard hits get through. High: every hit is a full hit." },
     { "mute","Mute","MUTE",GR::Mix,K::Bool,F::Text,0,1,0,0,false,false,{"Off","On"},"Switches the channel off (the original's mute pedal). Your own presets remember it." },
     { "pedal","Tune Pedal","PEDAL",GR::Tune,K::Float,F::Semi,-24,24,0,0,false,false,{},"The original's tune pedal, in semitones. The pitch wheel adds to it." },
     { "pan","Pan","PAN",GR::Mix,K::Float,F::BiPercent,-1,1,0,0,false,false,{},"Stereo position. The original is mono: centre." },
     // ---------------------------------------------------------------- extras beyond the 1979 circuit; at their defaults they are neutral
-    { "osc1_wave","Osc 1 Wave","OSC 1",GR::Osc,K::Choice,F::Text,0,4,0,0,true,true,{"Original","Sine","Saw","Square","Fold"},"Waveform of oscillator 1." },
-    { "osc2_wave","Osc 2 Wave","OSC 2",GR::Osc,K::Choice,F::Text,0,4,0,0,true,true,{"Original","Sine","Saw","Square","Fold"},"Waveform of oscillator 2." },
+    { "osc1_wave","Wave","WAVE",GR::Osc,K::Choice,F::Text,0,4,0,0,true,true,{"Original","Sine","Saw","Square","Fold"},"Waveform of both oscillators." },
     { "osc_mix","Osc Mix","MIX",GR::Osc,K::Float,F::BiPercent,-1,1,0,0,true,true,{},"Shifts the balance towards oscillator 1 (left) or 2 (right). Centre keeps the mode's own balance." },
     { "osc2_detune","Osc 2 Detune","DETUNE",GR::Osc,K::Float,F::Semi,-24,24,0,0,true,true,{},"Moves oscillator 2 away from the mode's own interval." },
     { "fm","FM Amount","FM",GR::Osc,K::Float,F::Percent,0,1,0,0,true,true,{},"Extra FM from oscillator 1 to 2, on top of the mode's own. Heard when oscillator 2 sounds." },
-    { "phase","Osc Phase","PHASE",GR::Osc,K::Choice,F::Text,0,2,0,0,true,true,{"Free","Reset","Random"},"Free runs like the hardware. Reset makes every hit identical." },
     { "noise","Noise","NOISE",GR::Osc,K::Float,F::Percent,0,1,0,0,true,true,{},"Adds noise before the filter in any mode." },
-    { "attack","Attack","ATTACK",GR::Env,K::Float,F::Ms,0,200,0,30,true,true,{},"Softens the start of the hit." },
-    { "hold","Hold","HOLD",GR::Env,K::Float,F::Ms,0,500,0,80,true,true,{},"Keeps the hit at full level before it decays." },
-    { "curve","Decay Curve","CURVE",GR::Env,K::Float,F::BiPercent,-1,1,0,0,true,true,{},"Left: snappier. Right: fuller, then a quick stop." },
-    { "gate","Gate","GATE",GR::Env,K::Bool,F::Text,0,1,0,0,true,false,{"Off","On"},"Note-off ends the sound, over the RELEASE time." },
-    { "release","Release","RELEASE",GR::Env,K::Float,F::Ms,2,2000,60,200,true,true,{},"Fade after note-off. Needs GATE on." },
-    { "penv_amt","Punch Amount","PUNCH",GR::Sweep,K::Float,F::Semi,-48,48,0,0,true,true,{},"A second, quick pitch envelope on top of the sweep." },
-    { "penv_time","Punch Time","TIME",GR::Sweep,K::Float,F::Ms,1,500,20,40,true,true,{},"How long the punch lasts." },
-    { "flt_type","Filter Type","FILTER",GR::Filter,K::Choice,F::Text,0,3,0,0,true,true,{"Off","Low-pass","High-pass","Band-pass"},"A second filter with resonance, after WIDTH." },
-    { "flt_cut","Filter Cutoff","CUTOFF",GR::Filter,K::Float,F::Hz,20,18000,2000,900,true,true,{},"Cutoff of the second filter." },
-    { "flt_res","Filter Resonance","RESO",GR::Filter,K::Float,F::Percent,0,1,0.2f,0,true,true,{},"Resonance of the second filter." },
-    { "flt_drive","Filter Drive","DRIVE",GR::Filter,K::Float,F::Percent,0,1,0,0,true,true,{},"Overdrives the second filter's input." },
-    { "flt_env","Filter Envelope","ENV",GR::Filter,K::Float,F::BiOct,-5,5,0,0,true,true,{},"How far the hit moves the second filter." },
-    { "lfo2_wave","LFO 2 Wave","LFO 2",GR::Lfo,K::Choice,F::Text,0,5,0,0,true,true,{"Sine","Triangle","Saw Up","Saw Down","Square","Random"},"Waveform of the second LFO." },
-    { "lfo2_rate","LFO 2 Rate","RATE",GR::Lfo,K::Float,F::Hz,0.05f,200,5,6,true,true,{},"Up to 200 Hz, far enough for audio-rate roughness." },
-    { "lfo2_depth","LFO 2 Depth","DEPTH",GR::Lfo,K::Float,F::Percent,0,1,0,0,true,true,{},"Strength of the second LFO." },
-    { "lfo2_dest","LFO 2 Target","TARGET",GR::Lfo,K::Choice,F::Text,0,4,0,0,true,true,{"Pitch","Cutoff","FM","Level","Pan"},"What the second LFO moves." },
-    { "lfo2_sync","LFO 2 Start","START",GR::Lfo,K::Choice,F::Text,0,1,1,0,true,true,{"Free","On hit"},"On hit restarts the LFO with every trigger." },
-    { "sh_mode","S/H Clock","S/H CLOCK",GR::SampleHold,K::Choice,F::Text,0,1,0,0,true,true,{"Hit","LFO speed"},"Hit: one pitch per hit, like the hardware. LFO speed: keeps stepping through random pitches during the hit." },
-    { "sh_amt","S/H Range","S/H RANGE",GR::SampleHold,K::Float,F::Oct,0,3,1,0,true,true,{},"How far S/H throws the pitch." },
-    { "drift","Drift","DRIFT",GR::Analog,K::Float,F::Percent,0,1,0,0,true,true,{},"Slow wandering of both oscillators plus a small difference from hit to hit." },
-    { "sat","Saturation","SAT",GR::Analog,K::Float,F::Percent,0,1,0,0,true,true,{},"Warm drive after the amplifier." },
-    { "clip","Soft Clip","CLIP",GR::Analog,K::Float,F::Percent,0,1,0,0,true,true,{},"Shaves the peaks: louder, flatter hits." },
-    { "spread","Stereo Spread","SPREAD",GR::Mix,K::Float,F::Percent,0,1,0,0,true,true,{},"Widens the channel. Folds back to mono without losses." },
     };
     return d;
 }
@@ -70,23 +45,21 @@ const std::vector<Def>& globalDefs()
     static const std::vector<Def> d = {
     { "mode_e_source","Mode E Source","MODE E",GR::Setup,K::Choice,F::Text,0,1,0,0,false,false,{"Manual","Circuit"},"The owner's manual says mode E contains noise, circuit analyses say it does not. Pick one." },
     { "master","Master","MASTER",GR::Mix,K::Float,F::Db,-48,12,0,-8,false,false,{},"Output level of the plugin." },
-    { "stereo","Stereo Width","WIDTH",GR::Mix,K::Float,F::Percent,0,2,1,0,false,false,{},"Stereo picture of the whole output. 0 % is mono, 100 % leaves it as it is. Above that channel 1 moves left, channel 2 moves right, and a running LFO swings them around." },
     { "note1","Channel 1 Note","CH 1 NOTE",GR::Setup,K::Int,F::Note,0,127,36,0,false,false,{},"MIDI note that hits channel 1." },
     { "note2","Channel 2 Note","CH 2 NOTE",GR::Setup,K::Int,F::Note,0,127,38,0,false,false,{},"MIDI note that hits channel 2." },
     { "note_both","Both Channels Note","BOTH NOTE",GR::Setup,K::Int,F::Note,0,127,37,0,false,false,{},"MIDI note that hits both channels together." },
     { "midi_ch","MIDI Channel","MIDI CH",GR::Setup,K::Choice,F::Text,0,16,0,0,false,false,{"Omni","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16"},"MIDI channel the plugin listens to." },
-    { "velocity","Velocity Amount","VELOCITY",GR::Setup,K::Float,F::Percent,0,1,1,0,false,false,{},"How much velocity counts. 0 % treats every note as a full hit." },
     { "bend","Pitch Wheel Range","WHEEL",GR::Setup,K::Int,F::Semi,0,24,12,0,false,false,{},"Range of the pitch wheel, which acts as the tune pedal." },
-    { "keys","Drum Notes","KEYS",GR::Setup,K::Choice,F::Text,0,1,1,0,false,false,{"Drums + keys","Keys only"},"Drums + keys: the three notes on the screen always hit their own channel, every other key plays melodically. Keys only: all keys play melodically. Which channel they play is up to the CHANNEL switch. C3 plays the TUNE pitch." },
+    { "keys","Drum Notes","KEYS",GR::Setup,K::Choice,F::Text,0,1,1,0,false,false,{"Drums + keys","Keys only"},"Drums + keys: the three notes on the screen always hit their own channel, every other key plays melodically. Keys only: all keys play melodically. Which channel they play is up to the small red buttons next to HIT. C3 plays the TUNE pitch." },
     { "voices","Voices","VOICES",GR::Setup,K::Int,F::Plain,1,8,1,0,true,false,{},"Voices per channel. 1 is the original behaviour: a new hit takes over the ringing one." },
-    { "play","Play Channel","CHANNEL",GR::Setup,K::Choice,F::Text,0,2,1,0,false,false,{"1","1 + 2","2"},"Which channel the keys play and this plate edits. In the middle: both. The knobs below then move both channels together and keep the distance between them." },
+    { "play","Play Channel","CHANNEL",GR::Setup,K::Choice,F::Text,0,2,1,0,false,false,{"1","1 + 2","2"},"Which channel the keys play. Same as the small red buttons next to HIT." },
     };
     return d;
 }
 
 static const std::vector<const char*>& targetNames()
 {
-    static const std::vector<const char*> n = { "TUNE 1","DECAY 1","WIDTH 1","RANGE 1","PUNCH 1","NOISE 1","CUTOFF 1","PAN 1","TUNE 2","DECAY 2","WIDTH 2","RANGE 2","PUNCH 2","NOISE 2","CUTOFF 2","PAN 2","NEXT RATE","NEXT DEPTH" };
+    static const std::vector<const char*> n = { "TUNE 1","DECAY 1","WIDTH 1","RANGE 1","MIX 1","NOISE 1","FM 1","PAN 1","TUNE 2","DECAY 2","WIDTH 2","RANGE 2","MIX 2","NOISE 2","FM 2","PAN 2","NEXT RATE","NEXT DEPTH" };
     return n;
 }
 const char* targetName (int t) { return targetNames()[(size_t) t]; }
@@ -101,7 +74,7 @@ const std::vector<Def>& modDefs()
     static const std::vector<Def> d = []
     {
         auto keep = [] (std::string s) { text.push_back (std::move (s)); return text.back().c_str(); };
-        static const char* cell[kTargets] = { "Tune1","Decay1","Width1","Sweep1","Punch1","Noise1","Cutoff1","Pan1","Tune2","Decay2","Width2","Sweep2","Punch2","Noise2","Cutoff2","Pan2","NextRate","NextDepth" };
+        static const char* cell[kTargets] = { "Tune1","Decay1","Width1","Sweep1","Mix1","Noise1","Fm1","Pan1","Tune2","Decay2","Width2","Sweep2","Mix2","Noise2","Fm2","Pan2","NextRate","NextDepth" };
         static const float shape[kMods] = { 0, 6, 8, 5, 6, 0, 8, 9 }, rate[kMods] = { 8, 3, 11, 11, 2, 5, 11, 8 }, target[kMods] = { 2, 9, 5, 0, 7, 10, 12, 8 };
         std::vector<Def> v; v.reserve (kMods * NumM + kMods);
         for (int m = 0; m < kMods; ++m)
@@ -182,9 +155,9 @@ std::string formatValue (const Def& d, float v)
     const double p = physical (d.fmt, v);
     switch (d.fmt)
     {
-        case Fmt::TuneHz: case Fmt::LfoHz: case Fmt::Hz: return fmtHz (p);
-        case Fmt::DecayTime: case Fmt::SweepTime: case Fmt::Ms: return fmtTime (p);
-        case Fmt::SweepRange: case Fmt::Oct: case Fmt::BiOct: return fmtNum (p, "oct", 2);
+        case Fmt::TuneHz: case Fmt::LfoHz: return fmtHz (p);
+        case Fmt::DecayTime: case Fmt::SweepTime: return fmtTime (p);
+        case Fmt::SweepRange: return fmtNum (p, "oct", 2);
         case Fmt::LfoDepth: return fmtNum (p, "st", 1);
         case Fmt::Semi: return d.kind == Kind::Int ? fmtNum (p, "st", 0) : fmtNum (p, "st", 1);
         case Fmt::OutDb: return p < -60 ? "-inf dB" : fmtNum (p, "dB", 1);
@@ -220,7 +193,7 @@ float parseValue (const Def& d, const std::string& text)
     }
     if (t.find ("inf") != std::string::npos) return d.lo;
     double x = std::atof (t.c_str());
-    if (d.fmt == Fmt::DecayTime || d.fmt == Fmt::SweepTime || d.fmt == Fmt::Ms) { if (t.find ("ms") == std::string::npos && t.find ('s') != std::string::npos) x *= 1000; }
+    if (d.fmt == Fmt::DecayTime || d.fmt == Fmt::SweepTime) { if (t.find ("ms") == std::string::npos && t.find ('s') != std::string::npos) x *= 1000; }
     if (t.find ("khz") != std::string::npos) x *= 1000;
     // the physical laws are monotonic: invert by bisection
     double a = d.lo, b = d.hi; const bool up = physical (d.fmt, b) > physical (d.fmt, a);

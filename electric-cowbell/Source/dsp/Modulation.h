@@ -6,7 +6,7 @@
 namespace zap
 {
 static_assert (kMods == milkshake::kMods, "eight modulators");
-constexpr int kTargetParam[kOwnTargets / 2] = { pTune, pDecay, pWidth, pSwRange, xPAmt, xNoise, xFCut, pPan };
+constexpr int kTargetParam[kOwnTargets / 2] = { pTune, pDecay, pWidth, pSwRange, xMix, xNoise, xFM, pPan };
 constexpr int targetIndex (int t) { return chParam (t / (kOwnTargets / 2), kTargetParam[t % (kOwnTargets / 2)]); }
 constexpr bool isPitchTarget (int t) { return t < kOwnTargets && t % (kOwnTargets / 2) == 0; }
 constexpr float kTuneSemis = 72.0f; // TUNE from end to end

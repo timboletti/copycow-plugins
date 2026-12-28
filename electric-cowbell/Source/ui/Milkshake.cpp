@@ -206,16 +206,15 @@ void Milkshake::tick (const State& s)
 ModArcs::ModArcs (UiContext& c) : ctx (c)
 {
     setInterceptsMouseClicks (false, false); setBounds (0, 0, panel::W, panel::H);
-    for (int t = 0; t < kOwnTargets; ++t) { const int i = targetIndex (t); for (auto& it : panel::items) if (String (it.id) == String (fullId (i)) || String (it.id) == defOf (i).id) item[t] = &it; }
+    for (int t = 0; t < kOwnTargets; ++t) { const int i = targetIndex (t); for (auto& it : panel::items) if (String (it.id) == String (fullId (i))) item[t] = &it; }
 }
 Rectangle<int> ModArcs::area (int t) const { const float r = item[t]->r + 9; return Rectangle<float> (item[t]->x - r, item[t]->y - r, 2 * r, 2 * r).getSmallestIntegerContainer(); }
-void ModArcs::tick (const State& s, int shownChannel)
+void ModArcs::tick (const State& s)
 {
     for (int t = 0; t < kOwnTargets; ++t)
     {
         if (item[t] == nullptr) continue;
         const int i = targetIndex (t); bool act = false; for (int m = 0; m < kMods; ++m) act |= s.modOn (m) && std::abs (modAmount (s, m, t)) > 0.004f;
-        if (defOf (i).ext && channelOf (i) != shownChannel) act = false; // the lower plate shows one channel at a time
         const float a = toNorm (defOf (i), s.v[i]), b = ctx.proc.modulation.live[t].load (std::memory_order_relaxed);
         if (act != on[t] || (act && (std::abs (a - from[t]) > 0.001f || std::abs (b - to[t]) > 0.002f))) { on[t] = act; from[t] = a; to[t] = b; repaint (area (t)); }
     }
@@ -232,13 +231,12 @@ void ModArcs::paint (Graphics& g)
 }
 
 // ---------------------------------------------------------------- MAP
-MapLayer::MapLayer (UiContext& c, std::function<void (int)> show) : ctx (c), showChannel (std::move (show))
+MapLayer::MapLayer (UiContext& c) : ctx (c)
 {
     setBounds (0, 0, panel::W, panel::H + milk::Gap + milk::H); setMouseCursor (MouseCursor::PointingHandCursor); setWantsKeyboardFocus (true); setTitle ("MAP");
-    for (int t = 0; t < kOwnTargets; ++t) { const int i = targetIndex (t); for (auto& it : panel::items) if (String (it.id) == String (fullId (i)) || String (it.id) == defOf (i).id) item[t] = &it; }
+    for (int t = 0; t < kOwnTargets; ++t) { const int i = targetIndex (t); for (auto& it : panel::items) if (String (it.id) == String (fullId (i))) item[t] = &it; }
 }
-void MapLayer::start (int, int channel) { state = ctx.proc.currentState(); shown = channel; over = -1; setVisible (true); toFront (false); if (isShowing()) grabKeyboardFocus(); repaint(); }
-bool MapLayer::reachable (int t) const { return t >= kOwnTargets || (item[t] != nullptr && (! defOf (targetIndex (t)).ext || channelOf (targetIndex (t)) == shown)); } // the lower plate shows one channel at a time
+void MapLayer::start() { state = ctx.proc.currentState(); over = -1; setVisible (true); toFront (false); if (isShowing()) grabKeyboardFocus(); repaint(); }
 Point<float> MapLayer::centre (int t) const
 {
     if (t < kOwnTargets) return { item[t]->x, item[t]->y };
@@ -248,33 +246,29 @@ float MapLayer::radius (int t) const { return t < kOwnTargets ? item[t]->r : t =
 int MapLayer::targetAt (Point<float> p) const
 {
     int best = -1; float d = 1e9f;
-    for (int t = 0; t < kTargets; ++t) if (reachable (t)) { const float q = centre (t).getDistanceFrom (p) - radius (t); if (q <= (t < kOwnTargets ? 9.0f : 3.0f) && q < d) { d = q; best = t; } }
+    for (int t = 0; t < kTargets; ++t) { const float q = centre (t).getDistanceFrom (p) - radius (t); if (q <= (t < kOwnTargets ? 9.0f : 3.0f) && q < d) { d = q; best = t; } }
     return best;
 }
-static Rectangle<float> channelSpot (int c) { return { 48, c == 0 ? 408.0f : 548.0f, 122, 72 }; } // name and small button of a channel plate, without HIT
-int MapLayer::channelAt (Point<float> p) const { for (int c = 0; c < 2; ++c) { const auto r = channelSpot (c); if (r.withHeight (30).contains (p) || r.withLeft (120).contains (p)) return c; } return -1; }
 bool MapLayer::hitTest (int x, int y) { return ctx.mapping >= 0 && (y < panel::H || targetAt ({ (float) x, (float) y }) >= 0); }
 void MapLayer::mouseMove (const MouseEvent& e) { const int t = targetAt (e.position); if (t != over) { over = t; repaint(); } }
 void MapLayer::mouseDown (const MouseEvent& e)
 {
     const int m = ctx.mapping, t = targetAt (e.position); if (m < 0) return;
-    if (t < 0) { if (const int c = channelAt (e.position); c >= 0) showChannel (c); else ctx.onMap (-1); return; }
+    if (t < 0) { ctx.onMap (-1); return; }
     ctx.proc.assignTarget (m, t, e.mods.isShiftDown()); if (e.mods.isShiftDown()) { state = ctx.proc.currentState(); repaint(); } else ctx.onMap (-1);
 }
 bool MapLayer::keyPressed (const KeyPress& k) { if (k != KeyPress::escapeKey) return false; ctx.onMap (-1); return true; }
 void MapLayer::paint (Graphics& g)
 {
     const int m = ctx.mapping; if (m < 0) return;
-    const Rectangle<float> scr (40, 130, 1130, 232); Path dark; dark.setUsingNonZeroWinding (false); dark.addRectangle (0.0f, 0.0f, (float) panel::W, (float) panel::H); dark.addRectangle (scr);
-    for (int t = 0; t < kOwnTargets; ++t) if (reachable (t)) { const auto c = centre (t); const float r = radius (t) + 6; dark.addEllipse (c.x - r, c.y - r, 2 * r, 2 * r); }
-    for (int c = 0; c < 2; ++c) dark.addEllipse (Rectangle<float> (34, 34).withCentre ({ 144, c == 0 ? 454.0f : 594.0f }));
+    const Rectangle<float> scr (panel::ScreenX[0], panel::ScreenY, panel::ScreenW, panel::ScreenH), scr2 = scr.withX (panel::ScreenX[1]); Path dark; dark.setUsingNonZeroWinding (false); dark.addRectangle (0.0f, 0.0f, (float) panel::W, (float) panel::H); dark.addRectangle (scr); dark.addRectangle (scr2);
+    for (int t = 0; t < kOwnTargets; ++t) { const auto c = centre (t); const float r = radius (t) + 6; dark.addEllipse (c.x - r, c.y - r, 2 * r, 2 * r); }
     g.setColour (Colours::black.withAlpha (0.5f)); g.fillPath (dark);
     for (int t = 0; t < kTargets; ++t)
     {
-        if (! reachable (t)) continue;
         const auto c = centre (t); const float r = radius (t) + (t < kOwnTargets ? 6.0f : 3.0f); const bool has = std::abs (modAmount (state, m, t)) > 0.004f; const auto col = has ? dot : curveGlow; const Rectangle<float> e (c.x - r, c.y - r, 2 * r, 2 * r);
         g.setColour (col.withAlpha (0.3f)); g.drawEllipse (e, 8); if (t == over) { g.setColour (col.withAlpha (0.2f)); g.fillEllipse (e); } g.setColour (col); g.drawEllipse (e, t == over ? 4.0f : 2.5f);
     }
     auto line = scr.withTop (scr.getBottom() - 28); g.setColour (barDark); g.fillRect (line); const float y = line.getCentreY();
-    float x = 52; x += word (g, "MOD " + String (m + 1), x, y, 20, dot) + 14; word (g, over >= 0 ? String (targetName (over)) : "CLICK A CONTROL.  LOWER PLATE: CHANNEL " + String (shown + 1) + ", CLICK A CHANNEL NAME TO CHANGE", x, y, 20, curve); word (g, "SHIFT ADDS   ESC CANCELS", scr.getRight() - 12, y, 20, name, 1);
+    float x = 52; x += word (g, "MOD " + String (m + 1), x, y, 20, dot) + 14; word (g, over >= 0 ? String (targetName (over)) : "CLICK A CONTROL", x, y, 20, curve); word (g, "SHIFT ADDS   ESC CANCELS", scr.getRight() - 12, y, 20, name, 1);
 }
