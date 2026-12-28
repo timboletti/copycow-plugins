@@ -41,6 +41,8 @@ IM DISPLAY
 Quer ziehen dreht TWIST, hoch und runter ziehen dreht SPEED.
 Ein Klick auf einen der vier Namen springt in die Zone.
 Rechts stehen die wandernden Kerben, ab SHIFT die verschobenen Toene.
+Der kleine Schalter COWS links oben klappt die Kuehe weg, dann fuellen die Kurven das ganze
+Display. Das Projekt merkt sich die Stellung.
 Das schmale Fenster daneben zeigt den Pegel: IN was hineingeht, FX den Effekt.
 
 DRUMS ALS SAITE

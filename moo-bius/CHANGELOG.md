@@ -4,6 +4,8 @@
 ### New
 - Level meter in its own window next to the display: IN on the left, effect on the right
 - DOWN, STILL and UP lamps above SPEED blink with every turn. Click them to flip the direction or stop
+- COWS switch in the display folds the cows away and gives the whole screen to the curves
+- Every plate has a label: EFFECT, MOTION, SOUND, MOOD, OUTPUT, LUCK
 ### Changed
 - Warmer sound: gentle saturation between the phaser stages, and the stages are spread like in a real pedal
 - WIDE and DRUNK keep the bass together, so it stays solid in mono. At RING, WIDE is still a clean interval

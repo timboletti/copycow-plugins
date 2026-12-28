@@ -13,6 +13,7 @@ Phaser, Flanger, Frequency Shifter und Ringmodulator in einer Kette (VST3, macOS
 - Mit SYNC haengen langsame Umlaeufe an der Songposition, dieselbe Stelle klingt beim Export wie beim Hoeren
 - `Source/Processor.cpp`: Parameter und Presets. Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen
 - `Source/Editor.cpp`: die Szene. Das Band ist ein echtes Moebiusband, nach einer Runde laeuft die Kuh auf der anderen Seite. Die Kurve rechts zeigt die Kerben des laufenden Klangs
+- COWS im Display ist kein Parameter, sondern wie LOOKS im Projekt und als letzte Wahl gespeichert (`cows` in `CowCore.h`)
 - Ziele der Modulation nie umsortieren, neue ans Ende von `kKnobNames`
 - `Source/Cow*`: Geruest aus DEJA-MOO, dazu MIDI-Eingang in `CowCore.h`
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Holz `amarant` und Fell `dexter` stehen in `design/farben.txt`
