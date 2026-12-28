@@ -41,8 +41,8 @@ Presetname      Oeffnet die Liste mit den Presets, < und > blaettern.
 Tonart, Oktave, Tonleiter   Antippen schaltet weiter, mit Umschalt zurueck.
 Klang           PLUCK, BASS, KEYS, BELL oder MIDI (stumm, spielt nur deinen Synth).
                 Presets und RANDOM lassen ihn in Ruhe.
-COWS            Kleiner Schalter unten rechts am Display. Aus zeigt nur Noten, Weg und
-                Abspielpunkt, ohne Kuh und Heu. Der Klang bleibt gleich.
+Kuh / Bloecke   Zwei Symbole oben rechts: Kuh und Heu oder nur Noten, Weg und
+                Abspielpunkt. Der Klang bleibt gleich.
 Oben rechts     Wie lang eine Runde ist, z. B. 18 HOPS = 1 BAR + 2/16.
 
 
