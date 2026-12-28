@@ -129,8 +129,25 @@
    ]
   },
   "nose-ring": {
-   "version": "1.13.0",
+   "version": "1.14.0",
    "changes": [
+    {
+     "version": "1.14.0",
+     "new": [
+      "MILK-SHAKE opens on the right, with tall curves. The bright one shows what reaches the target, the dim one the full shape",
+      "MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and its own. Click MAP, then the knob in the drawer",
+      "AUTO, STONED and SPACED OUT can be modulated",
+      "30 note values, odd ones like 5/8 and 7/16 too. Click the time for the whole list"
+     ],
+     "changed": [
+      "The MOD switch flips from left to right, just like the drawer",
+      "MILK-SHAKE: the 100 to 400 % slider sits right next to DEPTH, because that is what it multiplies",
+      "Your old projects and presets are converted and sound the same. Only where a modulator pushed the rate of the next one in SYNC, its steps are finer now"
+     ],
+     "fixed": [
+      "STONED or SPACED OUT at exactly 50 % was missing from saved presets"
+     ]
+    },
     {
      "version": "1.13.0",
      "new": [
@@ -218,16 +235,6 @@
      "version": "1.5.0",
      "changed": [
       "New look in the shared COPYCOW design"
-     ]
-    },
-    {
-     "version": "1.3.0",
-     "new": [
-      "Eight modulators and GRID for several targets",
-      "The window can be resized"
-     ],
-     "fixed": [
-      "The sound no longer drops out when you change MODE"
      ]
     }
    ]
