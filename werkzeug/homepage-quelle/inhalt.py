@@ -56,9 +56,9 @@ HINWEIS={'electric-cowbell':'PRESS HIT 1','mooseq':'PRESS HOLD FOR SOUND'}
 VER={'pitch-fork': '1.10.1', 'electric-cowbell': '2.2.1', 'mouh-saic': '1.7.2', 'mad-cow': '1.2.4', 'fat-cow': '1.1.3', 'graze': '2.0.0', 'filter-farm': '1.8.0', 'mooseq': '1.1.0', 'nose-ring': '1.10.1', 'pump-house': '0.7.1', 'mouhve-over': '0.7.3', 'tri-moo': '1.2.0', 'hay-wire': '1.0.1'}
 # Google Drive, Ordner COPYCOW PLUGINS. Die Kennung bleibt gleich, solange die Datei dort nur überschrieben wird.
 DRIVE={'electric-cowbell':'13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK','fat-cow':'1tfBPWYyrzQqk8PQQ8JGg1I6oAgJO-lhu','filter-farm':'15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4','graze':'1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY','hay-wire':'1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR','mad-cow':'15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1','mooseq':'1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5','mouh-saic':'1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh','mouhve-over':'1h3ZBL49_NovLhqVOySzqSUfkhLE8GwZ2','nose-ring':'1GAim0q6OMUTBJ9CXJWUkofqdfprinto9','pitch-fork':'13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd','pump-house':'194vS9pJqzHKOhIA40590x6J2jiJIkcHu','tri-moo':'1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO','ochs':'1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll'}
-VER['ochs']='1.2.0'; VER['milk-bar']='1.0.0'; VER['milky-way']='1.0.1'; VER['rumi-nate']='1.0.0'; DRIVE['milky-way']='1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT'; DRIVE['rumi-nate']='1xQH-t6PRGskD40k7TXnH1uxxe7g9Ndws'; DRIVE['milk-bar']='1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE'
+VER['ochs']='1.2.0'; VER['milk-bar']='1.0.0'; VER.update({'cow-rus':'1.0.0','deja-moo':'1.0.0','herd-again':'1.1.0','electric-cowbell':'2.3.0','fat-cow':'1.3.0','filter-farm':'1.9.0','graze':'2.1.0','mad-cow':'1.3.0','pitch-fork':'1.11.0'}); DRIVE.update({'cow-rus':'1UnEz_2mzhvqy55KqBKMbjJwOeGcT8VcQ','deja-moo':'1Gqa44E3stDXvLCx4l7dR4sqIkROA-avR','herd-again':'1oGZM2lp9VBCJCQ1qVYAoGpI3YygIRCne'}); VER['milky-way']='1.0.1'; VER['rumi-nate']='1.1.0'; DRIVE['milky-way']='1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT'; DRIVE['rumi-nate']='1xQH-t6PRGskD40k7TXnH1uxxe7g9Ndws'; DRIVE['milk-bar']='1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE'
 DL={k:(VER[k],'https://drive.google.com/uc?export=download&id='+v) for k,v in DRIVE.items()}
-FORMAT={'milky-way':'VST3','rumi-nate':'VST3','milk-bar':'Ableton Live with Max for Live','tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
+FORMAT={'cow-rus':'VST3','deja-moo':'VST3','herd-again':'VST3','milky-way':'VST3','rumi-nate':'VST3','milk-bar':'Ableton Live with Max for Live','tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
 P420='420 presets'; MS='MILK-SHAKE with eight modulators'
 MEHR={
 'pitch-fork':['40 controls instead of a handful','420 presets in 14 categories','CLEAN and TAPE engines','Formant, drive, stereo and its own LFO',MS],
@@ -188,11 +188,47 @@ A['milky-way']=dict(start=['Drop CC MILKY-WAY on a MIDI track and hold a chord.'
  ('WHAT RINGS',[('BODY','SHAPE goes from drum to glass, metal and gong'),('STRING','One string. SHAPE makes it stiff and crooked'),('CHORD','Five strings on every key. SHAPE picks the chord'),('OMEN','A dark FM voice. SHAPE is the type of filter here'),('LIGHT and DAMP','Bright or dark, and how fast it dies away'),('SPOT','Where it is bowed and picked up')]),
  ('THE COW',[('MOO','The sound moos, slowly, and the notes bend'),('STRAY','Every cow wanders off a little on her own'),('HERD','Two slightly detuned copies of each note, left and right'),('BULL','A low note underneath'),('SPACE','Reverb'),('SAY MOO','One moo, even without a key'),('HOLD','Notes keep going. Press the same key again to end one')]),MSM],
  tipp='The modulation wheel turns up MOO. Sustain pedal, pitch bend and velocity work, too.')
-A['rumi-nate']=dict(start=['Drop CC RUMI-NATE on a track. On a return track, turn GULP all the way up.','Click a stomach, in the cow or in the list on the right.','Play something, then press HOLD IT IN.'],
+A['rumi-nate']=dict(start=['Drop CC RUMI-NATE on a track. On a return track, turn DRY/WET all the way to WET.','Click a stomach, in the cow or in the list on the right.','Play something, then press HOLD IT IN.'],
  teile=[('THE FOUR STOMACHS',[('RUMEN','Deep space, huge and soft'),('RETICULUM','A spring that rattles with every hit'),('OMASUM','A plate, dense and smooth'),('ABOMASUM','Digital reverb from the 70s, grainy and warm')]),
- ('THE MAIN KNOBS',[('GULP','How much reverb'),('BELLY','Size of the room'),('DIGEST','Length of the tail'),('GAS','Density and movement'),('MOOD','Dark to bright'),('HOLD IT IN','Freezes the reverb. What you play next stays dry on top')]),
+ ('THE MAIN KNOBS',[('DRY/WET','Left is only your signal, right is only reverb'),('BELLY','Size of the room'),('DIGEST','Length of the tail'),('GAS','Density and movement'),('MOOD','Dark to bright'),('HOLD IT IN','Freezes the reverb. What you play next stays dry on top')]),
  ('THE EXTRAS',[('CHEW','The reverb comes up once more, in time, quieter and darker'),('BURP','When it gets quiet, the reverb swells up and drops'),('MOO','A vowel filter'),('TAIL FLICK','Swishes the reverb away in time, on the offbeats'),('HICCUP','The reverb gets stuck now and then'),('HERD','Several detuned reverbs, spread wide'),('NIGHT','Reverse reverb that breathes in towards the next beat')]),MSM],
- tipp='Tipping the cow can be automated. The parameter is called Tip The Cow.')
+ tipp='TIP THE COW has its own button. It can be automated, so she falls over right before the drop.')
+G+=[
+dict(id='cow-rus',name='COW-RUS',zusatz='SAY NO TO MONO',art='Stereo widener',bpm=100,ohne=1,
+ kurz='A widener that stretches a cow. The wider the sound, the longer she gets.',
+ lang='Put it on a synth, press I and turn up STRETCH. A chorus after the Juno-60 and a pair of detuned twins make the sound wide, while MONO SUB keeps the bass in the middle. Hold BOING to squeeze everything to mono, let go and it springs open.',
+ lack='#8a78b8',tinte=[S,S,S],regler=[],taster=[],schalter=''),
+dict(id='herd-again',name='HERD-AGAIN',zusatz='YOU HERD IT TWICE',art='Dual looping delay',bpm=100,ohne=1,
+ kurz='Two delays that loop, bounce and drift away in pitch. With balloons, ping-pong, a moon and a UFO.',
+ lang='Four modes, each with a scene of its own, and every echo flies through the picture right when you hear it. PITCH bends the echoes up or down, further with every repeat. Both sides can loop, run backwards or at half speed.',
+ lack='#c8b07a',tinte=[S,S,S],regler=[],taster=[],schalter=''),
+dict(id='deja-moo',name='DEJA-MOO',zusatz='HEARD THIS BULL BEFORE',art='Digital delay',bpm=100,ohne=1,
+ kurz='Every echo is a marble. It decides when it comes, how high it sounds and where it sits.',
+ lang='Let it roll new echoes until you hear something you like, then press KEEP IT. The pattern repeats, or plays the same marbles in a different order. Each echo plays the whole hit like a sampler, so pitched echoes stay clean.',
+ lack='#93a51e',tinte=[S,S,S],regler=[],taster=[],schalter='')]
+MEHR['cow-rus']=['Chorus after the Juno-60, two speeds','TWINS: one copy tuned up on the left, one down on the right','MONO SUB, SAFE and a mono meter against thin mixes','KICK leaves drum hits dry and in the middle','420 presets and '+MS]
+MEHR['herd-again']=['Four modes: SKY, PONG, MOON and UFO','LOOP, REVERSE and HALF for each side, plus OVERDUB','Tape that follows in pitch, or clean DIGI','Pull the picture to change time, pitch and width','420 presets and '+MS]
+MEHR['deja-moo']=['Patterns from 1 to 16 marbles','Pitches that slide, or snap to scales, chords and octaves','Click a marble to roll only that one','No latency','420 presets and '+MS]
+A['cow-rus']=dict(start=['Drop CC COW-RUS on a synth track.','Press I and turn up STRETCH. The wider, the longer the cow.','Hold BOING for a moment and let go.'],
+ teile=[('THE RED BUTTONS',[('I','Slow chorus after the Juno-60'),('II','Faster chorus. Both together shimmer fast'),('TWINS','Two copies, one a little higher on the left, one lower on the right'),('MONO','Lets you listen in mono. Remember to switch it off again')]),
+ ('THE KNOBS',[('STRETCH','Width. 100 % leaves it as it is, 0 % is mono. You can also pull the cow'),('SWAY and TROT','Depth and speed of the chorus'),('TUG and DAWDLE','How far the twins are detuned and how far they lag behind'),('CREAM','How much chorus and twins'),('MONO SUB','Everything below this frequency goes to the middle'),('KICK','Hits stay dry in the middle, only what follows gets wide'),('DRUNK and DUST','Wobble, noise and worn out tape')]),
+ ('IN THE DISPLAY',[('BOING','Hold for mono, let go and it springs open'),('SAFE','Narrows the sound before it gets thin in mono. Yellow means it is working'),('HQ','Best sound, needs more CPU'),('IN MONO','How well the sound survives in mono')]),MSM],
+ tipp='BOING can be automated in Ableton. It works well right before a drop.')
+A['herd-again']=dict(start=['Drop CC HERD-AGAIN on a track. On a return track, turn MIX all the way up.','Turn MODE and play something.','Turn PITCH away from the middle and listen to the echoes drift off.'],
+ teile=[('THE FOUR MODES',[('SKY','Two delays, A on the left, B on the right'),('PONG','The echo bounces from side to side'),('MOON','A runs into B and leaves a long trail'),('UFO','A and B keep swapping, and PITCH is at its strongest')]),
+ ('THE KNOBS',[('TIME A and B','Time of each side'),('REPEATS','How many echoes'),('PITCH','Bends the echoes up or down, the later the further'),('SPEED','Left they get faster and faster, right slower and slower'),('DIRT','Worn tape, or bitcrush with DIGI'),('SMEAR','Blurs the later echoes into a pad'),('DUCK','Echoes make room while you play')]),
+ ('BUTTONS AND SWITCHES',[('LOOP','Holds both sides as a loop'),('TAPE STOP','Slows the tape down and starts it again'),('DRUNK, STONED, SPACED OUT','Staggering, darker and later, or backwards and an octave up'),('DIGI','Clean and exact instead of tape')]),
+ ('IN THE DISPLAY',[('Drag a side','Outwards for time, up and down for pitch'),('Drag the middle','Outwards for width, up and down for repeats'),('LOOP, REVERSE, HALF','For each side on its own'),('OVERDUB','Plays new layers into the loop'),('LAST NOTE','Only the last note before a pause gets echoes'),('SCALE','PITCH snaps to the notes of a scale')]),MSM],
+ tipp='Double-click a side of the picture to set PITCH back to steady.')
+A['deja-moo']=dict(start=['Drop CC DEJA-MOO on a track. On a return track, turn MIX all the way up.','Turn DEJA MOO to the left and play. Every echo is new.','Heard something good? Press KEEP IT.'],
+ teile=[('THE MAIN KNOBS',[('DEJA MOO','Left rolls new echoes, the middle repeats the pattern, right shuffles it'),('TIME','Distance between the echoes'),('SPREAD','How far the pitches scatter. Fully left they stay on the original'),('STEPS','Slides, anything goes, or snaps to scale, chord and octaves'),('KEEP IT','Holds the pattern you just heard. Press again to let go')]),
+ ('THE SMALL KNOBS',[('LENGTH','1 to 16 marbles. Odd lengths run against the beat'),('JITTER','From right on the grid to stumbling'),('BIAS','Rather low or rather high echoes'),('REPEATS','1 to 14 echoes for each hit'),('TONE','Crystal clear on the left, fewer and fewer bits to the right')]),
+ ('IN THE DISPLAY',[('Click a marble','Rolls only this one'),('Click an empty spot','Makes the pattern longer'),('ROLL ALL','Rolls them all'),('SYNC and SCALE','In time with the song, and which scale')]),MSM],
+ tipp='Point at any knob and the display tells you what it does.')
+HQ=lambda t:('HQ',[('HQ','Button in the display. '+t),('Presets and RANDOM','Leave HQ as it is')])
+A['fat-cow']['teile'].append(HQ('Finer sound, with DIODE as a modelled circuit and TAPE as a modelled tape. Needs more CPU'))
+A['mad-cow']['teile'].append(HQ('Cleaner DIRT and ZAP. Needs more CPU'))
+A['filter-farm']['teile'].append(HQ('Finer sound, and Clean, Warm, Acid and Grit differ much more. Needs more CPU'))
 def neu(id,**a): next(g for g in G if g['id']==id).update(a)
 neu('graze',lang='The meadow has 64 patches, and each one is a pattern of its own. You choose the four genres in the corners, out of 16. Drag the cow around or let her wander, and the beat goes where she goes. GRAZE plays its own 808 and 909 sounds or sends MIDI to your Drum Rack or a TR-8S.')
 MEHR['graze']=['16 genres, four of them on the meadow at a time','Eleven lanes, from kick to ride','808 or 909 sounds, for all lanes or each on its own','Sends MIDI to a Drum Rack or a TR-8S','420 presets and '+MS]
@@ -213,10 +249,11 @@ A['mooseq']=dict(start=['Drop CC MOOSEQ on a MIDI track and press play. The herd
 GRUPPEN=[['electric-cowbell','nose-ring','tri-moo','milky-way'],     # Synths
 ['graze','mooseq','hay-wire'],                           # Muster
 ['ochs','milk-bar'],                                     # Modulation für Ableton Live
-['pitch-fork','filter-farm','mouh-saic','nose-ring','rumi-nate'],                # Klang verbiegen
+['pitch-fork','filter-farm','mouh-saic','nose-ring','cow-rus'],
+['herd-again','deja-moo','rumi-nate'],                   # Raum und Echo                # Klang verbiegen
 ['pump-house','mouhve-over'],                            # Platz machen
 ['fat-cow','mad-cow']]                                   # Dreck
-KAT=['SYNTHS','SEQUENCERS','MAX FOR LIVE','EFFECTS','DUCKERS','DISTORTION']   # Überschrift je Gruppe
+KAT=['SYNTHS','SEQUENCERS','MAX FOR LIVE','EFFECTS','DELAYS AND REVERB','DUCKERS','DISTORTION']   # Überschrift je Gruppe
 assert len(KAT)==len(GRUPPEN)
 # Freier Platz für ein angekündigtes Gerät: Gruppe -> (Name, Art, Text)
 BALD={}

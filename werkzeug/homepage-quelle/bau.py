@@ -95,9 +95,9 @@ def unterteil(hier=''):
 def startseite():
     von={g['id']:g for g in G}
     liste=''.join(f'<li class="kat"><h2>{KAT[n]}</h2><ul>'+''.join(f'<li><button type="button" data-waehle="{x}"><i aria-hidden="true"></i>{von[x]["name"]}</button></li>' for x in z)+'</ul></li>' for n,z in enumerate(GRUPPEN))
-    return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Seventeen free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
+    return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Twenty free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
 <section class="buehne start-b">
-<div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">SEVENTEEN BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
+<div class="stall"><div><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">TWENTY BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
 <div id="geraet" class="stand" data-geraet="pitch-fork"></div>{leiste('pitch-fork')}</div>
 <aside class="platte wahl schraub"><ul class="tiere" aria-label="Pick a device">{liste}</ul>
 <div class="info" aria-live="polite"><p id="i-kurz"><b></b> <span></span></p>{KNOPF.format(id='pitch-fork')}<p class="links"><a id="i-mehr" href="pitch-fork.html">Open its page</a><a href="#manual">Read the manual</a><a href="#manual" data-geschichte>Change history</a></p></div></aside></div>
