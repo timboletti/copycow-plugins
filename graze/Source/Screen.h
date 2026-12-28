@@ -161,18 +161,27 @@ struct GrazeEditor::Screen : Component, TooltipClient
         }
         if (proc.cows != 0) paintCow (g, s, cow, now, run);
         else { const auto q = at (cow); Path d; d.addQuadrilateral (q.x, q.y - 7, q.x + 7, q.y, q.x, q.y + 7, q.x - 7, q.y); g.setColour (s.drunk ? pink : Colours::white); g.fillPath (d); g.setColour (dark); g.strokePath (d, PathStrokeType (2)); }
-        // Kleiner Schieber: Kuh oder Heu
-        const bool cows = proc.cows != 0; const float X = mx + mw * 0.5f, Y = my + mh + 14; const Colour lit = cows ? mint : yellow, off (0xff7a6bc0);
-        text (g, "COW", X - 21, Y + 5, cows ? mint : off, 18, 2); text (g, "HAY", X + 21, Y + 5, cows ? off : yellow, 18); g.setColour (lit); g.drawRoundedRectangle (X - 14, Y - 6.5f, 28, 13, 6.5f, 1.4f); g.fillEllipse (X + (cows ? -11.0f : 3.0f), Y - 4, 8, 8);
+        paintView (g);
     }
-    Rectangle<float> viewBox() const { return { mx + mw * 0.5f - 56, my + mh + 2, 112, 26 }; }
+    // Ansicht wie bei HAY-WIRE: Kuhkopf oder Heustapel, das Gewaehlte leuchtet
+    void paintView (Graphics& g) const
+    {
+        static const char* face[] = { ".1.......1.", ".11.....11.", "11111111111", "..1.111.1..", "..1111111..", "...11111...", "..2222222..", "..22.2.22..", "...22222..." };
+        for (int i = 0; i < 2; ++i)
+        {
+            const bool on = (i == 0) == (proc.cows != 0); const float x = mx + mw * 0.5f - 26.5f + 27.0f * (float) i, y = my + mh + 3; g.setColour (Colour (on ? 0xff5b2f9c : 0xff1b1546)); g.fillRect (x, y, 26.0f, 23.0f); const Colour a = on ? Colours::white : Colour (0xff9d8fdc), b = on ? rose : a;
+            if (i == 0) { for (int r = 0; r < 9; ++r) for (int c = 0; c < 11; ++c) if (const char z = face[r][c]; z != '.') { g.setColour (z == '2' ? b : a); g.fillRect (x + 3.65f + (float) c * 1.7f, y + 3.9f + (float) r * 1.7f, 1.75f, 1.75f); } }
+            else { const int high[] = { 2, 4, 3 }; const Colour tint[] = { yellow, rose, Colour (0xff2df5d0) }; for (int k = 0; k < 3; ++k) for (int h = 0; h < high[k]; ++h) { g.setColour (on ? tint[k] : a); g.fillRect (x + 4 + (float) k * 6.5f, y + 16.5f - (float) h * 4, 5.0f, 3.0f); } }
+        }
+    }
+    Rectangle<float> viewBox() const { return { mx + mw * 0.5f - 27, my + mh + 2, 55, 25 }; }
 
     String getTooltip() override
     {
         const auto p = getMouseXYRelative().toFloat(); const bool euclid = proc.currentSettings().euclid; if (isMouseButtonDown()) return {};
         if (browser) return p.y < 40 && p.x > 820 ? "Back to the meadow." : p.x < 124 ? "Pick a group." : "Click a name to load it.";
         if (menu >= 0) return {};
-        if (viewBox().contains (p)) return "COW: watch her graze. HAY: no animals, the stacks show how much each field plays. Same sound.";
+        if (viewBox().contains (p)) return p.x < mx + mw * 0.5f ? "Shows the cow and the patterns. The sound stays the same." : "No cow: the haystacks show how much each field plays. The sound stays the same.";
         if (! euclid) for (int n = 0; n < 4; ++n) if (cornerBox (n).contains (p)) return "Click to choose the genre for this corner of the meadow.";
         if (p.y < 40) return p.x < mx + 26 ? "Previous preset." : p.x < mx + mw - 26 ? "Click to open the preset list." : p.x < mx + mw + 10 ? "Next preset." : p.x >= 752 && p.x < 840 ? "SOUND: built-in drums plus MIDI. MIDI: notes only. TR-8S: notes for the Roland on channel 10." : p.x >= 846 ? "Drag it into a clip slot to get four bars as MIDI." : "";
         if (p.x < mx + mw + 6) return euclid ? "Drag to change the rings: left and right turns them, up and down makes some of them shorter." : "Drag across the fields. Each one plays its own beat, further down is busier. Corners set the genres.";
@@ -279,7 +288,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
             menu = -1; repaint(); return;
         }
         if (! euclid) for (int n = 0; n < 4; ++n) if (cornerBox (n).expanded (3).contains (p)) { menu = n; repaint(); return; }
-        if (viewBox().contains (p)) { ed.setCows (proc.cows == 0); repaint(); return; }
+        if (viewBox().contains (p)) { ed.setCows (p.x < mx + mw * 0.5f); repaint(); return; }
         if (p.y < 40)
         {
             if (p.x < mx + 26) proc.loadPreset (proc.presetIndex - 1);

@@ -114,8 +114,8 @@ Die Punkte in den Feldern
 Was die Kuh zeigt
   Sie frisst im Stehen und laeuft, wenn der Beat wandert. Mit viel DRUNK schwankt sie.
   Bei jeder Kick geht das Maul auf. Der Ring unter ihr ist pink, solange WANDER an ist.
-COW / HAY
-  Kleiner Schieber unter der Weide. COW: die Kuh grast. HAY: keine Tiere, auf jedem Feld
+KUHKOPF / HEUSTAPEL
+  Zwei kleine Symbole unter der Weide. Kuhkopf: die Kuh grast. Heustapel: keine Tiere, auf jedem Feld
   stehen Heustapel. Gelb Kick, rosa Snare, Clap, Rim und Toms, tuerkis Hats und Ride. Je
   hoeher, desto mehr wird dort gespielt. Statt der Kuh ziehst du eine Raute. Der Klang
   bleibt gleich.
@@ -167,7 +167,8 @@ MOD
   Hebel unten = MILK-SHAKE ist offen.
 COPYCOW-Logo
   Maus darueber zeigt die Versionsnummer.
-  Daneben leuchtet eine rote Lampe, wenn es eine neuere Version gibt. Klick auf Lampe oder
+  Die Lampe daneben ist dunkel, solange alles aktuell ist, und leuchtet rot, wenn es eine
+  neuere Version gibt. Klick auf Lampe oder
   Logo zeigt im Display, was neu ist. GRAZE schaut hoechstens einmal am Tag nach und laedt
   nichts selbst. Rechtsklick auf das Logo schaltet das ab.
 
