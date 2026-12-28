@@ -756,8 +756,14 @@
    ]
   },
   "rumi-nate": {
-   "version": "1.4.0",
+   "version": "1.4.1",
    "changes": [
+    {
+     "version": "1.4.1",
+     "changed": [
+      "The window is a little wider, so there is more room on the plates and the small print is easier to read"
+     ]
+    },
     {
      "version": "1.4.0",
      "new": [
