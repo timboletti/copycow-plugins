@@ -947,8 +947,65 @@
    ]
   },
   "herd-again": {
-   "version": "1.2.1",
+   "version": "1.7.0",
    "changes": [
+    {
+     "version": "1.7.0",
+     "new": [
+      "MILK-SHAKE opens on the right and has tall curves. The bright one shows what reaches the knob, the dim one the full shape",
+      "MILK-SHAKE: every modulator can move RATE and DEPTH of every other one",
+      "Many more note values in MILK-SHAKE, up to 8 bars and with a few odd ones like 5/8 and 7/16. Click the time for the whole list",
+      "Drag the corner of the window to resize it"
+     ],
+     "changed": [
+      "WIDE and DUCK moved to SOUND, since both shape the echoes. OUTPUT is just MIX and ON now",
+      "MILK-SHAKE: the 100 to 400 % slider sits right next to DEPTH, because that is what it multiplies"
+     ]
+    },
+    {
+     "version": "1.6.0",
+     "new": [
+      "LOW CUT and HIGH CUT for the echoes, each with its own knob. They replace TONE, which could only do one of the two"
+     ],
+     "changed": [
+      "OUTPUT with WIDE, DUCK, MIX and ON sits at the bottom right, as on the other devices",
+      "DIGI moved next to MODE, and DRUNK, STONED and SPACED OUT are evenly spaced",
+      "The presets use the new filters, so some of them sound a little different"
+     ]
+    },
+    {
+     "version": "1.5.0",
+     "new": [
+      "A small level display next to the big one: IN is your sound, FX the echoes. It replaces the row of red lamps"
+     ],
+     "changed": [
+      "OUTPUT with WIDE, DUCK, MIX and ON now sits at the bottom left",
+      "The arrows for the next and previous preset stay in one place while you click",
+      "More room around every label, two screws per plate, and better looking switches"
+     ]
+    },
+    {
+     "version": "1.4.0",
+     "changed": [
+      "The controls sit on eight separate plates, each with a sign: ROUTE, ECHO, BEND, PLAY, SOUND, MOOD, OUTPUT and LUCK. The device is a little taller for that",
+      "With COWS off the rings light up on their own, without beads on them"
+     ]
+    },
+    {
+     "version": "1.3.0",
+     "new": [
+      "COWS, a small switch in the display. Off shows only the echoes: one ring each, lit exactly while it sounds, fading with it. Beads on the rings show the pitch",
+      "Every knob, button and switch explains itself when you rest the mouse on it"
+     ],
+     "changed": [
+      "The half circles behind the cows now follow the real loudness of each echo",
+      "RANDOM in MILK-SHAKE no longer picks MIX"
+     ],
+     "fixed": [
+      "MIX all the way right is only echoes now, even when MILK-SHAKE moves MIX",
+      "The scenes follow PITCH again: balloons, ball, moon jump and UFO beams bend up or down"
+     ]
+    },
     {
      "version": "1.2.1",
      "changed": [
