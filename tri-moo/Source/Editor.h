@@ -15,7 +15,7 @@ private:
     juce::String knobText (int) const override;
     void tickPanel() override;
     int soundOf (int c) const { return juce::jlimit (0, 23, juce::roundToInt (tri.value (TriProcessor::soundId (c)))); }
-    int hot = 0;                                 // Lampe an MASTER, zaehlt herunter
+    void paintMeter (juce::Graphics&); int hot = 0; float meter[2] {}, top[2] {}, loudest = 0; std::array<int, 5> bars {};   // Pegelanzeige: hot = rotes Feld, zaehlt herunter
     float led[3] {};
 public:
     copycow::UpdateLamp updates;                 // muss das letzte Member bleiben

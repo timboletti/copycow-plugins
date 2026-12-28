@@ -27,7 +27,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         for (int c = 0; c < 3; ++c)
         {
             const auto k = (size_t) c; const int h = proc.engine.hits[k]; glow[c] = jmax (0.0f, glow[c] - dt * (1.6f + (1 - s.cow[c].v[trimoo::Decay]) * 3)); duck[c] = jmax (0.0f, duck[c] - dt * 4);
-            if (h != seen[c]) { seen[c] = h; if (s.cow[c].on) { glow[c] = proc.engine.strength[k] > 0.8f ? 1.0f : 0.7f; if (c == 0) duck[1] = duck[2] = s.chase; } }
+            if (h != seen[c]) { seen[c] = h; if (s.cow[c].on) { glow[c] = proc.engine.strength[k] > 0.8f ? 1.0f : 0.7f; if (c == 0) for (int k : { 1, 2 }) duck[k] = s.cow[k].chase; } }
         }
     }
 

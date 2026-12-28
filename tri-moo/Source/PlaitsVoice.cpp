@@ -48,33 +48,37 @@ struct PlaitsVoice::Core
     static void operator delete (void* p) { std::free (p); }
     alignas (16) char memory[32768]; plaits::Voice voice; plaits::Patch patch; plaits::Modulations mods; plaits::Voice::Frame frames[block];
     Resampler resampler; float ready[block] {}; int readyAt = block; double rate = 48000;
-    int trigger = 0; float accent = 0.8f, gain = 0, gate = 0, env = 0, dcIn = 0, dcOut = 0, follow = 0; double sub = 0; bool held = false, high = false, down = false; int engine = -1;
+    int trigger = 0; float accent = 0.8f, gain = 0, gate = 0, env = 0, dcIn = 0, dcOut = 0, follow = 0; double sub = 0; bool held = false, high = false, down = false, rising = false; float rise = 1, amp = 1; int engine = -1;
 
     void init()
     {
         std::memset (memory, 0, sizeof (memory)); stmlib::BufferAllocator a (memory, sizeof (memory)); voice.Init (&a); std::memset (&patch, 0, sizeof (patch)); std::memset (&mods, 0, sizeof (mods));
-        readyAt = block; trigger = 0; gain = gate = env = dcIn = dcOut = follow = 0; sub = 0; held = high = down = false; engine = -1;
+        readyAt = block; trigger = 0; gain = gate = env = dcIn = dcOut = follow = 0; sub = 0; held = high = down = rising = false; rise = amp = 1; engine = -1;
     }
     void fill (const VoiceControls& c)
     {
         const bool holding = c.decay >= hold; patch.engine = c.engine; patch.harmonics = c.harmonics; patch.timbre = c.timbre; patch.morph = c.morph; patch.lpg_colour = c.colour; patch.decay = holding ? 0.5f : c.decay; patch.note = c.note; mods.note = 0;
-        if (trigger)   // eine neue Flanke braucht vorher einen Block Pause
+        // ATTACK: Note blendet ein, solange wartet das Ausklingen. Klingt noch etwas, geht es vorher in 3 ms weg
+        const float swell = attackSeconds (c.attack), step = block / (float) coreRate, amp0 = amp; const bool wait = trigger && swell > 0 && amp > 0;
+        if (wait) { rising = false; amp = std::max (0.0f, amp - 0.09f); }
+        else if (trigger)   // eine neue Flanke braucht vorher einen Block Pause
         {
-            if (high) high = false; else { trigger = 0; high = true; gate = 0.02f + 1.6f * c.decay * c.decay; env = 1; voice.set_accent (accent); }
+            if (high) high = false; else { trigger = 0; high = true; gate = 0.02f + 1.6f * c.decay * c.decay; env = 1; voice.set_accent (accent); rising = swell > 0; rise = rising ? 0.0f : 1.0f; }
         }
-        else if (high && ! held && (gate -= block / (float) coreRate) <= 0) high = false;
+        else if (high && ! held && ! rising && (gate -= block / (float) coreRate) <= 0) high = false;
         if (! high && ! held && ! trigger) down = false;
-        mods.trigger = high ? 1.0f : 0.0f; mods.trigger_patched = true; mods.level_patched = holding; mods.level = down || trigger ? accent : 0.0f;
+        mods.trigger = high ? 1.0f : 0.0f; mods.trigger_patched = true; mods.level_patched = holding || rising; mods.level = rising && ! holding ? (voice.enveloped() ? accent : 1.0f) : down || trigger ? accent : 0.0f;
+        if (rising && (rise += step / std::max (swell, step)) >= 1) { rise = 1; rising = false; } if (! wait) amp = rise * (0.4f + 0.6f * rise);
         voice.Render (patch, mods, frames, block); engine = c.engine;
         // Zupf- und Trommelmodelle klingen von selbst aus. DECAY verkuerzt sie zusaetzlich
-        const float fall = holding && held ? 1.0f : voice.enveloped() ? std::exp (-block / (float) coreRate / (0.05f * std::pow (2.0f, 8.0f * c.decay))) : 1.0f; const float next = env * fall, t = trim[c.engine];
+        const float fall = (holding && held) || rising ? 1.0f : voice.enveloped() ? std::exp (-block / (float) coreRate / (0.05f * std::pow (2.0f, 8.0f * c.decay))) : 1.0f; const float next = env * fall, t = trim[c.engine];
         const double inc = 440.0 * std::pow (2.0, (c.note - 81.0) / 12.0) / coreRate; const bool fm6 = c.engine >= 2 && c.engine <= 4;
         for (int i = 0; i < block; ++i)
         {
             const float o = frames[i].out * (1.0f / 32768); float a = frames[i].aux * (1.0f / 32768);
             if (fm6) { follow += (std::abs (o) - follow) * (std::abs (o) > follow ? 0.02f : 0.0006f); sub += inc; sub -= std::floor (sub); a = std::sin (6.2831853f * (float) sub) * follow * 1.5f; }   // FM6 hat im Original kein eigenes AUX: hier ein Sub
             const float e = env + (next - env) * (float) (i + 1) / block, x = (o + (a - o) * c.aux) * t * (voice.enveloped() ? e : 1.0f);
-            dcOut = x - dcIn + 0.9985f * dcOut; dcIn = x; ready[i] = dcOut;
+            dcOut = x - dcIn + 0.9985f * dcOut; dcIn = x; ready[i] = dcOut * (amp0 + (amp - amp0) * (float) (i + 1) / block);
         }
         env = next; readyAt = 0;
     }
@@ -85,7 +89,7 @@ PlaitsVoice::~PlaitsVoice() = default;
 void PlaitsVoice::prepare (double r) { core.reset (new Core); stmlib::Random::Seed (0x21); core->rate = r; core->init(); core->resampler.prepare (r); }
 int PlaitsVoice::latency (double r) { return std::abs (r - coreRate) < 1.0e-6 ? 0 : (int) std::lround ((Resampler::taps / 2) * r / coreRate); }
 void PlaitsVoice::trigger (float a, bool h) { core->trigger = 1; core->accent = a; core->held = h; core->down = true; }
-void PlaitsVoice::release() { core->held = false; core->gate = 0; }
+void PlaitsVoice::release() { core->held = core->rising = false; core->gate = 0; }
 void PlaitsVoice::render (const VoiceControls& c, float* out, int n) { auto& k = *core; auto source = [&] { if (k.readyAt >= block) k.fill (c); return k.ready[k.readyAt++]; }; for (int i = 0; i < n; ++i) out[i] = k.resampler.next (source); }
 void PlaitsVoice::setBank (int b, const uint8_t* d) { core->voice.SetUserData (2 + b, d); }
 const uint8_t* PlaitsVoice::builtInBank (int b) { return plaits::fm_patches_table[b]; }
