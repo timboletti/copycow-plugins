@@ -332,8 +332,34 @@
    ]
   },
   "graze": {
-   "version": "2.2.0",
+   "version": "2.4.0",
    "changes": [
+    {
+     "version": "2.4.0",
+     "new": [
+      "MOOD: three knobs that change how the beat behaves. DRUNK staggers and stumbles, STONED drags and forgets hits, SPACED OUT adds quiet echoes and jumps to far fields. Mix them as you like",
+      "The pattern shows what happens: dashed hits were forgotten, green ones are echoes",
+      "A small level display next to the big one. With MIDI or TR-8S it shows how hard the notes hit"
+     ],
+     "changed": [
+      "MILK-SHAKE, CHAOS and HUMAN are gone, WANDER and MOOD do that job now. Projects made with them still sound the same",
+      "Some presets use the new moods instead of CHAOS and HUMAN and sound a little different",
+      "New plates with more room, and the plug-in is a little wider"
+     ]
+    },
+    {
+     "version": "2.3.0",
+     "new": [
+      "A small LEVEL knob for each of the eleven sounds. It also makes the MIDI notes softer or louder, so it works with your own drums and a TR-8S",
+      "Two views, switched with the small symbols below the meadow: the cow, or haystacks without any animals. The higher a stack, the more is played there",
+      "Hover over any knob, button or part of the display and a short note tells you what you will hear"
+     ],
+     "changed": [
+      "The update light next to the badge is always there, dark when you are up to date",
+      "More room: the plug-in is a little wider and taller, the plates are sorted and carry black labels",
+      "Projects from 2.2 sound the same as before"
+     ]
+    },
     {
      "version": "2.2.0",
      "new": [
