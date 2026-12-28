@@ -1,6 +1,11 @@
 # Changelog
 
-Aktuelle Version: **1.11.0**
+Aktuelle Version: **1.12.0**
+
+## 1.12.0 (2026-12-28)
+
+### New
+- AUTO GAIN in the display of the effect: it stays about as loud as your dry signal, whatever preset or knob you choose. On in new instances, off in your old projects, so your mixes stay as they are
 
 ## 1.11.0 (2026-12-28)
 

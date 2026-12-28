@@ -64,6 +64,7 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
     for(int i=pMod;i<kNumParams;i++) v_[i]=def(i);     // projects from before the modulators
     for(int i=0;i<hd[1];i++){ float f; if(s->read(&f,4,&g)!=kResultOk||g!=4) return kResultFalse; if(i<kNumParams&&i!=pPluck&&i!=pBend&&std::isfinite(f)) v_[i]=f<0?0:f>1?1:f; }
     if(hd[1]<=pMod+20){ float t[kNumParams]; for(int i=0;i<kNumParams;i++) t[i]=v_[i]; upgradeFourMods(t); for(int i=0;i<kNumParams;i++) v_[i]=t[i]; }
+    if(hd[1]<=pAgc) v_[pAgc]=0;   // projects from before 1.12 keep their mix
     if(hd[0]==0x3152534E){ float o=v_[pDrive]; v_[pDrive]=o>.5f?(o-.5f)*2:0; }   // 1.0 stored Drive as -24..+24 dB
     char nm[32]={0}; if(s->read(nm,32,&g)==kResultOk&&g==32){ nm[31]=0; memcpy(name_,nm,32); int32 o=0; if(s->read(&o,4,&g)==kResultOk&&g==4&&!viewUp) { open_=o==1; if(s->read(&o,4,&g)==kResultOk&&g==4&&o>=40&&o<=200) scale_=o/100.f; case_=s->read(&o,4,&g)==kResultOk&&g==4&&o>=0&&o<3?o:0; } } return kResultOk; }
   tresult PLUGIN_API getState(IBStream* s) override { if(!s) return kInvalidArgument; int32 hd[2]={0x3252534E,kNumParams},g; if(s->write(hd,8,&g)!=kResultOk) return kResultFalse; for(auto& a:v_){ float f=a; s->write(&f,4,&g);} s->write(name_,32,&g); int32 o=open_; s->write(&o,4,&g); o=(int32)lroundf(scale_*100); s->write(&o,4,&g); o=case_; s->write(&o,4,&g); return kResultOk; }
@@ -100,7 +101,7 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
   tresult PLUGIN_API setComponentState(IBStream*) override { return kResultOk; }
   int32 PLUGIN_API getParameterCount() override { return kNumParams; }
   tresult PLUGIN_API getParameterInfo(int32 i,ParameterInfo& p) override { if(i<0||i>=kNumParams) return kInvalidArgument; memset(&p,0,sizeof p); p.id=i; u16(kParams[i].name,p.title,128); u16(kParams[i].name,p.shortTitle,128); u16(kParams[i].unit,p.units,128); p.stepCount=kParams[i].steps; p.defaultNormalizedValue=def(i); p.unitId=0;
-    p.flags=ParameterInfo::kCanAutomate; if(i==pBypass) p.flags|=ParameterInfo::kIsBypass; if(kParams[i].steps>1) p.flags|=ParameterInfo::kIsList; if(i==pBend||(i==pMidi&&syn_)) p.flags=ParameterInfo::kIsHidden|ParameterInfo::kCanAutomate; return kResultOk; }
+    p.flags=ParameterInfo::kCanAutomate; if(i==pBypass) p.flags|=ParameterInfo::kIsBypass; if(kParams[i].steps>1) p.flags|=ParameterInfo::kIsList; if(i==pBend||((i==pMidi||i==pAgc)&&syn_)) p.flags=ParameterInfo::kIsHidden|ParameterInfo::kCanAutomate; return kResultOk; }
   tresult PLUGIN_API getParamStringByValue(ParamID id,ParamValue v,String128 s) override { if(id>=kNumParams) return kInvalidArgument; char b[64]; formatParam(id,(float)v,b,64); u16(b,s,128); return kResultOk; }
   tresult PLUGIN_API getParamValueByString(ParamID id,TChar* s,ParamValue& v) override { if(id>=kNumParams||!s) return kInvalidArgument; char b[64]; int i=0; for(;s[i]&&i<63;i++) b[i]=(char)s[i]; b[i]=0; char w[64]; int st=kParams[id].steps;
     if(st){ for(int k=0;k<=st;k++){ formatParam(id,(float)k/st,w,64); if(!strcmp(w,b)){ v=(double)k/st; return kResultOk; } } return kResultFalse; }

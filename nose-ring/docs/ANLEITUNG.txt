@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.11.0
+COPYCOW NOSE-RING 1.12.0
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.11.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.12.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
@@ -97,6 +97,12 @@ DRIVE
 LEVEL
   Lautstaerke, bis +12 dB. Ganz links ist es stumm.
   Presets veraendern LEVEL nicht.
+
+AUTO GAIN (nur Effekt, oben im Display neben SAVE, ein Klick schaltet um)
+  Haelt den Effekt etwa so laut wie das trockene Signal. Die Zahl zeigt, wie viel gerade
+  leiser oder lauter gemacht wird. In Pausen bleibt die Korrektur stehen, der Ausklang wird
+  also nicht hochgezogen. LEVEL wirkt danach. In neuen Instanzen an, in Projekten von
+  frueher aus. Presets aendern den Schalter nicht.
 RANDOM
   Wuerfelt MODE, STRUCTURE, BRIGHT, DAMPING, POSITION, POLY und DRUNK und vergibt einen
   Namen. TUNE, MIX, AUTO, DRIVE und die Modulation bleiben, wie sie sind.

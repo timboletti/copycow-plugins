@@ -18,6 +18,7 @@ void formatParam(int id,float n,char* o,int z){
     case pLevel: if(n<=0) snprintf(o,z,"-inf dB"); else snprintf(o,z,"%+.1f dB",levelDb(n)); break;
     case pBypass: case pPluck: snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break;
     case pBend: snprintf(o,z,"%+.2f st",(n-.5f)*4); break;
+    case pAgc: snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break;
     case pMidi: snprintf(o,z,"%s",n>=.5f?"HIT":"TUNE"); break;
     default: if(id>=pMod){ int k=modWhat(id); if(k==mRange){ snprintf(o,z,"%d%%",100*(1+stepOf(id,n))); break; } if(k==mShape){ snprintf(o,z,"%s",kShapes[stepOf(id,n)]); break; } if(k==mTarget){ snprintf(o,z,"%s",kTargets[stepOf(id,n)]); break; } if(k==mOn){ snprintf(o,z,"%s",n>=.5f?"ON":"OFF"); break; } if(k==mSync){ snprintf(o,z,"%s",n>=.5f?"SYNC":"FREE"); break; }
         if(k==mDepth){ snprintf(o,z,"%+d%%",(int)lroundf(n*200-100)); break; } if(k==mRate){ snprintf(o,z,"%s | %.2f Hz",kModNote[modNote(n)],modHz(n)); break; } }
@@ -51,10 +52,11 @@ void Engine::prepare(double sr,bool synth){
   reset();
 }
 void Engine::reset(){
+  agC_[0]=1-expf(-6.2831853f*70/(float)sr_); agC_[1]=1-expf(-6.2831853f*1500/(float)sr_);
   inPos_=blk_=0; memset(inBuf_,0,sizeof inBuf_); memset(dryL_,0,sizeof dryL_); memset(dryR_,0,sizeof dryR_);
   memset(wetL_,0,sizeof wetL_); memset(wetR_,0,sizeof wetR_); memset(reverb_,0,sizeof reverb_);
   part_.Init(reverb_); onset_.Init(8.f/48000,160.f/48000,1600.f/48000,2000.f,.01f);
-  for(auto&m:mod_) m=Mod(); for(auto&m:modOut) m=0; for(auto&m:modRaw) m=0; struck_=false; follow_=0; ppq_=0; gate_=inEnv_=0; inhibit_=hitWait_=0; drv_=satX_[0]=satX_[1]=satF_[0]=satF_[1]=0; evR_=evW_=0; note_=pitchDrunk_=0; burst_=0; lvl_=0; keyed=false; model_=poly_=-1; fade_=0; ringing_=false; audition=false;
+  for(auto&m:mod_) m=Mod(); for(auto&m:modOut) m=0; for(auto&m:modRaw) m=0; struck_=false; follow_=0; ppq_=0; gate_=inEnv_=0; inhibit_=hitWait_=0; drv_=satX_[0]=satX_[1]=satF_[0]=satF_[1]=0; evR_=evW_=0; note_=pitchDrunk_=0; burst_=0; lvl_=0; keyed=false; ag_=agT_=1; agIn_=agOut_=agGate_=agRef_=agPk_=agAi_=agAo_=0; agAge_=0; agN_=0; autoDb=0; memset(agF_,0,sizeof agF_); model_=poly_=-1; fade_=0; ringing_=false; audition=false;
   freePpq_=0; lastStep_=INT64_MIN; due_=-1; sDrunkS_=sDrunkB_=sDrunkP_=0; mix_=-1;
   for(auto&s:scope) s.store(0,memory_order_relaxed); level=0;
 }
@@ -185,6 +187,19 @@ void Engine::ringsBlock(){
   blk_++;
 }
 
+// Called per sample with the dry signal and the mix before LEVEL. Ear weighting: less bass, a little more treble.
+void Engine::autoGain(float dl,float dr,float ol,float orr){
+  float x[4]={dl,dr,ol,orr}, e[2]={0,0}; for(int k=0;k<4;k++){ float a=x[k]-(agF_[k][0]+=(x[k]-agF_[k][0])*agC_[0]), b=a-(agF_[k][1]+=(a-agF_[k][1])*agC_[1]); a+=.58f*b; e[k>>1]+=a*a; }
+  agAi_+=e[0]; agAo_+=e[1]; agPk_=max(agPk_,max(fabsf(ol),fabsf(orr)));
+  if(++agN_<64) return; const float T=(float)(64/sr_), ei=agAi_/64, eo=agAo_/64; agN_=0; agAi_=agAo_=0;
+  // a turned knob or another preset: listen afresh, quickly at first
+  float mv=0; for(int i=0;i<=pDrive;i++) if(i!=pPluck){ mv+=fabsf(p_[i]-agLast_[i]); agLast_[i]=p_[i]; } if(mv>.02f) agAge_=min(agAge_,.12);
+  // the gate: 150 ms after the input falls 30 dB below its own level nothing moves any more
+  agRef_=max(ei,agRef_*expf(-T/6)); if(ei>1e-7f&&ei>agRef_*1e-3f) agGate_=.15f; else agGate_-=T;
+  if(agGate_>0){ agAge_+=T; const float a=1-expf(-T/(float)min(4.,max(.08,agAge_))); agIn_+=(ei-agIn_)*a; agOut_+=(eo-agOut_)*a; agPk_*=expf(-T/3);
+    if(agAge_>.04&&agIn_>1e-9f) agT_=min(4.f,max(.1f,sqrtf(agIn_/max(agOut_,1e-12f)))); if(agT_>1) agT_=max(1.f,min(agT_,.9f/max(agPk_,1e-6f))); }
+}
+
 void Engine::process(const float* inL,const float* inR,float* oL,float* oR,int n,const float* p,const Transport& t){
   Ftz ftz; p_=p; if(blk_==0){ for(int i=0;i<kNumParams;i++) pm_[i]=p[i]; gt_=powf(10.f,levelDb(p[pLevel])/20.f); } Transport tt=t; 
   float ot=p[pBypass]>=.5f?0.f:1.f, ks=1-expf(-1.f/(float)(sr_*.01));
@@ -202,6 +217,8 @@ void Engine::process(const float* inL,const float* inR,float* oL,float* oR,int n
     mix_+=(pm_[pMix]-mix_)*ks; gain_+=(gt_-gain_)*ks; on_+=(ot-on_)*ks;
     float gw=sinf(mix_*1.5707963f), gd=cosf(mix_*1.5707963f); if(synth_) gd=0;
     float byp=synth_?0:1;
-    oL[i]=on_*gain_*(dl*gd+wl*gw)+(1-on_)*dl*byp; oR[i]=on_*gain_*(drr*gd+wr*gw)+(1-on_)*drr*byp;
+    if(!synth_){ const bool ag=p[pAgc]>=.5f&&ot>0; if(ag||ag_!=1.f){ if(ag) autoGain(dl,drr,dl*gd+wl*gw,drr*gd+wr*gw); else { agT_=1; agAge_=0; agIn_=agOut_=0; if(fabsf(ag_-1)<5e-4f){ ag_=1; autoDb=0; } } ag_+=((ag?agT_:1.f)-ag_)*ks*.12f; if(ag_>1){ const float m=max(fabsf(dl*gd+wl*gw),fabsf(drr*gd+wr*gw)); if(m*ag_>.9f){ ag_=max(1.f,.9f/m); agT_=min(agT_,ag_); } }   // lifting never makes new peaks
+      if((i&63)==0&&ag_!=1.f) autoDb.store(20*log10f(ag_),memory_order_relaxed); } }
+    oL[i]=on_*gain_*ag_*(dl*gd+wl*gw)+(1-on_)*dl*byp; oR[i]=on_*gain_*ag_*(drr*gd+wr*gw)+(1-on_)*drr*byp;
   }
 }

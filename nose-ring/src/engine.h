@@ -24,7 +24,7 @@ class Engine {
   // for the display, written by the audio thread
   std::atomic<float> scope[kScope]; std::atomic<uint32_t> scopePos{0};
   std::atomic<float> modOut[kMods], modRaw[kMods], modded[16];     // modulator values, and the parameters after modulation
-  std::atomic<float> level{0}, shownNote{48}; std::atomic<bool> keyed{false};   /* a MIDI note has set the pitch */ std::atomic<uint32_t> strums{0};
+  std::atomic<float> level{0}, shownNote{48}; std::atomic<bool> keyed{false}; std::atomic<float> autoDb{0};   /* a MIDI note has set the pitch */ std::atomic<uint32_t> strums{0};
  private:
   void ringsBlock(); void modulate();
   struct Mod{ double ph=0; int64_t cyc=INT64_MIN; float a=0,b=0,env=0,out=0; } mod_[kMods]; float pm_[kNumParams]={0}, stepTune_=0, gt_=1, follow_=0; bool struck_=false, ringing_=false, wide_=false; double ppq_=0,bpm_=120; bool play_=false;
@@ -44,5 +44,7 @@ class Engine {
   int model_=-1, poly_=-1; float fade_=1; int chord_=0;
   double freePpq_=0; int64_t lastStep_=INT64_MIN; double due_=-1; int lastRate_=0; bool wasPlaying_=false;
   float drv_=0, satX_[2]={0,0}, satF_[2]={0,0}; float saturate(int c,float x,float g,float b);
-  float mix_=0, gain_=1, on_=1; uint32_t seed_=12345;
+  float mix_=0, gain_=1, on_=1;
+  // auto gain: loudness of dry and processed signal, compared only while something comes in
+  void autoGain(float dl,float dr,float ol,float orr); float ag_=1, agT_=1, agIn_=0, agOut_=0, agGate_=0, agRef_=0, agPk_=0, agLast_[16]={0}, agF_[4][2]={{0}}, agC_[2]={0}; double agAge_=0; int agN_=0; float agAi_=0, agAo_=0; uint32_t seed_=12345;
 };
