@@ -740,8 +740,46 @@
    ]
   },
   "cow-rus": {
-   "version": "1.0.0",
+   "version": "1.3.0",
    "changes": [
+    {
+     "version": "1.3.0",
+     "new": [
+      "DRUNK, STONED and SPACED OUT, to be mixed as you like. AMOUNT sets how far gone they are",
+      "Trippy presets for all three",
+      "COWS switch in the display: off shows a clean fan instead, bass at the bottom, highs at the top, as wide as it really sounds",
+      "Level meter for left and right in its own window next to the display",
+      "Hover over a knob, a button or the display for a short explanation"
+     ],
+     "changed": [
+      "New layout: one plate for each job, each with its own label. BOING and RANDOM are proper buttons on their own plates",
+      "MILK-SHAKE opens on the right, each modulator sits next to its own knobs",
+      "The arrows for the presets stay next to each other, so you can click through without moving the mouse",
+      "The window can be resized by dragging its corner",
+      "DRUNK used to be a knob. In your projects it is switched on and AMOUNT takes over the old value, so they sound the same. Presets that were only a tiny bit drunk are sober now"
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "new": [
+      "The display tells you when a knob needs I, II or TWINS switched on to do anything"
+     ],
+     "changed": [
+      "Plain knob names: WIDTH, DEPTH, DETUNE, MIX, RATE, DELAY and PUNCH instead of STRETCH, SWAY, TUG, CREAM, TROT, DAWDLE and KICK",
+      "DETUNE is much stronger, up to 60 cents each way instead of 25. Sounds with TWINS are detuned more than before, in saved projects too",
+      "The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
+     ],
+     "changed": [
+      "Fewer presets, but every one of them is different. Your own presets stay as they are",
+      "The DRUMS presets are properly wide now, KICK used to keep almost everything dry"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
