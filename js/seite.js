@@ -37,13 +37,11 @@
   function waehle(id) {
     if (g) g.weg(); R.style.setProperty('--lack', C.geraete[id].lack); g = C.aktiv = C.geraete[id].ohne ? new Bild(id) : new C.Geraet(stand, id, look);
     document.getElementById('i-titel').textContent = C.geraete[id].ohne ? 'PICTURE OF THE REAL PLUGIN' : 'ONLINE DEMO VERSION - PLUGIN DIFFERS';
-    satz(id); document.querySelectorAll('[data-manual]').forEach(function (m) { m.hidden = m.dataset.manual !== id; }); document.getElementById('i-man').textContent = C.geraete[id].name; document.querySelectorAll('[data-name]').forEach(function (m) { m.textContent = C.geraete[id].name; }); var k = document.getElementById('i-kurz'); if (k) { k.querySelector('b').textContent = C.geraete[id].art; k.querySelector('span').textContent = C.geraete[id].kurz; document.getElementById('i-mehr').href = id + '.html'; knopf(document.querySelector('.info .laden'), id); }
-    document.querySelectorAll('[data-waehle]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.waehle === id); });
+    satz(id); document.querySelectorAll('[data-manual]').forEach(function (m) { m.hidden = m.dataset.manual !== id; }); document.getElementById('i-man').textContent = C.geraete[id].name; document.querySelectorAll('[data-name]').forEach(function (m) { m.textContent = C.geraete[id].name; });
   }
   document.querySelectorAll('[data-spende]').forEach(function (a) { if (window.COPYCOW_SPENDE) { a.href = window.COPYCOW_SPENDE; a.hidden = false; } });
   document.querySelectorAll('[data-heu]').forEach(function (a) { a.hidden = !window.COPYCOW_SPENDE; });
   document.querySelectorAll('[data-laden]').forEach(function (a) { knopf(a, a.dataset.laden); });
-  document.querySelectorAll('[data-waehle]').forEach(function (b) { b.addEventListener('click', function () { var an = g && g.on; waehle(b.dataset.waehle); if (an && !g.m.direkt) g.schalte(true); }); });
   document.querySelectorAll('[data-look][type=button]').forEach(function (b) { b.addEventListener('click', function () { C.look(b.dataset.look); stand.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
   /* Links zur Anleitung klappen sie auf, der zur Change History auch das Fach darin */
   document.querySelectorAll('a[href="#manual"]').forEach(function (a) { a.addEventListener('click', function (o) {
@@ -51,15 +49,6 @@
     var h = document.querySelector('[data-manual]:not([hidden]) .geschichte'); o.preventDefault(); h.open = true; h.scrollIntoView({ block: h.offsetHeight > innerHeight - 100 ? 'start' : 'center' });
   }); });
   if (stand) waehle(stand.dataset.geraet);
-  /* Handy: die Tafel THE HERD kommt unter das Manual, Antippen führt zurück zum Gerät */
-  var liste = document.querySelector('.start-b .herdentafel'), man = document.getElementById('manual');
-  if (liste && man) {
-    var platz = liste.parentNode, schmal = matchMedia('(max-width:720px)'), ab = document.createElement('section');
-    ab.className = 'buehne start-b auswahl';
-    var um = function () { if (schmal.matches) { man.after(ab); ab.appendChild(liste); } else { platz.append(liste); ab.remove(); } };
-    um(); schmal.addEventListener('change', um);
-    liste.addEventListener('click', function (o) { if (schmal.matches && o.target.closest('[data-waehle]')) stand.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
-  }
   C.look(look, true);   // beim Laden nichts speichern, erst wenn jemand einen Look wählt
   document.querySelectorAll('.aelter').forEach(function (a) { a.addEventListener('click', function () { a.previousElementSibling.classList.add('alle'); a.hidden = true; }); });
   addEventListener('pagehide', function () { if (g) g.schalte(false); });
