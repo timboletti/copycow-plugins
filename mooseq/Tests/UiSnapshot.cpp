@@ -60,7 +60,7 @@ static int screenshots (const juce::String& folder)
     const auto mood = [&] (float drunk, float stoned, float spaced, float wild) { p.setValue ("drunk", drunk); p.setValue ("stoned", stoned); p.setValue ("spaced", spaced); p.setValue ("wild", wild); };
 
     run.chord ({ 45, 57, 64, 72 });
-    p.loadPreset (3 * presets::perBank + 11); p.setValue ("marbles", 30); run (423);
+    p.loadPreset (presets::find ("TIPSY CHILI")); p.setValue ("marbles", 30); run (423);
     bool ok = save (editor, folder + "/metall.png");
     press ("Wood");    p.toggleSleep (1); p.treat (3, chili); mood (1, 0, 0, 30); run (330); ok = save (editor, folder + "/holz.png") && ok;
     press ("Cowhide"); p.toggleSleep (1); mood (0, 1, 0, 40); run.chord ({ 76, 81 }); run (900); ok = save (editor, folder + "/fell.png") && ok;
@@ -185,12 +185,13 @@ int main (int argc, char** argv)
 
     // --- presets
     click (screen, { 120, 17 }); run (3); save (editor, name + "_list.png");
-    click (screen, { 40, 38 + 36 * 3 + 10 }); click (screen, { 118 + 152 * 2 + 10, 38 + 22 * 4 + 8 });
-    check (p.presetIndex() == 3 * 60 + 22, "a preset from the list"); click (screen, { 850, 17 });
-    click (screen, { 252, 17 }); check (p.presetIndex() == 3 * 60 + 23, "arrow right"); click (screen, { 14, 17 }); check (p.presetIndex() == 3 * 60 + 22, "arrow left");
+    click (screen, { 40, 38 + 36 * 3 + 10 }); click (screen, { 118 + 152 * 2 + 10, 38 + 22 * 2 + 8 });
+    const int picked = presets::firstOf (3) + 12;
+    check (p.presetIndex() == picked, "a preset from the list"); click (screen, { 850, 17 });
+    click (screen, { 252, 17 }); check (p.presetIndex() == picked + 1, "arrow right"); click (screen, { 14, 17 }); check (p.presetIndex() == picked, "arrow left");
 
     // --- KEEP: from here on every round is the same
-    p.loadPreset (6 * 60 + 6); set ("rate", 13); set ("skip", 0); set ("wild", 80);
+    p.loadPreset (presets::find ("WOBBLY FEAST")); set ("rate", 13); set ("skip", 0); set ("wild", 80);
     run (375 * 3); button ("Keep")->setToggleState (true, juce::sendNotificationSync);
     run (375); run.notes.clear(); run (375); auto one = run.notes; run.notes.clear(); run (375);
     check (one == run.notes && ! one.empty(), "KEEP: the same round again and again");
@@ -308,7 +309,7 @@ int main (int argc, char** argv)
     }
 
     // --- six cows, all moods
-    run.chord ({ 72, 76, 79 }); p.loadPreset (6 * 60 + 6); set ("drunk", 1); set ("stoned", 1); set ("spaced", 1); run (400);
+    run.chord ({ 72, 76, 79 }); p.loadPreset (presets::find ("WOBBLY FEAST")); set ("drunk", 1); set ("stoned", 1); set ("spaced", 1); run (400);
     check (p.view.cows == 6, "six keys, six cows"); save (editor, name + "_gone.png");
 
     // --- looks and size
@@ -332,6 +333,24 @@ int main (int argc, char** argv)
         Player other { q, t2 }; other.chord ({ 48, 60, 67, 72, 76, 79 }); run.notes.clear(); run (375 * 2); other (375 * 2);
         std::vector<int> a (run.notes.end() - 20, run.notes.end()), b (other.notes.end() - 20, other.notes.end());
         check (same && q.herdLine() == p.herdLine() && a == b, "a project saves belt, herd, name, and even the round kept with KEEP");
+
+        // A project made with 1.1, whose preset is no longer in the list, or is at another place in it
+        for (int recipe : { 202, 366 })
+        {
+            MooseqProcessor earlier; earlier.loadPreset (5);
+            const auto r = presets::recipe (recipe);
+            for (int i = 0; i < numSteps; ++i) earlier.setFoods (i, r.belt[(size_t) i]);
+            earlier.setValue ("gate", 37); earlier.setValue ("order", (float) r.order);
+            juce::MemoryBlock then; earlier.getStateInformation (then);
+            auto xml = juce::AudioProcessor::getXmlFromBinary (then.getData(), (int) then.getSize());
+            auto* extra = xml->getChildByName ("MOOSEQ"); extra->setAttribute ("preset", recipe); extra->setAttribute ("name", juce::String (r.name)); extra->setAttribute ("seed", "1366");
+            juce::AudioProcessor::copyXmlToBinary (*xml, then);
+            q.setStateInformation (then.getData(), (int) then.getSize());
+            bool kept = q.presetName() == juce::String (r.name) + " *" && q.presetIndex() == juce::jmax (0, presets::find (r.name)) && (presets::find (r.name) >= 0) == (recipe == 366);
+            for (int i = 0; i < numSteps; ++i) kept = kept && q.foods (i) == r.belt[(size_t) i];
+            for (int i = 0; i < earlier.getParameters().size(); ++i) kept = kept && std::abs (earlier.getParameters()[i]->getValue() - q.getParameters()[i]->getValue()) < 1.0e-4f;
+            check (kept, recipe == 366 ? "a 1.1 project finds its preset at the new place" : "a 1.1 project with a preset that is gone keeps name, food and every value");
+        }
 
         juce::XmlElement old ("COPYCOW_ARP");
         for (auto [id, v] : { std::pair { "rate", 7.0 }, { "gate", 25.0 }, { "wild", 90.0 }, { "marble", 1.0 }, { "mod1Depth", 0.8 } })

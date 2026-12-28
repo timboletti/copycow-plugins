@@ -423,7 +423,7 @@ static void marbleTest()
 
 static void presetTest()
 {
-    std::puts ("420 presets, 5000 times RANDOM");
+    std::puts ("Presets, 5000 times RANDOM");
     std::set<std::string> names; std::set<std::vector<int>> tunes;
     for (int i = 0; i < presets::total; ++i)
     {

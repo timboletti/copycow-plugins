@@ -1,12 +1,14 @@
 #pragma once
 #include "Types.h"
+#include <iterator>
 #include <random>
 #include <string>
 
-/** 420 presets, 7 banks of 60: hand-made belts, each with its own way through the herd. Not for the audio thread. */
+/** Hand-made belts, each with its own way through the herd. A recipe is a belt and a way; the presets are the
+    recipes that really differ from each other. Not for the audio thread. */
 namespace copycow::presets
 {
-inline constexpr int numBanks = 7, perBank = 60, total = numBanks * perBank;
+inline constexpr int numBanks = 7, perBank = 60, numRecipes = numBanks * perBank;
 inline constexpr std::array<const char*, numBanks> bankNames { "CLASSIC", "GROOVE", "BASS", "BOUNCE", "ODD LOOPS", "SPARSE", "GONE" };
 
 /** Everything a preset or RANDOM sets. */
@@ -49,9 +51,10 @@ inline const char* const belts[numBanks][10] = {
 inline const char* const firstNames[20] = { "DIZZY", "TIPSY", "HUNGRY", "LOOSE", "SUNBURNT", "RUSTY", "WOBBLY", "GIDDY", "CROOKED", "SNEEZY", "GRUMPY", "SPOTTED", "LAZY", "MUDDY", "NOSY", "SHAGGY", "CHEEKY", "BAREFOOT", "SLEEPY", "SALTY" };
 inline const char* const secondNames[numBanks][3] = { { "BREAKFAST", "PICNIC", "LADLE" }, { "HOOFBEAT", "BARN DANCE", "CANTEEN" }, { "BELLY", "PUMPKIN", "TROUGH" }, { "CHILI", "HICCUP", "POPCORN" }, { "LEFTOVERS", "CUTLERY", "SEVENTH COW" }, { "SIESTA", "NIGHT SNACK", "LAST BITE" }, { "FEAST", "MUNCHIES", "MUSHROOM" } };
 
-inline Preset make (int index)
+/** The number of a recipe never changes: seed, name and sound depend on it. */
+inline Preset recipe (int index)
 {
-    index = (index % total + total) % total;
+    index = (index % numRecipes + numRecipes) % numRecipes;
     const int bank = index / perBank, i = index % perBank, b = i % 10, v = i / 10;
     static constexpr int e8 = 10, t8 = 11, s16 = 13, t16 = 14, t32 = 16;
     struct Way { int order, climb, rate, gate, swing; };
@@ -96,13 +99,46 @@ inline Preset make (int index)
     return p;
 }
 
+/** The recipes in the list, sorted by bank. */
+inline constexpr int chosen[] = {
+    0, 3, 10, 20, 48, 57,
+    60, 62, 63, 64, 71, 77, 78, 79, 85, 103, 109,
+    120, 123, 126, 128, 129, 134, 137, 141, 142, 155, 161, 164, 167, 168,
+    181, 186, 187, 188, 189, 192, 193, 194, 195, 200, 201, 203, 205, 206, 208, 209, 220,
+    241, 243, 249, 265, 272, 278, 287, 288, 292, 295, 296,
+    300, 301, 302, 305, 311, 318, 319, 329, 333, 335, 337, 353, 354, 356, 357, 358,
+    362, 366, 368, 369, 374, 376, 377, 380, 395, 402, 405, 413, 419 };
+inline constexpr int total = (int) std::size (chosen);
+
+inline Preset make (int index)              { return recipe (chosen[(index % total + total) % total]); }
+inline constexpr int bankOf (int index)     { return chosen[index] / perBank; }
+/** Position of the bank's first preset; numBanks gives the end of the list. */
+inline constexpr int firstOf (int bank)
+{
+    int i = 0;
+    while (i < total && bankOf (i) < bank)
+        ++i;
+    return i;
+}
+/** Position of a preset, -1 if there is none of that name. */
+inline int find (const std::string& name)
+{
+    for (int i = 0; i < total; ++i)
+        if (make (i).name == name)
+            return i;
+    return -1;
+}
+
+/** The first one a new instance plays: something straight. */
+inline constexpr int start = 1;
+
 /** Something new to eat and another way through the herd, built on one of the hand-made belts so that it
     stays music. Everything that is about time and mood is left to the player. */
 inline Preset random (uint32_t seed)
 {
     std::mt19937 r (seed);
     const auto below = [&r] (int n) { return (int) (r() % (uint32_t) n); };
-    auto p = make (below (total));
+    auto p = recipe (below (numRecipes));
     for (auto& foods : p.belt)
     {
         static constexpr Food pot[] = { apple, apple, chili, salt, salt, pumpkin, turnip, marble, trough };

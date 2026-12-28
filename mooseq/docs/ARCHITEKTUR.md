@@ -11,7 +11,7 @@ Live nimmt vor einem Instrument nur eigene MIDI-Effekte und Max-for-Live-Geräte
   - `ArpEngine` – Raster, Swing, Transport, welcher Step wann spielt
   - `Herd` – die Musik als reine Funktion der Schrittnummer: Weg durch die Herde, Futter, WILD, Launen, KEEP
   - `Shaker` – MILK-SHAKE, je Schritt berechnet; `milkshake.h` kommt aus dem Design-Kit
-  - `Presets.h` – 420 Presets und RANDOM
+  - `Presets.h` – Presets und RANDOM
   - `Voices.h` – eingebauter Klang
   - `NoteOutput` – einzige Stelle, die Noten ausgibt; jede Note bekommt genau ein Note-off
 - `ShakeBank` – MILK-SHAKE-Presets

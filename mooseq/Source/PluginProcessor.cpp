@@ -99,7 +99,7 @@ MooseqProcessor::MooseqProcessor()
             modValues[(size_t) m][(size_t) part] = state.getRawParameterValue (modId (m, part));
         }
     output.ensureSize (32768);
-    loadPreset (3);                         // something straight to start with
+    loadPreset (presets::start);
     history.clear();
 }
 
@@ -614,9 +614,10 @@ void MooseqProcessor::setStateInformation (const void* data, int size)
     keepIsSet = true;                       // keepFrom is known, don't take another round
     state.replaceState (juce::ValueTree::fromXml (*xml));
 
-    preset = juce::jlimit (0, presets::total - 1, saved.getIntAttribute ("preset"));
-    const auto p = presets::make (preset);
+    // Up to 1.1 the number meant a recipe. The name decides; a preset that left the list keeps its name and all its values
+    const auto p = presets::recipe (saved.getIntAttribute ("preset"));
     name = saved.getStringAttribute ("name", juce::String (p.name)).substring (0, 40);
+    preset = juce::jmax (0, presets::find (name.toStdString()));
     dirty = saved.getIntAttribute ("dirty") != 0;
     jam = ! before1 && saved.getIntAttribute ("jam") != 0;
     seed = (uint32_t) saved.getStringAttribute ("seed", "1").getLargeIntValue();

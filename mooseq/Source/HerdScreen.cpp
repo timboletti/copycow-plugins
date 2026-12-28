@@ -845,9 +845,10 @@ void HerdScreen::paintList (juce::Graphics& g) const
         if (i == bank) { g.setColour (key); g.fillRect (r); }
         ScreenText::draw (g, presets::bankNames[(size_t) i], r.getX() + 7, r.getCentreY(), 20, i == bank ? juce::Colours::white : rose);
     }
-    for (int i = 0; i < presets::perBank; ++i)
+    const int first = presets::firstOf (bank);
+    for (int index = first; index < presets::firstOf (bank + 1); ++index)
     {
-        const int index = bank * presets::perBank + i;
+        const int i = index - first;
         const juce::Rectangle<int> r { listLeft + (i % listColumns) * listWidth, listTop + (i / listColumns) * listRow, listWidth - 4, listRow - 2 };
         const bool on = index == processor.presetIndex();
         if (on) { g.setColour (pink); g.fillRect (r); }
@@ -914,8 +915,9 @@ void HerdScreen::clickList (juce::Point<float> p)
         return;
     }
     const int column = ((int) p.x - listLeft) / listWidth, row = ((int) p.y - listTop) / listRow;
-    if (column < listColumns && row >= 0 && row < presets::perBank / listColumns)
-        processor.loadPreset (bank * presets::perBank + row * listColumns + column);
+    const int index = presets::firstOf (bank) + row * listColumns + column;
+    if (column < listColumns && row >= 0 && index < presets::firstOf (bank + 1))
+        processor.loadPreset (index);
 }
 
 void HerdScreen::lay (int place)
@@ -941,7 +943,7 @@ void HerdScreen::mouseDown (const juce::MouseEvent& e)
     if (p.y < 34)
     {
         if (p.x < 28)                                 processor.loadPreset (processor.presetIndex() - 1);
-        else if (p.x < 244)                           { bank = processor.presetIndex() / presets::perBank; listOpen = true; }
+        else if (p.x < 244)                           { bank = presets::bankOf (processor.presetIndex()); listOpen = true; }
         else if (p.x < 262)                           processor.loadPreset (processor.presetIndex() + 1);
         else if (chip (undoChip).contains (pixel))    processor.undo();
         else if (chip (clipChip).contains (pixel))    { drag = Drag::clip; message ("", "INTO A SLOT"); }

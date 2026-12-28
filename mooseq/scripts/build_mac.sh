@@ -79,7 +79,15 @@ pkgbuild --analyze --root "$STAGE/pkg" "$STAGE/components.plist" >/dev/null
 plutil -replace 0.BundleIsRelocatable -bool NO "$STAGE/components.plist"
 # Bis 0.3.0 hiess das Plugin anders. Zwei Kopien mit derselben Kennung verwirren den Host.
 printf '#!/bin/bash\nrm -rf "/Library/Audio/Plug-Ins/VST3/COPYCOW MOOSEQ.vst3"\nexit 0\n' > "$STAGE/scripts/preinstall"
-chmod +x "$STAGE/scripts/preinstall"
+# Liegt dasselbe Plugin noch im Benutzerordner, taucht es doppelt auf oder die alte Version wird geladen
+cat > "$STAGE/scripts/postinstall" <<S
+#!/bin/sh
+U="\$(stat -f %Su /dev/console 2>/dev/null)"
+H="\$(dscl . -read "/Users/\$U" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: //')"
+[ -n "\$H" ] && [ -d "\$H/Library/Audio/Plug-Ins" ] && rm -rf "\$H/Library/Audio/Plug-Ins/VST3/$NAME.vst3"
+exit 0
+S
+chmod +x "$STAGE/scripts/preinstall" "$STAGE/scripts/postinstall"
 pkgbuild --root "$STAGE/pkg" --scripts "$STAGE/scripts" --component-plist "$STAGE/components.plist" --identifier com.copycow.mooseq.vst3 --version "$VERSION" --install-location / "$DIST/$NAME $VERSION Installer.pkg"
 ditto "$VST3" "$STAGE/zip/$NAME.vst3"; cp docs/ANLEITUNG.txt "$STAGE/zip/"
 ditto -c -k --norsrc "$STAGE/zip" "$DIST/$NAME $VERSION macOS.zip"

@@ -1,4 +1,4 @@
-COPYCOW MOOSEQ 1.1.0
+COPYCOW MOOSEQ 1.2.0
 Feed the pattern
 
 MOOSEQ ist ein Arpeggiator mit einer Kuhherde. Jede Taste, die du haeltst, stellt eine Kuh
@@ -7,7 +7,7 @@ Heraus kommen immer nur Toene aus deinem Akkord.
 
 
 INSTALLIEREN
-"CC MOOSEQ 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOOSEQ 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -104,7 +104,7 @@ beim Abspielen und beim Export. Nur das Futter, das du von Hand auf eine Kuh zie
 
 
 OBEN IM DISPLAY
-< Name >    Preset wechseln. Klick auf den Namen zeigt alle 420.
+< Name >    Preset wechseln. Klick auf den Namen zeigt alle.
 UNDO        Zurueck zu dem, was du vorher hattest, bis zu 50 Schritte.
 HOLD        Der Akkord singt weiter, bis du einen neuen spielst.
 JAM         Ohne Tasten singt die Herde einen eigenen Akkord.

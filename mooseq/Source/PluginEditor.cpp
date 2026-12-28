@@ -216,6 +216,7 @@ MooseqEditor::MooseqEditor (MooseqProcessor& p) : AudioProcessorEditor (p), pane
 
     applySaved (true);
     startTimerHz (30);
+    updates.attach (panel, panel.badge, panel.screen.getBounds(), face->typeface, "mooseq", "MOOSEQ", JucePlugin_VersionString);
 }
 
 void MooseqEditor::applySaved (bool jump)

@@ -111,7 +111,7 @@ int main (int argc, char** argv)
         check (o.size() >= 6, "chord in, " + juce::String ((int) o.size()) + " arp notes out");
         // What the first preset serves, worked out here once more
         using namespace copycow;
-        const auto preset = presets::make (3);
+        const auto preset = presets::make (presets::start);
         std::vector<std::pair<int, int>> want;       // sample, pitch
         for (int step = 0, turn = 0; step < 8; ++step)
             if (const auto foods = preset.belt[(size_t) step]; foods != 0)

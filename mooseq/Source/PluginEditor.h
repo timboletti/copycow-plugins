@@ -3,6 +3,7 @@
 #include "MapOverlay.h"
 #include "MilkshakeDrawer.h"
 #include "HerdScreen.h"
+#include "updatelamp.h"
 
 /** The COPYCOW device at 100 %: housing and lettering are one rendered picture per look
     (see design/), the moving parts sit on top. */
@@ -34,6 +35,7 @@ public:
     HotSpot smaller { "Smaller" }, larger { "Larger" }, normal { "Size 90 %" };
     ModSwitch mod;
     HerdScreen screen;
+    HotSpot badge { "MOOSEQ " JucePlugin_VersionString };
 
 private:
     static juce::Image picture (int look);
@@ -41,7 +43,6 @@ private:
     MooseqProcessor& processor;
     juce::Image housing;
     int look = 1;
-    HotSpot badge { "MOOSEQ " JucePlugin_VersionString };
 
     DeviceKnob arp, rate, climb, gate, swing, wild, marbles, memory;
     DeviceButton skip, drunk, stoned, spaced, keep, random;
@@ -80,6 +81,8 @@ private:
     int size = 100, sizeWhenClosed = 0;     // 0: opening the drawer didn't have to shrink the window
     int mapping = -1;
     uint32_t seenLoads = 0;
+    ScreenText::Keep face;
+    copycow::UpdateLamp updates;            // last, so that it goes first
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MooseqEditor)
 };
