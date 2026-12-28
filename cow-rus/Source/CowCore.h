@@ -36,8 +36,8 @@ public:
     static void flag (Layout& l, const juce::String& id, const juce::String& name, bool def) { l.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, def)); }
     static void choice (Layout& l, const juce::String& id, const juce::String& name, const juce::StringArray& c, int def) { l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, 1 }, name, c, def)); }
     static juce::String cellIdFor (int slot, const juce::String& target)
-    {   // bis 1.1.0 hiessen die Regler anders. Die IDs bleiben, sonst verlieren Projekte ihre Modulation
-        static const juce::StringArray now { "WIDTH", "DEPTH", "DETUNE", "MIX", "RATE", "DELAY", "PUNCH" }, then { "STRETCH", "SWAY", "TUG", "CREAM", "TROT", "DAWDLE", "KICK" };
+    {   // bis 1.1.0 hiessen die Regler anders, AMOUNT war bis 1.2.0 DRUNK. Die IDs bleiben, sonst verlieren Projekte ihre Modulation
+        static const juce::StringArray now { "WIDTH", "DEPTH", "DETUNE", "MIX", "RATE", "DELAY", "PUNCH", "AMOUNT" }, then { "STRETCH", "SWAY", "TUG", "CREAM", "TROT", "DAWDLE", "KICK", "DRUNK" };
         const int i = now.indexOf (target); return "mod" + juce::String (slot + 1) + "To" + (i < 0 ? target.removeCharacters (" ") : then[i]);
     }
     static void addMods (Layout& l, const juce::StringArray& own, const std::array<int, 8>& firstTarget)
@@ -70,6 +70,7 @@ public:
     virtual void randomise() = 0;
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
+    virtual void convert (juce::ValueTree&) {}                               // alte Projekte umschreiben, bevor sie geladen werden
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
 
@@ -90,7 +91,7 @@ public:
             if (auto b = p->getBpm()) bpm = juce::jlimit (10.0, 999.0, *b);
             if (auto q = p->getPpqPosition()) { ppq = *q; playing = p->getIsPlaying(); }
         }
-        const auto m = modSettings (true); const double perSample = bpm / 60.0 / rate;
+        bpmNow.store (bpm, std::memory_order_relaxed); const auto m = modSettings (true); const double perSample = bpm / 60.0 / rate;
         float* left = audio.getWritePointer (0); const bool stereo = audio.getNumChannels() > 1; float* right = stereo ? audio.getWritePointer (1) : nullptr;
         const float relE = (float) std::exp (-1.0 / (0.08 * rate)), relF = (float) std::exp (-1.0 / (0.012 * rate)), attS = 1.0f - (float) std::exp (-1.0 / (0.03 * rate));
         for (int at = 0; at < total;)
@@ -161,22 +162,22 @@ public:
     void getStateInformation (juce::MemoryBlock& data) override
     {
         auto s = apvts.copyState(); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr);
-        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
+        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("cows", cows != 0, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
         if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
     }
     void setStateInformation (const void* data, int size) override
     {
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
-        auto s = juce::ValueTree::fromXml (*xml); apvts.replaceState (s);
+        auto s = juce::ValueTree::fromXml (*xml); convert (s); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); dirty = s.getProperty ("dirty", false);
         presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern verschieben sich. Die Regler kommen immer aus dem Projekt
-        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
+        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); cows = s.getProperty ("cows", true) ? 1 : 0; sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.5; }
+    double getTailLengthSeconds() const override { return 4; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}
@@ -186,7 +187,8 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     const juce::StringArray targets; const int numOwn;
     milkshake::Engine engineMod;
-    int presetIndex = 0, look = 0, sizePercent = 90; juce::String presetName; bool dirty = false, modOpen = false;
+    std::atomic<double> bpmNow { 120 }; int presetIndex = 0, look = 0, sizePercent = 90, cows = -1;   // cows: Bild im Display, -1 = wie zuletzt gewaehlt
+    juce::String presetName; bool dirty = false, modOpen = false;
     juce::Random random;
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
 

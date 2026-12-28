@@ -2,7 +2,8 @@
 //   I / II   Eimerketten-Chorus nach dem Juno-60: ein Dreieck, rechts umgedreht, 1,66 bis 5,35 ms bei 0,513 oder 0,863 Hz.
 //            Beide zusammen: 9,75 Hz und nur 3,3 bis 3,7 ms. Messwerte: github.com/pendragon-andyh/Juno60
 //   TWINS    links etwas hoeher, rechts etwas tiefer, leicht verzoegert. Der Lesekopf springt nur dort, wo die Welle passt
-// Danach Mitte und Seite: WIDTH, BOING (Feder: gehalten Mono, losgelassen ueber das Ziel hinaus), MONO SUB (Trennung 24 dB, Mitte bekommt dieselbe Phase), SAFE.
+// Danach die drei Zustaende, alle nur auf dem Effekt: DRUNK laesst Zeit und Tonhoehe torkeln, STONED bremst das Dreieck, wird dumpf und sackt ab,
+// SPACED OUT schickt Echos im Tempo des Songs hin und her, jedes ein Stueck hoeher. Dann Mitte und Seite: WIDTH, BOING (Feder: gehalten Mono, losgelassen ueber das Ziel hinaus), MONO SUB (Trennung 24 dB, Mitte bekommt dieselbe Phase), SAFE.
 // HQ: 4-fache statt 2-facher Ueberabtastung, echte Eimer mit eigenem Takt statt eines gleitenden Delays, laengere Interpolation.
 #pragma once
 #include "CowDsp.h"
@@ -11,13 +12,15 @@ namespace rus {
 
 struct Settings
 {
-    float width = .5f, sway = .5f, detune = .36f, mix = .5f, rate = .5f, delay = .35f, drunk = 0, sub = .55f, dust = 0, punch = 0;
-    bool one = true, two = false, twins = false, mono = false, safe = false, on = true, hq = false, boing = false;
+    float width = .5f, sway = .5f, detune = .36f, mix = .5f, rate = .5f, delay = .35f, amount = .5f, sub = .55f, dust = 0, punch = 0;
+    bool one = true, two = false, twins = false, mono = false, safe = false, on = true, hq = false, boing = false, drunk = false, stoned = false, spaced = false; double echo = 0.31;   // echo: Sekunden zwischen den Wiederholungen
 };
 inline double subHz (double v) { return v < 0.02 ? 0.0 : 20 * std::pow (25.0, v); }
 inline double rateOf (double v) { return std::pow (4.0, v * 2 - 1); }
 inline double centsOf (double v) { return 60 * std::pow (v, 1.575); }   // je Seite. Unten fein, oben kraeftig
 inline double delayMs (double v) { return v * 40; }
+// SPACED OUT: die Notenlaenge, die am naechsten an 0,31 s liegt
+inline double echoSeconds (double bpm) { double best = 60 / bpm; for (double b : { 0.5, 0.25, 0.125 }) if (std::abs (std::log (b * 60 / bpm / 0.31)) < std::abs (std::log (best / 0.31))) best = b * 60 / bpm; return cow::clamp (best, 0.05, 0.5); }
 
 // Fenster-Sinc-Interpolation. Tabelle einmal fuer alle
 template <int taps> class Sinc
@@ -117,16 +120,26 @@ struct Twin
     }
 };
 
+// Einfaches Delay fuer Absacken und Echos
+struct Line
+{
+    std::vector<double> v; int mask = 0, pos = 0;
+    void prepare (double samples) { int n = 256; while (n < (int) samples + 64) n *= 2; v.assign ((size_t) n, 0); mask = n - 1; pos = 0; }
+    void clear() { std::fill (v.begin(), v.end(), 0.0); }
+    void put (double x) { pos = (pos + 1) & mask; v[(size_t) pos] = x; }
+    double read (double d) const { return Sinc<16>::get().read (v.data(), mask, pos, std::max (8.0, d)); }
+};
+
 class Engine
 {
 public:
     cow::Resampler quality[2]; cow::Tap outL, outR; std::atomic<int> tapPos { 0 };
-    std::atomic<float> wave { 0 }, swing { 0 }, fastness { 0 }, hitNow { 0 }, brake { 1 }, together { 1 }, spread { 0 }, tipsyL { 0 }, tipsyR { 0 }, spring { 1 };   // fuers Display
+    std::atomic<float> wave { 0 }, swing { 0 }, fastness { 0 }, hitNow { 0 }, brake { 1 }, together { 1 }, spread { 0 }, tipsyL { 0 }, tipsyR { 0 }, spring { 1 }, sagNow { 0 };   // fuers Display
 
     void prepare (double sampleRate)
     {
         sr = sampleRate; const int stages = sr <= 50000 ? 1 : 0; for (int q = 0; q < 2; ++q) quality[q].prepare (stages + q); total = std::max (quality[0].latency, quality[1].latency); for (auto& q : quality) q.align (total, 0);
-        for (auto& b : chain) b.prepare(); for (auto& t : twin) t.prepare (sr); Sinc<16>::get(); Sinc<48>::get(); gate = {}; started = false; clear();
+        for (auto& b : chain) b.prepare(); for (auto& t : twin) t.prepare (sr); for (auto& t : climb) t.prepare (sr); for (auto& s : sagLine) s.prepare (0.05 * sr); for (auto& e : echo) e.prepare (0.8 * sr); Sinc<16>::get(); Sinc<48>::get(); gate = {}; started = false; clear();
         cDc = cow::Shelf::coef (12, sr); cHissL = cow::Shelf::coef (900, sr); cHissH = cow::Shelf::coef (7500, sr); lfo = 0; noise = {}; for (auto& s : stroll) s = {}; build();
     }
     int latency() const { return total; }
@@ -145,7 +158,8 @@ public:
             if (hit > 0.5) holdFor = holdLength; else if (holdFor > 0) --holdFor; const double want = holdFor > 0 ? 1.0 : hit; strike += (want - strike) * (want > strike ? kStrike : kLet); tr[(size_t) i] = strike;
             loud += (e - loud) * (e > loud ? kUp : kHiss);
             // Dreieck mit leicht runden Spitzen, dazu das Torkeln
-            lfo += freq / sr; if (lfo >= 1) lfo -= 1; const double tri = lfo < 0.25 ? 4 * lfo : lfo < 0.75 ? 2 - 4 * lfo : 4 * lfo - 4; soft += (tri - soft) * kRound; const double u = (i + 1) * inv;
+            const double st = P.stoned + (Q.stoned - P.stoned) * ((i + 1) * inv); double hang = 1; if (st > 1.0e-5) { stuck += 0.143 / sr; if (stuck >= 1) stuck -= 1; hang = 1 - 0.94 * st * cow::clamp (0.5 + 1.4 * std::sin (2 * cow::pi * stuck), 0, 1); }   // STONED bleibt immer wieder haengen
+            lfo += freq * hang / sr; if (lfo >= 1) lfo -= 1; const double tri = lfo < 0.25 ? 4 * lfo : lfo < 0.75 ? 2 - 4 * lfo : 4 * lfo - 4; soft += (tri - soft) * kRound; const double u = (i + 1) * inv;
             const double dr = P.drunk + (Q.drunk - P.drunk) * u; for (int k = 0; k < 4; ++k) walk[k] = stroll[k].tick ((k < 2 ? 1.3 : 0.55) * (1 + 0.23 * k) / sr, noise); for (int k = 0; k < 2; ++k) flutter[k] = stroll[4 + k].tick (6.5 / sr, noise);
             if (s.boing || spring1 != 1 || speed != 0)
             {   // Feder: zusammendruecken ohne Wackeln, loslassen mit
@@ -169,18 +183,32 @@ public:
         else { for (auto& c : cho) c.fill (0); if (! resting) { resting = true; for (auto& b : chain) b.reset(); rs.reset(); } }
         for (size_t c = 0; c < 2; ++c) lastTime[c] = time[c][(size_t) n - 1];
 
+        const bool woozy = P.woozy > 0 || Q.woozy > 0, floating = P.afloat > 0 || Q.afloat > 0 || Q.spaced > 0; if (! woozy && wasWoozy) { for (auto& s : stoneLp) s = {}; sagDepth = sagSeen = 0; } if (! floating && wasFloating) { for (auto& e : echo) e.clear(); for (auto& t : climb) t.reset (0.5, sr); } wasWoozy = woozy; wasFloating = floating;
         const bool twinsOn = P.twins > 1.0e-5 || Q.twins > 1.0e-5; int tap = tapPos.load (std::memory_order_relaxed);
         for (int i = 0; i < n; ++i)
         {
             const size_t I = (size_t) i; const double u = (i + 1) * inv; auto mixOf = [u] (double a, double b) { return a + (b - a) * u; };
-            const double tuck = mixOf (P.punch, Q.punch) * tr[I], wet = mixOf (P.wet, Q.wet) * (1 - tuck), wetOpen = openA + (openB - openA) * u, d0 = mixOf (P.dry, Q.dry), dry = d0 + (1 - d0) * std::max (tuck, 1 - wetOpen), cg = mixOf (P.chorus, Q.chorus), tg = mixOf (P.twins, Q.twins), hiss = mixOf (P.hiss, Q.hiss) * std::min (1.0, loud * 6); double y[2];
+            const double tuck = mixOf (P.punch, Q.punch) * tr[I], wet = mixOf (P.wet, Q.wet) * (1 - tuck), wetOpen = openA + (openB - openA) * u, d0 = mixOf (P.dry, Q.dry), dry = d0 + (1 - d0) * std::max (tuck, 1 - wetOpen), cg = mixOf (P.chorus, Q.chorus), tg = mixOf (P.twins, Q.twins), hiss = mixOf (P.hiss, Q.hiss) * std::min (1.0, loud * 6); double y[2], wv[2];
             for (size_t c = 0; c < 2; ++c)
             {
                 double w = cho[c][I] * cg;
                 const double tw = twin[c].tick (feed[c][I], total + shift[c][I], c ? driftDown : driftUp, sr, gate.hq); if (twinsOn) { double a, b, h; dull[c].tick (tw, coDull, a, b, h); w += mixOf (dullA, dullB) < 0.001 ? tw * tg : (tw + (a - tw) * mixOf (dullA, dullB)) * tg; }
                 if (hiss > 1.0e-7) { double z = noise.next(); z -= hissLow[c].tick (z, cHissL); w += hissHigh[c].tick (z, cHissH) * hiss; }
-                y[c] = raw[c][I] * dry + w * wet * wetOpen;
+                wv[c] = w;
             }
+            sagLine[0].put (wv[0]); sagLine[1].put (wv[1]);   // laeuft immer mit, sonst knackt das Einschalten
+            if (woozy)
+            {   // Absacken: schnell tiefer, langsam zurueck
+                const double in = mixOf (P.woozy, Q.woozy); sagDepth += (Q.stoned - sagDepth) * kSag; sagAt += 0.18 / sr; if (sagAt >= 1) sagAt -= 1; const double u2 = sagAt < 0.3 ? sagAt / 0.3 : (1 - sagAt) / 0.7, bend = 0.5 - 0.5 * std::cos (cow::pi * u2); sagSeen = bend * sagDepth;
+                for (size_t c = 0; c < 2; ++c) { double a, b, h; stoneLp[c].tick (sagLine[c].read (8 + sr * (0.001 + 0.030 * sagSeen)), coStone, a, b, h); wv[c] += (a - wv[c]) * in; }
+            }
+            if (floating)
+            {   // Echos springen auf die andere Seite und steigen dabei
+                const double so = mixOf (P.spaced, Q.spaced); far += (farTo - far) * kSag; const double e0 = echo[0].read (far * sr), e1 = echo[1].read (far * 1.5 * sr), back = 0.4 + 0.3 * so;
+                for (size_t c = 0; c < 2; ++c) { double z = wv[c] * mixOf (P.afloat, Q.afloat) + (c ? e0 : e1) * back; z -= airLow[c].tick (z, cAirL); z = airHigh[c].tick (z, cAirH); echo[c].put (std::tanh (climb[c].tick (z, 0, climbDrift, sr, false))); }
+                wv[0] += e0 * so * 0.9; wv[1] += e1 * so * 0.9;
+            }
+            for (size_t c = 0; c < 2; ++c) y[c] = raw[c][I] * dry + wv[c] * wet * wetOpen;
             // Mitte und Seite
             double mid = 0.5 * (y[0] + y[1]), side = 0.5 * (y[0] - y[1]); const double sb = mixOf (P.sub, Q.sub);
             { double lo, hi; const double all = midSplit.allpass (mid, coSub); sideSplit.tick (side, coSub, lo, hi); mid += (all - mid) * sb; side += (hi - side) * sb; }
@@ -193,24 +221,24 @@ public:
             xy += (y[0] * y[1] - xy) * kMeter; xx += (y[0] * y[0] - xx) * kMeter; yy += (y[1] * y[1] - yy) * kMeter;
         }
         tapPos.store (tap, std::memory_order_relaxed); if (broken) { broken = false; prepare (sr); }
-        const auto R = std::memory_order_relaxed; wave.store ((float) (lfo * 2 * cow::pi), R); swing.store ((float) depth, R); fastness.store ((float) freq, R); spring.store ((float) spring1, R); hitNow.store ((float) (strike * Q.punch), R); brake.store ((float) (1 + (guard - 1) * Q.safe), R); together.store ((float) (xx * yy > 1.0e-16 ? xy / std::sqrt (xx * yy) : 1.0), R); spread.store ((float) (mm + ss > 1.0e-10 ? std::sqrt (ss / (mm + ss)) : 0.0), R); tipsyL.store ((float) (walk[2] * Q.drunk), R); tipsyR.store ((float) (walk[3] * Q.drunk), R);
+        const auto R = std::memory_order_relaxed; wave.store ((float) (lfo * 2 * cow::pi), R); swing.store ((float) depth, R); fastness.store ((float) freq, R); spring.store ((float) spring1, R); hitNow.store ((float) (strike * Q.punch), R); brake.store ((float) (1 + (guard - 1) * Q.safe), R); together.store ((float) (xx * yy > 1.0e-16 ? xy / std::sqrt (xx * yy) : 1.0), R); spread.store ((float) (mm + ss > 1.0e-10 ? std::sqrt (ss / (mm + ss)) : 0.0), R); sagNow.store ((float) sagSeen, R); tipsyL.store ((float) (walk[2] * Q.drunk), R); tipsyR.store ((float) (walk[3] * Q.drunk), R);
         P = Q; dullA = dullB;
     }
 
 private:
-    struct Global { double dry = 1, wet = 0, chorus = 0, twins = 0, width = 1, sub = 0, punch = 0, safe = 0, stereo = 1, on = 1, drunk = 0, hiss = 0, drive = 0.5; } P, Q;
-    void clear() { for (auto& b : chain) b.reset(); twin[0].reset (0.75, sr); twin[1].reset (0.2, sr); midSplit = sideSplit = {}; for (auto& d : dull) d = {}; for (auto& h : hissLow) h = {}; for (auto& h : hissHigh) h = {}; for (auto& k : keep) k.fill (0); keepPos = 0; quick = slow = strike = loud = 0; holdFor = 0; mm = ss = xx = yy = xy = 0; guard = 1; soft = 0; spring1 = 1; speed = 0; resting = true; for (auto& w : walk) w = 0; for (auto& f : flutter) f = 0; for (auto& t : lastTime) t = 0.0035; }
+    struct Global { double dry = 1, wet = 0, chorus = 0, twins = 0, width = 1, sub = 0, punch = 0, safe = 0, stereo = 1, on = 1, drunk = 0, stoned = 0, spaced = 0, woozy = 0, afloat = 0, hiss = 0, drive = 0.5; } P, Q;
+    void clear() { for (auto& b : chain) b.reset(); twin[0].reset (0.75, sr); twin[1].reset (0.2, sr); midSplit = sideSplit = {}; for (auto& d : dull) d = {}; for (auto& h : hissLow) h = {}; for (auto& h : hissHigh) h = {}; for (auto& k : keep) k.fill (0); keepPos = 0; quick = slow = strike = loud = 0; holdFor = 0; mm = ss = xx = yy = xy = 0; guard = 1; soft = 0; spring1 = 1; speed = 0; resting = true; for (auto& s : sagLine) s.clear(); for (auto& e : echo) e.clear(); climb[0].reset (0.5, sr); climb[1].reset (0.3, sr); for (auto& s : stoneLp) s = {}; for (auto& a : airLow) a = {}; for (auto& a : airHigh) a = {}; sagAt = sagDepth = sagSeen = stuck = 0; far = farTo; wasWoozy = wasFloating = false; for (auto& w : walk) w = 0; for (auto& f : flutter) f = 0; for (auto& t : lastTime) t = 0.0035; }
     // Alles, was von der Rechenrate abhaengt. Fordert keinen Speicher an
     void build()
     {
         auto& rs = quality[gate.hq]; rs.reset(); fs = sr * rs.factor; for (auto& b : chain) b.reset(); cDcOs = cow::Shelf::coef (12, fs); dustFor = -1; auto one = [this] (double t) { return 1 - std::exp (-1 / (t * sr)); };
-        kUp = one (0.0005); kDown = one (0.022); kSlow = one (0.06); kStrike = one (0.0006); kLet = one (0.045); kHiss = one (0.35); kRound = one (0.004); kGlide = one (0.05); kWait = one (0.09); kMeter = one (0.12); kBite = one (0.03); kFree = one (0.4);
+        kUp = one (0.0005); kDown = one (0.022); kSlow = one (0.06); kStrike = one (0.0006); kLet = one (0.045); kHiss = one (0.35); kRound = one (0.004); kGlide = one (0.05); kWait = one (0.09); kMeter = one (0.12); kBite = one (0.03); kFree = one (0.4); kSag = one (0.35); cAirL = cow::Shelf::coef (220, sr); cAirH = cow::Shelf::coef (5200, sr); climbDrift = 1 - std::pow (2.0, 18.0 / 1200);
     }
     void plan (const Settings& s, int n)
     {
         const double k = started ? 1 - std::exp (-n / (0.012 * sr)) : 1; auto go = [k] (double& v, double w) { v += (w - v) * k; if (std::abs (v - w) < 1.0e-6) v = w; };
         const bool ch = s.one || s.two, both = s.one && s.two, any = ch || s.twins; const double share = ch && s.twins ? 0.74 : 1.0, m = any ? s.mix : 0;
-        go (Q.dry, std::cos (m * cow::pi / 2)); go (Q.wet, std::sin (m * cow::pi / 2)); go (Q.chorus, ch ? share * 1.12 : 0); go (Q.twins, s.twins ? share : 0); go (Q.width, s.width * 2); go (Q.sub, subHz (s.sub) > 0 ? 1 : 0); go (Q.punch, s.punch); go (Q.safe, s.safe ? 1 : 0); go (Q.stereo, s.mono ? 0 : 1); go (Q.on, s.on ? 1 : 0); go (Q.drunk, std::pow (s.drunk, 1.4)); go (Q.hiss, any ? s.dust * s.dust * 0.03 : 0); go (Q.drive, 0.45 + 1.5 * s.dust);
+        go (Q.dry, std::cos (m * cow::pi / 2)); go (Q.wet, std::sin (m * cow::pi / 2)); go (Q.chorus, ch ? share * 1.12 : 0); go (Q.twins, s.twins ? share : 0); go (Q.width, s.width * 2); go (Q.sub, subHz (s.sub) > 0 ? 1 : 0); go (Q.punch, s.punch); go (Q.safe, s.safe ? 1 : 0); go (Q.stereo, s.mono ? 0 : 1); go (Q.on, s.on ? 1 : 0); go (Q.drunk, s.drunk ? std::pow (s.amount, 1.4) : 0); go (Q.stoned, s.stoned ? s.amount : 0); go (Q.spaced, s.spaced && any ? s.amount : 0); go (Q.woozy, s.stoned ? 1 : 0); go (Q.afloat, s.spaced && any ? 1 : 0); farTo = s.echo; if (! started) far = farTo; coStone.set (19000 * std::pow (0.07, Q.stoned), sr, 0.6); go (Q.hiss, any ? s.dust * s.dust * 0.03 : 0); go (Q.drive, 0.45 + 1.5 * s.dust);
         const double goal = (both ? 9.75 : s.two ? 0.863 : 0.513) * rateOf (s.rate), kf = started ? 1 - std::exp (-n / (0.08 * sr)) : 1; if (ch || ! started) logF += (std::log (goal) - logF) * kf; freq = std::exp (logF); if (ch || ! started) depthTo = (both ? 0.2 : 1.845) * 2 * s.sway; if (! started) depth = depthTo;
         const double cents = centsOf (s.detune); go (detune, cents); driftUp = 1 - std::pow (2.0, detune / 1200); driftDown = 1 - std::pow (2.0, -detune / 1200);
         const double base = 0.0015 + 0.001 * delayMs (s.delay); waitTo[0] = base * 0.72 * sr; waitTo[1] = base * sr; if (! started) { wait[0] = waitTo[0]; wait[1] = waitTo[1]; }
@@ -219,9 +247,9 @@ private:
         const double f = subHz (s.sub); if (f > 0) { if (P.sub < 1.0e-6 || ! started) logSub = std::log (f); else logSub += (std::log (f) - logSub) * k; } if (logSub != subFor) { subFor = logSub; coSub.set (std::exp (logSub), sr, 0.70710678); }
         if (! started) { started = true; P = Q; dullA = dullB; }
     }
-    double sr = 48000, fs = 96000, lfo = 0, soft = 0, freq = 0.5, logF = -0.67, depth = 1.845, depthTo = 1.845, detune = 9, driftUp = 0, driftDown = 0, dust = 0, dustFor = -1, logSub = 4.8, subFor = -99, cDc = 0, cDcOs = 0, cHissL = 0, cHissH = 0, quick = 0, slow = 0, strike = 0, loud = 0, mm = 0, ss = 0, xx = 0, yy = 0, xy = 0, guard = 1, spring1 = 1, speed = 0, dullA = 0, dullB = 0;
-    double kUp = 0, kDown = 0, kSlow = 0, kStrike = 0, kLet = 0, kHiss = 0, kRound = 0, kGlide = 0, kWait = 0, kMeter = 0, kBite = 0, kFree = 0, wait[2] {}, waitTo[2] {}, walk[4] {}, flutter[2] {}, lastTime[2] {};
-    int total = 0, keepPos = 0, holdFor = 0, holdLength = 0; bool started = false, broken = false, resting = true; cow::QualityGate gate; Noise noise; Stroll stroll[6]; Bucket chain[2]; Twin twin[2];
-    cow::Coef coA, coB, coDull, coSub; cow::Split midSplit, sideSplit; std::array<cow::Svf, 2> dull; std::array<cow::Lowpass1, 2> hissLow, hissHigh; std::array<std::array<float, 512>, 2> keep {};
+    double sr = 48000, fs = 96000, lfo = 0, soft = 0, freq = 0.5, logF = -0.67, depth = 1.845, depthTo = 1.845, detune = 9, driftUp = 0, driftDown = 0, dust = 0, dustFor = -1, logSub = 4.8, subFor = -99, cDc = 0, cDcOs = 0, cHissL = 0, cHissH = 0, quick = 0, slow = 0, strike = 0, loud = 0, mm = 0, ss = 0, xx = 0, yy = 0, xy = 0, guard = 1, spring1 = 1, speed = 0, dullA = 0, dullB = 0, stuck = 0, sagAt = 0, sagDepth = 0, sagSeen = 0, far = 0.31, farTo = 0.31, climbDrift = 0;
+    double kUp = 0, kDown = 0, kSlow = 0, kStrike = 0, kLet = 0, kHiss = 0, kRound = 0, kGlide = 0, kWait = 0, kMeter = 0, kBite = 0, kFree = 0, kSag = 0, cAirL = 0, cAirH = 0, wait[2] {}, waitTo[2] {}, walk[4] {}, flutter[2] {}, lastTime[2] {};
+    int total = 0, keepPos = 0, holdFor = 0, holdLength = 0; bool started = false, broken = false, resting = true, wasWoozy = false, wasFloating = false; cow::QualityGate gate; Noise noise; Stroll stroll[6]; Bucket chain[2]; Twin twin[2], climb[2]; Line sagLine[2], echo[2];
+    cow::Coef coA, coB, coDull, coSub, coStone; cow::Split midSplit, sideSplit; std::array<cow::Svf, 2> dull, stoneLp; std::array<cow::Lowpass1, 2> hissLow, hissHigh, airLow, airHigh; std::array<std::array<float, 512>, 2> keep {};
 };
 } // namespace rus
