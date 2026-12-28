@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 (2026-12-28)
+
+### New
+
+- MILK-SHAKE opens on the right, each modulator sits next to its own knobs
+- COWS switch in the display hides the cows and gives the space to the curves
+- Hold the mouse over any knob, button or part of the display and it tells you what you will hear
+
+### Changed
+
+- New layout: every group has its own plate with a label: DRIVE, SHAPE, SPLIT, LUCK and OUTPUT
+- Nicer toggle switches, fewer and smaller screws, more room around the labels
+- The arrows for the presets stay next to each other in front of the name, so you can click through without moving the mouse
+- The update light is always there now: dark when everything is up to date, red when there is something new. The sound is the same as before
+
 ## 1.5.1 (2026-12-28)
 
 ### Fixed

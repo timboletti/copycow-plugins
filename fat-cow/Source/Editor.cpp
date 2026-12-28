@@ -6,7 +6,8 @@ struct FatEditor::Scope : Screen
 {
     Scope (FatEditor& e) : Screen (e.fatProc, 220), ed (e), proc (e.fatProc) { demo.prepare (48000); }
     using Settings = fat::Settings;
-    static constexpr float left = 14, top = 38, wide = 546, high = 134;
+    static constexpr float left = 14, top = 38, high = 134;
+    float wide() const { return proc.cows ? 546.0f : 850.0f; } float bandStep() const { return (wide() + 3) / 3; } float typeStep() const { return (wide() + 4) / 5; }   // ohne Kuehe gehoert das ganze Display der Kurve
 
     void tick() override
     {
@@ -36,17 +37,17 @@ struct FatEditor::Scope : Screen
     }
     void paintMain (Graphics& g) override
     {
-        const auto s = proc.liveSettings(); const int chosen = proc.shownBand(); header (g, 560, s.multi ? "BAND " + String (fat::kBandNames[chosen]) : live ? String ("IN / OUT") : String());
+        const auto s = proc.liveSettings(); const int chosen = proc.shownBand(); header (g, proc.cows ? 560.0f : 728.0f, s.multi ? "BAND " + String (fat::kBandNames[chosen]) : live ? String ("IN / OUT") : String());
         auto tag = [&] (const String& t, float x, float y, Colour c, int align = 0) { const float w = widthOf (pixel (18), t), x0 = align == 2 ? x - w : x; g.setColour (dark.withAlpha (0.82f)); g.fillRect (x0 - 4, y - 14, w + 8, 18.0f); text (g, t, x0, y, c, 18); };
-        if (! s.multi) scope (g, 3, { left, top, wide, high }, 2400, s, false);
+        if (! s.multi) scope (g, 3, { left, top, wide(), high }, 2400, s, false);
         else for (int b = 0; b < 3; ++b)
         {
-            const Rectangle<float> box (left + 183 * (float) b, top, 180, high); const int window[] = { 1900, 640, 190 }; scope (g, b, box, window[b], s, b == chosen); g.setColour (b == chosen ? pink : Colour (0xff3b2f78)); g.drawRect (box, b == chosen ? 2.5f : 1.0f);
+            const Rectangle<float> box (left + bandStep() * (float) b, top, bandStep() - 3, high); const int window[] = { 1900, 640, 190 }; scope (g, b, box, window[b], s, b == chosen); g.setColour (b == chosen ? pink : Colour (0xff3b2f78)); g.drawRect (box, b == chosen ? 2.5f : 1.0f);
             tag (fat::kBandNames[b], box.getX() + 9, box.getY() + 18, b == chosen ? yellow : pale); tag (String (fat::kTypeNames[s.band[b].type]) + " " + fat::kCowNames[s.band[b].cow] + " " + String (roundToInt (s.band[b].fat * 100)), box.getX() + 9, box.getBottom() - 7, mint);
-            if (b < 2) { const float f = b ? s.splitHigh : s.splitLow; const String t = f < 1000 ? String (roundToInt (f)) : String (f / 1000, 1) + "K"; const float w = widthOf (pixel (18), t) + 10, x = box.getRight() + 1.5f; g.setColour (hoverSplit == b ? purple : night); g.fillRect (x - w / 2, 95.0f, w, 20.0f); g.setColour (violet); g.drawRect (x - w / 2, 95.0f, w, 20.0f, 1.0f); text (g, t, x, 110, mint, 18, 1); }
         }
-        for (int i = 0; i < 5; ++i) { const float x = left + 110 * (float) i; const bool on = s.band[chosen].type == i; g.setColour (on ? pink : night); g.fillRect (x, 181.0f, 106.0f, 28.0f); text (g, fat::kTypeNames[i], x + 53, 202, on ? dark : mint, 23, 1); }
-        g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); paintMeadow (g, s, s.band[chosen].cow); paintHq (g);
+        if (s.multi) for (int b = 0; b < 2; ++b) { const float f = b ? s.splitHigh : s.splitLow; const String t = f < 1000 ? String (roundToInt (f)) : String (f / 1000, 1) + "K"; const float w = widthOf (pixel (18), t) + 10, x = left + bandStep() * (float) (b + 1) - 1.5f; g.setColour (hoverSplit == b ? purple : night); g.fillRect (x - w / 2, 95.0f, w, 20.0f); g.setColour (violet); g.drawRect (x - w / 2, 95.0f, w, 20.0f, 1.0f); text (g, t, x, 110, mint, 18, 1); }   // zuletzt, damit keine Kurve ueber die Zahl laeuft
+        for (int i = 0; i < 5; ++i) { const float x = left + typeStep() * (float) i, tw = typeStep() - 4; const bool on = s.band[chosen].type == i; g.setColour (on ? pink : night); g.fillRect (x, 181.0f, tw, 28.0f); text (g, fat::kTypeNames[i], x + tw / 2, 202, on ? dark : mint, 23, 1); }
+        if (proc.cows) { g.setColour (Colour (0xff3b2f78)); g.drawLine (574.5f, 12, 574.5f, 208, 1); paintMeadow (g, s, s.band[chosen].cow); } paintHq (g); paintCows (g);
     }
     // Die Weide zeigt die uebrigen Regler: TILT = Hang, BIAS = die Kuh steht schief, TONE = Mond oder Sonne, SUB KEEP = Erde unter den Hufen, MIX = wie durchsichtig sie ist
     void paintMeadow (Graphics& g, const Settings& s, int kind)
@@ -110,13 +111,20 @@ struct FatEditor::Scope : Screen
             for (int k = 0; k < 2; ++k) { const float age = std::fmod (t * 0.9f + (float) k * 0.5f, 1.0f); g.setColour (Colours::white.withAlpha ((1 - age) * (0.25f + 0.45f * f))); const float r = 2 + age * 7; g.fillEllipse (22 + age * 18 - r, 13 - age * 9 - r, 2 * r, 2 * r); }   // Dampf aus den Nuestern
         }
     }
-    int splitAt (Point<float> p) const { if (browser || proc.value ("multi") < 0.5f || p.y < 38 || p.y > 172) return -1; for (int b = 0; b < 2; ++b) if (std::abs (p.x - (left + 183 * (float) (b + 1) - 1.5f)) < 16 && p.y > 88 && p.y < 122) return b; return -1; }
+    int splitAt (Point<float> p) const { if (browser || proc.value ("multi") < 0.5f || p.y < 38 || p.y > 172) return -1; for (int b = 0; b < 2; ++b) if (std::abs (p.x - (left + bandStep() * (float) (b + 1) - 1.5f)) < 16 && p.y > 88 && p.y < 122) return b; return -1; }
     void clickMain (const MouseEvent& e) override
     {
-        const auto p = e.position; dragSplit = -1; if (clickHq (p)) return; dragSplit = splitAt (p);
+        const auto p = e.position; dragSplit = -1; if (clickHq (p) || clickCows (p)) return; dragSplit = splitAt (p);
         if (dragSplit >= 0) { auto* q = proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow"); q->beginChangeGesture(); start = q->getValue(); return; }
-        if (p.y >= 179 && p.x >= left && p.x < left + 550) { const int t = jlimit (0, 4, (int) ((p.x - left) / 110)); proc.setParam (FatProcessor::bandId ("type", proc.shownBand()), (float) t); proc.dirty = true; message ("TYPE", fat::kTypeNames[t]); return; }
-        if (proc.value ("multi") > 0.5f && p.y > 36 && p.y < 174 && p.x < 562) { proc.band = jlimit (0, 2, (int) ((p.x - left) / 183)); message ("BAND", fat::kBandNames[proc.band]); ed.redraw(); }
+        if (p.y >= 179 && p.x >= left && p.x < left + wide() + 4) { const int t = jlimit (0, 4, (int) ((p.x - left) / typeStep())); proc.setParam (FatProcessor::bandId ("type", proc.shownBand()), (float) t); proc.dirty = true; message ("TYPE", fat::kTypeNames[t]); return; }
+        if (proc.value ("multi") > 0.5f && p.y > 36 && p.y < 174 && p.x < left + wide() + 2) { proc.band = jlimit (0, 2, (int) ((p.x - left) / bandStep())); message ("BAND", fat::kBandNames[proc.band]); ed.redraw(); }
+    }
+    String hqHint() const override { return "Finer sound with real circuit and tape models for DIODE and TAPE. Needs more computer power."; }
+    String hintAt (Point<float> p) override
+    {
+        if (p.y >= 179 && p.x >= left && p.x < left + wide() + 4) { const char* const t[] = { "FOLD: loud parts fold back on themselves. Bright, buzzing, almost like a synth.", "DIODE: the classic guitar pedal, from warm to fuzzy.", "TAPE: rounds off peaks and highs, like a tape recorded too hot.", "OCTAVE: adds a second voice one octave up, raw and hollow.", "GLUE: gently presses everything together. Good on drums and whole mixes." }; return t[jlimit (0, 4, (int) ((p.x - left) / typeStep()))]; }
+        if (p.x < left + wide() + 2 && p.y > 36 && p.y < 174) return splitAt (p) >= 0 ? "Drag to move the border between two bands." : proc.value ("multi") > 0.5f ? "Click a band to give it its own FAT, effect and cow." : "Your sound: dashed before, solid after.";
+        return p.x > 576 && proc.cows ? "She shows your knobs: FAT fills her up, TILT makes a hill, BIAS makes her lean, TONE brings moon or sun." : "";
     }
     void mouseDrag (const MouseEvent& e) override { if (dragSplit < 0 || browser) return; auto* q = proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow"); q->setValueNotifyingHost (jlimit (0.0f, 1.0f, start + (float) (e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY()) / 260.0f)); proc.dirty = true; message (dragSplit ? "SPLIT HIGH" : "SPLIT LOW", String (roundToInt (proc.value (dragSplit ? "splitHigh" : "splitLow"))) + " HZ"); }
     void mouseUp (const MouseEvent&) override { if (dragSplit >= 0) proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow")->endChangeGesture(); dragSplit = -1; }
@@ -126,17 +134,18 @@ struct FatEditor::Scope : Screen
 
 //==============================================================================
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
-FatEditor::FatEditor (FatProcessor& p) : CowEditor (p, 712, "FAT-COW", "FULL FAT DISTORTION", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "FAT-COW"), fatProc (p)
+FatEditor::FatEditor (FatProcessor& p) : CowEditor (p, 804, "FAT-COW", "FULL FAT DISTORTION", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "FAT-COW"), fatProc (p)
 {
     setScreen (std::make_unique<Scope> (*this), 130);
-    auto add = [this] (const char* label, std::function<String()> id, float x, float y, float r, float ly, float font, int target) { addKnob ({ [label] { return String (label); }, std::move (id), x, y, r, ly, font, target, label }); };
+    auto add = [this] (const char* label, std::function<String()> id, float x, float y, float r, float ly, float font, int target, const char* tip) { addKnob ({ [label] { return String (label); }, std::move (id), x, y, r, ly, font, target, label, [tip] { return String (tip); } }); };
     auto fix = [] (const char* id) { return [id] { return String (id); }; };
-    add ("FAT", [&p] { return FatProcessor::bandId ("fat", p.shownBand()); }, 134, 488, 84, 601, 40, 0);
-    add ("TILT", fix ("tilt"), 424, 438, 40, 498, 25, 1); add ("BIAS", fix ("bias"), 536, 438, 40, 498, 25, 2); add ("TONE", fix ("tone"), 648, 438, 40, 498, 25, 3);
-    add ("SUB KEEP", fix ("sub"), 424, 562, 40, 622, 25, 4); add ("MIX", fix ("mix"), 536, 562, 40, 622, 25, 5); add ("OUT", fix ("out"), 648, 562, 40, 622, 25, 6);
-    for (int i = 0; i < 3; ++i) addPress ({ 244, 406 + 58 * i, 116, 52 }, fat::kCowNames[i], [this, i] { proc.setParam (FatProcessor::bandId ("cow", fatProc.shownBand()), (float) i); proc.dirty = true; say ("COW", fat::kCowNames[i]); });
-    addPress ({ 726, 418, 72, 90 }, "Auto Gain", [this] { toggle ("auto", "AUTO GAIN"); }); addPress ({ 836, 418, 72, 90 }, "3 Bands", [this] { toggle ("multi", "3 BANDS"); });
-    addPress ({ 724, 542, 76, 76 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 834, 542, 76, 76 }, "On", [this] { toggle ("on", "FAT-COW"); });
+    add ("FAT", [&p] { return FatProcessor::bandId ("fat", p.shownBand()); }, 126, 544, 92, 676, 44, 0, "How much distortion. With 3 BANDS on, it turns the band you picked in the display.");
+    add ("TILT", fix ("tilt"), 430, 464, 40, 532, 25, 1, "What gets distorted more: left the bass, right the highs. In the middle both the same."); add ("BIAS", fix ("bias"), 522, 464, 40, 532, 25, 2, "Pushes the sound off centre: hollow and uneven, up to spluttering. In the middle it is even."); add ("TONE", fix ("tone"), 614, 464, 40, 532, 25, 3, "Darker to the left, brighter to the right, after the distortion.");
+    add ("SUB KEEP", fix ("sub"), 456, 648, 40, 716, 22, 4, "Everything below this pitch stays clean, so the low end stays solid. All the way left is off."); add ("MIX", fix ("mix"), 564, 648, 40, 716, 22, 5, "Left only the clean sound, right only the distorted one."); add ("OUT", fix ("out"), 666, 648, 40, 716, 22, 6, "How loud it comes out. In the middle nothing changes.");
+    const char* cows[] = { "Gentle: soft and round.", "Normal: a bit of everything.", "Brutal: hard and mean." };
+    for (int i = 0; i < 3; ++i) addPress ({ 228, 450 + 68 * i, 122, 52 }, fat::kCowNames[i], [this, i] { proc.setParam (FatProcessor::bandId ("cow", fatProc.shownBand()), (float) i); proc.dirty = true; say ("COW", fat::kCowNames[i]); }, cows[i]);
+    addPress ({ 706, 420, 72, 90 }, "3 Bands", [this] { toggle ("multi", "3 BANDS"); }, "Splits the sound into low, mid and high. Each gets its own FAT, effect and cow. Pick them in the display."); addPress ({ 742, 604, 72, 90 }, "Auto Gain", [this] { toggle ("auto", "AUTO GAIN"); }, "Keeps the loudness the same, however far you turn FAT.");
+    addPress ({ 840, 426, 76, 76 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }, "Rolls a new sound."); addPress ({ 842, 610, 76, 76 }, "On", [this] { toggle ("on", "FAT-COW"); }, "Effect on or off."); addPress ({ 156, 394, 160, 24 }, "Level", {}, "How hard the effect is working right now.");
     finish();
 }
 int FatEditor::lights() const { auto b = [this] (const char* id) { return proc.value (id) > 0.5f ? 1 : 0; }; return b ("auto") | b ("multi") << 1 | b ("on") << 2 | roundToInt (proc.value (FatProcessor::bandId ("cow", fatProc.shownBand()))) << 3 | fatProc.shownBand() << 5; }
@@ -148,14 +157,15 @@ String FatEditor::knobText (int i) const
 void FatEditor::paintPanel (Graphics& g)
 {
     const int cow = roundToInt (proc.value (FatProcessor::bandId ("cow", fatProc.shownBand())));
-    for (int i = 0; i < 3; ++i) { handText (g, fat::kCowNames[i], 296, 432 + 58 * (float) i, 25, 0, ink); if (i == cow) light (g, { 250, 414 + 58 * (float) i, 36, 36 }, 1, true, 9); }
-    for (int i = 0; i < 5; ++i) light (g, { 723 + 36 * (float) i, 392, 20, 20 }, led[i], true, 9);
-    if (proc.value ("auto") > 0.5f) { light (g, { 728, 412, 68, 96 }, 1, false, 0); light (g, { 702, 451, 18, 18 }, 1, true, 8); } if (proc.value ("multi") > 0.5f) light (g, { 838, 412, 68, 96 }, 1, false, 0);
-    if (flash > 0) light (g, { 728, 546, 68, 68 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 838, 546, 68, 68 }, 1, true, 12);
-    handText (g, "AUTO GAIN", 762, 523, 20, 1, ink); handText (g, "3 BANDS", 872, 523, 20, 1, ink); handText (g, "RANDOM", 762, 634, 25, 1, ink); handText (g, "ON", 872, 634, 25, 1, ink);
+    tag (g, "DRIVE", 34, 385); tag (g, "SHAPE", 378, 385); tag (g, "SPLIT", 686, 385); tag (g, "LUCK", 822, 385); tag (g, "OUTPUT", 378, 569);
+    for (int i = 0; i < 3; ++i) { handText (g, fat::kCowNames[i], 281, 476 + 68 * (float) i, 27, 0, ink); if (i == cow) light (g, { 234, 458 + 68 * (float) i, 36, 36 }, 1, true, 9); }
+    for (int i = 0; i < 5; ++i) light (g, { 158 + 34 * (float) i, 396, 20, 20 }, led[i], true, 9);
+    if (proc.value ("multi") > 0.5f) light (g, { 707, 414, 70, 100 }, 1, false, 0); if (proc.value ("auto") > 0.5f) { light (g, { 744, 598, 68, 100 }, 1, false, 0); light (g, { 723, 603, 18, 18 }, 1, true, 8); }
+    if (flash > 0) light (g, { 844, 430, 68, 68 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 846, 614, 68, 68 }, 1, true, 12);
+    handText (g, "3 BANDS", 743, 532, 20, 1, ink); handText (g, "RANDOM", 879, 532, 20, 1, ink); handText (g, "AUTO GAIN", 778, 716, 22, 1, ink); handText (g, "ON", 880, 716, 22, 1, ink);
 }
 void FatEditor::tickPanel()
 {
     const float z = fatProc.engine.level.load(), want = proc.value ("on") > 0.5f && z > 0.01f ? jlimit (0.0f, 1.0f, 0.2f + 0.8f * std::log2 (jmax (z, 0.5f) * 2) / 6) : 0; glow += (want - glow) * (want > glow ? 0.7f : 0.2f);
-    bool changed = false; for (int i = 0; i < 5; ++i) { const float v = jlimit (0.0f, 1.0f, glow * 5 - (float) i); if (std::abs (v - led[i]) > 0.03f || (v == 0 && led[i] != 0)) { led[i] = v; changed = true; } } if (changed) redraw ({ 710, 382, 200, 42 });
+    bool changed = false; for (int i = 0; i < 5; ++i) { const float v = jlimit (0.0f, 1.0f, glow * 5 - (float) i); if (std::abs (v - led[i]) > 0.03f || (v == 0 && led[i] != 0)) { led[i] = v; changed = true; } } if (changed) redraw ({ 146, 384, 180, 44 });
 }

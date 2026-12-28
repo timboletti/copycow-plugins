@@ -7,7 +7,7 @@
 namespace cowui
 {
 using namespace juce;
-constexpr int W = 960, drawerHeight = 376;
+constexpr int W = 960, MW = 424, MH = 885, gap = 6;   // MW, MH: Schublade rechts, wird auf die Hoehe des Geraets gebracht
 const Colour ink (0xff14110f), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffb3a6ea), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
@@ -32,7 +32,7 @@ inline void handText (Graphics& g, const String& t, float x, float centreY, floa
 inline Image picture (const char* data, int size) { return ImageCache::getFromMemory (data, size); }
 inline std::unique_ptr<Drawable> vector (const char* data, int size) { auto xml = parseXML (String::fromUTF8 (data, size)); return xml ? Drawable::createFromSVG (*xml) : nullptr; }
 
-struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName; };
+struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName; std::function<String()> tip = {}; };
 
 class CowEditor;
 
@@ -45,13 +45,20 @@ struct Press : Component, SettableTooltipClient
 
 //==============================================================================
 // Display mit Kopfzeile und Preset-Liste
-struct Screen : Component
+struct Screen : Component, TooltipClient
 {
     Screen (CowProcessor& p, int height) : base (p), h (height) { setMouseCursor (MouseCursor::PointingHandCursor); }
     void message (const String& a, const String& b) { msgA = a; msgB = b; msgUntil = Time::getMillisecondCounter() + 1600; repaint(); }
     virtual void paintMain (Graphics&) = 0;
     virtual void clickMain (const MouseEvent&) = 0;
     virtual void tick() {}
+    virtual String hintAt (Point<float>) { return {}; }
+    String getTooltip() override
+    {
+        const auto p = getMouseXYRelative().toFloat(); if (browser) return p.x < listX - 6 && p.y > 36 ? "Kinds of presets." : ""; if (p.y < 34 && p.x < 52) return p.x < 28 ? "Previous preset." : "Next preset."; if (p.y < 34 && p.x < nameEnd) return "Click to see all presets.";
+        if (hqBox().expanded (6).contains (p)) return hqHint(); if (cowBox().expanded (4).contains (p)) return "Shows or hides the cows. The curves keep running, the sound stays the same."; return hintAt (p);
+    }
+    virtual String hqHint() const { return {}; }
     void paint (Graphics& g) override
     {
         g.setColour (dark); g.fillRect (3, 3, 874, h - 6); if (browser) paintBrowser (g); else paintMain (g);
@@ -59,14 +66,19 @@ struct Screen : Component
     }
     void header (Graphics& g, float right, const String& idle)
     {
-        const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 24); text (g, n, 34, 28, yellow, 24); text (g, ">", 44 + widthOf (pixel (24), n), 28, mint, 24);
-        nameEnd = 40 + widthOf (pixel (24), n);
+        const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 24); text (g, ">", 35, 28, mint, 24); text (g, n, 56, 28, yellow, 24);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
+        nameEnd = 58 + widthOf (pixel (24), n);
         if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 28, rose, 24, 2); } else text (g, idle, right, 28, pale, 22, 2);
     }
     // HQ oben rechts im Display: rosa = an
     static Rectangle<float> hqBox() { return { 826, 11, 42, 23 }; }
     void paintHq (Graphics& g) { const bool on = base.value ("hq") > 0.5f; g.setColour (on ? pink : night); g.fillRect (hqBox()); g.setColour (on ? pink : violet); g.drawRect (hqBox(), 1.0f); text (g, "HQ", hqBox().getCentreX(), 29, on ? dark : mint, 21, 1); }
     bool clickHq (Point<float> p) { if (! hqBox().expanded (6).contains (p)) return false; const bool on = base.value ("hq") < 0.5f; base.setParam ("hq", on ? 1.0f : 0.0f); message ("HQ", on ? "ON" : "OFF"); return true; }
+    // COWS: kleiner Schieber neben HQ. Aus = nur noch die Kurven
+    static Rectangle<float> cowBox() { return { 742, 11, 76, 23 }; }
+    void paintCows (Graphics& g) { const bool on = base.cows != 0; text (g, "COWS", 744, 28, on ? mint : pale, 18); const Rectangle<float> r (784, 15, 30, 15); g.setColour (on ? teal.withAlpha (0.45f) : night); g.fillRoundedRectangle (r, 7.5f); g.setColour (on ? mint : Colour (0xff6a58c4)); g.drawRoundedRectangle (r, 7.5f, 1.3f); g.setColour (on ? mint : pale); g.fillEllipse (on ? 801.5f : 786.5f, 17.5f, 10, 10); }
+    bool clickCows (Point<float> p) { if (! cowBox().expanded (4).contains (p)) return false; if (setCows) setCows (base.cows == 0); message ("COWS", base.cows ? "ON" : "OFF"); return true; }
+    std::function<void (bool)> setCows;
     static constexpr int cols = 4; static constexpr float rowH = 22, listX = 112; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return jmax (1, (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols)); }
     void paintBrowser (Graphics& g)
     {
@@ -86,7 +98,7 @@ struct Screen : Component
         const auto p = e.position;
         if (! browser)
         {
-            if (p.y < 34 && p.x < nameEnd + 24) { if (p.x < 28) base.loadPreset (base.presetIndex - 1); else if (p.x > nameEnd) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
+            if (p.y < 34 && p.x < nameEnd + 8) { if (p.x < 28) base.loadPreset (base.presetIndex - 1); else if (p.x < 52) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
             clickMain (e); return;
         }
         if (p.y < 36) { if (p.x > 800) browser = false; else if (p.x > 625 && p.x < 665) page = (page + pages() - 1) % pages(); else if (p.x > 755) page = (page + 1) % pages(); repaint(); return; }
@@ -116,18 +128,25 @@ public:
 
     void setScreen (std::unique_ptr<Screen>, int y);
     void addKnob (KnobSpec);
-    void addPress (Rectangle<int>, const String& name, std::function<void()>);
+    void addPress (Rectangle<int>, const String& name, std::function<void()>, const String& tip = {});
     void finish();                                 // nach allen Reglern aufrufen
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
     void say (const String& a, const String& b) { screen->message (a, b); }
     void setMapping (int slot); void assign (int target, bool add);
-    void setLook (int); void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
+    void setLook (int); void setCows (bool); void tag (Graphics&, const String&, float x, float y); int widthFor (bool open) const { return W + (open ? gap + roundToInt ((float) MW * (float) H / (float) MH) : 0); }
+    void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;
     CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, closedSize = 0, autoSize = 0, state = -1, flash = 0;
     std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130;
-    TooltipWindow tooltips { this, 400 };
+    struct TipLook : LookAndFeel_V4
+    {
+        static TextLayout layout (const String& t, float w) { AttributedString s; s.append (t, pixel (17), Colour (0xff7ffbe0)); s.setWordWrap (AttributedString::byWord); TextLayout l; l.createLayout (s, w); return l; }
+        Rectangle<int> getTooltipBounds (const String& t, Point<int> at, Rectangle<int> area) override { const auto l = layout (t, 300); const int w = (int) std::ceil (l.getWidth()) + 20, h = (int) std::ceil (l.getHeight()) + 11; return Rectangle<int> (at.x > area.getCentreX() ? at.x - w - 12 : at.x + 18, at.y > area.getCentreY() ? at.y - h - 8 : at.y + 18, w, h).constrainedWithin (area); }
+        void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
+    } tipLook;
+    TooltipWindow tooltips { this, 700 };
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

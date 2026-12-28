@@ -45,15 +45,16 @@ struct MadEditor::Chain : Screen
     }
     void paintMain (Graphics& g) override
     {
-        const auto s = proc.liveSettings(); paintHq (g); header (g, 812, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
+        const auto s = proc.liveSettings(); paintHq (g); paintCows (g); header (g, 728, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
+        const float room = proc.cows ? 62.0f : 0.0f;   // Platz fuer die Kuh neben der Kurve
         const float loud = Decibels::decibelsToGain ((s.out - 0.5f) * 24);   // OUT macht die Kurven hoeher oder flacher
         for (int i = 0; i < kSlots; ++i)
         {
-            const float x0 = left (i), x1 = right (i), w = x1 - x0; const auto& p = s.pedal[i]; const bool held = grab == i; g.setColour (held ? Colour (0xff2b1f5c) : Colour (0xff120e30)); g.fillRect (x0, 36.0f, w, 82.0f); g.setColour (Colour (0xff3b2f78)); g.drawLine (x0, 77.5f, x1 - 62, 77.5f); if (held) { g.setColour (yellow); g.drawRect (x0, 36.0f, w, 82.0f, 2.0f); }
+            const float x0 = left (i), x1 = right (i), w = x1 - x0; const auto& p = s.pedal[i]; const bool held = grab == i; g.setColour (held ? Colour (0xff2b1f5c) : Colour (0xff120e30)); g.fillRect (x0, 36.0f, w, 82.0f); g.setColour (Colour (0xff3b2f78)); g.drawLine (x0, 77.5f, x1 - room, 77.5f); if (held) { g.setColour (yellow); g.drawRect (x0, 36.0f, w, 82.0f, 2.0f); }
             const auto& t = e.tap[i + 1]; float peak = 0.05f; for (int k = 0; k < window; k += 2) peak = jmax (peak, std::abs (t.get (start + k))); zoom[i] += (0.9f / peak - zoom[i]) * (0.9f / peak < zoom[i] ? 0.6f : 0.25f);
-            const float ww = w - 62; Path q; const int n = (int) ww; for (int k = 0; k <= n; ++k) { const int a = start + k * window / n, b = start + (k + 1) * window / n; float v = 0; for (int z = a; z < b; ++z) if (std::abs (t.get (z)) > std::abs (v)) v = t.get (z); const float y = 77 - jlimit (-1.0f, 1.0f, v * zoom[i] * loud) * 38; if (k) q.lineTo (x0 + (float) k, y); else q.startNewSubPath (x0, y); }
+            const float ww = w - room; Path q; const int n = (int) ww; for (int k = 0; k <= n; ++k) { const int a = start + k * window / n, b = start + (k + 1) * window / n; float v = 0; for (int z = a; z < b; ++z) if (std::abs (t.get (z)) > std::abs (v)) v = t.get (z); const float y = 77 - jlimit (-1.0f, 1.0f, v * zoom[i] * loud) * 38; if (k) q.lineTo (x0 + (float) k, y); else q.startNewSubPath (x0, y); }
             { Graphics::ScopedSaveState save (g); g.reduceClipRegion (Rectangle<float> (x0, 36, w, 82).toNearestInt()); if (p.on) { g.setColour (teal.withAlpha (0.2f)); g.strokePath (q, PathStrokeType (6, PathStrokeType::curved)); g.setColour (mint); g.strokePath (q, PathStrokeType (2, PathStrokeType::curved)); } else { const float d[] = { 4, 4 }; Path dashed; PathStrokeType (1.4f).createDashedStroke (dashed, q, d, 2); g.setColour (Colour (0xff6a58c4)); g.fillPath (dashed); } }
-            paintEarth (g, { x0, 36, w, 82 }, s.sub); { const float solid = p.on ? 0.2f + 0.8f * s.mix : 1; if (solid < 0.995f) g.beginTransparencyLayer (solid); petCow (g, { x0, 36, w, 82 }, p, mad::strength (p.amount, s.mad), time + (float) i * 1.7f); if (solid < 0.995f) g.endTransparencyLayer(); } paintMud (g, { x0, 36, w, 82 }, s.dirt, p.on, i);
+            if (proc.cows) { paintEarth (g, { x0, 36, w, 82 }, s.sub); { const float solid = p.on ? 0.2f + 0.8f * s.mix : 1; if (solid < 0.995f) g.beginTransparencyLayer (solid); petCow (g, { x0, 36, w, 82 }, p, mad::strength (p.amount, s.mad), time + (float) i * 1.7f); if (solid < 0.995f) g.endTransparencyLayer(); } paintMud (g, { x0, 36, w, 82 }, s.dirt, p.on, i); }
             g.setColour (p.on ? pink : plum); g.fillRect (x0, 122.0f, w - 31, 29.0f); { const Colour c = p.on ? dark : Colour (0xffd9d0ff); text (g, mad::kTypeNames[p.type], x0 + (w - 31) / 2 - 7, 144, c, 23, 1); const float ax = x0 + w - 45; Path arrow; arrow.addTriangle (ax - 5, 133, ax + 5, 133, ax, 140); g.setColour (c); g.fillPath (arrow); }
             const bool lk = proc.locked[i]; const float kx = x1 - 27; g.setColour (lk ? yellow : night); g.fillRect (kx, 122.0f, 27.0f, 29.0f); g.setColour (lk ? dark : pale); g.fillRect (kx + 7, 136.0f, 13.0f, 9.0f); Path bow; bow.startNewSubPath (kx + 9.5f, 137); bow.lineTo (kx + 9.5f, 134); bow.addCentredArc (kx + 13.5f, 134, 4, 4, 0, -MathConstants<float>::halfPi, lk ? MathConstants<float>::halfPi : 0.7f); if (lk) bow.lineTo (kx + 17.5f, 137); g.strokePath (bow, PathStrokeType (2));
         }
@@ -117,7 +118,7 @@ struct MadEditor::Chain : Screen
     }
     void clickMain (const MouseEvent& e) override
     {
-        const auto p = e.position; grab = -1; if (clickHq (p)) return; const int i = slotAt (p.x); if (p.x < left (i) || p.x > right (i)) return;
+        const auto p = e.position; grab = -1; if (clickHq (p) || clickCows (p)) return; const int i = slotAt (p.x); if (p.x < left (i) || p.x > right (i)) return;
         if (p.y >= 120)
         {
             if (p.x > right (i) - 29) { proc.locked[i] = ! proc.locked[i]; message (mad::kTypeNames[proc.typeOf (i)], proc.locked[i] ? "LOCKED" : "FREE"); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }
@@ -125,6 +126,13 @@ struct MadEditor::Chain : Screen
         }
         else if (p.y >= 34) { grab = i; setMouseCursor (MouseCursor::DraggingHandCursor); }
     }
+    String hqHint() const override { return "Finer, cleaner sound. Needs more computer power."; }
+    String hintAt (Point<float> p) override
+    {
+        const int i = slotAt (p.x); if (p.y < 34 || p.x < left (i) || p.x > right (i)) return {}; if (p.y < 120) return "The sound after this pedal. Drag sideways to change the order.";
+        return p.x > right (i) - 29 ? "Lock: RANDOM leaves this pedal alone." : typeHint (proc.typeOf (i)) + " Click to pick another effect.";
+    }
+    static String typeHint (int t) { static const char* const n[] = { "RING: metallic, bell-like tones.", "SMEAR: hits melt into a short, bubbling zap.", "CRUSH: grainy, broken digital sound.", "MOO: turns the sound into sung vowels.", "ZAP: a ringing, tuned echo, like a plucked wire." }; return n[jlimit (0, 4, t)]; }
     void mouseDrag (const MouseEvent& e) override { if (grab < 0 || browser) return; const int to = slotAt (e.position.x); if (to != grab) { proc.move (grab, to); grab = to; message (mad::kTypeNames[proc.typeOf (to)], "SLOT " + String (to + 1)); ed.redraw(); } }
     void mouseUp (const MouseEvent&) override { grab = -1; setMouseCursor (MouseCursor::PointingHandCursor); }
     MadEditor& ed; MadProcessor& proc; mad::Engine demo; double phase = 0; float time = 0, zoom[kSlots] { 1, 1, 1, 1, 1, 1 }; int quiet = 20, lastPos = 0, grab = -1; bool live = false;
@@ -132,19 +140,21 @@ struct MadEditor::Chain : Screen
 
 //==============================================================================
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
-MadEditor::MadEditor (MadProcessor& p) : CowEditor (p, 772, "MAD-COW", "UDDER DESTRUCTION", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "MAD-COW"), madProc (p)
+MadEditor::MadEditor (MadProcessor& p) : CowEditor (p, 868, "MAD-COW", "UDDER DESTRUCTION", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "MAD-COW"), madProc (p)
 {
     setScreen (std::make_unique<Chain> (*this), 130);
     for (int i = 0; i < kSlots; ++i)
     {
         const float x = slotX (i); auto id = [i] (const char* w) { return [i, w] { return MadProcessor::slotId (w, i); }; }; const String n = "PEDAL " + String (i + 1) + " ";
-        addKnob ({ [] { return String ("AMOUNT"); }, id ("amt"), x + 72, 398, 42, 453, 18, i, n + "AMOUNT" }); addKnob ({ [&p, i] { return String (mad::kCharNames[p.typeOf (i)]); }, id ("chr"), x + 44, 505, 29, 550, 20, 6 + i, n + "CHARACTER" });
-        addPress (Rectangle<float> (x + 86, 490, 44, 44).toNearestInt(), "On", [this, i] { toggle (MadProcessor::slotId ("on", i), mad::kTypeNames[madProc.typeOf (i)]); });
-        addPress (Rectangle<float> (x + 6, 322, 132, 30).toNearestInt(), "Choose effect", [this, i, x] { menu->open (i, x - 2, 354); });   // auch der Name auf der Platte klappt auf
+        addKnob ({ [] { return String ("AMOUNT"); }, id ("amt"), x + 72, 408, 42, 470, 18, i, n + "AMOUNT", [] { return String ("How strong this effect is. MAD turns all six up together."); } });
+        addKnob ({ [&p, i] { return String (mad::kCharNames[p.typeOf (i)]); }, id ("chr"), x + 46, 526, 29, 577, 20, 6 + i, n + "CHARACTER", [&p, i] { static const char* const t[] = { "Pitch of the ring: slow wobble to the left, bells to the right.", "Where it smears: low and boomy to the left, sharp to the right.", "How coarse: to the right fewer steps and more dirt.", "The vowel, from OO over AH to EE.", "The pitch it rings at, low to high." }; return String (t[jlimit (0, 4, p.typeOf (i))]); } });
+        addPress (Rectangle<float> (x + 86, 510, 44, 44).toNearestInt(), "On", [this, i] { toggle (MadProcessor::slotId ("on", i), mad::kTypeNames[madProc.typeOf (i)]); }, "This pedal on or off.");
+        addPress (Rectangle<float> (x + 6, 322, 100, 30).toNearestInt(), "Choose effect", [this, i, x] { menu->open (i, x - 2, 354); }, "Click to pick another effect.");   // auch das Schild auf der Platte klappt auf
     }
-    auto add = [this] (const char* label, const char* id, float x, float r, float font, int target) { addKnob ({ [label] { return String (label); }, [id] { return String (id); }, x, 630, r, 682, font, target, label }); };
-    add ("MAD", "mad", 112, 36, 28, MadProcessor::kMad); add ("DIRT", "dirt", 226, 29, 20, MadProcessor::kDirt); add ("SUB KEEP", "sub", 332, 29, 20, -1); add ("MIX", "mix", 438, 29, 20, MadProcessor::kMix); add ("OUT", "out", 544, 29, 20, MadProcessor::kOut);
-    addPress ({ 728, 598, 68, 68 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }); addPress ({ 834, 598, 68, 68 }, "On", [this] { toggle ("on", "MAD-COW"); }); finish();
+    auto add = [this] (const char* label, const char* id, float x, float r, float font, int target, const char* tip) { addKnob ({ [label] { return String (label); }, [id] { return String (id); }, x, 714, r, 776, font, target, label, [tip] { return String (tip); } }); };
+    add ("MAD", "mad", 92, 40, 26, MadProcessor::kMad, "Turns all six pedals up or down together. All the way left they only tickle."); add ("DIRT", "dirt", 198, 32, 22, MadProcessor::kDirt, "Distortion after all the pedals. 0 is off.");
+    add ("SUB KEEP", "sub", 496, 34, 22, -1, "Everything below this pitch stays clean, so the low end stays solid. All the way left is off."); add ("MIX", "mix", 616, 34, 22, MadProcessor::kMix, "Left only the clean sound, right only the destroyed one."); add ("OUT", "out", 736, 34, 22, MadProcessor::kOut, "How loud it comes out. In the middle nothing changes.");
+    addPress ({ 306, 676, 76, 76 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }, "Rolls new effects and settings. Locked pedals stay."); addPress ({ 826, 676, 76, 76 }, "On", [this] { toggle ("on", "MAD-COW"); }, "Effect on or off."); addPress ({ 122, 637, 104, 26 }, "Level", {}, "How much the sound is being changed right now."); finish();
     menu = std::make_unique<Menu> (*this); screen->getParentComponent()->addChildComponent (*menu); menu->setBounds (0, 0, W, H);
 }
 MadEditor::~MadEditor() = default;
@@ -157,13 +167,14 @@ String MadEditor::knobText (int i) const
 }
 void MadEditor::paintPanel (Graphics& g)
 {
-    for (int i = 0; i < kSlots; ++i) { const float x = slotX (i); handText (g, mad::kTypeNames[madProc.typeOf (i)], x + 72, 338, 24, 1, ink, 0.7f); if (proc.value (MadProcessor::slotId ("on", i)) > 0.5f) light (g, { x + 86, 490, 44, 44 }, 1, true, 9); handText (g, "ON", x + 108, 550, 20, 1, ink, 0.6f); light (g, { x + 99, 465, 18, 18 }, led[i], true, 8); }
-    for (int i = 0; i < 4; ++i) light (g, { 615 + 24 * (float) i, 623, 18, 18 }, led[6 + i], true, 8); if (flash > 0) light (g, { 732, 602, 60, 60 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 838, 602, 60, 60 }, 1, true, 12);
-    handText (g, "RANDOM", 762, 684, 22, 1, ink); handText (g, "ON", 868, 684, 22, 1, ink);
+    for (int i = 0; i < kSlots; ++i) { const float x = slotX (i); tag (g, mad::kTypeNames[madProc.typeOf (i)], x + 10, 325); if (proc.value (MadProcessor::slotId ("on", i)) > 0.5f) light (g, { x + 86, 510, 44, 44 }, 1, true, 9); handText (g, "ON", x + 108, 577, 20, 1, ink, 0.6f); light (g, { x + 99, 485, 18, 18 }, led[i], true, 8); }
+    tag (g, "DRIVE", 34, 633); tag (g, "LUCK", 286, 633); tag (g, "OUTPUT", 426, 633);
+    for (int i = 0; i < 4; ++i) light (g, { 125 + 26 * (float) i, 641, 18, 18 }, led[6 + i], true, 8); if (flash > 0) light (g, { 310, 680, 68, 68 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 830, 680, 68, 68 }, 1, true, 12);
+    handText (g, "RANDOM", 346, 776, 20, 1, ink); handText (g, "ON", 864, 776, 22, 1, ink);
 }
 void MadEditor::tickPanel()
 {
     time += 1.0f / 30; const auto s = madProc.liveSettings(); const float l = madProc.engine.level.load(), want = s.on && l > 0.005f ? jlimit (0.0f, 1.0f, 0.15f + l * 1.3f) : 0; glow += (want - glow) * (want > glow ? 0.7f : 0.2f); bool a = false, b = false;
     for (int i = 0; i < 10; ++i) { const float v = i < 6 ? (s.on && s.pedal[i].on ? jlimit (0.0f, 1.0f, 0.3f + 0.35f * mad::strength (s.pedal[i].amount, s.mad) + 0.5f * glow) : 0) : jlimit (0.0f, 1.0f, glow * 4 - (float) (i - 6)); if (std::abs (v - led[i]) > 0.04f || (v == 0 && led[i] != 0)) { led[i] = v; (i < 6 ? a : b) = true; } }
-    if (a) redraw ({ 24, 454, 912, 40 }); if (b) redraw ({ 600, 610, 120, 44 });
+    if (a) redraw ({ 24, 474, 912, 40 }); if (b) redraw ({ 110, 632, 130, 42 });
 }
