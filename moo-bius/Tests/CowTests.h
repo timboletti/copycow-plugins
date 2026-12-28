@@ -66,8 +66,8 @@ inline void common (CowProcessor& p, Host& h)
     // Fester Aufbau statt Zufall: frei laufend muss alles bitgenau gleich sein, im Takt darf ein Sprung um ein Teilstueck (32 Samples) verrutschen
     for (int sync : { 0, 1 }) for (int shape : { (int) milkshake::Sine, (int) milkshake::Random, (int) milkshake::Hit })
     {
-        p.loadPreset (5); p.clearMods(); for (int m = 1; m < 9; ++m) { const String id = "mod" + String (m); p.setParam (id + "Sync", (float) sync); p.setParam (id + "Rate", 11.0f / 15); p.setParam (id + "Shape", 0); }   // Reste von RANDOM: alle Wuerfel teilen sich eine Folge
-        for (int m : { 1, 3 }) { const String id = "mod" + String (m); p.setParam (id + "Shape", (float) shape); p.setParam (id + "Sync", (float) sync); p.setParam (id + "Rate", 11.0f / 15); p.setParam (id + "Target", (float) (m / 2)); p.setParam (id + "Depth", 0.45f); }
+        p.loadPreset (5); p.clearMods(); for (int m = 1; m < 9; ++m) { const String id = "mod" + String (m); p.setParam (id + "Sync", (float) sync); p.setParam (id + "Rate", milkshake::rateFromV1 (11.0f / 15)); p.setParam (id + "Shape", 0); }   // Reste von RANDOM: alle Wuerfel teilen sich eine Folge
+        for (int m : { 1, 3 }) { const String id = "mod" + String (m); p.setParam (id + "Shape", (float) shape); p.setParam (id + "Sync", (float) sync); p.setParam (id + "Rate", milkshake::rateFromV1 (11.0f / 15)); p.setParam (id + "Target", (float) (m / 2)); p.setParam (id + "Depth", 0.45f); }
         const auto a = run (p, h, in, sr, 64), b = run (p, h, in, sr, 1024), c = run (p, h, in, sr, 777); const float ab = diff (a, b, 0, 0), ac = diff (a, c, 0, 0);
         CHECK (ab < (sync ? 0.05f : 1.0e-5f) && ac < 0.05f, "Gleich bei 64, 777 und 1024 Samples, " << milkshake::kShapeNames[shape] << (sync ? " im Takt (" : " frei (") << ab << ", " << ac << ")");
     }

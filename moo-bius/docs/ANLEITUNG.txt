@@ -1,15 +1,15 @@
-COPYCOW MOO-BIUS 1.2.1
+COPYCOW MOO-BIUS 1.3.0
 What goes around cows around
 
 INSTALLIEREN
-"CC MOO-BIUS 1.2.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOO-BIUS 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT
 Phaser, Flanger, Frequency Shifter und Ringmodulator sind hier ein einziger Effekt.
 TWIST faehrt stufenlos hindurch. Die Bewegung steigt oder faellt endlos.
-Steht die Maus auf einem Regler oder Taster, erklaert ihn das Display oben rechts.
+Bleibt die Maus kurz auf einem Regler, Taster oder im Display stehen, erscheint ein Hinweis.
 
 DIE HAUPTREGLER
 TWIST      Drehschalter: PHASE, FLANGE, SHIFT, RING. Ein Klick springt weiter, Ziehen rastet,
@@ -24,15 +24,17 @@ WIDE       rechts laeuft anders als links, ganz auf laeuft es entgegengesetzt.
            Bei RING wird rechts um Halbtoene hoeher gestimmt. Der Bass bleibt sonst in der Mitte
 TUNE       Tonhoehe des Effekts. Bei PHASE stufenlos, sonst in Halbtoenen
 FOLLOW     je lauter der Eingang, desto mehr Bewegung
-AMOUNT     wie stark DRUNK, STONED und SPACED OUT wirken
+
+DIE LAUNEN
+Drei Regler, links ist jeder aus. Sie lassen sich beliebig mischen.
+DRUNK      Tempo und Tonhoehe torkeln, links und rechts verschieden
+STONED     bleibt immer wieder haengen, wird dumpfer
+SPACED OUT Wiederholungen springen auf die andere Seite und laufen neu durch den Effekt
 
 SCHALTER UND TASTER
 PHASE, FLANGE, SHIFT, RING   ein Klick auf Lampe oder Name springt direkt dorthin
 DOWN, STILL, UP   Lampen ueber SPEED, blinken einmal je Umlauf. Ein Klick dreht die
            Richtung um oder haelt an
-DRUNK      Tempo und Tonhoehe torkeln
-STONED     bleibt immer wieder haengen, wird dumpfer
-SPACED OUT Wiederholungen springen auf die andere Seite und laufen neu durch den Effekt
 SYNC       SPEED und die Wiederholungen von SPACED OUT im Takt des Songs
 RANDOM     neuer Sound
 ON         Effekt an und aus
@@ -59,9 +61,13 @@ PRESETS
 Name im Display anklicken: Presets in sechs Gruppen.
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+MOD unten rechts klappt die Schublade rechts auf. Acht Modulatoren bewegen die Regler von selbst.
+Die Kurve zeigt matt die ganze Form und hell das, was am Regler ankommt.
+MAP anklicken, dann einen Regler. Mit Shift kommen weitere dazu, Esc bricht ab.
+Auch RATE und DEPTH aller acht Modulatoren in der Schublade lassen sich so bewegen.
+Ein Klick auf die Zeit oeffnet die Liste mit 30 Notenwerten, GRID zeigt alles in einer Tabelle.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
-Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+Der Schieber neben DEPTH verstaerkt den Modulator bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 

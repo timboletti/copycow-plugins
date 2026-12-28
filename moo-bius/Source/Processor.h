@@ -7,7 +7,7 @@ class MooProcessor : public CowProcessor
 public:
     MooProcessor();
     static const juce::StringArray& own() { static const juce::StringArray a (moo::kKnobNames, moo::kKnobs); return a; }
-    static const char* knobId (int k) { static const char* const id[moo::kKnobs] = { "twist", "speed", "feedback", "mix", "wide", "tune", "follow", "amount" }; return id[k]; }
+    static const char* knobId (int k) { static const char* const id[moo::kKnobs] = { "twist", "speed", "feedback", "mix", "wide", "tune", "follow", "drunk", "stoned", "spaced" }; return id[k]; }
 
     void prepareEngine (double sr) override { engine.prepare (sr); setLatencySamples (engine.latency()); }
     void render (float* l, float* r, int n, const float* o) override { engine.process (l, r, n, settings (o), clockNow.bpm, clockNow.beat, clockNow.playing); bpmNow.store (clockNow.bpm, std::memory_order_relaxed); }
@@ -27,12 +27,12 @@ public:
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;
     void randomise() override;
-    bool calmTarget (int t) const override { return t == moo::Mix || t == moo::Feedback; }
-    bool skipTarget (int t) const override { return t == moo::Amount; }
+    bool calmTarget (int t) const override { return t == moo::Mix || t == moo::Feedback || t >= moo::Drunk; }
+    void convert (juce::ValueTree&) override;
     juce::AudioProcessorEditor* createEditor() override;
 
     moo::Engine engine; std::atomic<double> bpmNow { 120 };
 private:
-    struct { std::array<std::atomic<float>*, moo::kKnobs> knob; std::atomic<float>*sync, *on, *drunk, *stoned, *spaced; } p;
+    struct { std::array<std::atomic<float>*, moo::kKnobs> knob; std::atomic<float>*sync, *on; } p;
     std::atomic<int> key { -1 }; std::atomic<float> playedAt { -1 }, bend { 0 };   // playedAt: Stellung von TUNE, als die Note kam
 };

@@ -6,16 +6,24 @@ using namespace moo;
 
 namespace
 {
-// Kurze Erklaerung im Display, solange die Maus darueber steht
-String hintFor (const String& n)
+// Hinweis beim Drueberfahren: was man hoert, dazu die versteckte Bedienung
+String tipFor (const String& n)
 {
-    static const std::map<String, String> h { { "TWIST", "CLICK FOR THE NEXT, SHIFT DRAG IN BETWEEN" }, { "SPEED", "MIDDLE STANDS STILL, RIGHT UP, LEFT DOWN" }, { "FEEDBACK", "FROM SOFT TO SINGING" }, { "MIX", "DRY AND EFFECT, DEEPEST IN THE MIDDLE" }, { "WIDE", "RIGHT SIDE GOES ITS OWN WAY" }, { "TUNE", "PITCH OF THE EFFECT, ALSO BY MIDI NOTE" }, { "FOLLOW", "LOUDER SOUND, MORE MOVEMENT" }, { "AMOUNT", "HOW DRUNK, STONED OR SPACED OUT" },
-        { "PHASE", "ENDLESS PHASER" }, { "FLANGE", "ENDLESS FLANGER, TUNED" }, { "SHIFT", "FREQUENCY SHIFTER" }, { "RING", "RING MODULATOR, TUNED" }, { "DRUNK", "EVERYTHING SWAYS" }, { "STONED", "GETS STUCK, GOES DARK" }, { "SPACED OUT", "ECHOES JUMP SIDES AND KEEP CLIMBING" }, { "DOWN", "FALLS FOREVER" }, { "STILL", "NO MOVEMENT AT ALL" }, { "UP", "RISES FOREVER" }, { "SYNC", "SPEED AND SPACED OUT FOLLOW THE TEMPO" }, { "RANDOM", "ROLLS A WHOLE NEW SOUND" }, { "ON", "EFFECT ON OR OFF" }, { "COWS", "COWS OR JUST THE LINES" }, { "BAND", "DRAG: SIDEWAYS TWIST, UP AND DOWN SPEED" } };
-    const auto i = h.find (n); return i == h.end() ? String() : i->second;
+    static const std::map<String, String> h {
+        { "TWIST", "Picks the effect. Click for the next one, drag with Shift to stop anywhere in between." }, { "SPEED", "Middle stands still, right rises, left falls, forever. The further out, the faster. Double-click resets it." },
+        { "FEEDBACK", "Feeds the effect back into itself: from soft to singing. Double-click resets it." }, { "MIX", "Your dry sound against the effect. PHASE and FLANGE are deepest in the middle." },
+        { "WIDE", "The right side goes its own way, fully up it runs backwards. At RING it is tuned higher instead. 0 is off." }, { "TUNE", "The pitch where the effect sits. In notes, only PHASE slides freely. MIDI notes tune it too." },
+        { "FOLLOW", "The louder you play, the more the effect moves. 0 is off." }, { "DRUNK", "Speed and pitch stagger around, left and right on their own. 0 is sober." },
+        { "STONED", "The movement gets stuck now and then and the sound goes dark. 0 is sober." }, { "SPACED OUT", "Echoes jump from side to side and run through the effect again each time. SYNC puts them in time. 0 is off." },
+        { "PHASE", "Endless phaser: soft notches that climb or fall and never arrive." }, { "FLANGE", "Endless flanger, tuned to a note. With a lot of FEEDBACK it rings like a string." },
+        { "SHIFT", "Frequency shifter: moves every tone up or down by the same amount, so chords turn strange and metallic." }, { "RING", "Ring modulator, tuned to a note: robots and bells." },
+        { "DOWN", "Falls forever. Click to turn the direction around. Blinks once per turn." }, { "STILL", "Click to stop the movement." }, { "UP", "Rises forever. Click to turn the direction around. Blinks once per turn." },
+        { "SYNC", "Puts SPEED and the echoes of SPACED OUT in time with the song." }, { "RANDOM", "Rolls a whole new sound. MILK-SHAKE stays as it is." }, { "ON", "Effect on or off, to compare with your original sound." },
+        { "COWS", "Off sends the cows out to graze, then the curves get the whole screen." }, { "BAND", "Drag sideways for TWIST, up and down for SPEED." }, { "NOTCHES", "What the effect does to your sound: the dips wander, bass on the left, treble on the right." }, { "SIDEBANDS", "Your sound in the middle, the new tones left and right of it." } };
+    const auto i = h.find (n); jassert (i != h.end()); return i == h.end() ? String() : i->second;
 }
 // Klickschalter: Lampe und Schrift je Stellung
 const Point<float> zoneLamp[4] = { { 72, 567 }, { 118, 487.3f }, { 210, 487.3f }, { 256, 567 } }, zoneName[4] = { { 72, 613 }, { 112, 457 }, { 216, 457 }, { 256, 613 } };
-const char* const moodIds[3] = { "drunk", "stoned", "spaced" }; const char* const moodNames[3] = { "DRUNK", "STONED", "SPACED OUT" }; constexpr int moodX (int i) { return i == 0 ? 130 : i == 1 ? 263 : 395; }
 const Point<float> wayLamp[3] = { { 354, 515 }, { 418, 485 }, { 482, 515 } }; const char* const wayName[3] = { "DOWN", "STILL", "UP" };
 constexpr float pi = MathConstants<float>::pi, tau = 2 * pi;
 const Colour sky (0xff5a9bff), pinkCow (0xffff9cc4), stripeBack (0xff2a1a55);
@@ -39,7 +47,7 @@ struct MooEditor::Stage : Screen
     Stage (MooEditor& e) : Screen (e.mooProc, 250, 804), ed (e), proc (e.mooProc), en (proc.engine) { setMouseCursor (MouseCursor::UpDownLeftRightResizeCursor); lastMs = Time::getMillisecondCounterHiRes(); live = proc.liveSettings(); turn = (float) zone (live); fold = proc.cows == 0 ? 1.0f : 0.0f; }
     using P = Point<float>; struct Spot { float x, y, tx, ty, nx, ny, th; };
 
-    float mood (bool m) const { return m && live.on ? live.v[Amount] : 0; } float drunk() const { return mood (live.drunk); } float stoned() const { return mood (live.stoned); } float spaced() const { return mood (live.spaced); }
+    float mood (int k) const { return live.on ? live.v[(size_t) k] : 0; } float drunk() const { return mood (Drunk); } float stoned() const { return mood (Stoned); } float spaced() const { return mood (Spaced); }
     void tick() override
     {
         const double ms = Time::getMillisecondCounterHiRes(); const float dt = (float) jlimit (0.0, 0.1, (ms - lastMs) / 1000); lastMs = ms; live = proc.liveSettings(); bpm = proc.bpmNow.load(); time += dt; turn += ((float) zone (live) - turn) * (1 - std::exp (-dt * 8)); fold = jlimit (0.0f, 1.0f, fold + (proc.cows == 0 ? dt : -dt) / 0.35f);
@@ -49,7 +57,6 @@ struct MooEditor::Stage : Screen
         walk += dt * go; walk2 += dt * go * other; stripe += dt * go * 5; if (x != 0) dir += ((x > 0 ? 1.0f : -1.0f) - dir) * (1 - std::exp (-dt * 7));
         // Die Kurve rechts zeigt die echten Kerben. Schnelle Verschiebungen wuerden nur flimmern
         const double hz = shiftHz (live, bpm); if (std::abs (hz) < 3 && en.inLevel.load() > 1.0e-4f) { ph = en.phaseL.load() * tau; ph2 = en.phaseR.load() * tau; } else { const float d = (float) jlimit (-1.2, 1.2, hz) * tau * dt * way; ph = std::fmod (ph + d, tau); ph2 = std::fmod (ph2 + d * other, tau); }
-        String want; if (isMouseOver (true) || ed.isMouseOver (true)) want = ed.hoverHint(); if (want != hint) hint = want;
     }
 
     //==========================================================================
@@ -99,8 +106,8 @@ struct MooEditor::Stage : Screen
         const float T = turn, k = smooth (fold), edge = 638 - 634 * k; if (k < 0.995f) { Graphics::ScopedSaveState all (g); g.reduceClipRegion (2, 2, jmax (1, roundToInt (edge) - 6), 246); g.addTransform (AffineTransform::translation (-4, 0).scaled (jmax (0.01f, (edge - 4) / 634), 1).translated (4, 0)); scene (g, T); }
         panel (g, T, k, edge); zones (g, T);
         { const bool on = proc.cows != 0; g.setColour (on ? mint : Colour (0xff5b4fa0)); g.fillRect (14, 38, 28, 15); g.setColour (dark); g.fillRect (16, 40, 24, 11); g.setColour (on ? yellow : pale); g.fillRect (29 - 12 * k, 41.0f, 10.0f, 9.0f); text (g, "COWS", 48, 51, on ? mint : pale, 18); }
-        const bool tells = Time::getMillisecondCounter() < msgUntil; header (g, 628, hint.isNotEmpty() ? hint : ! live.on ? String ("BYPASS") : ringing (live) ? "TUNE " + tuneText (live) : "SPEED " + speedText (live, bpm));
-        if (hint.isEmpty() || tells) { String m; if (live.drunk) m = "DRUNK"; if (live.stoned) m += String (m.isEmpty() ? "" : " + ") + "STONED"; if (live.spaced) m += String (m.isEmpty() ? "" : " + ") + "SPACED OUT"; const float mid = 344; if (nameEnd + 30 < mid - widthOf (pixel (20), m) / 2) text (g, m.isEmpty() ? String ("SOBER") : m, mid, 27, pale, 20, 1); }
+        header (g, 628, ! live.on ? String ("BYPASS") : ringing (live) ? "TUNE " + tuneText (live) : "SPEED " + speedText (live, bpm), pale);
+        { StringArray names; const auto s = proc.settings(); for (int k : { Drunk, Stoned, Spaced }) if (s.v[(size_t) k] > 0.01f) names.add (kKnobNames[k]); const String m = names.joinIntoString (" + "); const float mid = 344; if (nameEnd + 30 < mid - widthOf (pixel (20), m) / 2) text (g, m.isEmpty() ? String ("SOBER") : m, mid, 27, pale, 20, 1); }
     }
     void zones (Graphics& g, float T) const
     {
@@ -156,17 +163,17 @@ struct MooEditor::Stage : Screen
         held->setValueNotifyingHost (jlimit (0.0f, 1.0f, side ? t0 + d.x / 470 : s0 - d.y / 260)); proc.dirty = true; const auto s = proc.settings(); message (side ? "TWIST" : "SPEED", side ? zoneText (s) : speedText (s, bpm));
     }
     void mouseUp (const MouseEvent&) override { if (held) held->endChangeGesture(); held = nullptr; ready = false; }
-    String hintAt (P p) const { if (browser) return {}; if (cowSwitch.contains (p)) return hintFor ("COWS"); if (p.x > (proc.cows ? 634.0f : 804.0f) || p.y < 36) return {}; if (const int z = zoneAt (p); z >= 0) return hintFor (kZones[z]); return hintFor ("BAND"); }
+    String tipMain (P p) override { if (cowSwitch.contains (p)) return tipFor ("COWS"); if (p.y < 36) return {}; if (p.x > (proc.cows ? 634.0f : 804.0f)) return tipFor (turn < 1.6f ? "NOTCHES" : "SIDEBANDS"); if (const int z = zoneAt (p); z >= 0) return tipFor (kZones[z]); return tipFor (proc.cows ? "BAND" : turn < 1.6f ? "NOTCHES" : "SIDEBANDS"); }
 
-    MooEditor& ed; MooProcessor& proc; Engine& en; Settings live; String hint; double lastMs = 0, bpm = 120; RangedAudioParameter* held = nullptr; bool ready = false, side = false; float t0 = 0, s0 = 0;
+    MooEditor& ed; MooProcessor& proc; Engine& en; Settings live; double lastMs = 0, bpm = 120; RangedAudioParameter* held = nullptr; bool ready = false, side = false; float t0 = 0, s0 = 0;
     const Rectangle<float> cowSwitch { 6, 34, 84, 26 }; float fold = 0;   // fold: 0 = Kuehe, 1 = nur die Linien
     float time = 100, turn = 0, level = 0, walk = 0.9f, walk2 = 0.9f, stripe = 0, dir = 1, ph = 0, ph2 = 0;
 };
 
 // Pegel im eigenen Fenster: links was hineingeht, rechts der Effekt. Die Spitze bleibt kurz stehen
-struct MooEditor::Meter : Component
+struct MooEditor::Meter : Component, SettableTooltipClient
 {
-    explicit Meter (MooProcessor& p) : en (p.engine) { setInterceptsMouseClicks (false, false); setTitle ("Level"); }
+    explicit Meter (MooProcessor& p) : en (p.engine) { setTooltip ("How loud it is: IN is what comes in, FX is the effect alone. Pink is close to clipping."); setTitle ("Level"); }
     static constexpr int count = 26;
     void tick (bool on)
     {
@@ -192,27 +199,22 @@ struct MooEditor::Meter : Component
 MooEditor::MooEditor (MooProcessor& p) : CowEditor (p, 925, "MOO-BIUS", "WHAT GOES AROUND COWS AROUND", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "MOO-BIUS"), mooProc (p)
 {
     auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), 130);
-    auto put = [this] (int k, float kx, float ky, float r, float ly, float font) { const char* label = kKnobNames[k]; const String id = MooProcessor::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, font, k, label }); };
+    auto put = [this] (int k, float kx, float ky, float r, float ly, float font) { const char* label = kKnobNames[k]; const String id = MooProcessor::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, font, k, label, tipFor (label) }); };
     // TWIST ist ein Klickschalter mit Nase, daneben SPEED mit SYNC, rechts der Klang, unten Launen, Ausgang und RANDOM
     put (Twist, 164, 567, 58, 667, 28); specs.back().strip = picture (BinaryData::nase_jpg, BinaryData::nase_jpgSize); specs.back().steps = 4; specs.back().next = [this] { const int z = (int) std::floor (proc.value ("twist") * 3 + 0.01f) + 1; setZone (z > 3 ? 0 : z); };
-    put (Speed, 418, 567, 54, 667, 28); put (Feedback, 700, 483, 37, 543, 22); put (Tune, 856, 483, 37, 543, 22); put (Follow, 700, 607, 37, 667, 22); put (Wide, 856, 607, 37, 667, 22); put (Amount, 522, 786, 37, 851, 22); put (Mix, 806, 786, 37, 851, 22);
+    put (Speed, 418, 567, 54, 667, 28); put (Feedback, 700, 483, 37, 543, 22); put (Tune, 856, 483, 37, 543, 22); put (Follow, 700, 607, 37, 667, 22); put (Wide, 856, 607, 37, 667, 22); for (int i = 0; i < 3; ++i) put (Drunk + i, 145 + 170 * (float) i, 786, 37, 851, 22); put (Mix, 806, 786, 37, 851, 22);
     meter = std::make_unique<Meter> (mooProc); place (*meter, { 880, 130, 40, 250 }); for (int i = 0; i < 3; ++i) button (Rectangle<float> (52, 52).withCentre (wayLamp[i].translated (0, -15)).toNearestInt(), wayName[i], [this, i] { setWay (i); });
     for (int i = 0; i < 4; ++i) button (Rectangle<float> (zoneLamp[i], zoneName[i]).expanded (20, 14).toNearestInt(), kZones[i], [this, i] { setZone (i); });
-    for (int i = 0; i < 3; ++i) { const String id = moodIds[i], n = moodNames[i]; button ({ moodX (i) - 36, 742, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
     auto round = [] (int cx, int cy) { return Rectangle<int> (64, 64).withCentre ({ cx, cy }); }; button (round (546, 567), "SYNC", [this] { toggle ("sync", "SYNC"); }); button (round (688, 786), "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button (round (892, 786), "ON", [this] { toggle ("on", "MOO-BIUS"); });
     finish(); attachLamp (updates, "moo-bius");
 }
 MooEditor::~MooEditor() { stopTimer(); }
-void MooEditor::button (Rectangle<int> r, const String& n, std::function<void()> f) { areas.push_back ({ r, n }); addPress (r, n, std::move (f)); }
+void MooEditor::button (Rectangle<int> r, const String& n, std::function<void()> f) { addPress (r, n, std::move (f), tipFor (n)); }
 void MooEditor::setZone (int z) { proc.setParam ("twist", (float) z / 3); proc.dirty = true; say ("TWIST", kZones[z]); }
 // Lampen ueber SPEED: ein Klick dreht die Richtung um oder haelt an
 void MooEditor::setWay (int i) { const float v = proc.value ("speed"), far = std::abs (v - 0.5f) < 0.02f ? 0.12f : std::abs (v - 0.5f); proc.setParam ("speed", i == 1 ? 0.5f : i == 0 ? 0.5f - far : 0.5f + far); proc.dirty = true; say ("SPEED", speedText (mooProc.settings(), mooProc.bpmNow.load())); }
-String MooEditor::hoverHint() const
-{
-    const auto p = screen->getMouseXYRelative(); if (screen->getLocalBounds().contains (p)) return stage->hintAt (p.toFloat()); const auto q = p + Point<int> (40, screenY); for (auto& s : specs) if (q.toFloat().getDistanceFrom ({ s.x, s.y }) <= s.r) return hintFor (s.mapName); for (auto& a : areas) if (a.first.contains (q)) return hintFor (a.second); return {};
-}
 float MooEditor::zoneLight (int i) const { return jlimit (0.0f, 1.0f, 1 - std::abs (proc.value ("twist") * 3 - (float) i)); }
-int MooEditor::lights() const { int l = 0; for (int i = 0; i < 4; ++i) l = l * 12 + roundToInt (zoneLight (i) * 10); for (auto* id : { "drunk", "stoned", "spaced", "sync", "on" }) l = l * 2 + (proc.value (id) > 0.5f ? 1 : 0); return l; }
+int MooEditor::lights() const { int l = 0; for (int i = 0; i < 4; ++i) l = l * 12 + roundToInt (zoneLight (i) * 10); for (auto* id : { "sync", "on" }) l = l * 2 + (proc.value (id) > 0.5f ? 1 : 0); return l; }
 String MooEditor::knobText (int i) const
 {
     const auto s = mooProc.settings(); const double bpm = mooProc.bpmNow.load(); const int k = specs[(size_t) i].target; const float v = s.v[(size_t) k];
@@ -223,7 +225,6 @@ void MooEditor::paintPanel (Graphics& g)
     for (auto& t : { std::tuple<const char*, float, float> { "EFFECT", 34, 409 }, { "MOTION", 324, 409 }, { "SOUND", 626, 409 }, { "MOOD", 34, 709 }, { "OUTPUT", 768, 709 }, { "LUCK", 626, 709 } }) tag (g, std::get<0> (t), std::get<1> (t), std::get<2> (t));
     for (int i = 0; i < 3; ++i) { light (g, Rectangle<float> (18, 18).withCentre (wayLamp[i]), way[i], true, 9); handText (g, wayName[i], wayLamp[i].x, wayLamp[i].y - 30, 22, 1, ink); }
     for (int i = 0; i < 4; ++i) { light (g, Rectangle<float> (18, 18).withCentre (zoneLamp[i]), zoneLight (i), true, 9); handText (g, kZones[i], zoneName[i].x, zoneName[i].y, 22, 1, ink); }
-    for (int i = 0; i < 3; ++i) { const float x = (float) moodX (i); if (proc.value (moodIds[i]) > 0.5f) light (g, { x - 36, 742, 72, 88 }, 1, false, 0); handText (g, moodNames[i], x, 851, 22, 1, ink); }
     const char* names[3] = { "SYNC", "RANDOM", "ON" }; const bool on[3] = { proc.value ("sync") > 0.5f, flash > 0, proc.value ("on") > 0.5f }; const Point<float> at[3] = { { 546, 567 }, { 688, 786 }, { 892, 786 } };
     for (int i = 0; i < 3; ++i) { if (on[i]) light (g, Rectangle<float> (56, 56).withCentre (at[i]), 1, true, 10); handText (g, names[i], at[i].x, i ? 851.0f : 629.0f, 22, 1, ink); }
 }

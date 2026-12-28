@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 (2026-12-29)
+### New
+- DRUNK, STONED and SPACED OUT are knobs now, each with its own amount, instead of three switches sharing one AMOUNT. MILK-SHAKE can move each one on its own
+- MILK-SHAKE opens on the right: big curves show the shape and what really arrives at the knob
+- MILK-SHAKE: 30 note values to pick from a list, odd ones like 5/8 and 7/16 too
+- MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and its own. Click MAP, then the knob in the drawer
+- Hover over a knob, a button or the display for a short explanation
+### Changed
+- The arrows for the presets stay next to each other, so you can click through without moving the mouse
+- The window can be resized by dragging its corner
+- Your projects are converted and sound the same. Only a synced modulator whose RATE is moved by another one steps through more note values than before
+
 ## 1.2.1 (2026-12-28)
 ### Fixed
 - The words below the curve looked like a second preset name. Now they plainly say what the curve does: RISING, FALLING or STILL

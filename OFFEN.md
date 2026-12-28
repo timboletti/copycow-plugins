@@ -23,7 +23,7 @@ Jedes Bedienelement erklaert beim Hover kurz und auf Englisch, was man hoert. Am
 Vorhandene Hinweise mit pruefen. Tim muss die Texte nicht vorher sehen, nur melden, wenn ein Regler etwas anderes tut,
 als Name oder Anleitung versprechen. Kit-Abschnitt: "Hinweise beim Drueberfahren".
 
-Offen: deja-moo, electric-cowbell, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house
+Offen: deja-moo, electric-cowbell, milky-way, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house
 
 ## Zwei Schrauben je Platte, Schilder auf den Platten
 
@@ -43,4 +43,4 @@ hinter einer feinen Linie, die kleinen Bleche haben keine Schrauben. **Alte Proj
 `AcidProcessor::convert` (`lactic-acid/Source/Processor.cpp`). Vorlage: `lactic-acid/Source/CowUi.cpp`, `CowCore.h`,
 `milkshake.h`, Layout `lactic-acid/design/layout_schublade.json`. Kit: `MILKSHAKE.md`, Abschnitt "Stand 28.12.2026".
 
-Offen: cow-lapse, cow-rus, deja-moo, electric-cowbell, fat-cow, filter-farm, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, pitch-fork, pump-house, rumi-nate, tri-moo
+Offen: cow-lapse, cow-rus, deja-moo, electric-cowbell, fat-cow, filter-farm, mad-cow, milky-way, mooseq, mouh-saic, pitch-fork, pump-house, rumi-nate, tri-moo

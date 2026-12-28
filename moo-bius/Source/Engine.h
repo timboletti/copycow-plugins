@@ -12,12 +12,12 @@
 
 namespace moo {
 
-enum Knob { Twist, Speed, Feedback, Mix, Wide, Tune, Follow, Amount, kKnobs };
-inline const char* const kKnobNames[kKnobs] = { "TWIST", "SPEED", "FEEDBACK", "MIX", "WIDE", "TUNE", "FOLLOW", "AMOUNT" };
+enum Knob { Twist, Speed, Feedback, Mix, Wide, Tune, Follow, Drunk, Stoned, Spaced, kKnobs };
+inline const char* const kKnobNames[kKnobs] = { "TWIST", "SPEED", "FEEDBACK", "MIX", "WIDE", "TUNE", "FOLLOW", "DRUNK", "STONED", "SPACED OUT" };
 inline const char* const kZones[4] = { "PHASE", "FLANGE", "SHIFT", "RING" };
 constexpr int kLowest = 24, kHighest = 84;                                       // TUNE: fuenf Oktaven, in Ableton C0 bis C5
 
-struct Settings { std::array<float, kKnobs> v { 0, 0.62f, 0.4f, 0.5f, 0.15f, 0.42f, 0, 0.6f }; bool sync = false, on = true, drunk = false, stoned = false, spaced = false; int key = -1; float bend = 0; };   // key: gespielte MIDI-Note, -1 = der Regler gilt
+struct Settings { std::array<float, kKnobs> v { 0, 0.62f, 0.4f, 0.5f, 0.15f, 0.42f, 0, 0, 0, 0 }; bool sync = false, on = true; int key = -1; float bend = 0; };   // key: gespielte MIDI-Note, -1 = der Regler gilt
 
 inline double zone (const Settings& s) { return s.v[Twist] * 3.0; }
 inline bool ringing (const Settings& s) { return zone (s) > 2.5; }
@@ -129,7 +129,7 @@ private:
     void want (const Settings& s, double bpm, double beat, bool playing, int n)
     {
         goal.twist = zone (s); goal.hz = shiftHz (s, bpm); goal.most = shiftMost (s); goal.fb = s.v[Feedback]; goal.wide = s.v[Wide]; goal.note = noteOf (s); goal.far = spacedSeconds (s, bpm); goal.still = swing (s) == 0 ? 1 : 0; goal.follow = s.v[Follow]; goal.wob = wanderHz (s, bpm); goal.dep = wanderDepth (s);
-        const double a = s.v[Amount]; goal.drunk = s.drunk ? a : 0; goal.stoned = s.stoned ? a : 0; goal.spaced = s.spaced ? a : 0; mixGoal = s.on ? s.v[Mix] : 0; ringGoal = (1 + 0.35 * cow::clamp (goal.twist - 2, 0, 1)) * std::pow (1 - std::pow (goal.fb * 0.92, 2), 0.25);   // viel Rueckkopplung wird sonst zu laut
+        goal.drunk = s.v[Drunk]; goal.stoned = s.v[Stoned]; goal.spaced = s.v[Spaced]; mixGoal = s.on ? s.v[Mix] : 0; ringGoal = (1 + 0.35 * cow::clamp (goal.twist - 2, 0, 1)) * std::pow (1 - std::pow (goal.fb * 0.92, 2), 0.25);   // viel Rueckkopplung wird sonst zu laut
         if (fresh) { now = goal; mix = mixGoal; ringGain = ringGoal; fresh = false; }
         // Im Takt und beim Abspielen haengen langsame Umlaeufe an der Songposition: dieselbe Stelle klingt jedes Mal gleich
         const double perBeat = goal.hz * 60 / bpm; locked = playing && s.sync && goal.twist <= 2 && std::abs (perBeat) > 0 && std::abs (perBeat) <= 2.001 && goal.drunk == 0 && goal.stoned == 0 && goal.follow < 0.01; if (locked) { lockAt = beat * perBeat; lockStep = goal.hz / sr; lockDone = 0; }

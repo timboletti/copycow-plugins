@@ -15,5 +15,6 @@ Phaser, Flanger, Frequency Shifter und Ringmodulator in einer Kette (VST3, macOS
 - `Source/Editor.cpp`: die Szene. Das Band ist ein echtes Moebiusband, nach einer Runde laeuft die Kuh auf der anderen Seite. Die Kurve rechts zeigt die Kerben des laufenden Klangs
 - COWS im Display ist kein Parameter, sondern wie LOOKS im Projekt und als letzte Wahl gespeichert (`cows` in `CowCore.h`)
 - Ziele der Modulation nie umsortieren, neue ans Ende von `kKnobNames`
-- `Source/Cow*`: Geruest aus DEJA-MOO, dazu MIDI-Eingang in `CowCore.h`
+- DRUNK, STONED und SPACED OUT sind seit 1.3.0 Regler. `MooProcessor::convert` rechnet Projekte bis 1.2.1 um (Schalter mal AMOUNT, 16 Notenwerte, NEXT RATE und NEXT DEPTH), erkannt an der fehlenden Eigenschaft `shake`
+- `Source/Cow*`: Geruest aus DEJA-MOO, Schublade aus LACTIC-ACID 1.3.0, Hinweise aus COW-RUS, dazu MIDI-Eingang in `CowCore.h`. Hinweistexte in `tipFor` (`Editor.cpp`)
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Holz `amarant` und Fell `dexter` stehen in `design/farben.txt`
