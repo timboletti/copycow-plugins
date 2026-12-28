@@ -299,7 +299,7 @@ struct CowEditor::MapLayer : Component
     int find (Point<float> q) const { for (int i = 0; i < (int) ed.specs.size(); ++i) { auto& s = ed.specs[(size_t) i]; if (s.target >= 0 && q.getDistanceFrom ({ s.x, s.y }) <= s.r + jmin (9.0f, s.r * 0.2f)) return i; } return -1; }
     void paint (Graphics& g) override
     {
-        if (ed.mapping < 0) return; const auto screenArea = ed.screen->getBounds().toFloat();
+        if (ed.mapping < 0) return; const auto screenArea = ed.screen->getBoundsInParent().toFloat();
         Path shade; shade.setUsingNonZeroWinding (false); shade.addRectangle (getLocalBounds().toFloat()); shade.addRectangle (screenArea); for (auto& s : ed.specs) if (s.target >= 0) shade.addEllipse (ring (s, 5));
         g.setColour (Colours::black.withAlpha (0.5f)); g.fillPath (shade); const auto m = ed.proc.modSettings();
         for (int i = 0; i < (int) ed.specs.size(); ++i)
@@ -323,7 +323,7 @@ CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures 
     device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false); tooltips.setLookAndFeel (&tipLook);
 }
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
-void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); }
+void CowEditor::setScreen (std::unique_ptr<Screen> s, int y, float scale) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); if (scale < 1) screen->setTransform (AffineTransform::scale (scale, scale, 40, (float) y)); }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
 void CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f, const String& tip) { auto* b = device->presses.add (new Press (n, std::move (f))); b->setTooltip (tip.isEmpty() ? n : tip); b->setBounds (r); device->addAndMakeVisible (b); }
 void CowEditor::redraw() { device->repaint(); }

@@ -326,17 +326,41 @@ String tipMain (P p) override
 
 //==============================================================================
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
-// Wo die Regler sitzen, in der Reihenfolge der Parameter. Jede Platte ist eine Gruppe mit Schild
-namespace { struct Spot { float x, y, r, label, font; }; const Spot spots[kKnobs] { { 250, 536, 54, 609, 26 }, { 382, 536, 54, 609, 26 }, { 514, 536, 54, 609, 26 }, { 655, 536, 54, 609, 26 }, { 780, 536, 37, 609, 25 }, { 72, 738, 34, 792, 22 }, { 148, 738, 34, 792, 22 }, { 224, 738, 34, 792, 22 }, { 694, 738, 34, 792, 22 }, { 770, 738, 34, 792, 22 }, { 846, 738, 34, 792, 22 } }; const int leverX[] { 394, 480, 580, 302 }; }
-HerdEditor::HerdEditor (HerdProcessor& p) : CowEditor (p, 894, "HERD-AGAIN", "YOU HERD IT TWICE", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "HERD-AGAIN"), herdProc (p)
+// Pegel im eigenen Fenster: links was hineingeht, rechts die Echos. Die Spitze bleibt kurz stehen
+struct HerdEditor::Meter : Component, SettableTooltipClient
 {
-    auto x = std::make_unique<Stage> (*this); stage = x.get(); if (p.cows < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); p.cows = a.getUserSettings()->getIntValue ("cows", 1) ? 1 : 0; } setScreen (std::move (x), 130);
-    addKnob ({ [] { return String ("MODE"); }, [] { return String ("mode"); }, 99, 536, 40, 609, 25, -1, "MODE", tipFor ("MODE") });
+    explicit Meter (Engine& e) : en (e) { setTitle ("Level"); setTooltip ("How loud it is: your sound on the left, the echoes on the right. Pink is close to the limit."); }
+    static constexpr int count = 28; static int bars (float v) { return roundToInt (v * count); }
+    void tick (bool on)
+    {
+        for (int k = 0; k < 2; ++k) { const float a = k ? (on ? en.wetLevel.load() : 0.0f) : en.inLevel.load(), want = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (a, -60.0f) + 42) / 42); level[k] += (want - level[k]) * (want > level[k] ? 0.6f : 0.18f); peak[k] = jmax (level[k], peak[k] - 0.007f); }
+        const std::array<int, 4> now { bars (level[0]), bars (level[1]), bars (peak[0]), bars (peak[1]) }; if (now != shown) { shown = now; repaint(); }
+    }
+    void paint (Graphics& g) override
+    {
+        g.setColour (dark); g.fillRect (2, 2, getWidth() - 4, getHeight() - 4);
+        for (int k = 0; k < 2; ++k)
+        {
+            const float x = k ? 22.0f : 6.0f; for (int i = 0; i < count; ++i) { const bool lit = i < shown[(size_t) k] || i == shown[(size_t) k + 2] - 1; g.setColour ((i > 24 ? pink : i > 19 ? yellow : mint).withAlpha (lit ? 1.0f : 0.16f)); g.fillRect (x, 234 - (float) i * 8, 12.0f, 5.5f); }
+            text (g, k ? "FX" : "IN", x + 6, 258, pale, 16, 1);
+        }
+        g.setColour (Colours::black.withAlpha (0.3f)); for (int y = 3; y < getHeight() - 3; y += 3) g.fillRect (2, y, getWidth() - 4, 1);
+    }
+    Engine& en; float level[2] {}, peak[2] {}; std::array<int, 4> shown {};
+};
+
+// Wo die Regler sitzen, in der Reihenfolge der Parameter. Jede Platte ist eine Gruppe mit Schild
+namespace { struct Spot { float x, y, r, label, font; }; const Spot spots[kKnobs] { { 250, 519, 54, 605, 26 }, { 382, 519, 54, 605, 26 }, { 514, 519, 54, 605, 26 }, { 655, 519, 54, 605, 26 }, { 780, 519, 37, 605, 25 }, { 400, 733, 34, 801, 22 }, { 476, 733, 34, 801, 22 }, { 552, 733, 34, 801, 22 }, { 70, 733, 34, 801, 22 }, { 146, 733, 34, 801, 22 }, { 222, 733, 34, 801, 22 } }; const int leverX[] { 716, 804, 904, 626 }; }
+HerdEditor::HerdEditor (HerdProcessor& p) : CowEditor (p, 898, "HERD-AGAIN", "YOU HERD IT TWICE", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "HERD-AGAIN"), herdProc (p)
+{
+    auto x = std::make_unique<Stage> (*this); stage = x.get(); if (p.cows < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); p.cows = a.getUserSettings()->getIntValue ("cows", 1) ? 1 : 0; } setScreen (std::move (x), 130, 964.0f / SW); meter = std::make_unique<Meter> (herdProc.engine); content().addAndMakeVisible (*meter); meter->setBounds (1040, 130, 40, 269);
+    addKnob ({ [] { return String ("MODE"); }, [] { return String ("mode"); }, 99, 519, 40, 605, 25, -1, "MODE", tipFor ("MODE") });
     for (int k = 0; k < kKnobs; ++k) { const char* label = kKnobNames[k]; const String id = HP::knobId (k); const Spot& q = spots[k]; addKnob ({ [label] { return String (label); }, [id] { return id; }, q.x, q.y, q.r, q.label, q.font, k, label, tipFor (label) }); }
-    button ({ 874, 490, 92, 92 }, "LOOP", [this] { loopAll(); }); button ({ 986, 490, 92, 92 }, "TAPE STOP", [this] { tapeStop(); }); button ({ 1002, 704, 68, 68 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 888, 704, 68, 68 }, "ON", [this] { toggle ("on", "HERD-AGAIN"); });
-    const char* names[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) { const String n (names[i]); const String id (HP::flagId (HP::Drunk + i)); button ({ leverX[i] - 36, 698, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
-    finish(); updates.attach (content(), *badge, screen->getBounds().reduced (3), pixelFace(), "herd-again", "HERD-AGAIN", JucePlugin_VersionString);
+    button ({ 874, 473, 92, 92 }, "LOOP", [this] { loopAll(); }); button ({ 986, 473, 92, 92 }, "TAPE STOP", [this] { tapeStop(); }); button ({ 1002, 699, 68, 68 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 264, 699, 68, 68 }, "ON", [this] { toggle ("on", "HERD-AGAIN"); });
+    const char* names[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) { const String n (names[i]); const String id (HP::flagId (HP::Drunk + i)); button ({ leverX[i] - 36, 689, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
+    finish(); updates.attach (content(), *badge, screen->getBoundsInParent().reduced (3), pixelFace(), "herd-again", "HERD-AGAIN", JucePlugin_VersionString);
 }
+HerdEditor::~HerdEditor() { stopTimer(); }
 void HerdEditor::pullForTest (int side, float x, float y) { stage->zone = side; stage->pull[0] = x; stage->pull[1] = y; }
 float HerdEditor::shine (int d) const { float m = 0; for (size_t i = 0; i < kEchoes; ++i) if (stage->aim[i].g > 0 && stage->aim[i].d == d) m = jmax (m, stage->glow (i, 6) * std::sqrt (stage->aim[i].g)); return m; }
 void HerdEditor::button (Rectangle<int> r, const String& n, std::function<void()> f) { addPress (r, n, std::move (f), tipFor (n)); }
@@ -354,14 +378,13 @@ String HerdEditor::knobText (int i) const
 }
 void HerdEditor::paintPanel (Graphics& g)
 {
-    struct Sign { const char* text; float x, y; }; for (auto& t : { Sign { "ROUTE", 54, 445 }, { "ECHO", 214, 445 }, { "BEND", 620, 445 }, { "PLAY", 886, 445 }, { "SOUND", 54, 664 }, { "MOOD", 384, 664 }, { "OUTPUT", 678, 664 }, { "LUCK", 1003, 664 } }) tag (g, t.text, t.x, t.y);
-    const int l = lights(); for (int i = 0; i < 8; ++i) light (g, { 792 + 18 * (float) i, 665, 16, 16 }, led[i], true, 7);
-    if (l & 1) light (g, { 880, 496, 80, 80 }, 1, true, 14); if (stopOff > 0) light (g, { 992, 496, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 1006, 708, 60, 60 }, 1, true, 12); if (l & 2) light (g, { 892, 708, 60, 60 }, 1, true, 12); for (int i = 0; i < 4; ++i) if (l & 4 << i) light (g, { (float) leverX[i] - 36, 698, 72, 88 }, 1, false, 0);
-    handText (g, "LOOP", 920, 609, 22, 1, ink); handText (g, "TAPE STOP", 1032, 609, 22, 1, ink); handText (g, "RANDOM", 1036, 792, 22, 1, ink); handText (g, "ON", 922, 792, 22, 1, ink); const char* n[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) handText (g, n[i], (float) leverX[i], 792, 20, 1, ink);
+    struct Sign { const char* text; float x, y; }; for (auto& t : { Sign { "ROUTE", 34, 428 }, { "ECHO", 194, 428 }, { "BEND", 600, 428 }, { "PLAY", 866, 428 }, { "OUTPUT", 34, 654 }, { "SOUND", 362, 654 }, { "MOOD", 686, 654 }, { "LUCK", 986, 654 } }) tag (g, t.text, t.x, t.y);
+    const int l = lights();
+    if (l & 1) light (g, { 880, 479, 80, 80 }, 1, true, 14); if (stopOff > 0) light (g, { 992, 479, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 1006, 703, 60, 60 }, 1, true, 12); if (l & 2) light (g, { 268, 703, 60, 60 }, 1, true, 12); for (int i = 0; i < 4; ++i) if (l & 4 << i) light (g, { (float) leverX[i] - 36, 689, 72, 88 }, 1, false, 0);
+    handText (g, "LOOP", 920, 605, 22, 1, ink); handText (g, "TAPE STOP", 1032, 605, 22, 1, ink); handText (g, "RANDOM", 1036, 801, 22, 1, ink); handText (g, "ON", 298, 801, 22, 1, ink); const char* n[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) handText (g, n[i], (float) leverX[i], 801, 20, 1, ink);
 }
 void HerdEditor::tickPanel()
 {
-    if (stage == nullptr) return; if (stopOff > 0 && --stopOff == 0) { proc.setParam ("tapeStop", 0); redraw ({ 960, 464, 136, 144 }); } else if (stopOff == 7) redraw ({ 960, 464, 136, 144 });
-    float level = 0; if (stage->live.on) { if (stage->running) level = jlimit (0.0f, 1.0f, std::sqrt (herdProc.engine.wetLevel.load()) * 1.35f); else for (size_t i = 0; i < kEchoes; ++i) level = jmax (level, stage->glow (i, 3) * std::sqrt (stage->echoes[i].g) * 0.8f); } meter += (level - meter) * (level > meter ? 0.6f : 0.2f);
-    bool change = false; for (int i = 0; i < 8; ++i) { const float w = jlimit (0.0f, 1.0f, meter * 8.6f - (float) i); if (std::abs (w - led[i]) > 0.03f || (w == 0 && led[i] != 0)) { led[i] = w; change = true; } } if (change) redraw ({ 778, 651, 164, 44 });
+    if (stage == nullptr) return; if (stopOff > 0 && --stopOff == 0) { proc.setParam ("tapeStop", 0); redraw ({ 960, 447, 136, 144 }); } else if (stopOff == 7) redraw ({ 960, 447, 136, 144 });
+    meter->setAlpha (stage->live.on ? 1.0f : 0.35f); meter->tick (stage->live.on);
 }

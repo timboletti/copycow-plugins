@@ -27,6 +27,9 @@ IM BILD ZIEHEN
 Linke oder rechte Seite: nach aussen TIME laenger, hoch und runter PITCH.
 Mitte: nach aussen WIDE, hoch und runter REPEATS. Doppelklick auf eine Seite: PITCH gerade.
 
+DAS KLEINE DISPLAY
+Zeigt den Pegel: IN ist, was hineingeht, FX sind die Echos. Pink heisst, es wird eng.
+
 DIE PLATTEN
 Jede Platte ist eine Gruppe, oben links steht, wofuer sie da ist.
 
@@ -45,6 +48,13 @@ PLAY
 LOOP       haelt beide Seiten als Loop
 TAPE STOP  bremst das Band und laesst es wieder anlaufen
 
+OUTPUT
+WIDE       Breite
+DUCK       Echos machen Platz, solange du spielst
+MIX        Anteil der Echos. Ganz rechts hoerst du nur Echos, auch wenn MILK-SHAKE an MIX
+           zieht. Auf einer Return-Spur ganz aufdrehen
+ON         Effekt an oder aus
+
 SOUND
 DIRT       altes Band: leiert, wird dumpf und zerrt. Bei DIGI ist es Bitcrush
 SMEAR      hintere Echos verwischen zu einer Flaeche
@@ -55,13 +65,6 @@ MOOD
 DRUNK      Echos torkeln in Zeit, Tonhoehe und Panorama
 STONED     jedes Echo spaeter, dunkler, tiefer
 SPACED OUT einzelne Echos rueckwaerts oder eine Oktave hoeher
-
-OUTPUT
-WIDE       Breite
-DUCK       Echos machen Platz, solange du spielst
-MIX        Anteil der Echos. Ganz rechts hoerst du nur Echos, auch wenn MILK-SHAKE an MIX
-           zieht. Auf einer Return-Spur ganz aufdrehen
-ON         Effekt an oder aus. Die Lampen zeigen, wie laut die Echos sind
 
 LUCK
 RANDOM     wuerfelt einen neuen Klang
