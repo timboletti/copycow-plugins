@@ -85,40 +85,90 @@ def git(seite, *a, ok=False):
     if r.returncode and not ok: sys.exit(f'git {" ".join(a)}: {r.stderr}')
     return r
 
-def fein(seite, f):
+def fein(seite, f, neuer):
     """Seiten bestehen aus sehr langen Zeilen: je Tag eine Zeile daraus machen und noch einmal zusammenfuehren. None = echter Konflikt"""
+    x = {}
+    for i in '123':
+        r = subprocess.run(['git', '-C', seite, 'show', f':{i}:{f}'], capture_output=True)
+        if r.returncode: return None
+        x[i] = r.stdout.decode('utf8')
+    W = [re.search(WEIDE, x[i], re.S) for i in '123']; w = None
+    if all(W):                                                                # die Karten vorweg, sie sind der haeufigste Streitpunkt
+        w = herde(*(m[0] for m in W), neuer)
+        if w: x = {i: re.sub(WEIDE, lambda m: w, x[i], count=1, flags=re.S) for i in '123'}
     with tempfile.TemporaryDirectory() as T:
         for i in '123':
-            r = subprocess.run(['git', '-C', seite, 'show', f':{i}:{f}'], capture_output=True)
-            if r.returncode: return None
-            HP.schreib(f'{T}/{i}', re.sub(r'\?v=\w+', '', r.stdout.decode('utf8')).replace('\n', '\n\x02\n').replace('><', '>\x01\n<'))
+            HP.schreib(f'{T}/{i}', re.sub(r'\?v=\w+', '', x[i]).replace('\n', '\n\x02\n').replace('><', '>\x01\n<'))
         r = subprocess.run(['git', 'merge-file', '-p', f'{T}/2', f'{T}/1', f'{T}/3'], capture_output=True)
         # beide Seiten haben an derselben Stelle etwas ergaenzt: steckt eins im andern, gilt das laengere
         t = re.sub(r'^<{7}[^\n]*\n(.*?)^={7}\n(.*?)^>{7}[^\n]*\n', lambda m: m[1] if m[2] in m[1] else m[2] if m[1] in m[2] else m[0], r.stdout.decode('utf8'), flags=re.M | re.S)
-        return None if '<<<<<<<' in t else t.replace('\x01\n', '').replace('\n\x02\n', '\n')
+        if '<<<<<<<' in t:                                                    # Plugin-Seite: ganz von dem, der die neuere Version hat
+            return x['3' if neuer(f[:-5]) > 0 else '2'] if w and os.path.exists(f'{REPO}/{f[:-5]}/CHANGELOG.md') else None
+        return t.replace('\x01\n', '').replace('\n\x02\n', '\n')
+
+KARTE = r'<a class="tier(?: hier)?" href="([\w-]+)\.html".*?</a>'
+WEIDE = r'<div class="weide">.*?</div></section>'
+def je_stueck(basis, hier, dort_, neuer):
+    """Fuehrt Listen aus (Schluessel, Text) je Plugin zusammen: die neuere Version gewinnt (neuer(p) > 0 dort, < 0 hier),
+    bei gleicher Version das Geaenderte. Neues kommt hinter seinen Vorgaenger"""
+    B, D = dict(basis), dict(dort_); o = []
+    for k, x in hier:
+        y = D.get(k, x)
+        o.append((k, y if neuer(k) > 0 or (neuer(k) == 0 and x == B.get(k)) else x))
+    for i, (k, x) in enumerate(dort_):
+        if k in dict(o) or k in B: continue
+        v = [j for j, (q, _) in enumerate(o) if i and q == dort_[i - 1][0]]
+        o.insert(v[0] + 1 if v else len(o), (k, x))
+    return o
+
+def herde(basis, hier, dort_, neuer):
+    """Karten der Herde, je Kategorie. None, wenn die Kategorien selbst verschieden sind"""
+    teile = [re.split(r'(?=<div class="platte schraub gruppe)', x) for x in (basis, hier, dort_)]
+    if len({len(t) for t in teile}) > 1: return None
+    o = []
+    for b, h, d in zip(*teile):
+        L = [[(m[1], m[0]) for m in re.finditer(KARTE, x, re.S)] for x in (b, h, d)]
+        if not L[1]: o.append(h); continue
+        i = h.index(L[1][0][1]); j = h.rindex(L[1][-1][1]) + len(L[1][-1][1]); K = je_stueck(*L, neuer)
+        kopf = d[:d.index(L[2][0][1])] if len(L[2]) == len(K) else h[:i]        # der Kopf traegt die Spaltenzahl
+        o.append(kopf + ''.join(x for _, x in K) + h[j:])
+    return ''.join(o)
 
 def einig(seite):
     """Loest Scheinkonflikte. Je Plugin gewinnt die neuere Version, die Pruefsummen ?v= und updates.json entstehen ohnehin neu"""
     v = [dict(re.findall(r"'([a-z-]+)': \{ version: '([\d.]+)'", git(seite, 'show', f'{x}:js/downloads.js').stdout)) for x in ('HEAD', 'MERGE_HEAD')]
-    dort = lambda p: n(v[1].get(p, '0')) > n(v[0].get(p, '0'))                  # im Zweig ist dieses Plugin neuer
+    dort = lambda p: (n(v[1].get(p, '0')) > n(v[0].get(p, '0'))) - (n(v[1].get(p, '0')) < n(v[0].get(p, '0')))   # 1: im Zweig neuer, -1: hier neuer
     for f in git(seite, 'diff', '--name-only', '--diff-filter=U').stdout.split('\n')[:-1]:
         b = re.match(r'img/echt/(.+?)(-holz|-fell|-shake|-gone|-grid)?\.webp$', f)
-        if f == 'updates.json': git(seite, 'checkout', '--ours', f)
-        elif b and b[1] in v[0]: git(seite, 'checkout', '--theirs' if dort(b[1]) else '--ours', f)
+        if f in ('updates.json', 'index.html'): git(seite, 'checkout', '--ours', f)   # beide entstehen neu
+        elif b and b[1] in v[0]: git(seite, 'checkout', '--theirs' if dort(b[1]) > 0 else '--ours', f)
         elif f == 'js/downloads.js':
-            def zeilen(m):
-                z = [dict(re.findall(r"^( *'[a-z-]+': )(.*\n)", x, re.M)) for x in (m[1], m[2])]
-                if list(z[0]) != list(z[1]) or ''.join(k + x for k, x in z[0].items()) != m[1]: return m[0]
-                return ''.join(k + z[dort(k.strip(" ':"))][k] for k in z[0])
-            t = re.sub(r'^<{7}[^\n]*\n(.*?)^={7}\n(.*?)^>{7}[^\n]*\n', zeilen, HP.lies(f'{seite}/{f}'), flags=re.M | re.S)
-            if '<<<<<<<' in t: return False
-            HP.schreib(f'{seite}/{f}', t)
+            x = [git(seite, 'show', f':{i}:{f}').stdout for i in '123']
+            L = [re.findall(r"^  '([a-z-]+)': (\{.*?\}),?$", y, re.M) for y in x]
+            a, e = x[1].index("  '" + L[1][0][0]), x[1].rindex(L[1][-1][1]) + len(L[1][-1][1])
+            HP.schreib(f'{seite}/{f}', x[1][:a] + ',\n'.join(f"  '{k}': {y}" for k, y in je_stueck(*L, dort)) + x[1][e:])
         elif f.endswith('.html'):
-            t = fein(seite, f)
+            t = fein(seite, f, dort)
             if t is None: return False
             HP.schreib(f'{seite}/{f}', t)
         else: return False
         git(seite, 'add', f)
+    # Auch ohne Konflikt darf ein aelterer Zweig nichts Neueres zuruecksetzen: Liste, Karten, Seite und Bilder nachpruefen
+    basis = git(seite, 'merge-base', 'HEAD', 'MERGE_HEAD').stdout.split()[0]
+    alt = lambda f: [git(seite, 'show', f'{x}:{f}', ok=True).stdout for x in (basis, 'HEAD', 'MERGE_HEAD')]
+    x = alt('js/downloads.js'); L = [re.findall(r"^  '([a-z-]+)': (\{.*?\}),?$", y, re.M) for y in x]
+    a, e = x[1].index("  '" + L[1][0][0]), x[1].rindex(L[1][-1][1]) + len(L[1][-1][1])
+    HP.schreib(f'{seite}/js/downloads.js', x[1][:a] + ',\n'.join(f"  '{k}': {y}" for k, y in je_stueck(*L, dort)) + x[1][e:])
+    for p in v[0]:
+        if dort(p) < 0: git(seite, 'checkout', 'HEAD', '--', f'{p}.html', *git(seite, 'ls-files', f'img/echt/{p}.webp', f'img/echt/{p}-*.webp').stdout.split())
+    W = [re.search(WEIDE, y, re.S) for y in alt('ochs.html')]
+    w = herde(*(m[0].replace('class="tier hier"', 'class="tier"').replace(' aria-current="page"', '') for m in W), dort) if all(W) else None
+    if not w: return False
+    for f in glob.glob(f'{seite}/*.html'):
+        q = f'href="{os.path.basename(f)}"'; y = HP.lies(f)
+        t = re.sub(WEIDE, lambda m: w.replace(f'class="tier" {q}', f'class="tier hier" {q} aria-current="page"'), y, count=1, flags=re.S)
+        if t != y: HP.schreib(f, t)
+    git(seite, 'add', '-A')
     return git(seite, 'commit', '--no-edit', ok=True).returncode == 0
 
 def zweige(seite, D):
@@ -134,7 +184,8 @@ def zweige(seite, D):
             if time.time() - int(git(seite, 'log', '-1', '--format=%ct', z).stdout) < 86400:
                 halt |= {p for p, v in re.findall(r"'([a-z-]+)': \{ version: '([\d.]+)'", s) if p in S and n(v) > n(S[p])}
             continue
-        if git(seite, 'merge', '--no-edit', '-m', f'{z.split("/")[1]} uebernommen', z, ok=True).returncode and not einig(seite):
+        git(seite, 'merge', '--no-ff', '--no-commit', '-m', f'{z.split("/")[1]} uebernommen', z, ok=True)
+        if not einig(seite):
             git(seite, 'merge', '--abort', ok=True); warne(f'{z} laesst sich nicht zusammenfuehren, bitte von Hand'); continue
         print(f'{z} uebernommen')
     return halt
@@ -154,7 +205,7 @@ def lauf(seite):
         elif n(v) < n(S[p]): warne(f'{p}: Homepage nennt {S[p]}, im Drive liegt nur {v}')
         q = quelle(p)
         if q and n(q) > n(D[p][0]): warne(f'{p}: neu ist {q}, im Drive liegt noch {D[p][0]}')
-    HP.frisch(seite); HP.lampe(seite)
+    HP.uebersicht(seite); HP.frisch(seite); HP.lampe(seite)
     S = HP.stand(seite)
     z = ['| Plugin | Quellcode | Drive | Homepage |', '|---|---|---|---|'] + [f'| {p} | {quelle(p) or "?"} | {D[p][0] if p in D else "-"} | {S.get(p, "-")} |' for p in plugins()]
     t = '\n'.join(z) + '\n\n' + ('\n'.join('- ' + w for w in warnungen) if warnungen else 'Alles auf demselben Stand.') + '\n'

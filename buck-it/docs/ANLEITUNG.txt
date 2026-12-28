@@ -1,8 +1,8 @@
-COPYCOW BUCK-IT 1.1.1
+COPYCOW BUCK-IT 1.1.2
 Low end to die for
 
 INSTALLIEREN
-"CC BUCK-IT 1.1.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC BUCK-IT 1.1.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -58,7 +58,8 @@ Mitte       linker Punkt: SNAP und SWEEP. Rechter Punkt: DECAY und TUNE
 KEYS        an: die Noten bestimmen die Tonhoehe, ueberlappende Noten gleiten. Gut fuer 808-Baesse
 DRAG WAV    in ein Projekt ziehen: die Kick als WAV mit 24 Bit.
             Die Dateien liegen in Musik/COPYCOW/BUCK-IT
-HQ          16-fache Abtastrate, aus sind es 8-fache. Beim Export gilt immer 16-fach
+HQ          8-fache Abtastrate, aus sind es 4-fache und noch weniger CPU. DRAG WAV rechnet immer mit
+            16-facher. Beim Exportieren in der DAW ist HQ immer an
 EQ          drei Baender. Punkte ziehen, Doppelklick stellt zurueck
 Presets     < und > stehen fest vor dem Namen und blaettern, Klick auf den Namen oeffnet alle 92
 

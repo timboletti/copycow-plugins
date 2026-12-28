@@ -9,3 +9,4 @@ Widener (VST3, macOS): Juno-Chorus, verstimmte Zwillinge, Bass in der Mitte.
 - `Source/Cow*`: Geruest aus FAT-COW, Oberflaeche und seitliche Schublade aus LACTIC-ACID
 - `Source/updatelamp.h`: Update-Lampe aus dem Design-Kit, unveraendert lassen
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Holz `birke` und Fell `pinzgauer` stehen in `design/farben.txt`
+- `design/schalter.py`: nach dem Rendern ausfuehren, setzt den Kippschalter von DRUNK auch bei STONED und SPACED OUT ein

@@ -40,31 +40,18 @@ main{--dw:min(873px,calc(100vw - 350px - 2*var(--rand)))}
 /* Bühne */
 .buehne{padding-block:26px 90px;max-width:calc(var(--dw) + 350px + 2*var(--rand));margin-inline:auto}
 .schild{width:fit-content;padding:26px 34px 22px;max-width:100%}
-.buehne .schild{position:relative;z-index:2;margin:0 0 30px -10px;transform:rotate(-1.1deg);padding:24px 36px 18px}
-.buehne h1:not(.klein){font-size:clamp(33px,4.7vw,70px);margin-bottom:.1em}
-.buehne .schild .hand{font-size:clamp(18px,2.05vw,28px)}
 .stall{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:30px;align-items:center}
 .einzel{padding-top:44px}
 .wahl{padding:46px 30px 34px}
 .wahl p{margin-bottom:16px}
 .wahl .klein{font-size:clamp(26px,2.3vw,31px);margin-top:4px}
 .wahl .art{font-weight:600;line-height:1.3}
-.tiere{list-style:none;padding:0;margin-bottom:18px}
-.tiere button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:24px/1.1 Tim,cursive;white-space:nowrap;-webkit-text-stroke:.5px currentColor;padding:4px 0}
-.tiere i{width:22px;height:22px;background:url(../img/led_aus.webp) center/28px;flex:none}
-.tiere [aria-pressed=true] i{background-image:url(../img/led_an.webp);filter:drop-shadow(0 0 6px #ff2814)}
-.tiere button:hover{text-decoration:underline}
 .laden{display:flex;align-items:center;gap:8px;margin:0 0 10px -14px;text-decoration:none;line-height:1.2}
 .taster{width:98px;height:98px;flex:none;background:url(../img/taster_aus.webp) center/contain;filter:drop-shadow(5px 7px 6px #0007)}
 .laden[href]:hover .taster,.laden[href]:active .taster{background-image:url(../img/taster_an.webp);filter:drop-shadow(0 0 16px #ff2814)}
 .laden b{display:block;font-weight:600;font-size:19px}.laden small{font-size:15px;line-height:1.3;display:block;margin-top:2px}
 .laden[aria-disabled] .taster{filter:grayscale(1) brightness(.7) drop-shadow(5px 7px 6px #0007)}
 
-/* Startseite: Schild und Gerät links, Tafel rechts daneben */
-.start-b .stall{align-items:start}
-.start-b .wahl{padding:42px 28px 40px}
-@media(min-width:1081px){.buehne.start-b h1{font-size:calc(var(--dw)*.066)}.buehne.start-b .schild .hand{font-size:calc(var(--dw)*.0315);white-space:nowrap}}
-.start-b .tiere{margin-bottom:14px}.start-b .tiere button{font-size:22px;padding:2px 0}
 
 /* Gerät: alle Maße in 960er Einheiten */
 .stand{min-width:0}
@@ -123,13 +110,11 @@ main{--dw:min(873px,calc(100vw - 350px - 2*var(--rand)))}
 .fach .hand{font-size:22px;color:#ff6ba6}
 .tier.frei:hover img{transform:none}
 .gruppe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 30px;align-items:end;padding:44px 46px 40px}
-.tiere .neu{margin-top:9px}
 .tier{text-decoration:none;display:block}
 .tier img{width:100%;filter:drop-shadow(2px 3px 3px #0009) drop-shadow(10px 16px 18px #0009);transition:transform .18s}
 .tier:hover img{transform:translateY(-6px) rotate(-.7deg)}
 .tier .leder{display:block;margin:12px 0 0;padding:18px 22px;font-size:16px;line-height:1.4;min-height:102px}
 .tier b{font-weight:600;font-size:19px;line-height:1.3;display:block;margin-bottom:2px}
-#i-kurz b{font-weight:600;display:block}
 
 .milch,.einbau,.fragen,.anleitung{padding-block:44px;max-width:calc(var(--dw) + 350px + 2*var(--rand));margin-inline:auto}
 .milch .platte{display:grid;grid-template-columns:minmax(280px,5fr) 8fr;gap:44px;align-items:center;padding:52px 48px}
@@ -148,7 +133,6 @@ main{--dw:min(873px,calc(100vw - 350px - 2*var(--rand)))}
 
 /* Anleitung zum Ausklappen, der Kippschalter zeigt auf und zu */
 .anleitung.klappe{padding-block:0 30px;max-width:calc(var(--dw) + 350px + 2*var(--rand))}
-.start-b,.einzel{padding-bottom:36px}
 .anleitung.klappe .platte{padding:0}
 .klappe summary{display:flex;align-items:center;gap:6px 22px;padding:22px 54px;cursor:pointer;list-style:none;border-radius:9px}
 .klappe summary::-webkit-details-marker{display:none}
@@ -184,15 +168,13 @@ dt{font-weight:600}dd{margin:0}
 
 @media(max-width:1080px){
  .stall{grid-template-columns:minmax(0,1fr)}
- .wahl .tiere{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:20px}
  .drei.vier{grid-template-columns:repeat(2,minmax(0,1fr))}.gruppe,.gruppe.zwei{padding:42px 30px 34px;gap:20px}.weide{grid-template-columns:minmax(0,1fr)}
- .tiere .neu{margin-top:0}
  .milch .platte,.fuss{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:720px){
  body{font-size:17px}
  .schiene{padding-block:8px}.schiene nav{font-size:19px;gap:14px}.logo img{height:28px}
- .buehne{padding-top:18px}.buehne .schild{margin:0 0 14px;padding:20px 22px 14px}.stall{gap:20px}
+ .buehne{padding-top:18px}.stall{gap:20px}
  .gruppe,.gruppe.zwei,.gruppe:not(.zwei),.drei:not(.vier),.einbau ol{grid-template-columns:minmax(0,1fr)}
  .einbau .platte,.anleitung .platte,.milch .platte{padding:48px 26px 40px}
  .klappe summary{padding:22px 44px;flex-wrap:wrap}.klappe summary .hv{width:auto}.klappe summary .hand{order:3;width:100%}.klappe .innen{padding:6px 26px 40px}.leiste .bald{width:72px;height:58px}.leiste .lupe img{height:58px}.leiste b{font-size:23px}.leiste{gap:14px;padding-right:14px}.leiste p{font-size:16px}.teile{columns:1}.tier .leder{min-height:0}
@@ -214,12 +196,10 @@ dt{font-weight:600}dd{margin:0}
 
 /* Geräte ohne Demo */
 .echtbild{position:relative;width:100%;margin-inline:auto;filter:drop-shadow(3px 5px 4px #0009) drop-shadow(18px 30px 34px #000a)}
-.start-b .echtbild.hay-wire{width:89%}.echtbild img{width:100%;border-radius:9px}
 .echtbild button{position:absolute;width:3%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
 @media(min-width:1081px){.gruppe.vierer{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;padding-inline:38px}.gruppe.vierer .leder{min-height:150px;padding-inline:20px}}
 @media(max-width:1080px){.gruppe.vierer{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.gruppe.vierer{grid-template-columns:minmax(0,1fr)}.heu .platte{flex-direction:column;align-items:flex-start;padding:46px 30px 36px}.heu .laden b{font-size:20px}}
-.tier.hier .leder{box-shadow:0 0 0 4px #c41208,2px 3px 4px #0007,8px 14px 28px #0007}
 .recht h3{font-weight:400;font-size:27px;line-height:1.2;margin:26px 0 4px}
 
 /* Change History: dunkles Fach in der Anleitung, die drei neuesten zuerst */
@@ -244,25 +224,20 @@ dt{font-weight:600}dd{margin:0}
 /* Kategorien */
 .gruppe>.kat{grid-column:1/-1;font-size:clamp(21px,2vw,27px);margin:-6px 0 2px}
 .gruppe{padding-top:38px}
-.tiere .kat h2{font:600 14px/1.2 Text;margin:9px 0 1px;opacity:.78}.tiere .kat:first-child h2{margin-top:0}
-.tiere ul{list-style:none;padding:0}
-.start-b .tiere button{font-size:21px;padding:1.5px 0}
-@media(max-width:1080px){.wahl .tiere{align-items:start;row-gap:14px}.tiere .kat h2{margin-top:0}}
 @media(min-width:1081px){.gruppe.fuenfer{grid-template-columns:repeat(6,minmax(0,1fr))}.fuenfer .tier{grid-column:span 2}.fuenfer .tier:nth-last-child(2){grid-column:2/span 2}}
 
-/* Handy: Liste der Plugins unter dem Manual, siehe seite.js */
-.auswahl{padding-block:0 6px}
+.wahl{padding:28px 28px 26px}
 
-/* Rechte Spalte der Startseite: oben Beschreibung und Download, darunter die Herde. Beide ohne Schrauben */
-.spalte{display:grid;gap:22px;min-width:0}
-.wahl,.start-b .wahl{padding:28px 28px 26px}
-.herdentafel .hv{font-size:38px;margin-bottom:18px}
-.start-b .herdentafel .tiere{margin-bottom:0}
-@media(min-width:1081px){.herdentafel .kat+.kat{margin-top:18px}.herdentafel .kat h2{margin:0 0 3px}.start-b .herdentafel button{padding:.5px 0}
-/* Das Gerät läuft mit, solange die längere Liste daneben noch zu sehen ist */
-.start-b .stall>div:not(.schild){position:sticky;top:84px}}
-/* Tafel und Gerät beginnen auf gleicher Höhe, das Lederschild steht darüber */
+/* Startseite: nur Schild und Herde, alles andere steht auf den Plugin-Seiten */
+.herde.landing{padding-top:34px}
+.landing .schild{margin:0 0 34px -10px;transform:rotate(-1.1deg);padding:26px 40px 22px}
+.landing h1{font-size:clamp(33px,5.2vw,72px);margin-bottom:.1em}
+.landing .schild .hand{font-size:clamp(18px,2.35vw,33px);line-height:1.2}
+.intro{padding:30px 46px 32px;margin-bottom:34px;font-size:20px}
+.intro p{max-width:78ch}.intro p+p{margin-top:12px}
+@media(max-width:720px){.intro{padding:24px 26px 26px;font-size:18px}}
+
+/* Tafel und Gerät beginnen auf gleicher Höhe */
 .stall{align-items:start}
-.stall>.schild{grid-column:1/-1;margin-bottom:0}
-@media(max-width:720px){.buehne .stall>.schild{margin-bottom:-6px}}
-@media(max-width:1080px){.herdentafel .tiere{row-gap:24px}.herdentafel .kat h2{margin-bottom:4px}}
+.einzel{padding-bottom:36px}
+.echtbild img{width:100%;border-radius:9px}

@@ -45,9 +45,11 @@ SPACED OUT Echos springen im Tempo des Songs von Seite zu Seite und steigen dabe
 AMOUNT     wie stark alle drei wirken
 Sie veraendern nur den Effekt, nie das Original. Es muss also I, II oder TWINS an sein.
 
+MONO, allein auf seinem Blech
+MONO      in Mono abhoeren. Danach wieder ausschalten!
+
 OUTPUT
 MIX       Anteil von Chorus und Zwillingen
-MONO      in Mono abhoeren. Danach wieder ausschalten!
 ON        Vergleich mit dem Original
 
 IM DISPLAY

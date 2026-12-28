@@ -14,12 +14,13 @@ Zuerst in `OFFEN.md` nachsehen: Dort stehen neue Regeln, die diesem Plugin noch 
    oder `### Fixed`), sichtbare Aenderungen auch in `docs/screenshots`. `python3 werkzeug/abgleich.py pruefen` muss durchlaufen.
 2. Nach `main` schieben.
 3. Auf dem Mac bauen, siehe naechster Abschnitt. Die Bau-Datei legt den Installer auch gleich ins Google Drive.
-   Baut der Chat selbst, danach `Drive abgleichen.command` doppelklicken (lassen).
+   Baut der Chat selbst, danach `Homepage aktualisieren.command` doppelklicken (lassen).
 4. Den Rest macht `.github/workflows/abgleich.yml` bis zu zweimal in der Stunde von selbst: Liegt im Drive eine neuere Version, kommen
    Nummer, Change History, Bilder und Update-Lampe auf die Homepage, und der Installer wird als Release abgelegt.
 5. Haben sich Regler oder Texte geaendert: Seite in einem Zweig `homepage-<plugin>-<version>` anpassen (von `gh-pages`
    abzweigen, erst `homepage.py neu` laufen lassen) und hochschieben. Er wird uebernommen, sobald die Version im Drive
    liegt. Dieselben Texte in `werkzeug/homepage-quelle/inhalt.py` nachtragen.
+   `index.html` nie anfassen: Die Startseite zeigt nur die Karten der Herde und entsteht im Abgleich von selbst.
 
 Was noch fehlt, steht unter Actions > Abgleich in der Uebersicht des letzten Laufs.
 Neue Plugins brauchen einmal von Hand eine eigene Seite und den Drive-Link in `js/downloads.js`.
@@ -42,11 +43,14 @@ Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt w
   Auf dem Mac heisst sie `<NAME> <VERSION> bauen.command`, z. B. `PITCH-FORK 1.9.0 bauen.command`, damit
   klar ist, was gebaut wird. Beim Hinlegen den veralteten Installer und eine aeltere Bau-Datei loeschen.
 
-`werkzeug/Alle Installer packen.command` macht aus den installierten Plugins alle Einzel-Installer und die Suite,
+`werkzeug/Suite-Installer packen.command` macht aus den installierten Plugins alle Einzel-Installer und die Suite,
 ohne neu zu bauen, und legt sie in den Homepage-Ordner. Hintergruende und Texte stehen in
 `werkzeug/installer/look.tgz`, gemacht mit `make_look.py`. Ein neues Plugin dort und in der Liste im Skript eintragen.
 
-`Drive abgleichen.command` (Vorlage in `werkzeug/`) liegt dauerhaft in `COPYCOW Plugins`. Sie vergleicht jeden
+Dateien zum Anklicken, die nicht zu einem einzelnen Plugin gehoeren, liegen auf dem Mac nur in
+`COPYCOW Plugins/_COPYCOW WERKZEUGE`, nie lose daneben, und heissen so, dass Tim sofort sieht, was sie tun.
+`Homepage aktualisieren.command` (frueher `Drive abgleichen`, Vorlage in `werkzeug/`) bleibt dort dauerhaft,
+ebenso `Neue Versionen bauen.command`, das alle Bau-Dateien nacheinander ausfuehrt. Sie vergleicht jeden
 Plugin-Ordner mit dem Drive und ersetzt nur Aelteres. Geschrieben wird in die vorhandene Datei, nie loeschen und neu anlegen,
 sonst aendert sich der Download-Link. Chats koennen in den Drive-Ordner nicht selbst schreiben, nur lesen.
 

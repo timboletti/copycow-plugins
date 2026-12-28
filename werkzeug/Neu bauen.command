@@ -66,6 +66,6 @@ echo; echo "FERTIG: $(basename "$NEU" " Installer.pkg")"
 [ $OK = 1 ] && echo "Das Plugin ist installiert."
 echo "Der neue Installer liegt hier im Ordner, alles andere ist wieder weg, auch diese Bau-Datei."
 if [ $IMDRIVE = 1 ]; then echo "Der Download im Google Drive ist auch neu, die Homepage zieht in der naechsten Stunde von selbst nach."
-else echo "ACHTUNG: Ins Google Drive hat es nicht geklappt. Bitte \"Drive abgleichen.command\" doppelklicken."; fi
+else echo "ACHTUNG: Ins Google Drive hat es nicht geklappt. Bitte \"Homepage aktualisieren\" im Ordner _COPYCOW WERKZEUGE doppelklicken."; fi
 echo "In Ableton: Einstellungen > Plug-Ins > neu scannen."
 rm -f "$HERE/$(basename "$0")"; exit 0
