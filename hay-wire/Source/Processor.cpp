@@ -20,7 +20,7 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
     auto flag = [&] (const String& id, const String& name, bool d) { l.add (std::make_unique<AudioParameterBool> (ParameterID { id, 1 }, name, d)); };
     auto knob = [&] (const String& id, const String& name, float d) { l.add (std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, name, NormalisableRange<float> (0, 1), d, percent)); };
     auto choice = [&] (const String& id, const String& name, const StringArray& c, int d) { l.add (std::make_unique<AudioParameterChoice> (ParameterID { id, 1 }, name, c, d)); };
-    knob ("wire", "Haywire", 0.1f); flag ("drunk", "Drunk", false); flag ("stoned", "Stoned", false); flag ("spaced", "Spaced Out", false);
+    knob ("wire", "Haywire", 0.1f); knob ("drunk", "Drunk", 0); knob ("stoned", "Stoned", 0); knob ("spaced", "Spaced Out", 0);
     choice ("route", "Route", StringArray (hay::kRouteNames, hay::kRoutes), 0); l.add (std::make_unique<SpeedParameter> (ParameterID { "speed", 1 }, "Speed", StringArray (hay::kSpeedNames, hay::kSpeeds), 2));
     knob ("length", "Length", 0.5f); knob ("swing", "Swing", 0.15f); choice ("home", "Home", { "Off", "1 Bar", "2 Bars", "4 Bars", "8 Bars" }, 3); flag ("run", "Run", true); flag ("sound", "Sound", true);
     choice ("key", "Key", StringArray (hay::kKeys, 12), 9); choice ("scale", "Scale", StringArray (hay::kScaleNames, hay::kScales), 0); number ("octave", "Octave", -1, 4, 0);
@@ -49,7 +49,7 @@ hay::Settings HayProcessor::settings() const
     hay::Settings s; auto in = [] (std::atomic<float>* p, int a, int b) { return jlimit (a, b, roundToInt (p->load())); }; auto on = [] (std::atomic<float>* p) { return p->load() > 0.5f; };
     for (size_t k = 0; k < 8; ++k) { auto& a = s.stack[k]; auto& p = stacks[k]; a.note = in (p.note, 0, 9); a.hops = in (p.hops, 1, 8); a.hold = on (p.hold); a.skip = on (p.skip); for (size_t j = 0; j < 8; ++j) a.hop[j] = hopStates[k * 8 + j].load(); }
     s.route = in (route, 0, hay::kRoutes - 1); s.speed = in (speed, 0, hay::kSpeeds - 1); s.home = in (home, 0, hay::kHomes - 1); s.key = in (key, 0, 11); s.scale = in (scale, 0, hay::kScales - 1); s.octave = in (octave, -1, 4);
-    s.wire = wire->load(); s.length = length->load(); s.swing = swing->load(); s.drunk = on (drunk); s.stoned = on (stoned); s.spaced = on (spaced); s.run = on (run); s.seed = seed.load(); return s;
+    s.wire = wire->load(); s.length = length->load(); s.swing = swing->load(); auto mood = [] (auto* p) { const float v = p->load(); return v < 0.01f ? 0.0f : v; }; s.drunk = mood (drunk); s.stoned = mood (stoned); s.spaced = mood (spaced); s.run = on (run); s.seed = seed.load(); return s;
 }
 
 void HayProcessor::prepareToPlay (double sr, int) { sampleRate = sr; queued = 0; held.fill (0); wasPlaying = false; expected = -1.0e9; heldKey = -1; transpose = 0; voices.prepare (sr); gain = -1; }
@@ -64,7 +64,7 @@ template <typename F> void HayProcessor::notesOf (const hay::Settings& s, const 
     if (! h.sounds) return; const double u = s.step(); const auto& a = s.stack[h.stack]; const int n = hay::pitch (s, a.note + h.slip);
     const double len = h.tie > 1 ? (h.tie - 0.1) * u : jmap ((double) s.length, 0.12, 0.96) * u; const float v = h.loud ? 0.97f : h.hop == 0 ? 0.72f : 0.6f;
     add (0.0, h.twice ? len * 0.5 : len, n, v, false); if (h.twice) add (u * 0.5, len * 0.5, n + 12, v * 0.75f, false);
-    if (h.spaced) for (int j = 1; j < 4; ++j) add (0.75 * j, len * 0.7, n + 12 * jmin (j, 2), v * std::pow (0.45f + s.wire * 0.25f, (float) j), true);
+    const float echo = jmin (1.0f, s.spaced * 2); if (h.spaced && echo > 0.15f) for (int j = 1; j < 4; ++j) add (0.75 * j, len * 0.7, n + 12 * jmin (j, 2), v * echo * std::pow (0.45f + 0.25f * jmax (0.0f, s.spaced * 2 - 1), (float) j), true);
 }
 
 void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
@@ -142,7 +142,7 @@ void HayProcessor::applyPreset (const hay::Preset& p)
     const auto& s = p.s; auto b = [] (bool x) { return x ? 1.0f : 0.0f; };
     for (int k = 0; k < 8; ++k) { const auto& a = s.stack[k]; setParam (sid (k, "Note"), (float) a.note); setParam (sid (k, "Hops"), (float) a.hops); setParam (sid (k, "Hold"), b (a.hold)); setParam (sid (k, "Skip"), b (a.skip)); for (int j = 0; j < 8; ++j) hopStates[(size_t) (k * 8 + j)] = (int8_t) a.hop[j]; }
     setParam ("route", (float) s.route); setParam ("speed", (float) s.speed); setParam ("home", (float) s.home); setParam ("wire", s.wire); setParam ("length", s.length); setParam ("swing", s.swing);
-    setParam ("drunk", b (s.drunk)); setParam ("stoned", b (s.stoned)); setParam ("spaced", b (s.spaced)); setParam ("key", (float) s.key); setParam ("scale", (float) s.scale); setParam ("octave", (float) s.octave); setParam ("tone", (float) p.tone);
+    setParam ("drunk", s.drunk); setParam ("stoned", s.stoned); setParam ("spaced", s.spaced); setParam ("key", (float) s.key); setParam ("scale", (float) s.scale); setParam ("octave", (float) s.octave); setParam ("tone", (float) p.tone);
     seed = s.seed; presetName = String (p.name); dirty = false;
 }
 
@@ -159,7 +159,7 @@ void HayProcessor::randomise()
     }
     if (hopStates[0] == hay::Silent) hopStates[0] = hay::Loud; const int m = pick ({ 0, 0, 0, 1, 2, 4, 3, 5, 6, 7 });
     setParam ("route", (float) pick ({ 0, 0, 0, 2, 3, 4 })); setParam ("speed", (float) pick ({ 2, 2, 2, 2, 1, 4 })); setParam ("home", (float) pick ({ 0, 2, 3, 3 })); setParam ("wire", (float) pick ({ 0, 10, 20, 35 }) / 100.0f); setParam ("length", in (0.2f, 0.8f)); setParam ("swing", in (0, 0.4f));
-    setParam ("drunk", m & 1 ? 1.0f : 0.0f); setParam ("stoned", m & 2 ? 1.0f : 0.0f); setParam ("spaced", m & 4 ? 1.0f : 0.0f); setParam ("scale", (float) pick ({ 0, 0, 1, 2, 3 }));
+    setParam ("drunk", m & 1 ? in (0.3f, 0.8f) : 0.0f); setParam ("stoned", m & 2 ? in (0.3f, 0.8f) : 0.0f); setParam ("spaced", m & 4 ? in (0.3f, 0.8f) : 0.0f); setParam ("scale", (float) pick ({ 0, 0, 1, 2, 3 }));
     seed = (uint32) random.nextInt (0x7fffffff); presetName = a[random.nextInt (a.size())] + " " + b[random.nextInt (b.size())]; dirty = false;
 }
 
@@ -178,12 +178,18 @@ File HayProcessor::writeMidiClip() const
 //==============================================================================
 void HayProcessor::getStateInformation (MemoryBlock& data)
 {
-    auto s = apvts.copyState(); String h; for (auto& x : hopStates) h << (int) x.load(); s.setProperty ("hopStates", h, nullptr); s.setProperty ("seed", (int) seed.load(), nullptr); s.setProperty ("preset", presetIndex, nullptr);
+    auto s = apvts.copyState(); String h; for (auto& x : hopStates) h << (int) x.load(); s.setProperty ("hopStates", h, nullptr); s.setProperty ("seed", (int) seed.load(), nullptr); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("moods", 2, nullptr);
     s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); if (cows >= 0) s.setProperty ("cows", cows, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto x = s.createXml()) copyXmlToBinary (*x, data);
 }
 void HayProcessor::setStateInformation (const void* data, int size)
 {
-    auto x = getXmlFromBinary (data, size); if (x == nullptr || ! x->hasTagName (apvts.state.getType())) return; auto s = ValueTree::fromXml (*x); apvts.replaceState (s); const auto h = s["hopStates"].toString();
+    auto x = getXmlFromBinary (data, size); if (x == nullptr || ! x->hasTagName (apvts.state.getType())) return; auto s = ValueTree::fromXml (*x);
+    if (! s.hasProperty ("moods"))      // bis 1.3.0 waren die Launen Hebel, und HAYWIRE machte sie staerker
+    {
+        const float w = s.getChildWithProperty ("id", "wire").getProperty ("value", 0.1f);
+        for (auto* id : { "drunk", "stoned", "spaced" }) if (auto c = s.getChildWithProperty ("id", id); c.isValid() && (float) c["value"] > 0.5f) c.setProperty ("value", 0.5f + w * 0.5f, nullptr);
+    }
+    apvts.replaceState (s); const auto h = s["hopStates"].toString();
     for (int i = 0; i < 64; ++i) hopStates[(size_t) i] = (int8_t) (i < h.length() ? jlimit (0, 2, (int) (h[i] - '0')) : 0);
     seed = (uint32) (int) s.getProperty ("seed", 1); presetName = s.getProperty ("presetName", "HAY-WIRE").toString();
     presetIndex = 0; for (int i = 0; i < hay::kNumPresets; ++i) if (presetName == String (hay::makePreset (i).name)) presetIndex = i;      // gibt es das Preset nicht mehr, bleiben Name und Klang

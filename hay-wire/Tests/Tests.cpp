@@ -42,7 +42,7 @@ int main (int argc, char** argv)
     if (argc > 2 && String (argv[1]) == "--bilder")
     {
         const File dir = File::getCurrentWorkingDirectory().getChildFile (String (argv[2])); dir.createDirectory(); p.sizePercent = 100;
-        auto shot = [&] (const String& name, int look, int preset, int mood) { p.applyPreset (hay::rollPreset (preset)); P ("drunk", (float) (mood & 1)); P ("stoned", (float) (mood >> 1 & 1)); P ("spaced", (float) (mood >> 2)); p.dirty = false; p.look = look; std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); play (*e, 4, 58); save (*e, dir.getChildFile (name), 2); };
+        auto shot = [&] (const String& name, int look, int preset, int mood) { p.applyPreset (hay::rollPreset (preset)); P ("drunk", 0.6f * (float) (mood & 1)); P ("stoned", 0.5f * (float) (mood >> 1 & 1)); P ("spaced", 0.7f * (float) (mood >> 2)); p.dirty = false; p.look = look; std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); play (*e, 4, 58); save (*e, dir.getChildFile (name), 2); };
         shot ("metall.png", 1, 243, 0); shot ("holz.png", 2, 180, 4); shot ("fell.png", 3, 64, 2); shot ("totally_gone.png", 1, 367, 7); return 0;
     }
 
@@ -89,6 +89,13 @@ int main (int argc, char** argv)
       plain (p); P ("tone", 0); float loud[4] {}; std::vector<Note> notes[4]; int i = 0; for (float m : { 0.0f, 0.5f, 0.75f, 1.0f }) { P ("master", m); notes[i] = run (p, h, 48000, 512, 0, 8, open, &loud[i]); ++i; } CHECK (loud[0] == 0 && std::abs (loud[3] / loud[2] - 1.995f) < 0.01f && loud[1] < loud[2] * 0.2f && near (notes[0], notes[3]), "MASTER: links aus, 0 dB, rechts +6 dB, MIDI bleibt gleich"); P ("master", 0.75f);
       p.level = 0; peak = 0; run (p, h, 48000, 512, 0, 8, open, &peak); CHECK (near (p.level.load(), peak), "Pegelanzeige bekommt den echten Pegel");
       P ("sound", 0); p.loadPreset (20); peak = 0; run (p, h, 48000, 512, 0, 8, open, &peak); CHECK (peak == 0, "Steht MIDI, bleiben Presets stumm"); P ("sound", 1); }
+
+    { bool good = true; for (float w : { 0.0f, 0.4f, 1.0f }) for (int m = 1; m < 8; ++m)      // Projekt aus 1.3.0: Launen als Hebel
+      {
+        plain (p); P ("wire", w); P ("drunk", (float) (m & 1)); P ("stoned", (float) (m >> 1 & 1)); P ("spaced", (float) (m >> 2)); MemoryBlock mb; p.getStateInformation (mb); auto x = AudioProcessor::getXmlFromBinary (mb.getData(), (int) mb.getSize()); x->removeAttribute ("moods"); AudioProcessor::copyXmlToBinary (*x, mb); HayProcessor q; q.setStateInformation (mb.getData(), (int) mb.getSize());
+        const float a = 0.5f + w / 2; good &= near (q.value ("drunk"), m & 1 ? a : 0.0f) && near (q.value ("stoned"), m & 2 ? a : 0.0f) && near (q.value ("spaced"), m & 4 ? a : 0.0f); q.getStateInformation (mb); HayProcessor r; r.setStateInformation (mb.getData(), (int) mb.getSize()); good &= near (r.value ("drunk"), q.value ("drunk"));
+      } CHECK (good, "Projekt aus 1.3.0: Hebel werden zur passenden Reglerstellung"); }
+    { plain (p); const auto sober = run (p, h, 48000, 512, 0, 256, open); bool good = true; for (auto* id : { "drunk", "stoned", "spaced" }) { double last = 0; for (float a : { 0.25f, 0.5f, 1.0f }) { P (id, a); const auto n = run (p, h, 48000, 512, 0, 256, open); double d = 0; if (String (id) == "spaced") { for (auto& e : n) d += e.vel; } else for (size_t i = 0; i < jmin (n.size(), sober.size()); ++i) d += n[i].at != sober[i].at || n[i].note != sober[i].note; if (String (id) != "spaced") { d = 0; double grid = 60.0 / h.bpm / 4 * 48000; for (auto& e : n) d += std::abs ((double) e.at / grid - std::round ((double) e.at / grid)); d /= (double) n.size(); } good &= d > last && open == 0; last = d; } P (id, 0); } CHECK (good && near (sober, run (p, h, 48000, 512, 0, 256, open)), "Launen als Regler: mehr Dreh, mehr Wirkung, ganz links aus"); }
 
     // 7. Speichern, Clip
     p.loadPreset (hay::kNumPresets - 3); p.setHop (2, 0, hay::Loud); P ("wire", 0.77f); p.look = 3; { MemoryBlock mb; p.getStateInformation (mb); HayProcessor q; q.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (q.presetName == p.presetName && q.look == 3 && q.dirty && near (run (p, h, 44100, 512, 0, 32, open), run (q, h, 44100, 512, 0, 32, open)), "Projekt speichern und laden"); }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 (2026-12-29)
+
+### New
+- DRUNK, STONED and SPACED OUT are knobs now, so you can have just a little of each. Fully left is off
+
+### Changed
+- HAYWIRE is pure chance and moved to PATH. It no longer makes the moods stronger, their own knobs do that
+- Your projects and the presets sound the same as before
+
 ## 1.3.0 (2026-12-28)
 
 ### New

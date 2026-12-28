@@ -67,8 +67,8 @@ inline Preset rollPreset (int index)
     s.home = bank == 4 ? (v % 4 == 0 ? 0 : 3) : bank == 0 ? 2 + v % 2 : 3; s.octave = bank == 0 || bank == 1 ? 0 : bank == 2 ? 2 : bank == 5 ? 1 + v % 2 : 1;
     s.length = bank == 0 ? 0.55f - 0.04f * (float) (v % 5) : bank == 2 ? 0.25f + 0.05f * (float) (v % 6) : bank == 3 || bank == 5 ? 0.7f + 0.02f * (float) v : 0.35f + 0.03f * (float) v;
     s.swing = 0.08f * (float) ((i + v) % 5); s.wire = bank == 6 ? 0.2f + 0.05f * (float) (v % 7) : v % 3 == 2 ? 0.15f : 0.0f;
-    if (bank == 6) { const int m = 1 + (i + v) % 7; s.drunk = m & 1; s.stoned = m & 2; s.spaced = m & 4; }
-    if (bank == 5 && v % 2) s.spaced = true;
+    if (bank == 6) { const int m = 1 + (i + v) % 7; const float a = 0.5f + s.wire * 0.5f; s.drunk = m & 1 ? a : 0; s.stoned = m & 2 ? a : 0; s.spaced = m & 4 ? a : 0; }
+    if (bank == 5 && v % 2) s.spaced = 0.5f + s.wire * 0.5f;
     if (bank == 5 && s.speed == 4)                                                      // genug Toene, sonst doppelt so schnell
     {
         int heard = 0; State q = stateBefore (s, 0); for (int k = 0; k < 32; ++k) heard += advance (s, q, k).sounds ? 1 : 0; if (heard < 12) s.speed = 2;

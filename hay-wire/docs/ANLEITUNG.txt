@@ -1,4 +1,4 @@
-COPYCOW HAY-WIRE 1.3.0
+COPYCOW HAY-WIRE 1.4.0
 Hop till you drop
 
 HAY-WIRE erfindet Melodien und Basslinien. Eine Kuh huepft ueber acht Heustapel. Wie hoch
@@ -8,7 +8,7 @@ Die Noten kommen als MIDI heraus und auf Wunsch auch ueber einen eingebauten Kla
 
 
 INSTALLIEREN
-"CC HAY-WIRE 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HAY-WIRE 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -64,6 +64,9 @@ PATH
 ROUTE   Weg ueber die Stapel: ONWARD, BACKWARD, THERE AND BACK, ZIGZAG, EVERY THIRD.
 HOME    Holt die Kuh alle 1, 2, 4 oder 8 Takte an den Anfang zurueck. Ganz links nie,
         dann wandert eine krumme Runde immer weiter gegen den Takt.
+HAYWIRE Zufall: schickt die Kuh auf andere Stapel, ab etwa einem Drittel kommen
+        Doppelhuepfer eine Oktave hoeher dazu.
+        Deine Melodie selbst aendert sich dabei nicht.
 
 TIME
 SPEED   Laenge eines Huepfers: links langsam, rechts schnell: 1/4, 1/8, 1/8 T, 1/16, 1/16 T, 1/32.
@@ -71,15 +74,13 @@ LENGTH  Laenge der Noten.
 SWING   Schiebt jeden zweiten Huepfer nach hinten.
 
 MOOD
-DRUNK, STONED, SPACED OUT     Hebel unten = an. Alle drei lassen sich mischen.
+DRUNK, STONED, SPACED OUT     Ganz links aus, nach rechts immer mehr. Alle drei
+                              lassen sich mischen.
   DRUNK       Torkelt vor und hinter den Beat, laeuft mal zurueck oder zu weit,
               trifft ab und zu einen Nachbarton.
   STONED      Haengt hinter dem Beat, vergisst Huepfer, bleibt auf einem Stapel haengen.
   SPACED OUT  Schickt jeder Note drei leisere MIDI-Noten hinterher, eine und zwei
               Oktaven hoeher. Kein Audio-Effekt, geht genauso an andere Synths.
-HAYWIRE Schickt die Kuh auf andere Stapel, spaeter mit Doppelhuepfern eine Oktave
-        hoeher. Macht ausserdem die drei Launen staerker.
-        Deine Melodie selbst aendert sich dabei nicht.
 
 PLAY
 RUN     Haelt HAY-WIRE an.

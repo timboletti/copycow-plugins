@@ -26,7 +26,8 @@ struct Stack { int note = 0, hops = 1; bool hold = false, skip = false; int hop[
 struct Settings
 {
     Stack stack[kStacks]; int route = 0, speed = 2, home = 3, key = 9, scale = 0, octave = 0; float wire = 0.1f, length = 0.5f, swing = 0.15f;
-    bool drunk = false, stoned = false, spaced = false, run = true; uint32_t seed = 1; double barQuarters = 4;
+    float drunk = 0, stoned = 0, spaced = 0;      // 0 aus, 0,5 wie die Hebel bis 1.3.0, 1 voll
+    bool run = true; uint32_t seed = 1; double barQuarters = 4;
     bool live (int k) const { return ! stack[k].skip; }
     double step() const { return kSpeedTicks[speed] / 24.0; }     // in Vierteln
     int total() const { int n = 0; for (auto& s : stack) if (! s.skip) n += s.hops; return n; }
@@ -52,6 +53,9 @@ inline int pitch (const Settings& s, int degree)
 }
 inline int tieLength (const Stack& s, int hop) { int n = 0; while (hop + n < s.hops && s.hop[hop + n] != Silent) ++n; return std::max (1, n); }
 
+// Staerke einer Laune: bis zur Mitte waechst der Grundwert, danach kommt der Zuschlag dazu
+inline float dose (float amount, float base, float more) { return base * std::min (1.0f, amount * 2) + more * std::max (0.0f, amount * 2 - 1); }
+
 // naechster Stapel
 inline int route (const Settings& s, State& q, int from, int64_t k, bool plain = false)
 {
@@ -60,17 +64,17 @@ inline int route (const Settings& s, State& q, int from, int64_t k, bool plain =
     const int* order = kRoute[s.route]; const int len = kRouteLength[s.route]; q.order = wrap (q.order, len); const float w = s.wire;
     if (! plain)
     {
-        if (s.stoned && s.live (from) && dice (s.seed, k, 1) < 0.14f + 0.3f * w) { q.say = Huh; return from; }
+        if (s.stoned > 0 && s.live (from) && dice (s.seed, k, 1) < dose (s.stoned, 0.14f, 0.3f)) { q.say = Huh; return from; }
         if (count > 1 && dice (s.seed, k, 2) < w * w * 0.75f + w * 0.15f)
         {
             int to = from; for (int t = 0; t < 8 && to == from; ++t) to = on[std::min (count - 1, (int) (dice (s.seed, k, 3u + (uint32_t) t) * (float) count))];
             if (to != from) { q.wild = true; for (int i = 0; i < len; ++i) if (order[i] == to) { q.order = i; break; } return to; }
         }
-        if (s.drunk)
+        if (s.drunk > 0)
         {
             const float z = dice (s.seed, k, 20);
-            if (z < 0.09f + 0.1f * w) { q.say = Hic; for (int i = 0; i < len; ++i) { q.order = (q.order + len - 1) % len; if (s.live (order[q.order])) return order[q.order]; } }
-            else if (z < 0.17f + 0.18f * w) { q.say = Oops; q.order = (q.order + 1) % len; }
+            if (z < dose (s.drunk, 0.09f, 0.1f)) { q.say = Hic; for (int i = 0; i < len; ++i) { q.order = (q.order + len - 1) % len; if (s.live (order[q.order])) return order[q.order]; } }
+            else if (z < dose (s.drunk, 0.17f, 0.18f)) { q.say = Oops; q.order = (q.order + 1) % len; }
         }
     }
     for (int i = 0; i < len; ++i) { q.order = (q.order + 1) % len; if (s.live (order[q.order])) return order[q.order]; }
@@ -94,16 +98,16 @@ inline Hop advance (const Settings& s, State& q, int64_t k)
     {
         h.cameWild = q.wild; h.say = q.say; q.at = s.live (q.next) ? q.next : route (s, q, q.next, k, true); q.hop = 0; h.fresh = true; q.next = route (s, q, q.at, k);
     }
-    const auto& a = s.stack[q.at]; const float w = s.wire; h.stack = q.at; h.hop = q.hop; h.next = q.next; h.wildNext = q.wild; h.spaced = s.spaced;
-    const bool lost = s.stoned && q.hop > 0 && dice (s.seed, k, 30) < 0.1f + 0.22f * w;
+    const auto& a = s.stack[q.at]; const float w = s.wire; h.stack = q.at; h.hop = q.hop; h.next = q.next; h.wildNext = q.wild; h.spaced = s.spaced > 0;
+    const bool lost = s.stoned > 0 && q.hop > 0 && dice (s.seed, k, 30) < dose (s.stoned, 0.1f, 0.22f);
     h.silent = lost || a.hop[q.hop] == Silent; h.sounds = ! h.silent && (! a.hold || q.hop == 0 || a.hop[q.hop - 1] == Silent); h.loud = a.hop[q.hop] == Loud;
     if (a.hold) h.tie = tieLength (a, q.hop);
-    if (h.sounds && s.drunk && dice (s.seed, k, 31) < 0.05f + 0.12f * w) { h.slip = dice (s.seed, k, 32) < 0.5f ? -1 : 1; h.say = Oops; }
+    if (h.sounds && s.drunk > 0 && dice (s.seed, k, 31) < dose (s.drunk, 0.05f, 0.12f)) { h.slip = dice (s.seed, k, 32) < 0.5f ? -1 : 1; h.say = Oops; }
     h.twice = h.sounds && ! a.hold && dice (s.seed, k, 33) < std::max (0.0f, w - 0.3f) * 0.5f;
     const double u = s.step(), feel = std::min (u, 0.375);
     if (wrap (k, 2)) h.shift += s.swing * 0.5 * u;
-    if (s.drunk) h.shift += std::sin ((double) k * 1.9) * (0.12 + 0.1 * w) * feel;
-    if (s.stoned) h.shift += (0.17 + 0.15 * w) * feel;
+    if (s.drunk > 0) h.shift += std::sin ((double) k * 1.9) * dose (s.drunk, 0.12f, 0.1f) * feel;
+    if (s.stoned > 0) h.shift += dose (s.stoned, 0.17f, 0.15f) * feel;
     ++q.hop; return h;
 }
 // Zustand vor Huepfer k, so als waere der Song bis dahin durchgelaufen
