@@ -7,6 +7,8 @@ class MilkProcessor : public CowProcessor, private milky::MilkCore::Source
 public:
     MilkProcessor();
     static const juce::StringArray& own();                 // BOW, BLOW ... TUNE, gleiche Reihenfolge wie milky::Param
+    static const juce::StringArray& labels();              // was auf dem Geraet steht, dieselbe Reihenfolge
+    juce::String shownName (int t) const override { return t < milky::kParams ? labels()[t] : targets[t]; }
     static juce::String pid (int p) { return own()[p].toLowerCase(); }
 
     void prepareToPlay (double, int) override;
@@ -30,6 +32,6 @@ public:
     milky::MilkCore core; juce::MidiKeyboardState keyboard;
 private:
     milky::Controls next() override;
-    std::array<std::atomic<float>*, milky::kParams> raw {}; std::atomic<float>*mode = nullptr, *hold = nullptr, *say = nullptr, *on = nullptr;
+    std::array<std::atomic<float>*, milky::kParams> raw {}; std::atomic<float>*mode = nullptr, *hold = nullptr, *say = nullptr, *on = nullptr, *autoGain = nullptr, *master = nullptr;
     milky::Controls base; milkshake::Settings shake; double songPpq = 0, songBpm = 120, songStep = 0; bool playing = false; int blocks = 0, heard = 0;
 };

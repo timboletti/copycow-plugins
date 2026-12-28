@@ -57,6 +57,7 @@ public:
     virtual juce::String presetTitle (int) const = 0;
     virtual void applyPreset (int) = 0;
     virtual void randomise() = 0;
+    virtual juce::String shownName (int target) const { return targets[target]; }   // was auf dem Geraet steht. Die Kennungen bleiben
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
@@ -124,7 +125,7 @@ public:
     void setStateInformation (const void* data, int size) override
     {
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
-        auto s = juce::ValueTree::fromXml (*xml); apvts.replaceState (s);
+        auto s = juce::ValueTree::fromXml (*xml); const bool older = ! s.getChildWithProperty ("id", "auto").isValid(); apvts.replaceState (s); if (older) { setParam ("auto", 0); setParam ("master", 0.75f); }   // Projekte von vor 1.2 bleiben so laut, wie sie waren
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = findPreset (presetName); dirty = s.getProperty ("dirty", false);
         look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }

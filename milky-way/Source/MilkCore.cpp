@@ -71,7 +71,7 @@ struct MilkCore::Impl
     {
         stmlib::Random::Seed (0x21); reverb.Init (memory); std::memset (memory, 0, sizeof (memory));
         for (int i = 0; i < kVoices; ++i) { auto& s = v[i]; s.index = i; s.note = -1; s.active = s.gate = s.down = s.latched = s.restart = false; for (size_t k = 0; k < 8; ++k) s.phase[k] = std::fmod ((float) (i * 8 + (int) k) * 2.399963f, pi2); }
-        readyAt = kBlock; clock = 0; mooPhase = 0; sayT = -1; say = 0; first = true; pedal = wasHold = wasSay = false; bendTo = bendNow = wheelTo = wheelNow = 0; solo = -1; for (int k = 0; k < 2; ++k) { clean[k] = Clean(); clean[k].mooSat (0.25f); clean[k].end.soft = 0.26; dcIn[k] = dcOut[k] = hp[k] = 0; for (auto& b : form[k]) b.a = b.b = 0; }
+        readyAt = kBlock; clock = 0; mooPhase = 0; sayT = -1; say = 0; first = true; pedal = wasHold = wasSay = false; bendTo = bendNow = wheelTo = wheelNow = 0; solo = -1; std::fill (&ear[0][0], &ear[0][0] + 4, 0.0f); listened = window = want = got = 0; gainTo = gainNow = 1; window0 = 1.0e9f; heardMode = -1; for (int k = 0; k < 2; ++k) { clean[k] = Clean(); clean[k].mooSat (0.25f); clean[k].end.soft = 0.26; dcIn[k] = dcOut[k] = hp[k] = 0; for (auto& b : form[k]) b.a = b.b = 0; }
     }
 
     //==============================================================================
@@ -113,7 +113,7 @@ struct MilkCore::Impl
         mooPhase += dt * 0.95f; if (mooPhase > pi2) mooPhase -= pi2; const float open = sayT >= 0 ? std::pow (std::max (0.0f, std::sin (3.14159265f * clamp (sayT * 1.1f))), 0.7f) : 0.5f - 0.5f * std::cos (mooPhase);
         const float moo = std::max (clamp (now[Moo] + wheelNow), say), tune = (now[Tune] - 0.5f) * 48;
 
-        std::fill (l, l + kBlock, 0.0f); std::fill (r, r + kBlock, 0.0f); int sounding = 0;
+        std::fill (l, l + kBlock, 0.0f); std::fill (r, r + kBlock, 0.0f); int sounding = 0; expected = 0; youngest = 1.0e9f;
         for (auto& s : v)
         {
             if (! s.active) { publish (s, 0); continue; }
@@ -135,15 +135,31 @@ struct MilkCore::Impl
         dry = dryTo; wet = wetTo;
 
         const float sp = now[Space]; reverb.set_diffusion (0.65f); reverb.set_lp (0.72f + 0.2f * now[Light]); reverb.set_input_gain (0.22f); reverb.set_time (0.40f + 0.57f * std::sqrt (sp)); reverb.set_amount (sp * 0.72f); reverb.Process (l, r, kBlock);
-        const float out = now[Level] * now[Level] * 1.5f * (c.on ? 1.0f : 0.0f);
+        master += (c.master - master) * 0.06f; const float out = now[Level] * now[Level] * 1.5f * autoStage (c.set[Level] * c.set[Level] * 1.5f) * master * (c.on ? 1.0f : 0.0f); float top = 0;
         for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i)
         {
-            float x = ch[k][i]; dcOut[k] = x - dcIn[k] + 0.997f * dcOut[k]; dcIn[k] = x; x = dcOut[k] * (last + (out - last) * (float) (i + 1) / kBlock); const float cut = clean[k].endHalf.process (x, clean[k].end); x = std::min (0.97f, std::max (-0.97f, clean[k].endDry (x) - cut)); ch[k][i] = std::isfinite (x) ? x : 0.0f;
+            float x = ch[k][i]; dcOut[k] = x - dcIn[k] + 0.997f * dcOut[k]; dcIn[k] = x; x = dcOut[k] * (last + (out - last) * (float) (i + 1) / kBlock); top = std::max (top, std::abs (x)); const float cut = clean[k].endHalf.process (x, clean[k].end); x = std::min (0.97f, std::max (-0.97f, clean[k].endDry (x) - cut)); ch[k][i] = std::isfinite (x) ? x : 0.0f;
         }
+        if (shown && top > 1.0f) shown->tooLoud.store (true, std::memory_order_relaxed);
         last = out; if (! std::isfinite (dcOut[0] + dcOut[1])) init();
         if (shown) { shown->open.store (open, std::memory_order_relaxed); shown->saying.store (say, std::memory_order_relaxed); shown->moo.store (moo, std::memory_order_relaxed); } readyAt = 0; ignore (sounding);
     }
-    float last = 0; static void ignore (int) {}
+    //==============================================================================
+    // AUTO GAIN: vergleicht, wie laut es ist, mit dem, was Anschlag, Huellkurve und Zahl der Toene erwarten lassen. Der Unterschied kommt
+    // vom Klang und wird ausgeglichen. Gehoert wird nur rund um neue Toene und nach dem Drehen, damit Ausklingendes nicht hochgezogen wird.
+    float autoStage (float trim)
+    {
+        float e = 0; float* ch[2] = { l, r }; for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i) { auto& f = ear[k]; const float a = ch[k][i] - (f[0] += (ch[k][i] - f[0]) * 0.01365f), b = a - (f[1] += (a - f[1]) * 0.2551f), y = a + 0.58f * b; e += y * y; }   // tiefe Toene zaehlen weniger, hohe etwas mehr
+        e *= trim * trim / (2 * kBlock); float moved = 0; for (size_t k = 0; k < Level; ++k) { moved += std::abs (c.set[k] - heardAt[k]); heardAt[k] = c.set[k]; } if (c.mode != heardMode) { heardMode = c.mode; moved = 1; }
+        const bool steady = now[Bow] + now[Blow] > 0.15f || c.mode == Omen; if (moved > 0.004f) { listened = std::min (listened, 0.1f); }
+        if (youngest < window0) window = 1.5f + 7 * now[Attack] * now[Attack]; window0 = youngest; window = steady ? std::max (window, 1.0f) : window - dt;
+        if (window > 0 && expected > 1.0e-3f && std::isfinite (e)) { listened += dt; const float a = 1 - std::exp (-dt / std::min (4.0f, std::max (0.1f, listened))); want += (expected - want) * a; got += (e - got) * a; }
+        if (! c.autoGain) { gainTo = 1; } else if (listened > 0.08f && want > 1.0e-5f) gainTo = std::min (2.8f, std::max (0.25f, std::sqrt (kLoud * want / std::max (1.0e-9f, got))));
+        gainNow *= std::pow (gainTo / gainNow, toward (0.09f)); if (! std::isfinite (gainNow)) gainNow = 1; if (shown) shown->autoDb.store (20 * std::log10 (gainNow), std::memory_order_relaxed); return gainNow;
+    }
+    static constexpr float kLoud = 0.0054f;
+    float ear[2][2] {}, heardAt[kParams] {}, listened = 0, window = 0, window0 = 1.0e9f, youngest = 1.0e9f, expected = 0, want = 0, got = 0, gainTo = 1, gainNow = 1; int heardMode = -1;
+    float last = 0, master = 1; static void ignore (int) {}
     void publish (Stimme& s, float e) { if (! shown) return; const auto i = (size_t) s.index; shown->note[i].store (s.note, std::memory_order_relaxed); shown->start[i].store (s.stamp, std::memory_order_relaxed); shown->gate[i].store (s.gate && s.active, std::memory_order_relaxed); shown->env[i].store (e, std::memory_order_relaxed); }
 
     void voice (Stimme& s, float moo, float open, float tune, float sayBend)
@@ -181,7 +197,7 @@ struct MilkCore::Impl
         const float g = (0.45f + 0.55f * s.velocity) * s.amp * s.fade * 0.75f, g0 = std::min (was, 0.75f / top) * gBefore (s, g), g1 = s.makeup * g; s.lastGain = g;
         const double inc = 440 * std::pow (2.0, (pitch - 69) / 12) / kCoreRate * (pitch + 0 > 47 ? 0.5 : 1.0); const float bull = now[Bull] * 0.30f * s.env * (0.45f + 0.55f * s.velocity) * s.fade * (s.gate ? 1.0f : s.amp);
         for (int i = 0; i < kBlock; ++i) { const float f = (float) (i + 1) / kBlock, a = lerp (g0, g1, f); s.sub += inc; if (s.sub >= 1) s.sub -= 1; const float w = std::sin (pi2 * (float) s.sub), b = (w + 0.18f * std::sin (2 * pi2 * (float) s.sub)) * lerp (s.lastBull, bull, f); l[i] += L[i] * a + b; r[i] += R[i] * a + b; }
-        s.lastBull = bull;
+        s.lastBull = bull; if (s.gate) { youngest = std::min (youngest, s.age); const float q = (0.45f + 0.55f * s.velocity) * std::max (s.env, now[Strike] > 0.1f && s.mode != Omen ? std::min (1.0f, s.age * 6) * now[Strike] : 0.0f) * s.fade; expected += q * q; }
         const float seen = std::max (s.env, now[Strike] > 0.1f && s.mode != Omen ? std::min (1.0f, s.age * 6) : 0.0f); publish (s, (s.gate ? seen : std::min (seen, s.amp)) * s.fade);
         if (! s.gate && ! s.restart && (s.amp < 0.0008f)) { s.active = false; s.lastBull = s.lastGain = 0; publish (s, 0); } ignore ((int) open);
     }

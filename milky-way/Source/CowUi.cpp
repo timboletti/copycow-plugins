@@ -100,7 +100,7 @@ struct CowEditor::Drawer : Component
             {
                 const float w = 1200.0f / 8, x = (float) (i % 8) * w, y = 34 + (float) (i / 8) * 31;
                 if (i == cur) { g.setColour (pink.withAlpha (0.55f)); g.fillRect (x + 4, y, w - 8, 27.0f); }
-                text (g, target ? drawer.proc.targets[i] : milkshake::kShapeNames[i], x + 10, y + 20, i == cur ? Colours::white : mint, 21);
+                text (g, target ? drawer.proc.shownName (i) : milkshake::kShapeNames[i], x + 10, y + 20, i == cur ? Colours::white : mint, 21);
             }
         }
         void paintNormal (Graphics& g, const milkshake::Settings& m)
@@ -122,7 +122,7 @@ struct CowEditor::Drawer : Component
                 text (g, milkshake::kShapeNames[q.shape], tx, base[1], mint.withAlpha (al), 19);
                 float x = tx; if (q.shape != milkshake::Dice) { const String t = q.sync ? "SYNC" : "FREE"; text (g, t, x, base[2], rose.withAlpha (al), 18); x += widthOf (pixel (18), t) + 5; }
                 char b[32]; milkshake::rateText (q.rate, q.sync, q.shape, b, 32); text (g, b, x, base[2], mint.withAlpha (al), 18);
-                text (g, drawer.proc.targets[q.target], tx, base[3], (act ? yellow : mint).withAlpha (al), 19);
+                text (g, drawer.proc.shownName (q.target), tx, base[3], (act ? yellow : mint).withAlpha (al), 19);
                 int more = 0; for (int t = 0; t < drawer.total(); ++t) if (t != q.target && std::abs (milkshake::amount (q, t)) > 0.004f) ++more;
                 const Rectangle<float> bOn (x0 + 6, 134, 36, 24), bMap (x0 + 46, 134, 40, 24); const bool mapping = drawer.ed.mapping == s;
                 g.setColour (isOn ? Colour (0xff5b2f9c) : Colour (0xff3b2f78)); if (isOn) g.fillRect (bOn); else g.drawRect (bOn, 1.0f); text (g, isOn ? "ON" : "OFF", bOn.getCentreX(), 152, isOn ? Colours::white : Colour (0xff9a8fd0), 18, 1);
@@ -136,7 +136,7 @@ struct CowEditor::Drawer : Component
         {
             const Colour panel = plum; g.setColour (panel.withAlpha (0.7f)); g.fillRect (3.0f, 3.0f, 1194.0f, gh - 3);
             g.setColour (Colour (0xff5b2f9c)); g.fillRect (5.0f, 4.0f, gg - 9, gh - 5); text (g, "BACK", gg * 0.5f, 19, mint, 18, 1);
-            for (int t = 0; t < drawer.total(); ++t) text (g, shortName (drawer.proc.targets[t]), gg + ((float) t + 0.5f) * gc, 18, headColour (drawer.proc.targets[t]), 16, 1);
+            for (int t = 0; t < drawer.total(); ++t) text (g, shortName (drawer.proc.shownName (t)), gg + ((float) t + 0.5f) * gc, 18, headColour (drawer.proc.targets[t]), 16, 1);
             for (int s = 0; s < 8; ++s)
             {
                 const auto& q = m.slot[s]; const float y0 = gh + (float) s * gr; const bool isOn = drawer.proc.modOn (s), act = active (q) && isOn;
@@ -314,7 +314,7 @@ void CowEditor::assign (int target, bool add)
     const int s = mapping; if (s < 0) return; const auto q = proc.modSettings().slot[s]; const String id = "mod" + String (s + 1);
     if (add && Drawer::Panel::active (q)) { if (target != q.target) proc.setParam (proc.cellId (s, target), 0.4f); }
     else { proc.setParam (proc.cellId (s, target), 0); proc.setParam (id + "Target", (float) target); if (std::abs (q.depth) < 0.004f) proc.setParam (id + "Depth", 0.4f); }
-    proc.setParam (id + "On", 1); proc.dirty = true; say ("MOD " + String (s + 1), proc.targets[target]); if (add) { mapLayer->repaint(); drawer->repaint(); } else setMapping (-1);
+    proc.setParam (id + "On", 1); proc.dirty = true; say ("MOD " + String (s + 1), proc.shownName (target)); if (add) { mapLayer->repaint(); drawer->repaint(); } else setMapping (-1);
 }
 // Ziehen am Fenster stellt SIZE stufenlos, das Seitenverhaeltnis bleibt
 void CowEditor::resized()

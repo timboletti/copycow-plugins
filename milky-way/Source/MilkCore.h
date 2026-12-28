@@ -3,19 +3,23 @@
 #pragma once
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 
 namespace milky {
 
+// MASTER: 0,75 = 0 dB, ganz rechts +6 dB, ganz links still. Wie in TRI-MOO
+inline float masterGain (float v) { return v <= 0.0001f ? 0.0f : std::pow (v / 0.75f, 2.4094f); }
+
 enum Param { Bow, Blow, Strike, Texture, Attack, Release, Shape, Light, Damp, Spot, Moo, Stray, Herd, Bull, Space, Level, Tune, kParams };
 enum Mode { Body, Wire, Chord, Omen, kModes };
 constexpr int kVoices = 8, kBlock = 16; constexpr double kCoreRate = 32000;
 
-struct Controls { std::array<float, kParams> v {}; int mode = Body; bool hold = false, say = false, on = true; };   // Tune: 0..1 = -24..+24 Halbtoene
+struct Controls { std::array<float, kParams> v {}; int mode = Body; bool hold = false, say = false, on = true, autoGain = false; float master = 1; std::array<float, kParams> set {}; };   // set: Regler ohne Modulation   // Tune: 0..1 = -24..+24 Halbtoene
 
 // Was das Display zeigt
-struct Shown { std::array<std::atomic<int>, kVoices> note {}, start {}; std::array<std::atomic<bool>, kVoices> gate {}; std::array<std::atomic<float>, kVoices> env {}; std::atomic<float> open { 0 }, saying { 0 }, moo { 0 }; };
+struct Shown { std::array<std::atomic<int>, kVoices> note {}, start {}; std::array<std::atomic<bool>, kVoices> gate {}; std::array<std::atomic<float>, kVoices> env {}; std::atomic<float> open { 0 }, saying { 0 }, moo { 0 }, autoDb { 0 }; std::atomic<bool> tooLoud { false }; };
 
 class MilkCore
 {

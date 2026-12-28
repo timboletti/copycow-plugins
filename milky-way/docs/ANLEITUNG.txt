@@ -1,8 +1,8 @@
-COPYCOW MILKY-WAY 1.1.0
+COPYCOW MILKY-WAY 1.2.0
 Pads from outer grass
 
 INSTALLIEREN
-"CC MILKY-WAY 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MILKY-WAY 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -11,34 +11,44 @@ MILKY-WAY als Instrument auf eine MIDI-Spur ziehen und Akkorde halten. Bis zu ac
 gleichzeitig, jeder ist im Display eine Kopie der Kuh. Ohne Keyboard: den Himmel antippen.
 Groesse: SIZE unten links oder an der Ecke unten rechts ziehen.
 
-ERZEUGER: alle drei laufen gleichzeitig und lassen sich frei mischen
-BOW       streicht
-BLOW      blaest. Weit aufgedreht kommt ein Rohr dazu
-STRIKE    schlaegt an
-TEXTURE   aendert BLOW und STRIKE: von Samples ueber Schlaegel und Zupfen bis Regen
-ATTACK    wie langsam BOW und BLOW kommen. STRIKE kommt immer sofort
-RELEASE   wie lange der Ton nach dem Loslassen bleibt
-
-RESONATOR: was da klingt
-BODY      ein Klangkoerper. SHAPE geht von Trommel ueber Glas und Metall bis Gong
+ZUERST GANZ LINKS WAEHLEN: was da klingt
+TONE      ein Klangkoerper. SHAPE geht von Trommel ueber Glas und Metall bis Gong
 STRING    eine Saite. SHAPE macht sie steif und schraeg
 CHORD     fuenf Saiten je Taste. SHAPE waehlt den Akkord
-OMEN      dunkle FM-Stimme, der Bulle. SHAPE ist hier der Filtertyp
-LIGHT     hell oder dunkel
-DAMP      wie schnell der Koerper ausschwingt. Links klingt er sehr lange
-SPOT      Stelle, an der gestrichen und abgenommen wird
+DARK      dunkle FM-Stimme, der Bulle. SHAPE ist hier der Filtertyp
+BRIGHT    hell oder dunkel
+MUTE      wie schnell der Klang erstickt. Links klingt er sehr lange nach
+COLOR     Klangfarbe: die Stelle, an der gestrichen und abgehoert wird
+
+ERZEUGER: alle drei laufen gleichzeitig und lassen sich frei mischen
+BOW       streicht
+AIR       blaest. Weit aufgedreht kommt ein Rohr dazu
+HIT       schlaegt an
+TEXTURE   aendert AIR und HIT: von Samples ueber Schlaegel und Zupfen bis Regen
+ATTACK    wie langsam BOW und AIR kommen. HIT kommt immer sofort
+RELEASE   wie lange der Ton nach dem Loslassen bleibt
 
 KUH
 MOO       die Flaeche muht: das Maul geht langsam auf und zu, die Toene biegen sich
-STRAY     jede Kuh streunt fuer sich, in Tonhoehe, Helligkeit und Lautstaerke
-HERD      zwei leicht verstimmte Resonatoren je Ton, links und rechts
-BULL      tiefer Ton darunter
-SPACE     Hall aus dem Original
-LEVEL     Lautstaerke
+DRIFT     jede Kuh streunt fuer sich, in Tonhoehe, Helligkeit und Lautstaerke
+WIDE      zwei leicht verstimmte Resonatoren je Ton, links und rechts
+SUB       tiefer Ton darunter
+REVERB    Hall aus dem Original
+MASTER    Gesamtlautstaerke bis +6 dB, Doppelklick ist 0 dB. Leuchtet die rote Lampe, etwas
+          zurueckdrehen. Presets und RANDOM lassen MASTER stehen
 TUNE      Tonhoehe in Halbtoenen
 SAY MOO   einmal muhen, auch ohne Tasten
 HOLD      Toene bleiben stehen. Dieselbe Taste nochmal: dieser Ton geht wieder
 RANDOM    wuerfelt Klang und Namen
+
+FRUEHERE NAMEN (bis 1.1)
+BODY = TONE, OMEN = DARK, BLOW = AIR, STRIKE = HIT, LIGHT = BRIGHT, DAMP = MUTE, SPOT = COLOR,
+STRAY = DRIFT, HERD = WIDE, BULL = SUB, SPACE = REVERB, LEVEL = MASTER
+
+AUTO GAIN, OBEN IM DISPLAY
+Haelt die Lautheit gleich, wenn du den Klang aenderst oder RANDOM drueckst. Anschlagstaerke,
+Zahl der Toene und Ausklang bleiben hoerbar. Die Zahl zeigt die Korrektur. Klick schaltet um.
+In neuen Instanzen an, in Projekten von frueher aus. MASTER kommt danach.
 
 MIDI
 Modulationsrad dreht MOO auf, Pitchbend plus minus 2 Halbtoene, Haltepedal, Anschlagstaerke.
@@ -52,7 +62,7 @@ Es wird hoechstens einmal am Tag nachgeschaut. Rechtsklick auf die Plakette scha
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
-HIT und DICE reagieren auf jede neue Note.
+Die Formen HIT und DICE reagieren auf jede neue Note.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 

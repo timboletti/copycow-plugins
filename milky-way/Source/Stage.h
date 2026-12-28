@@ -105,11 +105,13 @@ struct MilkEditor::Stage : cowui::Screen
             if (mooing > 0.12f && juce::jmax (loud, saying) > 0.15f) { const float a = lim (juce::jmax (loud, saying) * mooing * 1.6f) * lim (open * 3); String s ("M"); for (int i = 0; i < 1 + juce::roundToInt (open * 5); ++i) s << "O"; cowui::text (g, s, mouth.x + 26, mouth.y - 10 - open * 8, cowui::rose.withAlpha (a), 27); }
             for (auto& p : puffs) { const float r = p[5] + (1 - p[4]) * 16; g.setColour (Colour (0xffdff3ff).withAlpha (p[4] * 0.32f)); g.fillEllipse (p[0] - r, p[1] - r, 2 * r, 2 * r); }
         }
+        { const bool on = proc.value ("auto") > 0.5f; const int db = juce::roundToInt (proc.core.shown.autoDb.load()); g.setColour (Colour (0xff5b2f9c)); g.fillRect (autoBox()); cowui::text (g, "AUTO GAIN", autoBox().getX() + 9, 27, cowui::pale, 20); cowui::text (g, on ? (db > 0 ? "+" : "") + String (db) + " DB" : String ("OFF"), autoBox().getRight() - 9, 27, on ? cowui::mint : cowui::pale, 20, 2); }
         header (g, 1182, count ? String (count) + " OF 8 COPIED COWS" : "CLICK THE SKY");
     }
     // Himmel antippen spielt, gleiten geht auch
     int noteAt (P p) const { return juce::jlimit (lo, hi, juce::roundToInt ((p.x - 415) / 745 * (hi - lo) + lo)); }
-    void clickMain (const juce::MouseEvent& e) override { if (e.position.y < 36) return; play (noteAt (e.position)); }
+    static juce::Rectangle<float> autoBox() { return { 520, 9, 160, 23 }; }
+    void clickMain (const juce::MouseEvent& e) override { if (autoBox().expanded (3).contains (e.position)) { const bool on = proc.value ("auto") > 0.5f; proc.setParam ("auto", on ? 0.0f : 1.0f); message ("AUTO GAIN", on ? "OFF" : "ON"); return; } if (e.position.y < 36) return; play (noteAt (e.position)); }
     void mouseDrag (const juce::MouseEvent& e) override { if (held >= 0) { const int n = noteAt (e.position); if (n != held) play (n); } }
     void mouseUp (const juce::MouseEvent&) override { play (-1); }
     void play (int n) { if (held >= 0) proc.keyboard.noteOff (1, held, 0); held = n; if (n >= 0) { proc.keyboard.noteOn (1, n, 0.8f); message ("NOTE", juce::MidiMessage::getMidiNoteName (n, true, true, 3)); } }

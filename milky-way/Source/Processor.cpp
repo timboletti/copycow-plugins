@@ -5,23 +5,25 @@ using namespace juce;
 using namespace milky;
 
 const StringArray& MilkProcessor::own() { static const StringArray a { "BOW", "BLOW", "STRIKE", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "LIGHT", "DAMP", "SPOT", "MOO", "STRAY", "HERD", "BULL", "SPACE", "LEVEL", "TUNE" }; return a; }
+// Seit 1.2 einfachere Namen. own() bleibt, denn daraus werden die Kennungen in den Projekten
+const StringArray& MilkProcessor::labels() { static const StringArray a { "BOW", "AIR", "HIT", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "BRIGHT", "MUTE", "COLOR", "MOO", "DRIFT", "WIDE", "SUB", "REVERB", "MASTER", "TUNE" }; return a; }
 
 static CowProcessor::Layout makeLayout()
 {
     using P = CowProcessor; P::Layout l; const float def[kParams] = { .6f, .3f, .15f, .4f, .4f, .5f, .28f, .45f, .25f, .3f, .2f, .35f, .6f, .3f, .55f, .75f, 0 };
     for (int k = 0; k < kParams; ++k)
     {
-        const String n = MilkProcessor::own()[k], name = n.substring (0, 1) + n.substring (1).toLowerCase();
+        const String n = k == Level ? String ("LEVEL") : MilkProcessor::labels()[k], name = n.substring (0, 1) + n.substring (1).toLowerCase();
         if (k == Tune) l.add (std::make_unique<AudioParameterInt> (ParameterID { "tune", 1 }, name, -24, 24, 0, AudioParameterIntAttributes().withLabel ("st"))); else P::knob (l, MilkProcessor::pid (k), name, def[k]);
     }
-    P::choice (l, "mode", "Mode", { "BODY", "STRING", "CHORD", "OMEN" }, Body); P::flag (l, "hold", "Hold", false); P::flag (l, "say", "Say Moo", false); P::flag (l, "on", "On", true);
+    P::choice (l, "mode", "Mode", { "TONE", "STRING", "CHORD", "DARK" }, Body); P::flag (l, "hold", "Hold", false); P::flag (l, "say", "Say Moo", false); P::flag (l, "on", "On", true); P::flag (l, "auto", "Auto Gain", true); P::knob (l, "master", "Master", 0.75f);
     P::addMods (l, MilkProcessor::own(), { Moo, Light, Spot, Shape, Blow, Bow, Light, Texture }); return l;
 }
 
 MilkProcessor::MilkProcessor() : CowProcessor (makeLayout(), "MILKYWAY", own(), 1u << Tune)
 {
     for (int k = 0; k < kParams; ++k) { raw[(size_t) k] = apvts.getRawParameterValue (pid (k)); jassert (raw[(size_t) k]); }
-    mode = apvts.getRawParameterValue ("mode"); hold = apvts.getRawParameterValue ("hold"); say = apvts.getRawParameterValue ("say"); on = apvts.getRawParameterValue ("on"); loadPreset (0);
+    mode = apvts.getRawParameterValue ("mode"); hold = apvts.getRawParameterValue ("hold"); say = apvts.getRawParameterValue ("say"); on = apvts.getRawParameterValue ("on"); autoGain = apvts.getRawParameterValue ("auto"); master = apvts.getRawParameterValue ("master"); loadPreset (0);
 }
 
 void MilkProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitchMask); envelope = 0; blocks = 0; current.fill (0); core.prepare (sr); heard = core.started(); setLatencySamples (MilkCore::latency (sr)); }
@@ -41,7 +43,7 @@ void MilkProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     keyboard.processNextMidiBuffer (midi, 0, total, true); double ppq = songPpq; songBpm = 120; playing = false;
     if (auto* ph = getPlayHead()) if (auto q = ph->getPosition()) { if (auto b = q->getBpm()) songBpm = jlimit (10.0, 999.0, *b); if (auto x = q->getPpqPosition()) { playing = q->getIsPlaying(); if (playing) ppq = *x; } }
     if (playing && std::abs (ppq - songPpq) > 0.02) songPpq = ppq;
-    for (int k = 0; k < kParams; ++k) base.v[(size_t) k] = normal (k); base.mode = jlimit (0, kModes - 1, roundToInt (mode->load())); base.hold = hold->load() > 0.5f; base.say = say->load() > 0.5f; base.on = on->load() > 0.5f; shake = modSettings (true);
+    for (int k = 0; k < kParams; ++k) base.v[(size_t) k] = normal (k); base.mode = jlimit (0, kModes - 1, roundToInt (mode->load())); base.hold = hold->load() > 0.5f; base.say = say->load() > 0.5f; base.on = on->load() > 0.5f; base.autoGain = autoGain->load() > 0.5f; base.master = masterGain (master->load()); base.set = base.v; shake = modSettings (true);
 
     audio.clear(); const bool stereo = audio.getNumChannels() > 1; float l[64], r[64]; const float fall = (float) std::exp (-64 / (0.08 * rate)); auto ev = midi.cbegin();
     for (int at = 0; at < total;)
