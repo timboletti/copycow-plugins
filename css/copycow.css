@@ -1,7 +1,7 @@
 /* COPYCOW Plugins
    Der Look der Seite hängt an <html data-look>. Das Gerät und die Seite tragen immer verschiedene Stoffe:
    Gerät Metall = Seite Kuhfell, Gerät Holz = Seite Lack, Gerät Kuhfell = Seite Holz. */
-:root{--lack:#1c7f7c;--ink:#14110f;--rand:clamp(16px,4vw,56px);--breit:1320px}
+:root{--lack:#1c7f7c;--ink:#14110f;--rand:clamp(16px,4vw,56px);--breit:1223px}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px;background:#2b2622}
 body{font:400 18px/1.5 Text,system-ui,sans-serif;color:var(--ink);min-height:100vh;overflow-x:hidden}
@@ -33,8 +33,8 @@ section{padding-inline:var(--rand)}
 .schiene nav a{text-decoration:none;padding:6px 0}
 .schiene nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
 
-/* Eine Breite für alle Seiten: Gerät (--dw) + 350 px Tafel daneben = 1320 px, auf kleineren Fenstern entsprechend weniger */
-main{--dw:min(970px,calc(100vw - 350px - 2*var(--rand)))}
+/* Eine Breite für alle Seiten: Gerät (--dw) + 350 px Tafel daneben = 1223 px, auf kleineren Fenstern entsprechend weniger */
+main{--dw:min(873px,calc(100vw - 350px - 2*var(--rand)))}
 @media(max-width:1080px){main{--dw:900px}}
 
 /* Bühne */
@@ -260,5 +260,9 @@ dt{font-weight:600}dd{margin:0}
 .start-b .herdentafel .tiere{margin-bottom:0}
 @media(min-width:1081px){.herdentafel .kat+.kat{margin-top:18px}.herdentafel .kat h2{margin:0 0 3px}.start-b .herdentafel button{padding:.5px 0}
 /* Das Gerät läuft mit, solange die längere Liste daneben noch zu sehen ist */
-.start-b .stall>div:first-child{position:sticky;top:calc(84px - var(--dw)*.2)}}
+.start-b .stall>div:not(.schild){position:sticky;top:84px}}
+/* Tafel und Gerät beginnen auf gleicher Höhe, das Lederschild steht darüber */
+.stall{align-items:start}
+.stall>.schild{grid-column:1/-1;margin-bottom:0}
+@media(max-width:720px){.buehne .stall>.schild{margin-bottom:-6px}}
 @media(max-width:1080px){.herdentafel .tiere{row-gap:24px}.herdentafel .kat h2{margin-bottom:4px}}
