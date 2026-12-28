@@ -4,7 +4,7 @@ G=[
 dict(id='pitch-fork',name='PITCH-FORK',zusatz='PITCH HAPPENS',art='Rhythmic pitch bender',bpm=112,
  kurz='Draw a curve and it bends the pitch in time. From a slight wobble to a full tape stop.',
  lang='Draw a curve and PITCH-FORK bends the pitch exactly that way, in time with your song. CLEAN keeps the timing, TAPE drags speed and pitch along together like an old tape machine. Comes with many presets.',
- lack='#1c7f7c',tinte=[W,W,S],regler=[['DEPTH',.55],['RATE',.6],['SMOOTH',.5],['MIX',.9]],taster=[['RANDOM','zufall'],['ON','on']],schalter='SYNC'),
+ lack='#1c7f7c',tinte=[W,W,S],regler=[['RANGE',.55],['RATE',.6],['SMOOTH',.5],['MIX',.9]],taster=[['RANDOM','zufall'],['ON','on']],schalter='SYNC'),
 dict(id='pump-house',name='PUMP-HOUSE',zusatz='UDDERLY RHYTHMIC',art='Tempo-synced ducker',bpm=122,
  kurz='Ducks in time with no sidechain cable in sight. Pick a curve, set the rate, let it pump.',
  lang='The classic pumping effect without the detour through a kick track. PUMP-HOUSE follows the beat of your song and pulls the volume along a curve you pick or draw yourself.',
