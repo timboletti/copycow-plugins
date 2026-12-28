@@ -34,6 +34,7 @@ public:
     void bankTouched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     trimoo::Engine engine;
+    int moves = -1;                                                           // Schieber im Display: Kuehe bewegen sich. -1 = letzte Wahl nehmen
     juce::MidiKeyboardState keyboard;                                         // Tasten im Display
 private:
     struct { std::atomic<float>*sound, *v[trimoo::kPerCow], *on, *lock; } p[3];

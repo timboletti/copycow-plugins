@@ -101,11 +101,12 @@ String TriProcessor::patchName (int bank, float harmo) const { const int i = jli
 
 void TriProcessor::saveExtra (ValueTree& s) const
 {
-    s.setProperty ("format", 2, nullptr); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
+    if (moves >= 0) s.setProperty ("moves", moves, nullptr); s.setProperty ("format", 2, nullptr); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
     for (int c = 0; c < 3; ++c) { s.removeProperty ("slot" + String (c + 1), nullptr); if (bankText[(size_t) c].isNotEmpty()) s.setProperty ("dx7_" + String (c + 1), bankText[(size_t) c], nullptr); }
 }
 void TriProcessor::loadExtra (const ValueTree& s)
 {
+    moves = jlimit (-1, 1, (int) s.getProperty ("moves", -1));
     if (const auto one = s.getChildWithProperty ("id", "chase"); one.isValid() && (int) s.getProperty ("format", 1) < 2) { setParam ("chase2", (float) one.getProperty ("value")); for (int c = 0; c < 3; ++c) setParam (cid (c, "Attack"), 0); }   // Projekte bis 1.4.1
     for (int c = 0; c < 3; ++c)
     {
