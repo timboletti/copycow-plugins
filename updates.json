@@ -73,8 +73,35 @@
    ]
   },
   "buck-it": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "OUTPUT with LEVEL and ON. LEVEL goes up to +6 dB, presets and RANDOM leave it alone",
+      "Every plate has a sign: CIRCUIT, BODY, WEIGHT, LUCK and OUTPUT"
+     ],
+     "changed": [
+      "New layout with a wider display and more room around every knob and label, two screws per plate",
+      "VARY moved to LUCK. OUT is gone from the device, LEVEL takes over. Old projects keep their loudness"
+     ]
+    },
+    {
+     "version": "1.1.2",
+     "changed": [
+      "Needs less than half the CPU, and next to nothing between the kicks. It sounds the same",
+      "HQ is 8 times oversampling now, 4 times when it is off. More made no audible difference. DRAG WAV still uses 16"
+     ],
+     "fixed": [
+      "The first milliseconds after switching presets already use the new settings"
+     ]
+    },
+    {
+     "version": "1.1.1",
+     "fixed": [
+      "No more click at the end of very short kicks. SKIN was cut off while the drum skin was still ringing"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [
