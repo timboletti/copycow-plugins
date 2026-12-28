@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 (2026-12-28)
+### New
+- A small level display next to the big one: IN is your sound, FX the echoes. It replaces the row of red lamps
+### Changed
+- OUTPUT with WIDE, DUCK, MIX and ON now sits at the bottom left
+- The arrows for the next and previous preset stay in one place while you click
+- More room around every label, two screws per plate, and better looking switches
+
 ## 1.4.0 (2026-12-28)
 ### Changed
 - The controls sit on eight separate plates, each with a sign: ROUTE, ECHO, BEND, PLAY, SOUND, MOOD, OUTPUT and LUCK. The device is a little taller for that

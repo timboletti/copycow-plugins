@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1 (2026-12-28)
+### Changed
+- The row of red lights between the display and the plates is gone. The display shows the current step anyway, so the window is a little shorter
+- A step that is skipped lights up faintly in the display
+
 ## 1.11.0 (2026-12-28)
 ### New
 - MILK switch on the display: turn the bottles off and see the cutoff as one calm line. Your choice is saved with the project, and new instances start with your last one

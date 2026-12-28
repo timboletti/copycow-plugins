@@ -4,7 +4,7 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
 {
     setLookAndFeel (&look);
     addAndMakeVisible (content);
-    for (auto* c : std::initializer_list<juce::Component*> { &metal, &wood, &fur, &screen, &leds, &mini })
+    for (auto* c : std::initializer_list<juce::Component*> { &metal, &wood, &fur, &screen, &mini })
         content.addAndMakeVisible (c);
 
     for (auto* c : std::initializer_list<juce::Component*> {
@@ -29,18 +29,18 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     };
     const auto clock = [] (int i) { return 72.0f + 91.0f * (float) i; };
 
-    put (rndGo, 88, 602, 36, 659, 20, 110);  put (rndAmount, 182, 602, 34, 659, 19, 80);  put (skipMuted, 269, 602, 27, 659, 18, 92);
-    { float x = 391; for (auto* k : { &cutOff, &resOff, &drvOff, &morph }) { put (*k, x, 596, 47, 659, 22, 104); x += 105; } }
-    { float x = 819; for (auto* k : { &stCut, &stRes, &stDrv, &stProb, &stGate }) { put (*k, x, 606, 34, 659, 16, 86); x += 88; } }
+    put (rndGo, 88, 577, 36, 634, 20, 110);  put (rndAmount, 182, 577, 34, 634, 19, 80);  put (skipMuted, 269, 577, 27, 634, 18, 92);
+    { float x = 391; for (auto* k : { &cutOff, &resOff, &drvOff, &morph }) { put (*k, x, 571, 47, 634, 22, 104); x += 105; } }
+    { float x = 819; for (auto* k : { &stCut, &stRes, &stDrv, &stProb, &stGate }) { put (*k, x, 581, 34, 634, 16, 86); x += 88; } }
 
-    put (run, clock (0), 785, 27, 829, 17, 60);       put (reset, clock (1), 785, 27, 829, 17, 82);   put (hostSync, clock (2), 785, 0, 829, 16, 84);
-    put (freeRate, clock (3), 785, 34, 829, 18, 82);  put (stepRate, clock (3), 785, 34, 829, 18, 82); put (swing, clock (4), 785, 34, 829, 18, 82);
-    put (length, clock (5), 785, 27, 829, 17, 82);    put (glide, clock (6), 785, 27, 829, 17, 84);    put (release, clock (7), 785, 27, 829, 17, 82);
-    put (input, 820, 785, 27, 829, 17, 82);           put (output, 910, 785, 27, 829, 17, 82);         put (mix, 1000, 785, 34, 829, 18, 82);
-    put (safety, 1090, 785, 0, 829, 16, 82);          put (on, 1172, 785, 27, 829, 19, 50);
+    put (run, clock (0), 760, 27, 804, 17, 60);       put (reset, clock (1), 760, 27, 804, 17, 82);   put (hostSync, clock (2), 760, 0, 804, 16, 84);
+    put (freeRate, clock (3), 760, 34, 804, 18, 82);  put (stepRate, clock (3), 760, 34, 804, 18, 82); put (swing, clock (4), 760, 34, 804, 18, 82);
+    put (length, clock (5), 760, 27, 804, 17, 82);    put (glide, clock (6), 760, 27, 804, 17, 84);    put (release, clock (7), 760, 27, 804, 17, 82);
+    put (input, 820, 760, 27, 804, 17, 82);           put (output, 910, 760, 27, 804, 17, 82);         put (mix, 1000, 760, 34, 804, 18, 82);
+    put (safety, 1090, 760, 0, 804, 16, 82);          put (on, 1172, 760, 27, 804, 19, 50);
 
     content.addAndMakeVisible (levels);
-    content.addAndMakeVisible (safetyLamp); safetyLamp.place (1130, 771);
+    content.addAndMakeVisible (safetyLamp); safetyLamp.place (1130, 746);
 
     targetKnobs = { &cutOff, &resOff, &drvOff, &morph, &glide, &release, &mix, &output };
 
@@ -176,8 +176,8 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     for (auto* k : drawer.knobs) { knobs.push_back (k); k->onTypeValue = [this] (Knob& n) { typeValue (n); }; }
     normalSize.setTitle ("Normal size"); normalSize.setTooltip ("Back to the normal window size.");
     for (auto* b : std::initializer_list<juce::Component*> { &smaller, &normalSize, &bigger, &modButton }) content.addAndMakeVisible (b);
-    normalSize.setBounds (36, 881, 54, 34); smaller.place (108); bigger.place (140);
-    modButton.setBounds (1144, 856, 72, 71 + 13);
+    normalSize.setBounds (36, 856, 54, 34); smaller.place (108); bigger.place (140);
+    modButton.setBounds (1144, 831, 72, 71 + 13);
     smaller.onClick = [this] { stepSize (-1); }; bigger.onClick = [this] { stepSize (1); }; normalSize.onClick = [this] { stepSize (0); };
     modButton.onClick = [this] { openDrawer (! drawer.isVisible()); };
 
@@ -291,7 +291,6 @@ void FilterFarmEditor::openDrawer (bool show)
 void FilterFarmEditor::updateLook()
 {
     const int l = proc.look;
-    if (leds.look != l) { leds.look = l; leds.repaint(); }
     housings.show (l);
     drawer.useLook (l);
 }
@@ -422,29 +421,6 @@ void FilterFarmEditor::updateStatus()
     if (n != statusName || val != statusValue) { statusName = n; statusValue = val; screen.repaint (statusArea.translated (-screen.getX(), -screen.getY())); }
 }
 
-void FilterFarmEditor::Leds::update (int activeStep, bool running, bool plays)
-{
-    for (int i = 0; i < 16; ++i)
-    {
-        const float want = running && i == activeStep ? (plays ? 1.0f : 0.25f) : 0.0f;
-        const float next = want > level[(size_t) i] ? want : juce::jmax (want, level[(size_t) i] * 0.72f - 0.01f);
-        if (std::abs (next - level[(size_t) i]) > 0.001f) { level[(size_t) i] = next; repaint (juce::roundToInt (theme::ledX (i)) - 26, 0, 52, getHeight()); }
-    }
-}
-
-void FilterFarmEditor::Leds::paint (juce::Graphics& g)
-{
-    for (int i = 0; i < 16; ++i)
-    {
-        const float v = level[(size_t) i];
-        if (v <= 0.004f) continue;
-        const juce::Point<float> c { theme::ledX (i), theme::ledY - (float) getY() };
-        const auto area = juce::Rectangle<int> (30, 30).withCentre ({ juce::roundToInt (theme::ledX (i)), juce::roundToInt (theme::ledY) });
-        theme::drawState (g, area, area.getPosition().translated (0, -getY()), v, theme::states (look));
-        theme::drawGlow (g, c, 22.0f, v);
-    }
-}
-
 void FilterFarmEditor::timerCallback()
 {
     grid.refresh();
@@ -455,10 +431,8 @@ void FilterFarmEditor::timerCallback()
     updateModulation();
     updateLook();
     for (auto* b : pushButtons) b->animate();
-    const auto& d = proc.engine.display;
     safetyLamp.update (safety.getToggleState() && ! glass.dimmed, proc.engine.display.safety.exchange (0.0f));
     levels.update (proc.meterIn.exchange (0.0f), proc.meterOut.exchange (0.0f));
-    leds.update (d.step, d.running && ! glass.dimmed, d.stepPlays);
 
     editA.setToggleState (proc.editPattern == 0, juce::dontSendNotification);
     editB.setToggleState (proc.editPattern == 1, juce::dontSendNotification);
@@ -478,7 +452,6 @@ void FilterFarmEditor::layout()
     glass.setBounds (theme::screenArea);
     drawer.setBounds (0, theme::height + 8, theme::width, Drawer::height);
     mapLayer.setBounds (0, 0, theme::width, theme::height + 8 + Drawer::height);
-    leds.setBounds (0, 460, theme::width, 42);
     mini.setBounds (theme::miniArea);
     miniGlass.setBounds (theme::miniArea);
     {
@@ -562,6 +535,6 @@ void FilterFarmEditor::paintHousing (juce::Graphics& g, int look)
         theme::drawHand (g, p.text, juce::Rectangle<float> (p.width, 24).withCentre ({ p.x, p.y }), p.size, theme::ink);
 
     // Black labels: one for each plate
-    theme::drawTag (g, "PATTERN", 38, 512);      theme::drawTag (g, "ALL STEPS", 346, 512);  theme::drawTag (g, "STEP", 789, 512);
-    theme::drawTag (g, "CLOCK", 38, 717);        theme::drawTag (g, "OUTPUT", 789, 717);
+    theme::drawTag (g, "PATTERN", 38, 487);      theme::drawTag (g, "ALL STEPS", 346, 487);  theme::drawTag (g, "STEP", 789, 487);
+    theme::drawTag (g, "CLOCK", 38, 692);        theme::drawTag (g, "OUTPUT", 789, 692);
 }

@@ -62,6 +62,8 @@ def uebersicht(seite):
     z = zahlwort(len(set(re.findall(r'<a class="tier" href="([\w-]+)\.html"', w)))); s = lies(f'{seite}/index.html')
     t = re.sub(r'[A-Z]+(-[A-Z]+)? BOXES FOR', z + ' BOXES FOR', re.sub(muster, lambda m: w, s, count=1, flags=re.S))
     if t != s: schreib(f'{seite}/index.html', t)
+    for x in os.listdir(seite):                                               # aeltere Zweige bringen die Tafel noch mit Schrauben mit
+        if x.endswith('.html') and 'platte wahl schraub' in lies(f'{seite}/{x}'): schreib(f'{seite}/{x}', lies(f'{seite}/{x}').replace('platte wahl schraub', 'platte wahl'))
 
 def lampe(seite):
     """Versionen und Neuerungen von der Homepage nach updates.json, fuer die Update-Lampe in den Plugins"""

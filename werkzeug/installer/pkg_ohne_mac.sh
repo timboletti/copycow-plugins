@@ -2,7 +2,7 @@
 # Macht aus einem fertigen Plugin einen Mac-Installer im Copycow-Look, auch ohne Mac (Linux).
 # Aufruf: pkg_ohne_mac.sh <NAME> <KENNUNG> <VERSION> <Ordner mit CC NAME.vst3 und evtl. .component> <Ausgabe.pkg>
 # Beispiel: pkg_ohne_mac.sh FILTER-FARM filterfarm.pkg 1.8.0 dist "CC FILTER-FARM 1.8.0 Installer.pkg"
-# KENNUNG wie in der Liste in "Alle Installer packen.command". Braucht mkbom (hogliux/bomutils), xar (mackyle/xar), cpio.
+# KENNUNG wie in der Liste in "Suite-Installer packen.command". Braucht mkbom (hogliux/bomutils), xar (mackyle/xar), cpio.
 set -euo pipefail
 NAME="$1"; ID="com.copycow.$2"; V="$3"; SRC="$(realpath "$4")"; OUT="$(realpath -m "$5")"; N="CC $NAME"; HIER="$(cd "$(dirname "$0")" && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; P="$T/flat/$NAME.pkg"; mkdir -p "$P" "$T/scripts" "$T/flat/Resources"

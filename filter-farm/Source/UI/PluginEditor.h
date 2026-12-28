@@ -42,15 +42,6 @@ private:
         }
         bool dimmed = false;
     };
-    /** The 16 red LEDs: brightness follows the steps. */
-    struct Leds : juce::Component
-    {
-        Leds() { setInterceptsMouseClicks (false, false); }
-        void paint (juce::Graphics&) override;
-        void update (int activeStep, bool running, bool plays);
-        std::array<float, 16> level {};
-        int look = 0;
-    };
     /** Small display above the step knobs: which step they belong to. */
     struct MiniScreen : juce::Component
     {
@@ -97,7 +88,6 @@ private:
     struct Plaque : juce::Component, juce::SettableTooltipClient { Plaque() { setTitle ("FILTER-FARM " JucePlugin_VersionString); setTooltip (getTitle()); } } plaque;
     Screen screen { *this };
     Glass glass;
-    Leds leds;
     MiniScreen mini;
     Glass miniGlass;
     juce::TooltipWindow tooltips { this, 700 };

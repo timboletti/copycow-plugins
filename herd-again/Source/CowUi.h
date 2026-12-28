@@ -57,7 +57,7 @@ struct Screen : Component, TooltipClient
     {
         const auto p = getMouseXYRelative().toFloat();
         if (browser) return p.y < 36 ? (p.x > SW - 100 ? "Back to the display." : "") : p.x < listX - 6 ? "Pick a style." : "Click a preset to load it.";
-        if (p.y < 34 && p.x < nameEnd + 24) return p.x < 28 ? "Previous preset." : p.x > nameEnd ? "Next preset." : "Opens the preset list. A star means you changed something.";
+        if (p.y < 34 && p.x < nameEnd + 6) return p.x < 33 ? "Previous preset." : p.x < 61 ? "Next preset." : "Opens the preset list. A star means you changed something.";
         return tipMain (p);
     }
     void paint (Graphics& g) override
@@ -67,8 +67,8 @@ struct Screen : Component, TooltipClient
     }
     void header (Graphics& g, float right, const String& idle)
     {
-        const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 24); text (g, n, 34, 28, yellow, 24); text (g, ">", 44 + widthOf (pixel (24), n), 28, mint, 24);
-        nameEnd = 40 + widthOf (pixel (24), n);
+        const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 26); text (g, ">", 42, 28, mint, 26); text (g, n, 68, 28, yellow, 24);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
+        nameEnd = 68 + widthOf (pixel (24), n);
         if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 28, rose, 24, 2); } else text (g, idle, right, 28, pale, 22, 2);
     }
     static constexpr int cols = 5; static constexpr float rowH = 20, listX = 112, listW = SW - 124; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
@@ -90,7 +90,7 @@ struct Screen : Component, TooltipClient
         const auto p = e.position;
         if (! browser)
         {
-            if (p.y < 34 && p.x < nameEnd + 24) { if (p.x < 28) base.loadPreset (base.presetIndex - 1); else if (p.x > nameEnd) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
+            if (p.y < 34 && p.x < nameEnd + 6) { if (p.x < 33) base.loadPreset (base.presetIndex - 1); else if (p.x < 61) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
             clickMain (e); return;
         }
         if (p.y < 36) { if (p.x > SW - 90) browser = false; else if (pages() < 2) {} else if (p.x > 625 && p.x < 665) page = (page + pages() - 1) % pages(); else if (p.x > 755) page = (page + 1) % pages(); repaint(); return; }
@@ -118,7 +118,7 @@ public:
     virtual String knobText (int index) const = 0;
     virtual void tickPanel() {}
 
-    void setScreen (std::unique_ptr<Screen>, int y);
+    void setScreen (std::unique_ptr<Screen>, int y, float scale = 1);   // scale: kleiner zeichnen, damit daneben Platz fuer ein zweites Display ist
     void addKnob (KnobSpec);
     void addPress (Rectangle<int>, const String& name, std::function<void()>, const String& tip = {});
     void finish();                                 // nach allen Reglern aufrufen

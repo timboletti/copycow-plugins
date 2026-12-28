@@ -6,8 +6,8 @@
 class HerdEditor : public cowui::CowEditor
 {
 public:
-    explicit HerdEditor (HerdProcessor&);
-    struct Stage;
+    explicit HerdEditor (HerdProcessor&); ~HerdEditor() override;
+    struct Stage; struct Meter;
     void loopAll(); void setCows (bool); float ringOf (int echo, bool right) const; void loop (int side); void half (int side); void tapeStop(); float shine (int side) const; void pullForTest (int side, float x, float y);
     Stage* stage = nullptr;
 private:
@@ -16,7 +16,7 @@ private:
     juce::String knobText (int) const override;
     void tickPanel() override;
     void button (juce::Rectangle<int>, const juce::String& name, std::function<void()>);
-    HerdProcessor& herdProc; float led[8] {}, meter = 0; int stopOff = 0;
+    HerdProcessor& herdProc; std::unique_ptr<Meter> meter; int stopOff = 0;
 public:
     copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };
