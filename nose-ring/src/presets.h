@@ -15,5 +15,6 @@ std::vector<Preset> userPresets();
 std::string cleanName(const std::string& s);                // safe as a file name, at most 31 bytes
 bool savePreset(const std::string& name,const float* v);
 bool deletePreset(const std::string& name);
+bool loadBull(); void saveBull(bool on);                  // last position of the BULL switch
 int loadCase();                                           // last chosen housing: 0 metal, 1 wood, 2 cowhide
 void saveCase(int c);

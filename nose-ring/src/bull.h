@@ -1,11 +1,12 @@
 #pragma once
 // The bull on the display. His nose ring is the resonator, and every knob shows on him:
 //   TUNE ring size (in the instrument the played note), STRUCTURE dents, BRIGHT glow, DAMPING sleepy eyes and long swing, POSITION point of impact and gaze, MIX how solid the ring is,
+//   STONED red heavy eyes, SPACED OUT stars around his head,
 //   MODE kind of ring, POLY earrings, AUTO grass and chewing, DRUNK squint and sway, DRIVE anger and steam, LEVEL horns, SOURCE ears.
 // Included by editor.cpp, inside its anonymous namespace (uses Layer, C, blend, capsule).
 struct Bull {
-  float ang=0,vel=0,age=9,t=0,jaw=0; int side=1,hits=0; float v[16]; bool first=true;
-  static constexpr float S=1.82f, OY=24, CX=1480, RX_=530, RY_=116;                                   // drawing units to pixels, space above, middle of the head, where the ring hangs
+  float ang=0,vel=0,age=9,t=0,jaw=0; int side=1,hits=0; float v[16], stoned=0, spaced=0; bool first=true;
+  static constexpr float S=1.82f, OY=24, CX=1328, RX_=530, RY_=116;                                   // drawing units to pixels, space above, middle of the head, where the ring hangs
   static bool onRing(float x,float y){ return hypotf(x-CX/2,y-(RY_+24+OY)*S/2)<30; }                   // in points inside the display
   void hit(){ vel+=side*5.5f; side=-side; age=0; hits++; }
   // want: the 16 base parameters, normalised, with modulation
@@ -44,11 +45,12 @@ struct Bull {
     line(l,path("M512 106C506 110 508 118 516 118M548 106C554 110 552 118 544 118",mouth),R,ink,1);
     if(aut){ const int n=1+(aut-1)/3; for(int i=0;i<n;i++){ float a=-.32f+i*.34f+.12f*jaw+.05f*sinf(t*3+i); line(l,path("M560 128C576 126 592 122 612 124",mul(mouth,turn(a,560,128))),R,glowc,1); } }   // faster means more grass
     // eyes: DAMPING makes them sleepy, DRIVE angry
-    const bool blink=!on||fmodf(t,4.3f)>4.17f; const C iris{255,(int)(228-150*drive),(int)(92+20*drive)}; const float lid=max(0.f,damp-.35f)/.65f*.62f*(1-pop);
+    const bool blink=!on||fmodf(t,4.3f)>4.17f; const float red=max(drive,stoned*.8f); const C iris{255,(int)(228-150*red),(int)(92+20*red)}; const float lid=min(.8f,max(0.f,damp-.35f)/.65f*.62f+stoned*.5f)*(1-pop*(1-stoned*.7f));
     for(int e=0;e<2;e++){ float x=e?557.f:503.f, r=8+pop*1.4f; if(blink){ line(l,path(e?"M548 67C552 71 562 71 566 67":"M494 67C498 71 508 71 512 67",head),R,yellow,1); continue; }
       dot(l,head,x,66,r,iris); dot(l,head,x+ang*5+(pos-.5f)*7+(e?-1:1)*drunk*4,67+pop*2+(e?-1:1)*drunk*2.4f*sinf(t*3),3.6f,dark);
       if(lid>.03f){ float y=-r+2*r*lid, a=asinf(max(-1.f,min(1.f,y/r))); vector<P> p; float X,Y; for(int i=0;i<=16;i++){ float q=3.14159f-a+(3.14159f+2*a)*i/16; head.at(x+cosf(q)*(r+1),66+sinf(q)*(r+1),X,Y); p.push_back({X,Y,i==0}); } area(l,p,skin,1); vector<P> b{{p[0].x,p[0].y,true},{p[16].x,p[16].y,false}}; line(l,b,R*.8f,ink,1); }
       float s=e?-1:1, bx=e?557.f:503.f; float X0,Y0,X1,Y1; head.at(bx-s*10,53-3*drive,X0,Y0); head.at(bx+s*10,55.5f+7*drive,X1,Y1); capsule(l,X0,Y0,X1,Y1,R+drive*1.6f,ink,1); }
+    if(spaced>.03f) for(int i=0;i<7;i++){ const float a=t*.5f+i*.8976f, X=CX+cosf(a)*142*(1+.12f*sinf(i*2.f)), Y=(62+OY+sinf(a)*46*(1+.2f*cosf(i*3.f)))*S-20, q=(3+(i%3)*1.6f)*(.7f+.3f*sinf(t*4+i)), al=min(1.f,spaced*1.4f)*(.45f+.55f*fabsf(sinf(t*2+i))); const C sc=i%3==0?pink:i%3==1?yellow:cyan; capsule(l,X-q*2,Y,X+q*2,Y,1.6f,sc,al); capsule(l,X,Y-q*2,X,Y+q*2,1.6f,sc,al); }
     // the ring
     const float solid=.22f+.78f*mix, wild=mode==2||mode==5?1.8f:1.f; const C hot{(int)(214+41*bright),(int)(150+100*bright),(int)(60+150*bright*bright)};
     auto ring=[&](float ox,float oy,float r,float thick,float a,bool open){ vector<P> o; float X,Y; for(int i=0;i<=64;i++){ float g=open?.42f:0, q=-1.5708f+g+(6.2832f-2*g)*i/64, d=r+stru*r*.15f*sinf(q*5)+nrg*wild*(2.4f*cosf(2*q)*sinf(t*46)+stru*2*cosf(3*q)*sinf(t*71))+(mode==3?1.9f*sinf(q*14+t*5):0), x=ox+d*cosf(q), y=1+rr+oy+d*sinf(q), c=cosf(ang), s=sinf(ang); view.at(RX_+x*c-y*s,RY_+x*s+y*c,X,Y); o.push_back({X,Y,i==0}); }

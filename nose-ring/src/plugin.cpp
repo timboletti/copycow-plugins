@@ -66,8 +66,8 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
     if(hd[1]<=pMod+20){ float t[kNumParams]; for(int i=0;i<kNumParams;i++) t[i]=v_[i]; upgradeFourMods(t); for(int i=0;i<kNumParams;i++) v_[i]=t[i]; }
     if(hd[1]<=pAgc) v_[pAgc]=0;   // projects from before 1.12 keep their mix
     if(hd[0]==0x3152534E){ float o=v_[pDrive]; v_[pDrive]=o>.5f?(o-.5f)*2:0; }   // 1.0 stored Drive as -24..+24 dB
-    char nm[32]={0}; if(s->read(nm,32,&g)==kResultOk&&g==32){ nm[31]=0; memcpy(name_,nm,32); int32 o=0; if(s->read(&o,4,&g)==kResultOk&&g==4&&!viewUp) { open_=o==1; if(s->read(&o,4,&g)==kResultOk&&g==4&&o>=40&&o<=200) scale_=o/100.f; case_=s->read(&o,4,&g)==kResultOk&&g==4&&o>=0&&o<3?o:0; } } return kResultOk; }
-  tresult PLUGIN_API getState(IBStream* s) override { if(!s) return kInvalidArgument; int32 hd[2]={0x3252534E,kNumParams},g; if(s->write(hd,8,&g)!=kResultOk) return kResultFalse; for(auto& a:v_){ float f=a; s->write(&f,4,&g);} s->write(name_,32,&g); int32 o=open_; s->write(&o,4,&g); o=(int32)lroundf(scale_*100); s->write(&o,4,&g); o=case_; s->write(&o,4,&g); return kResultOk; }
+    char nm[32]={0}; if(s->read(nm,32,&g)==kResultOk&&g==32){ nm[31]=0; memcpy(name_,nm,32); int32 o=0; if(s->read(&o,4,&g)==kResultOk&&g==4&&!viewUp) { open_=o==1; if(s->read(&o,4,&g)==kResultOk&&g==4&&o>=40&&o<=200) scale_=o/100.f; case_=s->read(&o,4,&g)==kResultOk&&g==4&&o>=0&&o<3?o:0; if(s->read(&o,4,&g)==kResultOk&&g==4) bull_=o!=0; } } return kResultOk; }
+  tresult PLUGIN_API getState(IBStream* s) override { if(!s) return kInvalidArgument; int32 hd[2]={0x3252534E,kNumParams},g; if(s->write(hd,8,&g)!=kResultOk) return kResultFalse; for(auto& a:v_){ float f=a; s->write(&f,4,&g);} s->write(name_,32,&g); int32 o=open_; s->write(&o,4,&g); o=(int32)lroundf(scale_*100); s->write(&o,4,&g); o=case_; s->write(&o,4,&g); o=bull_; s->write(&o,4,&g); return kResultOk; }
   // IAudioProcessor
   tresult PLUGIN_API setBusArrangements(SpeakerArrangement* in,int32 ni,SpeakerArrangement* out,int32 no) override {
     if(no!=1||ni!=(syn_?0:1)||out[0]!=SpeakerArr::kStereo) return kResultFalse; if(ni){ if(in[0]!=SpeakerArr::kStereo&&in[0]!=SpeakerArr::kMono) return kResultFalse; inArr_=in[0]; } return kResultTrue; }
@@ -116,11 +116,11 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
   IPlugView* PLUGIN_API createView(FIDString n) override { return n&&!strcmp(n,ViewType::kEditor)?new View(this):nullptr; }
   tresult PLUGIN_API getMidiControllerAssignment(int32 b,int16,CtrlNumber c,ParamID& id) override { if(b==0&&c==kPitchBend){ id=pBend; return kResultTrue; } return kResultFalse; }
   // EditorHost (main thread)
-  float get(int id) override { return v_[id]; } Engine& engine() override { return eng_; } bool synth() override { return syn_; } char* presetName() override { return name_; } bool& modOpen() override { return open_; } float& uiScale() override { return scale_; } int& housing() override { return case_; }
+  float get(int id) override { return v_[id]; } Engine& engine() override { return eng_; } bool synth() override { return syn_; } char* presetName() override { return name_; } bool& modOpen() override { return open_; } float& uiScale() override { return scale_; } int& housing() override { return case_; } bool& bull() override { return bull_; }
   void begin(int id) override { if(handler_) handler_->beginEdit(id); } void end(int id) override { if(handler_) handler_->endEdit(id); }
   void set(int id,float x) override { if(id==pPluck){ if(x>=.5f&&v_[id]<.5f) pluckReq_=true; } v_[id]=x; if(handler_) handler_->performEdit(id,x); }
  bool viewUp=false;
- private: bool syn_; std::atomic<uint32> ref_{1}; std::atomic<float> v_[kNumParams]; std::atomic<bool> pluckReq_{false}; bool hostPluck_=false; char name_[32]={0}; bool open_=false; float scale_=kStdScale; int case_=loadCase();
+ private: bool syn_; std::atomic<uint32> ref_{1}; std::atomic<float> v_[kNumParams]; std::atomic<bool> pluckReq_{false}; bool hostPluck_=false; char name_[32]={0}; bool open_=false; float scale_=kStdScale; int case_=loadCase(); bool bull_=loadBull();
   IComponentHandler* handler_=nullptr; SpeakerArrangement inArr_=SpeakerArr::kStereo; double sr_=44100; Engine eng_; };
 
 View::View(Plugin* p):p_(p){ p_->addRef(); } View::~View(){ removed(); p_->release(); }

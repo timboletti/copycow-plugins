@@ -67,3 +67,5 @@ bool savePreset(const string& n,const float* v){ if(n.empty()) return false; str
 bool deletePreset(const string& n){ return unlink((presetDir()+"/"+n+kExt).c_str())==0; }
 int loadCase(){ int v=0; if(FILE* f=fopen((presetDir()+"/.housing").c_str(),"r")){ if(fscanf(f,"%d",&v)!=1) v=0; fclose(f); } return v>=0&&v<3?v:0; }
 void saveCase(int c){ mk(presetDir()); if(FILE* f=fopen((presetDir()+"/.housing").c_str(),"w")){ fprintf(f,"%d\n",c); fclose(f); } }
+bool loadBull(){ int v=1; if(FILE* f=fopen((presetDir()+"/.bull").c_str(),"r")){ if(fscanf(f,"%d",&v)!=1) v=1; fclose(f); } return v!=0; }
+void saveBull(bool on){ mk(presetDir()); if(FILE* f=fopen((presetDir()+"/.bull").c_str(),"w")){ fprintf(f,"%d\n",on?1:0); fclose(f); } }

@@ -1,6 +1,19 @@
 # Changelog
 
-Aktuelle Version: **1.12.0**
+Aktuelle Version: **1.13.0**
+
+## 1.13.0 (2026-12-28)
+
+### New
+- STONED: notes sink while they ring, darker and longer, and AUTO comes late
+- SPACED OUT: echoes in time with your song that swap sides and climb by octaves
+- A level meter for left and right next to the display
+- BULL switch in the display: turn him off and you see the overtones instead
+- Rest the mouse on any control and it tells you what you will hear
+
+### Changed
+- New layout with more room: every group of knobs has its own metal plate with a label, and RANDOM has one to itself
+- SOURCE is a proper toggle switch now
 
 ## 1.12.0 (2026-12-28)
 

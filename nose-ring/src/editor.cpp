@@ -64,12 +64,12 @@ const void* displayFontData(size_t* n){ *n=sizeof kFont; return kFont; }
 namespace {
 struct Knob{int id,x,y,r;};
 // big: the sound itself. medium: shaping. small: set once.
-const Knob knobs[]={{pTune,80,448,40},{pStructure,198,442,54},{pBright,328,442,54},{pDamping,458,442,54},{pPosition,588,442,54},{pMix,704,448,40},
- {pMode,84,600,29},{pPoly,184,600,29},{pAuto,284,600,29},{pDrunk,394,594,40},{pDrive,506,594,40},{pLevel,614,600,29}};
+const Knob knobs[]={{pTune,80,460,40},{pStructure,198,456,54},{pBright,328,456,54},{pDamping,458,456,54},{pPosition,588,456,54},{pAuto,806,460,29},
+ {pMode,62,662,29},{pPoly,138,662,29},{pDrunk,236,660,35},{pStoned,324,660,35},{pSpaced,418,660,35},{pDrive,528,660,35},{pMix,614,660,35},{pLevel,700,660,35}};
 const int MCX=155,MCW=102, MRX=-25,MRYK=311, MDX=18,MDYK=304, MLX=-31,MLY=280, BX[2]={786,896},BY=34; const float MRR=15.5f,MRD=22.5f;   // drawer: column centre and pitch, rate knob, depth knob, led, buttons
 const int RSX=-34,RSP=11,RSY=351,RVX=23;   // range switch on each plate: first position, pitch, height, value to the right
-const int FY=705, SM=108,SP=140, LX=483,LP=32, MX=900, CTW=144,CTH=164;   // footer: size minus / plus, looks 1 2 3, MOD switch (sprite size in pixels)
-const int TX=792,TY=442, PX=878,PY=446, RX=766,RY=594, OX=878,OY=594;
+const int FY=787, SM=108,SP=140, LX=483,LP=32, MX=900, CTW=144,CTH=164;   // footer: size minus / plus, looks 1 2 3, MOD switch (sprite size in pixels)
+const int TX=728,TY=458, PX=884,PY=458, RX=884,RY=660, OX=778,OY=660;
 inline void blend(uint32_t& d,int r,int g,int b,float a){ if(a<=0)return; if(a>1)a=1; int A=(int)(a*256); uint8_t* p=(uint8_t*)&d; p[0]+=((r-p[0])*A)>>8; p[1]+=((g-p[1])*A)>>8; p[2]+=((b-p[2])*A)>>8; p[3]=255; }
 struct C{int r,g,b;};
 void rect(Layer& l,int x0,int y0,int x1,int y1,C c,float a){ int w=l.w*2,h=l.h*2; x0=max(x0,0);y0=max(y0,0);x1=min(x1,w);y1=min(y1,h); for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++) blend(l.px[y*w+x],c.r,c.g,c.b,a); }
@@ -89,13 +89,14 @@ const char* B[]={"BULL","CHURCH BELL","MILK CAN","BARN DOOR","HARP","FENCE WIRE"
 }
 #include "bull.h"
 // preset bar, in points inside the display
-static const int NX0=32,NX1=300,SX0=324,SX1=384, MX0=508,MX1=590, GX0=396,GX1=536, COLS=4,ROWS=7,PER=COLS*ROWS, CG=200; static const float PW=(880-CG-8)/5.f;   // CG: width of the category column, PW: width of a name column
+static const int NX0=32,NX1=224,SX0=248,SX1=308, MX0=438,MX1=520, GX0=320,GX1=460, BX0=466,BX1=536, DW=804, BE=1058, COLS=4,ROWS=7,PER=COLS*ROWS, CG=200; static const float PW=(DW-CG-8)/5.f;   // CG: width of the category column, PW: width of a name column. DW: display width, BE: right end of wave and text in pixels
 Editor::Editor(EditorHost* h):h_(h){
   bull_=new Bull; { float w[16]; for(int i=0;i<16;i++) w[i]=h->get(i); bull_->step(0,w); } user_=userPresets(); snap(); { string n=h->presetName()[0]?h->presetName():"Init"; for(auto* L:{&factoryPresets(),(const vector<Preset>*)&user_}) for(auto& p:*L) if(p.name==n) memcpy(ref_,p.v,sizeof ref_); }
   { int w,hh,n; tog_[0]=(uint32_t*)stbi_load_from_memory(kTogUp,sizeof kTogUp,&w,&hh,&n,4); tog_[1]=(uint32_t*)stbi_load_from_memory(kTogDn,sizeof kTogDn,&w,&hh,&n,4); pct_=(uint32_t*)stbi_load_from_memory(kPct,sizeof kPct,&w,&hh,&n,4); } look_=h->housing(); useCase();
-  int g[kLayers][4]={{0,0,W,H},{40,130,880,182},{312,351,336,30}}; for(int i=0;i<9;i++){ for(auto& k:knobs) if(k.id==kTargetParam[i]){ int m=k.r+7; g[3+i][0]=k.x-m;g[3+i][1]=k.y-m; g[3+i][2]=g[3+i][3]=2*m; } }
+  int g[kLayers][4]={{0,0,W,H},{40,130,DW,182},{880,130,40,182}}; for(int i=0;i<9;i++){ for(auto& k:knobs) if(k.id==kTargetParam[i]){ int m=k.r+7; g[3+i][0]=k.x-m;g[3+i][1]=k.y-m; g[3+i][2]=g[3+i][3]=2*m; } }
+  g[kLayers-1][2]=g[kLayers-1][3]=8;
   int d[2][4]={{0,H,W,HO-H},{40,DY+76,880,164}}; memcpy(g[12],d,sizeof d); for(int i=0;i<kMods;i++){ g[14+i][0]=MCX+MCW*i+MLX-13; g[14+i][1]=DY+MLY-13; g[14+i][2]=g[14+i][3]=26; }
-  for(int i=0;i<kLayers;i++){ layers[i].x=g[i][0];layers[i].y=g[i][1];layers[i].w=g[i][2];layers[i].h=g[i][3]; layers[i].px.assign(g[i][2]*g[i][3]*4,0xff000000u); layers[i].hidden=i>=12?!h->modOpen():i>=3; }
+  for(int i=0;i<kLayers;i++){ layers[i].x=g[i][0];layers[i].y=g[i][1];layers[i].w=g[i][2];layers[i].h=g[i][3]; layers[i].px.assign(g[i][2]*g[i][3]*4,0xff000000u); layers[i].hidden=i==kLayers-1?true:i>=12?!h->modOpen():i>=3; }
   for(float& x:last_) x=-1; strums_=h_->engine().strums.load(); seed_=(uint32_t)(uintptr_t)this*2654435761u+strums_*77u+1;
   drawPanel(); drawScreen(); drawLeds(); drawDrawer(); drawModScreen(); for(int i=0;i<kMods;i++) drawModLed(i); drawOverlays();
 }
@@ -183,47 +184,64 @@ void Editor::changeSize(int d){ static const int st[]={50,60,70,80,90,100,115,13
 void Editor::toggleDrawer(){ endMap(); bool o=!h_->modOpen(); h_->modOpen()=o; float old=h_->uiScale(); 
   // the open device is tall: shrink it to fit the screen, and go back to the chosen size when it closes
   if(o){ float sh=ui?ui->screenHeight():0; closedScale_=0; if(sh>300){ float mx=floorf((sh-40)/HO*20)/20; mx=max(.5f,mx); if(old>mx){ closedScale_=old; autoScale_=h_->uiScale()=mx; } } } else if(closedScale_>0&&fabsf(old-autoScale_)<.01f) h_->uiScale()=closedScale_;
-  if(resize&&!resize(o)){ h_->uiScale()=old; h_->modOpen()=!o; msg_="THE HOST KEEPS THIS WINDOW SIZE"; msgT_=3; return; } for(int i=12;i<kLayers;i++){ layers[i].hidden=!o; layers[i].dirty=true; } pick_=-1; drawPanel(); }
+  if(resize&&!resize(o)){ h_->uiScale()=old; h_->modOpen()=!o; msg_="THE HOST KEEPS THIS WINDOW SIZE"; msgT_=3; return; } for(int i=12;i<kLayers-1;i++){ layers[i].hidden=!o; layers[i].dirty=true; } pick_=-1; drawPanel(); }
 void Editor::drawPanel(){ Layer& l=layers[0]; memcpy(l.px.data(),bg_,(size_t)W*H*16);
   for(auto& k:knobs) pointer(l,k.id,k.x*2,k.y*2,k.r);
   { const uint32_t* t=tog_[h_->modOpen()?1:0]; for(int y=0;y<CTH;y++) for(int x=0;x<CTW;x++){ const uint8_t* p=(const uint8_t*)&t[y*CTW+x]; size_t yy=(size_t)(y+FY*2-CTH/2); if(p[3]&&yy<(size_t)H*2) blend(l.px[yy*W*2+x+MX*2-CTW/2],p[0],p[1],p[2],p[3]/255.f); } }
-  if(stepOf(pSource,h_->get(pSource))==1) mixOn(l,on_,TX,TY,50,50,46,1);
-  mixOn(l,on_,PX,PY,54,48,48,pluckGlow_); mixOn(l,on_,RX,RY,54,48,43,rndGlow_); mixOn(l,on_,OX,OY,54,48,43,h_->get(pBypass)>=.5f?0:1);
+  if(stepOf(pSource,h_->get(pSource))==1) mixOn(l,on_,TX,TY,46,54,54,1);
+  mixOn(l,on_,PX,PY,46,46,46,pluckGlow_); mixOn(l,on_,RX,RY,46,46,46,rndGlow_); mixOn(l,on_,OX,OY,42,46,46,h_->get(pBypass)>=.5f?0:1);
   if(map_>=0){ for(uint32_t& d:l.px){ d=((d>>1)&0x7f7f7fu)|0xff000000u; } const uint32_t* q=nullptr; (void)q;
     for(auto& k:knobs) for(int t=0;t<kNumTargets;t++) if(kTargetParam[t]==k.id){ const float R=(k.r+4)*2.f; for(int y=(int)(k.y*2-R);y<k.y*2+R;y++) for(int x=(int)(k.x*2-R);x<k.x*2+R;x++) if(hypotf(x-k.x*2,y-k.y*2)<R) l.px[(size_t)y*W*2+x]=bg_[(size_t)y*W*2+x]; pointer(l,k.id,k.x*2,k.y*2,k.r); mapRing(l,k.x*2,k.y*2,(k.r+6)*2,t,5); } }
   l.dirty=true; }
-void Editor::drawLeds(){ Layer& l=layers[2]; int w=W*2; for(int y=0;y<l.h*2;y++)for(int x=0;x<l.w*2;x++){ int i=min(7,max(0,(int)((x/2+l.x-312)/42))); size_t q=(size_t)(y+l.y*2)*w+x+l.x*2; uint32_t& d=l.px[y*l.w*2+x]; d=bg_[q]; const uint8_t* p=(const uint8_t*)&on_[q]; blend(d,p[0],p[1],p[2],ledL_[i]); if(map_>=0) d=((d>>1)&0x7f7f7fu)|0xff000000u; }
+// output level, left and right: 26 fields from -60 to +3 dB, one stays lit at the highest level of the last second
+void Editor::drawLeds(){ Layer& l=layers[2]; const int w=l.w*2,h=l.h*2,N=26; const bool on=h_->get(pBypass)<.5f; fill(l.px.begin(),l.px.end(),0xff1a0608u);
+  auto pos=[&](float p){ const float db=20*log10f(p+1e-6f); return db<=-60?0.f:min((float)N,(db<-24?(db+60)/36*9:9+(db+24)/27*17)); };
+  for(int c=0;c<2;c++){ const int x=12+c*30, lit=(int)ceilf(pos(met_[c])-.05f), tp=(int)ceilf(pos(top_[c])-.05f)-1;
+    for(int i=0;i<N;i++){ const int y=316-i*12; const C k=i<19?cyan:i<24?yellow:pink; rect(l,x,y-8,x+26,y+1,k,i<lit||(i==tp&&tp>=0)?1.f:.15f); }
+    const char* t=c?"R":"L"; const float tw=text(l,t,0,0,28,label,1,false); text(l,t,x+13-tw/2,h-14,28,label,1); }
+  for(int y=0;y<h;y+=6) rect(l,0,y,w,y+2,{0,0,0},.32f); if(!on) rect(l,0,0,w,h,{4,3,12},.65f); if(map_>=0) for(auto& d:l.px) d=((d>>1)&0x7f7f7fu)|0xff000000u;
   l.dirty=true; }
+// the simple picture when the bull is off: how loud each range of the ringing is, the played note in yellow
+void Editor::spectrum(Layer& l,bool on,float dt){ Engine& e=h_->engine(); const int n=4096, nb=20; static float re[4096],im[4096],win[4096]; static bool ready=false; if(!ready){ for(int i=0;i<n;i++) win[i]=.5f-.5f*cosf(6.2831853f*i/n); ready=true; }
+  const uint32_t p=e.scopePos.load(memory_order_acquire); for(int i=0;i<n;i++){ int k=i,q=0; for(int b=0;b<12;b++){ q=q<<1|(k&1); k>>=1; } re[q]=e.scope[(p+i)&4095].load(memory_order_relaxed)*win[i]; im[q]=0; }
+  for(int m=2;m<=n;m<<=1){ const float a=-6.2831853f/m, cs=cosf(a), sn=sinf(a); for(int k=0;k<n;k+=m){ float c=1,d=0; for(int j=0;j<m/2;j++){ const int u=k+j,v=u+m/2; const float x=re[v]*c-im[v]*d, y=re[v]*d+im[v]*c; re[v]=re[u]-x; im[v]=im[u]-y; re[u]+=x; im[u]+=y; const float t=c*cs-d*sn; d=c*sn+d*cs; c=t; } } }
+  const float lo=60,hi=8000,st=powf(hi/lo,1.f/nb), fn=440*powf(2.f,(e.shownNote.load()-69)/12); const bool ring=e.level.load()>1e-3f; const int X0=1122, Y0=304;
+  rect(l,X0-4,Y0+4,X0+nb*23+2,Y0+7,zero,.8f);
+  for(int b=0;b<nb;b++){ const float f0=lo*powf(st,b), f1=f0*st; const int k0=max(1,(int)(f0*n/48000)), k1=max(k0+1,(int)ceilf(f1*n/48000)); float mg=0; for(int k=k0;k<=k1&&k<n/2;k++) mg=max(mg,hypotf(re[k],im[k])); const float db=20*log10f(mg/(n/4)+1e-7f), t=on?min(1.f,max(0.f,(db+66)/60)):0;
+    bar_[b]=t>bar_[b]?bar_[b]+(t-bar_[b])*.6f:max(t,bar_[b]-dt*1.1f); const int c=(int)lroundf(bar_[b]*23), x=X0+b*23; const bool own=ring&&fn>=f0&&fn<f1; for(int i=0;i<c;i++) rect(l,x,Y0-7-i*10,x+16,Y0-i*10,i==c-1?pink:own?yellow:cyan,1); if(!c) rect(l,x,Y0-2,x+16,Y0,grid,1); }
+  text(l,"60",X0-2,l.h*2-16,34,label,1); { const char* t="OVERTONES"; const float tw=text(l,t,0,0,34,yellow,1,false); text(l,t,X0+nb*11.5f-tw/2,l.h*2-16,34,yellow,1); } { const float tw=text(l,"8K",0,0,34,label,1,false); text(l,"8K",X0+nb*23-6-tw,l.h*2-16,34,label,1); } }
 
 void Editor::drawScreen(){ Layer& l=layers[1]; int w=l.w*2,h=l.h*2; bool on=h_->get(pBypass)<.5f; Engine& e=h_->engine();
   fill(l.px.begin(),l.px.end(),0xff1a0608u);
   for(int x=110;x<w;x+=110) rect(l,x,0,x+2,h,grid,.55f); for(int y=70;y<h;y+=62) rect(l,0,y,w,y+2,grid,.55f);
-  const int mid=198; for(int x=0;x<(page_==Main?1232:w);x+=16) rect(l,x,mid-1,x+9,mid+1,zero,.8f);
+  const int mid=198; for(int x=0;x<(page_==Main?BE+22:w);x+=16) rect(l,x,mid-1,x+9,mid+1,zero,.8f);
   if(page_!=Main) drawPresetPage(); else {
   float s[4096]; uint32_t p=e.scopePos.load(memory_order_acquire); for(int i=0;i<4096;i++) s[i]=e.scope[(p+i)&4095].load(memory_order_relaxed);
   // scope, started at a rising zero crossing so it stands still
   int st=0; for(int i=1;i<1400;i++) if(s[i-1]<=0&&s[i]>0){ st=i; break; }
   float pk=0; for(int i=0;i<1760;i++) pk=max(pk,fabsf(s[st+i])); float g=pk>.0005f? min(1.f,.35f+.9f*powf(pk,.6f))/pk*82 : 0;
   float px=0,py=mid-s[st]*g; 
-  const int B=1210;   // the wave and all text stay left of this, the bull stands to the right
+  const int B=BE;   // the wave and all text stay left of this, the bull stands to the right
   for(int pass=0;pass<2;pass++){ px=0;py=mid-s[st]*g; for(int x=4;x<B+30;x+=4){ float y=mid-s[min(4095,st+x)]*g*min(1.f,(B+30-x)/90.f); if(pass==0) capsule(l,px,py,(float)x,y,6,glowc,.13f); else capsule(l,px,py,(float)x,y,2.6f,cyan,1); px=x;py=y; } }
   // top row: presets left, last touched control right. bottom row: status
   rect(l,0,0,B,62,{8,6,26},.8f); rect(l,0,h-46,B,h,{8,6,26},.8f);
-  { float db=20*log10f(e.level.load()+1e-6f); bull_->draw(l,on?min(1.f,max(0.f,(db+46)/42)):0,on); } char v[40];
+  { float db=20*log10f(e.level.load()+1e-6f); if(h_->bull()) bull_->draw(l,on?min(1.f,max(0.f,(db+46)/42)):0,on); else spectrum(l,on,1/30.f); } char v[40];
   string nm=h_->presetName()[0]?h_->presetName():"Init"; nm=upper(nm); if(edited()) nm+="*";
-  arrow(l,42,31,-1,cyan); arrow(l,NX1*2+16,31,1,cyan); { float sz=54,tw; while((tw=text(l,nm.c_str(),0,0,sz,yellow,1,false))>(NX1-NX0)*2-16&&sz>30) sz-=2; text(l,nm.c_str(),(NX0+NX1)-tw/2,47,sz,yellow,1); }
+  arrow(l,42,31,-1,cyan); arrow(l,NX1*2+16,31,1,cyan); { float sz=54,tw; while((tw=text(l,nm.c_str(),0,0,sz,yellow,1,false))>(NX1-NX0)*2-16&&sz>22) sz-=2; text(l,nm.c_str(),(NX0+NX1)-tw/2,31+sz*.3f,sz,yellow,1); }
   rect(l,SX0*2,10,SX1*2,52,{0x5b,0x2f,0x9c},.8f); { float tw=text(l,"SAVE",0,0,40,cyan,1,false); text(l,"SAVE",(SX0+SX1)-tw/2,43,40,cyan,1); }
   // auto gain sits where the last touched control shows up, and makes room for it
   if(!h_->synth()&&touched_<0&&msg_.empty()){ const bool on2=h_->get(pAgc)>=.5f; rect(l,GX0*2,10,GX1*2,52,{0x5b,0x2f,0x9c},.8f); const float x=text(l,"AUTO GAIN",GX0*2+14,43,40,label,1); if(on2) snprintf(v,40,"%+.0f dB",roundf(e.autoDb.load())+0.f); else snprintf(v,40,"OFF"); text(l,v,x+14,43,40,cyan,1); }
+  { const bool b=h_->bull(); const C c=b?cyan:label; text(l,"BULL",BX0*2+4,43,38,c,1); const float x0=BX0*2+93,x1=x0+30; capsule(l,x0,31,x1,31,13,c,1); capsule(l,x0,31,x1,31,10.5f,b?C{0x14,0x3c,0x40}:C{0x16,0x10,0x30},1); capsule(l,b?x1:x0,31,b?x1:x0,31,7.5f,c,1); }
   if(map_>=0){ rect(l,0,h-48,B,h,{0x33,0x20,0x5f},1); snprintf(v,40,"MOD %d",map_+1); float x=text(l,v,28,h-13,40,yellow,1)+26; text(l,hov_>=0?kTargets[hov_]:"CLICK A KNOB TO MOVE IT",x,h-13,40,cyan,1); const char* k="SHIFT ADDS   ESC CANCELS"; float tw=text(l,k,0,0,40,label,1,false); text(l,k,B-20-tw,h-13,40,label,1); } else {
   auto pair=[&](float x,const char* a,const char* b){ x=text(l,a,x,h-14,38,label,1); text(l,b,x+14,h-14,38,cyan,1); };
   auto val=[&](int id){ formatParam(id,h_->get(id),v,40); return v; };
-  pair(28,"MODE",val(pMode)); { float n=e.shownNote.load(); if(e.level.load()<1e-4f&&played()<0) n=tuneNote(h_->get(pTune)); formatParam(pTune,(n-12)/72,v,40); pair(h_->synth()?330:304,"NOTE",v); }
-  if(h_->synth()){ pair(566,"POLY",val(pPoly)); pair(706,"AUTO",val(pAuto)); pair(906,"SOURCE",val(pSource)); }
-  else { pair(538,"POLY",val(pPoly)); pair(652,"AUTO",val(pAuto)); pair(820,"SOURCE",val(pSource)); rect(l,MX0*2,h-44,MX1*2,h-4,{0x5b,0x2f,0x9c},.8f); pair(MX0*2+12,"MIDI",val(pMidi)); } }
+  pair(28,"MODE",val(pMode)); { float n=e.shownNote.load(); if(e.level.load()<1e-4f&&played()<0) n=tuneNote(h_->get(pTune)); formatParam(pTune,(n-12)/72,v,40); pair(h_->synth()?320:300,"NOTE",v); }
+  if(h_->synth()){ pair(580,"POLY",val(pPoly)); pair(730,"AUTO",val(pAuto)); }
+  else { pair(552,"POLY",val(pPoly)); pair(676,"AUTO",val(pAuto)); rect(l,MX0*2,h-44,MX1*2,h-4,{0x5b,0x2f,0x9c},.8f); pair(MX0*2+12,"MIDI",val(pMidi)); } }
   auto val=[&](int id){ formatParam(id,h_->get(id),v,40); return v; };
-  if(touched_>=0){ string t=upper(kParams[touched_].name); val(touched_); if(touched_>=pMod&&modWhat(touched_)==mRate){ int s2=(touched_-pMod)/kModStride; formatModRate(h_->get(touched_),h_->get(modId(s2,mSync))>=.5f,stepOf(modId(s2,mShape),h_->get(modId(s2,mShape))),v,40); } float a=min(1.f,touchT_*2), z=54,tw; while((tw=text(l,t.c_str(),0,0,z,label,1,false)+18+text(l,v,0,0,z,label,1,false))>B-SX1*2-44&&z>26) z-=2; float x=text(l,t.c_str(),B-20-tw,47,z,label,a); text(l,v,x+18,47,z,cyan,a); }
-  else if(!msg_.empty()){ float z=42,tw; while((tw=text(l,msg_.c_str(),0,0,z,cyan,1,false))>B-SX1*2-44&&z>26) z-=2; text(l,msg_.c_str(),B-20-tw,44,z,cyan,1); }
+  const int R=BX0*2-22;
+  if(touched_>=0){ string t=upper(kParams[touched_].name); val(touched_); if(touched_>=pMod&&modWhat(touched_)==mRate){ int s2=(touched_-pMod)/kModStride; formatModRate(h_->get(touched_),h_->get(modId(s2,mSync))>=.5f,stepOf(modId(s2,mShape),h_->get(modId(s2,mShape))),v,40); } float a=min(1.f,touchT_*2), z=54,tw; while((tw=text(l,t.c_str(),0,0,z,label,1,false)+18+text(l,v,0,0,z,label,1,false))>R-SX1*2-16&&z>20) z-=2; float x=text(l,t.c_str(),R-tw,31+z*.3f,z,label,a); text(l,v,x+18,31+z*.3f,z,cyan,a); }
+  else if(!msg_.empty()){ float z=42,tw; while((tw=text(l,msg_.c_str(),0,0,z,cyan,1,false))>R-SX1*2-16&&z>20) z-=2; text(l,msg_.c_str(),R-tw,31+z*.3f,z,cyan,1); }
   }
   for(int y=0;y<h;y+=6) rect(l,0,y,w,y+2,{0,0,0},.32f);
   if(!on) rect(l,0,0,w,h,{4,3,12},.65f);
@@ -238,10 +256,11 @@ void Editor::tick(float dt){ stepCase(); if(map_>=0) blink_+=dt; Engine& e=h_->e
   { bool g2=false; for(int b=0;b<2;b++){ float t=drag_==1001+b?1:max(0.f,glow2_[b]-dt*5); if(t!=glow2_[b]){ glow2_[b]=t; g2=true; } } if(g2&&h_->modOpen()) drawDrawer(); }
   tracePos_=(tracePos_+1)&63; for(int i=0;i<kMods;i++){ float o=e.modOut[i].load(), dep=h_->get(modId(i,mDepth))*2-1, raw=e.modRaw[i].load(); trace_[i][(tracePos_+63)&63]=modOn(i)?(dep<0?-raw:raw)*.9f:0; float t=h_->get(pBypass)<.5f?min(1.f,fabsf(o)*1.6f):0; if(fabsf(t-led2_[i])>.01f){ led2_[i]=t; if(h_->modOpen()) drawModLed(i); } }
   if(h_->modOpen()) drawModScreen(); drawOverlays();
-  float db=20*log10f(e.level.load()+1e-6f); bool on=h_->get(pBypass)<.5f, lch=false; for(int i=0;i<8;i++){ float t=on?min(1.f,max(0.f,(db+42-i*5)/5)):0; float n=t>ledL_[i]?t:max(t,ledL_[i]-dt*5); if(fabsf(n-ledL_[i])>.004f||(n==0&&ledL_[i]!=0)){ ledL_[i]=n; lch=true; } } if(lch) drawLeds();
+  { bool lch=false; for(int c=0;c<2;c++){ const float p=min(4.f,e.peak[c].exchange(0)), old=met_[c], ot=top_[c]; met_[c]=p>met_[c]?p:met_[c]*powf(10.f,-dt*26/20); if(met_[c]<1e-4f) met_[c]=0; if(p>=top_[c]){ top_[c]=p; topT_[c]=1; } else if((topT_[c]-=dt)<=0) top_[c]*=powf(10.f,-dt*40/20); if(top_[c]<1e-4f) top_[c]=0; lch|=old!=met_[c]||ot!=top_[c]; } if(lch||ch) drawLeds(); }
+  if(!hint_.empty()&&!hintOff_&&drag_<0&&map_<0){ hintT_+=dt; if(hintT_>=.7f&&layers[kLayers-1].hidden) showHint(hint_,mx_,my_); }
   if(touched_>=0&&drag_<0){ touchT_-=dt; if(touchT_<=0) touched_=-1; }
   if(msgT_>0&&(msgT_-=dt)<=0&&page_==Main) msg_.clear();
-  { float w[16]; for(int i=0;i<16;i++) w[i]=shown(i); if(played()>=0) w[pTune]=played(); bull_->step(dt,w); } drawScreen(); }
+  { float w[16]; for(int i=0;i<16;i++) w[i]=shown(i); if(played()>=0) w[pTune]=played(); if(h_->bull()){ bull_->stoned=h_->get(pStoned); bull_->spaced=h_->get(pSpaced); bull_->step(dt,w); } } drawScreen(); }
 
 bool Editor::edited(){ for(int i=0;i<kNumParams;i++) if(inPreset(i)&&!(i==pMix&&h_->synth())&&fabsf(ref_[i]-h_->get(i))>2e-4f) return true; return false; }
 void Editor::setName(const string& n){ snprintf(h_->presetName(),32,"%s",n.c_str()); }
@@ -258,7 +277,7 @@ void Editor::drawPresetPage(){ Layer& l=layers[1]; int w=l.w*2,h=l.h*2; rect(l,0
   if(page_==Save){ text(l,"SAVE AS",60,190-20,54,label,1); const char* t[2]={"SAVE","CANCEL"}; for(int i=0;i<2;i++){ int x0=(200+i*150)*2; rect(l,x0,240,x0+260,296,i?C{0x33,0x20,0x5f}:C{0x5b,0x2f,0x9c},1); float tw=text(l,t[i],0,0,46,cyan,1,false); text(l,t[i],x0+130-tw/2,283,46,cyan,1); } if(!msg_.empty()) text(l,msg_.c_str(),60,60,42,yellow,1); return; }
   const vector<Preset>& L=mine_?user_:factoryPresets(); rect(l,0,0,w,52,{0x33,0x20,0x5f},.7f);
   text(l,"FACTORY",28,40,46,mine_?label:cyan,1); text(l,"MY PRESETS",240,40,46,mine_?cyan:label,1); if(mine_&&(int)L.size()>PER){ char b[32]; snprintf(b,32,"%d/%d",listPage_+1,((int)L.size()+PER-1)/PER); arrow(l,900,27,-1,cyan); text(l,b,926,40,42,cyan,1); arrow(l,1030,27,1,cyan); }
-  text(l,"SHOW FOLDER",1250,40,42,label,1); text(l,"CLOSE",1630,40,46,label,1);
+  text(l,"SHOW FOLDER",1140,40,42,label,1); text(l,"CLOSE",1490,40,46,label,1);
   if(!mine_){ const string curN=h_->presetName()[0]?h_->presetName():"Init"; rect(l,0,52,CG*2,h,{0x33,0x20,0x5f},.45f);
     for(int c=0;c<kCats;c++){ int cx=14+(c/6)*196,cy=60+(c%6)*50; if(c==cat_) rect(l,cx-4,cy,cx+186,cy+44,pink,.55f); text(l,kCatNames[c],cx+8,cy+35,42,yellow,1); }
     for(int k=0,i0=catStart(cat_),cnt=min(catStart(cat_+1)-i0,5*ROWS);k<cnt;k++){ const int i=i0+k; float cx=CG*2+16+(k/ROWS)*PW*2; int cy=58+(k%ROWS)*43; if(L[i].name==curN) rect(l,(int)cx-6,cy+1,(int)(cx+PW*2-12),cy+42,pink,.55f); string n=upper(L[i].name); float sz=40; while(text(l,n.c_str(),0,0,sz,cyan,1,false)>PW*2-18&&sz>24) sz-=1; text(l,n.c_str(),cx+2,cy+34,sz,cyan,1); } return; }
@@ -266,12 +285,13 @@ void Editor::drawPresetPage(){ Layer& l=layers[1]; int w=l.w*2,h=l.h*2; rect(l,0
   for(int k=0;k<PER&&listPage_*PER+k<(int)L.size();k++){ int i=listPage_*PER+k,cx=(k/ROWS)*(w/COLS),cy=58+(k%ROWS)*43; bool cur=L[i].name==(h_->presetName()[0]?h_->presetName():"Init"); if(cur) rect(l,cx+8,cy+1,cx+w/COLS-8,cy+42,pink,.55f);
     string n=upper(L[i].name); if(sure_==i){ n="DELETE? CLICK X"; } float sz=42; while(text(l,n.c_str(),0,0,sz,cyan,1,false)>w/COLS-(mine_?90:50)&&sz>24) sz-=2; text(l,n.c_str(),cx+28,cy+34,sz,sure_==i?yellow:cyan,1); if(mine_) text(l,"X",cx+w/COLS-48,cy+34,42,sure_==i?yellow:label,1); } }
 void Editor::screenDown(float x,float y){ x-=layers[1].x; y-=layers[1].y;
+  if(page_==Main&&y<30&&x>=BX0&&x<BX1){ bool& b=h_->bull(); b=!b; saveBull(b); return; }
   if(page_==Main&&!h_->synth()&&y<28&&x>=GX0&&x<GX1){ const float v=h_->get(pAgc)>=.5f?0.f:1.f; h_->begin(pAgc); h_->set(pAgc,v); h_->end(pAgc); msg_=v>0?"AUTO GAIN ON":"AUTO GAIN OFF"; msgT_=1.f; touched_=-1; return; }
   if(page_==Main&&!h_->synth()&&y>=layers[1].h-24&&x>=MX0&&x<MX1){ const float v=h_->get(pMidi)>=.5f?0.f:1.f; h_->begin(pMidi); h_->set(pMidi,v); h_->end(pMidi); msg_=v>0?"MIDI NOTES TUNE AND HIT":"MIDI NOTES ONLY TUNE"; msgT_=2.5f; touched_=-1; return; }
   if(page_==Main){ if(y>32) return; if(x<NX0) step(-1); else if(x<NX1){ page_=List; sure_=-1; listPage_=0; user_=userPresets(); mine_=false; for(auto& p:factoryPresets()) if(p.name==(h_->presetName()[0]?h_->presetName():"Init")) cat_=p.cat; for(size_t i=0;i<user_.size();i++) if(user_[i].name==h_->presetName()){ mine_=true; listPage_=(int)i/PER; } } else if(x<NX1+22) step(1); else if(x>=SX0&&x<SX1) openSave(); return; }
   if(page_==Save){ if(y>=118&&y<=150){ if(x>=200&&x<330) submitName(); else if(x>=350&&x<480){ if(ui) ui->closeText(); page_=Main; msg_.clear(); } } return; }
   const vector<Preset>& L=mine_?user_:factoryPresets(); int pages=max(1,((int)L.size()+PER-1)/PER);
-  if(y<27){ sure_=-1; if(x<110){ mine_=false; listPage_=0; } else if(x<245){ mine_=true; listPage_=0; user_=userPresets(); } else if(mine_&&x>=435&&x<460&&pages>1) listPage_=(listPage_+pages-1)%pages; else if(mine_&&x>=505&&x<535&&pages>1) listPage_=(listPage_+1)%pages; else if(x>=615&&x<770){ if(ui) ui->showFolder(presetDir().c_str()); } else if(x>=800) page_=Main; return; }
+  if(y<27){ sure_=-1; if(x<110){ mine_=false; listPage_=0; } else if(x<245){ mine_=true; listPage_=0; user_=userPresets(); } else if(mine_&&x>=435&&x<460&&pages>1) listPage_=(listPage_+pages-1)%pages; else if(mine_&&x>=505&&x<535&&pages>1) listPage_=(listPage_+1)%pages; else if(x>=560&&x<700){ if(ui) ui->showFolder(presetDir().c_str()); } else if(x>=730) page_=Main; return; }
   if(!mine_){ if(x<CG){ int c=(int)(x/98.f),r=(int)((y-29)/25); if(y>=29&&c<2&&r>=0&&r<6) cat_=c*6+r; return; } int c=(int)((x-CG-5)/PW),r=(int)((y-29)/21.5f); if(y<29||x<CG+5||c<0||c>4||r<0||r>=ROWS) return; int i=catStart(cat_)+c*ROWS+r; if(i<catStart(cat_+1)){ Preset p=L[i]; load(p); } return; }   // the list stays open, to try one after the other
   int c=(int)(x/(layers[1].w/COLS)),r=(int)((y-29)/21.5f); if(y<29||c<0||c>=COLS||r<0||r>=ROWS) return; int i=listPage_*PER+c*ROWS+r; if(i>=(int)L.size()) return;
   if(mine_&&x-c*(layers[1].w/COLS)>layers[1].w/COLS-34){ if(sure_==i){ deletePreset(L[i].name); sure_=-1; user_=userPresets(); listPage_=min(listPage_,max(0,((int)user_.size()-1)/PER)); } else sure_=i; return; }
@@ -280,8 +300,8 @@ int Editor::hit(float x,float y,int* k){ for(auto& n:knobs) if(hypotf(x-n.x,y-n.
   if(h_->modOpen()&&y>=DY){ float Y=y-DY; for(int s=0;s<kMods;s++){ float X=x-MCX-MCW*s; if(hypotf(X-MRX,Y-MRYK)<MRR+3){ *k=0; return modId(s,mRate); } if(hypotf(X-MDX,Y-MDYK)<MRD+3){ *k=0; return modId(s,mDepth); } if(X>=RSX-9&&X<RVX+18&&Y>=RSY-9&&Y<RSY+11){ *k=5; return rangeId(s); } } for(int b=0;b<2;b++) if(hypotf(x-BX[b],Y-BY)<22){ *k=4; return 1001+b; } }
   if(fabsf(x-TX)<32&&fabsf(y-TY)<42){ *k=1; return pSource; } if(hypotf(x-PX,y-PY)<36){ *k=2; return pPluck; } if(hypotf(x-RX,y-RY)<36){ *k=3; return 1000; } if(hypotf(x-OX,y-OY)<36){ *k=1; return pBypass; } return -1; }
 void Editor::touch(int id){ touched_=id; touchT_=2; }
-void Editor::mouseDown(float x,float y,int clicks,bool add){ drag_=-1; if(map_>=0){ if(!h_->modOpen()) endMap(); else if(y<H||mapHit(x,y)>=0){ mapDown(x,y,add); return; } }   // while mapping, the device only picks targets
-  { Layer& d=layers[1]; if(x>=d.x&&x<d.x+d.w&&y>=d.y&&y<d.y+d.h){ if(page_==Main&&Bull::onRing(x-d.x,y-d.y)){ drag_=pPluck; kind_=2; h_->begin(pPluck); h_->set(pPluck,1); return; } screenDown(x,y); return; } if(fabsf(y-FY)<=17){ if(x>=40&&x<92){ changeSize(0); return; } if(fabsf(x-SM)<=16){ changeSize(-1); return; } if(fabsf(x-SP)<=16){ changeSize(1); return; }
+void Editor::mouseDown(float x,float y,int clicks,bool add){ hideHint(); hintOff_=true; drag_=-1; if(map_>=0){ if(!h_->modOpen()) endMap(); else if(y<H||mapHit(x,y)>=0){ mapDown(x,y,add); return; } }   // while mapping, the device only picks targets
+  { Layer& d=layers[1]; if(x>=d.x&&x<d.x+d.w&&y>=d.y&&y<d.y+d.h){ if(page_==Main&&h_->bull()&&Bull::onRing(x-d.x,y-d.y)){ drag_=pPluck; kind_=2; h_->begin(pPluck); h_->set(pPluck,1); return; } screenDown(x,y); return; } if(fabsf(y-FY)<=17){ if(x>=40&&x<92){ changeSize(0); return; } if(fabsf(x-SM)<=16){ changeSize(-1); return; } if(fabsf(x-SP)<=16){ changeSize(1); return; }
     for(int i=0;i<3;i++) if(x>=LX-16+i*LP&&x<LX+16+i*LP){ h_->housing()=i; saveCase(i); char b[32]; snprintf(b,32,"LOOK %d: %s",i+1,kLooks[i]); msg_=b; msgT_=2; touched_=-1; return; } }
   if(x>=824&&x<936&&fabsf(y-FY)<=24&&y<H){ toggleDrawer(); return; } Layer& m=layers[13]; if(h_->modOpen()&&x>=m.x&&x<m.x+m.w&&y>=m.y&&y<m.y+m.h){ modDown(x,y); ly_=y; if(cell_&&clicks==2){ h_->set(drag_,.5f); acc_=.5f; moved_=true; } return; } } int k=0,id=hit(x,y,&k); if(id<0) return; drag_=id; kind_=k; ly_=y; lx_=x; moved_=false;
   if(k==0){ h_->begin(id); if(clicks==2) h_->set(id,h_->synth()?kParams[id].defSynth:kParams[id].defFx); acc_=h_->get(id); touch(id); }
@@ -294,9 +314,11 @@ static float snapTune(int id,float v,bool fine){ return id==pTune&&!fine? roundf
 void Editor::slide(int id,float x){ const int n=min(3,max(0,(int)lroundf((x-MCX-MCW*(id-pRange)-RSX)/RSP))); if(n!=stepOf(id,h_->get(id))) h_->set(id,n/3.f); touch(id); }
 void Editor::mouseDrag(float x,float y,bool fine){ if(drag_>=pRange&&kind_==5){ if(fabsf(x-lx_)>3||moved_){ moved_=true; slide(drag_,x); } return; } if(drag_<0||kind_!=0) return; float d=(ly_-y)/(fine?1200.f:220.f); ly_=y; acc_=min(1.f,max(0.f,acc_+d)); int s=kParams[drag_].steps; float v=s?roundf(acc_*s)/s:snapTune(drag_,acc_,fine); if(drag_>=pMod&&modWhat(drag_)==mDepth&&!fine) v=roundf(v*200)/200; if(v!=h_->get(drag_)){ if(drag_==pMode) h_->engine().audition=true; h_->set(drag_,v); moved_=true; } touch(drag_); }
 void Editor::mouseUp(){ if(cell_&&drag_>=0&&!moved_&&fabsf(h_->get(drag_)-.5f)<.002f) h_->set(drag_,.7f); cell_=false; /* a plain click adds the target */ if(drag_>=0){ if(kind_==0||kind_==5) h_->end(drag_); if(kind_==2){ h_->set(drag_,0); h_->end(drag_);} } drag_=-1; }
-void Editor::wheel(float x,float y,float d,bool fine){ if(map_>=0&&y<H) return; int k=0,id=hit(x,y,&k); if(id<0||k!=0||drag_>=0||d==0) return; int s=kParams[id].steps; float v=h_->get(id); 
+void Editor::wheel(float x,float y,float d,bool fine){ hideHint(); hintOff_=true; if(map_>=0&&y<H) return; int k=0,id=hit(x,y,&k); if(id<0||k!=0||drag_>=0||d==0) return; int s=kParams[id].steps; float v=h_->get(id); 
   if(s||(id==pTune&&!fine)){ static float a=0; a+=d; if(fabsf(a)<4&&fabsf(d)<1) return; v+= (a>0?1.f:-1.f)/(s?s:72); a=0; } else v+=d*(fine?.0005f:.003f);
   v=min(1.f,max(0.f,v)); if(id==pMode&&v!=h_->get(id)) h_->engine().audition=true; h_->begin(id); h_->set(id,v); h_->end(id); touch(id); }
 void Editor::randomize(){ auto r=[&]{ seed_=seed_*1664525u+1013904223u; return (seed_>>8)/16777216.f; }; auto put=[&](int id,float v){ h_->begin(id); h_->set(id,v); h_->end(id); };
-  put(pMode,(int)(r()*5.999f)/5.f); put(pStructure,r()); put(pBright,.2f+.65f*r()); put(pDamping,.25f+.65f*r()); put(pPosition,r()); put(pPoly,(int)(r()*3.999f)/3.f); put(pDrunk,r()<.5f?0.f:r()*r());
+  put(pMode,(int)(r()*5.999f)/5.f); put(pStructure,r()); put(pBright,.2f+.65f*r()); put(pDamping,.25f+.65f*r()); put(pPosition,r()); put(pPoly,(int)(r()*3.999f)/3.f); put(pDrunk,r()<.5f?0.f:r()*r()); put(pStoned,r()<.75f?0.f:r()); put(pSpaced,r()<.7f?0.f:.2f+.6f*r());
   snprintf(h_->presetName(),32,"%s %s",A[(int)(r()*15.99f)],B[(int)(r()*15.99f)]); snap(); touched_=-1; msg_.clear(); if(page_==Save&&ui) ui->closeText(); page_=Main; }
+
+#include "hints.h"

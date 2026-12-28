@@ -1,0 +1,1 @@
+python3 -m ziglang c++ -std=c++17 -O2 -DTEST -fno-sanitize=undefined -Wno-c23-extensions -Idsp -Isrc test/ui113.cpp src/editor.cpp src/engine.cpp src/presets.cpp dsp/rings/dsp/part.cc dsp/rings/dsp/fm_voice.cc dsp/rings/dsp/resonator.cc dsp/rings/dsp/string.cc dsp/rings/resources.cc dsp/stmlib/dsp/units.cc dsp/stmlib/utils/random.cc -o test/ui113

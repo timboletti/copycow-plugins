@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.12.0
+COPYCOW NOSE-RING 1.13.0
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.12.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.13.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Liegt schon eine von Hand kopierte Version in deinem Benutzerordner unter
@@ -46,7 +46,7 @@ Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stel
 zurueck. Der Wert steht beim Drehen im Display.
 
 
-OBERE REIHE
+BODY (der Klangkoerper)
 TUNE
   Grundton von C-1 bis C5, in Halbtonschritten. Mit Umschalt stufenlos.
   Beim Synth verschiebt TUNE alle Noten. Auf C2 (Mitte) klingen sie wie gespielt.
@@ -66,16 +66,20 @@ DAMPING
 POSITION
   Wo der Klangkoerper angeschlagen wird. Veraendert die Obertoene, bei STRING+VERB auch
   den Raum.
-MIX
-  Links nur das Original, rechts nur der Resonator. Beim Synth ganz rechts lassen.
+
+
+EXCITE (was ihn anregt)
 SOURCE
   INPUT (Hebel oben): Das Eingangssignal selbst regt den Resonator an.
   PLUCK (Hebel unten): Jeder Schlag im Eingang loest nur ein sauberes Zupfen aus.
+AUTO
+  Zupft von selbst im Takt: OFF, 1/1, 1/2, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32.
+  Bei stehendem Song laeuft es im Songtempo weiter.
 PLUCK
   Zupft einmal von Hand an. Laesst sich automatisieren.
 
 
-UNTERE REIHE
+VOICE
 MODE
   MODAL        Glocken, Staebe, Holz, Metall
   SYMPATHY     mitschwingende Saiten wie bei einer Sitar
@@ -86,35 +90,56 @@ MODE
   Beim Wechsel wird einmal angezupft, damit du den neuen Klang sofort hoerst.
 POLY
   Wie viele Toene gleichzeitig ausklingen duerfen, 1 bis 4.
-AUTO
-  Zupft von selbst im Takt: OFF, 1/1, 1/2, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32.
-  Bei stehendem Song laeuft es im Songtempo weiter.
+
+
+MOOD
 DRUNK
   Laesst jeden Anschlag etwas anders klingen. AUTO stolpert und laesst Schlaege aus,
   und nicht per MIDI gespielte Anschlaege springen ab und zu auf einen anderen Ton.
+STONED
+  Jeder Ton faengt richtig an, sackt beim Ausklingen ab und kommt langsam wieder hoch. Dazu
+  klingt es dunkler und laenger. AUTO kommt zu spaet und vergisst Schlaege.
+SPACED OUT
+  Echos im Takt des Songs. Sie wechseln die Seite, und ein Teil von jedem Echo kommt eine
+  Oktave hoeher zurueck.
+
+
+OUTPUT
 DRIVE
   Zerrt den Klang an. Bei INPUT wird der Resonator zusaetzlich staerker angeregt.
+MIX
+  Links nur das Original, rechts nur der Resonator. Beim Synth ganz rechts lassen.
 LEVEL
   Lautstaerke, bis +12 dB. Ganz links ist es stumm.
   Presets veraendern LEVEL nicht.
-
+ON
+  Schaltet das Plugin aus und an.
 AUTO GAIN (nur Effekt, oben im Display neben SAVE, ein Klick schaltet um)
   Haelt den Effekt etwa so laut wie das trockene Signal. Die Zahl zeigt, wie viel gerade
   leiser oder lauter gemacht wird. In Pausen bleibt die Korrektur stehen, der Ausklang wird
   also nicht hochgezogen. LEVEL wirkt danach. In neuen Instanzen an, in Projekten von
   frueher aus. Presets aendern den Schalter nicht.
+
+
+LUCK
 RANDOM
-  Wuerfelt MODE, STRUCTURE, BRIGHT, DAMPING, POSITION, POLY und DRUNK und vergibt einen
-  Namen. TUNE, MIX, AUTO, DRIVE und die Modulation bleiben, wie sie sind.
-ON
-  Schaltet das Plugin aus und an.
-Rote LEDs
-  Zeigen, wie stark der Resonator gerade klingt.
+  Wuerfelt MODE, STRUCTURE, BRIGHT, DAMPING, POSITION, POLY, DRUNK, STONED und
+  SPACED OUT und vergibt einen Namen. TUNE, MIX, AUTO, DRIVE und die Modulation bleiben, wie sie sind.
 
 
 DISPLAY
 Oben der Presetname, links die Wellenform, unten MODE, der gerade klingende Ton (NOTE),
-POLY, AUTO und SOURCE. Rechts steht der Bulle.
+POLY und AUTO. Rechts steht der Bulle.
+BULL
+  Kleiner Schalter oben im Display. Aus: statt des Bullen siehst du die Obertoene als
+  Balken, der gespielte Ton ist gelb. Am Klang aendert sich nichts. Neue Instanzen starten so,
+  wie du den Schalter zuletzt gelassen hast.
+Pegel rechts neben dem Display
+  Ausgang links und rechts. Gelb ist laut, pink heisst 0 dB oder mehr.
+
+HINWEISE
+Bleibt die Maus kurz auf einem Regler oder Schalter stehen, erscheint eine kurze Erklaerung
+auf Englisch.
 
 
 DER BULLE
@@ -131,6 +156,8 @@ vibriert, solange es klingt. Klick auf den Ring zupft an, wie PLUCK.
   POLY       ein bis vier Ohrringe, der zuletzt gespielte leuchtet
   AUTO       Gras im Maul, er kaut im Takt mit
   DRUNK      schielt und schwankt
+  STONED     schwere, rote Augen
+  SPACED OUT Sterne um den Kopf
   DRIVE      rote Augen und Dampf
   LEVEL      Hoerner wachsen
   SOURCE     bei INPUT stellt er die Ohren auf
