@@ -8,6 +8,8 @@ bauen, testen und nach `dist/` schreiben: `CC <NAME> <VERSION> Installer.pkg`.
 
 ## Jede neue Version, immer alle Schritte
 
+Zuerst in `OFFEN.md` nachsehen: Dort stehen neue Regeln, die diesem Plugin noch fehlen. Sie kommen gleich mit hinein.
+
 1. Versionsnummer im Quellcode erhoehen, Eintrag mit Datum oben in `CHANGELOG.md` (Englisch, `### New`, `### Changed`
    oder `### Fixed`), sichtbare Aenderungen auch in `docs/screenshots`. `python3 werkzeug/abgleich.py pruefen` muss durchlaufen.
 2. Nach `main` schieben.

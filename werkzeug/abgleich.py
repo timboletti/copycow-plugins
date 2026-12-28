@@ -37,6 +37,14 @@ def fehler(p):
     if not L[v][0]: return f'{p} {v}: Datum fehlt in CHANGELOG.md'
     if not any(L[v][1].values()): return f'{p} {v}: Eintrag braucht ### New, ### Changed oder ### Fixed, auf Englisch'
 
+def offen():
+    """{plugin: [Regeln]} aus OFFEN.md: neue Regeln, die beim naechsten Update mit hinein sollen"""
+    d = f'{REPO}/OFFEN.md'; o = {}
+    if os.path.exists(d):
+        for t, l in re.findall(r'^## (.+?)\n.*?^Offen:([^\n]*)', HP.lies(d), re.M | re.S):
+            for p in re.findall(r'[a-z][a-z-]+', l): o.setdefault(p, []).append(t)
+    return o
+
 def pkg_version(b):
     if b[:4] != b'xar!': raise ValueError('kein Installer')
     hs, = struct.unpack('>H', b[4:6]); c, = struct.unpack('>Q', b[8:16])
@@ -174,7 +182,10 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if a == ['pruefen']:
         F = [f for f in map(fehler, plugins()) if f]
-        print('\n'.join(F) or f'{len(plugins())} Changelogs in Ordnung'); sys.exit(bool(F))
+        print('\n'.join(F) or f'{len(plugins())} Changelogs in Ordnung')
+        O = offen()
+        if O: print('\nBeim naechsten Update mit hinein, siehe OFFEN.md:\n' + '\n'.join(f'  {p}: {", ".join(r)}' for p, r in sorted(O.items())))
+        sys.exit(bool(F))
     elif len(a) == 2 and a[0] == 'lauf': lauf(a[1])
     elif len(a) == 2 and a[0] == 'releases': releases(a[1]); sys.exit(any('-' in w and ' ' not in w for w in warnungen))
     else: sys.exit(__doc__)
