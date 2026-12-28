@@ -1,0 +1,52 @@
+COPYCOW COW-RUS 1.0.0
+Say no to mono
+
+INSTALLIEREN
+"CC COW-RUS 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+SOFORT LOSLEGEN
+Auf einen Synth legen, I druecken, STRETCH aufdrehen. Je breiter, desto laenger die Kuh.
+
+DIE DREI ROTEN KNOEPFE, frei kombinierbar
+I         langsamer Chorus nach dem Juno-60
+II        schnellerer Chorus. I und II zusammen: schnelles, flaches Flirren
+TWINS     zwei Kopien, links etwas hoeher, rechts etwas tiefer
+
+REGLER
+STRETCH   Breite. 100 % laesst sie, wie sie ist, 0 % ist Mono. Geht auch direkt an der Kuh
+SWAY      Tiefe des Chorus. 50 % entspricht dem Juno-60
+TUG       wie weit die Zwillinge verstimmt sind
+CREAM     Anteil von Chorus und Zwillingen
+TROT      Tempo des Chorus. X1.00 entspricht dem Juno-60
+DAWDLE    wie weit die Zwillinge hinterherhinken
+DRUNK     alles eiert
+MONO SUB  alles unter dieser Frequenz kommt in die Mitte, auch Stereo-Bass aus dem Eingang
+DUST      Rauschen und dumpfer, rauscht nur mit, wenn etwas spielt
+KICK      Anschlaege bleiben trocken in der Mitte, breit wird nur, was danach kommt
+SWAY und TROT wirken nur mit I oder II, TUG und DAWDLE nur mit TWINS.
+
+IM DISPLAY
+BOING     halten: alles wird Mono. Loslassen: es federt in die Breite und wackelt aus.
+          Laesst sich in Ableton als "Boing" automatisieren, gut vor einem Drop
+SAFE      macht schmaler, bevor es in Mono duenn wird. Gelb heisst, es greift gerade ein
+HQ        bester Klang, braucht etwas mehr Rechenleistung
+IN MONO   wie gut der Klang Mono uebersteht
+
+KNOEPFE UNTEN
+MONO      in Mono abhoeren. Danach wieder ausschalten!
+RANDOM    wuerfelt
+ON        Vergleich mit dem Original
+
+PRESETS
+Name im Display anklicken: 420 Presets.
+
+MILK-SHAKE, DIE MODULATION
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License).
