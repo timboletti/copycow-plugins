@@ -9,7 +9,6 @@ public:
     explicit TriEditor (TriProcessor&);
     struct Stage;
     TriProcessor& tri; Stage* stage = nullptr;
-    int stepCow = -1, step = -1;                 // der gehaltene Schritt, fuer den HARMO, TIMBRE und MORPH einzeln gelten
 private:
     void paintPanel (juce::Graphics&) override;
     int lights() const override;

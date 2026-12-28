@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 1.4.1
+COPYCOW TRI-MOO 2.0.0
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 1.4.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 2.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -12,10 +12,8 @@ Mit der Maus kurz ueber einem Regler, Knopf oder Feld stehen bleiben: Dann steht
 SOFORT LOSLEGEN
 TRI-MOO als Instrument auf eine MIDI-Spur ziehen und losspielen: tiefe Tasten (bis B1) spielen
 BULL, mittlere COW, hohe (ab C4) CALF. Akkorde verteilen sich auf alle drei.
-RUN anschalten und in Ableton Play druecken: Jetzt laufen die drei Sequencer synchron mit. Eine
-gehaltene Taste transponiert sie dann, C3 ist die Mitte. SEQ schaltet eine einzelne Kuh um.
-Presets und RANDOM lassen RUN, SEQ und STACK, SPLIT, PASS, wie sie sind. Steht PASS, wenn der Sequencer angeht,
-springt es auf SPLIT.
+Was gerade klingt, leuchtet auf den Tasten im Display. Anklicken spielt die Kuh darueber.
+Presets und RANDOM lassen STACK, SPLIT und PASS, wie sie sind.
 Groesse: SIZE unten links oder an der Ecke unten rechts ziehen.
 
 DREI KUEHE: BULL (tief), COW (Mitte), CALF (hoch)
@@ -26,33 +24,19 @@ TUNE      Tonhoehe in Halbtoenen
 BLEND     blendet auf eine zweite Fassung des Klangs ueber, bei jedem Klang eine andere
 LEVEL     Lautstaerke
 PAN       links, Mitte, rechts. Doppelklick: Ausgangslage
-ON, SEQ   Kuh an oder aus, Sequencer an oder aus. Mit SEQ aus spielst du sie
-          ueber MIDI oder auf den Tasten im Display
-
-SCHRITTE
-Klick: an, nochmal: Akzent, nochmal: aus. Hoch und runter ziehen: Tonhoehe.
-Gedrueckt halten: Schritt auswaehlen, dann bekommt er eigene Werte fuer HARMO, TIMBRE
-und MORPH. CLEAR STEP nimmt sie wieder weg.
->>>, <<<, > <, DRUNK   Laufrichtung
-X1 und Nachbarn        halbes, normales, doppeltes Tempo oder Triolen
-CUD       kaut das Muster langsam um
-LOCK      schuetzt die Kuh vor RANDOM und CUD
-FREE, FILL GAPS, ANSWER   spielt frei, nur in die Luecken oder als Antwort (nur bei SPLIT)
-- 16 +    Laenge
+ON        Kuh wach oder im Schlaf
+LOCK      im Display: schuetzt die Kuh vor RANDOM
 
 ZUSAMMENSPIEL
-STACK     alle drei spielen zusammen die Schritte der ersten eingeschalteten Kuh
-SPLIT     jede spielt ihr eigenes Muster, Akkorde von der Tastatur werden verteilt
-PASS      die Kuehe reichen sich die Schritte weiter
+STACK     jede Taste weckt alle drei: BULL eine Oktave tiefer, CALF eine hoeher
+SPLIT     tief BULL, Mitte COW, hoch CALF. Akkorde werden verteilt
+PASS      reihum, jede Note eine andere Kuh
 FILTER, DRIVE   auf der Summe
 WIDE      macht alle drei zusammen breit. Die Tiefen bleiben dabei in der Mitte, und in
           Mono klingt es wie ohne WIDE
 CHASE     jeder Schlag vom BULL duckt die anderen beiden
-SWING     Shuffle
 MASTER    Gesamtlautstaerke, Doppelklick: 0 dB, ganz rechts +6 dB. Die rote Lampe daneben warnt, wenn es
           zu laut wird. Presets und RANDOM lassen MASTER stehen
-RUN       Sequencer an oder aus. Aus: alle Kuehe spielen von den Tasten
-Rechts oben im Display: Grundton und Tonleiter.
 
 PRESETS
 Name im Display anklicken: Liste nach Stilrichtungen. RANDOM wuerfelt.

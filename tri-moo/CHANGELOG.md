@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 (2026-12-28)
+
+### New
+- The keys in the display light up for what each cow plays, and they play the cow they sit under
+
+### Changed
+- TRI-MOO is a pure synth now: the sequencer is gone, and with it RUN, SEQ, SWING and the scale. Songs that used it keep their sound, but need MIDI notes from now on
+- More room on the panel, and the small knobs line up with the big ones
+- Presets that only differed in their steps are gone
+
 ## 1.4.1 (2026-12-28)
 
 ### Changed
