@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 (2026-12-28)
+### New
+- Rest the mouse on a knob or button and its plain name appears below the cow name: BELLY is SIZE, DIGEST is DECAY
+### Changed
+- RANDOM has its own plate called LUCK
+- Smaller screws, LOW CUT and HIGH CUT in one size, and a tidier look without the small print
+
 ## 1.4.2 (2026-12-28)
 ### Changed
 - Two screws per plate instead of four, and the small black signs match the other COPYCOW plugins

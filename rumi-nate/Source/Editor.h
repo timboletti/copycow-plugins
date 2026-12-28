@@ -9,6 +9,7 @@ public:
     ~RumiEditor() override;
     struct Xray; struct Meter; struct Selector;
     void hold();
+    static constexpr int kPlain = rumi::kKnobs + 3 + rumi::kRooms; float plain[kPlain] {}; bool want[kPlain] {}; juce::Point<float> probe { -1, -1 };   // probe: Mausort fuer die Tests
 private:
     void paintPanel (juce::Graphics&) override;
     int lights() const override; bool tipping() const;
