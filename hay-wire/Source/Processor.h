@@ -40,7 +40,7 @@ public:
     static juce::String noteName (int n) { return juce::MidiMessage::getMidiNoteName (n, true, true, 3); }
 
     juce::AudioProcessorValueTreeState apvts;
-    int presetIndex = 0, look = 0, sizePercent = 90; juce::String presetName; bool dirty = false;
+    int presetIndex = 0, look = 0, sizePercent = 90, cows = -1; juce::String presetName; bool dirty = false;
 
     // Was die Kuh gerade tut, vom Audio-Thread zur Anzeige
     struct Step { hay::Hop hop; float seconds = 0.13f; };
@@ -54,7 +54,7 @@ private:
     template <typename F> static void notesOf (const hay::Settings&, const hay::Hop&, F&&);   // F (versatzViertel, laengeViertel, note, velocity, istEcho)
 
     struct StackParams { std::atomic<float>*note, *hops, *hold, *skip; }; std::array<StackParams, 8> stacks {};
-    std::atomic<float>*route, *speed, *home, *wire, *length, *swing, *drunk, *stoned, *spaced, *run, *sound, *key, *scale, *octave;
+    std::atomic<float>*route, *speed, *home, *wire, *length, *swing, *drunk, *stoned, *spaced, *run, *sound, *tone, *key, *scale, *octave;
     std::array<std::atomic<int8_t>, 64> hopStates {}; std::atomic<juce::uint32> seed { 1 };
 
     std::array<Event, 512> queue {}, due {}; std::array<bool, 512> keepFlag {}; int queued = 0, pairs = 0; std::array<int, 128> held {};
