@@ -160,17 +160,17 @@ private:
             auto env = [&] (double x) { const double u = std::min (1.0, x / rise[c]); return u * u * (3 - 2 * u) * levelAt (x, v.hold, v.t60, c); }; v.am = v.n == 1 ? 0 : v.am1; v.am1 = env (t + 8 / fs); v.dam = (v.am1 - v.am) / 8; const double u = t + 8 / fs;
             if (t > .02 && v.am1 < 2e-5 && (c != Moo || std::abs (v.c1) + std::abs (v.c2) / (6.3 * v.f0) < 2e-5)) { v.alive = false; return 0; }
             auto freq = [&] (double x) { return std::pow (2.0, sweepAt (x, v.st, v.snap, (float) S, c) / 12); }; v.f = v.n == 1 ? freq (0) : v.fn; v.fn = freq (u); v.df = (v.fn - v.f) / 8; v.cn = std::exp (-t / len[c]);
-            auto bendy = [&] (double x) { return c == Punch ? 1 + .22 * std::exp (-x / .018) : c == Metal ? S * 5.5 * std::exp (-x / (.035 + v.t60 * .10)) : c == Rubber ? (.45 + 1.5 * S) * std::exp (-x / (.07 + v.t60 * .16)) : c == Dust ? std::pow (env (x), .35) : 0; }; v.e1 = v.n == 1 ? bendy (0) : v.en; v.en = bendy (u); v.de = (v.en - v.e1) / 8;
+            auto bendy = [&] (double x) { return c == Punch ? 1 + .22 * std::exp (-x / .018) : c == Metal ? S * 5.5 * std::exp (-x / (.035 + v.t60 * .10)) : c == Rubber ? (.45 + 1.5 * S) * std::exp (-x / (.07 + v.t60 * .16)) : c == Dust ? std::pow (env (x), .35) * std::min (1.0, env (x) * 60) : 0; }; v.e1 = v.n == 1 ? bendy (0) : v.en; v.en = bendy (u); v.de = (v.en - v.e1) / 8;
             v.e2 = c == Rubber ? std::exp (-t / (.04 + v.t60 * .1)) : 0;
             if (c == Skin) { static const double mt[5] = { .075, .05, .042, .032, .026 }; for (int i = 0; i < 5; ++i) v.ma[i] *= std::exp (-8 / fs / (mt[i] * (1.25 - .7 * S))); }
         }
         const double am = v.am, f = (v.f + .5 * v.df) * v.f0 / fs; double x = 0; const auto sn = [] (double p) { return sine (p); }; auto turn = [] (double& p, double d) { const double now = p; p += d; if (p >= 1) p -= 1; else if (p < 0) p += 1; return now; };
         switch (c)
         {
-            case Skin:   // Kreismembran mit ihren Eigentoenen, dazu die Luft im Kessel
+            case Skin:   // Kreismembran mit ihren Eigentoenen, dazu die Luft im Kessel. Das Fell verklingt mit dem Bauch, sonst wuerde es bei kurzem DECAY abgeschnitten
             {
                 static const double ratio[5] = { 1.594, 2.136, 2.296, 2.653, 2.918 }; double hi = 0; const double a = turn (v.p1, f), b = turn (v.p2, 176 / fs); for (int i = 0; i < 5; ++i) if (v.ma[i] > 1e-5) hi += sn (turn (v.m[i], f * ratio[i])) * v.ma[i];
-                x = sn (a) * am + hi * (.18 + .45 * S) * std::min (1.0, t / .0009) + .2 * sn (b) * v.cn; x = std::tanh (x * 1.25) * .98; break;
+                x = sn (a) * am + hi * std::min (1.0, am * 25) * (.18 + .45 * S) * std::min (1.0, t / .0009) + .2 * sn (b) * v.cn; x = std::tanh (x * 1.25) * .98; break;
             }
             case Punch:  // Dreieck-Oszillator durch zwei Dioden gegeneinander, die Kennlinie wird bei jedem Schritt geloest
             {

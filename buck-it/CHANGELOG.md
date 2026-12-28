@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 (2026-12-28)
+### Fixed
+- No more click at the end of very short kicks. SKIN was cut off while the drum skin was still ringing
+
 ## 1.1.0 (2026-12-28)
 ### New
 - 53 more presets, 92 in total: most of them clean and punchy, short and tight or deep and round
