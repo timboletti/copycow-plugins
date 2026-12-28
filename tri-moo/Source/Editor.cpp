@@ -12,17 +12,17 @@ TriEditor::TriEditor (TriProcessor& p) : CowEditor (p, 872, "TRI-MOO", "THREE IS
     {
         const float x = middle[c]; const String cow = kCowNames[c];
         auto add = [&] (const char* label, const char* id, float dx, float y, float r, float ly, float font, int target, const char* tip = "") { KnobSpec k { [label] { return String (label); }, [c, id] { return TriProcessor::cid (c, id); }, x + dx, y, r, ly, font, target < 0 ? -1 : c * kPerCow + target, cow + " " + label }; k.tip = [tip] { return String (tip); }; return k; };
-        KnobSpec wheel { [] { return String ("SOUND"); }, [c] { return TriProcessor::soundId (c); }, x - 147, 516, 30, 584, 22, -1, cow + " SOUND" };
+        KnobSpec wheel { [] { return String ("SOUND"); }, [c] { return TriProcessor::soundId (c); }, x - 152, 520, 28, 576, 21, -1, cow + " SOUND" };
         wheel.changed = [this, c] { stage->spin (c, 1000000); tri.hear (c); redraw(); }; wheel.dropped = [this, c] { stage->spin (c, 1100); }; wheel.clicked = [this, c] { stage->openSounds (c); }; wheel.tip = [this, c] { return String (tips::sound[soundOf (c)].what) + " Turn for another sound, click for the list."; }; addKnob (wheel);
-        const char* label[] = { "HARMO", "TIMBRE", "MORPH" }; const char* id[] = { "Harmo", "Timbre", "Morph" }; const float dx[] = { -58, 43, 144 };
+        const char* label[] = { "HARMO", "TIMBRE", "MORPH" }; const char* id[] = { "Harmo", "Timbre", "Morph" }; const float dx[] = { -70, 2, 74 };
         for (int k = 0; k < 3; ++k)
         {
-            auto q = add (label[k], id[k], dx[k], 522, 46, 584, 25, Harmo + k);
+            auto q = add (label[k], id[k], dx[k], 521, 31, 576, 21, Harmo + k);
             q.tip = [this, c, k] { const auto& t = tips::sound[soundOf (c)]; return String (k == 0 ? t.harmo : k == 1 ? t.timbre : t.morph) + (stepCow == c ? " Right now only for the chosen step." : ""); };
             q.lockGet = [this, c, k]() -> float { if (stepCow != c) return -1; const Cell a = tri.engine.pattern.get (c, step); return a.lock >> k & 1 ? a.value[(size_t) k] : tri.value (TriProcessor::cid (c, k == 0 ? "Harmo" : k == 1 ? "Timbre" : "Morph")); };
             q.lockSet = [this, c, k] (float v) { Cell a = tri.engine.pattern.get (c, step); a.lock |= 1 << k; a.value[(size_t) k] = v; tri.engine.pattern.set (c, step, a); tri.patternTouched(); }; addKnob (q);
         }
-        addKnob (add ("TUNE", "Tune", -53, 626, 21, 662, 17, Tune, "Pitch in semitones, two octaves up or down.")); { auto q = add ("DECAY", "Decay", 51, 626, 21, 662, 17, Decay, "How long each note rings. All the way right it holds until you let go."); q.labelX = -7; addKnob (q); } addKnob (add ("AUX", "Aux", -1, 626, 21, 662, 17, Aux, "Blends over to a second version of this sound. 0 is off.")); { auto q = add ("LEVEL", "Level", 101, 626, 21, 662, 17, Level, "How loud this cow is."); q.labelX = 2; addKnob (q); } { auto q = add ("PAN", "Pan", 149, 626, 21, 662, 17, -1, "Places this cow left or right. Double-click puts it back in its spot."); q.target = kPanTarget + c; addKnob (q); }
+        addKnob (add ("TUNE", "Tune", -40, 626, 23, 664, 18, Tune, "Pitch in semitones, two octaves up or down.")); { auto q = add ("DECAY", "Decay", 146, 521, 31, 576, 21, Decay, "How long each note rings. All the way right it holds until you let go."); addKnob (q); } { auto q = add ("BLEND", "Aux", 22, 626, 23, 664, 18, Aux); q.tip = [this, c] { return String (tips::sound[soundOf (c)].blend) + " 0 is the normal sound."; }; addKnob (q); } addKnob (add ("LEVEL", "Level", 84, 626, 23, 664, 18, Level, "How loud this cow is.")); { auto q = add ("PAN", "Pan", 146, 626, 23, 664, 18, -1, "Places this cow left or right. Double-click puts it back in its spot."); q.target = kPanTarget + c; addKnob (q); }
         addPress ({ (int) x - 182, 602, 48, 48 }, cow + " on", [this, c] { stage->toggle (c, "On", "ON", "AWAKE", "ASLEEP"); }, "Wakes " + cow + " up or sends it to sleep."); addPress ({ (int) x - 131, 602, 48, 48 }, cow + " sequencer", [this, c] { stage->toggleSeq (c); }, "On: " + cow + " plays its steps while the song runs. Off: it plays your keys.");
     }
     auto global = [this] (const char* label, const char* id, float x, float r, int target, const char* tip) { KnobSpec k { [label] { return String (label); }, [id] { return String (id); }, x, 742, r, 791, 20, target, label }; k.tip = [tip] { return String (tip); }; addKnob (k); };
@@ -49,10 +49,10 @@ void TriEditor::paintPanel (Graphics& g)
     for (int c = 0; c < 3; ++c)
     {
         const float x = middle[c]; const int s = roundToInt (proc.value (TriProcessor::soundId (c)));
-        for (int k = 0; k < kSounds; ++k) { const float a = degreesToRadians (-135.0f + 270.0f * (float) k / 23); const Point<float> m (x - 147, 516); g.setColour (k == s ? Colour (0xffe0140a) : ink); g.drawLine (Line<float> (m.getPointOnCircumference (34.5f, a), m.getPointOnCircumference (40, a)), k == s ? 3.0f : k % 6 ? 1.4f : 2.6f); }
-        for (int k = 0; k < 2; ++k) light (g, { x - 16 + 101 * (float) k, 472, 16, 16 }, jlimit (0.0f, 1.0f, led[c] * 1.3f - (float) k * 0.3f), true, 8);
+        for (int k = 0; k < kSounds; ++k) { const float a = degreesToRadians (-135.0f + 270.0f * (float) k / 23); const Point<float> m (x - 152, 520); g.setColour (k == s ? Colour (0xffe0140a) : ink); g.drawLine (Line<float> (m.getPointOnCircumference (32.5f, a), m.getPointOnCircumference (37.5f, a)), k == s ? 3.0f : k % 6 ? 1.4f : 2.6f); }
+        for (int k = 0; k < 2; ++k) light (g, { x - 42 + 144 * (float) k, 473, 16, 16 }, jlimit (0.0f, 1.0f, led[c] * 1.3f - (float) k * 0.3f), true, 8);
         if (proc.value (TriProcessor::cid (c, "On")) > 0.5f) light (g, { x - 179, 605, 42, 42 }, 1, true, 10); if (tri.seqOn (c)) light (g, { x - 128, 605, 42, 42 }, 1, true, 10);
-        handText (g, "ON", x - 158, 662, 17, 1, ink); handText (g, "SEQ", x - 107, 662, 17, 1, ink);
+        handText (g, "ON", x - 158, 664, 18, 1, ink); handText (g, "SEQ", x - 107, 664, 18, 1, ink);
     }
     const int m = roundToInt (proc.value ("mode")); for (int i = 0; i < 3; ++i) { if (i == m) light (g, { 237 + 84 * (float) i, 717, 50, 50 }, 1, true, 10); handText (g, kModeNames[i], 262 + 84 * (float) i, 791, 20, 1, ink); }
     g.setColour (ink.withAlpha (0.28f)); for (float x : { 479.0f, 823.0f, 945.0f }) g.fillRect (x - 0.75f, 716.0f, 1.5f, 80.0f);   // Spielweise, Klang, Zufall, Ausgang
@@ -64,5 +64,5 @@ void TriEditor::tickPanel()
 {
     { const int was = hot; if (tri.engine.tooLoud.exchange (false)) hot = 15; else if (hot > 0) --hot; if (jmin (10, hot) != jmin (10, was)) redraw ({ 1041, 696, 44, 42 }); }
     if (stepCow >= 0 && ! tri.seqOn (stepCow)) { stepCow = step = -1; }
-    for (int c = 0; c < 3; ++c) { const float v = jlimit (0.0f, 1.0f, tri.engine.sounding[(size_t) c].load() * 1.6f); if (std::abs (v - led[c]) > 0.04f || (v < 0.02f && led[c] >= 0.02f)) { led[c] = v < 0.02f ? 0 : v; redraw ({ (int) middle[c] - 26, 462, 138, 36 }); } }
+    for (int c = 0; c < 3; ++c) { const float v = jlimit (0.0f, 1.0f, tri.engine.sounding[(size_t) c].load() * 1.6f); if (std::abs (v - led[c]) > 0.04f || (v < 0.02f && led[c] >= 0.02f)) { led[c] = v < 0.02f ? 0 : v; redraw ({ (int) middle[c] - 52, 462, 180, 36 }); } }
 }

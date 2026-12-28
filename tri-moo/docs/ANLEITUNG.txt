@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 1.4.0
+COPYCOW TRI-MOO 1.4.1
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 1.4.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -21,9 +21,9 @@ Groesse: SIZE unten links oder an der Ecke unten rechts ziehen.
 DREI KUEHE: BULL (tief), COW (Mitte), CALF (hoch)
 SOUND     waehlt aus 24 Klaengen, oder im Display auf das Klangbild klicken
 HARMO, TIMBRE, MORPH   die drei Klangregler, bei jedem Klang etwas anderes
-TUNE      Tonhoehe in Halbtoenen
-AUX       blendet auf die zweite Fassung des Klangs ueber
 DECAY     Laenge. Ganz rechts haelt der Ton, solange die Taste gedrueckt ist
+TUNE      Tonhoehe in Halbtoenen
+BLEND     blendet auf eine zweite Fassung des Klangs ueber, bei jedem Klang eine andere
 LEVEL     Lautstaerke
 PAN       links, Mitte, rechts. Doppelklick: Ausgangslage
 ON, SEQ   Kuh an oder aus, Sequencer an oder aus. Mit SEQ aus spielst du sie

@@ -4,9 +4,11 @@ using namespace juce;
 using namespace trimoo;
 
 static const char* const knobNames[kPerCow] = { "Tune", "Harmo", "Timbre", "Morph", "Decay", "Aux", "Color", "Level" };
+// Heisst am Geraet BLEND. Die Kennung bleibt "Aux", damit alte Projekte und Automationen weiterlaufen.
+static String shown (int k) { return k == Aux ? String ("Blend") : String (knobNames[k]); }
 const StringArray& TriProcessor::own()
 {
-    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (auto* k : knobNames) s.add (String (c) + " " + String (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); for (auto* c : kCowNames) s.add (String (c) + " PAN"); s.add ("WIDE"); return s; }(); return a;
+    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (int k = 0; k < kPerCow; ++k) s.add (String (c) + " " + shown (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); for (auto* c : kCowNames) s.add (String (c) + " PAN"); s.add ("WIDE"); return s; }(); return a;
 }
 
 static CowProcessor::Layout makeLayout()
@@ -19,7 +21,7 @@ static CowProcessor::Layout makeLayout()
         const String n = String (kCowNames[c]).substring (0, 1) + String (kCowNames[c]).substring (1).toLowerCase() + " "; auto id = [c] (const char* w) { return TriProcessor::cid (c, w); };
         for (int k = 0; k < kPerCow; ++k)
             if (k == Tune) l.add (std::make_unique<AudioParameterInt> (ParameterID { id ("Tune"), 1 }, n + "Tune", -24, 24, 0, AudioParameterIntAttributes().withLabel ("st")));
-            else P::knob (l, id (knobNames[k]), n + knobNames[k], def[k]);
+            else P::knob (l, id (knobNames[k]), n + shown (k), def[k]);
         P::knob (l, id ("Pan"), n + "Pan", kPanHome[c]);
         P::choice (l, TriProcessor::soundId (c), n + "Sound", sounds, (c * 6) % kSounds);
         P::flag (l, id ("On"), n + "On", true); P::flag (l, id ("Seq"), n + "Seq", true); P::flag (l, id ("Cud"), n + "Cud", false); P::flag (l, id ("Lock"), n + "Lock", false);

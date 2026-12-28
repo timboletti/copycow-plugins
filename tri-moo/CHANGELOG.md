@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1 (2026-12-28)
+
+### Changed
+- AUX is called BLEND now. It fades to a second version of the sound, and when you hover over it, it tells you which one
+- DECAY moved up next to HARMO, TIMBRE and MORPH. All four are the same size now
+
 ## 1.4.0 (2026-12-28)
 
 ### New

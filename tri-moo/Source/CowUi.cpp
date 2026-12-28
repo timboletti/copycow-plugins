@@ -149,7 +149,7 @@ struct CowEditor::Drawer : Component
                 if (more) text (g, "+" + String (more), x0 + 94, 152, rose, 18);
             }
         }
-        static String shortName (const String& t) { static const char* a[][2] = { { "TUNE", "TUN" }, { "HARMO", "HAR" }, { "TIMBRE", "TIM" }, { "MORPH", "MOR" }, { "DECAY", "DEC" }, { "AUX", "AUX" }, { "COLOR", "COL" }, { "LEVEL", "LEV" }, { "PAN", "PAN" }, { "WIDE", "WIDE" } }; for (auto& q : a) if (t.endsWith (q[0])) return q[1]; return t == "NEXT RATE" ? "N.RT" : t == "NEXT DEPTH" ? "N.DP" : t == "FILTER" ? "FILT" : "DRIV"; }
+        static String shortName (const String& t) { static const char* a[][2] = { { "TUNE", "TUN" }, { "HARMO", "HAR" }, { "TIMBRE", "TIM" }, { "MORPH", "MOR" }, { "DECAY", "DEC" }, { "BLEND", "BLD" }, { "COLOR", "COL" }, { "LEVEL", "LEV" }, { "PAN", "PAN" }, { "WIDE", "WIDE" } }; for (auto& q : a) if (t.endsWith (q[0])) return q[1]; return t == "NEXT RATE" ? "N.RT" : t == "NEXT DEPTH" ? "N.DP" : t == "FILTER" ? "FILT" : "DRIV"; }
         static Colour headColour (const String& t) { return t.startsWith ("BULL") ? mint : t.startsWith ("COW") ? Colour (0xffb79bff) : yellow; }
         void paintGrid (Graphics& g, const milkshake::Settings& m)
         {
