@@ -342,7 +342,7 @@ void AcidEditor::nose (const char* id, Point<float> at, float r, float size, con
     place (*n, Rectangle<float> (size + 14, size + 14).withCentre (at).toNearestInt());
     for (int i = 0; i < count; ++i)
     {
-        const int k = i + first; const float w = pi * (float) k / 4; const Point<float> l (at.x - r * std::cos (w), at.y - r * std::sin (w)); const bool above = k == 2 || key == "ty"; const int al = above ? 1 : k < 2 ? 2 : 0; const Point<float> t (above ? l.x + (key == "char" ? 15.0f : 0.0f) : k < 2 ? l.x - 12 : l.x + 12, above ? l.y - 23 : l.y); n->spots.push_back ({ l, t, al, names[i] });
+        const int k = i + first; const float w = pi * (float) k / 4; const Point<float> l (at.x - r * std::cos (w), at.y - r * std::sin (w)); const bool above = k == 2 || key == "ty"; const int al = above ? 1 : k < 2 ? 2 : 0; const Point<float> t (above ? l.x : k < 2 ? l.x - 12 : l.x + 12, above ? l.y - 23 : l.y); n->spots.push_back ({ l, t, al, names[i] });
         const float tw = widthOf (tim (18), names[i]); const Rectangle<float> text (al == 1 ? t.x - tw / 2 : al == 2 ? t.x - tw : t.x, t.y - 12, tw, 24); addPress (Rectangle<float> (l.x - 10, l.y - 10, 20, 20).getUnion (text).toNearestInt(), String (caption) + " " + names[i], [pick, i] { pick (i); }, String (names[i]) + ": " + tips[i]); n->toFront (false);
     }
 }
@@ -394,8 +394,8 @@ void AcidEditor::paintPanel (Graphics& g)
     // umgelegte Hebel zuerst: ihr Bildausschnitt reicht bis an die Schrift
     struct Lever { float x, y; const char* id; }; for (auto& l : { Lever { 336, 222, "sq" }, { 550, 222, "subsq" }, { 1110, 956, "synth" }, { 730, 956, "drunk" }, { 812, 966, "stoned" }, { 896, 956, "spaced" } }) if (proc.value (l.id) > .5f) light (g, { l.x - 36, l.y - 50, 72, 104 }, 1, false, 0);
     for (auto& l : { Lever { 758, 923, "drunk" }, { 840, 999, "stoned" }, { 924, 923, "spaced" } }) if (proc.value (l.id) > .5f) light (g, Rectangle<float> (13, 13).withCentre ({ l.x, l.y }), 1, true, 6);   // Laempchen
-    // Schilder
-    struct Sign { float x, y; const char* t; }; for (auto& s : { Sign { 57, 132, "SOUND" }, { 446, 132, "SUB" }, { 662, 132, "FILTER" }, { 1194, 132, "DRIVE" }, { 64, 680, "SEQUENCER" }, { 1224, 680, "HOLD" }, { 64, 874, "EFFECTS" }, { 710, 874, "MOOD" }, { 1098, 874, "OUTPUT" } })
+    // Schilder: 10 von links, 5 von oben, in der Ecke ohne Schraube
+    struct Sign { float x, y; const char* t; }; for (auto& s : { Sign { 34, 129, "SOUND" }, { 424, 129, "SUB" }, { 632, 129, "FILTER" }, { 1166, 129, "DRIVE" }, { 34, 677, "SEQUENCER" }, { 1194, 677, "HOLD" }, { 34, 871, "EFFECTS" }, { 680, 871, "MOOD" }, { 1068, 871, "OUTPUT" } })
     {
         GlyphArrangement a; a.addLineOfText (tim (18).withExtraKerningFactor (.083f), s.t, 0, 0); Path p; a.createPath (p); const auto b = p.getBounds(); const Rectangle<float> r (s.x, s.y, b.getWidth() + 24, 23); g.setColour (Colours::black.withAlpha (.35f)); g.fillRoundedRectangle (r.translated (1.5f, 2.5f), 2); g.setGradientFill (ColourGradient (Colour (0xff2a272d), 0, s.y, Colour (0xff131116), 0, s.y + 23, false)); g.fillRoundedRectangle (r, 2); g.setColour (Colours::white.withAlpha (.18f)); g.fillRect (s.x + 1, s.y, r.getWidth() - 2, 1.0f);
         p.applyTransform (AffineTransform::translation (r.getCentreX() - b.getCentreX(), r.getCentreY() - b.getCentreY())); g.setColour (cream); g.fillPath (p); g.strokePath (p, PathStrokeType (.5f));

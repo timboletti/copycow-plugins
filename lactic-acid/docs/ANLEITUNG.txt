@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.2.0
+COPYCOW LACTIC-ACID 1.2.1
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.2.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2026-12-28)
+### Changed
+- Two screws per plate instead of four, and the labels moved into the free corner
+
 ## 1.2.0 (2026-12-28)
 ### New
 - The line can run in triplets: click 1/16 in the display for 8th or 16th triplets. The MIDI clip follows
