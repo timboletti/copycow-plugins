@@ -1,9 +1,11 @@
-COPYCOW DUB-BULL 1.0.0
+COPYCOW DUB-BULL 1.0.1
 Charge and repeat
 
 INSTALLIEREN
-"CC DUB-BULL 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+"CC DUB-BULL 1.0.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+DUB-BULL steht dort bei den Effekten unter Audio Units, COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT

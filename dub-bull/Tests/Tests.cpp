@@ -70,6 +70,26 @@ int main (int argc, char** argv)
     { Sound mono (1, 96000); const auto x = loop (sr, 2); mono.copyFrom (0, 0, x, 0, 0, 96000); auto l = p.getBusesLayout(); l.inputBuses.getReference (0) = l.outputBuses.getReference (0) = AudioChannelSet::mono(); const bool ok = p.setBusesLayout (l); p.loadPreset (p.bankStart (1)); const auto y = run (p, h, mono, sr, 512); CHECK (ok && clean (y) && part (y, sr, 1, 2) > 0.01, "Mono laeuft"); l.inputBuses.getReference (0) = l.outputBuses.getReference (0) = AudioChannelSet::stereo(); p.setBusesLayout (l); }
     { Sound silent (2, 96000); silent.clear(); p.loadPreset (p.bankStart (1) + 2); const auto y = run (p, h, silent, sr, 512); CHECK (y.getMagnitude (0, 96000) < 1.0e-6f, "Stille bleibt still"); }
     { p.loadPreset (20); p.setPattern (Ole, 0x1234); P ("dirt", 0.77f); p.look = 3; p.bull = 0; p.dirty = true; MemoryBlock mb; p.getStateInformation (mb); p.loadPreset (3); p.look = 1; p.bull = 1; p.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (p.look == 3 && p.bull == 0 && p.dirty && p.presetIndex == 20 && p.pattern (Ole) == 0x1234 && std::abs (p.value ("dirt") - 0.77f) < 0.001f, "Projekt speichern und laden"); p.bull = -1; p.getStateInformation (mb); p.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (p.bull == -1, "Ohne geoeffnetes Fenster bleibt der Bulle, wie er war"); p.look = 1; }
+    // Was Apples auval mit der AU macht: jede Abtastrate, krumme Bloecke, Mono und Stereo, Regler im Lauf, Neustart mittendrin
+    {
+        DP a; auto way = [] (int i, int o) { AudioProcessor::BusesLayout l; l.inputBuses.add (i == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); l.outputBuses.add (o == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); return l; };
+        CHECK (a.checkBusesLayoutSupported (way (1, 1)) && a.checkBusesLayoutSupported (way (2, 2)) && ! a.checkBusesLayoutSupported (way (2, 1)) && ! a.checkBusesLayoutSupported (way (1, 2)), "AU: Mono und Stereo");
+        bool good = true, loud = true, kept = true; Random r (7);
+        for (double rate : { 11025.0, 22050.0, 44100.0, 96000.0, 192000.0 }) for (int ch : { 1, 2 }) for (int block : { 1, 64, 137, 512, 4096 })
+        {
+            good &= a.setBusesLayout (way (ch, ch)); a.setRateAndBufferSizeDetails (rate, block); a.prepareToPlay (rate, block); a.loadPreset (0); a.setParam ("on", 1); float m = 0; double ph = 0; const int todo = block == 1 ? 4000 : jmax (8, (int) (rate / 3) / block);
+            for (int i = 0; i < todo; ++i)
+            {
+                if (i == todo / 2) a.prepareToPlay (rate, block); if (i > todo / 2) for (auto* q : a.getParameters()) if (r.nextInt (40) == 0) q->setValueNotifyingHost (r.nextFloat());
+                Sound b (ch, block); for (int c = 0; c < ch; ++c) for (int k = 0; k < block; ++k) b.setSample (c, k, 0.3f * (float) std::sin (ph + k * 2764.6 / rate)); ph += block * 2764.6 / rate; MidiBuffer mb; a.processBlock (b, mb);
+                const float x = b.getMagnitude (0, block); good &= clean (b) && x < 8; if (i < todo / 2) m = jmax (m, x);
+            }
+            loud &= m > 0.01f;
+        }
+        CHECK (good, "AU: alle Abtastraten und Blockgroessen sauber"); CHECK (loud, "AU: ueberall kommt Ton");
+        for (int t = 0; t < 5; ++t) { for (auto* q : a.getParameters()) q->setValueNotifyingHost (r.nextFloat()); MemoryBlock mb; a.getStateInformation (mb); DP o; o.setStateInformation (mb.getData(), (int) mb.getSize()); for (int i = 0; i < a.getParameters().size(); ++i) { auto* q = dynamic_cast<RangedAudioParameter*> (a.getParameters()[i]); auto* w = dynamic_cast<RangedAudioParameter*> (o.getParameters()[i]); kept &= std::abs (q->convertFrom0to1 (q->getValue()) - w->convertFrom0to1 (w->getValue())) < 1.0e-4f; } } CHECK (kept, "AU: gesicherter Zustand kommt zurueck");
+        std::set<int> nums; std::set<String> names; for (auto* q : a.getParameters()) { nums.insert (static_cast<AudioProcessorParameterWithID*> (q)->paramID.hashCode()); names.insert (q->getName (64)); } CHECK ((int) nums.size() == a.getParameters().size() && (int) names.size() == a.getParameters().size(), "AU: jeder Parameter mit eigener Nummer und eigenem Namen (" << (int) nums.size() << ")");
+    }
     { p.loadPreset (p.bankStart (4) + 6); P ("moo", 0.5f); const auto x = loop (sr, 10); const auto t0 = Time::getMillisecondCounterHiRes(); run (p, h, x, sr, 256); std::cout << "      CPU: " << String ((Time::getMillisecondCounterHiRes() - t0) / 100, 1) << " % eines Kerns\n"; }
 
     if (argc > 1)

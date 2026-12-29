@@ -1,8 +1,9 @@
 # CC DUB-BULL
 
-Dub-Echo zum Spielen (VST3, macOS), ohne MILK-SHAKE. Mockup: Artifact "Copycow DUB-BULL Mockup".
+Dub-Echo zum Spielen (VST3 und AU, macOS), ohne MILK-SHAKE. Mockup: Artifact "Copycow DUB-BULL Mockup".
 
-- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
+- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`. Besteht die AU Apples `auval` nicht, entsteht kein Installer
+- AU: Effekt, `aufx Dbbl Cpcw`. Codes, Bundle-ID und Parameter-IDs nie aendern
 - `Source/Engine.h`: der ganze Klang. Eine Schleife je Kanal, unter 60 kHz mit doppelter Abtastrate, Latenz 49 Samples, darueber keine
 - TIME: Feder mit Masse in der logarithmischen Zeit (`tv`). Mit der Hand am Regler (`grab`) straff, danach locker, deshalb das Ueberschwingen. `len` faehrt je Sample
 - `grab` ist kein Parameter, sondern kommt aus der Oberflaeche. Automation von TIME rastet immer auf Notenwerte, ausser FREE ist an
