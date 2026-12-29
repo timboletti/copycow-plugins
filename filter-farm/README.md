@@ -1,4 +1,4 @@
-# COPYCOW FILTER-FARM 1.12
+# COPYCOW FILTER-FARM 1.13
 
 **Cultivate Your Groove**
 
@@ -16,7 +16,7 @@ Download `CC FILTER-FARM <version> Installer.pkg` from the Releases of this repo
 ./scripts/build_mac.sh
 ```
 
-This needs Apple's Command Line Tools. CMake and JUCE are downloaded if they are missing. It builds VST3 and AU, runs the tests, writes the installer to `dist` and opens it. With `--no-install` it stops after packing.
+This needs Apple's Command Line Tools. CMake and JUCE are downloaded if they are missing. It builds VST3 and AU, runs the tests and Apple's `auval`, writes the installer to `dist` and opens it. With `--no-install` it stops after packing.
 
 ## Install and use in Ableton Live
 
@@ -26,6 +26,8 @@ This needs Apple's Command Line Tools. CMake and JUCE are downloaded if they are
 4. Press play. In Host Sync the sequencer moves only while Live plays.
 
 Manual install: copy the `.vst3` to `/Library/Audio/Plug-Ins/VST3` and the `.component` to `/Library/Audio/Plug-Ins/Components`.
+
+**Logic Pro and GarageBand:** the installer brings the Audio Unit along. FILTER-FARM is an audio effect, listed under **Audio Units > COPYCOW**.
 
 **Automation:** click **Configure** on the device in Live, move a control in FILTER-FARM, and it appears in Live's list.
 
@@ -102,7 +104,7 @@ A red light next to the COPYCOW badge comes on when there is a newer version. Cl
 
 ## Testing
 
-161 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
+161 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs all of them except the interface ones on a Mac, then checks the Audio Unit (`aufx Flfm Cpcw`) with Apple's `auval`. If anything fails, there is no installer.
 
 `FilterFarmTests --look folder` runs only the interface checks and saves screenshots. `FilterFarmTests --pictures folder` makes the pictures in `docs/screenshots`.
 

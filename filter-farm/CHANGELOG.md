@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+
 ## 1.12.0 (2026-12-29)
 ### New
 - MILK-SHAKE opens on the right, each modulator sits next to its own knobs, with much bigger curves

@@ -56,20 +56,40 @@ echo "== Bauen, das dauert einige Minuten =="
 "$CMAKE" --build "$BUILD/mac" --config Release --target FilterFarm_VST3 FilterFarm_AU FilterFarmTests --parallel "$JOBS"
 
 echo "== Tests =="
-"$BUILD/mac/FilterFarmTests_artefacts/Release/FilterFarmTests" > "$BUILD/tests.txt" 2>&1 || { grep FAIL "$BUILD/tests.txt" || tail -5 "$BUILD/tests.txt"; false; }
+# Klang, Ablauf und Projekte. Die Pruefung der Oberflaeche haengt von der Bildschirmgroesse ab und laeuft vorher in der Cloud.
+"$BUILD/mac/FilterFarmTests_artefacts/Release/FilterFarmTests" --sound > "$BUILD/tests.txt" 2>&1 || { grep FAIL "$BUILD/tests.txt" || tail -5 "$BUILD/tests.txt"; false; }
 tail -1 "$BUILD/tests.txt"
 
 echo "== Signieren (ad hoc) und verpacken =="
 VST3="$BUILD/mac/FilterFarm_artefacts/Release/VST3/$NAME.vst3"
 AU="$BUILD/mac/FilterFarm_artefacts/Release/AU/$NAME.component"
-for P in "$VST3" "$AU"; do xattr -cr "$P"; codesign --force --deep --sign - "$P"; codesign --verify --deep --strict "$P"; done
-if [ "${CI:-}" = true ]; then
-  echo "== Apples AU-Pruefung =="
-  mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"; ditto "$AU" "$HOME/Library/Audio/Plug-Ins/Components/$NAME.component"
-  killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 3
-  auval -v aufx Flfm Cpcw > "$BUILD/auval.txt" 2>&1 || { tail -40 "$BUILD/auval.txt"; false; }
-  echo "auval bestanden"
+for P in "$VST3" "$AU"; do
+  xattr -cr "$P"; codesign --force --deep --sign - "$P"; codesign --verify --deep --strict "$P"
+  lipo "$P/Contents/MacOS/$NAME" -verify_arch arm64 x86_64   # Apple Silicon und Intel
+done
+
+echo "== Apples AU-Pruefung (auval) =="
+# macOS prueft nur, was in einem Plug-in-Ordner liegt. Die Kopie liegt dort nur fuer die Dauer der Pruefung.
+# Ohne bestandene Pruefung entsteht kein Installer.
+PROBE="$HOME/Library/Audio/Plug-Ins/Components/$NAME.component"
+trap 'rm -rf "$PROBE"' EXIT
+trap 'exit 1' INT TERM HUP
+mkdir -p "$(dirname "$PROBE")"; rm -rf "$PROBE"; ditto "$AU" "$PROBE"
+BESTANDEN=0
+for V in 1 2 3 4; do   # kurz nach dem Kopieren kennt macOS die AU manchmal noch nicht
+  killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 4
+  if auval -v aufx Flfm Cpcw > "$BUILD/auval.txt" 2>&1; then BESTANDEN=1; break; fi
+  grep -qi "didn't find the component" "$BUILD/auval.txt" || break
+done
+if [ $BESTANDEN = 0 ] || ! grep -q "AU VALIDATION SUCCEEDED" "$BUILD/auval.txt"; then
+  grep -n -i -B3 "error\|fail" "$BUILD/auval.txt" | head -60 || true; tail -40 "$BUILD/auval.txt"
+  echo "auval NICHT bestanden, es entsteht kein Installer."; exit 1
 fi
+if grep -q "Component Version:" "$BUILD/auval.txt" && ! grep "Component Version:" "$BUILD/auval.txt" | grep -qF "$VERSION"; then
+  grep "Component Version:" "$BUILD/auval.txt"; echo "auval hat eine andere Version geprueft als $VERSION."; exit 1
+fi
+echo "auval bestanden"
+rm -rf "$PROBE"; killall -9 AudioComponentRegistrar 2>/dev/null || true
 rm -rf "$DIST"; mkdir -p "$DIST"
 STAGE=$(mktemp -d)
 mkdir -p "$STAGE/pkg/Library/Audio/Plug-Ins/VST3" "$STAGE/pkg/Library/Audio/Plug-Ins/Components" "$STAGE/zip" "$STAGE/scripts"
@@ -82,7 +102,15 @@ P="${3%/}/Library/Audio/Plug-Ins"
 for N in "CC FILTER-FARM" "COPYCOW FILTER-FARM"; do rm -rf "$P/VST3/$N.vst3" "$P/Components/$N.component"; done
 exit 0
 S
-chmod 755 "$STAGE/scripts/preinstall"
+# Kopie im Benutzerordner weg, sonst taucht das Plugin doppelt auf (Regel in der README)
+cat > "$STAGE/scripts/postinstall" <<'S'
+#!/bin/sh
+U="$(stat -f %Su /dev/console 2>/dev/null)"
+H="$(dscl . -read "/Users/$U" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: //')"
+[ -n "$H" ] && [ -d "$H/Library/Audio/Plug-Ins" ] && rm -rf "$H/Library/Audio/Plug-Ins/VST3/CC FILTER-FARM.vst3" "$H/Library/Audio/Plug-Ins/Components/CC FILTER-FARM.component"
+exit 0
+S
+chmod 755 "$STAGE/scripts/preinstall" "$STAGE/scripts/postinstall"
 # Ohne diese Datei wuerde der Installer eine vorhandene Kopie an anderer Stelle ueberschreiben
 pkgbuild --analyze --root "$STAGE/pkg" "$STAGE/components.plist" >/dev/null
 for I in 0 1; do plutil -replace $I.BundleIsRelocatable -bool NO "$STAGE/components.plist"; done

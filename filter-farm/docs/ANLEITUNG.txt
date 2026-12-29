@@ -1,4 +1,4 @@
-COPYCOW FILTER-FARM 1.12.0
+COPYCOW FILTER-FARM 1.13.0
 Cultivate Your Groove
 
 16-Step-Filter-Sequencer als Effekt (VST3 und AU, macOS ab 11, Apple Silicon und
@@ -6,8 +6,10 @@ Intel). Jeder Step hat eigenen Cutoff, Resonanz, Filtertyp, Drive, Wahrscheinlic
 und Gate.
 
 INSTALLIEREN
-"CC FILTER-FARM 1.12.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+"CC FILTER-FARM 1.13.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+FILTER-FARM steht dort bei den Effekten unter Audio Units, COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 SOFORT HOEREN
