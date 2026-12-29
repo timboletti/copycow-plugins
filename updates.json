@@ -129,8 +129,18 @@
    ]
   },
   "nose-ring": {
-   "version": "1.14.0",
+   "version": "1.15.0",
    "changes": [
+    {
+     "version": "1.15.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand, effect and synth. The installer puts it next to the VST3",
+      "Logic Pro and GarageBand send no MIDI to effects. To play notes there, use CC NOSE-RING SYNTH"
+     ],
+     "fixed": [
+      "A new instance always starts from a clean state"
+     ]
+    },
     {
      "version": "1.14.0",
      "new": [
@@ -229,12 +239,6 @@
      "changed": [
       "Called CC NOSE-RING and CC NOSE-RING SYNTH in your DAW. Old projects still find them",
       "Opens at 90 %"
-     ]
-    },
-    {
-     "version": "1.5.0",
-     "changed": [
-      "New look in the shared COPYCOW design"
      ]
     }
    ]
