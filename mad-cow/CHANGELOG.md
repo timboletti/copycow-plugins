@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 (2026-12-29)
+
+### New
+
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+
 ## 1.7.0 (2026-12-29)
 
 ### New

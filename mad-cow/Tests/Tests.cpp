@@ -1,3 +1,4 @@
+#include <set>
 #include "CowTests.h"
 
 // Tonhoehe eines periodischen Ausklangs (Hz, auf Bruchteile genau) und Pegel in dB ab einer Stelle
@@ -62,6 +63,29 @@ int main (int argc, char** argv)
     }
 
     common (p, h);
+
+    {   // Was Apples auval mit der AU macht: jede Abtastrate, krumme Blockgroessen, Mono und Stereo, Regler im Lauf, Reset mittendrin, Zustand sichern
+        MadProcessor a; auto way = [] (int i, int o) { AudioProcessor::BusesLayout l; l.inputBuses.add (i == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); l.outputBuses.add (o == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); return l; };
+        CHECK (a.checkBusesLayoutSupported (way (1, 1)) && a.checkBusesLayoutSupported (way (2, 2)) && ! a.checkBusesLayoutSupported (way (2, 1)), "AU: Mono und Stereo");
+        bool good = true, loud = true, kept = true, same = true; Random r (7);
+        for (double rate : { 11025.0, 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (int io : { 1, 2 }) for (int block : { 1, 64, 137, 512, 4096 })
+        {
+            good &= a.setBusesLayout (way (io, io)); a.setRateAndBufferSizeDetails (rate, block); a.prepareToPlay (rate, block); for (auto* q : a.getParameters()) q->setValueNotifyingHost (q->getDefaultValue()); a.loadPreset (0);
+            const int late = a.getLatencySamples(); float m = 0; const int todo = block == 1 ? 4000 : jmax (8, (int) (rate / 3) / block); double ph = 0;
+            for (int i = 0; i < todo; ++i)
+            {
+                if (i == todo / 2) a.prepareToPlay (rate, block);
+                if (i > todo / 2) for (auto* q : a.getParameters()) if (r.nextInt (40) == 0) q->setValueNotifyingHost (r.nextInt (3) == 0 ? r.nextFloat() : (float) r.nextInt (2));
+                AudioBuffer<float> b (io, block); for (int c = 0; c < io; ++c) for (int k = 0; k < block; ++k) b.setSample (c, k, 0.3f * (float) std::sin (ph + k * 2764.6 / rate)); ph += block * 2764.6 / rate;
+                MidiBuffer mb; a.processBlock (b, mb); for (int c = 0; c < io; ++c) for (int k = 0; k < block; ++k) { const float x = b.getSample (c, k); good &= std::isfinite (x) && std::abs (x) < 16; if (i < todo / 2) m = jmax (m, std::abs (x)); }
+            }
+            loud &= m > 0.01f; same &= a.getLatencySamples() == late;
+        }
+        CHECK (good, "AU: alle Abtastraten und Blockgroessen liefern saubere Werte"); CHECK (loud, "AU: ueberall kommt Ton"); CHECK (same, "AU: die Latenz bleibt im Lauf gleich");
+        for (int t = 0; t < 5; ++t) { for (auto* q : a.getParameters()) q->setValueNotifyingHost (r.nextFloat()); MemoryBlock mb; a.getStateInformation (mb); MadProcessor o; o.setStateInformation (mb.getData(), (int) mb.getSize()); for (int i = 0; i < a.getParameters().size(); ++i) { auto* q = dynamic_cast<RangedAudioParameter*> (a.getParameters()[i]); auto* w = dynamic_cast<RangedAudioParameter*> (o.getParameters()[i]); kept &= std::abs (q->convertFrom0to1 (q->getValue()) - w->convertFrom0to1 (w->getValue())) < 1.0e-4f; } }
+        CHECK (kept, "AU: gesicherter Zustand kommt vollstaendig zurueck");
+        std::set<int> nums; std::set<String> names; for (auto* q : a.getParameters()) { nums.insert (static_cast<AudioProcessorParameterWithID*> (q)->paramID.hashCode()); names.insert (q->getName (64)); } CHECK ((int) nums.size() == a.getParameters().size(), "AU: jeder Parameter hat eine eigene Nummer (" << nums.size() << ")"); CHECK ((int) names.size() == a.getParameters().size(), "AU: und einen eigenen Namen (" << names.size() << ")");
+    }
 
     if (argc > 1)
     {
