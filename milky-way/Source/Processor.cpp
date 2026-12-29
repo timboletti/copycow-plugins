@@ -4,13 +4,13 @@
 using namespace juce;
 using namespace milky;
 
-const StringArray& MilkProcessor::own() { static const StringArray a { "BOW", "BLOW", "STRIKE", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "LIGHT", "DAMP", "SPOT", "MOO", "STRAY", "HERD", "BULL", "SPACE", "LEVEL", "TUNE" }; return a; }
+const StringArray& MilkProcessor::own() { static const StringArray a { "BOW", "BLOW", "STRIKE", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "LIGHT", "DAMP", "SPOT", "MOO", "STRAY", "HERD", "BULL", "SPACE", "LEVEL", "TUNE", "DRUNK", "STONED", "SPACED" }; return a; }
 // Seit 1.2 einfachere Namen. own() bleibt, denn daraus werden die Kennungen in den Projekten
-const StringArray& MilkProcessor::labels() { static const StringArray a { "BOW", "AIR", "HIT", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "BRIGHT", "MUTE", "COLOR", "MOO", "DRIFT", "WIDE", "SUB", "REVERB", "MASTER", "TUNE" }; return a; }
+const StringArray& MilkProcessor::labels() { static const StringArray a { "BOW", "AIR", "HIT", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "BRIGHT", "MUTE", "COLOR", "MOO", "DRIFT", "WIDE", "SUB", "REVERB", "MASTER", "TUNE", "DRUNK", "STONED", "SPACED OUT" }; return a; }
 
 static CowProcessor::Layout makeLayout()
 {
-    using P = CowProcessor; P::Layout l; const float def[kParams] = { .6f, .3f, .15f, .4f, .4f, .5f, .28f, .45f, .25f, .3f, .2f, .35f, .6f, .3f, .55f, .75f, 0 };
+    using P = CowProcessor; P::Layout l; const float def[kParams] = { .6f, .3f, .15f, .4f, .4f, .5f, .28f, .45f, .25f, .3f, .2f, .35f, .6f, .3f, .55f, .75f, 0, 0, 0, 0 };
     for (int k = 0; k < kParams; ++k)
     {
         const String n = k == Level ? String ("LEVEL") : MilkProcessor::labels()[k], name = n.substring (0, 1) + n.substring (1).toLowerCase();
@@ -131,6 +131,8 @@ void MilkProcessor::applyPreset (int i)
 {
     const int q = kept[i].grid; const auto& s = banks[q / 60].s[q % 6]; const auto& m = moods[q % 60 / 6]; setParam ("mode", (float) s.mode);
     for (int k = 0; k < 15; ++k) setParam (pid (k), jlimit (0.0f, 1.0f, s.v[k] + m.d[k])); setParam ("level", (float) kept[i].level / 100.0f); setParam ("tune", 0);
+    // Einige Stimmungen und zwei schraege Klaenge bringen ihren Zustand mit
+    const int mood = q % 60 / 6; const String name = s.name; setParam ("drunk", mood == 5 ? .5f : name == "MAD VET" ? .4f : 0); setParam ("stoned", mood == 4 ? .45f : name == "MILKTANK" ? .35f : 0); setParam ("spaced", mood == 7 ? .5f : name == "SPACE COW" ? .6f : 0);
 }
 void MilkProcessor::randomise()
 {
@@ -138,7 +140,7 @@ void MilkProcessor::randomise()
     auto chance = [this] (float q) { return random.nextFloat() < q; }; static const int modes[] = { Body, Body, Body, Body, Wire, Wire, Chord, Chord, Omen }; const int m = modes[random.nextInt (9)]; setParam ("mode", (float) m); float v[15];
     v[Bow] = chance (0.8f) ? in (.3f, .85f) : 0; v[Blow] = chance (0.75f) ? in (.15f, .75f) : 0; v[Strike] = chance (0.5f) ? in (.15f, .8f) : 0; if (v[Bow] + v[Blow] < 0.3f) v[Bow] = 0.6f; v[Texture] = in (0, 1); v[Attack] = in (.1f, .6f); v[Release] = in (.35f, .75f);
     v[Shape] = m == Body ? (chance (0.55f) ? in (.22f, .36f) : in (.05f, .9f)) : in (0, .95f); v[Light] = in (.25f, .7f); v[Damp] = in (.08f, .45f); v[Spot] = in (.1f, .7f); v[Moo] = chance (0.45f) ? in (.2f, 1) : 0; v[Stray] = in (.1f, .75f); v[Herd] = in (.2f, .95f); v[Bull] = chance (0.6f) ? in (.1f, .7f) : 0; v[Space] = in (.35f, .9f);
-    for (int k = 0; k < 15; ++k) setParam (pid (k), v[k]); setParam ("level", .75f); presetName = a[random.nextInt (a.size())] + " " + n[random.nextInt (n.size())]; dirty = false;
+    for (int k = 0; k < 15; ++k) setParam (pid (k), v[k]); for (auto* id : { "drunk", "stoned", "spaced" }) setParam (id, chance (0.3f) ? in (.2f, .7f) : 0); setParam ("level", .75f); presetName = a[random.nextInt (a.size())] + " " + n[random.nextInt (n.size())]; dirty = false;
 }
 
 AudioProcessorEditor* MilkProcessor::createEditor() { return new MilkEditor (*this); }

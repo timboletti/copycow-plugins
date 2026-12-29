@@ -110,7 +110,7 @@ struct MilkCore::Impl
         if (c.say && ! wasSay) { sayT = 0; if (! anyGate()) { solo = 45; noteOn (solo, 0.8f); for (auto& s : v) if (s.note == solo) s.down = false; } } wasSay = c.say;
         float sayBend = 0; if (sayT >= 0) { sayT += dt / 2.0f; if (sayT > 0.72f && solo >= 0) { for (auto& s : v) if (s.active && s.note == solo && ! s.down && ! s.latched) s.gate = false; solo = -1; } if (sayT >= 1) { sayT = -1; mooPhase = 0; } else sayBend = -2.5f * std::exp (-sayT * 9) - 3.0f * clamp ((sayT - 0.55f) / 0.45f); }
         say += ((sayT >= 0 && sayT < 0.9f ? 1.0f : 0.0f) - say) * toward (0.06f);
-        mooPhase += dt * 0.95f; if (mooPhase > pi2) mooPhase -= pi2; const float open = sayT >= 0 ? std::pow (std::max (0.0f, std::sin (3.14159265f * clamp (sayT * 1.1f))), 0.7f) : 0.5f - 0.5f * std::cos (mooPhase);
+        const float drunk = now[Drunk], stoned = now[Stoned], spaced = now[Spaced]; mooPhase += dt * (1.0f + 0.9f * now[Moo]) * (1 - 0.5f * stoned); if (mooPhase > pi2) mooPhase -= pi2; const float open = sayT >= 0 ? std::pow (std::max (0.0f, std::sin (3.14159265f * clamp (sayT * 1.1f))), 0.7f) : 0.5f - 0.5f * std::cos (mooPhase);
         const float moo = std::max (clamp (now[Moo] + wheelNow), say), tune = (now[Tune] - 0.5f) * 48;
 
         std::fill (l, l + kBlock, 0.0f); std::fill (r, r + kBlock, 0.0f); int sounding = 0; expected = 0; youngest = 1.0e9f;
@@ -124,17 +124,19 @@ struct MilkCore::Impl
         if (retrigger) for (auto& s : v) if (retrigger >> s.index & 1) { s.gate = ! (lateOff >> s.index & 1); s.velocity = s.wantVelocity; s.amp = 1; s.fade = 1; s.age = 0; s.twinStruck = s.twin; ++counter; s.quiet = 0; if (lateOff >> s.index & 1) s.gate = false; }
         retrigger = lateOff = 0;
 
-        // Muhen: Formantfilter von M ueber OO nach AH
-        const float hz[3] = { lerp (230, 560, open), lerp (620, 1050, open), lerp (2100, 2500, open) }, q[3] = { 3.8f, 4.4f, 5.0f }, a[3] = { 1.5f, lerp (0.25f, 1.2f, open), 0.4f }; for (auto& f : form) for (int k = 0; k < 3; ++k) f[k].set (hz[k], q[k]);
-        const float dryTo = 1 - 0.75f * moo, wetTo = moo * lerp (0.6f, 1.15f, open) * 0.85f; float* ch[2] = { l, r };
+        // Muhen: Formantfilter von M ueber OO nach AH. Ganz aufgedreht bleibt vom geraden Klang nichts uebrig
+        float hz[3], a[3]; mouth (open, hz, a); const float q[3] = { lerp (4, 6, moo), lerp (5, 8, moo), lerp (5, 9, moo) }; for (auto& f : form) for (int k = 0; k < 3; ++k) f[k].set (hz[k], q[k]);
+        const float dryTo = std::pow (1 - moo, 1.4f), wetTo = std::pow (moo, 0.75f) * lerp (0.52f, 0.68f, open), heat = 2.2f + 1.6f * moo; float* ch[2] = { l, r };
         for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i)
         {
-            const float f = (float) (i + 1) / kBlock, d = clean[k].mooHalf.process (ch[k][i], [&] (float y) { return clean[k].mooSat (y * 2.2f + 0.25f) - 0.2449187f; }), x = clean[k].mooDry (ch[k][i]); hp[k] += (d - hp[k]) * 0.009f; const float e = d - hp[k];
+            const float f = (float) (i + 1) / kBlock, warm = lerp (hot, heat, f), d = clean[k].mooHalf.process (ch[k][i], [&] (float y) { return clean[k].mooSat (y * warm + 0.25f) - 0.2449187f; }), x = clean[k].mooDry (ch[k][i]); hp[k] += (d - hp[k]) * 0.009f; const float e0 = d - hp[k]; air[k] += (e0 - air[k]) * 0.13f; const float e = e0 + 2.4f * moo * (e0 - air[k]);   // Hoehen dazu, daran erkennt man den Vokal
+           
             ch[k][i] = x * lerp (dry, dryTo, f) + (form[k][0] (e) * a[0] + form[k][1] (e) * a[1] + form[k][2] (e) * a[2]) * lerp (wet, wetTo, f);
         }
-        dry = dryTo; wet = wetTo;
+        dry = dryTo; wet = wetTo; hot = heat;
+        moods (drunk, stoned, spaced);
 
-        const float sp = now[Space]; reverb.set_diffusion (0.65f); reverb.set_lp (0.72f + 0.2f * now[Light]); reverb.set_input_gain (0.22f); reverb.set_time (0.40f + 0.57f * std::sqrt (sp)); reverb.set_amount (sp * 0.72f); reverb.Process (l, r, kBlock);
+        const float sp = now[Space]; reverb.set_diffusion (0.65f); reverb.set_lp (0.72f + 0.2f * now[Light]); reverb.set_input_gain (0.22f); reverb.set_time (std::min (0.985f, 0.40f + 0.57f * std::sqrt (sp) + 0.25f * spaced)); reverb.set_amount (std::min (0.82f, sp * 0.72f + 0.35f * spaced)); reverb.Process (l, r, kBlock);
         master += (c.master - master) * 0.06f; const float out = now[Level] * now[Level] * 1.5f * autoStage (c.set[Level] * c.set[Level] * 1.5f) * master * (c.on ? 1.0f : 0.0f); float top = 0;
         for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i)
         {
@@ -145,12 +147,33 @@ struct MilkCore::Impl
         if (shown) { shown->open.store (open, std::memory_order_relaxed); shown->saying.store (say, std::memory_order_relaxed); shown->moo.store (moo, std::memory_order_relaxed); } readyAt = 0; ignore (sounding);
     }
     //==============================================================================
+    // DRUNK schwankt (die Tonhoehe dazu in voice), STONED wird dunkel und nickt ein, SPACED OUT schickt eine Oktave hoeher immer weiter in den Hall
+    float nod() const { const float x = std::sin ((float) clock * 0.85f), y = x > 0 ? x * x : 0; return y * y * y * y; }   // alle sieben Sekunden kurz weg
+    void moods (float drunk, float stoned, float spaced)
+    {
+        const float t = (float) clock, swing = drunk * (0.75f * std::sin (t * 1.7f) + 0.25f * std::sin (t * 0.63f + 1)), panTo[2] = { 1 - 0.75f * std::max (0.0f, swing), 1 - 0.75f * std::max (0.0f, -swing) }, dip = 1 - 0.55f * stoned * nod(), dark = stoned < 0.004f ? 1.0f : 1 - std::exp (-pi2 * 11000 * std::pow (0.10f, stoned) * (1 - 0.45f * stoned * nod()) / (float) kCoreRate);
+        const float shine = spaced * 0.85f, back = 0.5f * spaced; if (spaced > 0.001f || glow > 0) glow = spaced > 0.001f ? 6 : glow - dt; float* ch[2] = { l, r };
+        for (int i = 0; i < kBlock; ++i)
+        {
+            const float f = (float) (i + 1) / kBlock; for (int k = 0; k < 2; ++k) { float x = ch[k][i] * lerp (pan[k], panTo[k] * dip, f); const float w = lerp (darkWas, dark, f); lp[k][0] += (x - lp[k][0]) * w; lp[k][1] += (lp[k][0] - lp[k][1]) * w; ch[k][i] = stoned > 0.004f || darkWas < 1 ? lerp (x, lp[k][1], lerp (hazeWas, std::min (1.0f, stoned * 6), f)) : x; }
+            if (glow <= 0) continue;
+            // Zwei Lesekoepfe laufen doppelt so schnell und blenden ineinander: eine Oktave hoeher
+            float up[2] {}; for (int h = 0; h < 2; ++h) { const float p = std::fmod (grain + (float) h * 0.5f, 1.0f), w = std::sin (3.14159265f * p), at = (float) grainSize * (1 - p) + 2; const int whole = (int) at; const float part = at - (float) whole; for (int k = 0; k < 2; ++k) up[k] += w * w * lerp (tape[k][(size_t) (tapeAt - whole) & 8191], tape[k][(size_t) (tapeAt - whole - 1) & 8191], part); }
+            grain += 1.0f / grainSize; if (grain >= 1) grain -= 1;
+            for (int k = 0; k < 2; ++k) { const float in = ch[k][i] + up[1 - k] * lerp (backWas, back, f); smooth[k][0] += (in - smooth[k][0]) * 0.5f; smooth[k][1] += (smooth[k][0] - smooth[k][1]) * 0.5f; const float y = smooth[k][1]; tape[k][(size_t) tapeAt & 8191] = std::isfinite (y) ? std::min (2.0f, std::max (-2.0f, y)) : 0.0f; }
+            ++tapeAt; for (int k = 0; k < 2; ++k) ch[k][i] = ch[k][i] * lerp (1 - 0.3f * shineWas, 1 - 0.3f * shine, f) + up[k] * lerp (shineWas, shine, f);
+        }
+        for (int k = 0; k < 2; ++k) pan[k] = panTo[k] * dip; darkWas = dark; hazeWas = std::min (1.0f, stoned * 6); shineWas = shine; backWas = back;
+    }
+    static constexpr int grainSize = 3600; float tape[2][8192] {}, smooth[2][2] {}, lp[2][2] {}, pan[2] { 1, 1 }, grain = 0, glow = 0, darkWas = 1, hazeWas = 0, shineWas = 0, backWas = 0, hot = 2.2f, air[2] {}; unsigned tapeAt = 0;
+
+    //==============================================================================
     // AUTO GAIN: vergleicht, wie laut es ist, mit dem, was Anschlag, Huellkurve und Zahl der Toene erwarten lassen. Der Unterschied kommt
     // vom Klang und wird ausgeglichen. Gehoert wird nur rund um neue Toene und nach dem Drehen, damit Ausklingendes nicht hochgezogen wird.
     float autoStage (float trim)
     {
         float e = 0; float* ch[2] = { l, r }; for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i) { auto& f = ear[k]; const float a = ch[k][i] - (f[0] += (ch[k][i] - f[0]) * 0.01365f), b = a - (f[1] += (a - f[1]) * 0.2551f), y = a + 0.58f * b; e += y * y; }   // tiefe Toene zaehlen weniger, hohe etwas mehr
-        e *= trim * trim / (2 * kBlock); float moved = 0; for (size_t k = 0; k < Level; ++k) { moved += std::abs (c.set[k] - heardAt[k]); heardAt[k] = c.set[k]; } if (c.mode != heardMode) { heardMode = c.mode; moved = 1; }
+        e *= trim * trim / (2 * kBlock); float moved = 0; for (size_t k = 0; k < kParams; ++k) { if (k == Level || k == Tune) continue; moved += std::abs (c.set[k] - heardAt[k]); heardAt[k] = c.set[k]; } if (c.mode != heardMode) { heardMode = c.mode; moved = 1; }
         const bool steady = now[Bow] + now[Blow] > 0.15f || c.mode == Omen; if (moved > 0.004f) { listened = std::min (listened, 0.1f); }
         if (youngest < window0) window = 1.5f + 7 * now[Attack] * now[Attack]; window0 = youngest; window = steady ? std::max (window, 1.0f) : window - dt;
         if (window > 0 && expected > 1.0e-3f && std::isfinite (e)) { listened += dt; const float a = 1 - std::exp (-dt / std::min (4.0f, std::max (0.1f, listened))); want += (expected - want) * a; got += (e - got) * a; }
@@ -164,12 +187,14 @@ struct MilkCore::Impl
 
     void voice (Stimme& s, float moo, float open, float tune, float sayBend)
     {
-        const float attack = 0.004f + 7 * now[Attack] * now[Attack], release = 0.06f + 12 * now[Release] * now[Release], stray = now[Stray], herd = now[Herd], light = now[Light], tx = now[Texture], t = (float) clock; s.age += dt;
+        const float attack = 0.004f + 7 * now[Attack] * now[Attack] + 0.8f * now[Stoned] * now[Stoned], release = (0.06f + 12 * now[Release] * now[Release]) * (1 + now[Stoned]), drunk = now[Drunk], stoned = now[Stoned], stray = now[Stray], herd = now[Herd], light = now[Light], tx = now[Texture], t = (float) clock; s.age += dt;
         s.env = s.gate ? std::min (1.0f, s.env + (1.25f - s.env) * toward (attack / 1.6f)) : s.env * (1 - toward (release / 3)); if (! s.gate) s.amp *= 1 - toward (release / 2.6f + 0.08f);
         if (s.restart) s.fade = std::max (0.0f, s.fade - dt / 0.012f);
         auto wander = [&] (int k, float speed) { return 0.6f * std::sin (t * speed + s.phase[(size_t) k]) + 0.4f * std::sin (t * speed * 1.618f + s.phase[(size_t) (k + 1) & 7]); };
         const float mooBend = moo * (s.gate ? -2.3f * std::exp (-s.age / (0.22f + 0.25f * std::min (2.0f, attack))) + 0.2f * std::sin (t * 1.9f + s.phase[2]) : -2.0f * (1 - std::min (1.0f, s.amp * 1.3f)));
-        const float pitch = clamp ((float) s.note + tune + bendNow + mooBend + sayBend + stray * 0.10f * wander (0, 0.9f), 0, 120);
+        // DRUNK trifft den Ton erst daneben, findet ihn und schwankt weiter. STONED leiert und sackt beim Einnicken ab
+        const float miss = 1.6f * std::sin ((float) s.stamp * 2.4f + 0.9f) * std::exp (-s.age / 0.28f), reel = drunk * (miss + 0.30f * std::sin (t * 1.7f) + 0.30f * wander (7, 2.1f)), sag = stoned * (0.22f * std::sin (t * 0.55f) - 1.3f * nod());
+        const float pitch = clamp ((float) s.note + tune + bendNow + mooBend + sayBend + reel + sag + stray * 0.10f * wander (0, 0.9f), 0, 120);
 
         elements::Patch p {}; p.exciter_envelope_shape = 1; p.envelope = s.env;
         p.exciter_bow_level = now[Bow] * (1 + stray * 0.4f * wander (3, 0.5f)); p.exciter_blow_level = now[Blow] * (1 + stray * 0.4f * wander (4, 0.6f)); p.exciter_strike_level = now[Strike] * 0.8f;   // darueber mischt das Original den rohen Schlag dazu
@@ -215,6 +240,11 @@ void MilkCore::pedal (bool d) { impl->pedal = d; if (! d && ! impl->c.hold) impl
 void MilkCore::bend (float s) { impl->bendTo = s; }
 void MilkCore::wheel (float a) { impl->wheelTo = a; }
 int MilkCore::started() const { return impl->counter; }
+void MilkCore::mouth (float open, float* hz, float* gain)
+{
+    static const float shape[3][6] = { { 240, 520, 1900, 1.9f, 0.10f, 0.02f }, { 320, 760, 2200, 1.6f, 0.9f, 0.12f }, { 740, 1190, 2650, 1.2f, 1.35f, 0.75f } };
+    const float u = std::min (1.0f, std::max (0.0f, open)) * 2; const int i = u < 1 ? 0 : 1; for (int k = 0; k < 6; ++k) (k < 3 ? hz[k] : gain[k - 3]) = lerp (shape[i][k], shape[i + 1][k], u - (float) i);
+}
 int MilkCore::chordIndex (float shape) { return std::min (10, std::max (0, (int) (std::min (0.999f, shape) * 10 + 0.5f))); }
 float MilkCore::chordNote (float shape, int i) { return elements::chords[chordIndex (shape)][i]; }
 void MilkCore::render (float* left, float* right, int n, Source& source)

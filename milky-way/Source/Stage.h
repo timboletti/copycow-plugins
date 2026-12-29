@@ -1,4 +1,4 @@
-// Das Display: aus dem Euter fliesst die Milchstrasse, jeder klingende Ton ist eine Kopie der Kuh. Masse 1024 x 250, das Bild selbst ist auf 1200 x 293 gezeichnet und wird verkleinert.
+// Das Display: aus dem Euter fliesst die Milchstrasse, jeder klingende Ton ist eine Kopie der Kuh. Masse 1104 x 250, das Bild selbst ist auf 1200 x 293 gezeichnet und wird verkleinert.
 // Ohne COWS steht dort, was man hoert: das Spektrum, die Toene an ihrer Tonhoehe und was die Regler damit machen
 // Alles haengt am Klang: BOW der Bogen, SPOT wo er streicht, BLOW der Atem, STRIKE Funken, SHAPE das Material, LIGHT Mond und Augen,
 // STRAY wie weit sie treiben, HERD die Schatten daneben, BULL das Sternbild, MOO das Maul, SPACE und Pegel die Milch.
@@ -9,7 +9,7 @@
 struct MilkEditor::Stage : cowui::Screen
 {
     using P = juce::Point<float>; using Graphics = juce::Graphics; using Colour = juce::Colour; using Path = juce::Path; using String = juce::String;
-    explicit Stage (MilkEditor& e) : Screen (e.milk, 250, 1024), ed (e), proc (e.milk)
+    explicit Stage (MilkEditor& e) : Screen (e.milk, 250, 1104), ed (e), proc (e.milk)
     {
         for (int i = 0; i < fftSize; ++i) window[(size_t) i] = 0.5f - 0.5f * std::cos (juce::MathConstants<float>::twoPi * (float) i / fftSize);
         juce::Random r (7); for (auto& s : stars) s = { r.nextFloat() * 1200, 36 + r.nextFloat() * 256, 0.2f + 0.8f * r.nextFloat(), r.nextFloat() * 6 }; for (auto& d : drops) d = { r.nextFloat(), r.nextFloat() * 2 - 1, 0.9f + r.nextFloat() * 2.4f, 0.6f + r.nextFloat() * 0.8f }; for (auto& c : cows) c.p = r.nextFloat() * 6;
@@ -20,7 +20,7 @@ struct MilkEditor::Stage : cowui::Screen
     float band (float x) const { return 176 + 34 * std::sin (x / 215 + 0.4f) + 10 * std::sin (x / 92 + t * 0.15f); }
     float milk (float x) const { const float u = lim ((x - ux) / 250); return mix (uy, band (x) + 24, soft (u)) + 32 * std::sin (juce::MathConstants<float>::pi * u); }
 
-    static constexpr float zoom = 1024.0f / 1200; static juce::Rectangle<float> cowBox() { return { 14, 224, 84, 21 }; }
+    static constexpr float zoom = 1104.0f / 1200; static juce::Rectangle<float> cowBox() { return { 14, 224, 84, 21 }; }
 
     void tick() override
     {
@@ -31,7 +31,7 @@ struct MilkEditor::Stage : cowui::Screen
             if (st != c.start) { c.start = st; if (c.e < 0.3f || c.shownNote != c.note) { float best = -1; for (int k = 0; k < 3; ++k) { if (k == 0 && noteX ((float) c.note) < 480) continue; float near = 999; for (auto& o : cows) if (&o != &c && o.e > 0.05f && o.lane == k) near = juce::jmin (near, std::abs (noteX ((float) o.note) - noteX ((float) c.note))); if (near > best) { best = near; c.lane = k; } } } c.shownNote = c.note; c.spark = 1; }
             c.spark = juce::jmax (0.0f, c.spark - dt * 1.6f);
         }
-        loud = lim (loud / 2.5f); for (auto& q : stars) { q[0] -= dt * (2 + 16 * herd) * q[2]; if (q[0] < 0) q[0] += 1200; } for (auto& d : drops) { d[0] += dt * (0.012f + 0.022f * loud) * d[3]; if (d[0] > 1) d[0] -= 1; }
+        loud = lim (loud / 2.5f); for (auto& q : stars) { q[0] -= dt * (2 + 16 * herd + 70 * v (milky::Spaced)) * q[2]; if (q[0] < 0) q[0] += 1200; } for (auto& d : drops) { d[0] += dt * (0.012f + 0.022f * loud) * d[3]; if (d[0] > 1) d[0] -= 1; }
         const float blow = v (milky::Blow); if (blow > 0.05f && loud > 0.05f && std::cos (t * 0.9f) < 0 && rnd.nextFloat() < blow * 0.6f && puffs.size() < 60) puffs.push_back ({ mouth.x, mouth.y, 22 + 26 * rnd.nextFloat(), rnd.nextFloat() * 18 - 9, 1, 3 + 4 * rnd.nextFloat() });
         for (auto& p : puffs) { p[0] += p[2] * dt; p[1] += p[3] * dt; p[4] -= dt * 0.45f; } puffs.erase (std::remove_if (puffs.begin(), puffs.end(), [] (auto& p) { return p[4] <= 0; }), puffs.end());
     }
@@ -49,7 +49,7 @@ struct MilkEditor::Stage : cowui::Screen
     // Eine Kuh um x, y. plain: nur Umriss fuer die Schatten von HERD
     P cow (Graphics& g, const Skin& k, float x, float y, float z, float snd, float ph, float alpha, bool plain) const
     {
-        juce::Graphics::ScopedSaveState save (g); const bool mini = z < 1; const float stray = v (milky::Stray), blow = v (milky::Blow), turn = -0.12f + std::sin (t * 0.31f + ph) * (0.05f + 0.22f * stray); g.addTransform (juce::AffineTransform::rotation (turn).scaled (z).translated (x, y));
+        juce::Graphics::ScopedSaveState save (g); const bool mini = z < 1; const float stray = v (milky::Stray), blow = v (milky::Blow), turn = -0.12f + std::sin (t * 0.31f + ph) * (0.05f + 0.22f * stray) + 0.35f * v (milky::Drunk) * std::sin (t * 1.7f); g.addTransform (juce::AffineTransform::rotation (turn).scaled (z).translated (x, y));
         auto stroke = [&] (const Path& p, Colour c, float w = 2.6f) { g.setColour (c.withMultipliedAlpha (alpha)); g.strokePath (p, juce::PathStrokeType (w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); }; auto fill = [&] (const Path& p, Colour c) { g.setColour (c.withMultipliedAlpha (alpha)); g.fillPath (p); };
         auto line = [&] (std::initializer_list<float> q, Colour c, float w = 2.6f) { Path p; auto i = q.begin(); p.startNewSubPath (i[0], i[1]); for (size_t n = 2; n + 1 < q.size(); n += 2) p.lineTo (i[n], i[n + 1]); stroke (p, c, w); };
         const float inh = std::sin (t * 0.9f + ph) * (0.03f + 0.13f * blow * (0.35f + 0.65f * snd)), rx = 42 * (1 + inh * 0.35f), ry = 25 * (1 + inh); const auto body = oval (0, 0, rx, ry);
@@ -73,7 +73,7 @@ struct MilkEditor::Stage : cowui::Screen
         for (auto& e : { std::array<float, 3> { -16, -5, -0.35f }, { 20, -5, 0.35f } }) { const auto p = oval (e[0], e[1], 8, 4.5f, e[2]); fill (p, k.fill); stroke (p, k.line, 2.4f); } Path face; face.addRoundedRectangle (-11, -13, 26, 27, 9); fill (face, k.fill); stroke (face, k.line, 2.4f);
         const float mo = juce::jmax (snd, saying) * (1 + open * (2 + 10 * mooing)); if (mo > 0.4f) { const auto p = oval (5, 16 + mo * 0.75f, 6 + mo * 0.28f, 1.5f + mo * 0.8f); fill (p, cowui::pink); stroke (p, k.line, 2.4f); }
         const auto nose = oval (5, 11, 13, 7.5f); fill (nose, om ? Colour (0xffb5485e) : pinkish); stroke (nose, k.line, 2.4f); fill (oval (0, 10, 1.7f, 1.7f), cowui::dark); fill (oval (10, 10, 1.7f, 1.7f), cowui::dark); if (om) { Path ring; ring.addCentredArc (5, 16, 5, 5, 0, 1.8f, 4.5f, true); stroke (ring, cowui::yellow, 2); }
-        const float lid = mix (0.9f, 0.1f, v (milky::Light)); for (float a : { -3.0f, 8.0f }) { fill (oval (a, -3, 4, 4), om ? cowui::yellow : juce::Colours::white); fill (oval (a + 1, -2.4f, 2, 2), cowui::dark); juce::Graphics::ScopedSaveState s2 (g); Path r; r.addRectangle (a - 5, -8, 10, 9.5f * lid); g.reduceClipRegion (r); fill (oval (a, -3, 4.4f, 4.4f), k.shade); }
+        const float lid = juce::jmax (mix (0.9f, 0.1f, v (milky::Light)), 1.05f * v (milky::Stoned)); for (float a : { -3.0f, 8.0f }) { fill (oval (a, -3, 4, 4), om ? cowui::yellow : juce::Colours::white); fill (oval (a + 1, -2.4f, 2, 2), cowui::dark); juce::Graphics::ScopedSaveState s2 (g); Path r; r.addRectangle (a - 5, -8, 10, 9.5f * lid); g.reduceClipRegion (r); fill (oval (a, -3, 4.4f, 4.4f), k.shade); }
         const auto helmet = oval (3, 0, 28, 28); fill (helmet, Colour (0xffa0d7ff).withAlpha (0.13f)); stroke (helmet, Colour (0xffe8f6ff), 2); Path shine; shine.addCentredArc (3, 0, 22, 22, 0, -1.1f, -0.35f, true); stroke (shine, Colour (0xffe8f6ff), 3); g.addTransform (juce::AffineTransform::translation (-hx, -hy));
         // Der Bogen streicht dort, wo SPOT steht
         const float bow = mini ? 0 : v (milky::Bow); if (bow > 0.05f) { const float bx = -26 + 44 * v (milky::Spot) + std::sin (t * 0.75f) * 30 * (0.25f + 0.75f * snd); g.addTransform (juce::AffineTransform::rotation (-0.22f).translated (bx, -ry - 3)); line ({ -58, 2, 56, 2 }, Colour (0xffffe9c4).withAlpha (bow), 1.6f); Path b; b.startNewSubPath (-62, 1); b.quadraticTo (0, -13, 60, 1); stroke (b, Colour (0xffd98a3a).withAlpha (bow), 3.2f); Path grip; grip.addRectangle (-60, -3, 9, 7); fill (grip, Colour (0xffd98a3a).withAlpha (bow)); }
@@ -83,7 +83,7 @@ struct MilkEditor::Stage : cowui::Screen
 
     //==========================================================================
     // Saubere Ansicht. Waagerecht die Tonhoehe von 27 Hz bis 7 kHz, senkrecht die Lautstaerke
-    static constexpr float x0 = 14, x1 = 1010, low = 214, high = 46; static constexpr int bands = 166; static float pitchX (float note) { return x0 + (note - 21) / 96 * (x1 - x0); } static float hzX (float hz) { return pitchX (69 + 12 * std::log2 (hz / 440)); }
+    static constexpr float x0 = 14, x1 = 1090, low = 214, high = 46; static constexpr int bands = 180; static float pitchX (float note) { return x0 + (note - 21) / 96 * (x1 - x0); } static float hzX (float hz) { return pitchX (69 + 12 * std::log2 (hz / 440)); }
     void listen()
     {
         const double sr = juce::jmax (8000.0, proc.getSampleRate()); auto& s = proc.core.shown; const int now = s.tapPos.load(); const bool runs = now != lastTap; lastTap = now;
@@ -104,7 +104,7 @@ struct MilkEditor::Stage : cowui::Screen
         const auto edge = curve (level, false); g.setColour (cowui::mint.withAlpha (0.22f)); g.strokePath (edge, juce::PathStrokeType (7)); g.setColour (cowui::mint); g.strokePath (edge, juce::PathStrokeType (2, juce::PathStrokeType::curved));
         if (mooing > 0.02f)   // die beiden wichtigsten Vokalberge von MOO, genau dort, wo das Filter gerade steht
         {
-            Path p; const float f[] = { mix (230, 560, open), mix (620, 1050, open), mix (2100, 2500, open) }, a[] = { 1, 0.4f + 0.45f * open, 0.3f }; for (float x = x0; x <= x1; x += 6) { const float n = 21 + (x - x0) / (x1 - x0) * 96; float h = 0; for (int i = 0; i < 3; ++i) { const float d = (n - (69 + 12 * std::log2 (f[i] / 440))) / 3.4f; h = juce::jmax (h, a[i] / (1 + d * d)); } const P q (x, yOf (h * 0.92f * mooing)); if (x > x0) p.lineTo (q); else p.startNewSubPath (q); }
+            Path p; float f[3], a[3]; milky::MilkCore::mouth (open, f, a); for (float x = x0; x <= x1; x += 6) { const float n = 21 + (x - x0) / (x1 - x0) * 96; float h = 0; for (int i = 0; i < 3; ++i) { const float d = (n - (69 + 12 * std::log2 (f[i] / 440))) / 3.4f; h = juce::jmax (h, a[i] * 0.55f / (1 + d * d)); } const P q (x, yOf (h * 0.92f * mooing)); if (x > x0) p.lineTo (q); else p.startNewSubPath (q); }
             g.setColour (cowui::rose.withAlpha (0.35f + 0.65f * mooing)); g.strokePath (p, juce::PathStrokeType (1.8f)); cowui::text (g, "MOO", hzX (f[0]), yOf (0.92f * mooing) - 5, cowui::rose.withAlpha (0.35f + 0.65f * mooing), 17, 1);
         }
         for (auto& c : cows)
@@ -122,7 +122,7 @@ struct MilkEditor::Stage : cowui::Screen
     {
         const bool withCows = proc.cows != 0; if (! withCows) paintClean (g); else
         {
-            juce::Graphics::ScopedSaveState save (g); g.addTransform (juce::AffineTransform::scale (zoom)); g.reduceClipRegion (3, 36, 1194, 257); const float light = v (milky::Light), space = v (milky::Space), bull = v (milky::Bull), stray = v (milky::Stray), herd = v (milky::Herd), strike = v (milky::Strike); const auto k = skin();
+            juce::Graphics::ScopedSaveState save (g); g.addTransform (juce::AffineTransform::scale (zoom).translated (0, -8)); g.reduceClipRegion (3, 36, 1194, 257); const float light = v (milky::Light), space = v (milky::Space), bull = v (milky::Bull), stray = v (milky::Stray), herd = v (milky::Herd), strike = v (milky::Strike); const auto k = skin();
             for (auto& n : { std::tuple<float, float, float, juce::uint32> { 235, 100, 250, 0xff33205f }, { 910, 230, 300, 0xff1b2a6b }, { 610, 66, 220, 0xff5b2f9c } }) { const auto [x, y, r, c] = n; g.setGradientFill ({ Colour (c).withAlpha (0.55f), x, y, Colour (c).withAlpha (0.0f), x + r, y, true }); g.fillEllipse (x - r, y - r, 2 * r, 2 * r); }
             for (size_t i = 0; i < stars.size(); ++i) { auto& s = stars[i]; g.setColour ((i % 9 ? juce::Colours::white : i % 2 ? Colour (0xffb79bff) : Colour (0xffffe9a0)).withAlpha ((0.3f + 0.7f * light) * (0.35f + 0.65f * std::abs (std::sin (t * 0.7f + s[3]))) * s[2])); const float r = s[2] * (1.2f + light); g.fillRect (s[0], s[1], r, r); }
             // Mond mit Kuhflecken
@@ -149,8 +149,8 @@ struct MilkEditor::Stage : cowui::Screen
             for (auto& p : puffs) { const float r = p[5] + (1 - p[4]) * 16; g.setColour (Colour (0xffdff3ff).withAlpha (p[4] * 0.32f)); g.fillEllipse (p[0] - r, p[1] - r, 2 * r, 2 * r); }
         }
         { const auto b = cowBox(); g.setColour (withCows ? Colour (0xff14504f) : Colour (0xff120e30)); g.fillRoundedRectangle (b.getX() + 1, 228, 30, 14, 7); g.setColour (withCows ? cowui::mint : cowui::violet); g.drawRoundedRectangle (b.getX() + 1, 228, 30, 14, 7, 1.4f); g.setColour (withCows ? cowui::yellow : cowui::pale); g.fillEllipse (b.getX() + (withCows ? 24.0f : 8.0f) - 4.6f, 230.4f, 9.2f, 9.2f); cowui::text (g, "COWS", b.getX() + 38, 241, withCows ? cowui::mint : cowui::pale, 19); }
-        if (proc.value ("auto") > 0.5f) { const int db = juce::roundToInt (proc.core.shown.autoDb.load()); cowui::text (g, "AUTO GAIN " + (db > 0 ? String ("+") : String()) + String (db) + " DB", 1010, 241, cowui::pale, 19, 2); }
-        header (g, 1010, count ? String (count) + (withCows ? " OF 8 COPIED COWS" : " OF 8 VOICES") : withCows ? "CLICK THE SKY" : "CLICK TO PLAY", cowui::pale);
+        if (proc.value ("auto") > 0.5f) { const int db = juce::roundToInt (proc.core.shown.autoDb.load()); cowui::text (g, "AUTO GAIN " + (db > 0 ? String ("+") : String()) + String (db) + " DB", 1090, 241, cowui::pale, 19, 2); }
+        header (g, 1090, count ? String (count) + (withCows ? " OF 8 COPIED COWS" : " OF 8 VOICES") : withCows ? "CLICK THE SKY" : "CLICK TO PLAY", cowui::pale);
     }
     // Himmel antippen spielt, gleiten geht auch
     int noteAt (P p) const { return juce::jlimit (lo, hi, proc.cows == 0 ? juce::roundToInt (21 + (p.x - x0) / (x1 - x0) * 96) : juce::roundToInt ((p.x / zoom - 415) / 745 * (hi - lo) + lo)); }

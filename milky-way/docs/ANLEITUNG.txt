@@ -1,8 +1,8 @@
-COPYCOW MILKY-WAY 1.3.0
+COPYCOW MILKY-WAY 1.4.0
 Pads from outer grass
 
 INSTALLIEREN
-"CC MILKY-WAY 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MILKY-WAY 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -34,11 +34,15 @@ ATTACK    wie langsam BOW und AIR kommen. HIT kommt immer sofort
 RELEASE   wie lange der Ton nach dem Loslassen bleibt
 
 KUH
-MOO       die Flaeche muht: das Maul geht langsam auf und zu, die Toene biegen sich
+MOO       die Flaeche muht: das Maul geht auf und zu, von M ueber OO nach AH. Ganz rechts
+          bleibt vom geraden Klang nichts uebrig
 DRIFT     jede Kuh streunt fuer sich, in Tonhoehe, Helligkeit und Lautstaerke
 WIDE      zwei leicht verstimmte Resonatoren je Ton, links und rechts
 SUB       tiefer Ton darunter
 REVERB    Hall aus dem Original
+DRUNK     jeder Ton trifft erst daneben, findet sich und schwankt von Seite zu Seite
+STONED    langsam, dunkel und leiernd. Nickt ab und zu kurz ein
+SPACED OUT  alles steigt eine Oktave hoeher, immer weiter, in einen riesigen Raum
 MASTER    Gesamtlautstaerke bis +6 dB, Doppelklick ist 0 dB. Bleibt der Pegel oben rosa,
           etwas zurueckdrehen. Presets und RANDOM lassen MASTER stehen
 TUNE      Tonhoehe in Halbtoenen

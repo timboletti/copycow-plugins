@@ -12,7 +12,7 @@ namespace milky {
 // MASTER: 0,75 = 0 dB, ganz rechts +6 dB, ganz links still. Wie in TRI-MOO
 inline float masterGain (float v) { return v <= 0.0001f ? 0.0f : std::pow (v / 0.75f, 2.4094f); }
 
-enum Param { Bow, Blow, Strike, Texture, Attack, Release, Shape, Light, Damp, Spot, Moo, Stray, Herd, Bull, Space, Level, Tune, kParams };
+enum Param { Bow, Blow, Strike, Texture, Attack, Release, Shape, Light, Damp, Spot, Moo, Stray, Herd, Bull, Space, Level, Tune, Drunk, Stoned, Spaced, kParams };
 enum Mode { Body, Wire, Chord, Omen, kModes };
 constexpr int kVoices = 8, kBlock = 16; constexpr double kCoreRate = 32000;
 
@@ -37,6 +37,7 @@ public:
     int started() const;                        // zaehlt die gespielten Noten, fuer HIT und DICE
     static float chordNote (float shape, int i); // Halbtoene der fuenf Saiten im Modus CHORD
     static int chordIndex (float shape);
+    static void mouth (float open, float* hz, float* gain);   // die drei Vokalberge von MOO: M, OO, AH
     Shown shown;
 private:
     struct Impl; std::unique_ptr<Impl> impl;

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0 (2026-12-29)
+
+### New
+
+- DRUNK: every note misses at first, finds its pitch and keeps swaying from side to side
+- STONED: slow, dark and a bit wobbly. Now and then it nods off for a second
+- SPACED OUT: everything floats up an octave, again and again, into a huge room
+- New presets for all three
+
+### Changed
+
+- MOO is much stronger. The mouth opens wider and faster, from M to OO to AH, and fully right nothing of the plain sound is left. Projects that use MOO sound different
+- KEYS moved up next to FADE to make room for MOOD, and the display is wider
+
 ## 1.3.0 (2026-12-29)
 
 ### New

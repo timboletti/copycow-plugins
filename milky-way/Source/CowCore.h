@@ -121,13 +121,14 @@ public:
     // Bis 1.2 hatte MILK-SHAKE 16 statt 30 Notenwerte und nur NEXT RATE und NEXT DEPTH statt aller acht. Alte Projekte klingen so weiter
     void convert (juce::ValueTree& s)
     {
-        if ((int) s.getProperty ("shake", 1) >= 2) return;
+        const int was = s.getProperty ("shake", 1); if (was >= 3) return;
         auto get = [&s] (const juce::String& id, float def) { auto c = s.getChildWithProperty ("id", id); return c.isValid() ? (float) c.getProperty ("value") : def; };
         auto put = [&s] (const juce::String& id, float v) { auto c = s.getChildWithProperty ("id", id); if (! c.isValid()) { c = juce::ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
+        if (was == 2) { for (int m = 0; m < 8; ++m) { const juce::String id = "mod" + juce::String (m + 1) + "Target"; const int t = juce::roundToInt (get (id, 0)); if (t >= numOwn - 3) put (id, (float) (t + 3)); } return; }   // 1.3 kannte DRUNK, STONED und SPACED OUT noch nicht
         for (int m = 0; m < 8; ++m)
         {
             const juce::String id = "mod" + juce::String (m + 1); put (id + "Range", 0); const int next = (m + 1) % 8, t = juce::roundToInt (get (id + "Target", 0));
-            if (get (id + "Sync", 1) > 0.5f) put (id + "Rate", milkshake::rateFromV1 (get (id + "Rate", 8.0f / 15.0f))); if (t >= numOwn) put (id + "Target", (float) (numOwn + next + (t > numOwn ? 8 : 0)));
+            if (get (id + "Sync", 1) > 0.5f) put (id + "Rate", milkshake::rateFromV1 (get (id + "Rate", 8.0f / 15.0f))); if (t >= numOwn - 3) put (id + "Target", (float) (numOwn + next + (t > numOwn - 3 ? 8 : 0)));
             for (int d = 0; d < 2; ++d) if (auto c = s.getChildWithProperty ("id", id + (d ? "ToNEXTDEPTH" : "ToNEXTRATE")); c.isValid()) { put (cellId (m, numOwn + 8 * d + next), (float) c.getProperty ("value")); s.removeChild (c, nullptr); }
         }
     }
@@ -136,7 +137,7 @@ public:
     void getStateInformation (juce::MemoryBlock& data) override
     {
         auto s = apvts.copyState(); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr);
-        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("cows", cows != 0, nullptr); s.setProperty ("shake", 2, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
+        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("cows", cows != 0, nullptr); s.setProperty ("shake", 3, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
         if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
     }
     void setStateInformation (const void* data, int size) override
