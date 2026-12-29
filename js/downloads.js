@@ -10,7 +10,7 @@ window.COPYCOW_DOWNLOADS = {
   'buck-it': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1npBH9KHquf56gNmB5Gqn8m-6ChaDMwxG' },
   'nose-ring': { version: '1.13.0', datei: 'https://drive.google.com/uc?export=download&id=1GAim0q6OMUTBJ9CXJWUkofqdfprinto9' },
   'tri-moo': { version: '2.1.0', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO' },
-  'milky-way': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT' },
+  'milky-way': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT' },
   'graze': { version: '2.2.0', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY' },
   'mooseq': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
   'hay-wire': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR' },
