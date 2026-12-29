@@ -10,6 +10,8 @@ INSTALLIEREN
 "CC GRAZE 2.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-Instrument-Spur anlegen,
+GRAZE steht dort unter AU-Instrumente, COPYCOW.
 
 
 SOFORT HOEREN
