@@ -1,0 +1,62 @@
+COPYCOW DUB-BULL 1.0.0
+Charge and repeat
+
+INSTALLIEREN
+"CC DUB-BULL 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+Ein Dub-Echo zum Spielen: zwei grosse Regler, drei Schalter und ein kleiner Sequencer,
+der die Schalter im Takt fuer dich umlegt.
+Bleibt die Maus kurz auf einem Regler, Taster oder im Display stehen, erscheint ein Hinweis.
+
+ECHO
+HORNS      Mitte ist aus. Links wird das Echo dunkel und schwer, rechts duenn und zischelig.
+           Je weiter, desto lauter und laenger, ganz am Rand hoert es nicht mehr auf
+TIME       von 1/64 bis zu einem Takt. Beim Drehen jault der Ton wie auf Band. Loslassen:
+           schwingt nach und rastet auf dem naechsten Notenwert ein
+DIRT       jede Wiederholung kommt schmutziger zurueck
+FREE       TIME bleibt genau dort, wo du loslaesst, auch neben dem Takt
+
+MOVES
+THROW      wirft, was gerade spielt, ins Echo. Geht auch, wenn HORNS in der Mitte steht
+OLE        das trockene Signal ist weg, nur das Echo bleibt stehen
+STAMPEDE   das Echo wird mit jedem Schlag doppelt so schnell, bis zum Achtfachen
+           Kurz klicken kippt den Schalter um. Laenger halten: federt beim Loslassen zurueck
+Schritte   klicken oder durchmalen. Ein roter Schritt legt den Schalter im Takt um,
+           solange der Song laeuft
+SEQ        Sequencer an und aus
+BARS       die 16 Schritte dauern 1, 2 oder 4 Takte
+CLEAR      leert alle drei Reihen
+
+FARM
+MOO        schickt die Echos durch eine Kuhkehle, das Maul geht einmal je Echo auf
+CHEW       zerkaut die Echos in Triolen
+TAIL       wedelt sie nach links und rechts
+
+MOOD
+DRUNK      die Echos torkeln hinter dem Takt her und eiern
+STONED     dumpf, spaet, der Ton sackt langsam ab
+SPACED OUT springt auf die andere Seite und verschmiert zur Wolke
+
+LUCK UND OUT
+RANDOM     neuer Sound, Schritte inklusive
+ON         Effekt an und aus
+
+IM DISPLAY
+Quer ziehen dreht HORNS, hoch und runter TIME, beides zugleich geht auch.
+Jeder Umriss ist ein Echo und leuchtet genau dann, wenn man es hoert.
+BULL links unten schickt den Bullen weg, dann steht dort ein Balken je Echo.
+Das schmale Fenster daneben zeigt den Pegel des Echos, links und rechts.
+Presets: < und > blaettern, Klick auf den Namen oeffnet die Liste.
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
+Ein Klick darauf zeigt die Neuerungen. DUB-BULL schaut hoechstens einmal am Tag nach,
+Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License)
