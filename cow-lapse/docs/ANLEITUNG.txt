@@ -1,10 +1,12 @@
-COPYCOW COW-LAPSE 1.1.1
+COPYCOW COW-LAPSE 1.2.0
 Controlled breakdown
 
 INSTALLIEREN
-"CC COW-LAPSE 1.1.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
-Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+"CC COW-LAPSE 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Logic Pro und GarageBand finden die Audio Unit beim
+naechsten Start von selbst, unter COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
+ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT
 COW-LAPSE schneidet die letzten Takte in Chops, mischt sie und macht sie kaputt.

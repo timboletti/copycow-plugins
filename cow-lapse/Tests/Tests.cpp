@@ -1,3 +1,4 @@
+#include <set>
 #include "CowTests.h"
 using namespace lapse; using LP = LapseProcessor;
 
@@ -65,6 +66,8 @@ int main (int argc, char** argv)
         CHECK (milkshake::kNoteBeats[milkshake::noteIndex (m.slot[0].rate)] == 0.5 && m.slot[0].target == R + 1 && std::abs (m.slot[1].rate - 0.4f) < 1.0e-5f && m.slot[1].target == Grit && m.slot[7].target == T && std::abs (m.slot[2].extra[R + 3] - 0.25f) < 1.0e-5f, "Projekt aus 1.0.0: Zeiten und Ziele der Modulation kommen richtig an");
         MemoryBlock again; q.getStateInformation (again); LapseProcessor z; z.setStateInformation (again.getData(), (int) again.getSize()); CHECK (z.modSettings().slot[0].target == R + 1 && std::abs (z.modSettings().slot[0].rate - m.slot[0].rate) < 1.0e-5f, "Neues Projekt wird nicht noch einmal umgerechnet");
     }
+
+    { std::set<int> seen; std::set<String> ids; int all = 0; for (auto* a : p.getParameters()) { const String id = static_cast<AudioProcessorParameterWithID*> (a)->paramID; ++all; seen.insert (id.hashCode()); ids.insert (id); } CHECK (all > 300 && (int) seen.size() == all && (int) ids.size() == all, "AU: alle " << all << " Parameter haben eine eigene Nummer"); }
 
     plain(); common (p, h);
 

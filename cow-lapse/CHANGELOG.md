@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The sound, the presets and your old projects stay the same
+
 ## 1.1.1 (2026-12-29)
 ### Changed
 - Brighter metal plates, so knobs and buttons stand out more

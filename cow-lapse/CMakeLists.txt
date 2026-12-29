@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(COWLAPSE VERSION 1.1.1 LANGUAGES C CXX)
+project(COWLAPSE VERSION 1.2.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -16,10 +16,14 @@ else()
   FetchContent_MakeAvailable(JUCE)
 endif()
 set(QUELLEN Source/Processor.cpp Source/Editor.cpp Source/CowUi.cpp)
+set(FORMATS VST3)
+if(APPLE)
+  list(APPEND FORMATS AU)
+endif()
 juce_add_plugin(COWLAPSE
   PRODUCT_NAME "CC COW-LAPSE" COMPANY_NAME "COPYCOW" BUNDLE_ID "com.copycow.cowlapse"
-  PLUGIN_MANUFACTURER_CODE Cpcw PLUGIN_CODE Lpse FORMATS VST3
-  VST3_CATEGORIES Fx COPY_PLUGIN_AFTER_BUILD FALSE)
+  PLUGIN_MANUFACTURER_CODE Cpcw PLUGIN_CODE Lpse FORMATS ${FORMATS}
+  VST3_CATEGORIES Fx AU_MAIN_TYPE kAudioUnitType_Effect COPY_PLUGIN_AFTER_BUILD FALSE)
 juce_add_binary_data(CowAssets SOURCES
   Assets/metall.jpg Assets/holz.jpg Assets/fell.jpg Assets/an.jpg Assets/ms_metall.jpg Assets/ms_holz.jpg Assets/ms_fell.jpg Assets/ms_an.jpg
   Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/titel.svg Assets/minis.svg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png Assets/prozent.png)
