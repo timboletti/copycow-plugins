@@ -11,7 +11,7 @@ struct CowEditor::Knob : Component
     static constexpr float cap = 12;
     void paintFader (Graphics& g)
     {
-        const auto& s = spec(); const float w = s.box.getWidth(), v = param().getValue(), x = 6 + v * (w - cap); g.addTransform (AffineTransform::translation (6, 0)); text (g, s.name, 0, 12, Colour (0xffd0d0dc), 16); text (g, ed.knobText (index), w, 12, s.tint, 16, 2);
+        const auto& s = spec(); const float w = s.box.getWidth(), v = param().getValue(), x = 6 + v * (w - cap); g.addTransform (AffineTransform::translation (6, 0)); for (int i = 0; i < 2; ++i) { const float o = i ? 0.0f : 1.0f; const Colour sh = Colours::black.withAlpha (0.6f); text (g, s.name, o, 12 + o, i ? Colour (0xfff0f0f6) : sh, 16); text (g, ed.knobText (index), w + o, 12 + o, i ? s.tint.brighter (0.15f) : sh, 16, 2); }
         g.setColour (Colours::white.withAlpha (0.2f)); g.fillRoundedRectangle (0, 23, w, 8, 4); g.setColour (Colour (0xff030304)); g.fillRoundedRectangle (0, 22, w, 8, 4); const float from = s.mapName == "TUNE" ? w / 2 : 2; for (int i = 0; i < 2; ++i) { g.setColour (s.tint.withAlpha (i ? 1.0f : 0.25f)); const float h = i ? 4.0f : 9.0f; g.fillRoundedRectangle (jmin (from, x), 26 - h / 2, std::abs (x - from), h, h / 2); }
         if (modulated) { const float b = 6 + jlimit (0.0f, 1.0f, v + shown) * (w - cap); g.setColour (teal); g.fillRect (jmin (x, b), 32.0f, std::abs (b - x), 2.5f); g.setColour (Colour (0xffe8fffa)); g.fillEllipse (b - 3, 30, 6, 6); }
         g.setColour (Colours::black.withAlpha (0.55f)); g.fillRoundedRectangle (x - 5, 18, cap, 20, 3); g.setGradientFill (ColourGradient (Colour (0xff8d8d96), x - 6, 0, Colour (0xff77777f), x + 6, 0, false)); g.fillRoundedRectangle (x - 6, 16, cap, 20, 3); g.setColour (Colour (0xfff2f2f5)); g.fillRect (x - 1.5f, 17.0f, 3.0f, 18.0f);
@@ -51,7 +51,7 @@ struct CowEditor::Device : Component
         if (auto& t = title[0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { W - 242.0f, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
         handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", W / 2 - 17.0f, fy, 22, 2, name, 0.5f); handText (g, "MOD", W - 92.0f, fy, 22, 2, name, 0.5f);
         { const auto& i = ed.proc.modOpen ? up : down; const float k = 56.0f / (float) i.getWidth(); g.setOpacity (1.0f); g.drawImageTransformed (i, AffineTransform::translation (-0.5f * (float) i.getWidth(), -0.5f * (float) i.getHeight()).scaled (k).rotated (MathConstants<float>::halfPi).translated (W - 60.0f, fy)); }
-        ed.paintPanel (g); for (auto& s : ed.specs) if (s.box.isEmpty() && s.labelY > 0) handText (g, s.label(), s.x, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
+        ed.paintPanel (g); for (auto& s : ed.specs) if (s.box.isEmpty() && s.labelY > 0) plateText (g, s.label(), s.x, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
     }
     CowEditor& ed; std::unique_ptr<Drawable> title[2], minis, logo; Image up, down; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
 };
@@ -96,23 +96,23 @@ struct CowEditor::Drawer : Component
         void set (float v) { v = jlimit (0.0f, 1.0f, v); if (what == Depth) v = std::round (v * 200.0f) / 200.0f; param.setValueNotifyingHost (v); drawer.proc.dirty = true; repaint(); drawer.tell (slot, what); }
         Drawer& drawer; int slot, what; float radius; RangedAudioParameter& param; float start = 0, last = -1, shown = 0; bool held = false;
     };
-    // Schieber 100 bis 400 %
+    // Schieber 100 bis 400 %, senkrecht direkt neben DEPTH, weil er DEPTH vervielfacht. Oben ist am staerksten
     struct Range : Component, SettableTooltipClient
     {
-        Range (Drawer& d, int s) : drawer (d), param (*d.proc.apvts.getParameter ("mod" + String (s + 1) + "Range")) { setTitle ("Mod " + String (s + 1) + " Range"); setTooltip ("Makes this modulator up to four times stronger."); setMouseCursor (MouseCursor::PointingHandCursor); }
-        static constexpr float first = 9, notch = 11;
+        Range (Drawer& d, int s) : drawer (d), param (*d.proc.apvts.getParameter ("mod" + String (s + 1) + "Range")) { setTitle ("Mod " + String (s + 1) + " Range"); setTooltip ("Multiplies DEPTH: up to four times stronger."); setMouseCursor (MouseCursor::PointingHandCursor); }
+        static constexpr float bottom = 46, notch = 11;   // Mitte der Stellung 100 %
         int value() const { return roundToInt (param.getValue() * 3); }
         void set (int v) { v = jlimit (0, 3, v); if (v != value()) { param.setValueNotifyingHost ((float) v / 3); drawer.proc.dirty = true; drawer.panel.repaint(); repaint(); } }
         void paint (Graphics& g) override
         {
-            shown = value(); auto bar = [&g] (float a, float b, float y, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (a - r, y - r, b - a + 2 * r, 2 * r, r); }; const float y = 9, x = first + notch * (float) shown, end = first + 3 * notch;
-            bar (first, end, y + 0.7f, 4.3f, Colours::white.withAlpha (0.35f)); bar (first, end, y, 4, Colour (0xff161518)); for (int i = 0; i < 4; ++i) { const float p = first + notch * (float) i; bar (p, p, y, 0.9f, Colour (0xff8a8890)); }
-            bar (x - 1, x + 3, y + 1.5f, 5, Colours::black.withAlpha (0.35f)); bar (x - 2, x + 2, y, 5, Colour (0xff0c0c0e)); bar (x - 2, x + 2, y - 0.5f, 4, Colour (0xff4a4950)); bar (x - 2, x + 2, y + 0.7f, 3.5f, Colour (0xff2b2a2f)); g.setColour (cream); g.fillRoundedRectangle (x - 0.9f, y - 3.4f, 1.8f, 6.8f, 0.9f);
-            g.setOpacity (1); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (drawer.numbers, 9, 20, 32, 14, 0, 28 * shown, 64, 28);
+            shown = value(); auto bar = [&g] (float x, float a, float b, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (x - r, a - r, 2 * r, b - a + 2 * r, r); }; const float x = (float) getWidth() * 0.5f, y = bottom - notch * (float) shown, end = bottom - 3 * notch;
+            bar (x + 0.7f, end, bottom, 4.3f, Colours::white.withAlpha (0.35f)); bar (x, end, bottom, 4, Colour (0xff161518)); for (int i = 0; i < 4; ++i) { const float p = bottom - notch * (float) i; bar (x, p, p, 0.9f, Colour (0xff8a8890)); }
+            auto cap = [&g] (float cx, float cy, float w, float h, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (cx - w * 0.5f, cy - h * 0.5f, w, h, r); }; cap (x + 1, y + 1.5f, 15, 11, 4.5f, Colours::black.withAlpha (0.35f)); cap (x, y, 15, 10.5f, 4.5f, Colour (0xff0c0c0e)); cap (x, y - 0.5f, 13, 8, 3.5f, Colour (0xff4a4950)); cap (x, y + 0.7f, 12.5f, 6.5f, 3, Colour (0xff2b2a2f)); cap (x, y, 7.5f, 1.8f, 0.9f, cream);
+            g.setOpacity (1); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (drawer.numbers, roundToInt (x) - 16, 60, 32, 14, 0, 28 * shown, 64, 28);
         }
-        void slide (float x) { set (roundToInt ((x - first) / notch)); }
-        void mouseDown (const MouseEvent& e) override { param.beginChangeGesture(); if (e.position.y > 19) set ((value() + 1) % 4); else slide (e.position.x); }
-        void mouseDrag (const MouseEvent& e) override { if (e.getDistanceFromDragStart() > 3) slide (e.position.x); }
+        void slide (float y) { set (roundToInt ((bottom - y) / notch)); }
+        void mouseDown (const MouseEvent& e) override { param.beginChangeGesture(); if (e.position.y > 56) set ((value() + 1) % 4); else slide (e.position.y); }
+        void mouseDrag (const MouseEvent& e) override { if (e.getDistanceFromDragStart() > 3) slide (e.position.y); }
         void mouseUp (const MouseEvent&) override { param.endChangeGesture(); }
         Drawer& drawer; RangedAudioParameter& param; int shown = -1;
     };
@@ -251,11 +251,11 @@ struct CowEditor::Drawer : Component
         setOpaque (true);
         shots[0] = e.drawerPics.metal; shots[1] = e.drawerPics.wood; shots[2] = e.drawerPics.fur; lit = e.drawerPics.lit;
         title = vector (BinaryData::ms_titel_svg, BinaryData::ms_titel_svgSize); titleBlack = vector (BinaryData::ms_titel_svg, BinaryData::ms_titel_svgSize); if (titleBlack) titleBlack->replaceColour (Colours::white, black); numbers = picture (BinaryData::prozent_png, BinaryData::prozent_pngSize);
-        for (int s = 0; s < 8; ++s) { auto* x = ranges.add (new Range (*this, s)); addAndMakeVisible (x); x->setBounds (276, roundToInt (rowY (s)) + 35, 47, 36); }
+        for (int s = 0; s < 8; ++s) { auto* x = ranges.add (new Range (*this, s)); addAndMakeVisible (x); x->setBounds (376, roundToInt (rowY (s)) + 7, 34, 76); }
         addAndMakeVisible (panel); panel.setBounds (24, 74, (int) Panel::PW, (int) Panel::PH);
         for (int s = 0; s < 8; ++s) for (int w : { (int) Rate, (int) Depth })
         {
-            auto* k = minis.add (new Mini (*this, s, w)); addAndMakeVisible (k); const float cx = w == Rate ? 338.0f : 384.0f, cy = rowY (s) + (w == Rate ? 44.0f : 38.0f);
+            auto* k = minis.add (new Mini (*this, s, w)); addAndMakeVisible (k); const float cx = w == Rate ? 295.0f : 349.0f, cy = rowY (s) + (w == Rate ? 49.0f : 39.0f);
             k->setBounds (Rectangle<float> (cx - k->radius, cy - k->radius, 2 * k->radius, 2 * k->radius).toNearestInt());
         }
         for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 356 : 158) - 22, MH - 51, 44, 44); p->setTooltip (b ? "Switches all eight off and clears them." : "Rolls new modulations."); }
@@ -281,7 +281,8 @@ struct CowEditor::Drawer : Component
         for (int s = 0; s < 8; ++s)
         {
             const float y = rowY (s); light (g, 290, y + 20, 7, led[s], 6);
-            handText (g, String (s + 1), 306, y + 20, 19, 1, ink, 0.5f); handText (g, "RATE", 338, y + 74, 12.5f, 1, ink, 0.4f); handText (g, "DEPTH", 384, y + 74, 12.5f, 1, ink, 0.4f);
+            plateText (g, String (s + 1), 306, y + 20, 19, 1, ink, 0.5f); plateText (g, "RATE", 295, y + 74, 12.5f, 1, ink, 0.4f); plateText (g, "DEPTH", 349, y + 74, 12.5f, 1, ink, 0.4f);
+            g.setColour (Colours::black.withAlpha (0.4f)); g.fillRect (318.5f, y + 14, 1.0f, 66.0f); g.setColour (Colours::white.withAlpha (0.16f)); g.fillRect (319.5f, y + 14, 1.0f, 66.0f);   // feine Linie: RATE hier, DEPTH mit seinem Schieber dort
         }
     }
     void tick()   // 30-mal pro Sekunde
@@ -398,7 +399,7 @@ void CowEditor::setLook (int l) { proc.look = l; ApplicationProperties a; a.setS
 void CowEditor::tag (Graphics& g, const String& t, float x, float centreY)
 {
     const auto f = tim (18); GlyphArrangement a; float at = 0; for (int i = 0; i < t.length(); ++i) { const String c = t.substring (i, i + 1); a.addLineOfText (f, c, at, 0); at += widthOf (f, c) + 1.5f; }
-    Path p; a.createPath (p); const auto b = p.getBounds(); p.applyTransform (AffineTransform::translation (x - b.getX(), centreY - b.getCentreY())); g.setColour (cream); g.fillPath (p); g.strokePath (p, PathStrokeType (0.5f));
+    Path p; a.createPath (p); const auto b = p.getBounds(); p.applyTransform (AffineTransform::translation (x - b.getX(), centreY - b.getCentreY())); g.setColour (Colours::black.withAlpha (0.55f)); g.fillPath (p, AffineTransform::translation (0.8f, 1.2f)); g.setColour (cream); g.fillPath (p); g.strokePath (p, PathStrokeType (0.5f));
 }
 void CowEditor::timerCallback()
 {

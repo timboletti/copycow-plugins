@@ -1,8 +1,8 @@
-COPYCOW COW-LAPSE 1.1.0
+COPYCOW COW-LAPSE 1.1.1
 Controlled breakdown
 
 INSTALLIEREN
-"CC COW-LAPSE 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COW-LAPSE 1.1.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -74,7 +74,7 @@ Jeder Regler ist ein Ziel, dazu RATE und DEPTH aller acht Modulatoren.
 Im Display: matt ist die ganze Form, hell das, was davon ankommt. Klick auf die Kurve waehlt
 die Form, Klick auf die Zeit eine von 30 Notenlaengen, SYNC oder FREE schaltet um.
 HIT und DICE reagieren auf jeden Chop, FOLLOW auf die Lautstaerke.
-Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+Der Schieber neben DEPTH verstaerkt ihn bis auf 400 %.
 
 Fenster an der Ecke ziehen aendert die Groesse. Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 

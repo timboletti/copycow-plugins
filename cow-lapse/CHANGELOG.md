@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-29)
+### Changed
+- Brighter metal plates, so knobs and buttons stand out more
+- In MILK-SHAKE the slider from 100 to 400 % stands right next to DEPTH, the knob it makes stronger
+
 ## 1.1.0 (2026-12-29)
 ### New
 - COW, a small switch in the display. Off shows the chopped sound itself as fine lines. Pink is what you hear right now

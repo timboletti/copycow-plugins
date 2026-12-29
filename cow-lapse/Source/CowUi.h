@@ -29,6 +29,8 @@ inline void handText (Graphics& g, const String& t, float x, float centreY, floa
     p.applyTransform (AffineTransform::translation (align == 1 ? x - b.getCentreX() : align == 2 ? x - b.getRight() : x - b.getX(), centreY - b.getCentreY()));
     g.setColour (c); g.fillPath (p); g.strokePath (p, PathStrokeType (stroke));
 }
+// Auf den hellen Platten: weiche dunkle Kante, damit weisse Schrift lesbar bleibt
+inline void plateText (Graphics& g, const String& t, float x, float y, float size, int align, Colour c, float stroke = 0.6f) { handText (g, t, x + 0.8f, y + 1.2f, size, align, Colours::black.withAlpha (0.55f), stroke + 0.4f); handText (g, t, x, y, size, align, c, stroke); }
 inline Image picture (const char* data, int size) { return ImageCache::getFromMemory (data, size); }
 inline std::unique_ptr<Drawable> vector (const char* data, int size) { auto xml = parseXML (String::fromUTF8 (data, size)); return xml ? Drawable::createFromSVG (*xml) : nullptr; }
 
