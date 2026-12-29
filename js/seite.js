@@ -49,6 +49,19 @@
     var h = document.querySelector('[data-manual]:not([hidden]) .geschichte'); o.preventDefault(); h.open = true; h.scrollIntoView({ block: h.offsetHeight > innerHeight - 100 ? 'start' : 'center' });
   }); });
   if (stand) waehle(stand.dataset.geraet);
+  /* Startseite am Handy: oben steht gleich ein spielbares Gerät, NEXT BOX holt das nächste. Karten mit Demo sagen es dazu */
+  var spiel = document.getElementById('spiel'), klein = matchMedia('(max-width:720px)');
+  if (spiel) {
+    var demos = Object.keys(C.geraete).filter(function (i) { return !C.geraete[i].ohne && document.querySelector('.tier[href="' + i + '.html"]'); }), nr = 0;
+    var stelle = function () {
+      var i = demos[nr % demos.length], d = C.geraete[i]; if (g) g.weg(); spiel.textContent = ''; R.style.setProperty('--lack', d.lack); g = C.aktiv = new C.Geraet(spiel, i, look);
+      document.getElementById('s-name').textContent = d.name; document.getElementById('s-art').textContent = d.art + '. Online demo, plugin differs'; document.getElementById('s-mehr').href = i + '.html';
+    };
+    var auf = function () { if (klein.matches) { if (!g) stelle(); } else if (g) { g.weg(); g = null; } };
+    document.getElementById('s-neu').addEventListener('click', function () { nr++; stelle(); });
+    demos.forEach(function (i) { document.querySelectorAll('.tier[href="' + i + '.html"] .leder').forEach(function (l) { var s = document.createElement('span'); s.className = 'online'; s.textContent = 'Play it online'; l.appendChild(s); }); });
+    klein.addEventListener('change', auf); auf();
+  }
   C.look(look, true);   // beim Laden nichts speichern, erst wenn jemand einen Look wählt
   document.querySelectorAll('.aelter').forEach(function (a) { a.addEventListener('click', function () { a.previousElementSibling.classList.add('alle'); a.hidden = true; }); });
   addEventListener('pagehide', function () { if (g) g.schalte(false); });
