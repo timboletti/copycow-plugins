@@ -1,3 +1,4 @@
+#include <set>
 #include "CowTests.h"
 #include "Klang.h"
 using namespace herd; using HP = HerdProcessor;
@@ -158,6 +159,36 @@ int main (int argc, char** argv)
     common (p, h);
 pictures:
 
+    {   // Was Apples auval mit der AU macht: jede Abtastrate, krumme Blockgroessen, Mono und Stereo, Regler im Lauf, Reset mittendrin, Zustand sichern
+        HerdProcessor q; bool good = true, loud = true, kept = true; Random r (7); int layouts = 0;
+        for (double rate : { 11025.0, 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (int in : { 1, 2 }) for (int out : { 1, 2 }) for (int block : { 1, 64, 137, 512, 4096 })
+        {
+            AudioProcessor::BusesLayout l; l.inputBuses.add (in == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); l.outputBuses.add (out == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); if (! q.checkBusesLayoutSupported (l)) { good &= in != out; continue; } ++layouts; good &= q.setBusesLayout (l);
+            q.setRateAndBufferSizeDetails (rate, block); q.prepareToPlay (rate, block); for (auto* a : q.getParameters()) a->setValueNotifyingHost (a->getDefaultValue()); q.loadPreset (0); q.setParam ("sync", 0); q.setParam ("timeA", 0.45f); q.setParam ("timeB", 0.45f); q.setParam ("mix", 1); float m = 0; const int todo = block == 1 ? (int) (rate * 0.7) : jmax (8, (int) (rate * 0.7) / block); int64_t pos = 0;
+            for (int i = 0; i < todo; ++i)
+            {
+                if (i == todo / 2) q.prepareToPlay (rate, block);
+                if (i > todo / 2 && (block > 1 || i % 64 == 0)) for (auto* a : q.getParameters()) if (r.nextInt (6) == 0) a->setValueNotifyingHost (r.nextInt (3) == 0 ? r.nextFloat() : (float) r.nextInt (2));
+                AudioBuffer<float> b (jmax (in, out), block); b.clear(); MidiBuffer mb; for (int k = 0; k < block; ++k, ++pos) { const double u = std::fmod ((double) pos / rate, 0.3); for (int c = 0; c < in; ++c) b.setSample (c, k, u < 0.05 ? 0.5f * (float) std::sin (u * 2765) : 0.0f); } q.processBlock (b, mb);
+                for (int c = 0; c < out; ++c) for (int k = 0; k < block; ++k) { const float x = b.getSample (c, k); good &= std::isfinite (x) && std::abs (x) < 16; if (i < todo / 2) m = jmax (m, std::abs (x)); }
+            }
+            loud &= m > 0.005f;
+        }
+        CHECK (good && layouts >= 60, "AU: alle Abtastraten, Blockgroessen, Mono und Stereo liefern saubere Werte (" << layouts << ")"); CHECK (loud, "AU: ueberall kommen Echos");
+        for (int t = 0; t < 5; ++t) { for (auto* a : q.getParameters()) a->setValueNotifyingHost (r.nextFloat()); std::vector<float> v; for (auto* a : q.getParameters()) v.push_back (a->getValue()); MemoryBlock mb; q.getStateInformation (mb); HerdProcessor o; o.setStateInformation (mb.getData(), (int) mb.getSize()); for (size_t i = 0; i < v.size(); ++i) { auto* a = dynamic_cast<RangedAudioParameter*> (o.getParameters()[(int) i]); const float want = a->convertTo0to1 (a->convertFrom0to1 (v[i])); if (std::abs (a->getValue() - want) > 1e-4f) { kept = false; std::cout << "      " << a->paramID << " " << want << " " << a->getValue() << "\n"; } } }
+        CHECK (kept, "AU: gesicherter Zustand kommt vollstaendig zurueck");
+        std::set<int> ids; std::set<String> names; for (auto* a : q.getParameters()) { ids.insert (static_cast<AudioProcessorParameterWithID*> (a)->paramID.hashCode()); names.insert (a->getName (64)); } CHECK ((int) ids.size() == q.getParameters().size() && names.size() == ids.size(), "AU: jeder Parameter hat eine eigene Nummer und einen eigenen Namen (" << (int) ids.size() << ")");
+    }
+    {   // Monospur in Logic: die AU nimmt mono und gibt stereo aus, die VST3 bleibt wie sie war
+        AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_AudioUnit); HerdProcessor a; AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_VST3); HerdProcessor v; AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_Undefined);
+        AudioProcessor::BusesLayout l; l.inputBuses.add (AudioChannelSet::mono()); l.outputBuses.add (AudioChannelSet::stereo()); CHECK (a.checkBusesLayoutSupported (l) && ! v.checkBusesLayoutSupported (l), "AU: mono hinein, stereo heraus, nur in der AU");
+        a.setBusesLayout (l); a.setRateAndBufferSizeDetails (48000, 256); a.prepareToPlay (48000, 256); a.setParam ("mode", (float) Pong); a.setParam ("wide", 1); a.setParam ("mix", 1); double both = 0, apart = 0; bool dry = true; int64_t pos = 0;
+        for (int i = 0; i < 600; ++i) { AudioBuffer<float> b (2, 256); MidiBuffer mb; for (int k = 0; k < 256; ++k, ++pos) { b.setSample (0, k, pos < 4800 ? 0.4f * (float) std::sin ((double) pos * 0.06) : 0.0f); b.setSample (1, k, 9.0f); } a.processBlock (b, mb); for (int k = 0; k < 256; ++k) { const double x = b.getSample (0, k), y = b.getSample (1, k); dry &= std::abs (x) < 4 && std::abs (y) < 4; both += x * x + y * y; apart += (x - y) * (x - y); } }
+        CHECK (dry && both > 1 && apart > both * 0.3, "AU: PONG springt auch auf einer Monospur von Seite zu Seite (" << String (apart / both, 2) << ")");
+    }
+    {   // COWS: ein Projekt, das vor dem ersten Oeffnen gesichert wurde, darf die Kuehe nicht ausschalten
+        for (int c : { -1, 0, 1 }) { HerdProcessor q; q.cows = c; MemoryBlock mb; q.getStateInformation (mb); HerdProcessor o; o.cows = c == 1 ? 0 : 1; o.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (o.cows == c, "COWS " << c << " kommt aus dem Projekt zurueck"); }
+    }
     if (argc > 1)
     {
         const File dir (argv[1]); dir.createDirectory(); p.sizePercent = 100; p.clearMods();

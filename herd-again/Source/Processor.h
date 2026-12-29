@@ -25,8 +25,8 @@ public:
     void convert (juce::ValueTree&) override;
     bool calmTarget (int t) const override { return t == herd::Repeats; }
     bool skipTarget (int t) const override { return t == herd::TimeA || t == herd::TimeB || t == herd::Mix; }
-    void saveExtra (juce::ValueTree& s) const override { s.setProperty ("cows", cows == 1, nullptr); }
-    void loadExtra (const juce::ValueTree& s) override { cows = (bool) s.getProperty ("cows", true) ? 1 : 0; }
+    void saveExtra (juce::ValueTree& s) const override { if (cows >= 0) s.setProperty ("cows", cows == 1, nullptr); }
+    void loadExtra (const juce::ValueTree& s) override { cows = s.hasProperty ("cows") ? ((bool) s["cows"] ? 1 : 0) : -1; }
     int cows = -1;   // Kuehe im Display: 1 an, 0 aus, -1 wie zuletzt. Kein Parameter, nicht in Presets
     juce::AudioProcessorEditor* createEditor() override;
     herd::Engine engine; std::atomic<double> bpmNow { 120 };

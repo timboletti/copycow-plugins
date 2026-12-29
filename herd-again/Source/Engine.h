@@ -197,7 +197,7 @@ private:
         const double cutoff = s.digi ? 22000 : 14500 * std::pow (2.0, -dirt * 2.8);
         for (int k = 0; k < kEchoes; ++k)
         {
-            auto& h = heads[(size_t) k]; const auto& e = echoes[(size_t) k]; h.want = e.g; if (e.g <= 0) { h.fb = 0; if (h.g < 0.0001f) { h.g = h.soft = 0; h.jump = true; } continue; }
+            auto& h = heads[(size_t) k]; const auto& e = echoes[(size_t) k]; h.want = e.g; if (e.g <= 0) { h.fb = 0; h.dgl = h.dgr = h.dsw = h.dsm = h.dcut = 0; /* sonst wandert das Filter beim Ausklingen weiter und schaukelt sich auf */ if (h.g < 0.0001f) { h.g = h.soft = 0; h.jump = true; } continue; }
             if (jump) h.jump = true; if (h.d != e.d && h.g > 0.0001f && ! h.jump) h.jump = true; const double lfo = t * (1.1 + e.i * 0.13) + k * 1.7;
             const double drift = s.drunk ? std::sin (lfo * 1.9) * 0.45 : 0, ratio = std::pow (2.0, (e.s + drift) / 12); const float pan = std::clamp (e.p + (s.drunk ? (float) std::sin (lfo) * 0.5f * s.v[Wide] : 0.0f), -1.0f, 1.0f); h.T = e.t + (s.drunk ? std::max (-e.t * 0.3, std::sin (lfo * 0.8 + e.i * 2) * 0.022) : 0.0);
             const float glide = h.jump && h.g < 0.0001f ? 1.0f : h.jump ? 0.0f : 0.02f; h.pan += (pan - h.pan) * glide; const float nl = std::cos ((h.pan + 1) * 0.785398f), nr = std::sin ((h.pan + 1) * 0.785398f), ns = 0.7f * (1 - std::abs (h.pan)), nm = soft[Smear] * std::min (1.0f, (float) e.i / 5); h.i = e.i; h.wob = 1 + 0.25f * (float) e.i; h.fb = k == lastA || k == lastB ? 1.0f : 0.0f;

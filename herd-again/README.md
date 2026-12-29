@@ -1,8 +1,9 @@
 # CC HERD-AGAIN
 
-Dual Looping Delay (VST3, macOS). Vier Modi mit je einer eigenen Szene, die Echos pitchen nach hinten weg.
+Dual Looping Delay (VST3 und AU, macOS). Vier Modi mit je einer eigenen Szene, die Echos pitchen nach hinten weg.
 
-- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
+- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`. Besteht die AU Apples `auval` nicht, bricht der Bau ab und es entsteht kein Installer
+- AU: Effekt, `aufx Herd Cpcw`. Codes und Parameter-IDs nie aendern
 - `Source/Engine.h`: Klang. Zwei Baender (A und B), bis zu 24 Lesekoepfe, jedes Echo hat seinen eigenen. Gepitcht wird durch schnelleres oder langsameres Lesen: Der Kopf springt an jedem Anschlag auf seinen Platz zurueck, dazwischen sucht er eine Stelle, an der die Welle gleich weiterlaeuft. Tape darf dabei weit wandern (Echos werden langsamer), DIGI kaum. Das letzte Echo laeuft zurueck aufs Band. Kein fremder Code
 - Klangqualitaet: Lesen mit 48-Punkt-Sinc (Grenze sinkt beim Hochpitchen), Band (`Tape.h`, aus FAT-COW) und Begrenzer 8-fach ueberabgetastet. Die Verzoegerung davon gleichen die Lesekoepfe aus, das Plugin meldet darum 0 Samples. Messwerte: `CowTests klang`
 - `lay()` in `Engine.h` legt die Echos fuer Klang und Bild fest, beide koennen also nicht auseinanderlaufen

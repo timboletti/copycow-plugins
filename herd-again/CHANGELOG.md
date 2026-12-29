@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+### Fixed
+- When an echo dropped out while DIRT, DIGI, STONED or the preset changed in the same moment, its filter could run away and leave noise or silence
+- A project saved before the window was ever open no longer comes back with COWS switched off
+
 ## 1.8.0 (2026-12-29)
 ### New
 - LINK is a slider between TIME A and TIME B now: SAME, 3:4, 2:3, GOLD (the echoes never land together) and FLIP (A longer makes B shorter)

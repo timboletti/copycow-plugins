@@ -14,7 +14,7 @@ Jedes Plugin gibt es als VST3 und AU, geprueft mit `auval`. Regeln: README, Absc
 moo-bius ist ein Effekt mit MIDI-Eingang (`aumf`).
 cow-lapse 1.2.0 ist schon in Arbeit (Zweig `cow-lapse-au`).
 
-Offen: cow-lapse, cowa-bongo, dub-bull, herd-again, milky-way, pan-cow, rumi-nate, tri-moo
+Offen: cow-lapse, cowa-bongo, dub-bull, milky-way, pan-cow, rumi-nate, tri-moo
 
 ## Schalter fuer Animationen
 
@@ -59,4 +59,4 @@ Wird ein Projekt gesichert, bevor das Fenster des Plugins je offen war, steht `c
 Nach dem Laden fehlt dann die Kuh. Loesung: `cows` nur sichern, wenn es 0 oder 1 ist, und beim Laden ohne Eintrag -1 lassen.
 Vorlage: `getStateInformation` und `setStateInformation` in `deja-moo/Source/CowCore.h`.
 
-Offen: herd-again
+Offen:
