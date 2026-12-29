@@ -1,6 +1,6 @@
 # CC MILKY-WAY
 
-Flaechen-Synthesizer (VST3, macOS). Pads from outer grass: jeder Ton ist eine Kopie der Kuh.
+Flaechen-Synthesizer (VST3 und AU, macOS). Pads from outer grass: jeder Ton ist eine Kopie der Kuh.
 
 - Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
 - `ThirdParty/`: Klangkern von Emilie Gillet (Elements, MIT). Eigene Aenderungen sind mit `MILKY-WAY:` markiert

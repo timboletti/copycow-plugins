@@ -1,10 +1,12 @@
-COPYCOW MILKY-WAY 1.4.0
+COPYCOW MILKY-WAY 1.5.0
 Pads from outer grass
 
 INSTALLIEREN
-"CC MILKY-WAY 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MILKY-WAY 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-Instrument-Spur anlegen,
+MILKY-WAY steht dort unter AU-Instrumente, COPYCOW.
 
 SOFORT LOSLEGEN
 MILKY-WAY als Instrument auf eine MIDI-Spur ziehen und Akkorde halten. Bis zu acht Toene
