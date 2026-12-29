@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.2.0 (2026-12-29)
+
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+- DRUNK: the cows miss their notes, find them and sway on, each in her own way
+- STONED: late, dull and sinking. Now and then a cow gets stuck on her note and slides way down
+- SPACED OUT: notes come back as echoes in time with the song, an octave up each time, from cow to cow and side to side
+- A new group of presets called MOOD
+- MILK-SHAKE can move all three
+- You can see it: the cows stagger, chew with red eyes or float above the meadow
+
+### Changed
+- EFFECT, LUCK and OUTPUT moved closer together to make room. Your songs sound the same as before
+
+### Fixed
+- MILK-SHAKE: the shapes that react to hits stopped working when you played keys. They do again
+
 ## 2.1.0 (2026-12-29)
 
 ### New

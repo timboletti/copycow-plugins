@@ -14,7 +14,7 @@ public:
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     trimoo::Settings settings() const;
 
-    int numBanks() const override { return 7; } int numPresets() const override; int bankOf (int) const override; void applyRecipe (int);
+    int numBanks() const override { return 8; } int numPresets() const override; int bankOf (int) const override; void applyRecipe (int);
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;
@@ -39,7 +39,7 @@ public:
     juce::MidiKeyboardState keyboard;                                         // Tasten im Display
 private:
     struct { std::atomic<float>*sound, *v[trimoo::kPerCow], *on, *lock; } p[3];
-    std::atomic<float>*filter, *drive, *chase[3], *attack[3], *wide, *master, *pan[3], *mode, *on;
+    std::atomic<float>*filter, *drive, *chase[3], *attack[3], *wide, *master, *pan[3], *mode, *on, *mood[3];
     std::vector<std::unique_ptr<std::array<juce::uint8, 4096>>> bankStore; std::array<juce::String, 3> bankText;
     void setBank (int bank, const juce::uint8* data);
     int modAt = 0;

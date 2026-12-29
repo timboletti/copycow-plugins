@@ -8,7 +8,7 @@ static const char* const knobNames[kPerCow] = { "Tune", "Harmo", "Timbre", "Morp
 static String shown (int k) { return k == Aux ? String ("Blend") : String (knobNames[k]); }
 const StringArray& TriProcessor::own()
 {
-    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (int k = 0; k < kPerCow; ++k) s.add (String (c) + " " + shown (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); for (auto* c : kCowNames) s.add (String (c) + " PAN"); s.add ("WIDE"); for (auto* c : kCowNames) s.add (String (c) + " ATTACK"); s.add ("COW CHASE"); s.add ("CALF CHASE"); s.add ("MASTER"); jassert (s.size() == kTargets); return s; }(); return a;
+    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (int k = 0; k < kPerCow; ++k) s.add (String (c) + " " + shown (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); for (auto* c : kCowNames) s.add (String (c) + " PAN"); s.add ("WIDE"); for (auto* c : kCowNames) s.add (String (c) + " ATTACK"); s.add ("COW CHASE"); s.add ("CALF CHASE"); s.add ("MASTER"); for (auto* m : kMoodNames) s.add (m); jassert (s.size() == kTargets); return s; }(); return a;
 }
 
 static CowProcessor::Layout makeLayout()
@@ -28,7 +28,7 @@ static CowProcessor::Layout makeLayout()
     }
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "filter", 1 }, "Filter", NormalisableRange<float> (0, 1), 1.0f, AudioParameterFloatAttributes().withLabel ("Hz").withStringFromValueFunction ([] (float v, int) { return String (roundToInt (cutoffHz (v))); })));
     P::knob (l, "drive", "Drive", 0); P::knob (l, "chase", "Cow Chase", 0); P::knob (l, "chase2", "Calf Chase", 0);   // bis 1.4.1 galt "chase" fuer beide
-    P::knob (l, "wide", "Wide", 0); P::knob (l, "master", "Master", 0.75f);
+    P::knob (l, "wide", "Wide", 0); P::knob (l, "master", "Master", 0.75f); P::knob (l, kMoodIds[0], "Drunk", 0); P::knob (l, kMoodIds[1], "Stoned", 0); P::knob (l, kMoodIds[2], "Spaced Out", 0);
     P::choice (l, "mode", "Mode", modes, Split); P::flag (l, "on", "On", true);
     P::addMods (l, TriProcessor::own(), { Harmo, 8 + Timbre, Timbre, 16 + Morph, 8 + Morph, 24, 16 + Timbre, 16 + Harmo });
     return l;
@@ -42,7 +42,7 @@ TriProcessor::TriProcessor() : CowProcessor (makeLayout(), "TRIMOO", own(), 1u <
         auto& q = p[c]; q.sound = raw (soundId (c)); for (int k = 0; k < kPerCow; ++k) q.v[k] = raw (cid (c, knobNames[k]));
         pan[c] = raw (cid (c, "Pan")); attack[c] = raw (cid (c, "Attack")); q.on = raw (cid (c, "On")); q.lock = raw (cid (c, "Lock"));
     }
-    filter = raw ("filter"); drive = raw ("drive"); chase[0] = nullptr; chase[1] = raw ("chase"); chase[2] = raw ("chase2"); wide = raw ("wide"); master = raw ("master"); mode = raw ("mode"); on = raw ("on");
+    filter = raw ("filter"); drive = raw ("drive"); chase[0] = nullptr; chase[1] = raw ("chase"); chase[2] = raw ("chase2"); wide = raw ("wide"); master = raw ("master"); mode = raw ("mode"); on = raw ("on"); for (int k = 0; k < 3; ++k) mood[k] = raw (kMoodIds[k]);
     loadPreset (0);
 }
 
@@ -55,7 +55,7 @@ Settings TriProcessor::settings() const
         for (int k = 0; k < kPerCow; ++k) d.v[(size_t) k] = k == Tune ? q.v[k]->load() / 48.0f + 0.5f : q.v[k]->load();
         d.pan = pan[c]->load(); d.attack = attack[c]->load(); d.chase = c ? chase[c]->load() : 0.0f; d.on = yes (q.on); d.lock = yes (q.lock);
     }
-    s.filter = filter->load(); s.drive = drive->load(); s.wide = wide->load(); s.master = master->load(); s.mode = at (mode, 0, 2); s.on = yes (on); return s;
+    s.filter = filter->load(); s.drive = drive->load(); s.wide = wide->load(); s.master = master->load(); for (int k = 0; k < 3; ++k) s.mood[k] = mood[k]->load(); s.mode = at (mode, 0, 2); s.on = yes (on); return s;
 }
 
 void TriProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitchMask); chunkPos = 0; modAt = 0; envelope = 0; current.fill (0); engine.prepare (sr); setLatencySamples (engine.latency()); }
@@ -66,12 +66,12 @@ void TriProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     keyboard.processNextMidiBuffer (midi, 0, total, true);
     double bpm = 120, ppq = 0; bool playing = false;
     if (auto* ph = getPlayHead()) if (auto q = ph->getPosition()) { if (auto b = q->getBpm()) bpm = jlimit (10.0, 999.0, *b); if (auto x = q->getPpqPosition()) { ppq = *x; playing = q->getIsPlaying(); } }
-    const auto s = settings(); const auto m = modSettings (true); const double perSample = bpm / 60.0 / rate; audio.clear(); auto next = midi.cbegin();
+    auto s = settings(); s.bpm = bpm; const auto m = modSettings (true); const double perSample = bpm / 60.0 / rate; audio.clear(); auto next = midi.cbegin();
     float l[trimoo::Engine::chunk], r[trimoo::Engine::chunk]; const bool stereo = audio.getNumChannels() > 1; const float fall = (float) std::exp (-trimoo::Engine::chunk / (0.08 * rate));
     for (int at = 0; at < total;)
     {
         const int n = jmin (trimoo::Engine::chunk - chunkPos, total - at);
-        for (; next != midi.cend() && (*next).samplePosition < at + n; ++next) { const auto e = (*next).getMessage(); if (e.isNoteOn()) engine.noteOn (e.getNoteNumber(), e.getFloatVelocity(), s); else if (e.isNoteOff()) engine.noteOff (e.getNoteNumber()); else if (e.isAllNotesOff() || e.isAllSoundOff()) engine.allNotesOff(); }
+        for (; next != midi.cend() && (*next).samplePosition < at + n; ++next) { const auto e = (*next).getMessage(); if (e.isNoteOn()) engine.noteOn (e.getNoteNumber(), e.getFloatVelocity(), s); else if (e.isNoteOff()) engine.noteOff (e.getNoteNumber(), s); else if (e.isAllNotesOff() || e.isAllSoundOff()) engine.allNotesOff(); }
         if (chunkPos == 0 && (modAt ^= 1))
         {
             engineMod.process (2.0 * trimoo::Engine::chunk / rate, m, { playing, ppq + at * perSample, bpm }, jmin (1.0f, envelope));
@@ -101,14 +101,16 @@ String TriProcessor::patchName (int bank, float harmo) const { const int i = jli
 
 void TriProcessor::saveExtra (ValueTree& s) const
 {
-    if (moves >= 0) s.setProperty ("moves", moves, nullptr); s.setProperty ("format", 3, nullptr); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
+    if (moves >= 0) s.setProperty ("moves", moves, nullptr); s.setProperty ("format", 4, nullptr); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
     for (int c = 0; c < 3; ++c) { s.removeProperty ("slot" + String (c + 1), nullptr); if (bankText[(size_t) c].isNotEmpty()) s.setProperty ("dx7_" + String (c + 1), bankText[(size_t) c], nullptr); }
 }
-// Projekte bis 2.0.1: 16 statt 30 Notenwerte, NEXT RATE und NEXT DEPTH statt aller acht, und AUX hiess bis 1.4.0 so
+// Projekte bis 2.1.0: die drei Stimmungen gab es noch nicht. Projekte bis 2.0.1: 16 statt 30 Notenwerte, NEXT RATE und NEXT DEPTH statt aller acht, und AUX hiess bis 1.4.0 so
 void TriProcessor::convert (ValueTree& s)
 {
-    if ((int) s.getProperty ("format", 1) >= 3) return; constexpr int oldOwn = 30;
+    const int format = s.getProperty ("format", 1); if (format >= 4) return; constexpr int oldOwn = 30, own210 = 36;
     auto at = [&s] (const String& id) { return s.getChildWithProperty ("id", id); }; auto put = [&] (const String& id, float v) { auto c = at (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
+    for (auto* id : kMoodIds) put (id, 0);
+    if (format == 3) { for (int k = 0; k < 8; ++k) if (auto c = at ("mod" + String (k + 1) + "Target"); c.isValid()) if (const int t = roundToInt ((float) c["value"]); t >= own210) c.setProperty ("value", (float) (t + numOwn - own210), nullptr); return; }   // RATE und DEPTH rutschen hinter die Stimmungen
     for (int k = 0; k < 8; ++k)
     {
         const String id = "mod" + String (k + 1); const int next = (k + 1) % 8;
@@ -212,13 +214,20 @@ const int kept[] = {
     240, 249, 254, 257, 271, 283, 286,
     314, 323, 325, 327, 330, 334, 344,
     367, 369, 376, 378, 404, 413 };
+// Bank MOOD: eine Herde, dazu DRUNK, STONED, SPACED OUT
+struct Trip { const char* name; int recipe; float drunk, stoned, spaced; };
+const Trip trips[] = { { "LAST ORDERS", 122, .55f, 0, 0 }, { "BARN SPINS", 184, .85f, 0, .30f }, { "COUCH COW", 92, 0, .70f, 0 }, { "LATE MILKING", 151, .20f, .85f, 0 },
+    { "COW ON THE MOON", 301, 0, 0, .80f }, { "LOST CALF", 302, .15f, 0, .60f }, { "HAZY HERD", 60, 0, .45f, .65f }, { "HAY FEVER", 361, .60f, .40f, .50f } };
 }
 
-String TriProcessor::bankName (int b) const { return banks[b].name; }
-int TriProcessor::numPresets() const { return numElementsInArray (kept); }
-int TriProcessor::bankOf (int i) const { return i < numPresets() ? kept[i] / perBank : numBanks(); }
-String TriProcessor::presetTitle (int n) const { const int i = kept[n]; return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].h[i % 6].name; }
-void TriProcessor::applyPreset (int n) { applyRecipe (kept[n]); }
+String TriProcessor::bankName (int b) const { return b < 7 ? banks[b].name : "MOOD"; }
+int TriProcessor::numPresets() const { return numElementsInArray (kept) + numElementsInArray (trips); }
+int TriProcessor::bankOf (int i) const { return i < numElementsInArray (kept) ? kept[i] / perBank : i < numPresets() ? 7 : numBanks(); }
+String TriProcessor::presetTitle (int n) const { if (n >= numElementsInArray (kept)) return trips[n - numElementsInArray (kept)].name; const int i = kept[n]; return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].h[i % 6].name; }
+void TriProcessor::applyPreset (int n) 
+{
+    if (n < numElementsInArray (kept)) { applyRecipe (kept[n]); return; } const auto& t = trips[n - numElementsInArray (kept)]; applyRecipe (t.recipe); setParam (kMoodIds[0], t.drunk); setParam (kMoodIds[1], t.stoned); setParam (kMoodIds[2], t.spaced);
+}
 void TriProcessor::applyRecipe (int i)
 {
     const auto& h = banks[i / perBank].h[i % 6]; const auto& m = moods[i % perBank / 6]; const Part* parts[] = { &bulls[h.bull], &cows[h.cow], &calves[h.calf] }; auto lim = [] (float v) { return jlimit (0.0f, 1.0f, v); };
@@ -232,7 +241,7 @@ void TriProcessor::applyRecipe (int i)
     // Breite je Bank: Techno schmal, Dream weit. BULL bleibt in der Mitte, COW und CALF tauschen von Herde zu Herde die Seite
     static const float spread[7] = { .10f, .16f, .14f, .20f, .22f, .20f, .30f }, width[7] = { .12f, .45f, .25f, .20f, .28f, .60f, .50f }; const int b = i / perBank; const float side = i % 2 ? spread[b] : -spread[b];
     setParam (cid (0, "Pan"), 0.5f); setParam (cid (1, "Pan"), 0.5f + side * 0.8f); setParam (cid (2, "Pan"), 0.5f - side); setParam ("wide", width[b]);
-    setParam ("filter", lim (h.filter + m.filter)); setParam ("drive", lim (h.drive + m.drive)); setParam ("chase", h.chase); setParam ("chase2", h.chase);
+    setParam ("filter", lim (h.filter + m.filter)); setParam ("drive", lim (h.drive + m.drive)); setParam ("chase", h.chase); setParam ("chase2", h.chase); for (auto* id : kMoodIds) setParam (id, 0);
 }
 
 void TriProcessor::randomise()
@@ -247,7 +256,7 @@ void TriProcessor::randomise()
         setParam (cid (c, "On"), 1); setParam (cid (c, "Attack"), ! drum && chance (0.25f) ? in (0.1f, 0.45f) : 0.0f);
         setParam (cid (c, "Pan"), c == 0 ? 0.5f : in (0.15f, 0.85f));
     }
-    setParam ("filter", in (0.7f, 1)); setParam ("drive", chance (0.5f) ? in (0, 0.5f) : 0.05f); setParam ("chase", in (0, 0.7f)); setParam ("chase2", in (0, 0.7f)); setParam ("wide", in (0, 0.7f));
+    setParam ("filter", in (0.7f, 1)); setParam ("drive", chance (0.5f) ? in (0, 0.5f) : 0.05f); setParam ("chase", in (0, 0.7f)); setParam ("chase2", in (0, 0.7f)); setParam ("wide", in (0, 0.7f)); for (auto* id : kMoodIds) setParam (id, chance (0.2f) ? in (0.2f, 0.7f) : 0.0f);
     presetName = a[dice (a.size())] + " " + n[dice (n.size())]; dirty = false;
 }
 

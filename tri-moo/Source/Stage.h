@@ -31,7 +31,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         const float dt = 1.0f / 30; if (proc.moves) t += dt; else t = 1; const auto s = proc.settings();
         for (int c = 0; c < 3; ++c)
         {
-            const auto k = (size_t) c; const int h = proc.engine.hits[k]; glow[c] = jmax (0.0f, glow[c] - dt * (1.6f + (1 - s.cow[c].v[trimoo::Decay]) * 3)); duck[c] = jmax (0.0f, duck[c] - dt * 4);
+            const auto k = (size_t) c; const int h = proc.engine.hits[k]; glow[c] = jmax (0.0f, glow[c] - dt * (1.6f + (1 - s.cow[c].v[trimoo::Decay]) * 3)); duck[c] = jmax (0.0f, duck[c] - dt * 4); echo[c] = jmax (proc.engine.echoing[k].load(), echo[c] - dt * 2.5f);
             if (h != seen[c]) { seen[c] = h; if (s.cow[c].on) { glow[c] = proc.engine.strength[k] > 0.8f ? 1.0f : 0.7f; if (c == 0) for (int k : { 1, 2 }) duck[k] = s.cow[k].chase; } }
         }
     }
@@ -62,7 +62,8 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     }
 
     //==========================================================================
-    struct Pose { float jump = 0, duck = 0, mouth = 0, lean = 0, bell = 0; bool chew = false; };
+    struct Pose { float jump = 0, duck = 0, mouth = 0, lean = 0, bell = 0; bool chew = false; float drunk = 0, stoned = 0, spaced = 0; };
+    float mood (int k) const { return jlimit (0.0f, 1.0f, proc.value (trimoo::kMoodIds[k]) + proc.liveOffset (trimoo::kMoodTarget + k)); }
     void paintCow (Graphics& g0, int i, float x, float ground, const Pose& o, float alpha = 1)
     {
         Graphics::ScopedSaveState whole (g0); if (alpha < 1) g0.beginTransparencyLayer (alpha);
@@ -84,7 +85,11 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
             p.dot (6, 12, 13, 7.5f, cowui::rose, true); p.dot (1, 11, 1.7f, 1.7f, cowui::dark); p.dot (11, 11, 1.7f, 1.7f, cowui::dark);
             if (i == 0) { Path q; q.addCentredArc (6, 18, 5, 5, 0, 1.77f, 4.52f, true); Pen { g, cowui::yellow, 2 }.path (q); }
             if (o.chew) { const Pen q { g, Colour (0xff8dff6a), 2 }; q.line ({ 16 + ch, 14, 25 + ch, 10, 29 + ch, 13 }); }
-            const float ey = i == 0 ? 3.2f : i == 1 ? 3.6f : 5.2f; const bool blink = std::fmod (t * 0.7f + (float) i * 1.3f, 3.0f) < 0.1f || alpha < 1; const Pen th { g, line, 2 }; if (blink) { th.line ({ -5, -3, 0, -3 }); th.line ({ 7, -3, 12, -3 }); } else for (float ex : { -2.0f, 9.0f }) { th.dot (ex, -3, ey, ey, Colours::white); th.dot (ex + 1, -3, ey * 0.5f, ey * 0.5f, cowui::dark); }
+            const float ey = i == 0 ? 3.2f : i == 1 ? 3.6f : 5.2f; const bool blink = std::fmod (t * 0.7f + (float) i * 1.3f, 3.0f) < 0.1f || alpha < 1; const Pen th { g, line, 2 }; if (blink) { th.line ({ -5, -3, 0, -3 }); th.line ({ 7, -3, 12, -3 }); } else for (float ex : { -2.0f, 9.0f })
+            {   // DRUNK laesst die Augen kullern, SPACED OUT reisst sie auf, STONED macht sie rot und halb zu
+                const float r = ey * (1 + 0.35f * o.spaced), roll = o.drunk > 0.01f ? t * 5 + (ex > 0 ? 2.0f : 0.0f) : 0, far = r * 0.5f * o.drunk, pr = ey * (0.5f - 0.2f * o.spaced); th.dot (ex, -3, r, r, Colours::white.interpolatedWith (Colour (0xffff7a7a), o.stoned)); th.dot (ex + (1 - o.drunk) + std::cos (roll) * far, -3 + (o.drunk > 0.01f ? std::sin (roll) * far : 0.0f), pr, pr, cowui::dark);
+                if (o.stoned > 0.02f) { const float lid = -3 - r + r * 1.1f * o.stoned; g.setColour (dk); g.fillRect (ex - r - 1, -4 - r, 2 * r + 2, lid + 4 + r); th.line ({ ex - r, lid, ex + r, lid }); }
+            }
             if (i == 0) { const Pen b { g, line, 3 }; b.line ({ -6, -9, 1, -6 }); b.line ({ 13, -9, 7, -6 }); } if (i == 1) { const Pen b { g, line, 1.5f }; b.line ({ -5, -6, -8, -9 }); b.line ({ 12, -6, 15, -9 }); }
         }
         if (o.bell != 0)
@@ -123,17 +128,19 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         g.setColour (violet); g.fillRect (X, gy, (float) PW, 1.5f);
         if (! proc.moves) return;   // COWS aus: nur Welle, Boden und Tasten
         const float hop = gl > 0.5f ? std::sin ((1 - gl) * 6.28318f) : 0; Pose o; o.jump = jmax (0.0f, hop) * (e == 21 ? 22.0f : 11.0f); o.duck = proc.moves ? duck[c] : 0.0f; o.mouth = gl * (e == 15 ? 1.4f : 0.8f); o.lean = e == 17 ? -0.09f - 0.05f * std::sin (t * 3) : 0; o.bell = e == 20 ? std::sin (t * 16) * gl * 0.7f + 0.001f : 0;
+        const float dr = o.drunk = s.on ? mood (0) : 0.0f, st = o.stoned = s.on ? mood (1) : 0.0f, sp = o.spaced = s.on ? mood (2) : 0.0f; o.lean += dr * 0.26f * std::sin (t * (1.7f + 0.4f * (float) c) + (float) c * 2.2f + 1); o.duck += st * 0.25f; o.chew = st > 0.3f; if (sp > 0) { o.jump += sp * (26 + 7 * std::sin (t * 1.3f + (float) c * 1.9f)); g.setColour (cl.withAlpha (0.25f * sp)); g.fillEllipse (cx - 30, gy - 4, 60, 6); }
+        const float sail = 26 * dr * std::sin (t * 1.1f + (float) c * 1.7f), ghost = jmin (1.0f, echo[c] * 1.6f); if (ghost > 0.05f && s.on) { Pose q = o; q.jump += 16 + 14 * (1 - ghost); q.lean = -o.lean; paintCow (g, c, cx + (c % 2 ? 46.0f : -46.0f), gy, q, 0.35f * ghost); }   // Echo von SPACED OUT
         if (! s.on)
         {
             Pose z; z.duck = 0.55f + 0.05f * std::sin (t * 1.5f); paintCow (g, c, cx, gy, z, 0.35f); for (int k = 0; k < 3; ++k) text (g, "Z", cx + 58 + (float) k * 13, 112 - (float) k * 14 - std::sin (t * 2 + (float) k) * 3, cl, 20 + (float) k * 6); return;
         }
         if (e == 7) { Image small (Image::ARGB, 60, 44, true); { Graphics q (small); q.addTransform (AffineTransform::scale (0.36f)); paintCow (q, c, 78, 118, o); } g.setImageResamplingQuality (Graphics::lowResamplingQuality); g.drawImage (small, Rectangle<float> (cx - 78, gy - 118, 60 / 0.36f, 44 / 0.36f)); g.setImageResamplingQuality (Graphics::highResamplingQuality); }
-        else { if (e == 16 || e == 8) { paintCow (g, c, cx - 10 * (0.4f + h), gy, o, 0.25f); paintCow (g, c, cx + 10 * (0.4f + h), gy, o, 0.25f); } paintCow (g, c, cx, gy, o); }
+        else { if (e == 16 || e == 8) { paintCow (g, c, cx - 10 * (0.4f + h), gy, o, 0.25f); paintCow (g, c, cx + 10 * (0.4f + h), gy, o, 0.25f); } paintCow (g, c, cx + sail, gy, o); }
         // davor
         const Pen p { g, cl, 2 };
         if ((e > 1 && e < 5) || e == 10) for (int k = 0, n = e == 10 ? 2 : 6; k < n; ++k)
         { const float R = 46 + (float) (k >> 1) * 13 * (0.6f + tm), a = t * (1.2f + (float) (k % 2) * (1 + std::round (h * 3))) + (float) k * 2.1f; if (k % 2 == 0) { g.setColour (Colour (0xff6a58c4)); g.drawEllipse (cx + 6 - R * 1.35f, 104 - R * 0.55f, R * 2.7f, R * 1.1f, 1); } const float r = 5 + gl * 3; p.dot (cx + 6 + std::cos (a) * R * 1.35f, 104 + std::sin (a) * R * 0.55f, r, r, k % 2 ? pink : cl); }
-        if (e == 14) for (int k = 0; k < 4; ++k) { static const Colour q[] = { rose, yellow, mint, Colour (0xffff9d3d) }; const float top[] = { 82, 88, 100 }, x = cx - 34 + (float) k * 17, y = top[c] - (k == 1 ? h : (float) k * 0.4f) * 8 - (gl > 0.1f ? std::abs (std::sin (t * 14 + (float) k)) * 9 * gl : 0); p.dot (x, y, 6, 6, q[k]); Path b; b.addTriangle (x + 5, y - 2, x + 12, y, x + 5, y + 3); g.fillPath (b); g.setColour (dark); g.fillRect (x + 1, y - 3, 2.4f, 2.4f); }
+        if (e == 14) { Graphics::ScopedSaveState ride (g); g.addTransform (AffineTransform::rotation (o.lean).scaled (1 + o.duck * 0.12f, 1 - o.duck * 0.3f).translated (cx + sail, gy - o.jump)); g.addTransform (AffineTransform::translation (-cx, -gy)); for (int k = 0; k < 4; ++k) { static const Colour q[] = { rose, yellow, mint, Colour (0xffff9d3d) }; const float top[] = { 82, 88, 100 }, x = cx - 34 + (float) k * 17, y = top[c] - (k == 1 ? h : (float) k * 0.4f) * 8 - (gl > 0.1f ? std::abs (std::sin (t * 14 + (float) k)) * 9 * gl : 0); p.dot (x, y, 6, 6, q[k]); Path b; b.addTriangle (x + 5, y - 2, x + 12, y, x + 5, y + 3); g.fillPath (b); g.setColour (dark); g.fillRect (x + 1, y - 3, 2.4f, 2.4f); } }   // die Voegel sitzen auf der Kuh und gehen mit
         if (e == 15 && gl > 0.06f) { const String q = "M" + String::repeatedString ("O", 2 + roundToInt (s.v[trimoo::Decay] * 5)); const float wd = widthOf (pixel (26), q), x = X + 14, al = jmin (1.0f, gl * 2); g.setColour (cream.withAlpha (al)); g.fillRoundedRectangle (x, 80, wd + 14, 27, 6); Path b; b.startNewSubPath (x + wd - 6, 104); b.lineTo (x + wd + 16, 110); b.lineTo (x + wd + 6, 96); g.fillPath (b); text (g, q, x + 7, 101, dark.withAlpha (al), 26); }
         if (e == 16) for (int k = 0; k < 14; ++k) { const float a = t * (float) (2 + k % 3) + (float) k * 2.4f, x = cx + 10 + std::cos (a) * (float) (30 + k * 6), y = 98 + std::sin (a * 1.7f + (float) k) * (18 + h * 26); g.setColour (cream); g.fillRect (x, y, 3.0f, 3.0f); g.setColour (Colour (0xffb79bff).withAlpha (0.8f)); g.fillRect (x - 2, y - 2, 3.0f, 1.5f); g.fillRect (x + 2, y - 2, 3.0f, 1.5f); }
         if (e == 17) for (int k = 0; k < 9; ++k) { const float x = X + PW + 40 - std::fmod (t * (90 + tm * 160) + (float) k * 77, (float) PW + 80), y = 54 + (float) k * 11; Path q; q.startNewSubPath (x, y); q.quadraticTo (x + 20, y - 6, x + 44, y); g.setColour (Colour (0xffd9d0ff).withAlpha (0.3f + gl * 0.6f)); g.strokePath (q, PathStrokeType (2)); }
@@ -217,5 +224,5 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     void fileDragEnter (const StringArray&, int, int) override { dropping = true; } void fileDragExit (const StringArray&) override { dropping = false; }
     void filesDropped (const StringArray& f, int x, int) override { dropping = false; for (int c = 0; c < 3; ++c) if (x < panelX[c] + PW) { which = c; break; } if (dxBank() < 0) setSound (which, 7); load (jmax (0, dxBank()), File (f[0])); proc.hear (which); }
 
-    TriEditor& ed; TriProcessor& proc; trimoo::PlaitsVoice demo; struct { int key = -1; std::array<float, 256> y {}; } waves[3]; Path iconLine[24], iconFill[24]; float t = 0, glow[3] {}, duck[3] {}, nameW[3] {}, ribbonAt = 0; int seen[3] {}, which = 0, ribbonCow = -1, ribbonShown = -1; View view = Main; uint32 ribbonUntil = 0; int keyNote = -1; bool dropping = false; std::unique_ptr<FileChooser> chooser;
+    TriEditor& ed; TriProcessor& proc; trimoo::PlaitsVoice demo; struct { int key = -1; std::array<float, 256> y {}; } waves[3]; Path iconLine[24], iconFill[24]; float t = 0, glow[3] {}, echo[3] {}, duck[3] {}, nameW[3] {}, ribbonAt = 0; int seen[3] {}, which = 0, ribbonCow = -1, ribbonShown = -1; View view = Main; uint32 ribbonUntil = 0; int keyNote = -1; bool dropping = false; std::unique_ptr<FileChooser> chooser;
 };

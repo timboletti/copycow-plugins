@@ -1,10 +1,12 @@
-COPYCOW TRI-MOO 2.1.0
+COPYCOW TRI-MOO 2.2.0
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 2.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
-Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+"CC TRI-MOO 2.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+Software-Instrument-Spur anlegen, TRI-MOO steht dort unter AU-Instrumente, COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
+ganz unten "Trotzdem oeffnen".
 
 HINWEISE
 Mit der Maus kurz ueber einem Regler, Knopf oder Feld stehen bleiben: Dann steht da, was er macht.
@@ -40,6 +42,13 @@ CHASE     jeder Schlag vom BULL duckt COW und CALF, fuer beide einzeln einstellb
 MASTER    Gesamtlautstaerke, Doppelklick: 0 dB, ganz rechts +6 dB. Der Pegel ganz oben zeigt links
           und rechts. Wird das letzte Feld rot, ist es zu laut. Anklicken nennt die lauteste Stelle.
           Presets und RANDOM lassen MASTER stehen
+
+MOOD
+Drei Regler, frei mischbar. Ganz links ist aus.
+DRUNK       die Kuehe treffen den Ton erst daneben, finden ihn und schwanken weiter. BULL am wenigsten
+STONED      kommt spaet, wird dumpf, sackt im Ton ab. Ab und zu bleibt COW oder CALF haengen
+SPACED OUT  jede Note kommt bis zu viermal als Echo wieder, im Takt, jedes Mal eine Oktave hoeher,
+            von Kuh zu Kuh und von Seite zu Seite
 
 PRESETS
 Name im Display anklicken: Liste nach Stilrichtungen. RANDOM wuerfelt.
