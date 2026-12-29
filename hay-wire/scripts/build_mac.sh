@@ -63,6 +63,28 @@ echo "== Signieren (ad hoc) und verpacken =="
 VST3="$BUILD/mac/HAYWIRE_artefacts/Release/VST3/$NAME.vst3"
 AU="$BUILD/mac/HAYWIRE_artefacts/Release/AU/$NAME.component"
 for P in "$VST3" "$AU"; do xattr -cr "$P"; codesign --force --deep --sign - "$P"; codesign --verify --deep --strict "$P"; done
+echo "== Apples AU-Pruefung (auval) =="
+# macOS prueft nur, was in einem Plug-in-Ordner liegt. Die Kopie liegt dort nur fuer die Dauer der Pruefung.
+# Ohne bestandene Pruefung entsteht kein Installer.
+PROBE="$HOME/Library/Audio/Plug-Ins/Components/$NAME.component"
+trap 'rm -rf "$PROBE"' EXIT
+trap 'exit 1' INT TERM HUP
+mkdir -p "$(dirname "$PROBE")"; rm -rf "$PROBE"; ditto "$AU" "$PROBE"
+BESTANDEN=0
+for V in 1 2 3 4; do   # kurz nach dem Kopieren kennt macOS die AU manchmal noch nicht
+  killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 4
+  if auval -v aumu Hayw Cpcw > "$BUILD/auval.txt" 2>&1; then BESTANDEN=1; break; fi
+  grep -qi "didn't find the component" "$BUILD/auval.txt" || break
+done
+if [ $BESTANDEN = 0 ] || ! grep -q "AU VALIDATION SUCCEEDED" "$BUILD/auval.txt"; then
+  grep -n -i -B3 "error\|fail" "$BUILD/auval.txt" | head -60 || true; tail -40 "$BUILD/auval.txt"
+  echo "auval NICHT bestanden, es entsteht kein Installer."; exit 1
+fi
+if grep -q "Component Version:" "$BUILD/auval.txt" && ! grep "Component Version:" "$BUILD/auval.txt" | grep -qF "$VERSION"; then
+  grep "Component Version:" "$BUILD/auval.txt"; echo "auval hat eine andere Version geprueft als $VERSION."; exit 1
+fi
+echo "auval bestanden"
+rm -rf "$PROBE"; killall -9 AudioComponentRegistrar 2>/dev/null || true
 rm -rf "$DIST"; mkdir -p "$DIST"
 STAGE=$(mktemp -d)
 mkdir -p "$STAGE/pkg/Library/Audio/Plug-Ins/VST3" "$STAGE/pkg/Library/Audio/Plug-Ins/Components" "$STAGE/zip"
@@ -88,11 +110,10 @@ rm -rf "$STAGE"
 if [ $INSTALL = 1 ]; then
   echo "== Installieren fuer diesen Benutzer =="
   P="$HOME/Library/Audio/Plug-Ins"; mkdir -p "$P/VST3" "$P/Components"
+  trap - EXIT
   rm -rf "$P/VST3/$NAME.vst3" "$P/Components/$NAME.component"
   ditto "$VST3" "$P/VST3/$NAME.vst3"; ditto "$AU" "$P/Components/$NAME.component"
   killall -9 AudioComponentRegistrar 2>/dev/null || true
-  echo "== Apples AU-Pruefung =="
-  if auval -v aumu Hayw Cpcw > "$BUILD/auval.txt" 2>&1; then echo "auval bestanden"; else echo "ACHTUNG: auval meldet Fehler, siehe build/auval.txt"; fi
 fi
 echo; echo "FERTIG. Dateien zum Weitergeben: $DIST"
 [ $INSTALL = 1 ] && echo "In Ableton: Einstellungen > Plug-Ins > neu scannen." || true
