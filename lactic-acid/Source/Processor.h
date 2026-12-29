@@ -65,7 +65,7 @@ private:
     void touched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     std::array<std::atomic<float>*, acid::kTargets> knobs {};
-    struct { std::atomic<float>*square, *subSquare, *synth, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *hold, *moo, *unit, *vol, *div; } p {};
+    struct { std::atomic<float>*square, *subSquare, *synth, *input, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *hold, *moo, *unit, *vol, *div; } p {};
     mutable juce::SpinLock lock; acid::Bank bank, original;
     acid::Bank mine; acid::Runner runner; acid::Rng chance { 20261228 };   // mine: Stand des Audio-Threads
     std::array<Event, 128> queue {}; std::atomic<bool> cutting { false };   // cutting: MILK-SHAKE bewegt TONES oder STEPS

@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.5.0
+COPYCOW LACTIC-ACID 1.6.0
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, LACTIC-ACID steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -66,7 +66,8 @@ DRUNK      torkelt um den Takt und verspielt sich
 STONED     spaet dran, laesst Noten haengen und vergisst welche
 SPACED OUT Oktavspruenge und Echo-Noten in den Luecken
            Alle drei sind Regler: links nuechtern, rechts voellig daneben. Sie lassen sich mischen und mit MAP bewegen
-MIDI/SYNTH SYNTH spielt den eingebauten Klang. MIDI ist still und spielt nur andere Synths
+INPUT      SEQ: der Sequencer spielt den Synth. MIDI: der Sequencer ruht, das Display ist gedimmt,
+           und deine eigenen Noten spielen ihn, auch wenn der Song laeuft
 MASTER     Lautstaerke. Presets lassen sie in Ruhe
 
 BEST BEFORE
@@ -77,13 +78,14 @@ ANDERE SYNTHS SPIELEN
 Eine zweite MIDI-Spur mit dem Synth anlegen, bei "MIDI From" die Spur mit LACTIC-ACID waehlen
 und darunter CC LACTIC-ACID. Monitor auf In. Accents haben Anschlag 127, alle anderen 84.
 Slides ueberlappen, der andere Synth braucht dafuer Legato oder Glide.
+Soll nur der andere Synth klingen: MASTER ganz nach links.
 Logic Pro (ab 10.8): zweite Software-Instrument-Spur anlegen und dort im Inspektor bei "Internal MIDI In"
-unter den Instrument-Ausgaengen LACTIC-ACID waehlen. GarageBand gibt MIDI nicht an andere Spuren weiter,
-dort den Schalter auf SYNTH lassen.
+unter den Instrument-Ausgaengen LACTIC-ACID waehlen. GarageBand gibt MIDI nicht an andere Spuren weiter.
 
 MIT TASTEN SPIELEN
 Laeuft der Song, verschiebt eine gehaltene Taste die ganze Line, C3 ist unveraendert.
-Steht der Song, spielen die Tasten direkt den Synth, gebundene Tasten gleiten.
+Steht der Song oder INPUT auf MIDI, spielen die Tasten direkt den Synth. Gebundene Tasten gleiten,
+fest angeschlagene (ab 101) sind Accents.
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade rechts auf. Jeder Modulator steht neben seinen Reglern.

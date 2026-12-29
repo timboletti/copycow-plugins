@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 (2026-12-29)
+### New
+- INPUT switch with SEQ and MIDI. On MIDI the sequencer rests, its display dims and your own notes play the synth, also while the song is running
+### Changed
+- INPUT replaces the old MIDI / SYNTH switch. Notes still go out to other synths, turn MASTER down if you only want to hear those. Old projects that were silent stay silent
+
 ## 1.5.0 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3

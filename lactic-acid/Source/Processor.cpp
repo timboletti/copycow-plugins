@@ -9,7 +9,8 @@ static CowProcessor::Layout makeLayout()
     CowProcessor::Layout l; using P = CowProcessor; const char* names[kTargets] = { "Cutoff", "Resonance", "Envelope", "Decay", "Sub", "Accent Punch", "Drive", "", "Notes", "Accents", "Slides", "Slide Time", "Swing", "Mutate", "Drunk", "Stoned", "Spaced Out", "Phaser", "Phaser Low Cut", "Echo", "Reverb", "Reverb Time", "", "" };
     const float def[kTargets] = { .34f, .72f, .58f, .38f, .25f, .7f, .15f, 0, 13.0f / 16, 6.0f / 16, 5.0f / 16, 4.0f / 11, 0, 0, 0, 0, 0, .25f, .5624f, .25f, .2f, .4f, 0, 0 }; const int steps[kTargets] = { 0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 16, 11, 8, 8 };
     for (int k = 0; k < kTargets; ++k) if (*kIds[k]) l.add (std::make_unique<AudioParameterFloat> (ParameterID { kIds[k], 1 }, names[k], steps[k] ? NormalisableRange<float> (0, 1, 1.0f / (float) steps[k]) : NormalisableRange<float> (0, 1), def[k], P::percent()));
-    P::knob (l, "vol", "Master", .75f); P::flag (l, "sq", "Square", false); P::flag (l, "subsq", "Sub Square", false); P::flag (l, "synth", "Synth", true); P::flag (l, "chain", "Chain", false);
+    P::knob (l, "vol", "Master", .75f); P::flag (l, "sq", "Square", false); P::flag (l, "subsq", "Sub Square", false); P::flag (l, "synth", "Synth", true);   // seit 1.6 ohne Schalter, bleibt fuer alte Automationen
+    P::choice (l, "input", "Input", { "SEQ", "MIDI" }, 0); P::flag (l, "chain", "Chain", false);
     P::flag (l, "kt", "Keep Tones", false); P::flag (l, "kr", "Keep Beat", false); P::flag (l, "hold", "Accent Hold", false); P::flag (l, "moo", "Moo", false);
     P::choice (l, "char", "Character", StringArray (kCharNames, 5), 0); P::choice (l, "ty", "Drive Type", StringArray (kTypeNames, 3), 0); P::choice (l, "style", "Style", StringArray (kStyleNames, kStyles), 0); P::choice (l, "pr", "Phaser Rate", StringArray (kSweepNames, kSweeps), place (kSweepSteps, 32)); P::choice (l, "et", "Echo Time", StringArray (kEchoNames, kEchos), place (kEchoSteps, 3));
     StringArray scales, units; for (auto& s : kScale) scales.add (s.name); for (auto& u : kUnit) units.add (u.date);
@@ -19,7 +20,7 @@ static CowProcessor::Layout makeLayout()
 AcidProcessor::AcidProcessor() : CowProcessor (makeLayout(), "LACTICACID", own(), Pitch)
 {
     auto raw = [this] (const char* id) { auto* q = apvts.getRawParameterValue (id); jassert (q); return q; }; static std::atomic<float> none { 0 }; for (size_t k = 0; k < kTargets; ++k) knobs[k] = *kIds[k] ? raw (kIds[k]) : &none;
-    p = { raw ("sq"), raw ("subsq"), raw ("synth"), raw ("char"), raw ("ty"), raw ("style"), raw ("pr"), raw ("et"), raw ("key"), raw ("scale"), raw ("pat"), raw ("chain"), raw ("kt"), raw ("kr"), raw ("hold"), raw ("moo"), raw ("unit"), raw ("vol"), raw ("div") };
+    p = { raw ("sq"), raw ("subsq"), raw ("synth"), raw ("input"), raw ("char"), raw ("ty"), raw ("style"), raw ("pr"), raw ("et"), raw ("key"), raw ("scale"), raw ("pat"), raw ("chain"), raw ("kt"), raw ("kr"), raw ("hold"), raw ("moo"), raw ("unit"), raw ("vol"), raw ("div") };
     loadPreset (0); mine = bank;
 }
 Play AcidProcessor::play (const float* o) const
@@ -76,14 +77,15 @@ void AcidProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     ScopedNoDenormals noDenormals; const int total = audio.getNumSamples(); audio.clear(); in.clear(); in.swapWith (midi); if (total == 0 || audio.getNumChannels() == 0) return;
     double bpm = 120, ppq = 0; bool playing = false; if (auto* ph = getPlayHead()) if (auto q = ph->getPosition()) { if (auto b = q->getBpm()) bpm = jlimit (10.0, 999.0, *b); if (auto t = q->getPpqPosition()) { ppq = *t; playing = q->getIsPlaying(); } }
     bpmNow.store (bpm, std::memory_order_relaxed); const double perSample = bpm / 60 / rate; { const SpinLock::ScopedTryLockType l (lock); if (l.isLocked()) mine = bank; }
-    if (playing != wasPlaying) { silence (midi, 0); expected = -1e9; heldKey = -1; keys.clear(); played = -1; }
+    const bool seq = playing && p.input->load() < .5f;   // INPUT auf MIDI: der Sequencer ruht, Tasten spielen den Synth immer direkt
+    if (seq != wasPlaying) { silence (midi, 0); expected = -1e9; heldKey = -1; keys.clear(); played = -1; }
     if (const int d = kDiv[roundToInt (p.div->load())]; d != div) { div = d; expected = -1e9; }   // anderes Raster: ab dem naechsten Schritt neu einteilen
-    if (playing && std::abs (ppq - expected) > .02)   // Start, Sprung, Loop
+    if (seq && std::abs (ppq - expected) > .02)   // Start, Sprung, Loop
     {
         int keep = 0; for (int i = 0; i < queued; ++i) { const auto& e = queue[(size_t) i]; bool drop = e.ahead; if (e.kind == Event::Off) { bool on = false; for (int j = 0; j < queued; ++j) if (queue[(size_t) j].kind == Event::On && queue[(size_t) j].id == e.id) on = true; drop = on; } if (! drop) queue[(size_t) keep++] = e; }
         queued = keep; nextStep = (int64) std::ceil (ppq * div - 1e-6); runner.reset();
     }
-    wasPlaying = playing; running.store (playing, std::memory_order_relaxed); expected = ppq + total * perSample;
+    wasPlaying = seq; running.store (seq, std::memory_order_relaxed); expected = ppq + total * perSample;
 
     const auto m = modSettings (true); { bool c = false; for (auto& x : m.slot) for (int t : { (int) Tones, (int) Steps }) c = c || std::abs (milkshake::amount (x, t)) > .004f; cutting.store (c); } auto ev = in.cbegin(); std::array<float, 32> l {}, r {}; const float fall = (float) std::exp (-32.0 / (.25 * rate));
     for (int at = 0; at < total;)
@@ -91,25 +93,25 @@ void AcidProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
         const int n = jmin (32 - chunkPos, total - at); const double here = ppq + at * perSample;
         for (; ev != in.cend() && (*ev).samplePosition < at + n; ++ev)
         {
-            // Song laeuft: Tasten verschieben die Line, C3 = unveraendert. Song steht: die Tasten spielen den Synth
+            // Der Sequencer spielt: Tasten verschieben die Line, C3 = unveraendert. Sonst spielen sie den Synth
             const auto msg = (*ev).getMessage(); const int k = msg.getNoteNumber();
             if (msg.isNoteOn())
             {
-                keys.addIfNotAlreadyThere (k); if (playing) heldKey = k; else { Event e; e.at = clock; e.note = k; e.id = ++ids; e.acc = msg.getVelocity() > 100; e.slide = keys.size() > 1; fire (e, midi, at); } played = k;
+                keys.addIfNotAlreadyThere (k); if (seq) heldKey = k; else { Event e; e.at = clock; e.note = k; e.id = ++ids; e.acc = msg.getVelocity() > 100; e.slide = keys.size() > 1; fire (e, midi, at); } played = k;
             }
             else if (msg.isNoteOff())
             {
-                keys.removeFirstMatchingValue (k); if (playing) heldKey = keys.isEmpty() ? -1 : keys.getLast();
+                keys.removeFirstMatchingValue (k); if (seq) heldKey = keys.isEmpty() ? -1 : keys.getLast();
                 else { if (sounding[(size_t) k] > 0) { sounding[(size_t) k] = 0; midi.addEvent (MidiMessage::noteOff (1, k), at); } if (keys.isEmpty()) engine.voice.off(); else if (played == k && p.synth->load() > .5f) engine.voice.on (440 * std::pow (2.0, (keys.getLast() - 69) / 12.0), false, true); }
                 played = keys.isEmpty() ? -1 : keys.getLast();
             }
-            else if (msg.isAllNotesOff() || msg.isAllSoundOff()) { keys.clear(); heldKey = -1; played = -1; if (! playing) silence (midi, at); }
+            else if (msg.isAllNotesOff() || msg.isAllSoundOff()) { keys.clear(); heldKey = -1; played = -1; if (! seq) silence (midi, at); }
         }
         if (chunkPos == 0)
         {
             envelope *= fall; engineMod.process (32.0 / rate, m, { playing, here, bpm }, envelope); for (int t = 0; t < numOwn; ++t) offsets[(size_t) t].store (current[(size_t) t] = engineMod.offset (t), std::memory_order_relaxed);
         }
-        if (playing) schedule (here, perSample, n, play (current.data()));
+        if (seq) schedule (here, perSample, n, play (current.data()));
         // ACCENT gehalten: sofort halb da, nach einem Takt ganz. Losgelassen ist es gleich wieder weg
         if (p.hold->load() > .5f) squeeze = jmin (1.0f, jmax (squeeze, .4f) + (float) n * .6f / (float) (rate * 240 / bpm)); else squeeze *= (float) std::exp (-n / (.03 * rate)); if (squeeze < .001f) squeeze = 0;
         auto t = tone (current.data(), bpm); t.squeeze = squeeze; t.pitch = engineMod.semitones(); { const auto q = play(); t.mooHz = 440 * std::pow (2.0, (q.note (0, mine[(size_t) q.cur].sh) + (heldKey < 0 ? 0 : heldKey - 60) - 57) / 12.0); while (t.mooHz > 240) t.mooHz /= 2; while (t.mooHz < 85) t.mooHz *= 2; }
@@ -146,7 +148,7 @@ void AcidProcessor::randomise()
 int AcidProcessor::numBanks() const { return kBanks; } int AcidProcessor::bankSize (int b) const { return (int) presetBanks()[(size_t) b].r.size(); } String AcidProcessor::bankName (int b) const { return presetBanks()[(size_t) b].name; }
 static const Recipe& recipe (int n) { for (auto& b : presetBanks()) { if (n < (int) b.r.size()) return b.r[(size_t) n]; n -= (int) b.r.size(); } return presetBanks()[0].r[0]; }
 String AcidProcessor::presetTitle (int n) const { return recipe (n).name; }
-// Tonart, MASTER, MIDI/SYNTH, Exemplar und Pattern A bis D bleiben, wie sie sind
+// Tonart, MASTER, INPUT, Exemplar und Pattern A bis D bleiben, wie sie sind
 void AcidProcessor::applyPreset (int n)
 {
     const auto& r = recipe (n); auto pc = [] (int v) { return (float) v / 100; }; const char* ids[] = { "cut", "res", "env", "dec", "acc", "drv", "sub", "pa", "pl", "ea", "ra", "rt" }; for (int i = 0; i < 12; ++i) setParam (ids[i], pc (r.knob[i]));
@@ -167,12 +169,15 @@ static bool unpack (const String& s, Pattern& q)
     auto t = StringArray::fromTokens (s, " ", ""); if (t.size() != 5 + kSteps * 5) return false; q.P = jlimit (1, kSteps, t[0].getIntValue()); q.R = jlimit (1, kSteps, t[1].getIntValue()); q.sh = jlimit (-12, 12, t[2].getIntValue()); q.seed = (uint32) t[3].getLargeIntValue(); q.hand = t[4] == "1";
     for (int i = 0; i < kSteps; ++i) { const int k = 5 + i * 5; q.t[(size_t) i] = jlimit (0, kTop, t[k].getIntValue()); q.s[(size_t) i] = { t[k + 1].getFloatValue(), t[k + 2].getFloatValue(), t[k + 3].getFloatValue(), t[k + 4] == "1" }; } return true;
 }
-void AcidProcessor::saveExtra (ValueTree& s) const { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { s.setProperty ("line" + String (k), pack (bank[(size_t) k]), nullptr); s.setProperty ("undo" + String (k), pack (original[(size_t) k]), nullptr); } s.setProperty ("timings", 4, nullptr); }
+void AcidProcessor::saveExtra (ValueTree& s) const { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { s.setProperty ("line" + String (k), pack (bank[(size_t) k]), nullptr); s.setProperty ("undo" + String (k), pack (original[(size_t) k]), nullptr); } s.setProperty ("timings", 5, nullptr); }
 // Projekte bis 1.3: DRUNK, STONED und SPACED OUT waren Schalter mit gemeinsamer Staerke DOSE. Bis 1.2: MILK-SHAKE hatte 16 Notenwerte statt 30 und nur NEXT RATE und NEXT DEPTH statt aller acht
 void AcidProcessor::convert (ValueTree& s)
 {
-    const int was = s.getProperty ("timings", 1); if (was >= 4) return; constexpr int oldOwn = 20, own13 = 22, dose13 = 14;
+    const int was = s.getProperty ("timings", 1); if (was >= 5) return; constexpr int oldOwn = 20, own13 = 22, dose13 = 14;
     auto at = [&s] (const String& id) { return s.getChildWithProperty ("id", id); }; auto put = [&] (const String& id, float v) { auto c = at (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
+    // Bis 1.5 machte ein Schalter den eigenen Klang stumm. Das uebernimmt jetzt MASTER, damit alte Projekte still bleiben
+    if (auto c = at ("synth"); c.isValid() && (float) c["value"] < .5f) { c.setProperty ("value", 1.0f, nullptr); put ("vol", 0); }
+    if (was >= 4) return;
     if (was < 3) for (int k = 0; k < 8; ++k)
     {
         const String id = "mod" + String (k + 1); const int next = (k + 1) % 8;
