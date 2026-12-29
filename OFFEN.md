@@ -14,7 +14,7 @@ Jedes Plugin gibt es als VST3 und AU, geprueft mit `auval`. Regeln: README, Absc
 moo-bius ist ein Effekt mit MIDI-Eingang (`aumf`), lactic-acid gibt MIDI aus (erst Tim fragen).
 cow-lapse 1.2.0 ist schon in Arbeit (Zweig `cow-lapse-au`).
 
-Offen: cow-lapse, cowa-bongo, dub-bull, hay-hat, herd-again, lactic-acid, milky-way,
+Offen: cow-lapse, cowa-bongo, dub-bull, herd-again, lactic-acid, milky-way,
 moo-bius, pan-cow, rumi-nate, tri-moo
 
 ## Schalter fuer Animationen

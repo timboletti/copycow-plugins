@@ -4,9 +4,10 @@
 #include "Beat.h"
 namespace hay
 {
-struct Preset { const char* name; const char* open; const char* closed; int ot, ct; float swing, human; float o[4], c[4]; float ow, cw; float drunk, stoned, spaced; int fill; };   // o: TUNE DECAY COLOR DIRT, c: TUNE DECAY COLOR TAK, dann WIDE
+struct PresetLayer { int type = 0; float t = .5f, d = .5f, c = .2f, pan = .5f, l = 0; };
+struct Preset { const char* name; const char* open; const char* closed; int ot, ct; float swing, human; float o[4], c[4]; float ow, cw; float drunk, stoned, spaced; int fill; PresetLayer ly[2] = {}; };   // o: TUNE DECAY COLOR DIRT, c: TUNE DECAY COLOR TAK, dann WIDE
 struct Bank { const char* name; int size; };
-inline const Bank kBanks[] = { { "HOUSE", 14 }, { "TECHNO", 14 }, { "MACHINE", 12 }, { "BROKEN", 12 }, { "ODD", 12 } };
+inline const Bank kBanks[] = { { "HOUSE", 14 }, { "TECHNO", 14 }, { "MACHINE", 12 }, { "BROKEN", 12 }, { "ODD", 12 }, { "LAYERS", 12 } };
 inline const Preset kPresets[] = {
     // HOUSE
     { "FIRST HAY",        "..X...X...X...X.", "xo.oxo.oxo.oxo.x", 3, 4, .30f, .12f, { .44f, .50f, .30f, .60f }, { .52f, .36f, .35f, .50f }, .25f, .10f, 0, 0, 0, 0 },
@@ -76,6 +77,19 @@ inline const Preset kPresets[] = {
     { "TAPE WORM",        "..x...x...x...x.", "x.x.x.x.x.x.x.x.", 5, 5, .20f, .20f, { .30f, .64f, .30f, .70f }, { .34f, .40f, .30f, .50f }, .30f, .20f, .20f, .80f, 0, 3 },
     { "WIND CHIMES",      "..x.....x....x..", "x...x.x...x...x.", 8, 6, .10f, .25f, { .80f, .30f, 0, .05f }, { .85f, .40f, 0, .10f }, .80f, .60f, 0, 0, .45f, 1 },
     { "CRICKET NIGHT",    "................", "3..3..2...3..2..", 4, 4, 0, .30f, { .60f, .40f, .30f, .20f }, { .90f, .16f, .10f, .05f }, .50f, .80f, 0, 0, .30f, 4 },
-    { "BEE SWARM",        "................", "2323232323232324", 7, 7, 0, .20f, { .60f, .30f, .10f, .40f }, { .80f, .14f, .05f, .30f }, .50f, .90f, .30f, 0, 0, 0 } };
+    { "BEE SWARM",        "................", "2323232323232324", 7, 7, 0, .20f, { .60f, .30f, .10f, .40f }, { .80f, .14f, .05f, .30f }, .50f, .90f, .30f, 0, 0, 0 },
+    // LAYERS
+    { "TWO COWS WIDE",    "..X...X...X...X.", "xo.oxo.oxo.oxo.x", 0, 4, .20f, .10f, { .48f, .50f, .15f, .50f }, { .54f, .30f, .30f, .50f }, 0, .10f, 0, 0, 0, 0, { { 1, .46f, .46f, .20f, .05f, .55f }, { 1, .55f, .46f, .20f, .95f, .55f } } },
+    { "BELL TOWER",       "..X...X...X...X.", "x.xxx.xxx.xxx.xx", 3, 1, .25f, .08f, { .42f, .42f, .25f, .60f }, { .52f, .28f, .20f, .40f }, .15f, .10f, 0, 0, 0, 2, { { 8, .55f, .42f, .05f, .35f, .48f }, {} } },
+    { "RUST AND SILK",    "......X.......X.", "xoxxoxxoxoxxoxxo", 0, 5, .30f, .12f, { .38f, .55f, .10f, .90f }, { .48f, .32f, .30f, .50f }, .10f, .10f, 0, 0, 0, 0, { { 4, .60f, .62f, .30f, .30f, .60f }, { 7, .62f, .20f, .10f, .72f, .45f } } },
+    { "TIN ROOF RAIN",    "..x..x..x...x.x.", "ooxoooxoooxooox2", 5, 7, .10f, .18f, { .44f, .40f, .30f, .40f }, { .60f, .20f, .10f, .30f }, .20f, .40f, 0, 0, .20f, 4, { { 7, .70f, .24f, .05f, .15f, .50f }, { 6, .66f, .28f, .05f, .85f, .45f } } },
+    { "MAINROOM MOO",     "..X...X...X...X.", "xxxxxxxxxxxxxxxx", 1, 1, 0, .05f, { .50f, .50f, .25f, .45f }, { .58f, .22f, .20f, .50f }, .20f, .10f, 0, 0, 0, 0, { { 0, .40f, .54f, .10f, .50f, .55f }, { 4, .66f, .60f, .60f, .50f, .50f } } },
+    { "CATHEDRAL CALF",   "X.......X.......", "....x.......x...", 4, 4, 0, .06f, { .40f, .78f, .35f, .20f }, { .60f, .30f, .40f, .20f }, .40f, .50f, 0, 0, .40f, 2, { { 8, .36f, .60f, .05f, .20f, .45f }, { 6, .30f, .62f, .10f, .80f, .42f } } },
+    { "DIRTY HALO",       "..X...X...X..xX.", "xoxoxoxXxoxoxo2X", 3, 3, .40f, .20f, { .38f, .48f, .30f, .95f }, { .44f, .30f, .30f, .65f }, 0, 0, 0, 0, 0, 4, { { 4, .70f, .50f, .10f, .10f, .52f }, { 4, .74f, .50f, .10f, .90f, .52f } } },
+    { "COPPER SHUFFLE",   "..x...x...x...x.", "XxxxXxxxXxxxXxxx", 2, 2, .80f, .14f, { .52f, .42f, .10f, .30f }, { .56f, .28f, .10f, .40f }, .20f, .15f, 0, 0, 0, 1, { { 6, .58f, .36f, .05f, .28f, .50f }, {} } },
+    { "FOG MACHINE",      "..X.......X.....", "..o...x...o...x.", 5, 5, .20f, .14f, { .34f, .66f, .35f, .45f }, { .42f, .34f, .35f, .30f }, .50f, .20f, 0, .20f, 0, 3, { { 4, .34f, .72f, .90f, .20f, .55f }, { 1, .30f, .66f, .95f, .80f, .45f } } },
+    { "TOY PARADE",       "..x.x...x.x...x.", "x.xxx.x.x.xxx.x2", 7, 7, .15f, .08f, { .60f, .32f, .05f, .30f }, { .66f, .20f, .05f, .40f }, .30f, .20f, 0, 0, 0, 1, { { 2, .72f, .30f, 0, .05f, .50f }, { 6, .76f, .26f, 0, .95f, .48f } } },
+    { "BROKEN CHANDELIER", "...X..x...X..x..", "x.x.xx.xx.x.x.xx", 6, 5, .30f, .22f, { .56f, .46f, .05f, .50f }, { .50f, .30f, .25f, .60f }, .30f, .10f, .20f, 0, .25f, 3, { { 8, .74f, .34f, 0, .15f, .46f }, { 7, .80f, .40f, 0, .85f, .42f } } },
+    { "THICK CREAM",      "..X...X...X...X.", "x.x.x.x.x.x.x.x.", 0, 0, .10f, .08f, { .44f, .58f, .15f, .70f }, { .48f, .38f, .10f, .40f }, .20f, .10f, 0, 0, 0, 0, { { 5, .36f, .60f, .30f, .40f, .60f }, { 3, .52f, .50f, .25f, .60f, .55f } } } };
 constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
 } // namespace hay

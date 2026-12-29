@@ -7,8 +7,8 @@
 class HayProcessor : public juce::AudioProcessor
 {
 public:
-    enum Knob { OType, OTune, ODecay, OColor, ODirt, OWide, OLevel, CType, CTune, CDecay, CColor, CTak, CWide, CLevel, Swing, Human, Swirl, Graze, RateK, ShapeK, Drunk, Stoned, Spaced, FillK, Every, What, Level, kKnobs };
-    static const char* knobId (int k) { static const char* const id[kKnobs] = { "otype", "otune", "odecay", "ocolor", "odirt", "owide", "olevel", "ctype", "ctune", "cdecay", "ccolor", "ctak", "cwide", "clevel", "swing", "human", "swirl", "graze", "rate", "shape", "drunk", "stoned", "spaced", "fill", "every", "what", "level" }; return id[k]; }
+    enum Knob { OType, OTune, ODecay, OColor, ODirt, OWide, OLevel, CType, CTune, CDecay, CColor, CTak, CWide, CLevel, Swing, Human, Swirl, Graze, RateK, ShapeK, Drunk, Stoned, Spaced, FillK, Every, What, Level, AType, ATune, ADecay, AColor, APan, ALevel, BType, BTune, BDecay, BColor, BPan, BLevel, kKnobs };
+    static const char* knobId (int k) { static const char* const id[kKnobs] = { "otype", "otune", "odecay", "ocolor", "odirt", "owide", "olevel", "ctype", "ctune", "cdecay", "ccolor", "ctak", "cwide", "clevel", "swing", "human", "swirl", "graze", "rate", "shape", "drunk", "stoned", "spaced", "fill", "every", "what", "level", "atype", "atune", "adecay", "acolor", "apan", "alevel", "btype", "btune", "bdecay", "bcolor", "bpan", "blevel" }; return id[k]; }
     HayProcessor();
 
     void prepareToPlay (double, int) override;
@@ -19,7 +19,10 @@ public:
     hay::Settings settings() const; hay::Groove groove() const;
     float raw (int k) const { return knob[(size_t) k]->load(); } int pick (int k) const { return juce::roundToInt (raw (k)); }
     int typeId (int h) const { return hay::kType[juce::jlimit (0, hay::kTypes - 1, pick (h ? CType : OType))].id; }
-    double seconds (int h) const { return hay::lengthOf (h, typeId (h), raw (h ? CDecay : ODecay)); }
+    int layerId (int i) const { return hay::kType[juce::jlimit (0, hay::kTypes - 1, pick (i ? BType : AType))].id; } bool layerOn (int i) const { return raw (i ? BLevel : ALevel) > .01f; }
+    double layerSeconds (int i) const { return hay::lengthOf (0, layerId (i), raw (i ? BDecay : ADecay)); }
+    double seconds (int h) const { double a = hay::lengthOf (h, typeId (h), raw (h ? CDecay : ODecay)); if (! h) for (int i = 0; i < 2; ++i) if (layerOn (i)) a = juce::jmax (a, layerSeconds (i)); return a; }   // so lang, wie man sie hoert, mit den Layern
+    void wakeLayer (int i) { if (! layerOn (i)) setKnob (i ? BLevel : ALevel, .6f); }   // wer einen Layer anfasst, hoert ihn auch
     juce::String tell (int k) const;                       // Reglerstand als Text
 
     // --- Muster ---

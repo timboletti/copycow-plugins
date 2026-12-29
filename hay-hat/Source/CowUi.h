@@ -111,6 +111,7 @@ public:
     virtual int lights() const = 0;                // aendert sich der Wert, wird neu gezeichnet
     virtual String knobText (int index) const = 0;
     virtual void tickPanel() {}
+    virtual void touched (const String&) {}        // ein Regler wurde von Hand bewegt
 
     void setScreen (std::unique_ptr<Screen>, int y);
     void addKnob (KnobSpec);

@@ -1,10 +1,12 @@
-COPYCOW HAY-HAT 1.0.0
+COPYCOW HAY-HAT 1.1.0
 Tss tss moo
 
 INSTALLIEREN
-"CC HAY-HAT 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
-Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+"CC HAY-HAT 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+Software-Instrument-Spur anlegen, HAY-HAT steht dort unter AU-Instrumente, COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
+ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT
 Eine offene und eine geschlossene Hihat mit eingebautem Sequencer. Auf eine MIDI-Spur legen
@@ -21,6 +23,15 @@ DIRT       Zerre, nur offen
 TAK        der Stock auf dem Becken, nur geschlossen
 WIDE       eine zweite, leicht andere Hat dazu, eine links, eine rechts. Mono bleibt heil
 LEVEL      Lautstaerke der Hat
+
+LAYER 1 UND LAYER 2
+Zwei weitere Hats, die bei jedem offenen Schlag mitklingen. Sie sitzen direkt unter der offenen.
+Am Anfang sind sie aus. Wer an einem Layer dreht oder einen Typ waehlt, hoert ihn sofort.
+Nase       der Typ, wie bei den Hats. OFF im Menue schaltet den Layer aus
+TUNE, DECAY, COLOR   wie bei den Hats, unabhaengig von der offenen
+PAN        links oder rechts, Doppelklick stellt zurueck
+LEVEL      Lautstaerke, ganz links ist der Layer aus
+DIRT, WIDE und LEVEL der offenen: DIRT und LEVEL gelten auch fuer die Layer, WIDE nicht
 
 DIE TASTEN
 Klick                an, aus
@@ -63,7 +74,7 @@ DRAG MIDI  in eine Spur ziehen: der Beat als MIDI, mit Groove und Mood. Danach S
            sonst spielt beides. Die Dateien liegen in Musik/COPYCOW/HAY-HAT
 SEQ        Sequencer an und aus. Aus spielen nur deine Noten: C, F# und G# geschlossen, D und A# offen
 COW        schickt die Kuh raus, dafuer erscheinen beide Hats als Welle
-Presets    < und > blaettern, Klick auf den Namen oeffnet alle 64
+Presets    < und > blaettern, Klick auf den Namen oeffnet alle 76
 
 Presets und RANDOM lassen MOVE, EVERY, CHOKE, LEVEL und SEQ in Ruhe.
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.

@@ -16,10 +16,12 @@ struct Type { const char* name; const char* hint; int id; };
 inline const Type kType[kTypes] = { { "808", "DIRTY CLASSIC", 0 }, { "909", "BRIGHT HOUSE", 1 }, { "606", "THIN AND FAST", 6 }, { "SWEAT", "RAW SAMPLER", 5 }, { "SILK", "SMOOTH SINES", 4 }, { "DUST", "DARK TAPE", 3 }, { "BRASS", "RINGING METAL", 2 }, { "TIN", "CHEAP TOY", 7 }, { "RIDE", "LONG BELL", 8 } };
 enum { kRide = 8 };
 
+struct Layer { int id = 0; double t = .5, d = .5, c = .2, pan = .5, l = 0; };   // zweite und dritte Hat auf jedem offenen Schlag. pan: 0 links, 1 rechts. l: LEVEL, 0 = aus
 struct Settings
 {
     double ot = .5, od = .55, oc = .1, ox = .5, ow = 0, ol = .75, ct = .5, cd = .2, cc = .3, cx = .6, cw = 0, cl = .75, out = .75;   // o: offen, c: zu | t TUNE, d DECAY, c COLOR, x DIRT/TAK, w WIDE, l LEVEL
     int om = 0, cm = 0, choke = 0, shape = 0;
+    std::array<Layer, 2> ly {};
     double swirl = 0, li = .125, drunk = 0, stoned = 0;   // li: LFO-Durchlaeufe je Sekunde
 };
 struct Hit { int h = 0; float vel = 1, tune = 0, dec = 1, pan = 0, mv = 0; bool echo = false, sync = false; double lf = 0; };
@@ -51,7 +53,7 @@ class Engine
 
     struct Voice
     {
-        int M = 0, id = 0; bool h = false, echo = false, dead = true; const Kit* K = nullptr;
+        int M = 0, id = 0, l = -1; bool h = false, echo = false, dead = true; const Kit* K = nullptr;
         double bp[3], bf[3], ba[3], bk[3], sc = 1, sv = 0, sr = 0, wait = 0, dm = 1, et = 1, kt = 0, t = 0, at = 0, f[6], ph[6], s[14], c = 0, x = 0, e1 = 1, e2 = 1, e3 = 1, k1 = 0, k2 = 0, k3 = 0, ch = 0, kc = 0, wd = 0;
         double g1 = 0, g2 = 0, g3 = 0, g4 = 0, gh = 0, gl = 0, tf = 0, tp = 0, dg = 1, bi = 0, b0 = 0, dn = 1, v = 0, k = 1, fade = 0, pan = 0, end = 0;
     };
@@ -60,51 +62,56 @@ public:
     Settings p;
     void prepare (double rate)
     {
-        sr = rate; fs = sr * 2; step = 1 / fs; hiss = std::sqrt (fs / 96000); const double k = 48000 / sr; auto same = [k] (double a) { return 1 - std::pow (1 - a, k); }; aWb = same (.01); aGlue = same (.02); aSlow = same (.01); aRoom = same (.45); aOut = same (.002);
+        sr = rate; fs = sr * 2; step = 1 / fs; hiss = std::sqrt (fs / 96000); const double k = 48000 / sr; auto same = [k] (double a) { return 1 - std::pow (1 - a, k); }; aWb = same (.01); aGlue = same (.02); aSlow = same (.01); aRoom = same (.45); aOut = same (.002); aLay = same (.004);
         auto bes = [] (double x) { double s = 1, t = 1; for (int i = 1; i < 30; ++i) { t *= x * x / (4.0 * i * i); s += t; } return s; }; double sum = 0;
         for (int i = 0; i < T; ++i) { const double n = 2 * i + 1, x = n / (2 * T); hb[i] = std::sin (1.5707963267948966 * n) / (3.141592653589793 * n) * bes (6.8 * std::sqrt (1 - x * x)) / bes (6.8); sum += hb[i]; } for (auto& h : hb) h *= .25 / sum;
         gc = std::tan (3.141592653589793 * 1000 / sr); const double ms[] = { 6.7, 13.1, 23.9, 8.3, 15.7, 28.1 }; for (int i = 0; i < 6; ++i) tap[i] = (int) (ms[i] * sr / 1000);
         for (auto& v : V) v.dead = true; count = 0; w = 0; dp = 0; seed = 420; lc = 0; lp = ls = wt = da = sa = 0; wz = wb = 1; og = level (p.out); B = LP = 0; SD[0] = SD[1] = 0; quiet = 1 << 30;
-        for (auto& x : rM) x = 0; for (auto& x : rS) x = 0; for (auto& x : DL) x = 0; for (auto& x : DW) x = 0; for (auto& x : Z) x = 0; for (auto& x : hc) x = 0; for (auto& x : PZ) x = 0; for (auto& x : PC) x = 0; lod = p.od; lcd = p.cd;
+        for (auto& x : rM) x = 0; for (auto& x : rS) x = 0; for (auto& x : DL) x = 0; for (auto& x : DW) x = 0; for (auto& x : Z) x = 0; for (auto& x : hc) x = 0; for (auto& x : PZ) x = 0; for (auto& x : PC) x = 0; lod = p.od; lcd = p.cd; for (int i = 0; i < 2; ++i) { const auto& y = p.ly[(size_t) i]; layD[i] = y.d; LL[i] = level (y.l); place (y.pan, LM[i], LS[i]); }
     }
     int voices() const { return count; }
     void stopAll() { for (int i = 0; i < count; ++i) V[(size_t) order[i]].fade = std::exp (-1 / (.004 * fs)); }
 
     void trigger (const Hit& m)
     {
-        if (m.sync) lp = m.lf; const double mv = m.mv; const int h = m.h == Closed ? 1 : 0, M = h ? p.cm : p.om; const Kit& K = kit (M); quiet = 0;
+        if (m.sync) lp = m.lf; const double mv = m.mv; const int h = m.h == Closed ? 1 : 0; quiet = 0;
         if (! m.echo) for (int i = 0; i < count; ++i) { auto& o = V[(size_t) order[i]]; if (o.echo || ! (o.id == h || (p.choke && h && m.vel > .5f && ! o.h && o.M < kRide && o.t > .02))) continue;
             const double lo = std::pow (std::max (0.0, p.od - .4) / .6, 1.5), T0 = o.id != h ? .04 * std::pow (22.0, lo) : o.h ? (o.M == kRide ? .09 : .0015) : std::max (o.M == kRide ? .09 : 0.0, .04 * std::pow (12.0, lo)), f = std::exp (-1 / (T0 * fs)); o.fade = o.fade > 0 && o.fade < f ? o.fade : f; }
         // WIDE: zweite, eigene Hat statt einer Kopie: andere Tonhoehe, anderer Zeitpunkt, anderer Ausklang, eigene Schwingung.
         // Eine links, eine rechts, mal ist die eine zuerst da, mal die andere. Nichts laeuft phasengleich, darum loescht sich nichts aus
-        const double wi = m.echo ? 0 : h ? p.cw : p.ow; const int tw = wi > .01 ? 2 : 1, late = rnd() > 0 ? 1 : 0; const double two = std::min (1.0, wi * 4), lev = tw > 1 ? 1 / std::sqrt (1 + two * two) : 1;
+        struct Set { int id; double t, d, c, w; int l; }; std::array<Set, 3> sets { Set { h ? p.cm : p.om, h ? p.ct : p.ot, h ? p.cd : p.od, h ? p.cc : p.oc, h ? p.cw : p.ow, -1 } }; int many = 1; if (! h) for (int i = 0; i < 2; ++i) { const auto& y = p.ly[(size_t) i]; if (y.l > .01) sets[(size_t) many++] = { y.id, y.t, y.d, y.c, 0, i }; }
+        for (int q = 0; q < many; ++q)
+        {
+        const auto& Q0 = sets[(size_t) q]; const int M = Q0.id; const Kit& K = kit (M); const double wi = m.echo ? 0 : Q0.w; const int tw = wi > .01 ? 2 : 1, late = rnd() > 0 ? 1 : 0; const double two = std::min (1.0, wi * 4), lev = tw > 1 ? 1 / std::sqrt (1 + two * two) : 1;
         for (int k = 0; k < tw; ++k)
         {
             const double off = tw > 1 ? (k ? wi : -wi) : 0; const bool lag = tw > 1 && k == late;
-            const double r = std::pow (2.0, (((h ? p.ct : p.ot) - .5) * 24 + m.tune + rnd() * .22 + off * .3) / 12), Q = std::pow (r, .6), D = h ? .12 + K.drive * .5 - (M == 4 ? .1 : 0) : std::min (1.0, p.ox + K.drive * p.ox * .4);
-            const double d = base (h) * timeOf (M) * m.dec * (1 + rnd() * .04 + off * .1), g = 1 + D * D * 13 + D * 1.5, bi = .28 * D, b0 = std::tanh (bi), vel = m.vel;
-            auto* fresh = take(); if (fresh == nullptr) return; Voice& v = *fresh; v = Voice(); v.dead = false; v.M = M; v.id = h; v.h = h == 1; v.echo = m.echo; v.K = &K;
+            const double r = std::pow (2.0, ((Q0.t - .5) * 24 + m.tune + rnd() * .22 + off * .3) / 12), Q = std::pow (r, .6), D = h ? .12 + K.drive * .5 - (M == 4 ? .1 : 0) : std::min (1.0, p.ox + K.drive * p.ox * .4);
+            const double d = curve (h, Q0.d) * timeOf (M) * m.dec * (1 + rnd() * .04 + off * .1), g = 1 + D * D * 13 + D * 1.5, bi = .28 * D, b0 = std::tanh (bi), vel = m.vel;
+            auto* fresh = take(); if (fresh == nullptr) return; Voice& v = *fresh; v = Voice(); v.dead = false; v.M = M; v.id = h; v.l = Q0.l; v.h = h == 1; v.echo = m.echo; v.K = &K;
             const double bh[3] = { 1187, 1934, 3371 }, bl[3] = { .16, .15, .11 }, bd[3] = { .8, .55, .3 }; for (int i = 0; i < 3; ++i) { v.bp[i] = .3 * i; v.bf[i] = bh[i] * std::pow (r, .8) / fs; v.ba[i] = bl[i]; v.bk[i] = dk (d * bd[i]); }
             v.sr = 27500 * std::sqrt (r) / fs; v.wait = lag ? (.003 + .012 * wi) * (h ? .6 : 1) * (.85 + .15 * rnd()) * fs : 0; v.dm = timeOf (M) * m.dec * (1 + off * .1); v.kt = dk (d * 2); v.at = h ? .00008 : .0004;
             static const double F[6] = { 205.3, 304.4, 369.6, 522.7, 540, 800 }; for (int i = 0; i < 6; ++i) v.f[i] = F[i] * r * K.tune * (M == 4 ? 9 : 1) * (1 + rnd() * .003) / fs; for (auto& x : v.ph) x = (rnd() + 1) / 2; for (auto& x : v.s) x = 0;
-            v.c = std::max (0.0, std::min (1.0, (h ? p.cc : p.oc) + mv * .3)); v.x = h ? p.cx * (lag ? .4 : 1) : 0; decays (v, d); v.ch = h ? .5 : .55; v.kc = std::exp (-1 / ((h ? .0025 : .007) * fs)); v.wd = wi;
+            v.c = std::max (0.0, std::min (1.0, Q0.c + mv * .3)); v.x = h ? p.cx * (lag ? .4 : 1) : 0; decays (v, d); v.ch = h ? .5 : .55; v.kc = std::exp (-1 / ((h ? .0025 : .007) * fs)); v.wd = wi;
             v.g1 = G (K.f1 * Q); v.g2 = G (K.f2 * Q); v.g3 = G (K.fa * Q); v.g4 = G (4600 * Q); v.gh = G ((h ? std::max (3200.0, K.hp * 1.1) * (1 - .35 * p.cx) : K.hp * (1.15 - .5 * D)) * Q); v.gl = G (std::pow (2.0, mv * .8) * K.top * (.72 + .28 * vel) * (1 + off * .07));
             v.tf = 1750 * Q; v.dg = g; v.bi = bi; v.b0 = b0; v.dn = 1.15 / std::pow (g, .62); v.v = std::pow (vel, 1.5) * gainOf (M, h) * lev * (k ? two : 1); v.pan = m.pan + (off < 0 ? -1 : off > 0 ? 1 : 0) * std::pow (std::abs (off), .6); v.end = d * (h ? 1.35 : 2.4) + .03;
+        }
         }
     }
     // Schreibt L und R, liefert false, wenn alles still ist
     bool process (float* L, float* R, int n)
     {
         // DECAY wirkt sofort, auch auf eine Hat, die gerade ausklingt
-        if (p.od != lod || p.cd != lcd) { lod = p.od; lcd = p.cd; for (int i = 0; i < count; ++i) { auto& v = V[(size_t) order[i]]; const double d = base (v.h ? 1 : 0) * v.dm; decays (v, d); v.kt = dk (d * 2); const double bd[3] = { .8, .55, .3 }; for (int j = 0; j < 3; ++j) v.bk[j] = dk (d * bd[j]); v.end = std::max (v.end, v.t + d * (v.h ? 1.35 : 2.4) + .03); } }
+        if (p.od != lod || p.cd != lcd || p.ly[0].d != layD[0] || p.ly[1].d != layD[1]) { lod = p.od; lcd = p.cd; layD[0] = p.ly[0].d; layD[1] = p.ly[1].d; for (int i = 0; i < count; ++i) { auto& v = V[(size_t) order[i]]; const double d = curve (v.h ? 1 : 0, v.l < 0 ? (v.h ? p.cd : p.od) : p.ly[(size_t) v.l].d) * v.dm; decays (v, d); v.kt = dk (d * 2); const double bd[3] = { .8, .55, .3 }; for (int j = 0; j < 3; ++j) v.bk[j] = dk (d * bd[j]); v.end = std::max (v.end, v.t + d * (v.h ? 1.35 : 2.4) + .03); } }
+        double lt[2][3]; for (int i = 0; i < 2; ++i) { lt[i][0] = level (p.ly[(size_t) i].l); place (p.ly[(size_t) i].pan, lt[i][1], lt[i][2]); }
         const double oL = level (p.ol), cL = level (p.cl), o = level (p.out);
         if (count == 0 && quiet > (int) sr) { for (int i = 0; i < n; ++i) L[i] = R[i] = 0; lp += p.li * n / sr; wt += n / sr; og = o; return false; }   // zwischen den Noten kostet es nichts
         for (int i = 0; i < n; ++i)
         {
-            double W = 0; lp += p.li / sr; wb += (wz - wb) * aWb; if ((lc++ & 7) == 0) control();
+            double W = 0; for (int j = 0; j < 2; ++j) { LL[j] += (lt[j][0] - LL[j]) * aLay; LM[j] += (lt[j][1] - LM[j]) * aLay; LS[j] += (lt[j][2] - LS[j]) * aLay; } lp += p.li / sr; wb += (wz - wb) * aWb; if ((lc++ & 7) == 0) control();
             for (int z = 0; z < 2; ++z)
             {
-                double m = 0, s = 0, m1 = 0, s1 = 0; for (int j = 0; j < count; ++j) { auto& v = V[(size_t) order[j]]; if (v.dead) continue; const double y = voice (v) * (v.h ? cL : oL), pn = y * v.pan * .8 * std::min (1.0, v.t / .005); W += y * v.wd * .5; if (v.h) { m1 += y; s1 += pn; } else { m += y; s += pn; } }
+                double m = 0, s = 0, m1 = 0, s1 = 0; for (int j = 0; j < count; ++j) { auto& v = V[(size_t) order[j]]; if (v.dead) continue; double y = voice (v) * (v.h ? cL : oL), pn = y * v.pan * .8 * std::min (1.0, v.t / .005); if (v.l >= 0) { y *= LL[v.l]; pn = y * v.pan * .8 * std::min (1.0, v.t / .005) + y * LS[v.l]; y *= LM[v.l]; } W += y * v.wd * .5; if (v.h) { m1 += y; s1 += pn; } else { m += y; s += pn; } }
                 const double l = phase (0, 0, m + s) + phase (1, 0, m1 + s1), r = phase (0, 1, m - s) + phase (1, 1, m1 - s1); w = (w + 1) & 127; rM[w] = (l + r) * .5; rS[w] = (l - r) * .5;
             }
             for (int j = count; j--;) if (V[(size_t) order[j]].dead) { for (int q = j; q < count - 1; ++q) order[q] = order[q + 1]; --count; }
@@ -122,10 +129,16 @@ private:
     static constexpr int T = 24, kRoom = 8192;
     static double lid (double x) { const double a = std::abs (x); return a < .75 ? x : (x < 0 ? -1 : 1) * (.75 + .24 * std::tanh ((a - .75) / .24)); }
     static double level (double x) { return x < .001 ? 0 : std::pow (x / .75, 2.4); }
+    // Sinus einer Phase in Umdrehungen, Fehler unter einem Hunderttausendstel, viel schneller als std::sin
+    static double wave (double u) { u -= std::floor (u); double x = u < .25 ? u : u < .75 ? .5 - u : u - 1; x *= 6.283185307179586; const double q = x * x; return x * (1 + q * (-1.0 / 6 + q * (1.0 / 120 + q * (-1.0 / 5040 + q * (1.0 / 362880))))); }
+    // tanh als Bruch, ab 4.97 am Anschlag, Fehler unter einem Zehntausendstel
+    static double squash (double x) { if (x > 4.97) return 1; if (x < -4.97) return -1; const double q = x * x; return x * (135135 + q * (17325 + q * (378 + q))) / (135135 + q * (62370 + q * (3150 + q * 28))); }
     double rnd() { seed = (int32_t) ((uint32_t) seed * 1664525u + 1013904223u); return seed / 2147483648.0; }
     double G (double f) const { return std::tan (3.141592653589793 * std::min (f, fs * .42) / fs); }
     double dk (double t) const { return std::exp (-6.9 / (std::max (.002, t) * fs)); }
-    double base (int h) const { return h ? .02 * std::pow (12.0, p.cd) : .12 * std::pow (16.0, p.od) * (1 + std::pow (p.od, 4.0)); }
+    static double curve (int h, double x) { return h ? .02 * std::pow (12.0, x) : .12 * std::pow (16.0, x) * (1 + std::pow (x, 4.0)); }
+    // Panorama mit gleicher Leistung, als Mitte und Seite
+    static void place (double pan, double& mid, double& side) { const double a = pan * 1.5707963, x = std::cos (a) * 1.4142136, y = std::sin (a) * 1.4142136; mid = (x + y) / 2; side = (x - y) / 2; }
     void decays (Voice& v, double d) const { v.k1 = dk (d * (v.h ? .7 : .75) * (v.M == 5 ? .85 : 1)); v.k2 = dk (d * (v.M == 5 ? .95 : 1.1)); v.k3 = dk (d * .6); }
     Voice* take()
     {
@@ -149,7 +162,7 @@ private:
         if (v.wait > 0) { v.wait -= 1; return 0; } const double t = v.t; v.t += step; const int M = v.M; double S = 0, q[6]; const Kit& K = *v.K; double* s = v.s;
         for (int i = 0; i < 6; ++i)
         {
-            const double d = v.f[i] * wb; double u = v.ph[i] + d; if (u >= 1) u -= 1; v.ph[i] = u; if (M == 4) { S += q[i] = std::sin (tau * u); continue; }
+            const double d = v.f[i] * wb; double u = v.ph[i] + d; if (u >= 1) u -= 1; v.ph[i] = u; if (M == 4) { S += q[i] = wave (u); continue; }
             double y = u < .5 ? 1 : -1, a = u; if (a < d) { a /= d; y += a + a - a * a - 1; } else if (a > 1 - d) { a = (a - 1) / d; y += a * a + a + a + 1; } a = u + .5; if (a >= 1) a -= 1; if (a < d) { a /= d; y -= a + a - a * a - 1; } else if (a > 1 - d) { a = (a - 1) / d; y -= a * a + a + a + 1; } q[i] = y; S += y;
         }
         const double n = rnd() * hiss, c = v.c, X = q[0] * q[3] + q[1] * q[4] + q[2] * q[5], on = std::min (1.0, t / v.at); double x = (S * .34 * K.sq + X * .5 * K.ring) * (1 - c) + n * (K.noise + c * 1.1);
@@ -157,7 +170,7 @@ private:
         if (t > 0) { v.e1 *= v.k1; v.e2 *= v.k2; v.e3 *= v.k3; v.et *= v.kt; } v.ch *= v.kc; const double boost = 1 + v.ch, E2 = v.h ? v.e2 : v.e2 * .8 + v.et * .2, ee = E2 + 1e-6; double y;
         if (M == 4) { x = S * .3 * (1 - c) + n * (.42 + .4 * c); y = svf (s, 0, x, v.g1 * wb, .5); y = svf (s, 2, y, v.g1 * wb, .9) * E2 * 1.1 * boost * on; }
         else { svf (s, 0, x, v.g1 * wb, 1 / K.q1); y = B / K.q1 * K.g1 * v.e1; svf (s, 2, x, v.g2 * wb, 1 / K.q2); y += B / K.q2 * K.g2 * E2 * 1.15; const double air = svf (s, 4, x, v.g3 * std::min (1.1, wb), 1.2) * K.ga * v.e3; y = (y + air) * boost * on * (v.h ? 1.7 : 1); }
-        if (M == kRide) for (int i = 0; i < 3; ++i) { v.bp[i] += v.bf[i]; y += std::sin (tau * v.bp[i]) * v.ba[i]; v.ba[i] *= v.bk[i]; }
+        if (M == kRide) for (int i = 0; i < 3; ++i) { v.bp[i] += v.bf[i]; y += wave (v.bp[i]) * v.ba[i]; v.ba[i] *= v.bk[i]; }
         if (M == 7) { v.sc += v.sr * .42; if (v.sc >= 1) { v.sc -= 1; v.sv = std::floor (y / ee * 11 + .5) / 11 * ee; } y = v.sv; }
         if (M == 5) { y *= v.h ? 1 : .5 + .5 * std::min (1.0, t / .024); v.sc += v.sr; if (v.sc >= 1) { v.sc -= 1; v.sv = std::floor (y / ee * 420 + .5) / 420 * ee; } y = v.sv * .8 + y * .2; }
         if (v.h && t < .03 && v.x > .01)
@@ -166,10 +179,10 @@ private:
             const double f = v.tf * (1 + 1.5 * std::exp (-t / .0007)); v.tp += f / fs; const double wood = std::sin (tau * v.tp) * std::exp (-t / .0026), tick = t < .00012 ? 1 : 0; svf (s, 10, n * std::exp (-t / .0016) * 1.6 + tick * 2, v.g4, .7); y += v.x * (wood * .5 + B * .62) * std::min (1.0, t / .00006);
         }
         // Verzerrer hinter der Huellkurve, leicht schief wie ein Transistor
-        y = (std::tanh (v.dg * y + v.bi) - v.b0) * v.dn; if (M == 1) y = y * .7 + std::floor (y / ee * 48 + .5) / 48 * ee * .3; y = svf (s, 6, y, v.gh, v.h ? 1 : .85); svf (s, 8, y, v.gl, 1.15); y = LP;
+        y = (squash (v.dg * y + v.bi) - v.b0) * v.dn; if (M == 1) y = y * .7 + std::floor (y / ee * 48 + .5) / 48 * ee * .3; y = svf (s, 6, y, v.gh, v.h ? 1 : .85); svf (s, 8, y, v.gl, 1.15); y = LP;
         if (v.fade > 0) { v.k *= v.fade; if (v.k < .0005) v.dead = true; } if (t > v.end) v.dead = true; return y * v.k * v.v;
     }
-    double sr = 48000, fs = 96000, step = 1.0 / 96000, hiss = 1, aWb = .01, aGlue = .02, aSlow = .01, aRoom = .45, aOut = .002, gc = 0, B = 0, LP = 0, og = 1, lod = 0, lcd = 0, lp = 0, ls = 0, wt = 0, wz = 1, wb = 1, da = 0, sa = 0; int32_t seed = 420; uint32_t lc = 0; int w = 0, dp = 0, count = 0, quiet = 1 << 30, tap[6] = {};
-    double hb[T] = {}, rM[128] = {}, rS[128] = {}, SD[2] = {}; std::array<double, kRoom> DL {}, DW {}; std::array<double, 4> hc {}, PC {}; std::array<double, 28> PZ {}; std::array<double, 4> Z {}; std::array<Voice, kVoices> V {}; std::array<int, kVoices> order {};
+    double sr = 48000, fs = 96000, step = 1.0 / 96000, hiss = 1, aWb = .01, aGlue = .02, aSlow = .01, aRoom = .45, aOut = .002, aLay = .004, gc = 0, B = 0, LP = 0, og = 1, lod = 0, lcd = 0, lp = 0, ls = 0, wt = 0, wz = 1, wb = 1, da = 0, sa = 0; int32_t seed = 420; uint32_t lc = 0; int w = 0, dp = 0, count = 0, quiet = 1 << 30, tap[6] = {};
+    double layD[2] = {}, LL[2] = {}, LM[2] = { 1, 1 }, LS[2] = {}, hb[T] = {}, rM[128] = {}, rS[128] = {}, SD[2] = {}; std::array<double, kRoom> DL {}, DW {}; std::array<double, 4> hc {}, PC {}; std::array<double, 28> PZ {}; std::array<double, 4> Z {}; std::array<Voice, kVoices> V {}; std::array<int, kVoices> order {};
 };
 } // namespace hay

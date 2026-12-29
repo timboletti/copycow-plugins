@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-29)
+### New
+- Two layers right under the open hat: two more hats on every open hit, each with its own type, TUNE, DECAY, COLOR, PAN and LEVEL
+- Turn a layer and it comes in by itself. Far left on LEVEL it is off
+- 12 presets in the new group LAYERS, 76 in total. RANDOM rolls a layer now and then
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+### Changed
+- The open hat and its layers share one plate. Your projects sound the same as before
+
 ## 1.0.0 (2026-12-29)
 ### New
 - First version: an open and a closed hat in one instrument, each with its own 16 steps

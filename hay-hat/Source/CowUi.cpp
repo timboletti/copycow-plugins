@@ -34,7 +34,7 @@ struct CowEditor::Knob : Component, SettableTooltipClient
     }
     // Die Nase dreht sich weich in die neue Stellung
     void glide() { if (spec().steps == 0) return; const float want = param().getValue(); if (std::abs (want - drawn) < 0.002f) { if (! approximatelyEqual (want, drawn)) { drawn = want; repaint(); } return; } drawn += (want - drawn) * 0.45f; repaint(); }
-    void set (float v) { v = jlimit (0.0f, 1.0f, v); if (! approximatelyEqual (v, param().getValue())) { param().setValueNotifyingHost (v); ed.proc.dirty = true; } tell(); repaint(); }
+    void set (float v) { v = jlimit (0.0f, 1.0f, v); if (! approximatelyEqual (v, param().getValue())) { param().setValueNotifyingHost (v); ed.proc.dirty = true; ed.touched (spec().id()); } tell(); repaint(); }
     void tell() { ed.say (spec().mapName, ed.knobText (index)); }
     CowEditor& ed; int index; RangedAudioParameter* held = nullptr; float start = 0, raw = 0, lastY = 0, last = -1, drawn = 0; bool moved = false; uint32 wheelAt = 0;
 };
