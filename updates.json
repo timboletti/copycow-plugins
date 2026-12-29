@@ -1851,8 +1851,18 @@
    ]
   },
   "moo-bius": {
-   "version": "1.3.0",
+   "version": "1.4.0",
    "changes": [
+    {
+     "version": "1.4.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3",
+      "On a mono track in Logic Pro, choose Mono to Stereo to get the full width"
+     ],
+     "fixed": [
+      "The cows no longer go missing when a project was saved before the window had been opened"
+     ]
+    },
     {
      "version": "1.3.0",
      "new": [
