@@ -1780,8 +1780,20 @@
    ]
   },
   "hay-hat": {
-   "version": "1.0.0",
+   "version": "1.1.0",
    "changes": [
+    {
+     "version": "1.1.0",
+     "new": [
+      "Two layers right under the open hat: two more hats on every open hit, each with its own type, TUNE, DECAY, COLOR, PAN and LEVEL",
+      "Turn a layer and it comes in by itself. Far left on LEVEL it is off",
+      "Many presets in the new group LAYERS, 76 in total. RANDOM rolls a layer now and then",
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ],
+     "changed": [
+      "The open hat and its layers share one plate. Your projects sound the same as before"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
