@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.7.0
+COPYCOW LACTIC-ACID 1.8.0
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.8.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, LACTIC-ACID steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -42,6 +42,7 @@ ENV        wie weit jede Note das Filter aufreisst
 DECAY      wie lange das dauert. Accents bleiben immer kurz
 ACCENT     wie hart Accents zuschlagen, mehrere hintereinander schaukeln sich auf
 DRIVE      Verzerrung, TYPE waehlt WARM, BITE oder FOLD
+SNAP       ein kurzer Tick zu Beginn jeder Note, lauter und heller. Slides bleiben glatt, 0 ist aus
 
 SEQUENCER
 NOTES, ACCENTS, SLIDES   wie viele. Zurueckdrehen bringt dieselbe Line zurueck

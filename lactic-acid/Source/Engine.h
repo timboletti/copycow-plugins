@@ -38,7 +38,7 @@ inline const Unit kUnit[kUnits] = {
 
 struct Tone   // was die Regler gerade sagen
 {
-    float cut = .34f, res = .72f, env = .58f, dec = .38f, acc = .7f, drv = .15f, sub = .25f, slide = 4.0f / 11, pitch = 0, squeeze = 0;   // squeeze: ACCENT gehalten, 0 bis 1
+    float cut = .34f, res = .72f, env = .58f, dec = .38f, acc = .7f, drv = .15f, sub = .25f, slide = 4.0f / 11, pitch = 0, squeeze = 0, snap = 0;   // squeeze: ACCENT gehalten, 0 bis 1
     bool square = false, subSquare = false, moo = false; int character = 0, type = 0, unit = 0; double mooHz = 110;
     float phaser = .25f, echo = .25f, reverb = .2f, room = .4f; double phaserHz = .5, lowCut = 200, echoSeconds = .3, master = 1;
 };
@@ -53,12 +53,12 @@ struct Voice
         taps = os > 1 ? 32 * os : 1; fir.assign ((size_t) taps, 1); ring[0].assign ((size_t) taps * 2, 0); ring[1] = ring[0]; double sum = 0;
         if (os > 1) for (int i = 0; i < taps; ++i) { const double x = i - (taps - 1) * .5, w = .35875 - .48829 * std::cos (tw * i / (taps - 1)) + .14128 * std::cos (2 * tw * i / (taps - 1)) - .01168 * std::cos (3 * tw * i / (taps - 1)); sum += fir[(size_t) i] = (float) (std::sin (tw * fc * 1.06 * x) / (kTau * .5 * x) * w); }
         if (os > 1) for (auto& f : fir) f /= (float) sum;
-        cAt = 1 - ex (.0025); cRe = 1 - ex (.004); cAs = 1 - ex (.018); cAr = 1 - ex (.11); cV = ex (1.9); cSm = 1 - std::exp (-1 / (sr * .012)); cLo = kTau * 140 / R; cSubAt = 1 - ex (.006); cSubRe = 1 - ex (.012); cSub = 1 - std::exp (-kTau * 140 * 2.3 / R);   // vier Stufen zusammen -3 dB bei 140 Hz
+        cAt = 1 - ex (.0025); cRe = 1 - ex (.004); cAs = 1 - ex (.018); cAr = 1 - ex (.11); cV = ex (1.9); cPe = ex (.0045); cPa = 1 - ex (.0004); cSm = 1 - std::exp (-1 / (sr * .012)); cLo = kTau * 140 / R; cSubAt = 1 - ex (.006); cSubRe = 1 - ex (.012); cSub = 1 - std::exp (-kTau * 140 * 2.3 / R);   // vier Stufen zusammen -3 dB bei 140 Hz
         cBl = 1 - std::exp (-kTau * 5200 / R);
     }
     void on (double hz, bool accent, bool slides)
     {
-        tf = std::log2 (hz); if (! slides || ! gate) { if (! slides) { lf = tf; va *= .3; } e = 1; } if (! slides) d2 = 1; ac = accent ? 1 : 0; gate = true;
+        tf = std::log2 (hz); if (! slides || ! gate) { if (! slides) { lf = tf; va *= .3; } e = 1; } if (! slides) d2 = pe = 1; ac = accent ? 1 : 0; gate = true;
     }
     void off() { gate = false; }
     bool silent() const { return ! gate && va < 1e-5 && vs < 1e-5 && std::abs (sl[3]) < 1e-6 && mm < 1e-4 && std::abs (y4) < 1e-6; }
@@ -71,7 +71,7 @@ struct Voice
         if (! p.moo && mr > .5 && silent()) { bool rest = true; for (float x : ring[0]) if (std::abs (x) > 1e-7f) rest = false; if (rest) { std::fill (out, out + count, 0.0f); advance (p); wd = std::fmod (wd + kTau * .13 / sr * count, kTau); return; } }
         for (int i = 0; i < count; ++i)
         {
-            glide (P.cut, p.cut); glide (P.res, p.res); glide (P.env, p.env); glide (P.dec, p.dec); glide (P.acc, p.acc); glide (P.drv, p.drv); glide (P.sub, p.sub); glide (sw, p.subSquare ? 1.0f : 0.0f); glide (P.pitch, p.pitch); glide (sq, p.square ? 1.0f : 0.0f);
+            glide (P.cut, p.cut); glide (P.res, p.res); glide (P.env, p.env); glide (P.dec, p.dec); glide (P.acc, p.acc); glide (P.drv, p.drv); glide (P.sub, p.sub); glide (P.snap, p.snap); glide (sw, p.subSquare ? 1.0f : 0.0f); glide (P.pitch, p.pitch); glide (sq, p.square ? 1.0f : 0.0f);
             const double dt = (ac > 0 ? .16 : .16 * std::pow (11, P.dec)) * m.decay * U[2], cE = ex (dt), k = m.reso * std::pow ((double) P.res, .75) * U[1] * (1 - mm) + 10.5 * mm, dr = m.in * U[7] * (1 + P.drv * 3), base = 95 * std::pow (26, P.cut) * m.cut * U[0], em = (.4 + P.env * 4.1) * m.env * U[6], sg = level (p.character, p.type, P.drv), dm = std::min (1.0, P.drv * 5.0);
             wd += kTau * .13 / sr; if (wd > kTau) wd -= kTau; const double tu = (U[4] + U[5] * std::sin (wd) + U[5] * .5 * std::sin (wd * 3 + 1) + P.pitch) / 12;
             // MOO: die Stimme verlaesst die Line, M (zu) nach OO (offen), die Tonhoehe steigt an und faellt beim Loslassen ab
@@ -79,7 +79,7 @@ struct Voice
             const bool mo = p.moo || mr < .34; mm += ((mo ? 1 : 0) - mm) * (mo ? .0016 : .0009) * 48000 / sr;
             const double mup = 1 - std::exp (-mt / .16), fall = p.moo ? 0 : std::min (1.0, mr / .34), mp = std::log2 (p.mooHz) + (-4 * std::exp (-mt / .07) + std::sin (mt * 32) * .12 * mup - fall * 5) / 12, open = std::clamp ((mt - .1) / .28, 0.0, 1.0) * (1 - fall * .75), mfc = 230 * std::pow (2, open * 1.75);
             const double f = std::pow (2, lf + (mp - lf) * mm + tu * (1 - mm)), d = f / R;
-            double fc = base * std::pow (2, em * (e - .22) + as * (1 + P.res * 1.6) * U[3]); if (p.character == 4) fc = std::pow (2, std::round (std::log2 (fc) * 5) / 5); if (mm > .001) fc = std::exp (std::log (fc) * (1 - mm) + std::log (mfc) * mm); fc = std::clamp (fc, 25.0, 16000.0);
+            double fc = base * std::pow (2, em * (e - .22) + as * (1 + P.res * 1.6) * U[3]); if (p.character == 4) fc = std::pow (2, std::round (std::log2 (fc) * 5) / 5); if (mm > .001) fc = std::exp (std::log (fc) * (1 - mm) + std::log (mfc) * mm); if (P.snap > .001f) fc *= std::pow (2, P.snap * 2.2 * pe * (1 - mm)); fc = std::clamp (fc, 25.0, 16000.0);   // SNAP: ein Tick zu Beginn jeder Note, lauter und heller. Slides bleiben glatt
             // Diodenleiter: vier gekoppelte Stufen, erster Kondensator halb so gross, implizit geloest
             const double gNew = std::tan (kTau * .5 * std::min (.45, fc / R)), gStep = started ? (gNew - gNow) / os : 0; if (! started) { gNow = gNew; started = true; }
             for (int s = 0; s < os; ++s)
@@ -87,12 +87,12 @@ struct Voice
                 lf += (tf - lf) * cSl; ph += d; if (ph >= 1) ph -= 1; sp += d * .5; if (sp >= 1) sp -= 1;
                 double x = 1 - 2 * ph + blep (ph, d); if (sq > .001f) { double h = ph + .5; if (h >= 1) h -= 1; x += ((x - (1 - 2 * h + blep (h, d))) * .85 - x) * sq; }
                 const double sine = m.sub > 0 || (P.sub > .001f && sw < .999f) ? std::sin (kTau * sp) : 0; if (m.sub > 0) x = x * .8 + sine * m.sub;
-                e *= cE; d2 *= cV; const double A = ac * P.acc; as += (e * A - as) * (e * A > as ? cAs * (1.5 - P.res) : cAr); gNow += gStep;
+                e *= cE; d2 *= cV; pe *= cPe; const double A = ac * P.acc; as += (e * A - as) * (e * A > as ? cAs * (1.5 - P.res) : cAr); gNow += gStep;
                 const double g = gNow, g2 = g * 2, a1 = 1 + g2, a2 = 1 + 2 * g, b1 = g2 / a1, r1 = y1 / a1, D2 = a2 - g * b1, b2 = g / D2, r2 = (y2 + g * r1) / D2, D3 = a2 - g * b2, b3 = g / D3, r3 = (y3 + g * r2) / D3, D4 = a2 - g * b3, S = (y4 + g * r3) / D4, c1 = g2 / a1, c2 = g * c1 / D2, c3 = g * c2 / D3, G = g * c3 / D4, X = x * dr * .5 + k * lp;
                 double u = std::tanh (X - k * y4); for (int j = 0; j < 3; ++j) { const double v = X - k * (S + G * u), th = std::tanh (v); u -= (u - th) / (1 + k * G * (1 - th * th)); }
                 const double v4 = S + G * u, v3 = r3 + c3 * u + b3 * v4, v2 = r2 + c2 * u + b2 * v3, v1 = r1 + c1 * u + b1 * v2;
                 y1 = 2 * v1 - y1; y2 = 2 * v2 - y2; y3 = 2 * v3 - y3; y4 = 2 * v4 - y4; lp += (v4 - lp) * kTau * 90 / R;
-                va += gate ? (d2 - va) * cAt : -va * cRe; double z = v4 * (3.2 + k * .22) * (va * (1 - mm) + mm * .8 * (.45 + .55 * open)) * (1 + as * 1.1 * (1 - mm));
+                va += gate ? (d2 - va) * (cAt + (cPa - cAt) * P.snap) : -va * cRe; double z = v4 * (3.2 + k * .22) * (va * (1 - mm) + mm * .8 * (.45 + .55 * open)) * (1 + as * 1.1 * (1 - mm)); if (P.snap > .001f) z *= 1 + 1.6 * P.snap * pe * (1 - mm);
                 h1 += (z - h1) * kTau * 28 * U[8] / R; z -= h1;
                 switch (m.shape) { case 1: z = std::tanh (z * .9) * 1.1; break; case 2: z = std::tanh (z * 1.5 + .25) - .245; break; case 3: z = std::tanh (z * 3.4 + .35); z -= .28 * z * z * z; break; default: z = std::tanh (z); }   // Faerbung des Charakters
                 if (P.drv > .001f)   // WARM: weiche Roehre, BITE: harte Dioden nur auf Mitten und Hoehen, FOLD: Wellenfalter. Der Bass laeuft bei BITE und FOLD daneben mit
@@ -139,7 +139,7 @@ public:
     Voice() = default;
 private:
     double sr = 44100, R = 176400; int os = 4, taps = 1, at = 0; std::vector<float> fir, ring[2]; Tone P; float sw = 0, sq = 0; bool gate = false, started = false;
-    double cAt = 0, cRe = 0, cAs = 0, cAr = 0, cV = 0, cSm = 0, cLo = 0, cBl = 0, y1 = 0, y2 = 0, y3 = 0, y4 = 0, lp = 0, ph = 0, sp = 0, lf = 5.5, tf = 5.5, e = 0, va = 0, ac = 0, as = 0, h1 = 0, hold = 0, hc = 0, d2 = 0, dcx = 0, dcy = 0, mm = 0, mt = 0, mr = 9, lo = 0, bl = 0, vs = 0, cSub = 0, cSubAt = 0, cSubRe = 0, wd = 0, gNow = 0; double sl[4] {};
+    double pe = 0, cPe = 0, cPa = 0, cAt = 0, cRe = 0, cAs = 0, cAr = 0, cV = 0, cSm = 0, cLo = 0, cBl = 0, y1 = 0, y2 = 0, y3 = 0, y4 = 0, lp = 0, ph = 0, sp = 0, lf = 5.5, tf = 5.5, e = 0, va = 0, ac = 0, as = 0, h1 = 0, hold = 0, hc = 0, d2 = 0, dcx = 0, dcy = 0, mm = 0, mt = 0, mr = 9, lo = 0, bl = 0, vs = 0, cSub = 0, cSubAt = 0, cSubRe = 0, wd = 0, gNow = 0; double sl[4] {};
 };
 
 //==============================================================================

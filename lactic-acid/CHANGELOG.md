@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0 (2026-12-29)
+### New
+- SNAP, next to DRIVE: a quick kick at the start of every note, so the line bites next to a kick drum. Slides stay smooth, 0 sounds exactly as before
+
 ## 1.7.0 (2026-12-29)
 ### New
 - INPUT has a third position, CHORD. Hold a chord and the line plays its notes, rhythm, accents and slides stay. The last chord stays until you play a new one, a single key shifts the line as before

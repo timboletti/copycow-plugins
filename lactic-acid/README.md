@@ -16,7 +16,7 @@ Acid-Sequencer mit eigenem Synth (VST3 und AU, macOS). Spielt selbst, schickt No
 - `Source/Cow*`: Geruest aus MOO-BIUS, Fenstergroesse stufenlos wie in TRI-MOO. Die Schublade klappt hier rechts auf, 424 x 885, die Zeilen im Display liegen auf der Hoehe ihrer Platten
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Fell `saeure` ist gelb-schwarz wie der Acid-Smiley, der gelbe Lack steht im Layout
 - Keine fremden Marken- oder Geraetenamen in Texten verwenden
-- Taktwerte von ECHO und PHASER: Presets zaehlen nach der alten Liste aus 1.0.0 (`kEchoV1`, `kSweepV1`), Projekte mit `timings` unter 5 werden beim Laden umgerechnet
+- Taktwerte von ECHO und PHASER: Presets zaehlen nach der alten Liste aus 1.0.0 (`kEchoV1`, `kSweepV1`), Projekte mit `timings` unter 6 werden beim Laden umgerechnet
 - Exemplare (`kUnit`): letzte Zahl ist der Lautheitsausgleich, nach Aenderungen neu messen
 - Kein Schalter fuer Animationen: Tim will hier keinen, die Kuh gehoert immer dazu (28.12.2026)
 - INPUT (`input`): 0 SEQ, 1 NOTES, 2 CHORD (Reihenfolge nie aendern, 1 hiess in 1.6 MIDI). CHORD: ab drei Tasten, `readChord`, Grundton der Line wird der Grundton des Akkords, jeder Ton faellt auf den naechsten Akkordton (`Play::above0`). Die Tonhoehe steht erst in `fire` fest, damit ein Akkord auf dem Schlag sofort gilt
