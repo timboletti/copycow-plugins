@@ -851,8 +851,28 @@
    ]
   },
   "filter-farm": {
-   "version": "1.11.0",
+   "version": "1.12.0",
    "changes": [
+    {
+     "version": "1.12.0",
+     "new": [
+      "MILK-SHAKE opens on the right, each modulator sits next to its own knobs, with much bigger curves",
+      "30 note values instead of 16, with odd ones like 5/8 and 7/16. Click the time to pick one from the list",
+      "Every modulator can move RATE and DEPTH of every other one, and its own",
+      "New targets: INPUT, RATE, SWING and LENGTH. They change from step to step, so nothing plays twice"
+     ],
+     "changed": [
+      "NEXT RATE and NEXT DEPTH are gone, older projects are converted. Where NEXT RATE moved a synced modulator, it lands on the new note values and can sound a little different",
+      "The MOD lever lies on its side: right is open"
+     ]
+    },
+    {
+     "version": "1.11.1",
+     "changed": [
+      "The row of red lights between the display and the plates is gone. The display shows the current step anyway, so the window is a little shorter",
+      "A step that is skipped lights up faintly in the display"
+     ]
+    },
     {
      "version": "1.11.0",
      "new": [
@@ -936,19 +956,6 @@
      "new": [
       "Three looks: metal, wood and cowhide",
       "Many presets"
-     ]
-    },
-    {
-     "version": "1.3.0",
-     "new": [
-      "MILK-SHAKE replaces the old LFO and envelope follower. Old projects are converted when they load"
-     ]
-    },
-    {
-     "version": "1.1.0",
-     "new": [
-      "One RANDOMIZE button with names of its own",
-      "Muted steps can be skipped"
      ]
     }
    ]
@@ -1720,6 +1727,170 @@
      "version": "1.0.0",
      "new": [
       "First version"
+     ]
+    }
+   ]
+  },
+  "cowa-bongo": {
+   "version": "1.1.0",
+   "changes": [
+    {
+     "version": "1.1.0",
+     "new": [
+      "Every drum has its own small sound unit in the display, right below its can, and all five are always in view. Drag the picture of the sound: to the right for longer, up for harder",
+      "LEVEL for every drum",
+      "UNDO and REDO, also for RANDOM, CLEAR and presets",
+      "Save your own drums, give them a name and use them in every song",
+      "Drag the beat out as MIDI, next to WAV",
+      "Separate outputs: send every drum to its own track in your DAW"
+     ],
+     "changed": [
+      "The metal plate with the sound knobs is gone and the display is bigger. Hold SHIFT to move all five drums together",
+      "SOUR sits with FUN, and a knob shows its value while you turn it",
+      "RANDOM rolls everything, with SHIFT only the drum you touched last"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: a drum synth and step sequencer in one, played by a cow on five milk cans",
+      "Click a can to play it, drag the milk up or down for the pitch. All five always stay in the same key and scale, or go FREE",
+      "24 drums from bongo and log to snare, clap, hat and moo. Five fillings change what a drum is made of, TUNE, HARD, BEND, DECAY and FROTH shape one can or all five together",
+      "Beat with 16 steps, loud hits and rolls. Loud hits also sound harder and longer. Four patterns, drag over them to play them in a row",
+      "FRESH to SOUR glides between two complete sets of sounds",
+      "DRIPS, DRUNK, STONED and SPACED OUT. Hold SPILL and the cans tip over",
+      "BREED gives your beat a calf, almost the same but not quite. RANDOM rolls everything, or only the can you picked",
+      "DRAG WAV drops the beat into your project as a seamless loop",
+      "PUNCH, a wooden barn as ROOM, many presets and the MILK-SHAKE modulation"
+     ]
+    }
+   ]
+  },
+  "hay-hat": {
+   "version": "1.0.0",
+   "changes": [
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: an open and a closed hat in one instrument, each with its own 16 steps",
+      "Nine hats to pick from for both: 808, 909, 606, SWEAT, SILK, DUST, BRASS, TIN and RIDE",
+      "Click a step, drag it up or down for volume, sideways to paint, right-click for rolls",
+      "NEW RUN writes a fresh pattern for one hat and leaves the other alone. Five styles each, BUSY makes them denser",
+      "WIDE adds a second, slightly different hat, one left, one right, safe in mono",
+      "MOVE: SWIRL is a phaser, GRAZE lets decay and brightness wander, both in time with the song",
+      "DRUNK, STONED and SPACED OUT, always in motion",
+      "Five fills, by hand with GO or every few bars",
+      "DRAG MIDI puts the beat into your project, groove and mood included. SEQ off: play the hats with your own notes",
+      "No latency, many presets, RANDOM for the beat, the sound or both",
+      "No sense of humour? The COW switch shows both hats as a clean wave instead"
+     ]
+    }
+   ]
+  },
+  "dub-bull": {
+   "version": "1.0.0",
+   "changes": [
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: a dub echo you play like an instrument",
+      "HORNS: the middle is off, left gets dark and heavy, right gets thin and hissy. The further you turn, the longer it lasts",
+      "TIME drags the pitch along like a tape machine, from 1/64 to a whole bar. Let go and it springs back to the beat, or switch on FREE",
+      "THROW tosses a sound into the echo, OLE leaves only the echo, STAMPEDE makes it twice as fast on every beat",
+      "Each of the three is a switch with its own 16 steps, over 1, 2 or 4 bars",
+      "MOO, CHEW and TAIL play with the echoes, DRUNK, STONED and SPACED OUT mess with their heads",
+      "Drag in the display to turn HORNS and TIME at once. BULL switches to a clean view with one bar per echo",
+      "Presets and RANDOM"
+     ]
+    }
+   ]
+  },
+  "pan-cow": {
+   "version": "1.0.0",
+   "changes": [
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: an auto panner with one to four flies. They share the sound from bass to highs, and each one carries its part from left to right on its own",
+      "PATH picks the route: SWING, SWEEP, HOP, STAIRS, LASSO, BUZZ, or DRAW for one you paint into the display",
+      "TIME runs from 1/16 to 4 bars, always locked to the song. WIDTH at 0 leaves that part of the sound exactly where it was",
+      "LINK makes the flies depend on the first one: SAME, MIRROR, CHASE or DOUBLE",
+      "L R moves the left and the right channel on their own, all the way to swapping seats",
+      "DRUNK staggers, STONED gets stuck, SPACED sends echoes to the other side",
+      "Hold SWAT and everything jumps to the middle. SUB keeps the low end there all the time",
+      "Wake a fly by clicking it in the display. The glow on each line shows where the sound really is",
+      "Many presets in six groups",
+      "No latency",
+      "No sense of humour? The COW switch leaves you with clean dots"
+     ]
+    }
+   ]
+  },
+  "moo-bius": {
+   "version": "1.3.0",
+   "changes": [
+    {
+     "version": "1.3.0",
+     "new": [
+      "DRUNK, STONED and SPACED OUT are knobs now, each with its own amount, instead of three switches sharing one AMOUNT. MILK-SHAKE can move each one on its own",
+      "MILK-SHAKE opens on the right: big curves show the shape and what really arrives at the knob",
+      "MILK-SHAKE: 30 note values to pick from a list, odd ones like 5/8 and 7/16 too",
+      "MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and its own. Click MAP, then the knob in the drawer",
+      "Hover over a knob, a button or the display for a short explanation"
+     ],
+     "changed": [
+      "The arrows for the presets stay next to each other, so you can click through without moving the mouse",
+      "The window can be resized by dragging its corner",
+      "Your projects are converted and sound the same. Only a synced modulator whose RATE is moved by another one steps through more note values than before"
+     ]
+    },
+    {
+     "version": "1.2.1",
+     "changed": [
+      "More room around every label, knob and switch. The device is a little taller for that",
+      "Fewer screws, and RANDOM and OUTPUT swapped places: MIX and ON are on the far right now"
+     ],
+     "fixed": [
+      "The words below the curve looked like a second preset name. Now they plainly say what the curve does: RISING, FALLING or STILL"
+     ]
+    },
+    {
+     "version": "1.2.0",
+     "new": [
+      "Level meter in its own window next to the display: IN on the left, effect on the right",
+      "DOWN, STILL and UP lamps above SPEED blink with every turn. Click them to flip the direction or stop",
+      "COWS switch in the display folds the cows away and gives the whole screen to the curves",
+      "Every plate has a label: EFFECT, MOTION, SOUND, MOOD, OUTPUT, LUCK"
+     ],
+     "changed": [
+      "Warmer sound: gentle saturation between the phaser stages, and the stages are spread like in a real pedal",
+      "WIDE and DRUNK keep the bass together, so it stays solid in mono. At RING, WIDE is still a clean interval",
+      "New layout: big SPEED next to TWIST, FEEDBACK, TUNE, FOLLOW and WIDE as a group, MIX next to ON, RANDOM on its own"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "TWIST is a rotary switch now: click for the next effect, drag to pick one, hold SHIFT for everything in between",
+      "SPACED OUT follows the tempo when SYNC is on"
+     ],
+     "changed": [
+      "New layout: SPEED sits next to SYNC, the moods next to AMOUNT, RANDOM and ON are bigger",
+      "ECHO is gone, SPACED OUT does the repeats. The presets that used it are reworked, ECHO UDDER is now CLIMBING UDDER and JET ECHO is JET STAIRS"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: phaser, flanger, frequency shifter and ring modulator in one effect. TWIST turns one into the next without a jump",
+      "SPEED rises or falls forever and stands still in the middle. SYNC locks it to the song",
+      "TUNE sets the pitch in every zone. At FLANGE and SHIFT with a lot of FEEDBACK your drums pluck a tuned string",
+      "Play TUNE with MIDI notes: send a MIDI track to MOO-BIUS",
+      "ECHO turns the feedback into repeats that run through the effect again and again",
+      "WIDE lets the right side go its own way, FOLLOW moves with the loudness",
+      "DRUNK, STONED and SPACED OUT, mix them as you like, AMOUNT sets how far gone",
+      "Drag in the display: sideways for TWIST, up and down for SPEED",
+      "Presets, RANDOM and the MILK-SHAKE modulation"
      ]
     }
    ]

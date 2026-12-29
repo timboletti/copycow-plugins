@@ -18,7 +18,7 @@ window.COPYCOW_DOWNLOADS = {
   'ochs': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll' },
   'milk-bar': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE' },
   'pitch-fork': { version: '1.14.0', datei: 'https://drive.google.com/uc?export=download&id=13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd' },
-  'filter-farm': { version: '1.11.0', datei: 'https://drive.google.com/uc?export=download&id=15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4' },
+  'filter-farm': { version: '1.12.0', datei: 'https://drive.google.com/uc?export=download&id=15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4' },
   'cow-lapse': { version: '1.1.1', datei: 'https://drive.google.com/uc?export=download&id=1kwV5otU_TH2abNY3dKpT1NzRAUM5Tist' },
   'mouh-saic': { version: '1.8.0', datei: 'https://drive.google.com/uc?export=download&id=1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh' },
   'cow-rus': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1UnEz_2mzhvqy55KqBKMbjJwOeGcT8VcQ' },
@@ -28,5 +28,10 @@ window.COPYCOW_DOWNLOADS = {
   'pump-house': { version: '0.8.0', datei: 'https://drive.google.com/uc?export=download&id=194vS9pJqzHKOhIA40590x6J2jiJIkcHu' },
   'mouhve-over': { version: '0.8.0', datei: 'https://drive.google.com/uc?export=download&id=1h3ZBL49_NovLhqVOySzqSUfkhLE8GwZ2' },
   'fat-cow': { version: '1.6.0', datei: 'https://drive.google.com/uc?export=download&id=1tfBPWYyrzQqk8PQQ8JGg1I6oAgJO-lhu' },
-  'mad-cow': { version: '1.7.0', datei: 'https://drive.google.com/uc?export=download&id=15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1' }
+  'mad-cow': { version: '1.7.0', datei: 'https://drive.google.com/uc?export=download&id=15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1' },
+  'cowa-bongo': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1k_hAsrsCP8EmzcxnQb68HXU050l0qxCq' },
+  'hay-hat': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=13x-x0KQdSyRy1WndSOTeMQXSXA5bXka-' },
+  'dub-bull': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1XW1jIWfRv9kvCu1fP2E1LVxTm0mlc8XK' },
+  'pan-cow': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1GbcW4dSWS8Qqe1624QagdHhX-GVEqXxY' },
+  'moo-bius': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1dUiYLkadddcaOjGVMlGrEMwIeUVm7itP' }
 };
