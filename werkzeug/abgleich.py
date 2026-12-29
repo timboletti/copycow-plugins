@@ -261,7 +261,9 @@ def lauf(seite):
 
 def releases(seite):
     gh = lambda *a: subprocess.run(['gh', *a], capture_output=True, text=True)
-    for p, (v, b) in drive(seite).items():
+    import random
+    L = list(drive(seite).items()); random.shuffle(L)                         # jedes Mal ein anderes zuerst, damit keins hängen bleibt
+    for p, (v, b) in L:
         name = GERAETE.get(p, f'CC {p.upper()} {v} Installer.pkg'); tag = f'{p}-{v}'; titel = f'CC {p.upper()} {v}'
         da = gh('release', 'view', tag, '--json', 'assets', '--jq', '.assets[].name')
         if da.returncode == 0 and name.replace(' ', '.') in da.stdout.split('\n'): continue
@@ -271,7 +273,7 @@ def releases(seite):
         with tempfile.TemporaryDirectory() as T:
             try: b = hole(b)                                                  # ganz geladen wird nur, was als Release noch fehlt
             except OSError as x: warne(f'{p} {v}: Installer nicht ladbar ({x})'); continue
-            if p not in GERAETE and b[:4] != b'xar!': warne(f'{p} {v}: Google liefert gerade keinen Installer'); continue
+            if p not in GERAETE and b[:4] != b'xar!': warne(f'{p} {v}: Google sperrt gerade (zu oft geladen), Releases beim naechsten Lauf'); break   # nicht weiter anklopfen, sonst haelt die Sperre an
             open(f'{T}/{name}', 'wb').write(b)
             if da.returncode:
                 r = gh('release', 'create', tag, '--title', titel, '--notes', text, f'{T}/{name}')
