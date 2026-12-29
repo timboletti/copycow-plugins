@@ -122,9 +122,20 @@ def je_stueck(basis, hier, dort_, neuer):
     return o
 
 def herde(basis, hier, dort_, neuer):
-    """Karten der Herde, je Kategorie. None, wenn die Kategorien selbst verschieden sind"""
+    """Karten der Herde, je Kategorie"""
     teile = [re.split(r'(?=<div class="platte schraub gruppe)', x) for x in (basis, hier, dort_)]
-    if len({len(t) for t in teile}) > 1: return None
+    if len({len(t) for t in teile}) > 1:                                      # Kategorien umgebaut: Aufteilung von hier, nur die Karten abgleichen
+        L = []
+        for x in (basis, hier, dort_):
+            z = {}; L.append([])
+            for m in re.finditer(KARTE, x, re.S): z[m[1]] = z.get(m[1], 0) + 1; L[-1].append((f'{m[1]}#{z[m[1]]}', m[0]))
+        K = je_stueck(*L, lambda k: neuer(k.split('#')[0])); da = dict(L[1]); o = hier; vor = None
+        for k, x in K:
+            if k in da: o = o.replace(da[k], x, 1)
+            elif vor: o = o.replace(vor, vor + x, 1)
+            else: return None
+            vor = x
+        return o
     o = []
     for b, h, d in zip(*teile):
         L = [[(m[1], m[0]) for m in re.finditer(KARTE, x, re.S)] for x in (b, h, d)]
