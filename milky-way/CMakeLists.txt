@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(MILKYWAY VERSION 1.4.0 LANGUAGES C CXX)
+project(MILKYWAY VERSION 1.5.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -23,11 +23,15 @@ target_include_directories(ElementsCore PRIVATE Source ThirdParty)
 target_compile_definitions(ElementsCore PRIVATE TEST)
 target_compile_options(ElementsCore PRIVATE -w -O2 $<$<CXX_COMPILER_ID:GNU>:-fno-lifetime-dse>)
 set(QUELLEN Source/Processor.cpp Source/Editor.cpp Source/CowUi.cpp)
+set(FORMATS VST3)
+if(APPLE)
+  list(APPEND FORMATS AU)
+endif()
 juce_add_plugin(MILKYWAY
   PRODUCT_NAME "CC MILKY-WAY" COMPANY_NAME "COPYCOW" BUNDLE_ID "com.copycow.milkyway"
-  PLUGIN_MANUFACTURER_CODE Cpcw PLUGIN_CODE Mlky FORMATS VST3
+  PLUGIN_MANUFACTURER_CODE Cpcw PLUGIN_CODE Mlky FORMATS ${FORMATS}
   IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE
-  VST3_CATEGORIES Instrument Synth COPY_PLUGIN_AFTER_BUILD FALSE)
+  VST3_CATEGORIES Instrument Synth AU_MAIN_TYPE kAudioUnitType_MusicDevice COPY_PLUGIN_AFTER_BUILD FALSE)
 juce_add_binary_data(CowAssets SOURCES
   Assets/metall.jpg Assets/holz.jpg Assets/fell.jpg Assets/an.jpg Assets/ms_metall.jpg Assets/ms_holz.jpg Assets/ms_fell.jpg Assets/ms_an.jpg
   Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/titel.svg Assets/minis.svg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png Assets/prozent.png)
