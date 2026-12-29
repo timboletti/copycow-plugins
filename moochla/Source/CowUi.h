@@ -1,4 +1,4 @@
-// Oberflaeche: Geraet, Regler, Fusszeile, Preset-Liste. Geruest aus HAY-HAT, ohne Schublade. Masse bei 100 %.
+// Oberflaeche: Geraet, Regler, Fusszeile, Preset-Liste. Geruest aus HAY-HAT, die Schublade MILK-SHAKE aus TRI-MOO. Masse bei 100 %.
 #pragma once
 #include <BinaryData.h>
 #include "Processor.h"
@@ -7,7 +7,7 @@
 namespace cowui
 {
 using namespace juce;
-constexpr int W = 1240, SW = 1160;   // SW: Breite des Displays
+constexpr int W = 1240, SW = 1160, MW = 424, MH = 924, gap = 6;   // SW: Breite des Displays
 const Colour ink (0xff14110f), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffb3a6ea), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
@@ -33,7 +33,8 @@ inline Image picture (const char* data, int size) { return ImageCache::getFromMe
 inline std::unique_ptr<Drawable> vector (const char* data, int size) { auto xml = parseXML (String::fromUTF8 (data, size)); return xml ? Drawable::createFromSVG (*xml) : nullptr; }
 
 struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; String mapName, tip;
-    Image strip; int steps = 0; std::function<void()> next; int snap = 0; float shift = 0, half = 82; };   // snap: rastet in so vielen Schritten, mit Shift frei. strip: Schalter mit Nase, 7 x 7 Bilder von links nach rechts. Klick = next, Ziehen rastet
+    Image strip; int steps = 0; std::function<void()> next; int snap = 0; float shift = 0, half = 82; int target = -1; };   // target: Ziel fuer MILK-SHAKE
+struct Goal { Rectangle<float> area; int target; String name; bool round = false; std::function<bool()> there = {}; };   // worauf man bei MAP klicken kann   // snap: rastet in so vielen Schritten, mit Shift frei. strip: Schalter mit Nase, 7 x 7 Bilder von links nach rechts. Klick = next, Ziehen rastet
 
 class CowEditor;
 
@@ -102,7 +103,8 @@ class CowEditor : public AudioProcessorEditor, protected Timer
 {
 public:
     struct Pictures { Image metal, wood, fur, lit; };
-    CowEditor (MooProcessor& p, int height, String name, String motto, Pictures pics);
+    CowEditor (MooProcessor& p, int height, String name, String motto, Pictures pics, Pictures drawerPics);
+    bool keyPressed (const KeyPress& k) override { if (mapping >= 0 && k == KeyPress::escapeKey) { setMapping (-1); return true; } return false; }
     ~CowEditor() override;
     void paint (Graphics& g) override { g.fillAll (Colour (0xff1d1e20)); }
     void resized() override;
@@ -122,11 +124,11 @@ public:
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void tag (Graphics&, const String&, float x, float y);   // schwarzes Schild auf einer Platte
     void say (const String& a, const String& b) { screen->message (a, b); }
-    void setLook (int); void stepSize (int); void applySize(); void redraw(); Colour titleColour() const { return proc.look == 2 ? Colours::white : black; } void redraw (Rectangle<int>);
+    void setMapping (int slot); void assign (int target, bool add); void toggleDrawer(); void setLook (int); void stepSize (int); void applySize(); void redraw(); Colour titleColour() const { return proc.look == 2 ? Colours::white : black; } void redraw (Rectangle<int>);
 
-    struct Knob; struct Device;
-    MooProcessor& proc; const int H; const String title, motto; Pictures pics; std::vector<KnobSpec> specs; int state = -1, flash = 0;
-    std::unique_ptr<Device> device; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr;
+    struct Knob; struct Device; struct Drawer; struct MapLayer;
+    MooProcessor& proc; const int H; const String title, motto; Pictures pics, drawerPics; std::vector<KnobSpec> specs; std::vector<Goal> goals; int state = -1, flash = 0, mapping = -1, closedSize = 0, autoSize = 0;
+    std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr;
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
         static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }

@@ -1,4 +1,4 @@
-COPYCOW MOOCHLA 1.1.0
+COPYCOW MOOCHLA 1.2.0
 Moo from the west coast
 
 INSTALLIEREN
@@ -57,11 +57,24 @@ Kuh        ziehen: seitlich TWIST, hoch FOLD. Schleudern bringt den Klang ins Wa
 SEQ        Ring-Sequencer. Punkt nach aussen ziehen: hoeher, anklicken: stumm, daneben malen: Melodie.
            Laeuft mit dem Song. Tasten transponieren ihn dabei, C2 ist normal
 STEPS      3 bis 16. Krumme Zahlen wandern gegen den Takt
+START      wo der Ring anfaengt. Dieselbe Melodie, gegen den Takt verschoben
+PITCH      schiebt die ganze Melodie hoch oder runter, immer in der Tonleiter
+STRAY      laesst Toene weglaufen: auf Nachbartoene, in Pausen oder doppelt. Jede vierte Runde
+           ist die Melodie wieder so, wie du sie gemalt hast
+WAY        vorwaerts, zurueck, hin und her oder betrunken: zwei vor, einen zurueck
+           Alle Schieber ziehen, Doppelklick stellt zurueck
 SCALE      PENTA, MINOR, MAJOR, ALL
 DRAG MIDI  4 Takte in eine Spur ziehen. Danach SEQ ausschalten, sonst transponieren die Noten nur.
-           Die Dateien liegen in Musik/COPYCOW/MOOCHLA
+           Es kommt genau das heraus, was du hoerst, mit STRAY und MILK-SHAKE. Die Dateien liegen in Musik/COPYCOW/MOOCHLA
 COW        schickt die Kuh raus, dafuer sieht man die Welle ganz
-Presets    < und > blaettern, Klick auf den Namen oeffnet alle 64. Jedes bringt Kabel und Folge mit
+Presets    < und > blaettern, Klick auf den Namen oeffnet alle 74. Jedes bringt Kabel und Folge mit
+
+MILK-SHAKE
+MOD unten rechts klappt die Schublade auf: acht Modulatoren, die Regler fuer dich bewegen.
+MAP anklicken, dann das, was sich bewegen soll: Schieber, Regler, die Staerke der Kabel oder die
+Schieber am Ring (dafuer SEQ einschalten). DEPTH sagt wie weit, RATE wie schnell. SYNC laeuft mit dem
+Song, FREE nicht. Leichtes Zittern: MAP auf TUNE, FREE, etwa 5 Hz und nur 1 bis 3 % DEPTH.
+Ein neues Preset stellt die Modulatoren zurueck.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 Die Lautstaerke gleicht MOOCHLA selbst an, deshalb springt beim Blaettern und Drehen nichts.

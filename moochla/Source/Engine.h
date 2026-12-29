@@ -155,14 +155,39 @@ private:
 constexpr int kMaxSteps = 16, kTop = 27;
 struct Scale { const char* name; int n; int t[12]; };
 inline const Scale kScale[4] = { { "PENTA", 5, { 0, 3, 5, 7, 10 } }, { "MINOR", 7, { 0, 2, 3, 5, 7, 8, 10 } }, { "MAJOR", 7, { 0, 2, 4, 5, 7, 9, 11 } }, { "ALL", 12, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } } };
-struct Ring
+struct Ring   // shift: Tasten transponieren in Halbtoenen, deg: PITCH in Stufen der Tonleiter
 {
     struct Step { int s = 12; bool on = false; bool operator== (const Step& o) const { return s == o.s && on == o.on; } };
-    int n = 16, scale = 0, shift = 0; std::array<Step, kMaxSteps> st {};
-    bool operator== (const Ring& o) const { return n == o.n && scale == o.scale && shift == o.shift && st == o.st; }
+    int n = 16, scale = 0, shift = 0, deg = 0; std::array<Step, kMaxSteps> st {};
+    bool operator== (const Ring& o) const { return n == o.n && scale == o.scale && shift == o.shift && deg == o.deg && st == o.st; }
     int snap (int s) const { const auto& q = kScale[scale]; int b = 0; for (int o = 0; o < 3; ++o) for (int i = 0; i < q.n; ++i) { const int v = q.t[i] + o * 12; if (v <= kTop && std::abs (v - s) < std::abs (b - s)) b = v; } return b; }
+    int walk (int s, int d) const { const auto& q = kScale[scale]; s = snap (s); int i = 0; while (i + 1 < q.n && q.t[i] != s % 12) ++i; i += s / 12 * q.n + d; const int o = i >= 0 ? i / q.n : -((q.n - 1 - i) / q.n); return o * 12 + q.t[i - o * q.n]; }   // d Stufen hoeher oder tiefer, immer in der Tonleiter
     static double accent (int i) { return i % 4 ? .72 : .95; }
     void read (const char* t) { n = std::min (kMaxSteps, (int) std::strlen (t)); int p = 12; std::array<Step, kMaxSteps> a {}; for (int i = 0; i < n; ++i) { const char c = t[i]; if (c != '.') p = c <= '9' ? c - '0' : c - 'a' + 10; a[(size_t) i] = { p, c != '.' }; } for (int i = 0; i < kMaxSteps; ++i) st[(size_t) i] = a[(size_t) (i % n)]; }
+};
+
+//==============================================================================
+// Laeuft durch den Ring. Alles haengt nur von Runde und Schritt ab, deshalb klingt der Song bei jedem Durchlauf gleich.
+// STRAY laesst Toene auf Nachbarn rutschen, ausfallen, doppelt kommen. Jede vierte Runde ist wieder die gemalte Melodie
+enum Way { Forward, Backward, PingPong, Staggering, kWays };
+struct Walk
+{
+    struct Note { int step = 0, at = 0, s = 0; double vel = 0; bool on = false, twice = false, strayed = false; };
+    int i = 0, round = 0;
+    static int down (int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }
+    void seek (int count, int n) { round = down (count, n); i = count - round * n; }
+    double roll (uint32_t k) const { uint32_t h = (uint32_t) round * 374761393u ^ (uint32_t) (i + 7) * 668265263u ^ (k + 3) * 2246822519u; h = (h ^ (h >> 15)) * 2246822519u; h = (h ^ (h >> 13)) * 3266489917u; return (h ^ (h >> 16)) / 4294967296.0; }
+    Note next (const Ring& r, int n, int start, double stray, int way)
+    {
+        if (i >= n) { i = 0; ++round; } Note o; o.at = i; int p = i; if (way == Backward || (way == PingPong && (round & 1))) p = n - 1 - i; else if (way == Staggering) { const int t = round * n + i, c = down (t, 3); p = c + t - c * 3; p -= down (p, n) * n; }   // zwei vor, einen zurueck
+        o.step = (p + start) % n; const auto& q = r.st[(size_t) o.step]; o.on = q.on; o.vel = Ring::accent (i); int d = r.deg;
+        if (stray > .01 && (round & 3) != 0)
+        {
+            const int far = 1 + (int) (stray * 3 * roll (2)), away = roll (3) < .5 ? -far : far;
+            if (q.on) { if (roll (1) < stray * .6) { d += away; o.strayed = true; } if (i > 0 && roll (4) < stray * .3) o.on = false; o.twice = roll (5) < stray * .25; } else if (roll (6) < stray * .3) { o.on = o.strayed = true; o.vel *= .7; d += away; }
+        }
+        o.s = r.walk (q.s, d) + r.shift; ++i; return o;
+    }
 };
 
 //==============================================================================
@@ -176,7 +201,7 @@ struct Scout
     {
         const double sr = 32000, dur = p.v[Decay] > .55 || p.stoned > .3 ? 2.8 : 1.7; const int n = (int) (sr * dur); p.level = .75; for (int k = 0; k < kFaders; ++k) p.v[(size_t) k] += loopLift[k]; e.prepare (sr, 2, 4711); l.assign ((size_t) n, 0); r.assign ((size_t) n, 0);
         int at = 0; auto to = [&] (double t) { const int m = std::min (n, (int) (t * sr)); if (m > at) { e.process (p, 0, l.data() + at, r.data() + at, m - at, [] (const Strike&) {}); at = m; } };
-        if (ring != nullptr) { const double len = std::max (.03, stepSec); for (int k = 0; k * len < dur - .1; ++k) { const auto& q = ring->st[(size_t) (k % ring->n)]; if (q.on) { to (.01 + k * len); e.note (p, ring->snap (q.s) + ring->shift, Ring::accent (k % ring->n), false, .5); } } }
+        if (ring != nullptr) { const double len = std::max (.03, stepSec); for (int k = 0; k * len < dur - .1; ++k) { const auto& q = ring->st[(size_t) (k % ring->n)]; if (q.on) { to (.01 + k * len); e.note (p, ring->walk (q.s, ring->deg) + ring->shift, Ring::accent (k % ring->n), false, .5); } } }
         else if (loop) for (double t = .01, len = std::max (.025, stepSec); t < dur - .1; t += len) { to (t); e.note (p, lastNote, .75, false, .5); }
         else { static const int riff[7] = { 0, 12, 7, 15, 0, 12, 19 }; for (int i = 0; i < 7; ++i) { to (.01 + i * .22); e.note (p, riff[i], .9, false, .5); } }
         to (dur); w.clear(); Weigh q; for (int i = 0; i + 1600 <= n; i += 1600) { double s = 0; for (int k = i; k < i + 1600; ++k) s += q.go ((l[(size_t) k] + r[(size_t) k]) * .5, .041); w.push_back (s / 1600); }

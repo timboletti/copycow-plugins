@@ -1,11 +1,11 @@
-// 64 Presets. Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen
+// 74 Presets. Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen
 #pragma once
 namespace moo
 {
 // Kabel: Quelle l LOOP, c CHAOS, k KEYS, p PRESSURE | Ziel r RATIO w TWIST f FOLD s SKEW a ATTACK d DECAY o TONE b WOOD e SPEED | Staerke in Zehnteln
-struct Preset { const char* name; float tune, ratio, twist, fold, skew, attack, decay, tone, wood, speed, drunk, stoned, spaced, room; const char* cables; const char* ring; int scale; bool loop; };
+struct Preset { const char* name; float tune, ratio, twist, fold, skew, attack, decay, tone, wood, speed, drunk, stoned, spaced, room; const char* cables; const char* ring; int scale; bool loop; float stray = 0; int way = 0; const char* shakes = ""; };   // way: 0 vor, 1 zurueck, 2 hin und her, 3 betrunken. shakes: Ziel,Form,Schlaege (unter 0: frei),Prozent je Modulator
 struct Bank { const char* name; int size; };
-inline const Bank kBanks[] = { { "EASEL", 12 }, { "BASS", 11 }, { "WOOD", 11 }, { "METAL", 10 }, { "SLOW", 10 }, { "BROKEN", 10 } };
+inline const Bank kBanks[] = { { "EASEL", 12 }, { "BASS", 11 }, { "WOOD", 11 }, { "METAL", 10 }, { "SLOW", 10 }, { "BROKEN", 10 }, { "SHAKEN", 10 } };
 inline const Preset kPresets[] = {
 //                     TUNE  RATIO TWIST FOLD  SKEW  ATT   DECAY TONE  WOOD  SPEED DRUNK STON  SPACE ROOM
     { "FIRST FOLD",     .50f, .18f, .15f, .42f, .50f, .00f, .42f, .85f, .85f, .50f, .00f, .00f, .00f, .25f, "cf3 pw7",     "0..c..7.0.f..a.c", 0, false },
@@ -77,6 +77,17 @@ inline const Preset kPresets[] = {
     { "CURDLED",        .50f, .45f, .74f, .56f, .80f, .05f, .46f, .64f, .60f, .50f, .70f, .50f, .00f, .25f, "ce5 lf5 cr5", "0.3.c.a.7.",       0, true },
     { "HOT GRILL",      .40f, .18f, .35f, .92f, .75f, .00f, .30f, .70f, .50f, .50f, .00f, .00f, .00f, .08f, "co5 pf6",     "0.00c.000.f0a.0c", 0, false },
     { "SHE FELL OVER",  .50f, .64f, .92f, .88f, .95f, .00f, .55f, .82f, .60f, .55f, .80f, .30f, .40f, .40f, "cf6 cr6 lw6", "0f.c.7j..0.",      0, true },
+
+    { "LOST CALF",      .50f, .18f, .16f, .40f, .50f, .00f, .40f, .84f, .86f, .50f, .00f, .00f, .00f, .26f, "cf2 pw5",     "0..c..7.0.f..a.c", 0, false, .45f, 0, "FOLD,0,16,22" },
+    { "OPEN GATE",      .50f, .27f, .24f, .18f, .50f, .00f, .26f, .74f, 1.0f, .50f, .06f, .00f, .00f, .30f, "cd3 po4",     "0c.7f.c0.7af0c7.", 0, false, .85f, 0, "TONE,6,8,30" },
+    { "SHRINKING HERD", .50f, .55f, .20f, .30f, .50f, .00f, .30f, .82f, .90f, .50f, .00f, .00f, .15f, .30f, "cf3 pw4",     "0c7fcj7m0cafcj7o", 0, false, 0, 0, "STEPS,3,32,80 TWIST,0,6,20" },
+    { "TAPE WOBBLE",    .50f, .18f, .14f, .34f, .50f, .00f, .62f, .76f, .70f, .50f, .10f, .10f, .15f, .45f, "pw5",         "0.7.c.f.j.f.c.7.", 0, false, 0, 0, "TUNE,0,-.74,2 TUNE,6,-.55,2 TONE,6,16,18" },
+    { "THERE AND BACK", .75f, .82f, .18f, .08f, .50f, .00f, .34f, .82f, .95f, .50f, .00f, .00f, .20f, .34f, "cw3 kd3",     "037acfj",          0, false, 0, 2, "DECAY,0,12,25" },
+    { "TWO BEERS",      .50f, .09f, .28f, .44f, .62f, .00f, .34f, .70f, .84f, .50f, .15f, .10f, .00f, .12f, "cf3 pw5",     "0.0c..f0.a.07..3", 0, false, .20f, 3, "SKEW,6,8,30" },
+    { "FOLLOW THE HILL", .50f, .18f, .14f, .26f, .50f, .00f, .36f, .80f, .92f, .50f, .00f, .00f, .00f, .28f, "cf2 po3",    "0.c7.f0c.7a.c7f.", 0, false, 0, 0, "PITCH,5,8,70 FOLD,1,32,25" },
+    { "SLEEPWALKER",    .50f, .18f, .20f, .36f, .55f, .25f, .74f, .66f, .60f, .40f, .10f, .45f, .10f, .60f, "lf2 cw3",     "0.7.c.f.",         0, false, .55f, 2, "PITCH,6,32,50 ROOM,0,16,20" },
+    { "MOVING FENCE",   .60f, .64f, .30f, .22f, .45f, .00f, .24f, .86f, .88f, .50f, .00f, .00f, .00f, .22f, "cr4 pd4",     "0c0f.7c.0ja.c.f7", 0, false, 0, 0, "START,3,16,100 RATIO,5,8,30" },
+    { "SHIVER",         .75f, .45f, .16f, .20f, .50f, .10f, .70f, .84f, .55f, .50f, .00f, .15f, .25f, .60f, "pf4",         "c...j...f...o...", 0, false, .25f, 0, "FOLD,0,-.80,10 TONE,0,-.76,8 TUNE,0,-.78,1" },
 };
 constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
 } // namespace moo

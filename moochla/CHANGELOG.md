@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 (2026-12-29)
+### New
+- STRAY: notes in the ring run away, to neighbours in the scale, into gaps or double hits. Every fourth round your melody is back as you drew it
+- WAY: the ring walks forward, back, there and back, or drunk, two steps ahead and one back
+- START shifts the melody against the beat, PITCH moves it up and down inside the scale
+- MILK-SHAKE: eight modulators in a drawer on the right, open it with MOD. They move every fader and knob, the strength of the cables, and STEPS, START, PITCH, STRAY and WAY
+- Tiny movements work too: a little DEPTH on TUNE is a soft vibrato
+- Ten new presets in the group SHAKEN
+### Changed
+- STEPS is now a slider next to the ring, together with the new ones
+- DRAG MIDI writes what you hear, with STRAY and MILK-SHAKE. Your projects sound the same as before
+
 ## 1.1.0 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3

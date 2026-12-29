@@ -3,6 +3,7 @@
 #include <atomic>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Engine.h"
+#include "milkshake.h"
 
 // Noten wie in Ableton: MIDI 60 ist C3, Ton 0 ist MIDI 36, also C1
 inline juce::String noteName (int s) { static const char* const n[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }; const int m = s + 36; return juce::String (n[((m % 12) + 12) % 12]) + juce::String ((int) std::floor (m / 12.0) - 2); }
@@ -13,9 +14,11 @@ class MooProcessor : public juce::AudioProcessor
 {
 public:
     // Die zehn Schieber zuerst, in der Reihenfolge von moo::Fader
-    enum Knob { KDrunk = moo::kFaders, KStoned, KSpaced, KRoom, KLevel, AmtLoop, AmtChaos, AmtKeys, AmtPress, kKnobs };
-    static const char* knobId (int k) { static const char* const id[kKnobs] = { "tune", "ratio", "twist", "fold", "skew", "attack", "decay", "tone", "wood", "speed", "drunk", "stoned", "spaced", "room", "level", "aloop", "achaos", "akeys", "apress" }; return id[k]; }
-    static const char* knobName (int k) { static const char* const n[kKnobs] = { "TUNE", "RATIO", "TWIST", "FOLD", "SKEW", "ATTACK", "DECAY", "TONE", "WOOD", "SPEED", "DRUNK", "STONED", "SPACED OUT", "ROOM", "LEVEL", "LOOP", "CHAOS", "KEYS", "PRESSURE" }; return n[k]; }
+    enum Knob { KDrunk = moo::kFaders, KStoned, KSpaced, KRoom, KLevel, AmtLoop, AmtChaos, AmtKeys, AmtPress, KStart, KPitch, KStray, kKnobs };   // KStart bis KStray: Ring
+    enum Goal { GStart = AmtPress + 1, GPitch, GStray, GSteps, GWay, kOwn, Tune0 = moo::Tune };   // Ziele von MILK-SHAKE: alle Regler, dazu STEPS und WAY
+    static_assert (GStart == KStart && kOwn <= milkshake::kMaxOwn);
+    static const char* knobId (int k) { static const char* const id[kKnobs] = { "tune", "ratio", "twist", "fold", "skew", "attack", "decay", "tone", "wood", "speed", "drunk", "stoned", "spaced", "room", "level", "aloop", "achaos", "akeys", "apress", "start", "pitch", "stray" }; return id[k]; }
+    static const char* knobName (int k) { static const char* const n[kKnobs] = { "TUNE", "RATIO", "TWIST", "FOLD", "SKEW", "ATTACK", "DECAY", "TONE", "WOOD", "SPEED", "DRUNK", "STONED", "SPACED OUT", "ROOM", "LEVEL", "LOOP", "CHAOS", "KEYS", "PRESSURE", "START", "PITCH", "STRAY" }; return n[k]; }
     MooProcessor();
     ~MooProcessor() override;
 
@@ -29,6 +32,14 @@ public:
     void setParam (const juce::String& id, float value); void setKnob (int k, float v) { setParam (knobId (k), v); }
     bool on (const char* id) const { return apvts.getRawParameterValue (id)->load() > .5f; }
 
+    // --- MILK-SHAKE, wie in den anderen Plugins (CowCore.h) ---
+    static juce::StringArray goals(); static juce::String cellIdFor (int slot, const juce::String& target) { return "mod" + juce::String (slot + 1) + "To" + target.removeCharacters (" "); }
+    juce::String cellId (int slot, int target) const { return cellIdFor (slot, targets[target]); } bool modOn (int s) const { return mods[(size_t) s].on->load() > .5f; } float liveOffset (int t) const { return offsets[(size_t) t].load (std::memory_order_relaxed); }
+    milkshake::Settings modSettings (bool forAudio = false) const; void clearMods(); void randomiseMods();
+    const juce::StringArray targets = goals(); const int numOwn = kOwn; milkshake::Engine engineMod; bool modOpen = false;
+    // --- Regler am Ring ---
+    int startStep() const { return juce::roundToInt (raw (KStart) * 15); } int degree (double v, int scale) const { return juce::roundToInt ((v - .5) * 2 * moo::kScale[scale].n); } int way() const { return juce::roundToInt (pWay->load()); }
+    int stepsNow() const { return shownSteps.load(); }
     // --- Kabel: je Schieber hoechstens eines, -1 = frei ---
     int cable (int target) const { return wire[(size_t) target].load(); }
     void plug (int source, int target); void unplug (int target);
@@ -77,7 +88,7 @@ public:
     juce::String presetName; bool dirty = false;
 
     // Was gerade passiert, vom Audio-Thread zur Anzeige
-    struct Shown { int s = 0; float v = 0; int step = -1; bool echo = false; };
+    struct Shown { int s = 0; float v = 0; int step = -1; bool echo = false; };   // step >= 0: ein Schritt im Ring, s sein Ton vor dem Transponieren, echo: weggelaufen
     std::array<Shown, 128> shows {}; juce::AbstractFifo fifo { 128 };
     std::array<std::atomic<float>, moo::kFaders> live {}; std::array<std::atomic<float>, moo::kSources> source {}; std::array<std::atomic<float>, 2> peak {};
     std::atomic<float> theta { 0 }, loopPhase { 0 }, gain { 1 }; std::atomic<bool> fallen { false }, hosted { false }, ringing { false }, looping { false }; std::atomic<int> chewed { 0 }, step { -1 }; std::atomic<double> bpmNow { 120 }, beatNow { 0 };
@@ -89,7 +100,7 @@ private:
     moo::Sound sound() const;
     double speedBeats (double v, bool forRing) const;      // Laenge einer Runde in Schlaegen
     void modulate (double dt);
-    void hit (int s, double vel, bool loose);
+    void hit (int s, double vel, bool loose, double delay = 0); void shake (double dt, bool playing, double ppq); double amount (int s) const { return moo::clamp (raw (AmtLoop + s) + off[(size_t) (AmtLoop + s)], 0, 1); }
     void finger (int s, double vel);
     void wakeUp (int s, double vel, bool fromScreen);
 
@@ -100,11 +111,12 @@ private:
     struct Watch : juce::TimeSliceClient { explicit Watch (MooProcessor& p) : owner (p) {} int useTimeSlice() override; MooProcessor& owner; } watch { *this };
     juce::SharedResourcePointer<Pool> pool; juce::CriticalSection scoutLock; moo::Scout scout; Job done; bool measured = false; std::atomic<bool> ready { false }; std::atomic<float> comp { 1 };
 
-    std::array<std::atomic<float>*, kKnobs> knob {}; std::atomic<float>*pLoop, *pChew, *pSeq, *pSync;
+    std::array<std::atomic<float>*, kKnobs> knob {}; std::atomic<float>*pLoop, *pChew, *pSeq, *pSync, *pWay;
+    struct ModParams { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on, *range; std::array<std::atomic<float>*, milkshake::kMaxTargets> extra; }; std::array<ModParams, 8> mods {}; std::array<std::atomic<float>, milkshake::kMaxTargets> offsets {}; std::array<double, kOwn> off {}; milkshake::Settings shakes; float envelope = 0; std::atomic<int> shownSteps { 16 }; moo::Walk walk;
     std::array<std::atomic<int>, moo::kFaders> wire {}; mutable juce::SpinLock lock; moo::Ring seqRing, mine;
     moo::Engine engine; moo::Sound now; std::array<Tap, 32> taps {}; juce::AbstractFifo tapFifo { 32 }; std::atomic<int> preview { 0 }, last { 0 }, shiftNote { 0 }; std::atomic<bool> latch { false }, awake { false }, up { false }; std::atomic<float> kick { 0 };
     std::array<int, 32> held {}; int heldN = 0; double wheel = 0, touch = 0, bend = 0, heldVel = 0;
-    double rate = 48000, tempo = 120, beat = 0, expected = 0, loopSince = 0, ringSince = 0, loopNext = 0, ringNext = 0, loopLen = 0, ringLen = 0, dice = .3, chaos = .3, pressure = 0, th = 0, om = 0, wobble = 0, compNow = 1, trim = 1, sinceMeasure = 0; std::array<double, moo::kFaders> mod {}; bool wasPlaying = false, wasSeq = false, wasLoop = false, wasSync = true, down = false, tapped = false; int previewSeen = 0, previewLeft = 0, count = 0, chew = 0;
+    double rate = 48000, tempo = 120, beat = 0, expected = 0, loopSince = 0, ringSince = 0, loopNext = 0, ringNext = 0, loopLen = 0, ringLen = 0, dice = .3, chaos = .3, pressure = 0, th = 0, om = 0, wobble = 0, compNow = 1, trim = 1, sinceMeasure = 0; std::array<double, moo::kFaders> mod {}; bool wasPlaying = false, wasSeq = false, wasLoop = false, wasSync = true, down = false, tapped = false; int previewSeen = 0, previewLeft = 0, chew = 0;
     double guardLp = 0, guardSum = 0; int guardN = 0;
     juce::Random random;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MooProcessor)
