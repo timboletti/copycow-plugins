@@ -384,8 +384,14 @@
    ]
   },
   "milky-way": {
-   "version": "1.4.0",
+   "version": "1.5.0",
    "changes": [
+    {
+     "version": "1.5.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
     {
      "version": "1.4.0",
      "new": [
@@ -595,8 +601,15 @@
    ]
   },
   "mooseq": {
-   "version": "1.2.0",
+   "version": "1.2.1",
    "changes": [
+    {
+     "version": "1.2.1",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3",
+      "CC MOOSEQ MIDI: the same arpeggiator as a MIDI effect for Logic Pro. It sits in front of any instrument on the same track"
+     ]
+    },
     {
      "version": "1.2.0",
      "new": [
@@ -710,8 +723,23 @@
    ]
   },
   "lactic-acid": {
-   "version": "1.3.1",
+   "version": "1.5.0",
    "changes": [
+    {
+     "version": "1.5.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
+    {
+     "version": "1.4.0",
+     "new": [
+      "DRUNK, STONED and SPACED OUT are knobs now. Mix them as you like, and MILK-SHAKE can move each one"
+     ],
+     "changed": [
+      "DOSE is gone, every mood has its own amount. Old projects sound the same as before"
+     ]
+    },
     {
      "version": "1.3.1",
      "changed": [
@@ -1012,8 +1040,14 @@
    ]
   },
   "cow-lapse": {
-   "version": "1.1.1",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The sound, the presets and your old projects stay the same"
+     ]
+    },
     {
      "version": "1.1.1",
      "changed": [
@@ -1824,8 +1858,14 @@
    ]
   },
   "cowa-bongo": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3. Separate outputs for each drum are in the VST3 only"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [
@@ -2011,7 +2051,7 @@
       "First version: phaser, flanger, frequency shifter and ring modulator in one effect. TWIST turns one into the next without a jump",
       "SPEED rises or falls forever and stands still in the middle. SYNC locks it to the song",
       "TUNE sets the pitch in every zone. At FLANGE and SHIFT with a lot of FEEDBACK your drums pluck a tuned string",
-      "Play TUNE with MIDI notes: send a MIDI track to MOO-BIUS",
+      "Play TUNE with MIDI notes: send a MIDI track to MOO-BIUS (VST3 only)",
       "ECHO turns the feedback into repeats that run through the effect again and again",
       "WIDE lets the right side go its own way, FOLLOW moves with the loudness",
       "DRUNK, STONED and SPACED OUT, mix them as you like, AMOUNT sets how far gone",
