@@ -3,6 +3,7 @@
 #include <sstream>
 #include "Editor.h"
 #include "Presets.h"
+#include <juce_audio_plugin_client/detail/juce_CreatePluginFilter.h>
 using namespace juce; using namespace cowa; using CP = CowaProcessor;
 static int failures = 0; static std::ostringstream misses;
 #define CHECK(c, what) do { const bool passed_ = (c); std::cout << (passed_ ? "ok    " : "FEHLER ") << what << "\n"; if (! passed_) { ++failures; std::ostringstream o_; o_ << what; misses << o_.str() << "  "; } } while (0)
@@ -59,6 +60,10 @@ int main (int argc, char** argv)
     {   // Einzelausgaenge
         p.loadPreset (1); P ("room", 0); const auto whole = run (p, h, 2); auto l = p.getBusesLayout(); for (int c : { 1, 3, 5 }) l.outputBuses.getReference (c) = AudioChannelSet::stereo(); CHECK (p.setBusesLayout (l), "Einzelausgaenge lassen sich einschalten"); p.setPlayHead (&h); p.prepareToPlay (sr, 512); const int ch = p.getTotalNumOutputChannels(); std::vector<double> e ((size_t) ch, 0); bool ok = ch == 8;
         for (int k = 0; k < 188; ++k) { h.ppq = k * 512 / sr * h.bpm / 60; Buffer b (ch, 512); MidiBuffer m; p.processBlock (b, m); ok &= clean (b); for (int c = 0; c < ch; ++c) e[(size_t) c] += square (b.getRMSLevel (c, 0, 512)); } for (auto x : e) ok &= x > 1e-4; p.edit (0, [] (Beat& b) { for (int s = 0; s < 16; ++s) b.c[1][s] = b.c[3][s] = {}; }); p.prepareToPlay (sr, 512); double rest = 0; for (int k = 0; k < 188; ++k) { h.ppq = k * 512 / sr * h.bpm / 60; Buffer b (ch, 512); MidiBuffer m; p.processBlock (b, m); rest += b.getMagnitude (0, 0, 512); } CHECK (ok && rest < 1e-4, "Kanne 1, 3 und 5 auf eigenen Spuren, im Hauptausgang fehlen sie"); for (int c = 1; c < 6; ++c) l.outputBuses.getReference (c) = AudioChannelSet::disabled(); p.setBusesLayout (l); ignoreUnused (whole);
+    }
+    {   // als Audio Unit: das AU-Geruest schaltet alle Ausgaenge ein, trotzdem muss im Hauptausgang alles da sein
+        p.loadPreset (1); P ("room", 0); const auto want = run (p, h, 2); std::unique_ptr<AudioProcessor> made (createPluginFilterOfType (AudioProcessor::wrapperType_AudioUnit)); auto& a = *dynamic_cast<CP*> (made.get()); a.enableAllBuses(); a.loadPreset (1); a.setParam ("room", 0); const auto got = run (a, h, 2); CHECK (a.getTotalNumOutputChannels() == 2 && std::abs (db (rms (got)) - db (rms (want))) < .3, "AU: ein Stereo-Ausgang mit allen Drums");
+        bool ok = true; for (double r : { 11025.0, 22050.0, 44100.0, 96000.0, 192000.0 }) for (int n : { 1, 64, 137, 4096 }) ok &= clean (run (a, h, .3, r, n)); const auto loop = a.renderLoop (sr, 120); ok &= clean (loop) && rms (loop) > .01; CHECK (ok, "AU: Abtastraten und Blockgroessen wie bei auval, WAV geht auch"); std::unique_ptr<AudioProcessor> back (createPluginFilterOfType (AudioProcessor::wrapperType_Undefined)); CHECK (back->getBusCount (false) == 6, "VST3 behaelt die Einzelausgaenge");
     }
     {   // UNDO
         p.loadPreset (5); p.forget(); const auto beat = p.beat (0); const String drum = p.drumName (2); const float dec = p.side (2, Decay, 0); p.randomise(); p.randomiseCan (2); p.newBeat(); int n = 0; while (p.undo()) ++n; CHECK (n == 3 && p.beat (0) == beat && p.drumName (2) == drum && std::abs (p.side (2, Decay, 0) - dec) < 1e-5f && p.presetName == p.presetTitle (5), "UNDO holt nach drei Schritten alles zurueck (" << n << ")"); int m = 0; while (p.undo (true)) ++m; CHECK (m == 3 && ! (p.beat (0) == beat), "REDO auch (" << m << ")"); p.undo(); p.mark (true); p.settle(); CHECK (p.canRedo(), "Ein Klick ohne Aenderung kostet kein REDO"); p.loadPreset (7); p.undo(); CHECK (p.presetIndex == 5, "Presetwechsel laesst sich zuruecknehmen");

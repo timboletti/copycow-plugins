@@ -70,6 +70,7 @@ public:
     cowa::Engine engine;
 
 private:
+    static BusesProperties outputs();
     struct Tap { int can = 0; float vel = 1; bool plain = false; int wait = 0; };
     struct Event { juce::int64 at = 0; int order = 0; cowa::Note n; bool operator< (const Event& o) const { return at != o.at ? at > o.at : order > o.order; } };
     void push (Tap); void add (juce::int64 at, const cowa::Note& n) { if (queued < (int) queue.size()) { queue[(size_t) queued++] = { at, ++order, n }; std::push_heap (queue.begin(), queue.begin() + queued); } }

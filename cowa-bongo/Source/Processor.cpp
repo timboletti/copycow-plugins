@@ -12,7 +12,13 @@ static CowProcessor::Layout makeLayout()
     StringArray scales; for (auto& s : kScale) scales.add (s.name); P::choice (l, "scale", "Scale", scales, 0); P::choice (l, "key", "Key", StringArray (kKeyNames, 12), 7); P::choice (l, "beat", "Beat", { "A", "B", "C", "D" }, 0); P::choice (l, "chain", "Chain", { "1", "2", "3", "4" }, 0);
     P::addMods (l, CowaProcessor::own(), { TTune, TDecay, THard, TFroth, TMilk, TDrips, TSour, TBend }); return l;
 }
-CowaProcessor::CowaProcessor() : CowProcessor (makeLayout(), "COWABONGO", own(), -1, BusesProperties().withOutput ("Output", AudioChannelSet::stereo(), true).withOutput ("Can 1", AudioChannelSet::stereo(), false).withOutput ("Can 2", AudioChannelSet::stereo(), false).withOutput ("Can 3", AudioChannelSet::stereo(), false).withOutput ("Can 4", AudioChannelSet::stereo(), false).withOutput ("Can 5", AudioChannelSet::stereo(), false))
+// Eine AU kennt keine abgeschalteten Ausgaenge, dort waeren immer alle fuenf an und im Hauptausgang fehlten die Drums.
+// Deshalb gibt es die Einzelausgaenge nur in der VST3
+CowaProcessor::BusesProperties CowaProcessor::outputs()
+{
+    auto b = BusesProperties().withOutput ("Output", AudioChannelSet::stereo(), true); if (PluginHostType::getPluginLoadedAs() != AudioProcessor::wrapperType_AudioUnit) for (int c = 1; c <= kCans; ++c) b = b.withOutput ("Can " + String (c), AudioChannelSet::stereo(), false); return b;
+}
+CowaProcessor::CowaProcessor() : CowProcessor (makeLayout(), "COWABONGO", own(), -1, outputs())
 {
     auto raw = [this] (const String& id) { auto* q = apvts.getRawParameterValue (id); jassert (q); return q; }; static std::atomic<float> none { 0 };
     for (int c = 0; c < kCans; ++c) { auto& a = sound[(size_t) c]; a.fill = raw ("d" + String (c + 1) + "fill"); a.mute = raw ("mute" + String (c + 1)); for (int k = 0; k < kAll; ++k) { a.d[(size_t) k] = raw (soundId (false, c, k)); a.s[(size_t) k] = raw (soundId (true, c, k)); } }

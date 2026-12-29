@@ -1,9 +1,10 @@
-COPYCOW COWA-BONGO 1.1.0
+COPYCOW COWA-BONGO 1.2.0
 Bang the herd
 
 INSTALLIEREN
-"CC COWA-BONGO 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+"CC COWA-BONGO 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
+Instrument-Spur anlegen, COWA-BONGO steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT
@@ -60,7 +61,7 @@ MIT TASTEN SPIELEN
 C1 bis E1 sind die fuenf Kannen. Ab C2 spielt die zuletzt angefasste Kanne chromatisch, C3 ist ihr eigener Ton.
 Der eingebaute Beat laeuft mit dem Song mit. Nur Tasten: CLEAR.
 
-JEDE DRUM AUF EINER EIGENEN SPUR
+JEDE DRUM AUF EINER EIGENEN SPUR (nur VST3, nicht in Logic und GarageBand)
 In Ableton eine Audiospur anlegen, bei "Audio From" die Spur mit COWA-BONGO waehlen und darunter
 Can 1 bis Can 5, Monitor auf In. Diese Drum fehlt dann im Hauptausgang, ihr Raum (ROOM) bleibt dort.
 

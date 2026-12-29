@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3. Separate outputs for each drum are in the VST3 only
+
 ## 1.1.0 (2026-12-29)
 ### New
 - Every drum has its own small sound unit in the display, right below its can, and all five are always in view. Drag the picture of the sound: to the right for longer, up for harder
