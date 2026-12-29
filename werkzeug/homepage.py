@@ -86,6 +86,7 @@ def neu(seite, plugin, version):
     if plugin not in alt: sys.exit(f'{plugin} gibt es auf der Homepage noch nicht. Neue Plugins brauchen eine eigene Seite.')
     if n(version) < n(alt[plugin]): sys.exit(f'{plugin}: auf der Homepage steht schon {alt[plugin]}')
     L = eintraege(f'{repo}/{plugin}/CHANGELOG.md'); dazu = [v for v in sorted(L, key=n, reverse=True) if n(alt[plugin]) < n(v) <= n(version)]
+    dazu = [v for v in dazu if f'<div class="nr"><b>{v}<' not in lies(f'{seite}/{plugin}.html')]          # steht schon da, wenn ein Zweig sie mitgebracht hat
     if version != alt[plugin] and version not in L: sys.exit(f'{plugin} {version} steht nicht in CHANGELOG.md')
     for v in dazu:
         if not any(L[v][1].values()) or not L[v][0]: sys.exit(f'{plugin} {v}: Eintrag ohne New, Changed, Fixed oder ohne Datum. Erst in CHANGELOG.md auf Englisch umschreiben.')

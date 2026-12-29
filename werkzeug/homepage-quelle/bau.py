@@ -83,7 +83,7 @@ def unterteil(hier=''):
 <section class="einbau" id="install"><div class="platte schraub">{H('IN THE BARN IN THREE STEPS')}
 <ol><li><b>Download and open the installer</b><p>Google Drive says it cannot scan the file, as it does with every installer. Click “Download anyway”. The installer puts the plugin in the right place on your Mac.</p></li>
 <li><b>If macOS blocks it</b><p>The plugins have no paid Apple certificate, so your Mac complains the first time. Go to System Settings, Privacy &amp; Security, scroll down and click “Open Anyway”.</p></li>
-<li><b>Rescan in Ableton</b><p>Settings, Plug-Ins, Rescan. Look under COPYCOW. The names start with CC, for example CC PITCH-FORK. OCHS and MILK-BAR need no installer, just drag the file onto a MIDI track.</p></li></ol></div></section>
+<li><b>Find them in your program</b><p>In Ableton: Settings, Plug-Ins, Rescan. In Logic Pro and GarageBand look under Audio Units, COPYCOW. The names start with CC, for example CC PITCH-FORK. OCHS and MILK-BAR need no installer, just drag the file onto a MIDI track.</p></li></ol></div></section>
 <section class="fragen" id="questions"><div class="schirm"><h2 class="pixel">Questions from the barn</h2>
 <details open><summary>What do they cost?</summary><p>Nothing. All plugins are free downloads, no sign-up. Donations welcome. <a data-spende hidden rel="noopener" target="_blank">Buy the cow some hay on Ko-fi</a></p></details>
 <details><summary>Do the real plugins sound like the online demos?</summary><p>They sound better. Many plugin pages have an online demo that your browser plays live. It shows the idea with a handful of knobs. The real plugins have many more controls and their own sound engines.</p></details>

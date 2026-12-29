@@ -45,13 +45,37 @@ def offen():
             for p in re.findall(r'[a-z][a-z-]+', l): o.setdefault(p, []).append(t)
     return o
 
-def pkg_version(b):
+def stueck(kennung, a, laenge):
+    """(Bytes ab a, Groesse der ganzen Datei). Holt nur dieses Stueck: Wer staendig alles laedt, den sperrt Google Drive aus (29.12.2026)"""
+    for i in range(3):
+        try:
+            q = urllib.request.Request(f'https://drive.usercontent.google.com/download?id={kennung}&export=download&confirm=t', headers={'Range': f'bytes={a}-{a + laenge - 1}'})
+            with urllib.request.urlopen(q, timeout=60) as r:
+                if 'text/html' in (r.headers.get('Content-Type') or ''):
+                    t = re.search(r'<title>(.*?)</title>', r.read(20000).decode('utf8', 'replace'), re.S)
+                    raise ValueError('Google zeigt statt der Datei: ' + (t[1].strip() if t else 'eine Webseite'))
+                g = re.search(r'/(\d+)$', r.headers.get('Content-Range') or '')
+                if r.status == 206: return r.read(laenge), int(g[1]) if g else 0
+                x = b''
+                while len(x) < a + laenge:
+                    y = r.read(min(1 << 16, a + laenge - len(x)))
+                    if not y: break
+                    x += y
+                return x[a:], int(r.headers.get('Content-Length') or 0)
+        except OSError as e:
+            letzter = e; time.sleep(5 * (i + 1))
+    raise letzter
+
+def pkg_version(kennung):
+    b, _ = stueck(kennung, 0, 65536)
     if b[:4] != b'xar!': raise ValueError('kein Installer')
     hs, = struct.unpack('>H', b[4:6]); c, = struct.unpack('>Q', b[8:16])
+    if hs + c > len(b): b, _ = stueck(kennung, 0, hs + c)
     for f in ET.fromstring(zlib.decompress(b[hs:hs + c])).iter('file'):
         if f.findtext('name') == 'PackageInfo':
-            d = f.find('data'); o = hs + c + int(d.findtext('offset')); x = b[o:o + int(d.findtext('length'))]
-            if len(x) < int(d.findtext('length')): raise ValueError('unvollstaendig')
+            d = f.find('data'); o = hs + c + int(d.findtext('offset')); l = int(d.findtext('length'))
+            x = b[o:o + l] if o + l <= len(b) else stueck(kennung, o, l)[0]
+            if len(x) < l: raise ValueError('unvollstaendig')
             return ET.fromstring(zlib.decompress(x) if 'gzip' in d.find('encoding').get('style') else x).get('version')
     raise ValueError('ohne Versionsnummer')
 
@@ -67,16 +91,14 @@ def hole(kennung):
 
 _drive = {}
 def drive(seite):
-    """{plugin: (version, inhalt)} fuer alles, was die Homepage verlinkt"""
+    """{plugin: (version, Kennung im Drive)} fuer alles, was die Homepage verlinkt"""
     if not _drive:
         for p, i in links(seite).items():
             try:
-                b = hole(i)
                 if p in GERAETE:
-                    gleich = b == open(f'{REPO}/{p}/{GERAETE[p]}', 'rb').read()
-                    if gleich: _drive[p] = (quelle(p), b)
+                    if stueck(i, 0, 16)[1] == os.path.getsize(f'{REPO}/{p}/{GERAETE[p]}'): _drive[p] = (quelle(p), i)
                     else: warne(f'{p}: das Device im Drive ist nicht das aus dem Projekt ({quelle(p)})')
-                else: _drive[p] = (pkg_version(b), b)
+                else: _drive[p] = (pkg_version(i), i)
             except Exception as e: warne(f'{p}: Datei im Drive nicht lesbar ({e})')
     return _drive
 
@@ -247,6 +269,9 @@ def releases(seite):
         if not e: warne(f'{p} {v}: kein Release, weil der Eintrag in CHANGELOG.md fehlt'); continue
         text = '\n\n'.join(f'### {t}\n' + '\n'.join(f'- {x}' for x in e[1][t]) for t in ('New', 'Changed', 'Fixed') if e[1].get(t)) or titel
         with tempfile.TemporaryDirectory() as T:
+            try: b = hole(b)                                                  # ganz geladen wird nur, was als Release noch fehlt
+            except OSError as x: warne(f'{p} {v}: Installer nicht ladbar ({x})'); continue
+            if p not in GERAETE and b[:4] != b'xar!': warne(f'{p} {v}: Google liefert gerade keinen Installer'); continue
             open(f'{T}/{name}', 'wb').write(b)
             if da.returncode:
                 r = gh('release', 'create', tag, '--title', titel, '--notes', text, f'{T}/{name}')
