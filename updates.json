@@ -2,8 +2,23 @@
  "format": 1,
  "plugins": {
   "electric-cowbell": {
-   "version": "2.5.0",
+   "version": "2.6.0",
    "changes": [
+    {
+     "version": "2.6.0",
+     "new": [
+      "MILK-SHAKE opens to the right, with a big screen that shows what every modulator does",
+      "Every modulator can move RATE and DEPTH of all eight, and a slider makes it up to four times stronger",
+      "30 note values instead of 16, from 8 bars to 1/64 triplets",
+      "A narrow level screen next to each display",
+      "BELLS in the right display lets the drawn bells swing or hang still"
+     ],
+     "changed": [
+      "The controls sit on separate plates, each with a small sign that says what it is for",
+      "The red level lights are gone",
+      "MODs that moved NEXT RATE or NEXT DEPTH now name the modulator they move. Projects and presets are converted"
+     ]
+    },
     {
      "version": "2.5.0",
      "new": [
