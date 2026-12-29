@@ -14,6 +14,7 @@ struct EngineParams
 {
     bool run = true, freeRunning = false, restartOnPlay = false, skipMuted = false;
     float freeRateHz = 4.0f;
+    int   division = 4; double feel = 1.0;      // step length: 4 / 2^division beats, times feel
     SequencerSettings seq;
     Transition transition = Transition::Smooth;
     float glide = 0.5f;            // fraction of the step used for the transition
@@ -26,7 +27,7 @@ struct EngineParams
     float followGain = 2.0f;       // input sensitivity of the FOLLOW shape
 
     float inputGain = 1.0f, outputGain = 1.0f, mix = 1.0f;
-    float outputDb = 0.0f;
+    float inputDb = 0.0f, outputDb = 0.0f;
     milkshake::Settings mod;
     bool  safety = true, bypass = false, hq = false;
     int   auditionStep = 0;        // step that is heard while the sequencer is stopped
@@ -48,7 +49,6 @@ struct Display
     std::atomic<bool> running { false }, stepPlays { true };
     std::atomic<float> cutoff { 0 }, level { 0 }, morph { 0 };
     std::atomic<float> safety { 0 };                             // how hard SAFETY has caught a peak, 0..1; the interface takes it down
-    std::atomic<double> beat { 0 }, bpm { 120 };                 // song position for the drawer's idle curves
     std::array<std::atomic<float>, kNumOwnTargets> modded {};   // knob position 0..1 including MILKSHAKE
     std::array<std::atomic<float>, milkshake::kMods> modOut {};
 };
@@ -63,6 +63,7 @@ public:
     void requestReset() noexcept { resetRequested.store (true); }
 
     Display display;
+    const milkshake::Engine& modulators() const noexcept { return shaker; }      // for the drawer
 
 private:
     static constexpr int kTick = 16;   // control interval in samples, independent of host buffer size
@@ -74,6 +75,7 @@ private:
     void updateTargets (const EngineParams&, const PatternStore&, double progress, bool running);
     Voice readStep (const PatternStore&, int step, float& chance, float& gate) const noexcept;
     void applyModulation (const EngineParams&, float seconds);
+    bool moves (int which) const noexcept { return std::abs (shaker.offset (which)) > 1.0e-6f; }
     float pole (double ms) const noexcept { return 1.0f - (float) std::exp (-1000.0 / (ms * rate)); }
 
     double rate = 44100.0;
@@ -108,6 +110,7 @@ private:
 
     milkshake::Engine shaker;           // MILKSHAKE; its result is a modulated copy of the parameters
     EngineParams live;
+    SequencerSettings heldSeq; bool heldValid = false;      // step rate, swing and length while they are modulated: change only between two steps
     int sinceShake = 0;
     float followPeak = 0.0f;
 

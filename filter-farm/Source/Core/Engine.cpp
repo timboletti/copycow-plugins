@@ -37,7 +37,7 @@ void Engine::reset()
     wasPlaying = false; first = true; frozen = true;
     freeSteps = 0; tickCounter = 0;
     shaker.prepare (kNumOwnTargets);
-    sinceShake = 0; followPeak = 0.0f;
+    sinceShake = 0; followPeak = 0.0f; heldValid = false;
 }
 
 /** Moves the modulators and writes the result into `live`. Untouched targets keep their exact value,
@@ -48,12 +48,11 @@ void Engine::applyModulation (const EngineParams& p, float seconds)
     display.level.store (std::max (followPeak, display.level.load (std::memory_order_relaxed) * std::exp (-seconds / 0.12f)), std::memory_order_relaxed);
     followPeak = 0.0f;
     live = p;
-    display.beat.store (position, std::memory_order_relaxed); display.bpm.store (transport.bpm, std::memory_order_relaxed);
 
     static const float skew = std::log (0.5f) / std::log (39.0f / 499.0f);      // same curve as the Release knob
     const auto move = [this] (int which, float normalised, auto&& write)
     {
-        const bool moved = std::abs (shaker.offset (which)) > 1.0e-6f;
+        const bool moved = moves (which);
         const float v = moved ? shaker.apply (which, normalised) : normalised;
         if (moved) write (v);
         display.modded[(size_t) which].store (v, std::memory_order_relaxed);
@@ -67,6 +66,16 @@ void Engine::applyModulation (const EngineParams& p, float seconds)
                                                             [this] (float v) { live.releaseMs = 1.0f + 499.0f * std::pow (v, 1.0f / skew); });
     move (mtMix,       p.mix,                               [this] (float v) { live.mix = v; });
     move (mtOutput,    (p.outputDb + 24.0f) / 48.0f,        [this] (float v) { live.outputGain = std::pow (10.0f, (v * 48.0f - 24.0f) * 0.05f); });
+    move (mtInput,     (p.inputDb + 24.0f) / 48.0f,         [this] (float v) { live.inputGain = std::pow (10.0f, (v * 48.0f - 24.0f) * 0.05f); });
+    move (mtSwing,     (p.seq.swing - 0.5f) * 4.0f,         [this] (float v) { live.seq.swing = 0.5f + 0.25f * v; });
+    move (mtLength,    (float) (p.seq.length - 1) / 15.0f,  [this] (float v) { live.seq.length = 1 + (int) std::lround (v * 15.0f); });
+    if (p.freeRunning)
+    {
+        static const float freeSkew = std::log (0.5f) / std::log (4.9f / 39.9f);    // same curve as the Rate knob without HOST SYNC
+        move (mtRate, std::pow (std::max (0.0f, (p.freeRateHz - 0.1f) / 39.9f), freeSkew), [this] (float v) { live.freeRateHz = 0.1f + 39.9f * std::pow (v, 1.0f / freeSkew); });
+    }
+    else
+        move (mtRate, (float) p.division / 5.0f, [this] (float v) { live.division = (int) std::lround (v * 5.0f); live.seq.stepBeats = 4.0 / (double) (1 << live.division) * live.feel; });
     for (int i = 0; i < milkshake::kMods; ++i) display.modOut[(size_t) i].store (shaker.out[i].load (std::memory_order_relaxed), std::memory_order_relaxed);
 }
 
@@ -208,7 +217,7 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
         seq.playMask = 0;
         for (int i = 0; i < kNumSteps; ++i) if (store.get (heardMost, i).enabled) seq.playMask |= 1u << i;
     }
-    display.cycle.store (cycleLength (seq), std::memory_order_relaxed);
+    if (! heldValid) display.cycle.store (cycleLength (seq), std::memory_order_relaxed);
 
     const float cFast = pole (1.5), cGain = pole (10.0), cMix = pole (2.5);
     const float cOpen = pole (1.0), cSwift = pole (3.0);
@@ -224,7 +233,8 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
     // ---- 1. control signals ------------------------------------------------------------
     for (int i = 0; i < n; ++i)
     {
-        inGain += (p.inputGain - inGain) * cGain;
+        if (moves (mtInput)) inGain += (live.inputGain - inGain) * cSwift;
+        else inGain += (p.inputGain - inGain) * cGain;
         if (first) inGain = p.inputGain;
 
         float peak = 0.0f;
@@ -241,8 +251,25 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
         bool newStep = false;
         if (running)
         {
-            newStep = sequencer.advance (seqBeats, seq);
-            if (newStep) { beginStep (p, store); if (stepPlays) shaker.hit(); }
+            // Modulated step rate, swing and length take effect at the next step, so no step is cut or played twice
+            const bool shaken = moves (mtSwing) || moves (mtLength) || (moves (mtRate) && ! p.freeRunning);
+            if (! shaken) heldValid = false;
+            else if (! heldValid || sequencer.due (seqBeats))
+            {
+                heldSeq = seq; heldValid = true;
+                if (moves (mtSwing))  heldSeq.swing = live.seq.swing;
+                if (moves (mtRate) && ! p.freeRunning) heldSeq.stepBeats = live.seq.stepBeats;
+                if (moves (mtLength)) { heldSeq.length = live.seq.length; heldSeq.barBeats = p.freeRunning ? 16.0 : 4.0; }      // starts over with every bar
+            }
+            newStep = sequencer.advance (seqBeats, shaken ? heldSeq : seq);
+            if (newStep)
+            {
+                beginStep (p, store);
+                if (shaken) display.cycle.store (cycleLength (heldSeq), std::memory_order_relaxed);
+                // Landing in the middle of a longer step is no hit: DICE on RATE would trigger itself
+                const bool lands = shaken && sequencer.currentSlot().start < seqBeats - 2.0 * (p.freeRunning ? live.freeRateHz / rate : increment);
+                if (stepPlays && ! lands) shaker.hit();
+            }
         }
 
         if (newStep || first || --tickCounter <= 0)
@@ -306,7 +333,7 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
             position -= transport.loopEnd - transport.loopStart;
             if (! p.freeRunning) sequencer.nextPass (p.restartOnPlay);
         }
-        if (p.freeRunning && running) freeSteps += p.freeRateHz / rate;
+        if (p.freeRunning && running) freeSteps += (moves (mtRate) ? live.freeRateHz : p.freeRateHz) / rate;
     }
 
     // ---- 2. filter at the oversampled rate ---------------------------------------------

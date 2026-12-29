@@ -230,13 +230,16 @@ private:
 class DrawerLever : public juce::Button
 {
 public:
-    DrawerLever() : juce::Button ("Milkshake") { setTitle ("Milk-Shake"); setTooltip ("Down: opens MILK-SHAKE, eight modulators that move the knobs for you."); }
+    DrawerLever() : juce::Button ("Milkshake") { setTitle ("Milk-Shake"); setTooltip ("Right: opens MILK-SHAKE, eight modulators that move the knobs for you."); }
     bool open = false;
     void paintButton (juce::Graphics& g, bool, bool) override
     {
         const auto at = juce::Rectangle<float> (72, 84).withCentre (getLocalBounds().toFloat().getCentre());
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        g.drawImage (theme::toggle (open), at);
+        // The lever lies on its side: left = closed, right = open, the way the drawer opens
+        const auto& img = theme::toggle (! open);
+        const float s = at.getWidth() / (float) img.getWidth();
+        g.drawImageTransformed (img, juce::AffineTransform::translation (-0.5f * (float) img.getWidth(), -0.5f * (float) img.getHeight()).scaled (s).rotated (juce::MathConstants<float>::halfPi).translated (at.getCentre()));
         if (hasKeyboardFocus (true)) { g.setColour (theme::neon.withAlpha (0.8f)); g.drawEllipse (at.withSizeKeepingCentre (38, 38), 1.2f); }
     }
 };

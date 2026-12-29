@@ -39,7 +39,7 @@ inline void importOldModulation (const juce::XmlElement& params, milkshake::Sett
                 static constexpr int notes[] = { 0, 1, 2, 3, 5, 8, 11, 13, 10, 12, 6, 9 };      // old divisions in MILKSHAKE's list
                 s->shape = shapes[juce::jlimit (0, 4, juce::roundToInt (get ("lfoShape", 0)))];
                 s->sync = get ("lfoSync", 1) > 0.5;
-                s->rate = s->sync ? (float) notes[juce::jlimit (0, 11, juce::roundToInt (get ("lfoDiv", 2)))] / 15.0f : freeRate (juce::jmax (0.02, get ("lfoRate", 0.5)));
+                s->rate = s->sync ? rateFromV1 ((float) notes[juce::jlimit (0, 11, juce::roundToInt (get ("lfoDiv", 2)))] / 15.0f) : freeRate (juce::jmax (0.02, get ("lfoRate", 0.5)));
                 fill (*s, *a);
             }
 

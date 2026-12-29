@@ -163,7 +163,7 @@ inline void drawPlaque (juce::Graphics& g, juce::Rectangle<float> area)
 inline void drawState (juce::Graphics& g, juce::Rectangle<int> area, juce::Point<int> target, float amount, const juce::Image& img = states())
 {
     if (amount <= 0.004f) return;
-    const float s = (float) img.getWidth() / (float) width;
+    constexpr float s = 2.0f;                                     // all pictures are twice the size of the window
     const auto src = (area.toFloat() * s).getSmallestIntegerContainer();
     g.setOpacity (juce::jmin (1.0f, amount));
     g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);

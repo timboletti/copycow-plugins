@@ -1,4 +1,4 @@
-# COPYCOW FILTER-FARM 1.11
+# COPYCOW FILTER-FARM 1.12
 
 **Cultivate Your Groove**
 
@@ -51,7 +51,7 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 | Mini display | The step that the knobs below it edit: number, pattern, filter type, on or muted. The arrows move to the next step. |
 | Skip Muted | Muted steps are left out of the count. 16 steps with 3 muted become a cycle of 13. |
 | Odd lengths in a loop | Set Start to **Step 1 On Play**. The pattern then runs on through Live's loop and shifts against it. With **Song Position** it starts over with every loop. |
-| MOD | Opens **MILK-SHAKE**, the modulation section below the device |
+| MOD | Opens **MILK-SHAKE**, the modulation section on the right |
 | - SIZE + | Window size. New instances open at 90 % (1116 x 812); a click on the word returns to it. The size is saved with the project. |
 | Seed, Lock | The same seed and style always give the same pattern. Lock keeps the seed. |
 | HQ | Finer sound, see below. Off in new instances and old projects. Presets leave it alone. |
@@ -71,13 +71,13 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 
 Eight modulators move the knobs for you. A cyan arc around a knob shows where it is right now; the knob itself stays put.
 
-- **Shape:** SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM, WANDER, FOLLOW (input level), HIT (kicks in on every played step), DICE (a new value on every played step). Click the name to choose.
-- **Timing:** SYNC follows the song, FREE runs in Hz. Click to switch. RATE sets the speed.
-- **Target:** Cutoff, Resonance, Drive, Morph, Glide Time, Release, Mix, Output. NEXT RATE and NEXT DEPTH move the neighbour on the right; 8 moves 1.
+- **Shape:** SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM, WANDER, FOLLOW (input level), HIT (kicks in on every played step), DICE (a new value on every played step). Click the curve or the name to choose. The bright curve is what arrives at the target, the faint one the whole shape.
+- **Timing:** SYNC follows the song, FREE runs in Hz. Click to switch. RATE sets the speed, or click the time to pick one of 30 note values.
+- **Target:** Cutoff, Resonance, Drive, Morph, Glide Time, Release, Mix, Output, Input, Rate, Swing, Length, and RATE and DEPTH of all eight modulators, its own included. Rate, Swing and Length change only between two steps. While Length moves, the pattern starts over with every bar.
 - **DEPTH:** middle = no effect.
 - **ON:** switches a modulator off and on. Its settings stay. If it has no effect yet, the click starts it at +40 %.
 - **MAP:** click it, then the knob that should move. Hold Shift to add more knobs. Esc or a click elsewhere cancels.
-- **GRID:** one modulator, many targets. Click a field to add it, drag up or down, double-click for 0.
+- **GRID:** all modulators (columns) and all targets (rows). Click a field to add it, drag up or down, double-click for 0.
 - **RANDOM** mixes a new shake, **CLEAR** turns everything off. The big RANDOMIZE button leaves MILK-SHAKE alone.
 
 **FOLLOW** on the main display sets how strongly the FOLLOW shape reacts to the input.
@@ -98,12 +98,11 @@ A red light next to the COPYCOW badge comes on when there is a newer version. Cl
 - **Randomize cannot be triggered by automation.** It is a button, and undoable.
 - **Character Generator and Stitch are part of Randomize** since version 1.1: the characters are styles, and Stitch is what happens when Amount is below 100 %. Limiting it to a section of steps was dropped.
 - **Undo covers patterns,** not global knobs or MILK-SHAKE.
-- **Swing and Rate are not MILK-SHAKE targets.** Moving them while a step plays can trigger steps twice.
 - **Copy protection, notarisation and a Windows build** were not requested and are not included.
 
 ## Testing
 
-152 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
+161 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs the same checks on a Mac.
 
 `FilterFarmTests --look folder` runs only the interface checks and saves screenshots. `FilterFarmTests --pictures folder` makes the pictures in `docs/screenshots`.
 

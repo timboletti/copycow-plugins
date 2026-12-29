@@ -1,18 +1,61 @@
 #pragma once
 #include "Widgets.h"
 
-/** MILKSHAKE: the fold-out modulation section below the device. 8 modulators, shown as columns or as a table. */
+/** MILK-SHAKE: the modulation section that folds out on the right. 8 modulators, each one a row on the display
+    with its two knobs next to it, or all of them together in a table. */
 class Drawer : public juce::Component
 {
 public:
-    static constexpr int height = 376;
+    static constexpr int panelWidth = 424, gap = 6;
+    static constexpr float top = 102.0f, pitch = 90.0f;                  // rows, in the drawer
+    static float rowY (int m) { return top + pitch * (float) m; }
 
     explicit Drawer (FilterFarmProcessor&);
     void useLook (int look);
     void tick (bool dimmed);                       // 30 times per second while visible
     void showMapping (int mod) { screen.mapping = mod; screen.repaint(); }        // -1: nobody is choosing a target
     std::function<void (int)> onMap;               // MAP was clicked
-    std::vector<Knob*> knobs;                      // for the value readout on the main display
+    std::vector<Knob*> knobs;                      // rate, depth, rate, depth ...
+
+    /** The drawer's display: rows, table, or a list to pick a shape, target or note value from. */
+    class Screen : public juce::Component, public juce::TooltipClient
+    {
+    public:
+        static constexpr float width = 230, height = 753, head = 28;
+        static constexpr float curveL = 28, curveR = 160, curveMid = 35, curveAmp = 26, line = 66;      // inside a row; `line` is where ON, MAP, target and shape start
+        static constexpr float gridL = 74, gridCol = (width - gridL - 3) / 8, gridRow = (height - head - 5) / (float) fs::kNumTargets, listRow = 36;
+
+        explicit Screen (FilterFarmProcessor&);
+        void paint (juce::Graphics&) override;
+        void mouseDown (const juce::MouseEvent&) override;
+        void mouseDrag (const juce::MouseEvent&) override;
+        void mouseUp (const juce::MouseEvent&) override;
+        void mouseDoubleClick (const juce::MouseEvent&) override;
+        void tick (bool dimmed);
+        juce::String getTooltip() override { return mapping >= 0 ? juce::String() : hintAt (getMouseXYRelative().toFloat()); }
+        juce::String hintAt (juce::Point<float>) const;
+        void show (bool asTable, int list = -1) { table = asTable; pick = list; repaint(); }      // list: 3 * modulator + Shapes, Targets or Times
+        enum List { Shapes, Targets, Times };
+        std::function<void (int)> onMap;
+        int mapping = -1;
+    private:
+        void paintRows (juce::Graphics&, const milkshake::Settings&);
+        void paintTable (juce::Graphics&, const milkshake::Settings&);
+        void paintList (juce::Graphics&, const milkshake::Settings&);
+        int  listCount() const { return pick % 3 == Targets ? fs::kNumTargets : pick % 3 == Times ? milkshake::kNumNotes : (int) milkshake::kNumShapes; }
+        int  listItem (juce::Point<float> p) const { return p.y < 34 ? -1 : (int) ((p.y - 34) / listRow) * 2 + (p.x > width * 0.5f ? 1 : 0); }
+        juce::RangedAudioParameter* param (int mod, const char* what) const { return proc.apvts.getParameter (FilterFarmProcessor::modId (mod, what)); }
+        static void put (juce::RangedAudioParameter*, float plainValue);
+        juce::RangedAudioParameter* cellParam (int mod, int target) const;
+
+        static constexpr int points = 96;                          // of a curve, a bit more than three seconds
+        FilterFarmProcessor& proc;
+        std::array<std::array<float, points>, milkshake::kMods> trace {}, wave {};      // what arrives at the target, and the bare shape
+        int blink = 0, tracePos = 0, pick = -1;
+        bool table = false, dim = false;
+        juce::RangedAudioParameter* dragged = nullptr;
+        float dragStart = 0; bool moved = false;
+    };
 
 private:
     /** Rendered housing with everything printed on it, cached. */
@@ -28,39 +71,6 @@ private:
         Leds() { setInterceptsMouseClicks (false, false); }
         void paint (juce::Graphics&) override;
         std::array<float, milkshake::kMods> level {};
-    };
-    /** The drawer's display: columns, table, or a list to pick a shape or target from. */
-    class Screen : public juce::Component, public juce::SettableTooltipClient
-    {
-    public:
-        explicit Screen (FilterFarmProcessor&);
-        void paint (juce::Graphics&) override;
-        void mouseDown (const juce::MouseEvent&) override;
-        void mouseDrag (const juce::MouseEvent&) override;
-        void mouseUp (const juce::MouseEvent&) override;
-        void mouseDoubleClick (const juce::MouseEvent&) override;
-        void tick (bool dimmed);
-        juce::String getTooltip() override { return hintAt (getMouseXYRelative()); }
-        juce::String hintAt (juce::Point<int>) const;
-        void showTable (bool b) { table = b; pick = -1; repaint(); }
-        std::function<void (int)> onMap;
-        int mapping = -1;
-    private:
-        void paintColumns (juce::Graphics&, const milkshake::Settings&);
-        void paintTable (juce::Graphics&, const milkshake::Settings&);
-        void paintPicker (juce::Graphics&, const milkshake::Settings&);
-        juce::RangedAudioParameter* param (int mod, const char* what) const { return proc.apvts.getParameter (FilterFarmProcessor::modId (mod, what)); }
-        static void put (juce::RangedAudioParameter*, float plainValue);
-        juce::RangedAudioParameter* cellParam (int mod, int target) const;
-
-        FilterFarmProcessor& proc;
-        std::array<std::array<float, 64>, milkshake::kMods> trace {};
-        milkshake::Engine idle;                    // draws the curve of modulators that are on but have no depth yet
-        int idleStep = -1;
-        int blink = 0, tracePos = 0, pick = -1;               // pick: 2 * modulator + (0 shape, 1 target)
-        bool table = false, dim = false;
-        juce::RangedAudioParameter* dragged = nullptr;
-        float dragStart = 0; bool moved = false;
     };
 
     FilterFarmProcessor& proc;

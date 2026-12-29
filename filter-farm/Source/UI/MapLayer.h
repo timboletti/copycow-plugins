@@ -2,7 +2,7 @@
 #include "Drawer.h"
 
 /** MAP of the MILK-SHAKE drawer: lies over the device while a target is being chosen, and takes all clicks.
-    In the drawer it covers only RATE and DEPTH of the next modulator, the rest stays usable. */
+    In the drawer it covers only RATE and DEPTH of all modulators, the rest stays usable. */
 class MapLayer : public juce::Component
 {
 public:
@@ -26,13 +26,14 @@ public:
         const int now = assigned();
         if (now != shown) { shown = now; repaint(); }
     }
-    bool hitTest (int x, int y) override { return y < theme::height || targetAt ({ (float) x, (float) y }) >= 0; }
+    bool hitTest (int x, int y) override { return x < theme::width || targetAt ({ (float) x, (float) y }) >= 0; }
 
     /** Centre and radius of a target's knob. */
     std::pair<juce::Point<float>, float> spot (int target) const
     {
         if (target < fs::kNumOwnTargets) { const auto* k = ownKnobs[(size_t) target]; return { k->middle(), k->radius }; }
-        const auto* k = drawerKnobs[(size_t) (((mod + 1) % milkshake::kMods) * 2 + target - fs::kNumOwnTargets)];
+        const int i = target - fs::kNumOwnTargets;                                      // rates of all modulators, then depths
+        const auto* k = drawerKnobs[(size_t) (i % milkshake::kMods * 2 + i / milkshake::kMods)];
         return { k->middle() + k->getParentComponent()->getPosition().toFloat(), k->radius };
     }
     int targetAt (juce::Point<float> p) const
@@ -60,10 +61,12 @@ public:
         for (int t = 0; t < fs::kNumTargets; ++t)
         {
             const auto [c, r] = spot (t);
-            const auto ring = juce::Rectangle<float> (2 * r + 12, 2 * r + 12).withCentre (c);
+            const bool own = t < fs::kNumOwnTargets;
+            const float size = 2 * r + (own ? 12.0f : 3.0f);                             // the drawer has less room
+            const auto ring = juce::Rectangle<float> (size, size).withCentre (c);
             const auto colour = (have >> t) & 1 ? theme::yellow : theme::neonGlow;
             if (t == over) { g.setColour (colour.withAlpha (0.2f)); g.fillEllipse (ring); }
-            g.setColour (colour.withAlpha (0.3f)); g.drawEllipse (ring, 8.0f);
+            g.setColour (colour.withAlpha (0.3f)); g.drawEllipse (ring, own ? 8.0f : 5.0f);
             g.setColour (colour);                  g.drawEllipse (ring, t == over ? 4.0f : 2.5f);
         }
 

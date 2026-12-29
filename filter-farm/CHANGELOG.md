@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.12.0 (2026-12-29)
+### New
+- MILK-SHAKE opens on the right, each modulator sits next to its own knobs, with much bigger curves
+- 30 note values instead of 16, with odd ones like 5/8 and 7/16. Click the time to pick one from the list
+- Every modulator can move RATE and DEPTH of every other one, and its own
+- New targets: INPUT, RATE, SWING and LENGTH. They change from step to step, so nothing plays twice
+### Changed
+- NEXT RATE and NEXT DEPTH are gone, older projects are converted. Where NEXT RATE moved a synced modulator, it lands on the new note values and can sound a little different
+- The MOD lever lies on its side: right is open
+
 ## 1.11.1 (2026-12-28)
 ### Changed
 - The row of red lights between the display and the plates is gone. The display shows the current step anyway, so the window is a little shorter

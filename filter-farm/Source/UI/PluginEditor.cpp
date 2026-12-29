@@ -42,7 +42,7 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     content.addAndMakeVisible (levels);
     content.addAndMakeVisible (safetyLamp); safetyLamp.place (1130, 746);
 
-    targetKnobs = { &cutOff, &resOff, &drvOff, &morph, &glide, &release, &mix, &output };
+    targetKnobs = { &cutOff, &resOff, &drvOff, &morph, &glide, &release, &mix, &output, &input, &stepRate, &swing, &length };
 
     // ---- host parameters
     const std::pair<Knob*, const char*> knobIds[] = {
@@ -218,7 +218,7 @@ void FilterFarmEditor::paint (juce::Graphics& g) { g.fillAll (juce::Colour (0xff
 
 void FilterFarmEditor::resized()
 {
-    const float scale = (float) getWidth() / (float) theme::width;
+    const float scale = (float) getWidth() / (float) deviceWidth();
     content.setTransform (juce::AffineTransform::scale (scale));
     proc.uiScale = scale;
 }
@@ -228,24 +228,24 @@ float FilterFarmEditor::largestScale (bool open)
 {
     const auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
     if (d == nullptr) return 1.0f;
-    const float h = (float) (theme::height + (open ? 8 + Drawer::height : 0));
-    return juce::jlimit (0.5f, 1.0f, juce::jmin (0.94f * (float) d->userBounds.getWidth() / theme::width, ((float) d->userBounds.getHeight() - 60.0f) / h));
+    const float w = (float) (theme::width + (open ? Drawer::gap + Drawer::panelWidth : 0));
+    return juce::jlimit (0.5f, 1.0f, juce::jmin ((open ? 0.98f : 0.94f) * (float) d->userBounds.getWidth() / w, ((float) d->userBounds.getHeight() - 60.0f) / (float) theme::height));
 }
 
 void FilterFarmEditor::applySize (float scale)
 {
     scale = juce::jlimit (0.5f, 2.0f, scale);
-    const int h = deviceHeight();
-    content.setSize (theme::width, h);
-    getConstrainer()->setFixedAspectRatio ((double) theme::width / h);
-    setResizeLimits (theme::width / 2, h / 2, theme::width * 2, h * 2);
-    setSize (juce::roundToInt ((float) theme::width * scale), juce::roundToInt ((float) h * scale));
+    const int w = deviceWidth(), h = theme::height;
+    content.setSize (w, h);
+    getConstrainer()->setFixedAspectRatio ((double) w / h);
+    setResizeLimits (w / 2, h / 2, w * 2, h * 2);
+    setSize (juce::roundToInt ((float) w * scale), juce::roundToInt ((float) h * scale));
 }
 
 void FilterFarmEditor::stepSize (int way)
 {
     static constexpr int steps[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
-    const int now = juce::roundToInt ((float) getWidth() * 100.0f / theme::width);
+    const int now = juce::roundToInt ((float) getWidth() * 100.0f / (float) deviceWidth());
     int size = way == 0 ? juce::roundToInt (theme::startScale * 100.0f) : now;
     if (way > 0) { for (int v : steps) if (v > now + 1) { size = v; break; } }
     if (way < 0) { for (int v : steps) if (v < now - 1) size = v; }
@@ -268,10 +268,10 @@ bool FilterFarmEditor::keyPressed (const juce::KeyPress& k)
     return true;
 }
 
-/** The open device is tall: shrink it to fit the screen, and return to the old size when it closes. */
+/** The open device is wide: shrink it to fit the screen, and return to the old size when it closes. */
 void FilterFarmEditor::openDrawer (bool show)
 {
-    float scale = (float) getWidth() / (float) theme::width;
+    float scale = (float) getWidth() / (float) deviceWidth();
     if (! show) startMapping (-1);
     drawer.setVisible (show);
     proc.modOpen = show;
@@ -305,6 +305,7 @@ void FilterFarmEditor::updateModulation()
         bool active = false;
         for (const auto& m : s.slot) active |= std::abs (milkshake::amount (m, t)) > 0.004f;
         targetKnobs[(size_t) t]->setModulation (active && ! glass.dimmed, proc.engine.display.modded[(size_t) t].load());
+        if (t == fs::mtRate) freeRate.setModulation (active && ! glass.dimmed, proc.engine.display.modded[(size_t) t].load());      // the same place without HOST SYNC
     }
     if (drawer.isVisible() != proc.modOpen.load()) openDrawer (proc.modOpen);        // project was reloaded
     if (drawer.isVisible()) drawer.tick (glass.dimmed);
@@ -450,8 +451,8 @@ void FilterFarmEditor::layout()
     for (auto* h : { &metal, &wood, &fur }) h->setBounds (0, 0, theme::width, theme::height);
     screen.setBounds (theme::screenArea);
     glass.setBounds (theme::screenArea);
-    drawer.setBounds (0, theme::height + 8, theme::width, Drawer::height);
-    mapLayer.setBounds (0, 0, theme::width, theme::height + 8 + Drawer::height);
+    drawer.setBounds (theme::width + Drawer::gap, 0, Drawer::panelWidth, theme::height);
+    mapLayer.setBounds (0, 0, drawer.getRight(), theme::height);
     mini.setBounds (theme::miniArea);
     miniGlass.setBounds (theme::miniArea);
     {

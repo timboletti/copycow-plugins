@@ -327,23 +327,25 @@ static void testMilkshake()
     const auto plain = render ([] (Settings&) {});
     check (diff (plain, render ([] (Settings& s) { for (auto& m : s.slot) { m.shape = Random; m.rate = 0.9f; } })) <= -199, "All depths at 0: shapes and rates change nothing, bit for bit");
     juce::StringArray quiet;
-    for (int t = 0; t < fs::kNumOwnTargets; ++t) { const auto o = render ([t] (Settings& s) { s.slot[0].target = t; s.slot[0].shape = Wander; s.slot[0].rate = 8.0f / 15; s.slot[0].depth = t == fs::mtMix ? -1.0f : 0.8f; }); if (diff (plain, o) < -30 || ! finite (o)) quiet.add (fs::kTargetNames[t]); }
+    for (int t = 0; t < fs::kNumOwnTargets; ++t) { const auto o = render ([t] (Settings& s) { s.slot[0].target = t; s.slot[0].shape = t == fs::mtLength ? SawUp : Wander; s.slot[0].rate = rateForBeats (t == fs::mtLength ? 4 : 1); s.slot[0].depth = t == fs::mtMix || t == fs::mtLength ? -1.0f : 0.8f; }); const float d = diff (plain, o); if (d < -30 || ! finite (o)) quiet.add (juce::String (fs::kTargetNames[t]) + " " + juce::String (d, 1)); }
     check (quiet.isEmpty(), "Every target changes the sound " + quiet.joinIntoString (", "));
     quiet.clear(); for (int sh = 0; sh < kNumShapes; ++sh) if (diff (plain, render ([sh] (Settings& s) { s.slot[2].target = fs::mtCutoff; s.slot[2].shape = sh; s.slot[2].depth = 0.6f; })) < -25) quiet.add (kShapeNames[sh]);
     check (quiet.isEmpty(), "Every shape changes the sound " + quiet.joinIntoString (", "));
     { const auto direct = render ([] (Settings& s) { s.slot[0].target = fs::mtDrive; s.slot[0].depth = 0.5f; }), cell = render ([] (Settings& s) { s.slot[0].target = fs::mtCutoff; s.slot[0].extra[fs::mtDrive] = 0.5f; }); check (diff (direct, cell) <= -199, "A table field works exactly like the main target"); }
-    { const auto one = [] (Settings& s) { s.slot[0].target = fs::mtCutoff; s.slot[0].depth = 0.6f; s.slot[0].shape = Sine; }; const auto a = render (one); check (diff (a, render ([&] (Settings& s) { one (s); s.slot[7].target = fs::kNumOwnTargets + 1; s.slot[7].depth = 1; s.slot[7].shape = Square; s.slot[7].rate = 0.6f; })) > -30, "NEXT DEPTH: modulator 8 moves modulator 1"); }
+    { const auto one = [] (Settings& s) { s.slot[0].target = fs::mtCutoff; s.slot[0].depth = 0.6f; s.slot[0].shape = Sine; }; const auto a = render (one); check (diff (a, render ([&] (Settings& s) { one (s); s.slot[7].target = fs::depthOf (0); s.slot[7].depth = 1; s.slot[7].shape = Square; s.slot[7].rate = 0.6f; })) > -30, "MOD1 DEPTH: modulator 8 moves modulator 1");
+      juce::StringArray dead; for (int from = 0; from < kMods; ++from) for (int to : { 0, 3, 7 }) for (bool depth : { false, true }) { const auto base = [&] (Settings& s) { s.slot[to].target = fs::mtCutoff; s.slot[to].depth = 0.5f; s.slot[to].shape = Triangle; }; const auto more = render ([&] (Settings& s) { base (s); s.slot[from].extra[depth ? fs::depthOf (to) : fs::rateOf (to)] = 0.6f; if (from != to) s.slot[from].shape = SawUp; }); if (diff (render (base), more) < -40 || ! finite (more)) dead.add (juce::String (from + 1) + (depth ? "D" : "R") + juce::String (to + 1)); }
+      check (dead.isEmpty(), "Every modulator reaches RATE and DEPTH of every other one, and its own " + dead.joinIntoString (" ")); }
     { const auto busy = [] (Settings& s) { s = fs::randomModulation (11); s.slot[5].shape = Hit; s.slot[5].target = fs::mtRelease; s.slot[5].depth = 0.7f; s.slot[6].shape = Dice; s.slot[6].target = fs::mtOutput; s.slot[6].depth = 0.5f; s.slot[1].sync = false; }; const auto ref = render (busy, 64); float w = -200; for (int bs : { 1, 37, 512, 2048 }) w = std::max (w, diff (ref, render (busy, bs))); check (w < -45, "Modulated sound does not depend on buffer size beyond single-sample rounding (difference " + juce::String (juce::roundToInt (w)) + " dB)"); }
     { // SYNC phase follows the song position
-      Rig r (48000, 32); auto s = r.p.modulation(); s.slot[0].shape = SawUp; s.slot[0].rate = 3.0f / 15; s.slot[0].depth = 1; r.p.setModulation (s); r.restart(); bool ok = true; juce::MidiBuffer m; Buf q (2, 32); q.clear();
+      Rig r (48000, 32); auto s = r.p.modulation(); s.slot[0].shape = SawUp; s.slot[0].rate = rateForBeats (4); s.slot[0].depth = 1; r.p.setModulation (s); r.restart(); bool ok = true; juce::MidiBuffer m; Buf q (2, 32); q.clear();
       for (double at : { 0.0, 9.0, 2.5, 101.25 }) for (double bpm : { 120.0, 174.0 }) { r.host.bpm = bpm; r.host.ppq = at; for (int k = 0; k < 40; ++k) { r.p.processBlock (q, m); r.host.ppq += 32 * bpm / (60 * 48000.0); } const double ph = std::fmod (r.host.ppq, 4.0) / 4; ok &= std::abs (r.p.engine.display.modOut[0].load() - (float) (2 * ph - 1)) < 0.03f; }
       check (ok, "SYNC stays on the song position after jumps and tempo changes"); }
-    { Rig r (48000, 16); auto s = r.p.modulation(); s.slot[2].shape = Hit; s.slot[2].rate = 13.0f / 15; s.slot[2].depth = 1; r.p.setModulation (s); fs::Step st; r.flat (st); auto odd = r.p.patterns.get (0); for (size_t i = 1; i < 16; i += 2) odd[i].enabled = false; r.p.patterns.set (0, odd); r.restart(); int hits = 0; float last = 0; auto b = noise (48000, 2); r.run (b, [&] (int) { const float v = r.p.engine.display.modOut[2]; if (v > last + 0.3f) ++hits; last = v; }); check (hits == 8, "HIT fires once per played step, not on muted ones (" + juce::String (hits) + " of 8)"); }
-    { Rig a; a.p.setModulation (fs::randomModulation (5)); auto s = a.p.modulation(); s.slot[3].extra[fs::mtMix] = -0.35f; s.slot[3].extra[8] = 0.2f; a.p.setModulation (s); a.p.modOpen = true; a.p.uiScale = 0.8f; juce::MemoryBlock mb; a.p.getStateInformation (mb); Rig b; b.p.setStateInformation (mb.getData(), (int) mb.getSize()); const auto q = b.p.modulation(); bool ok = b.p.modOpen && std::abs (b.p.uiScale - 0.8f) < 0.001f;
+    { Rig r (48000, 16); auto s = r.p.modulation(); s.slot[2].shape = Hit; s.slot[2].rate = rateForBeats (0.25); s.slot[2].depth = 1; r.p.setModulation (s); fs::Step st; r.flat (st); auto odd = r.p.patterns.get (0); for (size_t i = 1; i < 16; i += 2) odd[i].enabled = false; r.p.patterns.set (0, odd); r.restart(); int hits = 0; float last = 0; auto b = noise (48000, 2); r.run (b, [&] (int) { const float v = r.p.engine.display.modOut[2]; if (v > last + 0.3f) ++hits; last = v; }); check (hits == 8, "HIT fires once per played step, not on muted ones (" + juce::String (hits) + " of 8)"); }
+    { Rig a; a.p.setModulation (fs::randomModulation (5)); auto s = a.p.modulation(); s.slot[3].extra[fs::mtMix] = -0.35f; s.slot[3].extra[8] = 0.2f; s.slot[3].extra[fs::rateOf (6)] = -0.45f; s.slot[4].target = fs::depthOf (4); s.slot[4].depth = 0.15f; a.p.setModulation (s); a.p.modOpen = true; a.p.uiScale = 0.8f; juce::MemoryBlock mb; a.p.getStateInformation (mb); Rig b; b.p.setStateInformation (mb.getData(), (int) mb.getSize()); const auto q = b.p.modulation(); bool ok = b.p.modOpen && std::abs (b.p.uiScale - 0.8f) < 0.001f;
       for (int m = 0; m < kMods; ++m) { const auto &x = s.slot[m], &y = q.slot[m]; ok &= x.shape == y.shape && x.target == y.target && x.sync == y.sync && std::abs (x.rate - y.rate) < 1e-4f && std::abs (x.depth - y.depth) < 1e-4f; for (int t = 0; t < fs::kNumTargets; ++t) ok &= std::abs (x.extra[t] - y.extra[t]) < 1e-4f; } check (ok, "Modulators, table, drawer and window size survive saving");
       const bool before = fs::isActive (b.p.modulation().slot[3]); for (size_t i = 0; i < b.p.presets.entries().size(); ++i) if (b.p.presets.entries()[i].name == "Metal Shop") b.p.presets.load ((int) i); bool any = false; for (const auto& m : b.p.modulation().slot) any |= fs::isActive (m); check (before && ! any, "Older presets without MILKSHAKE switch the modulation off"); }
     {   // ON: off sounds as if the modulator were not there, also when the left one pushes its depth
-        const auto two = [] (Settings& s) { s.slot[0].target = fs::mtCutoff; s.slot[0].depth = 0.7f; s.slot[0].extra[fs::mtDrive] = 0.4f; s.slot[7].shape = Square; s.slot[7].target = fs::kNumOwnTargets + 1; s.slot[7].depth = 1; };
+        const auto two = [] (Settings& s) { s.slot[0].target = fs::mtCutoff; s.slot[0].depth = 0.7f; s.slot[0].extra[fs::mtDrive] = 0.4f; s.slot[7].shape = Square; s.slot[7].target = fs::depthOf (0); s.slot[7].depth = 1; };
         const auto off = render (two, 256, [] (Rig& r) { r.p.setModOn (0, false); }), on = render (two);
         check (diff (plain, off) <= -199 && diff (plain, on) > -30, "ON off: no effect at all, bit for bit");
         Rig a; auto s = a.p.modulation(); two (s); a.p.setModulation (s); a.p.setModOn (0, false); a.p.setModOn (4, false); juce::MemoryBlock mb; a.p.getStateInformation (mb); Rig b; b.p.setStateInformation (mb.getData(), (int) mb.getSize()); const auto q = b.p.modulation().slot[0];
@@ -354,15 +356,61 @@ static void testMilkshake()
     }
     { bool ok = true, moves = true; for (uint64_t k = 1; k < 400; ++k) { const auto s = fs::randomModulation (k); int n = 0; std::set<int> used; for (const auto& m : s.slot) if (fs::isActive (m)) { ++n; used.insert (m.target); ok &= m.target != fs::mtOutput; } ok &= n >= 2 && n <= 5 && (int) used.size() == n; moves &= n > 0; } check (ok && moves, "RANDOM: 2 to 5 modulators on different targets, output level left alone"); }
     { heapCalls = 0; Rig r; r.p.setModulation (fs::randomModulation (3)); r.restart(); heapCalls = 0; auto b = noise (48000, 10); const auto t0 = juce::Time::getMillisecondCounterHiRes(); r.run (b); const double ms = juce::Time::getMillisecondCounterHiRes() - t0; check (heapCalls == 0, "No heap use with modulation, CPU " + juce::String (ms / 100, 2) + " %"); }
-    { float worst = -200; for (int t : { (int) fs::mtOutput, (int) fs::mtMix, (int) fs::mtCutoff }) { Rig r; r.flat ({}); r.set ("character", 0); auto s = r.p.modulation(); s.slot[0].target = t; s.slot[0].shape = Square; s.slot[0].rate = 8.0f / 15; s.slot[0].depth = t == fs::mtOutput ? 0.25f : 0.5f; r.p.setModulation (s); r.restart(); auto b = sine (100, 48000, 2, 0.4f); r.run (b); const auto c = juce::dsp::IIR::Coefficients<float>::makeHighPass (48000, 6000); juce::dsp::IIR::Filter<float> f1 (c), f2 (c); float pk = 0; for (int i = 0; i < b.getNumSamples(); ++i) { const float y = f2.processSample (f1.processSample (b.getSample (0, i))); if (i > 4800) pk = std::max (pk, std::abs (y)); } worst = std::max (worst, db (pk)); }
+    { float worst = -200; for (int t : { (int) fs::mtOutput, (int) fs::mtMix, (int) fs::mtCutoff }) { Rig r; r.flat ({}); r.set ("character", 0); auto s = r.p.modulation(); s.slot[0].target = t; s.slot[0].shape = Square; s.slot[0].rate = rateForBeats (1); s.slot[0].depth = t == fs::mtOutput ? 0.25f : 0.5f; r.p.setModulation (s); r.restart(); auto b = sine (100, 48000, 2, 0.4f); r.run (b); const auto c = juce::dsp::IIR::Coefficients<float>::makeHighPass (48000, 6000); juce::dsp::IIR::Filter<float> f1 (c), f2 (c); float pk = 0; for (int i = 0; i < b.getNumSamples(); ++i) { const float y = f2.processSample (f1.processSample (b.getSample (0, i))); if (i > 4800) pk = std::max (pk, std::abs (y)); } worst = std::max (worst, db (pk)); }
       check (worst < -45, "Square modulation does not click (" + juce::String (juce::roundToInt (worst)) + " dBFS above 6 kHz)"); }
+}
+
+/** RATE, SWING and LENGTH as targets, and projects from before 1.12. */
+static void testNewTargets()
+{
+    section ("MILK-SHAKE on step rate, swing and length");
+    using namespace milkshake;
+    struct Heard { double at; int step; };
+    const auto listen = [] (int target, int shape, float beats, float depth, int block, bool free = false, bool extraDice = false)
+    {
+        Rig r (48000, block); fs::Step st; r.flat (st); r.set ("division", 4); r.set ("length", target == fs::mtLength ? 9 : 16); r.set ("sync", free ? 1.0f : 0.0f); r.set ("freeRate", 8);
+        auto s = r.p.modulation(); s.slot[0].target = target; s.slot[0].shape = shape; s.slot[0].rate = rateForBeats (beats); s.slot[0].depth = depth; if (extraDice) s.slot[0].shape = Dice;
+        r.p.setModulation (s); r.restart(); r.host.ppq = 0; std::vector<Heard> v; int last = -1; Buf q (2, block); juce::MidiBuffer m;
+        for (int k = 0; k * block < 48000 * 16; ++k) { q.clear(); r.p.processBlock (q, m); const int now = r.p.engine.display.step; if (now != last) v.push_back ({ r.host.ppq, last = now }); r.host.ppq += block * 120 / (60 * 48000.0); }
+        return v;
+    };
+    {   // LENGTH: starts over with every bar, steps stay on the grid
+        const auto v = listen (fs::mtLength, SawDown, 16, 1.0f, 16); bool grid = true, bars = true; std::set<int> seen; std::set<int> firsts;
+        for (const auto& h : v) { const double off = h.at * 4 - std::round (h.at * 4); grid &= std::abs (off) < 0.02; seen.insert (h.step); }
+        for (int bar = 1; bar < 8; ++bar) { int at = -1; for (const auto& h : v) if (h.at <= bar * 4 + 0.02) at = h.step; bars &= at == 0; }
+        check (grid && bars && seen.size() >= 10, "LENGTH moves (" + juce::String ((int) seen.size()) + " different steps heard), every bar starts with step 1, steps stay on the grid");
+    }
+    {   // SWING: even steps stay on the beat, odd ones move
+        const auto v = listen (fs::mtSwing, Sine, 8, 1.0f, 16); bool even = true; double lo = 9, hi = 0; for (const auto& h : v) { const double p = h.at * 2, f = p - std::floor (p + 0.02); if (h.step % 2 == 0) even &= std::abs (f) < 0.02; else { lo = std::min (lo, f); hi = std::max (hi, f); } }
+        check (even && lo < 0.52 && hi > 0.6, "SWING moves only every second step (" + juce::String (lo * 100, 0) + " to " + juce::String (hi * 100, 0) + " %)");
+    }
+    {   // RATE: at most one start for each step slot, never faster than the fastest note value
+        for (bool dice : { false, true })
+        {
+            const auto v = listen (fs::mtRate, Triangle, 6, 1.0f, 16, false, dice); double closest = 9; std::set<int> lengths;
+            for (size_t i = 1; i < v.size(); ++i) { const double d = v[i].at - v[i - 1].at; closest = std::min (closest, d); lengths.insert (juce::roundToInt (d * 8)); }
+            check (closest > 0.115 && lengths.size() >= 3 && v.size() < 256 && v.size() > 10, juce::String (dice ? "RATE moved by DICE" : "RATE moved by TRIANGLE") + ": " + juce::String ((int) v.size()) + " steps in 8 bars, the closest " + juce::String (closest, 2) + " beats apart");
+        }
+        const auto v = listen (fs::mtRate, Sine, 8, 0.8f, 16, true); double lo = 9, hi = 0; for (size_t i = 2; i < v.size(); ++i) { const double d = v[i].at - v[i - 1].at; lo = std::min (lo, d); hi = std::max (hi, d); } check (hi > lo * 3, "RATE without HOST SYNC glides (" + juce::String (lo, 2) + " to " + juce::String (hi, 2) + " beats)");
+    }
+    {   // the same at every buffer size
+        bool same2 = true; for (int target : { (int) fs::mtLength, (int) fs::mtSwing, (int) fs::mtRate }) { const auto a = listen (target, Wander, 3, 0.9f, 16), b = listen (target, Wander, 3, 0.9f, 512); std::vector<int> x, y; for (auto& h : b) y.push_back (h.step); size_t k = 0; for (auto& h : a) if (k < y.size() && h.step == y[k]) ++k; same2 &= k + 2 >= y.size(); }
+        check (same2, "RATE, SWING and LENGTH move the same at 16 and 512 samples");
+    }
+    {   // project from 1.11
+        Rig a; auto xml = a.p.toXml (false); xml->setAttribute ("version", 2); auto* list = xml->getChildByName ("MILKSHAKE"); int i = 0;
+        for (auto* e : list->getChildIterator()) { e->setAttribute ("sync", i == 2 ? 0 : 1); e->setAttribute ("rate", (i + 4) / 15.0); if (i == 1) e->setAttribute ("target", "NEXT RATE"); if (i == 7) { e->setAttribute ("target", "NEXT DEPTH"); e->setAttribute ("toNextRate", -0.3); } if (i == 4) e->setAttribute ("toNextDepth", 0.6); ++i; }
+        Rig b; const bool loaded = b.p.fromXml (*xml, false); const auto s = b.p.modulation(); bool rates = true; for (int m = 0; m < kMods; ++m) rates &= m == 2 ? std::abs (s.slot[m].rate - 6.0f / 15) < 1e-4f : std::abs (kNoteBeats[noteIndex (s.slot[m].rate)] - kNoteBeatsV1[m + 4]) < 1e-9;
+        check (loaded && rates && s.slot[1].target == fs::rateOf (2) && s.slot[7].target == fs::depthOf (0) && std::abs (s.slot[7].extra[fs::rateOf (0)] + 0.3f) < 1e-4f && std::abs (s.slot[4].extra[fs::depthOf (5)] - 0.6f) < 1e-4f, "Projects from 1.11: note values and NEXT RATE, NEXT DEPTH arrive in the right place");
+        const auto again = b.p.toXml (false); Rig c; c.p.fromXml (*again, false); bool stays = true; for (int m = 0; m < kMods; ++m) stays &= std::abs (c.p.modulation().slot[m].rate - s.slot[m].rate) < 1e-5f; check (stays, "Saved again, they are not converted twice");
+    }
 }
 
 static void testOldModulation()
 {
     section ("LFO and envelope settings from older versions");
     const auto convert = [] (const juce::String& attributes) { auto m = fs::defaultModulation(); fs::importOldModulation (*juce::parseXML ("<PARAMS " + attributes + "/>"), m); return m; };
-    { const auto m = convert ("lfoShape='2' lfoDiv='5' lfoCutoff='40' lfoRes='-25'"); const auto& s = m.slot[0]; check (s.shape == milkshake::SawDown && s.sync && milkshake::noteIndex (s.rate) == 8 && s.target == fs::mtCutoff && std::abs (s.depth - 0.4f) < 1e-5f && std::abs (s.extra[fs::mtResonance] + 0.25f) < 1e-5f && ! fs::isActive (m.slot[1]), "Synced LFO on two targets becomes one modulator"); }
+    { const auto m = convert ("lfoShape='2' lfoDiv='5' lfoCutoff='40' lfoRes='-25'"); const auto& s = m.slot[0]; check (s.shape == milkshake::SawDown && s.sync && milkshake::kNoteBeats[milkshake::noteIndex (s.rate)] == 1.0 && s.target == fs::mtCutoff && std::abs (s.depth - 0.4f) < 1e-5f && std::abs (s.extra[fs::mtResonance] + 0.25f) < 1e-5f && ! fs::isActive (m.slot[1]), "Synced LFO on two targets becomes one modulator"); }
     { const auto m = convert ("lfoSync='0' lfoRate='3' lfoMorph='80'"); check (! m.slot[0].sync && std::abs (milkshake::rateHz (m.slot[0].rate) - 3) < 0.01 && std::abs (m.slot[0].depth - 1) < 1e-5f && std::abs (m.slot[1].depth - 0.6f) < 1e-5f && m.slot[1].target == fs::mtMorph, "Free LFO, strong morph is shared by two modulators"); }
     { const auto m = convert ("envCutoff='60' envRelease='200'"); check (m.slot[0].shape == milkshake::Follow && std::abs (m.slot[0].depth - 0.3f) < 1e-5f && std::abs (1.0 / milkshake::rateHz (m.slot[0].rate) - 0.6) < 0.01, "Envelope follower becomes FOLLOW"); }
     { const auto m = convert ("lfoShape='3' envAttack='50' lfoRate='9'"); bool any = false; for (const auto& s : m.slot) any |= fs::isActive (s); check (! any, "Unused LFO and envelope leave nothing behind"); }
@@ -448,38 +496,40 @@ static void testEditor (const juce::String& folder)
     r.set ("bypass", 0);
     {   // drawer
         buttons["Milkshake"]->onClick(); pump (60); Drawer* dr = nullptr; for (auto* c : content->getChildren()) if (auto* d = dynamic_cast<Drawer*> (c)) dr = d;
-        check (dr != nullptr && dr->isVisible() && r.p.modOpen && std::abs ((float) ed->getWidth() / (float) ed->getHeight() - 1240.0f / 1286.0f) < 0.01f, "MOD opens the drawer, window " + juce::String (ed->getWidth()) + " x " + juce::String (ed->getHeight()));
+        check (dr != nullptr && dr->isVisible() && r.p.modOpen && std::abs ((float) ed->getWidth() / (float) ed->getHeight() - 1670.0f / 902.0f) < 0.01f, "MOD opens the drawer, window " + juce::String (ed->getWidth()) + " x " + juce::String (ed->getHeight()));
         juce::Component* scr = nullptr; std::map<juce::String, juce::Button*> db2; for (auto* c : dr->getChildren()) { if (c->getTitle() == "Milkshake display") scr = c; if (auto* b2 = dynamic_cast<juce::Button*> (c)) db2[b2->getButtonText()] = b2; }
         const auto ev = [&] (float px, float py, float dy = 0) { const auto now = juce::Time::getCurrentTime(); return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), { px, py }, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, scr, scr, now, { px, py + dy }, now, 1, dy != 0); };
         const auto click = [&] (float px, float py) { scr->mouseDown (ev (px, py)); scr->mouseUp (ev (px, py)); };
-        click (64 + 137 * 1.5f, 80); const bool freeNow = ! r.p.modulation().slot[1].sync; click (64 + 137 * 1.5f, 50); click (1160.0f / 6 * 4.5f, 50);
-        check (freeNow && r.p.modulation().slot[1].shape == milkshake::Square, "Display: TIMING switches, SHAPE list picks SQUARE");
-        click (30, 150); const auto fx = [] (int t) { return 84.0f + 107.6f * ((float) t + 0.5f); }; const auto fy = [] (int m) { return 24.0f + 17.5f * ((float) m + 0.5f); };
-        click (fx (2), fy (0)); auto s0 = r.p.modulation().slot[0]; const bool main = s0.target == 2 && std::abs (s0.depth - 0.4f) < 0.01f; click (fx (6), fy (0)); scr->mouseDown (ev (fx (6), fy (0))); scr->mouseDrag (ev (fx (6), fy (0) + 88, -88)); scr->mouseUp (ev (fx (6), fy (0) + 88, -88)); s0 = r.p.modulation().slot[0];
+        const auto rowAt = [] (int m, float y) { return 28.0f + 90.0f * (float) m + y; };
+        click (200, rowAt (1, 35)); const bool freeNow = ! r.p.modulation().slot[1].sync; click (90, rowAt (1, 30)); click (40, 36 + 2 * 36 + 12); const int shaped = r.p.modulation().slot[1].shape;
+        click (200, rowAt (1, 55)); click (180, 36 + 3 * 36 + 12); const auto timed = r.p.modulation().slot[1];
+        check (freeNow && shaped == milkshake::Square && timed.sync && milkshake::kNoteBeats[milkshake::noteIndex (timed.rate)] == 4.0, "Display: SYNC switches, the shape list picks SQUARE, the time list picks 1/1");
+        click (200, 14); using Scr = Drawer::Screen; const auto fx = [] (int m) { return Scr::gridL + Scr::gridCol * ((float) m + 0.5f); }; const auto fy = [] (int tg) { return Scr::head + Scr::gridRow * ((float) tg + 0.5f); };
+        click (fx (0), fy (2)); auto s0 = r.p.modulation().slot[0]; const bool main = s0.target == 2 && std::abs (s0.depth - 0.4f) < 0.01f; click (fx (0), fy (6)); scr->mouseDown (ev (fx (0), fy (6))); scr->mouseDrag (ev (fx (0), fy (6) + 88, -88)); scr->mouseUp (ev (fx (0), fy (6) + 88, -88)); s0 = r.p.modulation().slot[0];
         check (main && std::abs (s0.extra[6] + 0.4f) < 0.02f, "Table: first field becomes the main target, second is an extra, dragging changes it");
-        scr->mouseDoubleClick (ev (fx (6), fy (0))); check (std::abs (r.p.modulation().slot[0].extra[6]) < 0.001f, "Table: double-click clears a field");
-        r.p.setModulation (fs::randomModulation (8)); auto sm = r.p.modulation(); sm.slot[0].extra[1] = 0.3f; sm.slot[2].extra[6] = -0.4f; r.p.setModulation (sm); ed->setSize (1240, 1286);
-        r.set ("skipMuted", 0); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer-table", 1.0f); click (30, 10); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer", 1.5f); click (64 + 60, 110); pump (40); shot ("drawer-pick", 1.0f); click (1150, 10);
+        scr->mouseDoubleClick (ev (fx (0), fy (6))); check (std::abs (r.p.modulation().slot[0].extra[6]) < 0.001f, "Table: double-click clears a field");
+        r.p.setModulation (fs::randomModulation (8)); auto sm = r.p.modulation(); sm.slot[0].extra[1] = 0.3f; sm.slot[2].extra[6] = -0.4f; r.p.setModulation (sm); ed->setSize (1670, 902);
+        r.set ("skipMuted", 0); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer-table", 1.5f); click (30, 14); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer", 1.5f); click (110, rowAt (0, 78)); pump (40); shot ("drawer-pick", 1.0f); click (210, 14); click (200, rowAt (0, 55)); pump (40); shot ("drawer-times", 1.0f); click (210, 14);
         {   // ON and MAP
             MapLayer* map = nullptr; for (auto* c : content->getChildren()) if (auto* m = dynamic_cast<MapLayer*> (c)) map = m;
-            const auto colX = [] (int m, float in) { return 64.0f + 137.0f * (float) m + in; };
+            const auto keyOn = [&] (int m) { click (20, rowAt (m, 78)); }; const auto keyMap = [&] (int m) { click (57, rowAt (m, 78)); };
             const auto press2 = [&] (juce::Point<float> at, bool shift) { const auto now = juce::Time::getCurrentTime(); const juce::ModifierKeys k (juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0)); map->mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, k, 1.0f, 0, 0, 0, 0, map, map, now, at, now, 1, false)); };
-            const auto backup = r.p.modulation(); click (colX (2, 20), 147); const bool off1 = ! r.p.modsOn()[2]; pump (80); shot ("drawer-off", 1.0f); click (colX (2, 20), 147); check (off1 && r.p.modsOn()[2], "ON switches a modulator off and on, its settings stay");
-            r.p.setModulation (fs::defaultModulation()); click (colX (5, 20), 147); const bool wakes = r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f; click (colX (5, 20), 147); const bool thenOff = ! r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f; r.p.setModulation (fs::defaultModulation()); click (colX (5, 20), 147); check (wakes && thenOff && r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f, "ON without effect starts at +40 %, with effect it only switches");
+            const auto backup = r.p.modulation(); keyOn (2); const bool off1 = ! r.p.modsOn()[2]; pump (80); shot ("drawer-off", 1.0f); keyOn (2); check (off1 && r.p.modsOn()[2], "ON switches a modulator off and on, its settings stay");
+            r.p.setModulation (fs::defaultModulation()); keyOn (5); const bool wakes = r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f; keyOn (5); const bool thenOff = ! r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f; r.p.setModulation (fs::defaultModulation()); keyOn (5); check (wakes && thenOff && r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f, "ON without effect starts at +40 %, with effect it only switches");
             r.p.setModulation (fs::defaultModulation()); for (int k = 0; k < 60; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer-idle", 1.0f);
             bool each = true, shifted = true, front = true; juce::StringArray missed;
             for (int m = 0; m < 8; ++m) for (int t = 0; t < fs::kNumTargets; ++t)
             {
                 r.p.setModulation (fs::defaultModulation()); r.p.setModOn (m, false);
-                click (colX (m, 60), 147); const auto at = map->spot (t).first; front &= content->getComponentAt (at) == map;
+                keyMap (m); const auto at = map->spot (t).first; front &= content->getComponentAt (at) == map;
                 press2 (at, false); const auto s1 = r.p.modulation().slot[m]; if (s1.target != t || std::abs (s1.depth - 0.4f) > 0.01f || ! r.p.modsOn()[(size_t) m] || map->mod >= 0 || map->isVisible()) { each = false; missed.add (juce::String (m + 1) + fs::kTargetNames[t]); }
-                const int more = (t + 3) % fs::kNumTargets; click (colX (m, 60), 147); press2 (map->spot (more).first, true); const auto s2 = r.p.modulation().slot[m]; shifted &= s2.target == t && std::abs (s2.extra[more] - 0.4f) < 0.01f && map->mod == m;
+                const int more = (t + 3) % fs::kNumTargets; keyMap (m); press2 (map->spot (more).first, true); const auto s2 = r.p.modulation().slot[m]; shifted &= s2.target == t && std::abs (s2.extra[more] - 0.4f) < 0.01f && map->mod == m;
                 press2 (map->spot (more).first, false); const auto s3 = r.p.modulation().slot[m]; shifted &= s3.target == more && std::abs (s3.extra[more]) < 0.001f;
             }
-            check (each && front, "MAP reaches all 10 targets from all 8 modulators " + missed.joinIntoString (" ")); check (shifted, "MAP with Shift adds, a new main target does not count twice");
+            check (each && front, "MAP reaches all " + juce::String (fs::kNumTargets) + " targets from all 8 modulators " + missed.joinIntoString (" ")); check (shifted, "MAP with Shift adds, a new main target does not count twice");
             r.p.setModulation (backup); const auto same = [&] { const auto z = r.p.modulation(); bool k = true; for (int m = 0; m < 8; ++m) k &= z.slot[m].target == backup.slot[m].target && std::abs (z.slot[m].depth - backup.slot[m].depth) < 0.001f; return k; };
-            click (colX (2, 60), 147); const bool began = map->mod == 2; ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); const bool esc = map->mod < 0; click (colX (2, 60), 147); click (colX (2, 60), 147); const bool twice = map->mod < 0; click (colX (2, 60), 147); press2 ({ 600, 60 }, false); const bool beside = map->mod < 0;
-            click (colX (2, 60), 147); const bool drawerFree = content->getComponentAt (700, 1085) != map; check (began && esc && twice && beside && drawerFree && same(), "MAP ends with Esc, a second click or a click elsewhere, without changing anything");
+            keyMap (2); const bool began = map->mod == 2; ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); const bool esc = map->mod < 0; keyMap (2); keyMap (2); const bool twice = map->mod < 0; keyMap (2); press2 ({ 600, 60 }, false); const bool beside = map->mod < 0;
+            keyMap (2); const bool drawerFree = content->getComponentAt (1350, 400) != map && content->getComponentAt (700, 700) == map; check (began && esc && twice && beside && drawerFree && same(), "MAP ends with Esc, a second click or a click elsewhere, without changing anything");
             r.p.assignTarget (2, fs::mtCutoff, false); r.p.assignTarget (2, fs::mtMix, true); map->mouseMove (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), map->spot (1).first, {}, 0.0f, 0, 0, 0, 0, map, map, juce::Time::getCurrentTime(), {}, juce::Time::getCurrentTime(), 0, false)); pump (100); shot ("map", 1.0f);
             ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); r.p.setModulation (backup);
         }
@@ -494,7 +544,7 @@ static void testEditor (const juce::String& folder)
         const auto metal = pixel (480, 20); buttons["Look 2"]->onClick(); const auto wood = pixel (480, 20); pump (100); const bool settled = pixel (480, 20) == wood; shot ("look-wood");
         buttons["Look 3"]->onClick(); pump (450); const auto leather = pixel (400, 60); shot ("look-fur");
         check (metal.getGreen() > metal.getRed() && wood.getRed() > wood.getGreen() && settled && leather.getRed() > leather.getBlue() + 40 && r.p.look == 2, "LOOKS 1, 2, 3 switch at once between paint, wood and cowhide");
-        buttons["Milkshake"]->onClick(); r.p.setModulation (fs::randomModulation (8)); ed->setSize (1240, 1286); for (int k = 0; k < 30; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("look-fur-drawer"); r.p.setLook (1); pump (450); shot ("look-wood-drawer"); r.p.setLook (2); buttons["Milkshake"]->onClick();
+        buttons["Milkshake"]->onClick(); r.p.setModulation (fs::randomModulation (8)); ed->setSize (1670, 902); for (int k = 0; k < 30; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("look-fur-drawer"); r.p.setLook (1); pump (450); shot ("look-wood-drawer"); r.p.setLook (2); buttons["Milkshake"]->onClick();
         ed->setSize (1116, 812); juce::MemoryBlock state; r.p.getStateInformation (state); r.p.setLook (0);
         Rig fresh; const bool newInMetal = fresh.p.look == 0; fresh.p.setStateInformation (state.getData(), (int) state.getSize()); const bool project = fresh.p.look == 2 && std::abs (fresh.p.uiScale - 0.9f) < 0.005f;
         Rig after; const bool untouched = after.p.look == 0; r.p.setLook (2); Rig next; const bool last = next.p.look == 2;
@@ -518,6 +568,7 @@ static void testEditor (const juce::String& folder)
         juce::StringArray bad; int hints = 0; FilterFarmLook lk; const auto test = [&] (const juce::String& name, const juce::String& tip) { ++hints; const auto box = lk.getTooltipBounds (tip, { 600, 60 }, { 0, 0, 620, 463 }); if (tip.isEmpty() || tip.length() > 120 || ! tip.endsWithChar ('.') || ! juce::Rectangle<int> (0, 0, 620, 463).contains (box)) bad.add (name + " (" + juce::String (tip.length()) + ")"); };
         std::function<void (juce::Component&)> visit = [&] (juce::Component& c) { for (auto* k : c.getChildren()) { const auto cls = dynamic_cast<Knob*> (k) || dynamic_cast<juce::Button*> (k) || dynamic_cast<juce::ComboBox*> (k); if (cls) test (k->getTitle().isEmpty() ? k->getName() : k->getTitle(), dynamic_cast<juce::TooltipClient*> (k)->getTooltip()); else visit (*k); } }; visit (*content);
         for (int y = 2; y < grid->getHeight(); y += 4) test ("grid " + juce::String (y), grid->hintAt ({ 200, y })); test ("milk", grid->hintAt (at.toInt()));
+        { Drawer::Screen ds (r.p); const auto each = [&] (const char* what) { for (int y = 2; y < 753; y += 9) for (int px = 4; px < 230; px += 12) if (const auto h = ds.hintAt ({ (float) px, (float) y }); h.isNotEmpty()) test (juce::String (what) + " " + juce::String (px) + "," + juce::String (y), h); }; each ("rows"); ds.show (true); each ("table"); for (int k = 0; k < 3; ++k) { ds.show (false, k); each ("list"); } }
         check (bad.isEmpty(), juce::String (hints) + " hints: all there, at most 120 characters, inside the window " + bad.joinIntoString (", "));
         r.p.setMilk (before); r.p.milk = true;
     }
@@ -669,17 +720,17 @@ static void takePictures (const juce::File& folder)
     Rig r; for (size_t i = 0; i < r.p.presets.entries().size(); ++i) if (r.p.presets.entries()[i].name == "Shaky Hands") r.p.presets.load ((int) i);
     r.p.look = 0; r.p.modOpen = false; folder.createDirectory();
     std::unique_ptr<juce::AudioProcessorEditor> ed (r.p.createEditorAndMakeActive());
-    const auto take = [&] (const char* name, int height)
+    const auto take = [&] (const char* name, bool open = false)
     {
         juce::MessageManager::getInstance()->runDispatchLoopUntil (200);      // opening the drawer may resize the window
-        ed->setSize (theme::width, height);
-        for (int k = 0; k < 90; ++k) { auto b = drums (48000, 0.033); r.run (b); juce::MessageManager::getInstance()->runDispatchLoopUntil (34); }
+        ed->setSize (theme::width + (open ? Drawer::gap + Drawer::panelWidth : 0), theme::height);
+        for (int k = 0; k < (open ? 130 : 90); ++k) { auto b = drums (48000, 0.033); r.run (b); juce::MessageManager::getInstance()->runDispatchLoopUntil (34); }
         const auto f = folder.getChildFile (name); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), o);
     };
     r.set ("division", 3);
-    take ("metall.png", theme::height); r.p.look = 1; take ("holz.png", theme::height); r.p.look = 2; take ("fell.png", theme::height);
-    r.p.look = 0; r.p.milk = false; take ("no_milk.png", theme::height); r.p.milk = true;
-    r.p.modOpen = true; take ("milkshake.png", theme::height + 8 + Drawer::height);
+    take ("metall.png"); r.p.look = 1; take ("holz.png"); r.p.look = 2; take ("fell.png");
+    r.p.look = 0; r.p.milk = false; take ("no_milk.png"); r.p.milk = true;
+    r.p.modOpen = true; take ("milkshake.png", true);
     r.p.editorBeingDeleted (ed.get()); ed.reset();
 }
 
@@ -829,9 +880,10 @@ int main (int argc, char** argv)
     if (argc > 2 && juce::String (argv[1]) == "--demo") { renderDemo (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     const auto finish = [] { std::cout << "\n" << checks - failures << " of " << checks << " checks passed" << std::endl; return failures == 0 ? 0 : 1; };
     if (argc > 1 && juce::String (argv[1]) == "--state") { testState(); return finish(); }
+    if (argc > 1 && juce::String (argv[1]) == "--shake") { testMilkshake(); testNewTargets(); testOldModulation(); return finish(); }
     if (argc > 1 && juce::String (argv[1]) == "--hq") { testHq(); return finish(); }
     if (argc > 2 && juce::String (argv[1]) == "--look") { testEditor (argv[2]); return finish(); }      // interface only
-    testFilter(); testHq(); testRouting(); testSequencer(); testClicks(); testGenerators(); testMilkshake(); testOldModulation(); testState(); testRealtime();
+    testFilter(); testHq(); testRouting(); testSequencer(); testClicks(); testGenerators(); testMilkshake(); testNewTargets(); testOldModulation(); testState(); testRealtime();
     testEditor (argc > 1 ? argv[1] : "");
     return finish();
 }

@@ -116,7 +116,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout FilterFarmProcessor::createL
         l.add (std::make_unique<AudioParameterFloat> (pid ("Depth"), nm + "Depth", NormalisableRange<float> (-1.0f, 1.0f), 0.0f, amount));
         l.add (std::make_unique<AudioParameterChoice> (pid ("Target"), nm + "Target", targets, d.target));
         l.add (std::make_unique<AudioParameterBool> (pid ("Sync"), nm + "Sync", true));
-        for (int t = 0; t < fs::kNumTargets; ++t)
+        for (int t = 0; t < fs::kNumOldTargets; ++t)
             l.add (std::make_unique<AudioParameterFloat> (ParameterID { cellId (m, t), 1 }, nm + "> " + fs::kTargetNames[t], NormalisableRange<float> (-1.0f, 1.0f), 0.0f, amount));
     }
     // New in 1.6: last in the list and with a higher version hint, so existing automation stays where it is.
@@ -124,6 +124,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout FilterFarmProcessor::createL
         l.add (std::make_unique<AudioParameterBool> (ParameterID { modId (m, "On"), 2 }, "Mod " + String (m + 1) + " On", true));
     // New in 1.9: sound quality. Not for automation, because it changes the latency.
     l.add (std::make_unique<AudioParameterBool> (ParameterID { ids[pHq], 3 }, "HQ", false, AudioParameterBoolAttributes().withAutomatable (false)));
+    // New in 1.12: more targets, and every modulator reaches every other one.
+    for (int m = 0; m < milkshake::kMods; ++m)
+        for (int t = fs::kNumOldTargets; t < fs::kNumTargets; ++t)
+            l.add (std::make_unique<AudioParameterFloat> (ParameterID { cellId (m, t), 4 }, "Mod " + String (m + 1) + " > " + fs::kTargetNames[t], NormalisableRange<float> (-1.0f, 1.0f), 0.0f, amount));
     return l;
 }
 
@@ -140,7 +144,8 @@ fs::EngineParams FilterFarmProcessor::snapshot() const noexcept
     p.run = on (pRun);  p.freeRunning = n (pSync) == 1;  p.restartOnPlay = n (pRestart) == 1;
     p.skipMuted = on (pSkip);
     p.freeRateHz = v (pFreeRate);
-    p.seq.stepBeats = 4.0 / (double) (1 << juce::jlimit (0, 5, n (pDivision))) * feel[juce::jlimit (0, 2, n (pFeel))];
+    p.division = juce::jlimit (0, 5, n (pDivision)); p.feel = feel[juce::jlimit (0, 2, n (pFeel))];
+    p.seq.stepBeats = 4.0 / (double) (1 << p.division) * p.feel;
     p.seq.swing = pc (pSwing);
     p.seq.length = n (pLength);
     p.seq.direction = (fs::Direction) n (pDirection);
@@ -155,7 +160,7 @@ fs::EngineParams FilterFarmProcessor::snapshot() const noexcept
     p.followGain = db (pFollowSens);
     p.inputGain = db (pInput); p.outputGain = db (pOutput); p.mix = pc (pMix);
     p.safety = on (pSafety); p.bypass = on (pBypass); p.hq = on (pHq);
-    p.outputDb = v (pOutput);
+    p.inputDb = v (pInput); p.outputDb = v (pOutput);
     p.mod = modulation();
     fs::silence (p.mod, modsOn());
     p.auditionStep = selectedStep.load (std::memory_order_relaxed);
@@ -291,7 +296,7 @@ void FilterFarmProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypas
 std::unique_ptr<juce::XmlElement> FilterFarmProcessor::toXml (bool asPreset) const
 {
     auto xml = std::make_unique<juce::XmlElement> ("FILTERFARM");
-    xml->setAttribute ("version", 2);
+    xml->setAttribute ("version", 3);
 
     auto* params = xml->createNewChildElement ("PARAMS");
     for (int i = 0; i < kCount; ++i)
@@ -377,7 +382,7 @@ bool FilterFarmProcessor::fromXml (const juce::XmlElement& xml, bool asPreset)
         {
             if (m >= milkshake::kMods) break;
             on[(size_t) m] = e->getIntAttribute ("on", 1) != 0;
-            auto& d = mods.slot[m++];
+            auto& d = mods.slot[m++]; const int next = m % milkshake::kMods;
             const auto unit = [e] (const juce::String& n, float def, float lo) { const auto v = (float) e->getDoubleAttribute (n, def); return std::isfinite (v) ? juce::jlimit (lo, 1.0f, v) : def; };
             for (int i = 0; i < milkshake::kNumShapes; ++i) if (e->getStringAttribute ("shape") == milkshake::kShapeNames[i]) d.shape = i;
             for (int t = 0; t < fs::kNumTargets; ++t)
@@ -385,8 +390,14 @@ bool FilterFarmProcessor::fromXml (const juce::XmlElement& xml, bool asPreset)
                 if (e->getStringAttribute ("target") == fs::kTargetNames[t]) d.target = t;
                 d.extra[t] = unit (juce::String ("to") + fs::kTargetIds[t], 0.0f, -1.0f);
             }
+            // Up to 1.11 a modulator only reached the next one
+            if (e->getStringAttribute ("target") == "NEXT RATE")  d.target = fs::rateOf (next);
+            if (e->getStringAttribute ("target") == "NEXT DEPTH") d.target = fs::depthOf (next);
+            if (e->hasAttribute ("toNextRate"))  d.extra[fs::rateOf (next)]  = unit ("toNextRate", 0.0f, -1.0f);
+            if (e->hasAttribute ("toNextDepth")) d.extra[fs::depthOf (next)] = unit ("toNextDepth", 0.0f, -1.0f);
             d.sync  = e->getIntAttribute ("sync", 1) != 0;
             d.rate  = unit ("rate", d.rate, 0.0f);
+            if (d.sync && e->hasAttribute ("rate") && xml.getIntAttribute ("version", 1) < 3) d.rate = milkshake::rateFromV1 (d.rate);      // 16 note values became 30
             d.depth = unit ("depth", 0.0f, -1.0f);
         }
     }

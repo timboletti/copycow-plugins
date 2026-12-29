@@ -3,25 +3,30 @@ using namespace milkshake;
 
 namespace
 {
-constexpr float headW = 64.0f, colW = 137.0f, tabHeadW = 84.0f, tabTop = 24.0f, tabRow = 17.5f;
-constexpr float tabCol = (1160.0f - tabHeadW) / (float) fs::kNumTargets;
-constexpr float keyY = 135.0f, keyH = 24.0f, onX = 6, onW = 36, mapX = 46, mapW = 40, moreX = 94;     // ON, MAP and "+n" in a column
-constexpr float rows[] = { 0, 34, 66, 98, 130, 164 };
-const juce::Rectangle<int> screenArea { 40, 76, 1160, 164 };
-float centreX (int m) { return 172.5f + colW * (float) m; }
-const juce::Colour blue { 0xff3a6cff };
+const juce::Rectangle<int> screenArea { 24, 74, (int) Drawer::Screen::width, (int) Drawer::Screen::height };
+constexpr float ledX = 291.0f, rateX = 330.0f, depthX = 381.0f, buttonY = 865.0f, randomX = 158.0f, clearX = 356.0f;      // must match Design/drawer.json
+const juce::Colour blue { 0xff3a6cff }, mainTarget { 0xfffff08c }, dots { 0xff6a5bb0 };
+using Align = juce::Justification;
 
 juce::String rateLabel (const Slot& s) { char b[32]; rateText (s.rate, s.sync, s.shape, b, 32); return b; }
-juce::String percent (float a) { const int v = juce::roundToInt (a * 100.0f); return (v > 0 ? "+" : "") + juce::String (v); }
+juce::String percent (float a) { const int v = juce::roundToInt (a * 100.0f); return (v > 0 ? "+" : "") + juce::String (v) + "%"; }
+
+/** Text on its base line. */
+void text (juce::Graphics& g, const juce::String& t, float x, float base, juce::Colour c, float px, int align = 0)      // align: 0 left, 1 centred, 2 right
+{
+    g.setFont (theme::lcd (px)); g.setColour (c);
+    const auto j = align == 0 ? Align::left : align == 1 ? Align::horizontallyCentred : Align::right;
+    g.drawSingleLineText (t, juce::roundToInt (x), juce::roundToInt (base), j);
+}
 }
 
 //==============================================================================
 Drawer::Drawer (FilterFarmProcessor& p) : proc (p), screen (p)
 {
     setTitle ("Milk-Shake modulation");
-    setSize (theme::width, height);
+    setSize (panelWidth, theme::height);
     for (auto* h : { &metal, &wood, &fur }) { addAndMakeVisible (h); h->setBounds (getLocalBounds()); housings.add (*h); }
-    addAndMakeVisible (leds);    leds.setBounds (0, 262, theme::width, 40);
+    addAndMakeVisible (leds);    leds.setBounds (274, 100, 34, 740);
     addAndMakeVisible (screen);  screen.setBounds (screenArea);
 
     for (int m = 0; m < kMods; ++m)
@@ -33,14 +38,14 @@ Drawer::Drawer (FilterFarmProcessor& p) : proc (p), screen (p)
             k->attach (p, FilterFarmProcessor::modId (m, depth ? "Depth" : "Rate"));
             if (! depth)
                 k->textFromValueFunction = [this, m] (double v) { auto s = proc.modulation().slot[m]; s.rate = (float) v; return rateLabel (s); };
-            if (depth) k->place (centreX (m) + 22.0f, 305.0f, 26.0f); else k->place (centreX (m) - 38.0f, 311.0f, 17.0f);
+            if (depth) k->place (depthX, rowY (m) + 36.0f, 24.0f); else k->place (rateX, rowY (m) + 41.0f, 17.0f);
             addAndMakeVisible (*k);
             knobs.push_back (k.get());
             owned.push_back (std::move (k));
         }
 
     for (auto* b : { &random, &clear }) { b->sheet = &theme::drawerStates(); addAndMakeVisible (b); }
-    random.place (1066.0f, 34.0f, 17.0f); clear.place (1176.0f, 34.0f, 17.0f);
+    random.place (randomX, buttonY, 17.0f); clear.place (clearX, buttonY, 17.0f);
     random.onClick = [this] { proc.setModulation (fs::randomModulation ((uint64_t) juce::Random::getSystemRandom().nextInt64())); for (int m = 0; m < kMods; ++m) proc.setModOn (m, true); };
     screen.onMap = [this] (int m) { if (onMap) onMap (m); };
     clear.onClick = [this]
@@ -62,16 +67,16 @@ void Drawer::Housing::paint (juce::Graphics& g)
     g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
     g.drawImage (theme::drawerHousing (look), getLocalBounds().toFloat());
     const auto colour = theme::letteringFor (look);
-    theme::drawTitle (g, DesignData::title_milkshake_svg, DesignData::title_milkshake_svgSize, { 40, 12, 210, 21.9f }, colour);
-    theme::drawHandAt (g, "SHAKES THE WHOLE COW", 41, 44.5f, 17.0f, colour);
-    theme::drawHandAt (g, "RANDOM", 1040, 34, 18.0f, colour, true);
-    theme::drawHandAt (g, "CLEAR", 1150, 34, 18.0f, colour, true);
+    theme::drawTitle (g, DesignData::title_milkshake_svg, DesignData::title_milkshake_svgSize, { 26, 14, 210, 21.9f }, colour);
+    theme::drawHandAt (g, "SHAKES THE WHOLE COW", 27, 47, 17.0f, colour);
+    theme::drawHandAt (g, "RANDOM", 130, buttonY, 18.0f, colour, true);
+    theme::drawHandAt (g, "CLEAR", 328, buttonY, 18.0f, colour, true);
     for (int m = 0; m < kMods; ++m)
     {
-        const float c = centreX (m);
-        theme::drawHand (g, juce::String (m + 1), { c - 42, 270, 24, 22 }, 18.0f, theme::ink);
-        theme::drawHand (g, "RATE", { c - 62, 334, 48, 20 }, 15.5f, theme::ink);
-        theme::drawHand (g, "DEPTH", { c - 8, 336, 60, 20 }, 17.0f, theme::ink);
+        const float y = rowY (m);
+        theme::drawHand (g, juce::String (m + 1), { ledX - 14, y + 41, 28, 24 }, 20.0f, theme::ink);
+        theme::drawHand (g, "RATE",  { rateX - 24, y + 63, 48, 20 }, 13.5f, theme::ink);
+        theme::drawHand (g, "DEPTH", { depthX - 28, y + 63, 56, 20 }, 13.5f, theme::ink);
     }
 }
 
@@ -81,33 +86,36 @@ void Drawer::Leds::paint (juce::Graphics& g)
     {
         const float v = level[(size_t) m];
         if (v <= 0.004f) continue;
-        const juce::Point<float> c { centreX (m) - 50.0f, 281.0f };
+        const juce::Point<float> c { ledX, rowY (m) + 25.0f };
         const auto area = juce::Rectangle<int> (26, 26).withCentre (c.roundToInt());
-        theme::drawState (g, area, area.getPosition().translated (0, -getY()), v, theme::drawerStates());
-        theme::drawGlow (g, c.translated (0, (float) -getY()), 18.0f, v);
+        theme::drawState (g, area, area.getPosition() - getPosition(), v, theme::drawerStates());
+        theme::drawGlow (g, c - getPosition().toFloat(), 18.0f, v);
     }
 }
 
 void Drawer::tick (bool dimmed)
 {
-    const auto s = proc.modulation();
+    const auto s = proc.modulation(); const auto on = proc.modsOn();
+    auto heard = s; fs::silence (heard, on);
+    const auto& live = proc.engine.modulators();
     for (int m = 0; m < kMods; ++m)
     {
         const float want = dimmed ? 0.0f : juce::jmin (1.0f, std::abs (proc.engine.display.modOut[(size_t) m].load()) * 1.6f);
         auto& l = leds.level[(size_t) m];
-        if (std::abs (want - l) > 0.01f) { l = want; leds.repaint (juce::roundToInt (centreX (m)) - 74, 0, 48, leds.getHeight()); }
-        knobs[(size_t) (m * 2)]->setEnabled (s.slot[m].shape != Dice);      // DICE has no speed of its own
+        if (std::abs (want - l) > 0.01f) { l = want; leds.repaint (0, juce::roundToInt (rowY (m)) - leds.getY(), leds.getWidth(), 48); }
+        auto *rate = knobs[(size_t) (m * 2)], *depth = knobs[(size_t) (m * 2 + 1)];
+        rate->setEnabled (s.slot[m].shape != Dice);                          // DICE has no speed of its own
+        bool faster = false, pushed = false;
+        for (const auto& o : heard.slot) { faster |= std::abs (amount (o, fs::rateOf (m))) > 0.004f; pushed |= std::abs (amount (o, fs::depthOf (m))) > 0.004f; }
+        rate->setModulation  (faster && ! dimmed, juce::jlimit (0.0f, 1.0f, s.slot[m].rate + live.rateMod[m].load()));
+        depth->setModulation (pushed && ! dimmed, juce::jlimit (0.0f, 1.0f, 0.5f + 0.5f * (s.slot[m].depth + live.depthMod[m].load())));
     }
     random.animate(); clear.animate();
     screen.tick (dimmed);
 }
 
 //==============================================================================
-Drawer::Screen::Screen (FilterFarmProcessor& p) : proc (p)
-{
-    setTitle ("Milkshake display");
-    idle.prepare (1);
-}
+Drawer::Screen::Screen (FilterFarmProcessor& p) : proc (p) { setTitle ("Milkshake display"); }
 
 juce::RangedAudioParameter* Drawer::Screen::cellParam (int m, int t) const { return proc.apvts.getParameter (FilterFarmProcessor::cellId (m, t)); }
 
@@ -119,18 +127,14 @@ void Drawer::Screen::put (juce::RangedAudioParameter* p, float v)
 void Drawer::Screen::tick (bool dimmed)
 {
     const auto s = proc.modulation();
-    tracePos = (tracePos + 1) & 63; blink = (blink + 1) % 16;
-    const auto& d = proc.engine.display;
     const auto on = proc.modsOn();
-    auto full = s;
-    for (auto& m : full.slot) { m.depth = 1; m.target = 0; for (auto& e : m.extra) e = 0; }
-    if (const int step = d.running ? d.step.load() : -1; step != idleStep) { idleStep = step; if (step >= 0 && d.stepPlays) idle.hit(); }
-    idle.process (1.0 / 30.0, full, { d.running, d.beat, d.bpm }, d.level);
+    const int now = tracePos;
+    tracePos = (tracePos + 1) % points; blink = (blink + 1) % 16;
     for (int m = 0; m < kMods; ++m)
     {
-        const bool active = fs::isActive (s.slot[m]);
-        const float o = active ? d.modOut[(size_t) m].load() : idle.out[m].load();
-        trace[(size_t) m][(size_t) ((tracePos + 63) & 63)] = ! on[(size_t) m] ? 0.0f : active && s.slot[m].depth < 0 ? -o : o;
+        const float o = proc.engine.display.modOut[(size_t) m].load();       // already times the largest amount, without its sign
+        wave[(size_t) m][(size_t) now]  = proc.engine.modulators().wave[m].load();
+        trace[(size_t) m][(size_t) now] = on[(size_t) m] ? (s.slot[m].depth < 0 ? -o : o) : 0.0f;
     }
     if (dim != dimmed) { dim = dimmed; repaint(); }
     else if (pick < 0) repaint();
@@ -140,151 +144,171 @@ void Drawer::Screen::paint (juce::Graphics& g)
 {
     g.fillAll (theme::screen);
     const auto s = proc.modulation();
-    if (pick >= 0) paintPicker (g, s); else if (table) paintTable (g, s); else paintColumns (g, s);
+    if (pick >= 0) paintList (g, s); else if (table) paintTable (g, s); else paintRows (g, s);
     g.setColour (juce::Colours::black.withAlpha (0.28f));
     for (int y = 0; y < getHeight(); y += 3) g.fillRect (0, y, getWidth(), 1);
     if (dim) g.fillAll (theme::screen.withAlpha (0.65f));
 }
 
-void Drawer::Screen::paintColumns (juce::Graphics& g, const Settings& set)
+void Drawer::Screen::paintRows (juce::Graphics& g, const Settings& set)
 {
-    const auto put = [&g] (const juce::String& t, float x, int row, float px, juce::Colour c, float w = 130.0f, juce::Justification j = juce::Justification::centredLeft)
-    { g.setFont (theme::lcd (px)); g.setColour (c); g.drawText (t, juce::Rectangle<float> (x, rows[row], w, rows[row + 1] - rows[row]), j, false); };
-
     const auto switched = proc.modsOn();
-    g.setColour (theme::barDark.withAlpha (0.55f)); g.fillRect (0.0f, 0.0f, headW, 164.0f);
-    static const char* const heads[] = { "MOD", "SHAPE", "TIMING", "TARGET" };
-    for (int i = 0; i < 4; ++i) put (heads[i], 7, i, 18, theme::yellow);
-    g.setColour (theme::bar); g.fillRect (4.0f, rows[4] + 4, headW - 8, 26.0f);
-    put ("GRID", 0, 4, 20, theme::neon, headW, juce::Justification::centred);
+    text (g, "MODULATORS", 10, 20, theme::yellow, 19);
+    g.setColour (theme::bar); g.fillRect (width - 58, 4.0f, 52.0f, 21.0f);
+    text (g, "GRID", width - 32, 20, theme::neon, 19, 1);
 
     for (int m = 0; m < kMods; ++m)
     {
         const auto& s = set.slot[m];
-        const float x0 = headW + colW * (float) m, tx = x0 + 9;
-        const bool lit = switched[(size_t) m], on = lit;            // only modulators that are switched off are dimmed
-        const float a = on ? 1.0f : 0.42f;
-        g.setColour (theme::barDark.withAlpha (on ? 0.42f : 0.2f)); g.fillRect (x0 + 2, 3.0f, colW - 5, 158.0f);
-        g.setColour ((on ? theme::violet : theme::raster).withAlpha (0.9f)); g.fillRect (x0 + 2, 3.0f, colW - 5, 1.5f);
+        const bool on = switched[(size_t) m];                      // only modulators that are switched off are dimmed
+        const float y = head + pitch * (float) m, a = on ? 1.0f : 0.42f;
+        g.setColour (theme::barDark.withAlpha (on ? 0.42f : 0.2f)); g.fillRect (4.0f, y + 2, width - 8, pitch - 4);
+        g.setColour ((on ? theme::violet : theme::raster).withAlpha (0.9f)); g.fillRect (4.0f, y + 2, width - 8, 1.5f);
 
-        put (juce::String (m + 1), tx, 0, 22, theme::yellow.withAlpha (a));
-        juce::Path line;
-        for (int k = 0; k < 64; ++k)
+        // Curve: faint the whole shape, bright the part of it that arrives at the target
+        const bool oneSided = isUnipolar (s.shape);
+        const float mid = y + curveMid, w = curveR - curveL, sign = s.depth < 0 ? -1.0f : 1.0f;
+        const float zero = oneSided ? mid + sign * curveAmp : mid, tall = oneSided ? 2 * curveAmp : curveAmp;
+        g.setColour (juce::Colour (0xff0b0820).withAlpha (0.75f)); g.fillRect (curveL - 2, y + 6, w + 6, 2 * curveAmp + 6);
+        g.setColour (theme::violet.withAlpha (0.3f * a)); for (float x = curveL; x < curveR; x += 7) g.fillRect (x, zero - (oneSided ? sign : 0.5f), 3.0f, 1.0f);
+        juce::Path whole, arrives, area; juce::Point<float> tip;
+        area.startNewSubPath (curveL, zero);
+        for (int k = 0; k < points; ++k)
         {
-            const float x = tx + 15 + (float) k * 0.85f, y = 18.0f - trace[(size_t) m][(size_t) ((tracePos + k) & 63)] * 11.0f;
-            if (k == 0) line.startNewSubPath (x, y); else line.lineTo (x, y);
+            const auto i = (size_t) ((tracePos + k) % points);
+            const float x = curveL + w * (float) k / (float) (points - 1), full = juce::jlimit (mid - curveAmp, mid + curveAmp, zero - sign * wave[(size_t) m][i] * tall);
+            tip = { x, juce::jlimit (mid - curveAmp, mid + curveAmp, zero - trace[(size_t) m][i] * tall) };
+            if (k == 0) { whole.startNewSubPath (x, full); arrives.startNewSubPath (tip); } else { whole.lineTo (x, full); arrives.lineTo (tip); }
+            area.lineTo (tip);
         }
-        g.setColour (theme::neon.withAlpha (a)); g.strokePath (line, juce::PathStrokeType (1.7f));
-        if (on) { g.setColour (theme::yellow); g.fillEllipse (juce::Rectangle<float> (5, 5).withCentre (line.getCurrentPosition())); }
-        put (percent (s.depth) + " %", x0, 0, 18, theme::pinkText.withAlpha (a), colW - 8, juce::Justification::centredRight);
+        area.lineTo (curveR, zero); area.closeSubPath();
+        g.setColour (theme::violet.withAlpha (0.55f * a)); g.strokePath (whole, juce::PathStrokeType (1.2f));
+        if (on)
+        {
+            g.setColour (theme::neon.withAlpha (0.16f)); g.fillPath (area);
+            g.setColour (theme::neon); g.strokePath (arrives, juce::PathStrokeType (2.2f, juce::PathStrokeType::curved));
+            g.setColour (theme::yellow.withAlpha (0.3f)); g.fillEllipse (juce::Rectangle<float> (12, 12).withCentre (tip));
+            g.setColour (theme::yellow); g.fillEllipse (juce::Rectangle<float> (6.4f, 6.4f).withCentre (tip));
+        }
 
-        put (kShapeNames[s.shape], tx, 1, 20, theme::neon.withAlpha (a));
-        float x = tx;
-        if (s.shape != Dice) { put (s.sync ? "SYNC" : "FREE", x, 2, 19, theme::pinkText.withAlpha (a)); x += theme::textWidth (theme::lcd (19), "SYNC "); }
-        put (rateLabel (s), x, 2, 19, theme::neon.withAlpha (a));
-        put (fs::kTargetNames[s.target], tx, 3, 20, (on ? theme::yellow : theme::neon).withAlpha (a));
+        text (g, juce::String (m + 1), 10, y + 21, theme::yellow.withAlpha (a), 22);
         int more = 0;
         for (int t = 0; t < fs::kNumTargets; ++t) if (t != s.target && std::abs (amount (s, t)) > 0.004f) ++more;
-        if (more > 0) put ("+" + juce::String (more), x0 + moreX, 4, 19, theme::pinkText.withAlpha (a), colW - moreX);
+        if (more > 0) text (g, "+" + juce::String (more), 7, y + 58, theme::pinkText.withAlpha (a), 17);
 
-        const auto key = [&g] (const char* t, juce::Rectangle<float> r, juce::Colour fill, juce::Colour frame, juce::Colour text)
-        {
-            g.setColour (fill);  g.fillRect (r);
-            g.setColour (frame); g.drawRect (r, 1.5f);
-            g.setFont (theme::lcd (18)); g.setColour (text); g.drawText (t, r, juce::Justification::centred, false);
-        };
-        const auto none = juce::Colours::transparentBlack;
-        key (lit ? "ON" : "OFF", { x0 + onX, keyY, onW, keyH }, lit ? theme::bar : none, lit ? theme::bar : theme::raster, lit ? juce::Colours::white : theme::pinkText);
-        const bool choosing = mapping == m;
-        key ("MAP", { x0 + mapX, keyY, mapW, keyH }, ! choosing ? none : blink < 8 ? theme::pink : theme::bar,
-             choosing ? theme::pink : theme::violet.withAlpha (a), choosing ? juce::Colours::white : theme::neon.withAlpha (a));
+        const float r = width - 9; const bool dice = s.shape == Dice;
+        text (g, percent (s.depth), r, y + 21, theme::pinkText.withAlpha (a), 19, 2);
+        if (! dice) text (g, s.sync ? "SYNC" : "FREE", r, y + 40, theme::pinkText.withAlpha (0.8f * a), 17, 2);
+        text (g, rateLabel (s), r, y + (dice ? 49.0f : 59.0f), theme::neon.withAlpha (a), 19, 2);
+
+        // One line: ON, MAP, target, shape
+        const juce::Rectangle<float> keyOn (8, y + 69, 28, 18), keyMap (40, y + 69, 34, 18); const float base = y + 83; const bool choosing = mapping == m;
+        if (on) { g.setColour (theme::bar); g.fillRect (keyOn); } else { g.setColour (theme::raster); g.drawRect (keyOn, 1.0f); }
+        text (g, on ? "ON" : "OFF", keyOn.getCentreX(), base, on ? juce::Colours::white : theme::pinkText, 18, 1);
+        if (choosing) { g.setColour (blink < 8 ? theme::pink : theme::bar); g.fillRect (keyMap); } else { g.setColour (theme::violet.withAlpha (a)); g.drawRect (keyMap, 1.0f); }
+        text (g, "MAP", keyMap.getCentreX(), base, choosing ? juce::Colours::white : theme::neon.withAlpha (a), 18, 1);
+        text (g, fs::kTargetNames[s.target], 81, base, (on ? theme::yellow : theme::neon).withAlpha (a), 18);
+        text (g, kShapeNames[s.shape], r, base, theme::neon.withAlpha (a), 18, 2);
     }
 }
 
+/** Columns are modulators, rows are targets. Bars rise and fall the way you drag them. */
 void Drawer::Screen::paintTable (juce::Graphics& g, const Settings& set)
 {
-    g.setColour (theme::barDark.withAlpha (0.7f)); g.fillRect (0.0f, 0.0f, 1160.0f, tabTop);
-    g.setColour (theme::bar); g.fillRect (4.0f, 3.0f, tabHeadW - 10, tabTop - 5);
-    g.setFont (theme::lcd (18)); g.setColour (theme::neon); g.drawText ("BACK", juce::Rectangle<float> (4, 0, tabHeadW - 10, tabTop), juce::Justification::centred, false);
     const auto switched = proc.modsOn();
-    const auto cell = [] (int m, int t) { return juce::Rectangle<float> (tabHeadW + tabCol * (float) t, tabTop + tabRow * (float) m, tabCol, tabRow); };
+    g.setColour (theme::barDark.withAlpha (0.7f)); g.fillRect (3.0f, 3.0f, width - 6, head - 4);
+    g.setColour (theme::bar); g.fillRect (5.0f, 5.0f, gridL - 10, head - 8);
+    text (g, "BACK", gridL * 0.5f, 20, theme::neon, 18, 1);
+    for (int m = 0; m < kMods; ++m) text (g, juce::String (m + 1), gridL + ((float) m + 0.5f) * gridCol, 20, switched[(size_t) m] ? theme::yellow : theme::pinkText.withAlpha (0.5f), 19, 1);
     for (int t = 0; t < fs::kNumTargets; ++t)
     {
-        g.setColour (theme::yellow.withAlpha (0.95f));
-        g.drawText (fs::kTargetNames[t], cell (0, t).withY (0).withHeight (tabTop), juce::Justification::centred, false);
-    }
-    for (int m = 0; m < kMods; ++m)
-    {
-        const auto& s = set.slot[m];
-        const bool lit = switched[(size_t) m], on = lit && fs::isActive (s);
-        g.setFont (theme::lcd (17));
-        g.setColour (on ? theme::neon : theme::pinkText.withAlpha (0.5f));
-        g.drawText (juce::String (m + 1) + " " + kShapeNames[s.shape], juce::Rectangle<float> (7, tabTop + tabRow * (float) m, tabHeadW, tabRow), juce::Justification::centredLeft, false);
-        for (int t = 0; t < fs::kNumTargets; ++t)
+        const float mid = head + ((float) t + 0.5f) * gridRow, half = gridRow * 0.5f - 1.5f;
+        text (g, fs::kTargetNames[t], 7, mid + 4.5f, t < fs::kNumOwnTargets ? theme::neon : theme::pinkText, 15);
+        for (int m = 0; m < kMods; ++m)
         {
-            const auto c = cell (m, t).reduced (2, 1.2f);
-            const float a = amount (s, t), mid = c.getCentreX(), end = mid + a * c.getWidth() * 0.5f;
-            g.setColour (theme::barDark.withAlpha (0.35f)); g.fillRect (c);
-            if (std::abs (a) < 0.004f) { g.setColour (theme::raster); g.fillRect (juce::Rectangle<float> (4, 2).withCentre (c.getCentre())); continue; }
-            g.setColour ((a > 0 ? theme::pink : blue).withAlpha (lit ? 0.6f : 0.22f));
-            g.fillRect (juce::jmin (mid, end), c.getY(), std::abs (end - mid), c.getHeight());
-            g.setColour ((t == s.target ? juce::Colour (0xfffff08c) : juce::Colours::white).withAlpha (lit ? 1.0f : 0.5f));
-            g.drawText (percent (a), c, juce::Justification::centred, false);
+            const auto& s = set.slot[m]; const bool on = switched[(size_t) m];
+            const float a = amount (s, t), x = gridL + (float) m * gridCol + 1, w = gridCol - 2;
+            g.setColour (theme::barDark.withAlpha (0.35f)); g.fillRect (x, mid - half, w, 2 * half);
+            if (std::abs (a) < 0.004f) { g.setColour (dots); g.fillRect (x + w * 0.5f - 1.5f, mid - 1, 3.0f, 2.0f); continue; }
+            g.setColour ((a > 0 ? theme::pink : blue).withAlpha (on ? 0.75f : 0.22f)); g.fillRect (x, a > 0 ? mid - a * half : mid, w, std::abs (a) * half);
+            text (g, juce::String (std::abs (juce::roundToInt (a * 100.0f))), x + w * 0.5f + 0.5f, mid + 4.5f, (t == s.target ? mainTarget : juce::Colours::white).withAlpha (on ? 1.0f : 0.5f), 14, 1);
         }
     }
 }
 
-void Drawer::Screen::paintPicker (juce::Graphics& g, const Settings& set)
+void Drawer::Screen::paintList (juce::Graphics& g, const Settings& set)
 {
-    const int m = pick / 2; const bool target = (pick & 1) != 0;
-    g.setColour (theme::barDark.withAlpha (0.7f)); g.fillRect (0, 0, getWidth(), 28);
-    g.setFont (theme::lcd (22)); g.setColour (theme::yellow);
-    g.drawText ("MOD " + juce::String (m + 1) + (target ? " TARGET" : " SHAPE"), 12, 0, 300, 28, juce::Justification::centredLeft, false);
-    g.setColour (theme::pinkText); g.drawText ("CLOSE", getWidth() - 80, 0, 68, 28, juce::Justification::centredRight, false);
-    const int count = target ? fs::kNumTargets : (int) kNumShapes, current = target ? set.slot[m].target : set.slot[m].shape;
-    const float w = (float) getWidth() / 6.0f;
-    for (int i = 0; i < count; ++i)
+    const int kind = pick % 3, m = pick / 3, n = listCount(); const auto& s = set.slot[m];
+    const int current = kind == Targets ? s.target : kind == Shapes ? s.shape : s.sync ? noteIndex (s.rate) : -1;
+    text (g, "MOD " + juce::String (m + 1) + (kind == Targets ? " TARGET" : kind == Shapes ? " SHAPE" : " TIME"), 10, 22, theme::yellow, 20);
+    text (g, "CLOSE", width - 10, 22, theme::pinkText, 20, 2);
+    for (int i = 0; i < n; ++i)
     {
-        const juce::Rectangle<float> r ((float) (i % 6) * w + 4, 34.0f + (float) (i / 6) * 39.0f, w - 8, 32);
-        if (i == current) { g.setColour (theme::pink.withAlpha (0.55f)); g.fillRect (r); }
-        g.setColour (theme::neon); g.drawText (target ? fs::kTargetNames[i] : kShapeNames[i], r.withTrimmedLeft (10), juce::Justification::centredLeft, false);
+        const float x = (float) (i % 2) * width * 0.5f, y = 36 + (float) (i / 2) * listRow;
+        if (i == current) { g.setColour (theme::pink.withAlpha (0.55f)); g.fillRect (x + 5, y, width * 0.5f - 9, listRow - 6); }
+        text (g, kind == Targets ? fs::kTargetNames[i] : kind == Shapes ? kShapeNames[i] : kNoteNames[i], x + 11, y + 21, i == current ? juce::Colours::white : theme::neon, 20);
     }
 }
 
-juce::String Drawer::Screen::hintAt (juce::Point<int> at) const
+//==============================================================================
+juce::String Drawer::Screen::hintAt (juce::Point<float> p) const
 {
-    const auto x = (float) at.x, y = (float) at.y;
-    if (pick >= 0) return (pick & 1) != 0 ? "Click the knob this modulator should move." : "Click a shape. RANDOM and WANDER roam, FOLLOW hears the input, HIT and DICE react to every step.";
-    if (table) return x < tabHeadW ? (y < tabTop ? "Back to the normal view." : "Click to choose another shape.") : "Click a field to add a target. Drag up or down for more or less, double-click for 0.";
-    if (x < headW) return y >= rows[4] ? "Shows all targets at once, so one modulator can move several knobs." : juce::String();
-    if (y < rows[2]) return "Click to choose the shape of the movement.";
-    if (y < rows[3]) return "Click to switch: SYNC moves in time with the song, FREE runs on its own.";
-    if (y < rows[4]) return "What this modulator moves. Click to choose something else.";
-    const float in = std::fmod (x - headW, colW);
-    return in < onX + onW + 2 ? "Switches this modulator on or off. All its settings stay." : in < mapX + mapW + 4 ? "Click MAP, then the knob it should move. With Shift you can pick several." : juce::String();
+    static const char* const shapes[] = { "Smooth wave up and down.", "Straight up and down.", "Rises, then jumps back.", "Falls, then jumps back.", "Jumps between two values.",
+        "Jumps to a new random value every time.", "Wanders smoothly between random values.", "Follows the input: the louder, the further it moves.", "Jumps up on every step that plays, then calms down.", "Rolls a new value on every step that plays." };
+    if (pick >= 0)
+    {
+        const int i = listItem (p);
+        if (i < 0) return p.x > width - 70 ? "Back without changing anything." : juce::String();
+        if (i >= listCount()) return {};
+        if (pick % 3 == Shapes) return shapes[i];
+        if (pick % 3 == Times)  return "Runs at this speed, in time with the song. T means triplet.";
+        if (i >= fs::depthOf (0)) return "Changes the DEPTH of modulator " + juce::String (i - fs::depthOf (0) + 1) + ".";
+        if (i >= fs::rateOf (0))  return "Changes the RATE of modulator " + juce::String (i - fs::rateOf (0) + 1) + ".";
+        return i == fs::mtRate || i == fs::mtSwing || i == fs::mtLength ? "Moves this one. It changes from step to step, so nothing plays twice." : "Moves this one.";
+    }
+    if (table)
+        return p.y < head ? (p.x < gridL ? "Back to the eight modulators." : "Each column is one modulator. Click to choose another shape.")
+             : p.x < gridL ? "What can be moved." : "Drag up or down: how far this modulator moves it. Double-click for 0.";
+    if (p.y < head) return p.x > width - 62 ? "Shows every modulator and every target in one table." : juce::String();
+    const int m = (int) ((p.y - head) / pitch);
+    if (m >= kMods) return {};
+    const float y = p.y - head - (float) m * pitch;
+    if (y < line)
+    {
+        if (p.x < curveR + 6) return "Bright: what arrives at the target. Faint: the whole shape. Click to choose another one.";
+        if (y < 25) return "How far it moves the target. Click for the table with all targets.";
+        if (proc.modulation().slot[m].shape == Dice) return "Rolls on every step that plays, so it has no speed.";
+        return y < 44 ? "SYNC moves in time with the song, FREE runs on its own. Click to switch." : "Its speed. Click for the list of note values.";
+    }
+    return p.x < 39 ? "Switches this modulator on or off. All its settings stay." : p.x < 78 ? "Click MAP, then the knob it should move. With Shift you can pick several."
+         : p.x < 156 ? "What this modulator moves. Click to choose something else." : "The shape of the movement. Click to choose another one.";
 }
 
 void Drawer::Screen::mouseDown (const juce::MouseEvent& e)
 {
-    const auto x = (float) e.x, y = (float) e.y;
+    const auto p = e.position;
     const auto set = proc.modulation();
+    dragged = nullptr;
     if (pick >= 0)
     {
-        if (y < 30) { if (x > (float) getWidth() - 90) pick = -1; repaint(); return; }
-        const int c = (int) (x / ((float) getWidth() / 6.0f)), r = (int) ((y - 32) / 39.0f), i = r * 6 + c, m = pick / 2;
-        const bool target = (pick & 1) != 0;
-        if (y < 32 || c > 5 || i >= (target ? fs::kNumTargets : (int) kNumShapes)) return;
-        if (target) put (cellParam (m, i), 0.0f);            // the main target must not count twice
-        put (param (m, target ? "Target" : "Shape"), (float) i);
+        const int kind = pick % 3, m = pick / 3, i = listItem (p);
+        if (i < 0) { if (p.x > width - 70) pick = -1; repaint(); return; }
+        if (i >= listCount()) return;
+        if (kind == Times) { put (param (m, "Sync"), 1.0f); put (param (m, "Rate"), (float) i / (float) (kNumNotes - 1)); }
+        else
+        {
+            if (kind == Targets) put (cellParam (m, i), 0.0f);            // the main target must not count twice
+            put (param (m, kind == Targets ? "Target" : "Shape"), (float) i);
+        }
         pick = -1; repaint();
         return;
     }
     if (table)
     {
-        if (y < tabTop) { if (x < tabHeadW) showTable (false); return; }
-        const int m = (int) ((y - tabTop) / tabRow), t = (int) ((x - tabHeadW) / tabCol);
+        if (p.x < gridL) { if (p.y < head) table = false; repaint(); return; }
+        const int m = (int) ((p.x - gridL) / gridCol), t = (int) ((p.y - head) / gridRow);
         if (m >= kMods) return;
-        if (x < tabHeadW) { pick = m * 2; repaint(); return; }
+        if (p.y < head) { pick = m * 3 + Shapes; repaint(); return; }
         if (t >= fs::kNumTargets) return;
         int main = set.slot[m].target;
         if (! fs::isActive (set.slot[m]) && t != main) { put (param (m, "Target"), (float) t); main = t; }   // the first field becomes the main target
@@ -293,45 +317,46 @@ void Drawer::Screen::mouseDown (const juce::MouseEvent& e)
         dragged->beginChangeGesture();
         return;
     }
-    if (x < headW) { if (y >= rows[4]) showTable (true); return; }
-    const int m = (int) ((x - headW) / colW);
+    if (p.y < head) { if (p.x > width - 62) table = true; repaint(); return; }
+    const int m = (int) ((p.y - head) / pitch);
     if (m >= kMods) return;
-    if (y < rows[2]) pick = m * 2;
-    else if (y < rows[3]) { if (set.slot[m].shape != Dice) put (param (m, "Sync"), set.slot[m].sync ? 0.0f : 1.0f); }
-    else if (y < rows[4]) pick = m * 2 + 1;
-    else
+    const float y = p.y - head - (float) m * pitch; const auto& s = set.slot[m];
+    if (y < line)
     {
-        const float in = x - headW - colW * (float) m;
-        if (in < onX + onW + 2) proc.clickModOn (m);
-        else if (in < mapX + mapW + 4) { if (onMap) onMap (m); }
-        else for (int t = 0; t < fs::kNumTargets; ++t) if (t != set.slot[m].target && std::abs (amount (set.slot[m], t)) > 0.004f) { showTable (true); break; }
+        if (p.x < curveR + 6) pick = m * 3 + Shapes;
+        else if (y < 25) table = true;
+        else if (s.shape == Dice) {}
+        else if (y < 44) put (param (m, "Sync"), s.sync ? 0.0f : 1.0f);
+        else pick = m * 3 + Times;
     }
+    else if (p.x < 39) proc.clickModOn (m);
+    else if (p.x < 78) { if (onMap) onMap (m); }
+    else pick = m * 3 + (p.x < 156 ? Targets : Shapes);
     repaint();
 }
 
 void Drawer::Screen::mouseDrag (const juce::MouseEvent& e)
 {
-    if (dragged == nullptr || std::abs (e.getDistanceFromDragStartY()) < 2) return;
+    if (dragged == nullptr || (! moved && std::abs (e.getDistanceFromDragStartY()) < 3)) return;
     moved = true;
-    const float v = dragStart - (float) e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 600.0f : 110.0f);
-    dragged->setValueNotifyingHost (dragged->convertTo0to1 (juce::jlimit (-1.0f, 1.0f, std::round (v * 100.0f) / 100.0f)));
+    const float v = juce::jlimit (-1.0f, 1.0f, dragStart - (float) e.getDistanceFromDragStartY() / 110.0f);
+    dragged->setValueNotifyingHost (dragged->convertTo0to1 (std::round (v * 100.0f) * 0.01f));
     repaint();
 }
 
 void Drawer::Screen::mouseUp (const juce::MouseEvent&)
 {
     if (dragged == nullptr) return;
-    if (! moved && std::abs (dragStart) < 0.004f) dragged->setValueNotifyingHost (dragged->convertTo0to1 (0.4f));     // a plain click adds the target
-    dragged->endChangeGesture();
-    dragged = nullptr;
+    if (! moved && std::abs (dragStart) < 0.004f) dragged->setValueNotifyingHost (dragged->convertTo0to1 (0.4f));
+    dragged->endChangeGesture(); dragged = nullptr;
     repaint();
 }
 
 void Drawer::Screen::mouseDoubleClick (const juce::MouseEvent& e)
 {
-    if (! table || pick >= 0) return;
-    const int m = (int) (((float) e.y - tabTop) / tabRow), t = (int) (((float) e.x - tabHeadW) / tabCol);
-    if ((float) e.y < tabTop || (float) e.x < tabHeadW || m >= kMods || t >= fs::kNumTargets) return;
+    if (! table || pick >= 0 || e.position.y < head || e.position.x < gridL) return;
+    const int m = (int) ((e.position.x - gridL) / gridCol), t = (int) ((e.position.y - head) / gridRow);
+    if (m >= kMods || t >= fs::kNumTargets) return;
     if (dragged != nullptr) { dragged->endChangeGesture(); dragged = nullptr; }
     if (proc.modulation().slot[m].target == t) put (param (m, "Depth"), 0.0f);
     put (cellParam (m, t), 0.0f);

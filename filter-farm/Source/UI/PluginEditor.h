@@ -72,7 +72,7 @@ private:
     void setMorph (float percent);
     void typeValue (Knob&);
     void updateModulation();
-    int  deviceHeight() const { return theme::height + (drawer.isVisible() ? 8 + Drawer::height : 0); }
+    int  deviceWidth() const { return theme::width + (drawer.isVisible() ? Drawer::gap + Drawer::panelWidth : 0); }
     void applySize (float scale);           // resizes the window; the whole interface scales with it
     void stepSize (int direction);
     void openDrawer (bool open);

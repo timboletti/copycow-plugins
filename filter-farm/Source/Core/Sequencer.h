@@ -17,12 +17,13 @@ struct SequencerSettings
     int    length = 16;
     Direction direction = Direction::Forward;
     uint64_t seed = 1;
+    double barBeats = 0;          // not 0: the pattern starts over every so many beats (used while LENGTH is being modulated)
     uint32_t playMask = 0xffff;   // steps that take part at all; the others are left out of the count
 
     bool operator== (const SequencerSettings& o) const
     {
         return same (stepBeats, o.stepBeats) && same (swing, o.swing) && length == o.length
-            && direction == o.direction && seed == o.seed && playMask == o.playMask;
+            && direction == o.direction && seed == o.seed && same (barBeats, o.barBeats) && playMask == o.playMask;
     }
 };
 
@@ -118,6 +119,9 @@ public:
     }
     void requestResync() noexcept { resync = true; valid = false; }
 
+    /** True if the next call of advance() starts something new. */
+    bool due (double beats) const noexcept { return ! valid || beats < slot.start || beats >= slot.end; }
+
     /** Returns true when a new step begins at this position. */
     bool advance (double beats, const SequencerSettings& s) noexcept
     {
@@ -132,7 +136,9 @@ public:
         slot = locate (beats, s);
         if (resync) { origin = slot.index; resync = false; carry = false; }
         if (carry)  { origin = slot.index - continueFrom; carry = false; }
-        step = directedStep (slot.index - origin, pass, s);
+        auto count = slot.index - origin;
+        if (s.barBeats > 0) count = slot.index - locate (std::floor (slot.start / s.barBeats + 1.0e-6) * s.barBeats + 1.0e-6, s).index;
+        step = directedStep (count, pass, s);
         valid = true;
 
         // A live tweak of swing or length must not retrigger the step that is already sounding.
