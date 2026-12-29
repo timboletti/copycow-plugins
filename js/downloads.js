@@ -13,7 +13,7 @@ window.COPYCOW_DOWNLOADS = {
   'milky-way': { version: '1.5.0', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT' },
   'moochla': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1Zhymyng9qoK9iXzDpxzd9p5D9Q7vvNeZ' },
   'graze': { version: '2.4.0', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY' },
-  'mooseq': { version: '1.2.1', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
+  'mooseq': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
   'hay-wire': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR' },
   'lactic-acid': { version: '1.7.0', datei: 'https://drive.google.com/uc?export=download&id=1g7ViK3WAawsFeLytl6VO9DDT1aGm0DOP' },
   'ochs': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll' },
