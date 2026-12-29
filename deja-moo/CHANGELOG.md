@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+
 ## 1.3.0 (2026-12-29)
 ### New
 - A wall of monitors in the display. Every marble has its own screen: the higher the marble, the higher the echo. Turquoise sits on the left, pink on the right. A night guard keeps watch

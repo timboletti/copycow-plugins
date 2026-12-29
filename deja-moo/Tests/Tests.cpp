@@ -86,5 +86,25 @@ p.loadPreset (0); he.tickStage(); he.setZone (Shuffle); CHECK (p.value ("dejaMoo
         }
         p.modOpen = false;
     }
+    {   // Was Apples auval mit der AU macht: jede Abtastrate, krumme Blockgroessen, Mono und Stereo, Regler im Lauf, Reset mittendrin, Zustand sichern
+        DejaProcessor q; bool good = true, loud = true, kept = true; Random r (7); int layouts = 0;
+        for (double rate : { 11025.0, 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (int in : { 1, 2 }) for (int out : { 1, 2 }) for (int block : { 1, 64, 137, 512, 4096 })
+        {
+            AudioProcessor::BusesLayout l; l.inputBuses.add (in == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); l.outputBuses.add (out == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); if (! q.checkBusesLayoutSupported (l)) { good &= in != out; continue; } ++layouts; good &= q.setBusesLayout (l);
+            q.setRateAndBufferSizeDetails (rate, block); q.prepareToPlay (rate, block); for (auto* a : q.getParameters()) a->setValueNotifyingHost (a->getDefaultValue()); q.loadPreset (0); q.setParam ("sync", 0); q.setParam (DejaProcessor::knobId (Timing), 0); q.setParam (DejaProcessor::knobId (Mix), 1); float m = 0; const int todo = block == 1 ? (int) (rate * 0.7) : jmax (8, (int) (rate * 0.7) / block); int64_t pos = 0;
+            for (int i = 0; i < todo; ++i)
+            {
+                if (i == todo / 2) q.prepareToPlay (rate, block);
+                if (i > todo / 2 && (block > 1 || i % 64 == 0)) for (auto* a : q.getParameters()) if (r.nextInt (6) == 0) a->setValueNotifyingHost (r.nextInt (3) == 0 ? r.nextFloat() : (float) r.nextInt (2));
+                AudioBuffer<float> b (jmax (in, out), block); b.clear(); MidiBuffer mb; for (int k = 0; k < block; ++k, ++pos) { const double u = std::fmod ((double) pos / rate, 0.3); for (int c = 0; c < in; ++c) b.setSample (c, k, u < 0.05 ? 0.5f * (float) std::sin (u * 2765) : 0.0f); } q.processBlock (b, mb);
+                for (int c = 0; c < out; ++c) for (int k = 0; k < block; ++k) { const float x = b.getSample (c, k); good &= std::isfinite (x) && std::abs (x) < 16; if (i < todo / 2) m = jmax (m, std::abs (x)); }
+            }
+            loud &= m > 0.005f;
+        }
+        CHECK (good && layouts >= 60, "AU: alle Abtastraten, Blockgroessen, Mono und Stereo liefern saubere Werte (" << layouts << ")"); CHECK (loud, "AU: ueberall kommen Echos");
+        for (int t = 0; t < 5; ++t) { for (auto* a : q.getParameters()) a->setValueNotifyingHost (r.nextFloat()); std::vector<float> v; for (auto* a : q.getParameters()) v.push_back (a->getValue()); MemoryBlock mb; q.getStateInformation (mb); DejaProcessor o; o.setStateInformation (mb.getData(), (int) mb.getSize()); for (size_t i = 0; i < v.size(); ++i) { auto* a = dynamic_cast<RangedAudioParameter*> (o.getParameters()[(int) i]); const float want = a->convertTo0to1 (a->convertFrom0to1 (v[i])); if (std::abs (a->getValue() - want) > 1e-4f) { kept = false; std::cout << "      " << a->paramID << " " << want << " " << a->getValue() << "\n"; } } }
+        CHECK (kept, "AU: gesicherter Zustand kommt vollstaendig zurueck");
+        std::set<int> ids; std::set<String> names; for (auto* a : q.getParameters()) { ids.insert (static_cast<AudioProcessorParameterWithID*> (a)->paramID.hashCode()); names.insert (a->getName (64)); } CHECK ((int) ids.size() == q.getParameters().size() && names.size() == ids.size(), "AU: jeder Parameter hat eine eigene Nummer und einen eigenen Namen (" << (int) ids.size() << ")");
+    }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

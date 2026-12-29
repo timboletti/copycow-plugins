@@ -1,8 +1,9 @@
 # CC DEJA-MOO
 
-Digitales Delay (VST3, macOS). Jedes Echo ist eine Murmel mit eigener Zeit, Tonhoehe, eigenem Ort und eigener Lautstaerke.
+Digitales Delay (VST3 und AU, macOS). Jedes Echo ist eine Murmel mit eigener Zeit, Tonhoehe, eigenem Ort und eigener Lautstaerke.
 
-- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
+- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`. Besteht die AU Apples `auval` nicht, bricht der Bau ab und es entsteht kein Installer
+- AU: Effekt, `aufx Deja Cpcw`. Codes und Parameter-IDs nie aendern
 - `Source/Engine.h`: Klang. Jeder Anschlag ist eine Aufnahme (vom Anschlag bis zum naechsten), jedes Echo spielt sie als Ganzes in seiner Tonhoehe ab, gelesen mit 48-Punkt-Sinc. Haltende Toene werden weich in lange Stuecke geteilt. Keine Grains, keine Rueckkopplung, 0 Samples Latenz
 - Die Murmeln liegen in einem Ring aus 16. Der Klang darf ihn veraendern (DEJA MOO links), das Fenster tauscht einzelne aus. Er steht im Projekt, damit ein festgehaltenes Muster bleibt
 - HOLES und RATTLE sind Schwellen auf festen Zufallszahlen je Murmel (`e`, `f`): dieselbe Murmel ist immer zuerst still oder splittert zuerst. `hole` ist der Eingriff von Hand. TONES und BEAT entscheiden, welche Haelfte einer Murmel neu gewuerfelt oder getauscht wird
