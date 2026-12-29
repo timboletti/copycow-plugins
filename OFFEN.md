@@ -11,7 +11,6 @@ Genaueres steht in `project/designpack/DESIGN.md` im Artifact "Copycow Plugins D
 ## AU zusaetzlich zur VST3
 
 Jedes Plugin gibt es als VST3 und AU, geprueft mit `auval`. Regeln: README, Abschnitt "Immer VST3 und AU".
-moo-bius ist ein Effekt mit MIDI-Eingang (`aumf`).
 cow-lapse 1.2.0 ist schon in Arbeit (Zweig `cow-lapse-au`).
 
 Offen: cow-lapse, cowa-bongo, dub-bull, milky-way, pan-cow, rumi-nate, tri-moo
