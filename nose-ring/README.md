@@ -2,7 +2,7 @@
 
 *Ring my bull*
 
-Resonator als Effekt und Synth (VST3, macOS, Apple Silicon und Intel) mit Presets in zwoelf Kategorien und acht Modulatoren.
+Resonator als Effekt und Synth (VST3 und AU, macOS, Apple Silicon und Intel) mit Presets in zwoelf Kategorien und acht Modulatoren.
 Der Klang beruht auf dem quelloffenen Code von Emilie Gillet fuer Mutable Instruments Rings (MIT-Lizenz).
 Eigenstaendige Bearbeitung, nicht von Mutable Instruments gemacht oder empfohlen.
 
@@ -10,7 +10,7 @@ Eigenstaendige Bearbeitung, nicht von Mutable Instruments gemacht oder empfohlen
 
 Holz, Kuhfell und die offene Schublade: `docs/screenshots/`. Anleitung: `docs/ANLEITUNG.txt`.
 
-- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`. Braucht Apples Entwicklerwerkzeuge, der Compiler wird geladen.
+- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`. Braucht Apples Entwicklerwerkzeuge, der Compiler wird geladen. Besteht die AU Apples `auval` nicht, bricht der Bau ab und es entsteht kein Installer
 - Pruefen auf Linux: `scripts/build_linux.sh`, mit `--bilder` entstehen die Bilder neu
 - `src/engine.*`: Klang und Modulation, `src/editor.*`: Oberflaeche, `src/bull.h`: der Bulle im Display, `src/native_view.*`: Fenster auf dem Mac, `src/plugin.cpp`: VST3
 - Die Version steht nur in `src/version.h`. Parameter-Nummern in `src/params.h` nie aendern.
@@ -19,4 +19,6 @@ Holz, Kuhfell und die offene Schublade: `docs/screenshots/`. Anleitung: `docs/AN
 - `src/factory_more.inc`: die meisten Presets, erzeugt mit `test/gen.cpp`, danach vier von Hand leiser gestellt
 - `design/`: `compose_geraet.py` setzt das Geraet zusammen, `compose_schublade.py` die Schublade. Layouts fuer `render_device.py` aus dem Design-Kit und das Zusammensetzen der Bilder in `assets/`. Die gerenderten Vorlagen liegen nicht im Projekt.
 - `lampe/`: die Update-Lampe aus dem Design-Kit (`updatelamp.h`, unveraendert). Nur sie braucht JUCE und liegt als `updatelamp.dylib` im Plugin. Fehlt sie, laeuft alles andere normal
-- Nur VST3, kein Audio Unit
+- AU: `src/au.cpp` legt eine eigene Huelle (ohne JUCE) um dieselbe Klasse wie die VST3, `src/au_abi.h` enthaelt die noetigen Vorgaben von Apple. Eine `.component` mit zwei Plugins: `aufx Nose Cpcw` (Effekt) und `aumu Nosy Cpcw` (Synth). Codes, Bundle-ID und Parameter-IDs nie aendern
+- Der Effekt ist `aufx`, obwohl er MIDI-Noten annimmt (Tim, 29.12.2026): `aumf` zeigt Logic nur im Instrument-Slot. Der Schalter MIDI wirkt deshalb nur in der VST3
+- `test/au.cpp` vergleicht AU und VST3 Sample fuer Sample, `test/au_abi.c` prueft `au_abi.h` gegen Apples Header, `test/au_fenster.m` holt das Fenster wie ein Host (beide nur Mac)

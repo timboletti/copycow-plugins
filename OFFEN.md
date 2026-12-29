@@ -160,7 +160,6 @@ Offen: lactic-acid, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, 
 
 ## Audio Unit fehlt oder wird nicht streng geprueft
 
-Jedes Plugin gibt es immer als VST3 und AU, siehe README. NOSE-RING hat noch gar keine AU und ist ohne JUCE gebaut, dort zuerst
-Tim sagen, welcher Weg geht. Vorbild: `pump-house`.
+Jedes Plugin gibt es immer als VST3 und AU, siehe README. Vorbild: `pump-house`.
 
-Offen: nose-ring
+Offen:

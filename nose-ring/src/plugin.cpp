@@ -42,6 +42,8 @@ class View: public IPlugView { public:
  private: std::atomic<uint32> ref_{1}; Plugin* p_; Editor* ed_=nullptr; void* nv_=nullptr; IPlugFrame* frame_=nullptr; bool asking_=false; };
 
 class Plugin: public IComponent, public IAudioProcessor, public IProcessContextRequirements, public IEditController, public IMidiMapping, public EditorHost { public:
+  // Rings was written for memory that starts out as zeros and does not set everything itself
+  static void* operator new(size_t n){ void* m=calloc(1,n); if(!m) abort(); return m; } static void operator delete(void* m){ free(m); }
   explicit Plugin(bool syn):syn_(syn){ for(int i=0;i<kNumParams;i++) v_[i]=def(i); eng_.prepare(44100,syn_); }
   virtual ~Plugin(){ if(handler_) handler_->release(); }
   float def(int i){ return syn_?kParams[i].defSynth:kParams[i].defFx; }

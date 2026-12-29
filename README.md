@@ -12,7 +12,7 @@ bauen, testen und nach `dist/` schreiben: `CC <NAME> <VERSION> Installer.pkg`.
 Jedes Plugin gibt es als VST3 und als Audio Unit, beide fuer Apple Silicon und Intel. Neue Plugins von Anfang an, fertige
 beim naechsten Update (Liste in `OFFEN.md`). Vorbild: `pump-house` fuer Effekte, `graze` fuer Instrumente.
 
-- AU-Typ: Effekt `aufx`, Instrument `aumu`, Effekt mit MIDI-Eingang `aumf`. Ausnahme: MOO-BIUS ist `aufx`,
+- AU-Typ: Effekt `aufx`, Instrument `aumu`, Effekt mit MIDI-Eingang `aumf`. Ausnahme: MOO-BIUS und NOSE-RING sind `aufx`,
   weil Logic `aumf` nur im Instrument-Slot zeigt (Tim, 29.12.2026). Gibt das Plugin MIDI aus oder ist es anders
   aufgebaut als ueblich, erst Tim erklaeren, was in Logic und GarageBand geht, und sein Okay abwarten.
 - Plugin-Code, Herstellercode, Bundle-ID und Parameter-IDs fertiger Plugins nie aendern, sonst gehen alte Projekte kaputt.
