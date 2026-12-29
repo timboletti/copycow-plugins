@@ -8,13 +8,6 @@ Kommt eine neue Regel dazu, bekommt sie hier einen Abschnitt mit allen Plugins, 
 Genaueres steht in `project/designpack/DESIGN.md` im Artifact "Copycow Plugins Design"
 (https://claude.ai/artifact/1QomqYRYk32Q9LtCZVE8Q5), jeweils im genannten Abschnitt.
 
-## AU zusaetzlich zur VST3
-
-Jedes Plugin gibt es als VST3 und AU, geprueft mit `auval`. Regeln: README, Abschnitt "Immer VST3 und AU".
-cow-lapse 1.2.0 ist schon in Arbeit (Zweig `cow-lapse-au`).
-
-Offen: cow-lapse
-
 ## Schalter fuer Animationen
 
 Kleiner, dezenter An/Aus-Schalter nahe am Display, Schieber oder Wippe. Aus haelt nur die Deko an, Kurven, Schritte und
