@@ -63,9 +63,6 @@ STEPS
 EUCLID
   Hebel unten = an. Statt der Grooves werden die Schlaege jeder Spur moeglichst
   gleichmaessig verteilt. Siehe unten.
-808/909
-  Hebel oben = 808, unten = 909, fuer alle Spuren zugleich. Einzeln geht es im Display.
-  RIDE ist bei 808 eine Kuhglocke, bei 909 ein Becken.
 
 
 PLATTE COW WALK: DIE KUH LAEUFT
@@ -146,9 +143,10 @@ Zeile nach links oder rechts ziehen
 Spurname anklicken
   Spur aus und an, wie die LED.
 808 oder 909 neben dem Namen anklicken
-  Wechselt den Klang nur dieser Spur.
+  Wechselt den Klang dieser Spur, mit Umschalt den aller Spuren.
+  RIDE ist bei 808 eine Kuhglocke, bei 909 ein Becken.
 Rechtsklick auf eine Spur
-  MIDI-Note waehlen, Klang, Versatz auf 0, feste Schritte loesen, Solo, alle Spuren an.
+  MIDI-Note waehlen, Klang, alle Klaenge auf 808 oder 909, Versatz auf 0, feste Schritte loesen, Solo, alle Spuren an.
 SOUND / MIDI / TR-8S
   SOUND: eingebaute Klaenge und MIDI. MIDI: nur MIDI. TR-8S: nur MIDI, siehe oben.
 DRAG MIDI
@@ -173,6 +171,32 @@ Ein Preset setzt Genres, 808/909, SHIFT, feste Schritte und MOOD. Spuren an/aus,
 LEVEL, Noten und SOUND bleiben.
 
 
+MILK-SHAKE, DIE MODULATION
+MOD
+  Hebel unten rechts. Klappt rechts eine Schublade mit acht Modulatoren auf. Jeder steht
+  direkt neben seinen Reglern.
+MAP
+  Anklicken, dann einen leuchtenden Regler: Der bewegt sich ab jetzt. Mit Umschalt kommen
+  weitere dazu, Esc bricht ab. Obere Haelfte der Weide: die Kuh laeuft hoch und runter,
+  untere Haelfte: nach links und rechts.
+  Auch RATE und DEPTH der anderen Modulatoren lassen sich so bewegen.
+RATE
+  Tempo, in Notenwerten oder frei in Hertz. Ein Klick auf die Zeit im Display zeigt alle 30
+  Notenwerte, ein Klick auf SYNC oder FREE wechselt.
+DEPTH
+  Mitte: nichts. Rechts: vorwaerts. Links: andersherum.
+Schieber neben DEPTH
+  Verstaerkt bis auf das Vierfache, 100 bis 400 %.
+Die Kurven
+  Hell: was am Ziel ankommt. Matt: die ganze Form. Ein Klick auf den Namen der Form zeigt
+  die Auswahl. FOLLOW folgt den Schlaegen, HIT und DICE reagieren auf jeden Schlag.
+GRID
+  Die ganze Tabelle: ein Modulator, viele Ziele. Hoch und runter ziehen stellt die Staerke.
+RANDOM / CLEAR
+  Wuerfelt neue Modulationen, oder raeumt alle acht leer.
+Ein Preset raeumt MILK-SHAKE leer.
+
+
 FUSSZEILE
 SIZE - und +
   Fenstergroesse von 50 bis 150 %. Klick auf das Wort SIZE: 90 %.
@@ -187,9 +211,9 @@ COPYCOW-Logo
 
 
 PROJEKTE BIS 2.3
-MILK-SHAKE, CHAOS und HUMAN gibt es nicht mehr als Regler. Projekte, die sie benutzen,
-klingen weiter wie vorher. Sobald du ein Preset laedst oder RANDOM drueckst, sind CHAOS und
-HUMAN aus. MILK-SHAKE endet erst beim Laden eines Presets.
+CHAOS und HUMAN gibt es nicht mehr als Regler. Projekte, die sie benutzen, klingen weiter
+wie vorher. Sobald du ein Preset laedst oder RANDOM drueckst, sind beide aus.
+MILK-SHAKE wird beim Oeffnen auf die neue Schublade umgerechnet.
 
 
 PROJEKTE AUS GRAZE 1.x

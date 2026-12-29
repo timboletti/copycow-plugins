@@ -199,7 +199,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
         if (p.x < mx + mw + 6) return euclid ? "Drag to change the rings: left and right turns them, up and down makes some of them shorter." : "Drag across the fields. Each one plays its own beat, further down is busier. Corners set the genres.";
         if (p.y < gy || p.y > gy + gh) return {};
         if (p.x < gx - 32) return "Click: this sound on or off. Right-click: MIDI note, solo and more.";
-        if (p.x < gx) return "Click to switch this sound between 808 and 909.";
+        if (p.x < gx) return "Click to switch this sound between 808 and 909. Hold Shift to switch all sounds.";
         return "Click a step: always on, always off, back to auto. Drag sideways to shift the whole row.";
     }
 
@@ -265,6 +265,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
     }
 
     void toggleLane (int l) { const bool on = proc.currentSettings().lane[l]; proc.setParam ("lane" + String (l + 1), on ? 0.0f : 1.0f); message (graze::kLaneNames[l], on ? "OFF" : "ON"); }
+    void allKits (bool nine) { for (int l = 1; l <= kLanes; ++l) proc.setParam ("kit" + String (l), nine ? 1.0f : 0.0f); proc.dirty = true; message ("ALL SOUNDS", nine ? "909" : "808"); }
     void toggleKit (int l) { const bool nine = proc.kit909 (l); proc.setParam ("kit" + String (l + 1), nine ? 0.0f : 1.0f); proc.dirty = true; message (graze::kLaneNames[l], nine ? "808" : "909"); }
 
     void paintBrowser (Graphics& g)
@@ -320,7 +321,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
         }
         const int l = (int) std::floor ((p.y - gy) / lh); if (l < 0 || l >= kLanes) return;
         if (e.mods.isPopupMenu()) { laneMenu (l); return; }
-        if (p.x < gx) { if (p.x > gx - 32) toggleKit (l); else toggleLane (l); return; }
+        if (p.x < gx) { if (p.x > gx - 32) { if (e.mods.isShiftDown()) allKits (! proc.kit909 (l)); else toggleKit (l); } else toggleLane (l); return; }
         const int t = (int) ((p.x - gx) / sw);
         // erst beim Loslassen entscheiden: kurz geklickt = Schritt festhalten, gezogen = Spur verschieben
         if (t < 16) { pressLane = l; pressStep = t; shiftStart = shiftOf (l); shifting = false; }
@@ -370,7 +371,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
             PopupMenu sub; for (int n = oct * 12; n < jmin (128, oct * 12 + 12); ++n) sub.addItem (n + 1, MidiMessage::getMidiNoteName (n, true, true, 3) + "  (" + String (n) + ")", true, n == cur);
             notes.addSubMenu ("C" + String (oct - 2) + (oct * 12 == 36 ? "  (Drum Rack)" : ""), sub, true, nullptr, cur / 12 == oct);
         }
-        m.addSubMenu ("MIDI note: " + proc.noteName (lane), notes); m.addItem (201, "808 sound", true, ! proc.kit909 (lane)); m.addItem (202, "909 sound", true, proc.kit909 (lane));
+        m.addSubMenu ("MIDI note: " + proc.noteName (lane), notes); m.addItem (201, "808 sound", true, ! proc.kit909 (lane)); m.addItem (202, "909 sound", true, proc.kit909 (lane)); m.addItem (207, "All sounds 808"); m.addItem (208, "All sounds 909");
         m.addSeparator(); m.addItem (203, "Shift back to 0", shiftOf (lane) != 0); m.addItem (204, "Release locked steps", hasLocks (lane)); m.addItem (205, "Solo"); m.addItem (206, "All channels on");
         m.showMenuAsync (PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (Rectangle<int> ((int) nameX, (int) (gy + (float) lane * lh), 60, (int) lh))).withParentComponent (&ed), [safe = SafePointer<Screen> (this), lane] (int r) { if (safe && r > 0) safe->choose (lane, r); });
     }
@@ -378,7 +379,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
     void choose (int lane, int r)
     {
         const String n (lane + 1);
-        if (r <= 128) proc.setParam ("note" + n, (float) (r - 1)); else if (r == 201 || r == 202) proc.setParam ("kit" + n, r == 202 ? 1.0f : 0.0f); else if (r == 203) setShift (lane, 0);
+        if (r <= 128) proc.setParam ("note" + n, (float) (r - 1)); else if (r == 201 || r == 202) proc.setParam ("kit" + n, r == 202 ? 1.0f : 0.0f); else if (r == 207 || r == 208) allKits (r == 208); else if (r == 203) setShift (lane, 0);
         else if (r == 204) { for (int t = 0; t < 16; ++t) while (proc.getLock (lane, t)) proc.cycleLock (lane, t); }
         else for (int l = 0; l < kLanes; ++l) proc.setParam ("lane" + String (l + 1), r == 206 || l == lane ? 1.0f : 0.0f);
         repaint();

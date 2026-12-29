@@ -28,7 +28,13 @@ struct Settings
     bool lane[kLanes] = { true, true, true, true, true, true, true, true, true, true, true };
     int shift[kLanes] {};               // SHIFT: Versatz je Spur in Schritten, + = spaeter
     int8_t lock[kLanes][kSteps] {};     // 0 automatisch, 1 fest an, 2 fest aus
+    float level[kLanes] = { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f };   // LEVEL, Mitte = 1
+    bool barwise = false;               // STEPS wird gerade moduliert: das Pattern beginnt in jedem Takt neu
 };
+
+// Welcher Schritt, welche Runde ist das 16tel g?
+inline int stepOf (const Settings& s, int64_t g, int length) { return wrap (s.barwise ? wrap (g, 16) : g, length); }
+inline int64_t roundOf (const Settings& s, int64_t g) { return (int64_t) std::floor ((double) g / (s.barwise ? 16 : s.steps)); }
 
 struct Pos { float x = 0, y = 0; };
 struct Cell { float v = 0; bool hit = false; };
@@ -148,8 +154,8 @@ inline Hit hitAt (const Settings& s, const Pad& pad, Pos p, int lane, int64_t g)
 {
     Hit h;
     if (! s.on || ! s.lane[lane]) return h;
-    const int n = laneLength (s, p, lane), step = wrap (g, n);
-    const int64_t loop = (int64_t) std::floor ((double) g / s.steps);
+    const int n = laneLength (s, p, lane), step = stepOf (s, g, n);
+    const int64_t loop = roundOf (s, g);
     const auto c = cellAt (s, pad, p, lane, step, loop); const int lock = s.lock[lane][step]; const bool one = lane == 0 && step == 0;
     if (! c.hit || (lane == kCrash && crashRests (s, step, loop)))
     {
@@ -158,7 +164,7 @@ inline Hit hitAt (const Settings& s, const Pad& pad, Pos p, int lane, int64_t g)
         for (int back : { 3, 6 })
         {
             const int64_t q = g - back;
-            if (! cellAt (s, pad, p, lane, wrap (q, n), (int64_t) std::floor ((double) q / s.steps)).hit || rnd (g, lane, 310 + back) >= s.spaced * (back == 3 ? 0.55f : 0.35f)) continue;
+            if (! cellAt (s, pad, p, lane, stepOf (s, q, n), roundOf (s, q)).hit || rnd (g, lane, 310 + back) >= s.spaced * (back == 3 ? 0.55f : 0.35f)) continue;
             h.on = h.echo = true; h.velocity = back == 3 ? 0.5f : 0.3f; h.delayPpq = wrap (g, 2) == 1 ? s.swing * 0.125 : 0.0; h.delaySeconds = 0.006; return h;
         }
         return h;
@@ -192,6 +198,6 @@ struct Stepper
         const auto q = (int64_t) std::floor ((double) g / 4.0); if (s.spaced <= 0 || s.euclid || wrap (q, 4) == 0 || rnd (q, 5, 77) >= s.spaced * 0.28f) return;
         held = { ((float) ((Pad::padIndex (held.x) + 3 + (int) (rnd (q, 6, 78) * 3)) % kPads) + 0.5f) / kPads, ((float) ((Pad::padIndex (held.y) + 2 + (int) (rnd (q, 7, 79) * 4)) % kPads) + 0.5f) / kPads };
     }
-    void step (const Settings& s, Pos now, int64_t g) { if (fresh || wrap (wrap (g, s.steps), 4) == 0) { held = now; jump (s, g); } fresh = false; pad.make (s, held); }
+    void step (const Settings& s, Pos now, int64_t g) { if (fresh || wrap (stepOf (s, g, s.steps), 4) == 0) { held = now; jump (s, g); } fresh = false; pad.make (s, held); }
 };
 } // namespace graze

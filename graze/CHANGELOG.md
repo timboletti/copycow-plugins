@@ -5,9 +5,13 @@
 - MOOD: three knobs that change how the beat behaves. DRUNK staggers and stumbles, STONED drags and forgets hits, SPACED OUT adds quiet echoes and jumps to far fields. Mix them as you like
 - The pattern shows what happens: dashed hits were forgotten, green ones are echoes
 - A small level display next to the big one. With MIDI or TR-8S it shows how hard the notes hit
+- MILK-SHAKE opens to the right, with much taller curves. The bright one shows what reaches the target, the dim one the full shape
+- MILK-SHAKE reaches nearly every knob now: LEVEL, STEPS, RANGE, SPEED and MOOD too, and every modulator can move RATE and DEPTH of every other one
+- MILK-SHAKE: 30 note values, click the time for the whole list. A slider next to DEPTH makes it up to four times stronger
 ### Changed
-- MILK-SHAKE, CHAOS and HUMAN are gone, WANDER and MOOD do that job now. Projects made with them still sound the same
+- CHAOS and HUMAN are gone, WANDER and MOOD do that job now. Projects made with them still sound the same
 - Some presets use the new moods instead of CHAOS and HUMAN and sound a little different
+- The big 808/909 switch is gone. Click 808 or 909 next to a sound in the display, hold Shift to switch all of them
 - New plates with more room, and the plug-in is a little wider
 
 ## 2.3.0 (2026-12-28)

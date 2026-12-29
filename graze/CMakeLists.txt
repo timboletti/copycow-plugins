@@ -25,7 +25,7 @@ juce_add_plugin(GRAZE
   IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT TRUE
   VST3_CATEGORIES Instrument Drum AU_MAIN_TYPE kAudioUnitType_MusicDevice COPY_PLUGIN_AFTER_BUILD FALSE)
 juce_add_binary_data(GrazeAssets SOURCES
-  Assets/metall.jpg Assets/holz.jpg Assets/fell.jpg Assets/an.jpg Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/tb.svg Assets/mi.svg)
+  Assets/metall.jpg Assets/holz.jpg Assets/fell.jpg Assets/ms_metall.jpg Assets/ms_holz.jpg Assets/ms_fell.jpg Assets/ms_an.jpg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png Assets/prozent.png Assets/an.jpg Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/tb.svg Assets/mi.svg)
 target_sources(GRAZE PRIVATE Source/Processor.cpp Source/Editor.cpp)
 target_compile_definitions(GRAZE PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(GRAZE PRIVATE GrazeAssets juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)

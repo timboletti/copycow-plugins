@@ -52,6 +52,7 @@ public:
     int presetIndex = 0;
     juce::String presetName;
     bool dirty = false;
+    bool modOpen = false;
     int look = 0, sizePercent = 90, cows = -1;     // cows: 1 = Kuh, 0 = Heu, -1 = letzte Wahl nehmen
 
     // --- Anzeige, vom Audio-Thread geschrieben ---
@@ -64,15 +65,14 @@ public:
 
     static const juce::StringArray knobIds;        // elf Spuren, dann SWING STEPS RANGE SPEED LOOP DRUNK STONED SPACED OUT, dann elf LEVEL
     enum Output { Sound, MidiOnly, Tr8s };
-    float levelOf (int lane) const { return 2.0f * levels[(size_t) lane]->load(); }   // Mitte = 1
+    float levelOf (int lane) const { return 2.0f * levels[(size_t) lane]->load(); }   // Mitte = 1, ohne Modulation
     static juce::String levelText (float value);
     int output() const { return juce::jlimit (0, 2, juce::roundToInt (outMode->load())); }
     bool kit909 (int lane) const { return kits[(size_t) lane]->load() > 0.5f; }
-    int kitsOn909() const { int n = 0; for (int l = 0; l < graze::kLanes; ++l) n += kit909 (l); return n; }
     static constexpr int clipBars = 4;
 
 private:
-    struct Event { int samples; int note; float velocity; int lane; int channel; };   // velocity 0 = Note aus
+    struct Event { int samples; int note; float velocity; int lane; int channel; float gain; };   // velocity 0 = Note aus
     void push (Event);
     void allNotesOff (juce::MidiBuffer&, int sample);
 
@@ -83,7 +83,7 @@ private:
     std::array<std::atomic<float>*, 4> corners {};
     graze::Stepper stepper; std::array<juce::int64, graze::kLanes> early {};   // early: dieser Schritt ist schon vorgezogen gespielt
 
-    struct ModParams { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on, *extra[graze::kTargets]; };
+    struct ModParams { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on, *span, *extra[graze::kTargets]; };
     std::array<ModParams, 8> modParams {};
     std::array<std::atomic<float>, graze::kOwnTargets> modOffsets {};
     double idleSeconds = 0;
