@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 (2026-12-29)
+### Changed
+- STYLE, RANDOM and UNDO moved to a plate of their own called NEW LINE. SEQUENCER now only holds the sliders that shape your line
+
 ## 1.3.0 (2026-12-28)
 ### New
 - MILK-SHAKE: much taller curves. The bright one shows what reaches the target, the dim one the full shape
