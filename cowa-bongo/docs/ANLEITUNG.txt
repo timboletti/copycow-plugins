@@ -1,8 +1,8 @@
-COPYCOW COWA-BONGO 1.0.0
+COPYCOW COWA-BONGO 1.1.0
 Bang the herd
 
 INSTALLIEREN
-"CC COWA-BONGO 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COWA-BONGO 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -11,11 +11,25 @@ Eine Kuh, fuenf Milchkannen, ein Beat. Auf eine MIDI-Spur ziehen und Play drueck
 Steht die Maus auf einem Regler oder Taster, erscheint ein kurzer Hinweis.
 
 DIE KANNEN
-Klick            spielen und auswaehlen, am Rand lauter
+Klick            spielen, am Rand lauter
 Ziehen           hoch und runter: Milchstand = Tonhoehe
-ALL              die Regler bewegen alle fuenf zusammen, Unterschiede bleiben
-< BONGO >        oben rechts, wenn eine Kanne gewaehlt ist: 24 Drums
 COW              schickt die Kuh weg, dann zeigen fuenf Saeulen Ton, Schlag und Rauschen
+
+DER KLANG, UNTER JEDER KANNE
+Bild             den weissen Punkt ziehen: rechts laenger, oben haerter. Klick spielt
+BEND             links faellt der Ton, rechts steigt er, Mitte aus
+FROTH            mischt Rauschen dazu: Mitte Snare, rechts Shaker und Hats
+LEVEL            Lautstaerke dieser Drum
+FILLING          MILK rund, CREAM dick und lang, BUTTER gedaempft, CHEESE holzig, ICE glasig
+SHIFT beim Ziehen bewegt alle fuenf zusammen, ihre Unterschiede bleiben. Doppelklick stellt zurueck.
+
+DRUMS WAEHLEN UND SPEICHERN
+Pfeile am Namen links im Beat: 24 Drums, dahinter die eigenen.
+SAVE speichert die Drum, die man zuletzt angefasst hat (steht rechts), fuer alle Songs.
+Danach kann man gleich einen Namen tippen, Enter behaelt ihn. DELETE nimmt sie wieder von der Liste.
+
+ZURUECK
+Die zwei Pfeile oben: UNDO und REDO, auch fuer RANDOM, CLEAR und Presets.
 
 DER BEAT
 Klick            Schlag, lauter Schlag, aus. Laute Schlaege klingen auch haerter und laenger
@@ -26,35 +40,32 @@ A B C D          vier Beats, Wechsel mit dem naechsten Takt. Darueberziehen spie
 SWING            hoch und runter ziehen
 G PENTA          Grundton und Tonleiter, FREE laesst jeden Ton durch
 NEW BEAT, CLEAR  neuer Beat, leerer Beat
-DRAG WAV         in eine Spur ziehen: nahtloser Loop. Liegt auch im Musikordner unter COPYCOW
-
-FILLING, SOUND
-MILK rund, CREAM dick und lang, BUTTER gedaempft, CHEESE holzig, ICE glasig
-TUNE       eine Oktave rauf oder runter, bleibt in der Tonleiter
-HARD       weich bis hart und schnarrend
-BEND       links faellt der Ton, rechts steigt er, Mitte aus
-DECAY      wie lange es klingt
-FROTH      mischt Rauschen dazu: Mitte Snare, rechts Shaker und Hats
-FRESH/SOUR blendet zwischen zwei kompletten Saetzen Klang. Steht er rechts, formt man die saure Seite
+WAV              in eine Spur ziehen: nahtloser Loop. Liegt auch im Musikordner unter COPYCOW
+MIDI             in eine Spur ziehen: der Beat als Noten C1 bis E1. Hier danach CLEAR, sonst spielt er doppelt
 
 FUN, PUSH ME, OUTPUT
 DRIPS      jeder Schlag tropft nach, immer schneller
 DRUNK      Timing und Ton schwanken
 STONED     spaet, tiefer, laenger
-SPACED OUT Echos links und rechts, ab der Mitte steigen sie
+SPACED     Echos links und rechts, ab der Mitte steigen sie
+SOUR       blendet alle fuenf in einen zweiten Satz Klang und Toene. Steht er rechts, formt man die saure Seite
 SPILL      halten: die Kannen kippen, der Beat steht. Loslassen fuellt sie wieder
 BREED      ein Kalb: fast derselbe Beat. Noch einmal fuer ein anderes, dann KEEP oder BACK
-RANDOM     bei ALL alles neu, sonst nur die gewaehlte Kanne. LEVEL und MILK-SHAKE bleiben
+RANDOM     alles neu, mit SHIFT nur die zuletzt angefasste Drum. LEVEL und MILK-SHAKE bleiben
 PUNCH      mehr Druck, ganz rechts dreckig
 ROOM       eine grosse Scheune aus Holz
 LEVEL      Lautstaerke, Presets lassen sie in Ruhe
 
 MIT TASTEN SPIELEN
-C1 bis E1 sind die fuenf Kannen. Ab C2 spielt die gewaehlte Kanne chromatisch, C3 ist ihr eigener Ton.
+C1 bis E1 sind die fuenf Kannen. Ab C2 spielt die zuletzt angefasste Kanne chromatisch, C3 ist ihr eigener Ton.
 Der eingebaute Beat laeuft mit dem Song mit. Nur Tasten: CLEAR.
 
+JEDE DRUM AUF EINER EIGENEN SPUR
+In Ableton eine Audiospur anlegen, bei "Audio From" die Spur mit COWA-BONGO waehlen und darunter
+Can 1 bis Can 5, Monitor auf In. Diese Drum fehlt dann im Hauptausgang, ihr Raum (ROOM) bleibt dort.
+
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler oder die Milch.
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler, die Milch, das Klangbild oder einen Schieber.
 Jeder Schlag holt sich seinen eigenen Wert. HIT und DICE reagieren auf jeden Schlag.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.

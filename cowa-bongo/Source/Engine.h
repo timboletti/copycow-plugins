@@ -71,7 +71,7 @@ inline const Fill kFill[kFills] = {
     { 1.41f, 1.5f, 1.3f, .55f, .9f, 1, 1000, 2.2f, 1.5f, 3, { 1.0f, 2.57f, 4.87f }, { .7f, .38f, .22f }, { .30f, .22f, .14f } },         // CHEESE: Holzkiste
     { 2.76f, 1.15f, 2.2f, 1.9f, .4f, 2, 6200, .8f, .8f, 4, { 1.0f, 2.756f, 5.404f, 8.933f }, { .8f, .65f, .45f, .28f }, { .16f, .22f, .14f, .08f } } };   // ICE: Glas
 
-struct Hit { int can = 0, fill = 0; double hz = 110; float vel = 1, hard = .4f, bend = .3f, decay = .4f, froth = 0, pan = 0, length = 1, stretch = 1, snap = 0, shade = 0; uint32_t seed = 1; };
+struct Hit { int can = 0, fill = 0; double hz = 110; float vel = 1, hard = .4f, bend = .3f, decay = .4f, froth = 0, pan = 0, length = 1, stretch = 1, snap = 0, shade = 0, gain = 1; uint32_t seed = 1; };
 
 //==============================================================================
 class Voice
@@ -79,7 +79,7 @@ class Voice
 public:
     void start (const Hit& h, double rate, float charge)
     {
-        const auto& F = kFill[h.fill]; sr = (float) rate; os = sr * kOver; const float loud = h.vel > .9f ? 1.0f : 0.0f; rng = Rng (h.seed); on = true; age = 0; level = 1;
+        const auto& F = kFill[h.fill]; sr = (float) rate; os = sr * kOver; const float loud = h.vel > .9f ? 1.0f : 0.0f; rng = Rng (h.seed); on = true; age = 0; level = h.gain;
         const float hard = clamp (h.hard * .78f + (h.vel - .5f) * .35f + loud * .14f + charge * .12f, 0, 1), froth = h.froth < .015f ? 0 : clamp (h.froth + loud * .06f, 0, 1); bend = clamp ((h.bend * 2 - 1) * (loud > 0 ? 1.4f : 1.0f), -1.2f, 1.2f); fill = h.fill;
         // Vactrol: schnelle Schlaege treffen auf einen noch warmen Lichtsensor, der Ton klingt laenger und heller
         const float dec = .045f * std::pow (28.0f, h.decay) * F.length * h.stretch * h.length * (loud > 0 ? 1.15f : 1.0f) * (1 + charge * .45f); tau = std::max (.0035f, dec * .5f);
@@ -103,7 +103,7 @@ public:
     // ein Sample der normalen Abtastrate, vier hinein
     void run (float* L, float* R)
     {
-        const float t = (float) age / sr; ++age; v -= v / (sr * tau * (.6f + .95f * (1 - v))); a += (v - a) * attack; if (fade < 1) { level *= std::exp (-1 / (sr * .0025f)); if (level < .001f) on = false; }
+        const float t = (float) age / sr; ++age; v -= v / (sr * tau * (.6f + .95f * (1 - v))); a += (v - a) * attack; if (fade < 1) { level *= std::exp (-1 / (sr * .0025f)); if (level < .0004f) on = false; }
         float out[kOver] {};
         if (tone > 0)
         {
@@ -160,28 +160,37 @@ struct Bus { float punch = .3f, room = .2f, level = 1; };
 class Engine
 {
 public:
-    void prepare (double r) { rate = r; for (int c = 0; c < 2; ++c) { a[c].design (.12); b[c].design (.035); dc[c] = 0; } room.prepare (r); for (auto& v : voices) v.on = false; charge.fill (0); smooth = {}; fresh = true; peak[0] = peak[1] = 0; }
+    void prepare (double r) { rate = r; for (auto& c : strip) c.reset(); room.prepare (r); for (auto& v : voices) v.on = false; charge.fill (0); smooth = {}; fresh = true; peak[0] = peak[1] = 0; }
     void strike (const Hit& h)
     {
         Voice* best = &voices[0]; float low = 1e9f; for (auto& v : voices) { if (! v.on) { best = &v; break; } const float l = v.loudness(); if (l < low) { low = l; best = &v; } }
         auto& c = charge[(size_t) h.can]; best->start (h, rate, c); c += (1 - c) * .4f * h.vel; int count = 0; for (auto& v : voices) count += v.on; if (count > kVoices - 5) { Voice* old = nullptr; float q = 1e9f; for (auto& v : voices) if (v.on && &v != best && v.loudness() < q) { q = v.loudness(); old = &v; } if (old) old->choke(); }
     }
-    void run (float* L, float* R, int n, const Bus& want)
+    // aux: je Kanne ein eigener Ausgang oder nullptr. Wer einen hat, fehlt im Hauptausgang, der ROOM bleibt dort
+    void run (float* L, float* R, int n, const Bus& want, float* const (*aux)[2] = nullptr)
     {
         if (fresh) { smooth = want; fresh = false; } const float k = 1 - (float) std::exp (-1 / (.012 * rate)), cool = (float) std::exp (-1 / (.38 * rate)); float pk[2] {};
         for (int i = 0; i < n; ++i)
         {
             smooth.punch += (want.punch - smooth.punch) * k; smooth.room += (want.room - smooth.room) * k; smooth.level += (want.level - smooth.level) * k; for (auto& c : charge) c *= cool;
-            float x[2][kOver] {}; for (auto& v : voices) if (v.on) v.run (x[0], x[1]);
-            // PUNCH: weiche Roehre mit etwas Schieflage, laute Stellen werden dicht statt laut
-            const float p = smooth.punch * smooth.punch, in = .85f + p * 5.2f, bias = .10f * std::min (1.0f, p * 2), base = std::tanh (bias), back = .74f / (1 + p * 1.75f); float y[2]; for (int c = 0; c < 2; ++c) { for (auto& s : x[c]) s = (std::tanh (s * in + bias) - base) * back; const float u = a[c].down (x[c][0], x[c][1]), w = a[c].down (x[c][2], x[c][3]); y[c] = b[c].down (u, w); dc[c] += (y[c] - dc[c]) * .0006f; y[c] -= dc[c]; }
-            float rl, rr; room.run (y[0], y[1], rl, rr); const float wet = smooth.room * (.35f + smooth.room * .9f); y[0] = (y[0] + rl * wet) * smooth.level; y[1] = (y[1] + rr * wet) * smooth.level;
-            for (int c = 0; c < 2; ++c) { float& s = y[c]; const float m = std::abs (s); if (m > .8f) s = std::copysign (.8f + .19f * std::tanh ((m - .8f) / .19f), s); pk[c] = std::max (pk[c], std::abs (s)); } L[i] = y[0]; R[i] = y[1];
+            float x[kCans + 1][2][kOver] {}; for (auto& v : voices) if (v.on) { const int k = aux && aux[v.can][0] ? v.can + 1 : 0; v.run (x[k][0], x[k][1]); }
+            const float p = smooth.punch * smooth.punch, in = .85f + p * 5.2f, bias = .10f * std::min (1.0f, p * 2), base = std::tanh (bias), back = .74f / (1 + p * 1.75f); float y[2], send[2]; for (int c = 0; c < 2; ++c) send[c] = y[c] = strip[0].run (x[0][c], c, in, bias, base, back);
+            if (aux) for (int k = 0; k < kCans; ++k) if (aux[k][0]) for (int c = 0; c < 2; ++c) { const float s = strip[(size_t) k + 1].run (x[k + 1][c], c, in, bias, base, back); send[c] += s; aux[k][c][i] = limit (s * smooth.level); }
+            float rl, rr; room.run (send[0], send[1], rl, rr); const float wet = smooth.room * (.35f + smooth.room * .9f); y[0] = (y[0] + rl * wet) * smooth.level; y[1] = (y[1] + rr * wet) * smooth.level;
+            for (int c = 0; c < 2; ++c) { const float s = y[c] = limit (y[c]); pk[c] = std::max (pk[c], std::abs (s)); } L[i] = y[0]; R[i] = y[1];
         }
         for (int c = 0; c < 2; ++c) { float old = peak[c].load(); while (pk[c] > old && ! peak[c].compare_exchange_weak (old, pk[c])) {} }
     }
     std::atomic<float> peak[2] { { 0 }, { 0 } };
 private:
-    double rate = 48000; std::array<Voice, kVoices> voices; std::array<float, kCans> charge {}; Half<4> a[2]; Half<8> b[2]; Room room; Bus smooth; bool fresh = true; float dc[2] {};
+    static float limit (float s) { const float m = std::abs (s); return m > .8f ? std::copysign (.8f + .19f * std::tanh ((m - .8f) / .19f), s) : s; }
+    // PUNCH: weiche Roehre mit etwas Schieflage, laute Stellen werden dicht statt laut. Danach zurueck auf die normale Abtastrate
+    struct Strip
+    {
+        Half<4> a[2]; Half<8> b[2]; float dc[2] {}; void reset() { for (int c = 0; c < 2; ++c) { a[c].design (.12); b[c].design (.035); dc[c] = 0; } }
+        float run (float* x, int c, float in, float bias, float base, float back) { for (int i = 0; i < kOver; ++i) x[i] = (std::tanh (x[i] * in + bias) - base) * back; const float u = a[c].down (x[0], x[1]), w = a[c].down (x[2], x[3]), y = b[c].down (u, w); dc[c] += (y - dc[c]) * .0006f; return y - dc[c]; }
+    };
+    std::array<Strip, kCans + 1> strip;
+    double rate = 48000; std::array<Voice, kVoices> voices; std::array<float, kCans> charge {}; Room room; Bus smooth; bool fresh = true;
 };
 } // namespace cowa

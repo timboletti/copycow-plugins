@@ -7,42 +7,86 @@ using namespace cowa;
 static CowProcessor::Layout makeLayout()
 {
     CowProcessor::Layout l; using P = CowProcessor; const char* names[kSounds] = { "Tune", "Hard", "Bend", "Decay", "Froth", "Milk" }; const StringArray fills (kFillNames, kFills);
-    for (int c = 0; c < kCans; ++c) { const String n = "Can " + String (c + 1) + " "; P::choice (l, "d" + String (c + 1) + "fill", n + "Filling", fills, 0); P::flag (l, "mute" + String (c + 1), n + "Mute", false); for (int s = 0; s < 2; ++s) for (int k = 0; k < kSounds; ++k) P::knob (l, CowaProcessor::soundId (s == 1, c, k), n + (s ? "Sour " : "") + names[k], .5f); }
+    for (int c = 0; c < kCans; ++c) { const String n = "Can " + String (c + 1) + " "; P::choice (l, "d" + String (c + 1) + "fill", n + "Filling", fills, 0); P::knob (l, CowaProcessor::soundId (false, c, Loud), n + "Level", .75f); P::flag (l, "mute" + String (c + 1), n + "Mute", false); for (int s = 0; s < 2; ++s) for (int k = 0; k < kSounds; ++k) P::knob (l, CowaProcessor::soundId (s == 1, c, k), n + (s ? "Sour " : "") + names[k], .5f); }
     P::knob (l, "sour", "Fresh/Sour", 0); P::knob (l, "drips", "Drips", 0); P::knob (l, "drunk", "Drunk", 0); P::knob (l, "stoned", "Stoned", 0); P::knob (l, "spaced", "Spaced Out", 0); P::knob (l, "swing", "Swing", 0); P::knob (l, "punch", "Punch", .3f); P::knob (l, "room", "Room", .25f); P::knob (l, "vol", "Level", .75f); P::flag (l, "spill", "Spill", false);
     StringArray scales; for (auto& s : kScale) scales.add (s.name); P::choice (l, "scale", "Scale", scales, 0); P::choice (l, "key", "Key", StringArray (kKeyNames, 12), 7); P::choice (l, "beat", "Beat", { "A", "B", "C", "D" }, 0); P::choice (l, "chain", "Chain", { "1", "2", "3", "4" }, 0);
     P::addMods (l, CowaProcessor::own(), { TTune, TDecay, THard, TFroth, TMilk, TDrips, TSour, TBend }); return l;
 }
-CowaProcessor::CowaProcessor() : CowProcessor (makeLayout(), "COWABONGO", own(), -1)
+CowaProcessor::CowaProcessor() : CowProcessor (makeLayout(), "COWABONGO", own(), -1, BusesProperties().withOutput ("Output", AudioChannelSet::stereo(), true).withOutput ("Can 1", AudioChannelSet::stereo(), false).withOutput ("Can 2", AudioChannelSet::stereo(), false).withOutput ("Can 3", AudioChannelSet::stereo(), false).withOutput ("Can 4", AudioChannelSet::stereo(), false).withOutput ("Can 5", AudioChannelSet::stereo(), false))
 {
     auto raw = [this] (const String& id) { auto* q = apvts.getRawParameterValue (id); jassert (q); return q; }; static std::atomic<float> none { 0 };
-    for (int c = 0; c < kCans; ++c) { auto& a = sound[(size_t) c]; a.fill = raw ("d" + String (c + 1) + "fill"); a.mute = raw ("mute" + String (c + 1)); for (int k = 0; k < kSounds; ++k) { a.d[(size_t) k] = raw (soundId (false, c, k)); a.s[(size_t) k] = raw (soundId (true, c, k)); } }
+    for (int c = 0; c < kCans; ++c) { auto& a = sound[(size_t) c]; a.fill = raw ("d" + String (c + 1) + "fill"); a.mute = raw ("mute" + String (c + 1)); for (int k = 0; k < kAll; ++k) { a.d[(size_t) k] = raw (soundId (false, c, k)); a.s[(size_t) k] = raw (soundId (true, c, k)); } }
     for (size_t t = 0; t < kTargets; ++t) knobs[t] = *kGlobalIds[t] ? raw (kGlobalIds[t]) : &none; p = { raw ("scale"), raw ("key"), raw ("beat"), raw ("chain"), raw ("spill") };
-    loadPreset (0); mine = bank;
+    readShelf(); loadPreset (0); mine = bank; forget();
 }
 
 //==============================================================================
 // Regler je Kanne
-float CowaProcessor::shown (int k) const { const int s = sel.load(); if (s >= 0) return side (s, k, sour()); float a = 0; for (int c = 0; c < kCans; ++c) a += side (c, k, sour()); return a / kCans; }
-void CowaProcessor::grab (int k) { grabCan (sel.load(), k); }
-void CowaProcessor::grabCan (int can, int k)
+void CowaProcessor::grab (int can, std::initializer_list<int> which)
 {
-    release(); heldKnob = k; heldCan = can; heldSour = sour() >= .5f; for (int c = 0; c < kCans; ++c) { snap[(size_t) c] = { sound[(size_t) c].d[(size_t) k]->load(), sound[(size_t) c].s[(size_t) k]->load() }; if (can < 0 || can == c) held.push_back ({ apvts.getParameter (soundId (heldSour, c, k)), c }); } for (auto& h : held) h.param->beginChangeGesture();
+    release(); heldSour = sour() >= .5f; for (int k : which) for (int c = 0; c < kCans; ++c) if (can < 0 || can == c) held.push_back ({ apvts.getParameter (soundId (heldSour, c, k)), c, k, sound[(size_t) c].d[(size_t) k]->load(), sound[(size_t) c].s[(size_t) k]->load() }); for (auto& h : held) h.param->beginChangeGesture();
 }
-void CowaProcessor::release() { for (auto& h : held) h.param->endChangeGesture(); held.clear(); heldKnob = -1; }
-void CowaProcessor::turn (int k, float v)
+void CowaProcessor::release() { for (auto& h : held) h.param->endChangeGesture(); held.clear(); }
+void CowaProcessor::turnBy (int k, float move)
 {
-    const bool single = heldKnob != k; if (single) grab (k); const float w = sour(); float mean = 0; for (auto& h : held) mean += mix (snap[(size_t) h.can][0], snap[(size_t) h.can][1], w); mean /= (float) held.size(); const float move = v - mean;   // bei ALL verschieben sich alle um denselben Weg, die Unterschiede bleiben
-    for (auto& h : held) { const auto& q = snap[(size_t) h.can]; const float x = jlimit (0.0f, 1.0f, mix (q[0], q[1], w) + move), y = heldSour ? (x - (1 - w) * q[0]) / jmax (.01f, w) : (x - w * q[1]) / jmax (.01f, 1 - w); h.param->setValueNotifyingHost (jlimit (0.0f, 1.0f, y)); }
-    dirty = true; if (single) release();
+    const float w = sour(); for (auto& h : held) if (h.k == k) { const float x = jlimit (0.0f, 1.0f, mix (h.a, h.b, w) + move), y = k == Loud ? x : heldSour ? (x - (1 - w) * h.a) / jmax (.01f, w) : (x - w * h.b) / jmax (.01f, 1 - w); h.param->setValueNotifyingHost (jlimit (0.0f, 1.0f, y)); } dirty = true;
 }
-void CowaProcessor::resetSound (int k) { release(); const int s = sel.load(); const bool sr = sour() >= .5f; for (int c = 0; c < kCans; ++c) if (s < 0 || s == c) setParam (soundId (sr, c, k), kDrum[(kit[(size_t) c] + (sr ? 5 + c * 4 : 0)) % kDrums].v[k]); dirty = true; }
-void CowaProcessor::setFill (int f) { const int s = sel.load(); for (int c = 0; c < kCans; ++c) if (s < 0 || s == c) setParam ("d" + String (c + 1) + "fill", (float) f); dirty = true; }
-// Die saure Seite ist immer eine andere Drum, so hat FRESH/SOUR von Anfang an etwas zu tun
+void CowaProcessor::resetSound (int can, int k)
+{
+    release(); const bool sr = sour() >= .5f; for (int c = 0; c < kCans; ++c) if (can < 0 || can == c) { const int n = drumIndex (kit[(size_t) c]); float v = .75f; if (n >= kDrums && ! sr) v = k == Loud ? shelf[(size_t) (n - kDrums)].loud : shelf[(size_t) (n - kDrums)].v[k]; else if (k != Loud) v = kDrum[(jmax (0, n) + (sr ? 5 + c * 4 : 0)) % kDrums].v[k]; setParam (soundId (sr, c, k), v); } dirty = true;
+}
+void CowaProcessor::setFill (int can, int f) { for (int c = 0; c < kCans; ++c) if (can < 0 || can == c) setParam ("d" + String (c + 1) + "fill", (float) f); dirty = true; }
+
+//==============================================================================
+// Drums
+File CowaProcessor::shelfOverride;
+File CowaProcessor::shelfFile() { if (shelfOverride != File()) return shelfOverride; auto d = File::getSpecialLocation (File::userApplicationDataDirectory);
+   #if JUCE_MAC
+    d = d.getChildFile ("Application Support");
+   #endif
+    return d.getChildFile ("COPYCOW/COWA-BONGO Drums.xml"); }
+void CowaProcessor::readShelf()
+{
+    shelf.clear(); const auto x = parseXML (shelfFile()); if (x == nullptr) return; for (auto* e : x->getChildIterator()) { Own o; o.name = e->getStringAttribute ("name").toUpperCase().substring (0, 8); o.fill = jlimit (0, kFills - 1, e->getIntAttribute ("fill")); o.loud = jlimit (0.0f, 1.0f, (float) e->getDoubleAttribute ("level", .75)); for (int k = 0; k < 5; ++k) o.v[k] = jlimit (0.0f, 1.0f, (float) e->getDoubleAttribute (kSoundIds[k], .5)); if (o.name.isNotEmpty() && drumIndex (o.name) < 0) shelf.push_back (o); }
+}
+bool CowaProcessor::writeShelf()
+{
+    XmlElement x ("DRUMS"); for (auto& o : shelf) { auto* e = x.createNewChildElement ("DRUM"); e->setAttribute ("name", o.name); e->setAttribute ("fill", o.fill); e->setAttribute ("level", o.loud); for (int k = 0; k < 5; ++k) e->setAttribute (kSoundIds[k], o.v[k]); } const auto f = shelfFile(); return f.getParentDirectory().createDirectory().wasOk() && x.writeTo (f);
+}
+int CowaProcessor::drumIndex (const String& n) const { for (int i = 0; i < kDrums; ++i) if (n == kDrum[i].name) return i; for (size_t i = 0; i < shelf.size(); ++i) if (shelf[i].name == n) return kDrums + (int) i; return -1; }
+// Die saure Seite ist immer eine andere Drum, so hat SOUR von Anfang an etwas zu tun
 void CowaProcessor::loadDrum (int can, int n, int offset)
 {
-    n = (n + kDrums) % kDrums; kit[(size_t) can] = n; const auto& a = kDrum[n]; const auto& b = kDrum[(n + 5 + offset * 4) % kDrums]; setParam ("d" + String (can + 1) + "fill", (float) a.fill); for (int k = 0; k < 5; ++k) { setParam (soundId (false, can, k), a.v[k]); setParam (soundId (true, can, k), b.v[k]); }
+    n = (n + numDrums()) % numDrums(); const bool own = n >= kDrums; const Own* o = own ? &shelf[(size_t) (n - kDrums)] : nullptr; kit[(size_t) can] = own ? o->name : String (kDrum[n].name); const auto& b = kDrum[(n + 5 + offset * 4) % kDrums]; setParam ("d" + String (can + 1) + "fill", (float) (own ? o->fill : kDrum[n].fill)); if (own) setParam (soundId (false, can, Loud), o->loud);
+    for (int k = 0; k < 5; ++k) { setParam (soundId (false, can, k), own ? o->v[k] : kDrum[n].v[k]); setParam (soundId (true, can, k), b.v[k]); }
 }
-void CowaProcessor::nextDrum (int dir) { const int s = sel.load(); if (s < 0) return; loadDrum (s, kit[(size_t) s] + dir, s); touched(); audition (s, 1); }
+void CowaProcessor::nextDrum (int can, int dir) { mark (false); readShelf(); const int n = drumIndex (kit[(size_t) can]); loadDrum (can, n < 0 ? (dir > 0 ? 0 : numDrums() - 1) : n + dir, can); touched(); audition (can, 1); }
+String CowaProcessor::saveDrum (int can)
+{
+    readShelf(); String stem = kit[(size_t) can].upToLastOccurrenceOf (" ", false, false).trim(); if (stem.isEmpty()) stem = kit[(size_t) can]; stem = stem.substring (0, 5).trim(); String n; for (int i = 2; i < 100; ++i) if (n = stem + " " + String (i); drumIndex (n) < 0) break;
+    Own o; o.name = n; o.fill = fill (can); o.loud = side (can, Loud, 0); for (int k = 0; k < 5; ++k) o.v[k] = side (can, k, sour()); shelf.push_back (o); if (! writeShelf()) { shelf.pop_back(); return {}; } kit[(size_t) can] = n; touched(); return n;
+}
+bool CowaProcessor::renameDrum (int can, String n)
+{
+    n = n.toUpperCase().retainCharacters ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -+!?&.").trim().substring (0, 8).trim(); const String old = kit[(size_t) can]; readShelf(); const int i = drumIndex (old); if (n.isEmpty() || i < kDrums || (n != old && drumIndex (n) >= 0)) return false; shelf[(size_t) (i - kDrums)].name = n; if (! writeShelf()) { readShelf(); return false; } for (auto& k : kit) if (k == old) k = n; touched(); return true;
+}
+bool CowaProcessor::deleteDrum (int can) { readShelf(); const int i = drumIndex (kit[(size_t) can]); if (i < kDrums) return false; shelf.erase (shelf.begin() + (i - kDrums)); return writeShelf(); }   // der Klang bleibt in der Kanne, nur das Regal vergisst ihn
+
+//==============================================================================
+// UNDO
+CowaProcessor::Snap CowaProcessor::photo() const { Snap s; for (auto* q : getParameters()) s.knobs.push_back (q == apvts.getParameter ("spill") ? 0.0f : q->getValue()); { const SpinLock::ScopedLockType l (lock); s.bank = bank; } s.kit = kit; s.name = presetName; s.preset = presetIndex; return s; }
+void CowaProcessor::mark (bool byMouse)
+{
+    if (marking || ! MessageManager::existsAndIsCurrentThread()) return; auto s = photo(); held_ = byMouse; if (! past.empty() && past.back() == s) { if (! byMouse) future.clear(); return; } past.push_back (std::move (s)); if (past.size() > 60) past.erase (past.begin()); if (! byMouse) future.clear();
+}
+void CowaProcessor::settle() { if (! held_) return; held_ = false; if (! past.empty() && past.back() == photo()) past.pop_back(); else future.clear(); }
+bool CowaProcessor::undo (bool redo)
+{
+    auto &from = redo ? future : past, &to = redo ? past : future; const auto now = photo(); while (! from.empty() && from.back() == now) from.pop_back(); if (from.empty()) return false; const Snap s = from.back(); from.pop_back(); to.push_back (now); marking = true; release(); calf = 0;
+    const auto& all = getParameters(); for (int i = 0; i < all.size(); ++i) if (all[i] != apvts.getParameter ("spill") && ! approximatelyEqual (all[i]->getValue(), s.knobs[(size_t) i])) { all[i]->beginChangeGesture(); all[i]->setValueNotifyingHost (s.knobs[(size_t) i]); all[i]->endChangeGesture(); }
+    { const SpinLock::ScopedLockType l (lock); bank = s.bank; } kit = s.kit; presetName = s.name; presetIndex = s.preset; if (! running.load()) shownBeat.store (chainStart()); marking = false; touched(); return true;
+}
+
 int CowaProcessor::note (int can) const { const int k = roundToInt (p.key->load()); return rootOf (k) + roundToInt (semitones (liveSound (can, Milk), liveSound (can, Tune), scale())); }
 
 //==============================================================================
@@ -76,7 +120,7 @@ void CowaProcessor::schedule (double ppq, double perSample, int n)
 void CowaProcessor::fire (const Note& n)
 {
     const float w = now (TSour); auto v = [&] (int k) { return jlimit (0.0f, 1.0f, side (n.can, k, w) + current[(size_t) (k == Milk ? (int) TMilk : k)]); }; const float milk = v (Milk) * (1 - tip), tune = v (Tune), st = now (TStoned); const int key = roundToInt (p.key->load());
-    Hit h; h.can = n.can; h.fill = fill (n.can); h.vel = n.vel; h.hard = v (Hard); h.bend = v (Bend); h.decay = v (Decay); h.froth = v (Froth); h.pan = (float) (n.can - 2) * .22f + n.pan; h.length = 1 + st; h.stretch = n.stretch; h.snap = now (TPunch); h.shade = tune - .5f + (milk - .5f) * .33f; h.seed = ++seeds;
+    Hit h; h.can = n.can; h.fill = fill (n.can); h.vel = n.vel; h.hard = v (Hard); h.bend = v (Bend); h.decay = v (Decay); h.froth = v (Froth); h.pan = (float) (n.can - 2) * .22f + n.pan; h.length = 1 + st; h.stretch = n.stretch; h.snap = now (TPunch); { const float g = sound[(size_t) n.can].d[Loud]->load(); if (g < .01f) return; h.gain = g / .75f * (g / .75f); } h.shade = tune - .5f + (milk - .5f) * .33f; h.seed = ++seeds;
     const float semi = semitones (milk, tune, tip > .02f ? kFree : scale()) + n.up - st * 5 + (chance() - .5f) * now (TDrunk) * 3; h.hz = 440 * std::pow (2.0, (rootOf (key) + semi - 69) / 12); engine.strike (h);
     if (! n.drip && ! n.ghost) { engineMod.hit(); envelope = jmax (envelope, n.vel); }
     int a, b, c, d; fifo.prepareToWrite (1, a, b, c, d); if (b > 0) shows[(size_t) a] = n; fifo.finishedWrite (b);
@@ -90,9 +134,10 @@ void CowaProcessor::spill (int n)
     Note q; q.can = jmin (4, (int) (chance() * 5)); q.vel = .3f + chance() * .35f; q.stretch = .6f; q.up = on ? 6.0f : 0.0f; q.ghost = true; add (clock + (int64) (chance() * .04 * rate), q);
 }
 
-void CowaProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
+void CowaProcessor::processBlock (AudioBuffer<float>& whole, MidiBuffer& midi)
 {
-    ScopedNoDenormals noDenormals; const int total = audio.getNumSamples(); audio.clear(); if (total == 0 || audio.getNumChannels() == 0) { midi.clear(); return; }
+    ScopedNoDenormals noDenormals; const int total = whole.getNumSamples(); whole.clear(); if (total == 0 || whole.getNumChannels() == 0) { midi.clear(); return; } auto audio = getBusBuffer (whole, false, 0);
+    float* out[kCans][2] {}; bool split = false; for (int c = 0; c < kCans; ++c) if (auto* bus = getBus (false, c + 1); bus != nullptr && bus->isEnabled()) { auto b = getBusBuffer (whole, false, c + 1); if (b.getNumChannels() == 2) { out[c][0] = b.getWritePointer (0); out[c][1] = b.getWritePointer (1); split = true; } }
     double tempo = 120, ppq = 0; bool playing = false; if (auto* ph = getPlayHead()) if (auto q = ph->getPosition()) { if (auto b = q->getBpm()) tempo = jlimit (10.0, 999.0, *b); if (auto t = q->getPpqPosition()) { ppq = *t; playing = q->getIsPlaying(); } }
     bpm = tempo; bpmNow.store (bpm, std::memory_order_relaxed); const double perSample = bpm / 60 / rate; { const SpinLock::ScopedTryLockType l (lock); if (l.isLocked()) mine = bank; }
     if (playing != wasPlaying) { expected = -1e9; if (! playing) { int keep = 0; for (int i = 0; i < queued; ++i) if (! queue[(size_t) i].n.fromBeat) queue[(size_t) keep++] = queue[(size_t) i]; queued = keep; std::make_heap (queue.begin(), queue.begin() + queued); shownStep.store (-1); } }
@@ -116,7 +161,7 @@ void CowaProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
         for (int done = 0; done < n;)
         {
             const int until = queued > 0 ? (int) jlimit ((int64) 0, (int64) (n - done), queue[0].at - clock) : n - done;
-            if (until > 0) { engine.run (l.data(), r.data(), until, bus); audio.copyFrom (0, at + done, l.data(), until); if (audio.getNumChannels() > 1) audio.copyFrom (1, at + done, r.data(), until); else audio.addFrom (0, at + done, r.data(), until); done += until; clock += until; }
+            if (until > 0) { float* aux[kCans][2] {}; if (split) for (int c = 0; c < kCans; ++c) for (int s = 0; s < 2; ++s) aux[c][s] = out[c][s] ? out[c][s] + at + done : nullptr; engine.run (l.data(), r.data(), until, bus, split ? aux : nullptr); audio.copyFrom (0, at + done, l.data(), until); if (audio.getNumChannels() > 1) audio.copyFrom (1, at + done, r.data(), until); else audio.addFrom (0, at + done, r.data(), until); done += until; clock += until; }
             while (queued > 0 && queue[0].at <= clock && done < n) { const auto q = queue[0].n; std::pop_heap (queue.begin(), queue.begin() + queued); --queued; fire (q); }
         }
         chunkPos = (chunkPos + n) & 31; at += n;
@@ -126,19 +171,22 @@ void CowaProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
 
 //==============================================================================
 // Beat
-void CowaProcessor::newBeat() { Beat b; do b = invent ([this] { return random.nextFloat(); }); while (b.count() < 5); calf = 0; const int k = shownBeat.load(); edit (k, [&] (Beat& q) { q = b; }); }
+void CowaProcessor::newBeat() { mark (false); Beat b; do b = invent ([this] { return random.nextFloat(); }); while (b.count() < 5); calf = 0; const int k = shownBeat.load(); edit (k, [&] (Beat& q) { q = b; }); }
 void CowaProcessor::breed()
 {
-    if (! calf) { mumAt = shownBeat.load(); mum = beat (mumAt); } Beat c; do c = mutate (mum, 3 + random.nextInt (3), [this] { return random.nextFloat(); }); while (c == mum); ++calf; edit (mumAt, [&] (Beat& q) { q = c; });
+    mark (false);     if (! calf) { mumAt = shownBeat.load(); mum = beat (mumAt); } Beat c; do c = mutate (mum, 3 + random.nextInt (3), [this] { return random.nextFloat(); }); while (c == mum); ++calf; edit (mumAt, [&] (Beat& q) { q = c; });
 }
-void CowaProcessor::wean (bool keep) { if (calf && ! keep) edit (mumAt, [&] (Beat& q) { q = mum; }); calf = 0; }
+void CowaProcessor::wean (bool keep) { if (calf && ! keep) mark (false); if (calf && ! keep) edit (mumAt, [&] (Beat& q) { q = mum; }); calf = 0; }
 
 void CowaProcessor::applyKit (const std::array<int, kCans>& names) { for (int c = 0; c < kCans; ++c) loadDrum (c, names[(size_t) c], c); }
+void CowaProcessor::shake (int c)
+{
+    loadDrum (c, random.nextInt (kDrums), random.nextInt (5)); for (int s = 0; s < 2; ++s) for (int k = 0; k < 5; ++k) { const String id = soundId (s == 1, c, k); const float v = value (id); if (k != Froth || v > .02f) setParam (id, jlimit (0.0f, 1.0f, v + in (-.13f, .13f))); } if (random.nextFloat() < .25f) setParam ("d" + String (c + 1) + "fill", (float) random.nextInt (kFills));
+}
+void CowaProcessor::randomiseCan (int c) { mark (false); release(); shake (c); setParam (soundId (false, c, Milk), in (.05f, 1)); touched(); audition (c, 1); }
 void CowaProcessor::randomise()
 {
-    release(); auto shake = [this] (int c) { loadDrum (c, random.nextInt (kDrums), random.nextInt (5)); for (int s = 0; s < 2; ++s) for (int k = 0; k < 5; ++k) { const String id = soundId (s == 1, c, k); const float v = value (id); if (k != Froth || v > .02f) setParam (id, jlimit (0.0f, 1.0f, v + in (-.13f, .13f))); } if (random.nextFloat() < .25f) setParam ("d" + String (c + 1) + "fill", (float) random.nextInt (kFills)); };
-    if (const int s = sel.load(); s >= 0) { shake (s); setParam (soundId (false, s, Milk), in (.05f, 1)); touched(); audition (s, 1); return; }
-    for (int c = 0; c < kCans; ++c) { shake (c); setParam (soundId (false, c, Milk), in (.05f, 1)); setParam (soundId (true, c, Milk), in (.05f, 1)); } newBeat(); { const SpinLock::ScopedLockType l (lock); auto rnd = [this] { return random.nextFloat(); }; const auto a = bank[(size_t) shownBeat.load()]; for (int k = 0; k < kPatterns; ++k) if (k != shownBeat.load()) bank[(size_t) k] = mutate (a, 3 + 3 * k, rnd); }
+    mark (false); marking = true; release(); for (int c = 0; c < kCans; ++c) { shake (c); setParam (soundId (false, c, Milk), in (.05f, 1)); setParam (soundId (true, c, Milk), in (.05f, 1)); } newBeat(); marking = false; { const SpinLock::ScopedLockType l (lock); auto rnd = [this] { return random.nextFloat(); }; const auto a = bank[(size_t) shownBeat.load()]; for (int k = 0; k < kPatterns; ++k) if (k != shownBeat.load()) bank[(size_t) k] = mutate (a, 3 + 3 * k, rnd); }
     auto chanceOf = [this] (float often, float a, float b) { return random.nextFloat() < often ? in (a, b) : 0.0f; }; setParam ("drips", chanceOf (.35f, .2f, .7f)); setParam ("swing", chanceOf (.5f, .2f, .7f)); for (auto* id : { "drunk", "stoned", "spaced" }) setParam (id, chanceOf (.28f, .2f, .75f)); setParam ("room", in (0, .6f)); setParam ("punch", in (.1f, .7f)); setParam ("scale", (float) random.nextInt (5));
     static const char* const a[] = { "SOUR", "HOLY", "WOBBLY", "STOLEN", "MIDNIGHT", "CURDLED", "LUKEWARM", "LUCKY", "RUSTY", "FOAMY", "SLEEPY", "ILLEGAL" }; static const char* const b[] = { "BUCKET", "CHURN", "YOGHURT", "PUDDLE", "MILKMAN", "MOUSTACHE", "TEASPOON", "FRIDGE", "BATHTUB", "CEREAL", "UDDER", "KETTLE" }; presetName = String (a[random.nextInt (12)]) + " " + b[random.nextInt (12)]; touched(); taste();
 }
@@ -149,8 +197,8 @@ String CowaProcessor::bankName (int b) const { return kPresetBanks[b].name; }
 String CowaProcessor::presetTitle (int i) const { return kPresets[i].name; }
 void CowaProcessor::applyPreset (int i)
 {
-    release(); const auto& q = kPresets[i]; sel.store (-1); calf = 0; std::array<int, kCans> names {}; for (int c = 0; c < kCans; ++c) names[(size_t) c] = drumOf (q.drum[c]); applyKit (names); Rng rnd ((uint32_t) i * 77 + 5);
-    for (int c = 0; c < kCans; ++c) { const float shift[5] = { 0, q.hard, q.bend, q.decay, q.froth }; for (int s = 0; s < 2; ++s) for (int k = 1; k < 5; ++k) if (! approximatelyEqual (shift[k], 0.0f)) { const String id = soundId (s == 1, c, k); setParam (id, jlimit (0.0f, 1.0f, value (id) + shift[k])); } setParam (soundId (false, c, Milk), q.milk[c]); setParam (soundId (true, c, Milk), jlimit (0.0f, 1.0f, q.milk[4 - c] * .7f + rnd() * .3f)); setParam ("mute" + String (c + 1), 0); }
+    release(); const auto& q = kPresets[i]; sel.store (0); calf = 0; std::array<int, kCans> names {}; for (int c = 0; c < kCans; ++c) names[(size_t) c] = drumOf (q.drum[c]); applyKit (names); Rng rnd ((uint32_t) i * 77 + 5);
+    for (int c = 0; c < kCans; ++c) { const float shift[5] = { 0, q.hard, q.bend, q.decay, q.froth }; for (int s = 0; s < 2; ++s) for (int k = 1; k < 5; ++k) if (! approximatelyEqual (shift[k], 0.0f)) { const String id = soundId (s == 1, c, k); setParam (id, jlimit (0.0f, 1.0f, value (id) + shift[k])); } setParam (soundId (false, c, Milk), q.milk[c]); setParam (soundId (true, c, Milk), jlimit (0.0f, 1.0f, q.milk[4 - c] * .7f + rnd() * .3f)); setParam ("mute" + String (c + 1), 0); setParam (soundId (false, c, Loud), .75f); }
     setParam ("sour", 0); setParam ("drips", q.drips); setParam ("swing", q.swing); setParam ("drunk", q.drunk); setParam ("stoned", q.stoned); setParam ("spaced", q.spaced); setParam ("room", q.room); setParam ("punch", q.punch); setParam ("scale", (float) q.scale); setParam ("key", (float) q.key); setParam ("beat", 0); setParam ("chain", 0); setParam ("spill", 0);
     Beat a; for (int c = 0; c < kCans; ++c) for (int s = 0; s < kSteps; ++s) a.c[c][s] = cellOf (q.row[c][s]); { const SpinLock::ScopedLockType l (lock); bank[0] = a; bank[1] = mutate (a, 4, rnd); bank[2] = mutate (a, 8, rnd); bank[3] = mutate (bank[1], 10, rnd); } if (! running.load()) shownBeat.store (0);
 }
@@ -159,12 +207,12 @@ void CowaProcessor::applyPreset (int i)
 void CowaProcessor::saveExtra (ValueTree& s) const
 {
     const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { String t; for (auto& row : bank[(size_t) k].c) for (auto& x : row) t << String::charToString ((juce_wchar) charOf (x)); s.setProperty ("beat" + String::charToString ((juce_wchar) ('A' + k)), t, nullptr); }
-    for (int c = 0; c < kCans; ++c) s.setProperty ("drum" + String (c + 1), kDrum[kit[(size_t) c]].name, nullptr); s.setProperty ("selected", sel.load(), nullptr);
+    for (int c = 0; c < kCans; ++c) s.setProperty ("drum" + String (c + 1), kit[(size_t) c], nullptr); s.setProperty ("selected", sel.load(), nullptr);
 }
 void CowaProcessor::loadExtra (const ValueTree& s)
 {
     release(); calf = 0; { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { const String t = s["beat" + String::charToString ((juce_wchar) ('A' + k))].toString(); if (t.length() == kCans * kSteps) for (int i = 0; i < kCans * kSteps; ++i) bank[(size_t) k].c[i / kSteps][i % kSteps] = cellOf ((char) t[i]); } }
-    for (int c = 0; c < kCans; ++c) kit[(size_t) c] = drumOf (s["drum" + String (c + 1)].toString().toRawUTF8()); sel.store (jlimit (-1, kCans - 1, (int) s.getProperty ("selected", -1))); setParam ("spill", 0); if (! running.load()) shownBeat.store (chainStart());
+    for (int c = 0; c < kCans; ++c) kit[(size_t) c] = s["drum" + String (c + 1)].toString().substring (0, 8); past.clear(); future.clear(); readShelf(); sel.store (jlimit (0, kCans - 1, (int) s.getProperty ("selected", 0))); setParam ("spill", 0); if (! running.load()) shownBeat.store (chainStart());
 }
 
 //==============================================================================
@@ -176,9 +224,16 @@ AudioBuffer<float> CowaProcessor::renderLoop (double sr, double tempo)
     for (int pass = 0; pass < 2; ++pass) for (int at = 0; at < size; at += 512) { const int n = jmin (512, size - at); AudioBuffer<float> b (part.getArrayOfWritePointers(), 2, n); head.ppq = (pass * size + at) * tempo / 60 / sr; twin.processBlock (b, none); if (pass) for (int c = 0; c < 2; ++c) out.copyFrom (c, at, b, c, 0, n); }
     twin.setPlayHead (nullptr); return out;
 }
+File CowaProcessor::loopFile (const String& ending) const { return File::getSpecialLocation (File::userMusicDirectory).getChildFile ("COPYCOW/COWA-BONGO").getNonexistentChildFile (File::createLegalFileName (presetName + " " + String (roundToInt (bpmNow.load())) + " BPM"), ending, false); }   // im Musikordner, damit Projekte die Datei auch morgen noch finden
+MidiFile CowaProcessor::makeMidi() const
+{
+    MidiMessageSequence t; const double step = 240, swing = value ("swing") * .55; for (int b = 0; b < chainLength(); ++b) { const auto x = beat (chainStart() + b); for (int c = 0; c < kCans; ++c) if (! muted (c)) for (int s = 0; s < kSteps; ++s) if (const auto q = x.c[c][s]; q.v) for (int j = 0; j < q.n; ++j) { const double at = (b * 16 + s + (s % 2 ? swing : 0) + (double) j / q.n) * step; const float v = (q.v > 1 ? 1.0f : s % 2 ? .5f : .6f) * (q.n > 1 ? .6f + .4f * (float) (j + 1) / (float) q.n : 1.0f); t.addEvent (MidiMessage::noteOn (1, 36 + c, v).withTimeStamp (std::round (at))); t.addEvent (MidiMessage::noteOff (1, 36 + c).withTimeStamp (std::round (at + step / q.n * .4))); } }
+    t.updateMatchedPairs(); t.addEvent (MidiMessage::endOfTrack().withTimeStamp (chainLength() * 16 * step)); MidiFile f; f.setTicksPerQuarterNote (960); f.addTrack (t); return f;
+}
+File CowaProcessor::writeMidi() { const auto f = loopFile (".mid"); if (f.getParentDirectory().createDirectory().failed()) return {}; auto os = f.createOutputStream(); return os != nullptr && makeMidi().writeTo (*os) ? f : File(); }
 File CowaProcessor::writeWav()
 {
-    const double sr = rateNow.load(), tempo = bpmNow.load(); const auto x = renderLoop (sr, tempo); const String name = File::createLegalFileName (presetName + " " + String (roundToInt (tempo)) + " BPM"); const auto f = File::getSpecialLocation (File::userMusicDirectory).getChildFile ("COPYCOW/COWA-BONGO").getNonexistentChildFile (name, ".wav", false);   // im Musikordner, damit Projekte die Datei auch morgen noch finden
+    const double sr = rateNow.load(), tempo = bpmNow.load(); const auto x = renderLoop (sr, tempo); const auto f = loopFile (".wav");
     if (f.getParentDirectory().createDirectory().failed()) return {}; auto os = f.createOutputStream(); if (os == nullptr) return {}; WavAudioFormat w; std::unique_ptr<AudioFormatWriter> wr (w.createWriterFor (os.get(), sr, 2, 24, {}, 0)); if (wr == nullptr) return {}; os.release(); return wr->writeFromAudioSampleBuffer (x, 0, x.getNumSamples()) ? f : File();
 }
 AudioProcessorEditor* CowaProcessor::createEditor() { return new CowaEditor (*this); }

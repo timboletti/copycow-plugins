@@ -11,8 +11,8 @@ public:
     using Layout = juce::AudioProcessorValueTreeState::ParameterLayout;
 
     // own: eigene Ziele der Modulation, RATE und DEPTH aller acht Modulatoren kommen von selbst dazu
-    CowProcessor (Layout layout, const juce::String& tag, const juce::StringArray& own, int pitch)
-        : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+    CowProcessor (Layout layout, const juce::String& tag, const juce::StringArray& own, int pitch, BusesProperties buses = BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true))
+        : AudioProcessor (buses),
           apvts (*this, nullptr, tag, std::move (layout)), targets (withMods (own)), numOwn (own.size()), pitchTarget (pitch)
     {
         auto raw = [this] (const juce::String& id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
@@ -57,6 +57,7 @@ public:
     virtual juce::String presetTitle (int) const = 0;
     virtual void applyPreset (int) = 0;
     virtual void randomise() = 0;
+    virtual void mark (bool) {} virtual void settle() {}                      // UNDO: mark vor einer Aenderung (true: per Maus, dann beendet settle sie)
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual void convert (juce::ValueTree&) {}                               // alte Projekte umschreiben, bevor sie geladen werden
@@ -69,7 +70,7 @@ public:
 
     //==============================================================================
     void releaseResources() override {}
-    bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto o = l.getMainOutputChannelSet(); return o == juce::AudioChannelSet::stereo() || o == juce::AudioChannelSet::mono(); }
+    bool isBusesLayoutSupported (const BusesLayout& l) const override { for (int i = 1; i < l.outputBuses.size(); ++i) if (! l.outputBuses[i].isDisabled() && l.outputBuses[i] != juce::AudioChannelSet::stereo()) return false; const auto o = l.getMainOutputChannelSet(); return o == juce::AudioChannelSet::stereo() || o == juce::AudioChannelSet::mono(); }
 
     //==============================================================================
     void setParam (const juce::String& id, float value)
@@ -111,7 +112,7 @@ public:
     }
     void loadPreset (int i)
     {
-        const int n = numPresets(); presetIndex = (i % n + n) % n; applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
+        mark (false); const int n = numPresets(); presetIndex = (i % n + n) % n; applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
         presetName = presetTitle (presetIndex); dirty = false;
     }
 

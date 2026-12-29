@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(COWABONGO VERSION 1.0.0 LANGUAGES C CXX)
+project(COWABONGO VERSION 1.1.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -24,7 +24,7 @@ juce_add_plugin(COWABONGO
   VST3_CATEGORIES Instrument Drum COPY_PLUGIN_AFTER_BUILD FALSE)
 juce_add_binary_data(CowAssets SOURCES
   Assets/metall.jpg Assets/holz.jpg Assets/fell.jpg Assets/an.jpg Assets/ms_metall.jpg Assets/ms_holz.jpg Assets/ms_fell.jpg Assets/ms_an.jpg
-  Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/titel.svg Assets/minis.svg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png Assets/prozent.png Assets/nase.png)
+  Assets/Tim.ttf Assets/VT.ttf Assets/logo.svg Assets/titel.svg Assets/minis.svg Assets/ms_titel.svg Assets/hebel_auf.png Assets/hebel_ab.png Assets/prozent.png)
 target_sources(COWABONGO PRIVATE ${QUELLEN})
 set(SCHALTER JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 if(UNIX AND NOT APPLE)   # nur zum Pruefen unter Linux

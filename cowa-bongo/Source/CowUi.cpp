@@ -20,14 +20,15 @@ struct CowEditor::Knob : Component, TooltipClient
         Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); g.setColour (cream); g.fillPath (p, AffineTransform::rotation (rad (v)).translated (mid));
     }
     float read() const { return spec().get ? spec().get() : param().getValue(); }
-    void hold (bool on) { if (spec().get) spec().hold (on); else if (on) param().beginChangeGesture(); else param().endChangeGesture(); }
+    void hold (bool on) { ed.turning = on ? index : -1; name(); if (spec().get) spec().hold (on); else if (on) param().beginChangeGesture(); else param().endChangeGesture(); }
+    void name() { const auto& s = spec(); ed.redraw (Rectangle<float> (110, 30).withCentre ({ s.x + s.labelX, s.labelY }).toNearestInt()); }   // beim Drehen steht der Wert dort, wo sonst der Name steht
     int steps() const { return spec().get ? spec().steps : param().getNumSteps() < 40 ? param().getNumSteps() : 0; }
-    void mouseDown (const MouseEvent&) override { held = true; start = read(); hold (true); tell(); }
+    void mouseDown (const MouseEvent&) override { ed.proc.mark (true); held = true; start = read(); hold (true); tell(); }
     void mouseDrag (const MouseEvent& e) override { if (held) set (start + (float) -e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 900.0f : 180.0f)); }
-    void mouseUp (const MouseEvent&) override { if (held) hold (false); held = false; }
+    void mouseUp (const MouseEvent&) override { if (held) hold (false); held = false; ed.proc.settle(); }
     void mouseDoubleClick (const MouseEvent&) override { if (spec().reset) { spec().reset(); tell(); repaint(); return; } hold (true); set (param().getDefaultValue()); hold (false); }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const float v = read(), n = steps() > 1 ? 1.0f / (float) (steps() - 1) : 0; if (n > 0) { const auto now = Time::getMillisecondCounter(); if (std::abs (d.deltaY) < 0.02f || now - wheelAt < 150) return; wheelAt = now; } hold (true); set (n > 0 ? v + (d.deltaY > 0 ? n : -n) : v + d.deltaY * 0.25f); hold (false); }
-    void set (float v) { v = jlimit (0.0f, 1.0f, v); if (spec().get) spec().put (v); else param().setValueNotifyingHost (v); ed.proc.dirty = true; tell(); repaint(); }
+    void set (float v) { v = jlimit (0.0f, 1.0f, v); if (spec().get) spec().put (v); else param().setValueNotifyingHost (v); ed.proc.dirty = true; tell(); name(); repaint(); }
     void tell() { ed.say (spec().mapName, ed.knobText (index)); }
     CowEditor& ed; int index; bool held = false; float start = 0, last = -1, shown = 0; bool modulated = false; uint32 wheelAt = 0;
 };
@@ -47,7 +48,7 @@ struct CowEditor::Device : Component
         handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", W / 2 - 17.0f, fy, 22, 2, name, 0.5f); handText (g, "MOD", W - 92.0f, fy, 22, 2, name, 0.5f);
         {   // Hebel liegt quer: links zu, rechts auf, wie die Schublade. Beide Bilder im Uhrzeigersinn gedreht, damit das Licht von oben bleibt
             const auto& i = ed.proc.modOpen ? up : down; const float k = 56.0f / (float) i.getWidth(); g.setOpacity (1.0f); g.drawImageTransformed (i, AffineTransform::translation (-0.5f * (float) i.getWidth(), -0.5f * (float) i.getHeight()).scaled (k).rotated (MathConstants<float>::halfPi).translated (W - 60.0f, fy)); }
-        ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x + s.labelX, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
+        ed.paintPanel (g); for (auto& s : ed.specs) handText (g, ed.turning >= 0 && &s == &ed.specs[(size_t) ed.turning] ? ed.knobText (ed.turning) : s.label(), s.x + s.labelX, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
     }
     CowEditor& ed; std::unique_ptr<Drawable> title[2], minis, logo; Image up, down; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
 };
@@ -254,7 +255,7 @@ struct CowEditor::Drawer : Component
             auto* k = minis.add (new Mini (*this, s, w)); addAndMakeVisible (k); const float cx = w == Rate ? 295.0f : 349.0f, cy = rowY (s) + (w == Rate ? 47.0f : 37.0f);
             k->setBounds (Rectangle<float> (cx - k->radius, cy - k->radius, 2 * k->radius, 2 * k->radius).toNearestInt());
         }
-        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 356 : 158) - 22, 826, 44, 44); p->setTooltip (b ? "Switches all eight off and clears them." : "Rolls new modulations."); }
+        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { proc.mark (false); if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 356 : 158) - 22, 826, 44, 44); p->setTooltip (b ? "Switches all eight off and clears them." : "Rolls new modulations."); }
     }
     void tell (int s, int what)
     {
@@ -318,7 +319,7 @@ struct CowEditor::MapLayer : Component
             const float k = corner (s, b); if (i == over) { g.setColour (c.withAlpha (0.2f)); g.fillRoundedRectangle (b, k); } g.setColour (c.withAlpha (0.3f)); g.drawRoundedRectangle (b, k, 7); g.setColour (c); g.drawRoundedRectangle (b, k, i == over ? 4.0f : 2.5f);
         }
         const auto line = screenArea.reduced (3).removeFromBottom (27); g.setColour (plum); g.fillRect (line); const float y = line.getBottom() - 8; const String n = "MOD " + String (ed.mapping + 1); text (g, n, line.getX() + 10, y, yellow, 20);
-        text (g, over < 0 ? milk >= 0 ? ed.proc.targets[milk] : String ("CLICK A KNOB OR THE MILK") : ed.specs[(size_t) over].mapName, line.getX() + 20 + widthOf (pixel (20), n), y, mint, 20); text (g, "SHIFT ADDS   ESC CANCELS", line.getRight() - 10, y, rose, 20, 2);
+        text (g, over < 0 ? milk >= 0 ? ed.proc.targets[milk] : String ("CLICK A KNOB, A SLIDER OR THE MILK") : ed.specs[(size_t) over].mapName, line.getX() + 20 + widthOf (pixel (20), n), y, mint, 20); text (g, "SHIFT ADDS   ESC CANCELS", line.getRight() - 10, y, rose, 20, 2);
     }
     int inScreen (Point<float> q) const { const auto b = ed.screen->getBounds().toFloat(); return b.contains (q) ? ed.screenTarget (q - b.getPosition()) : -1; }
     void mouseMove (const MouseEvent& e) override { const int t = find (e.position), s = inScreen (e.position); if (t != over || s != milk) { over = t; milk = s; repaint(); } }
