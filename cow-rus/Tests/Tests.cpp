@@ -1,4 +1,5 @@
 #include <complex>
+#include <set>
 #include "CowTests.h"
 
 // Betrag bei f mit Hann-Fenster
@@ -107,6 +108,34 @@ int main (int argc, char** argv)
             p.cows = 1; click (sc, { 350, 236 }, { 350, 236 }); const bool gone = p.cows == 0; MemoryBlock mb; p.getStateInformation (mb); p.cows = 1; p.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (gone && p.cows == 0, "COWS schaltet und bleibt im Projekt"); re.setCows (true); const int was = p.presetIndex; click (sc, { 40, 20 }, { 40, 20 }); const int up = p.presetIndex; click (sc, { 16, 20 }, { 16, 20 }); CHECK (up == (was + 1) % p.numPresets() && p.presetIndex == was, "Preset-Pfeile"); const int narrow = e->getWidth(); re.toggleDrawer(); CHECK (e->getWidth() > narrow + 100 && e->getHeight() > 0, "Schublade klappt nach rechts auf (" << narrow << " -> " << e->getWidth() << ")"); re.toggleDrawer(); CHECK (e->getWidth() == narrow, "und wieder zu");
             std::function<void (Component&)> tips = [&] (Component& c) { if (auto* t = dynamic_cast<TooltipClient*> (&c)) { const auto x = t->getTooltip(); if (x.length() > 125) CHECK (false, "Hinweis zu lang: " << x); if (dynamic_cast<cowui::Press*> (&c) && x.isEmpty()) CHECK (false, "Hinweis fehlt: " << c.getTitle()); } for (auto* k : c.getChildren()) tips (*k); }; tips (*e);
         }
+    }
+    {   // Was Apples auval mit der AU macht: jede Abtastrate, krumme Blockgroessen, alle Kanalwege, Regler an den Anschlaegen, Reset mittendrin, Zustand sichern
+        AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_AudioUnit); RusProcessor a; AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_VST3); RusProcessor v; AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_Undefined);
+        auto way = [] (int i, int o) { AudioProcessor::BusesLayout l; l.inputBuses.add (i == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); l.outputBuses.add (o == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); return l; };
+        CHECK (a.checkBusesLayoutSupported (way (1, 2)) && ! a.checkBusesLayoutSupported (way (2, 1)), "AU: Mono hinein, Stereo heraus"); CHECK (! v.checkBusesLayoutSupported (way (1, 2)) && v.checkBusesLayoutSupported (way (2, 2)) && v.checkBusesLayoutSupported (way (1, 1)), "VST3: Kanaele wie bisher");
+        bool good = true, loud = true, wide = true, kept = true; Random r (7);
+        for (double rate : { 11025.0, 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (auto io : { std::pair<int, int> { 1, 1 }, { 1, 2 }, { 2, 2 } }) for (int block : { 1, 64, 137, 512, 4096 })
+        {
+            good &= a.setBusesLayout (way (io.first, io.second)); a.setRateAndBufferSizeDetails (rate, block); a.prepareToPlay (rate, block); for (auto* q : a.getParameters()) q->setValueNotifyingHost (q->getDefaultValue()); a.loadPreset (0);
+            float m = 0, side = 0; const int todo = block == 1 ? 4000 : jmax (8, (int) (rate / 3) / block); double ph = 0;
+            for (int i = 0; i < todo; ++i)
+            {
+                if (i == todo / 2) a.prepareToPlay (rate, block);
+                if (i > todo / 2) for (auto* q : a.getParameters()) if (r.nextInt (40) == 0) q->setValueNotifyingHost (r.nextInt (3) == 0 ? r.nextFloat() : (float) r.nextInt (2));
+                AudioBuffer<float> b (io.second, block); for (int c = 0; c < io.second; ++c) for (int k = 0; k < block; ++k) b.setSample (c, k, c < io.first ? 0.3f * (float) std::sin (ph + k * 2764.6 / rate) : 7.0f); ph += block * 2764.6 / rate;   // der leere Kanal enthaelt Muell
+                MidiBuffer mb; a.processBlock (b, mb); for (int c = 0; c < io.second; ++c) for (int k = 0; k < block; ++k) { const float x = b.getSample (c, k); good &= std::isfinite (x) && std::abs (x) < 16; if (i < todo / 2) { m = jmax (m, std::abs (x)); if (c == 1) side = jmax (side, std::abs (x - b.getSample (0, k))); good &= std::abs (x) < 3; } }
+            }
+            loud &= m > 0.01f; if (io.second == 2 && block > 1) wide &= side > 0.01f;
+        }
+        CHECK (good, "AU: alle Abtastraten, Blockgroessen und Kanalwege liefern saubere Werte"); CHECK (loud, "AU: ueberall kommt Ton"); CHECK (wide, "AU: auch aus Mono wird es breit");
+        {   // Mono hinein klingt genau wie Stereo mit zwei gleichen Seiten
+            RusProcessor o; a.setBusesLayout (way (1, 2)); for (auto* q : { &a, &o }) { q->setRateAndBufferSizeDetails (48000, 512); q->loadPreset (3); q->prepareToPlay (48000, 512); } a.setParam ("dust", 0); o.setParam ("dust", 0); float d = 0; double ph = 0;
+            for (int i = 0; i < 100; ++i) { AudioBuffer<float> x (2, 512), y (2, 512); for (int k = 0; k < 512; ++k) { const float s = 0.3f * (float) std::sin (ph += 0.03); x.setSample (0, k, s); x.setSample (1, k, 9); y.setSample (0, k, s); y.setSample (1, k, s); } MidiBuffer mb; a.processBlock (x, mb); o.processBlock (y, mb); for (int c = 0; c < 2; ++c) for (int k = 0; k < 512; ++k) d = jmax (d, std::abs (x.getSample (c, k) - y.getSample (c, k))); }
+            CHECK (d < 1.0e-6f, "AU: Mono hinein klingt wie zwei gleiche Seiten (" << d << ")");
+        }
+        for (int t = 0; t < 5; ++t) { for (auto* q : a.getParameters()) q->setValueNotifyingHost (r.nextFloat()); MemoryBlock mb; a.getStateInformation (mb); RusProcessor o; o.setStateInformation (mb.getData(), (int) mb.getSize()); for (int i = 0; i < a.getParameters().size(); ++i) { auto* q = dynamic_cast<RangedAudioParameter*> (a.getParameters()[i]); auto* w = dynamic_cast<RangedAudioParameter*> (o.getParameters()[i]); kept &= std::abs (q->convertFrom0to1 (q->getValue()) - w->convertFrom0to1 (w->getValue())) < 1.0e-4f; } }
+        CHECK (kept, "AU: gesicherter Zustand kommt vollstaendig zurueck");
+        std::set<int> nums; std::set<String> names; for (auto* q : a.getParameters()) { nums.insert (static_cast<AudioProcessorParameterWithID*> (q)->paramID.hashCode()); names.insert (q->getName (64)); } CHECK ((int) nums.size() == a.getParameters().size(), "AU: jeder Parameter hat eine eigene Nummer (" << nums.size() << ")"); CHECK ((int) names.size() == a.getParameters().size(), "AU: und einen eigenen Namen");
     }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

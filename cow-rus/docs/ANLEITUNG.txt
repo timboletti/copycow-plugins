@@ -1,9 +1,11 @@
-COPYCOW COW-RUS 1.4.0
+COPYCOW COW-RUS 1.5.0
 Say no to mono
 
 INSTALLIEREN
-"CC COW-RUS 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+"CC COW-RUS 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+im Effekt-Slot unter Audio Units, COPYCOW. Auf einer Monospur in Logic "Mono->Stereo"
+waehlen, sonst bleibt es mono. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 SOFORT LOSLEGEN

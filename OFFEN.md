@@ -14,7 +14,7 @@ Jedes Plugin gibt es als VST3 und AU, geprueft mit `auval`. Regeln: README, Absc
 moo-bius ist ein Effekt mit MIDI-Eingang (`aumf`), lactic-acid gibt MIDI aus (erst Tim fragen).
 cow-lapse 1.2.0 ist schon in Arbeit (Zweig `cow-lapse-au`).
 
-Offen: cow-lapse, cow-rus, cowa-bongo, dub-bull, fat-cow, hay-hat, herd-again, lactic-acid, mad-cow, milky-way,
+Offen: cow-lapse, cowa-bongo, dub-bull, fat-cow, hay-hat, herd-again, lactic-acid, mad-cow, milky-way,
 moo-bius, moochla, pan-cow, rumi-nate, tri-moo
 
 ## Schalter fuer Animationen
@@ -52,7 +52,7 @@ hinter einer feinen Linie, die kleinen Bleche haben keine Schrauben. **Alte Proj
 `AcidProcessor::convert` (`lactic-acid/Source/Processor.cpp`). Vorlage: `lactic-acid/Source/CowUi.cpp`, `CowCore.h`,
 `milkshake.h`, Layout `lactic-acid/design/layout_schublade.json`. Kit: `MILKSHAKE.md`, Abschnitt "Stand 28.12.2026".
 
-Offen: cow-rus, mooseq, mouh-saic, pump-house, rumi-nate
+Offen: mooseq, mouh-saic, pump-house, rumi-nate
 
 ## COW-Schalter ohne geoeffnetes Fenster (Fehler, gefunden bei DEJA-MOO 1.3.0)
 

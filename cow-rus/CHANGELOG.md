@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+- On a mono track in Logic Pro, choose Mono to Stereo to get the full width
+
 ## 1.4.0 (2026-12-29)
 ### New
 - DRUNK, STONED and SPACED OUT each have their own knob next to the switch, instead of one AMOUNT for all three. MILK-SHAKE can move each one on its own

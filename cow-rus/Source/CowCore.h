@@ -79,12 +79,15 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout& l) const override
     {
-        const auto o = l.getMainOutputChannelSet(); return (o == juce::AudioChannelSet::stereo() || o == juce::AudioChannelSet::mono()) && l.getMainInputChannelSet() == o;
+        const auto o = l.getMainOutputChannelSet(), i = l.getMainInputChannelSet(); const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
+        if (wrapperType == wrapperType_AudioUnit && i == mono && o == stereo) return true;   // Monospur in Logic: mono hinein, breit heraus. Nur in der AU, die VST3 bleibt wie sie war
+        return (o == stereo || o == mono) && i == o;
     }
     void processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) override
     {
         juce::ScopedNoDenormals noDenormals; midi.clear();
         const int total = audio.getNumSamples(); if (total == 0 || audio.getNumChannels() == 0) return;
+        if (getMainBusNumInputChannels() == 1 && audio.getNumChannels() > 1) audio.copyFrom (1, 0, audio, 0, 0, total);
         double bpm = 120, ppq = 0; bool playing = false;
         if (auto* ph = getPlayHead()) if (auto p = ph->getPosition())
         {
