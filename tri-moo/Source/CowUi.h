@@ -7,7 +7,7 @@
 namespace cowui
 {
 using namespace juce;
-constexpr int W = 1280, drawerHeight = 376;
+constexpr int W = 1280, MW = 424, MH = 924, gap = 6;   // MW x MH: Schublade, klappt rechts auf und ist so hoch wie das Geraet
 const Colour ink (0xff14110f), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffb3a6ea), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
@@ -130,6 +130,7 @@ public:
     void addKnob (KnobSpec);
     void addPress (Rectangle<int>, const String& name, std::function<void()>, const String& tip = {});
     void finish();                                 // nach allen Reglern aufrufen
+    static void tag (Graphics&, const String&, float x, float y);   // Schild auf einer Platte
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
     void say (const String& a, const String& b) { screen->message (a, b); }

@@ -8,7 +8,7 @@ static const char* const knobNames[kPerCow] = { "Tune", "Harmo", "Timbre", "Morp
 static String shown (int k) { return k == Aux ? String ("Blend") : String (knobNames[k]); }
 const StringArray& TriProcessor::own()
 {
-    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (int k = 0; k < kPerCow; ++k) s.add (String (c) + " " + shown (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); for (auto* c : kCowNames) s.add (String (c) + " PAN"); s.add ("WIDE"); return s; }(); return a;
+    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (int k = 0; k < kPerCow; ++k) s.add (String (c) + " " + shown (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); for (auto* c : kCowNames) s.add (String (c) + " PAN"); s.add ("WIDE"); for (auto* c : kCowNames) s.add (String (c) + " ATTACK"); s.add ("COW CHASE"); s.add ("CALF CHASE"); s.add ("MASTER"); jassert (s.size() == kTargets); return s; }(); return a;
 }
 
 static CowProcessor::Layout makeLayout()
@@ -101,8 +101,23 @@ String TriProcessor::patchName (int bank, float harmo) const { const int i = jli
 
 void TriProcessor::saveExtra (ValueTree& s) const
 {
-    if (moves >= 0) s.setProperty ("moves", moves, nullptr); s.setProperty ("format", 2, nullptr); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
+    if (moves >= 0) s.setProperty ("moves", moves, nullptr); s.setProperty ("format", 3, nullptr); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
     for (int c = 0; c < 3; ++c) { s.removeProperty ("slot" + String (c + 1), nullptr); if (bankText[(size_t) c].isNotEmpty()) s.setProperty ("dx7_" + String (c + 1), bankText[(size_t) c], nullptr); }
+}
+// Projekte bis 2.0.1: 16 statt 30 Notenwerte, NEXT RATE und NEXT DEPTH statt aller acht, und AUX hiess bis 1.4.0 so
+void TriProcessor::convert (ValueTree& s)
+{
+    if ((int) s.getProperty ("format", 1) >= 3) return; constexpr int oldOwn = 30;
+    auto at = [&s] (const String& id) { return s.getChildWithProperty ("id", id); }; auto put = [&] (const String& id, float v) { auto c = at (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
+    for (int k = 0; k < 8; ++k)
+    {
+        const String id = "mod" + String (k + 1); const int next = (k + 1) % 8;
+        if (auto c = at (id + "Rate"); c.isValid()) if (auto y = at (id + "Sync"); ! y.isValid() || (float) y["value"] > 0.5f) c.setProperty ("value", milkshake::rateFromV1 ((float) c["value"]), nullptr);
+        if (auto c = at (id + "Target"); c.isValid()) { const int t = roundToInt ((float) c["value"]); if (t >= oldOwn) c.setProperty ("value", (float) (numOwn + next + (t > oldOwn ? 8 : 0)), nullptr); }
+        for (int c = 0; c < 3; ++c) if (auto q = at (id + "To" + String (kCowNames[c]) + "AUX"); q.isValid()) { put (cellId (k, c * kPerCow + Aux), (float) q["value"]); s.removeChild (q, nullptr); }
+        for (int d = 0; d < 2; ++d) if (auto c = at (id + (d ? "ToNEXTDEPTH" : "ToNEXTRATE")); c.isValid()) { put (cellId (k, numOwn + 8 * d + next), (float) c["value"]); s.removeChild (c, nullptr); }
+        put (id + "Range", 0);
+    }
 }
 void TriProcessor::loadExtra (const ValueTree& s)
 {

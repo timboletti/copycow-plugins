@@ -1,10 +1,21 @@
 # Changelog
 
-## 2.0.1 (2026-12-28)
+## 2.1.0 (2026-12-29)
+
+### New
+- MILK-SHAKE opens on the right now, with tall curves and every modulator next to its own knobs
+- MILK-SHAKE: every modulator can move RATE and DEPTH of every other one, and a slider makes it up to four times stronger
+- MILK-SHAKE: 30 note values instead of 16, from 8 bars to 1/64, with odd ones like 5/8 and 7/16. Click the time for the list
+- ATTACK, CHASE and MASTER can be modulated
 
 ### Changed
+- The level meter has its own display at the top, as wide as one cow
+- Two screws per plate instead of four, small signs say what each plate is for, and there is more room between the knobs
 - COWS off hides the cows completely. The waves, the keys and the meter stay
 - The waves sit in the middle of the picture
+
+### Fixed
+- Extra MILK-SHAKE targets on AUX, now called BLEND, got lost in projects from 1.4.0 and older
 
 ## 2.0.0 (2026-12-28)
 

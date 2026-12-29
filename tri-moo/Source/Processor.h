@@ -20,7 +20,8 @@ public:
     void applyPreset (int) override;
     void randomise() override;
     bool calmTarget (int t) const override { return t < 24 && (t % 8 == trimoo::Tune || t % 8 == trimoo::Decay); }
-    bool skipTarget (int t) const override { return t < 24 && t % 8 == trimoo::Level; }
+    bool skipTarget (int t) const override { return (t < 24 && t % 8 == trimoo::Level) || t == trimoo::kMasterTarget; }
+    void convert (juce::ValueTree&) override;
     void saveExtra (juce::ValueTree&) const override;
     void loadExtra (const juce::ValueTree&) override;
     juce::AudioProcessorEditor* createEditor() override;

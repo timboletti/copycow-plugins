@@ -32,7 +32,7 @@ Schild, das sagt, wozu sie da ist, und mehr Luft zwischen Schild, Regler und Sch
 gerendert werden. Vorlage: MOO-BIUS 1.2.1, Schild in `CowEditor::tag` (`moo-bius/Source/CowUi.cpp`).
 Aendert sich dabei die Aufteilung, erst Tim ein Mockup zeigen. Kit-Abschnitt: "Schilder auf den Platten".
 
-Offen: deja-moo, milky-way, mooseq, mouh-saic, mouhve-over, pump-house, tri-moo
+Offen: deja-moo, milky-way, mooseq, mouh-saic, mouhve-over, pump-house
 
 ## MILK-SHAKE nach dem neuen Standard
 
@@ -43,4 +43,4 @@ hinter einer feinen Linie, die kleinen Bleche haben keine Schrauben. **Alte Proj
 `AcidProcessor::convert` (`lactic-acid/Source/Processor.cpp`). Vorlage: `lactic-acid/Source/CowUi.cpp`, `CowCore.h`,
 `milkshake.h`, Layout `lactic-acid/design/layout_schublade.json`. Kit: `MILKSHAKE.md`, Abschnitt "Stand 28.12.2026".
 
-Offen: cow-lapse, cow-rus, deja-moo, milky-way, mooseq, mouh-saic, pump-house, rumi-nate, tri-moo
+Offen: cow-lapse, cow-rus, deja-moo, milky-way, mooseq, mouh-saic, pump-house, rumi-nate

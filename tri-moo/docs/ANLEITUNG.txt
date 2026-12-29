@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 2.0.1
+COPYCOW TRI-MOO 2.1.0
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 2.0.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 2.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -37,7 +37,7 @@ FILTER, DRIVE   auf der Summe
 WIDE      macht alle drei zusammen breit. Die Tiefen bleiben dabei in der Mitte, und in
           Mono klingt es wie ohne WIDE
 CHASE     jeder Schlag vom BULL duckt COW und CALF, fuer beide einzeln einstellbar
-MASTER    Gesamtlautstaerke, Doppelklick: 0 dB, ganz rechts +6 dB. Die Anzeige daneben zeigt links
+MASTER    Gesamtlautstaerke, Doppelklick: 0 dB, ganz rechts +6 dB. Der Pegel ganz oben zeigt links
           und rechts. Wird das letzte Feld rot, ist es zu laut. Anklicken nennt die lauteste Stelle.
           Presets und RANDOM lassen MASTER stehen
 
@@ -50,7 +50,9 @@ Klangliste LOAD DX7 BANK, oder eine .syx mit 32 Klaengen auf das Display ziehen.
 im Ableton-Projekt mitgespeichert.
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+MOD unten rechts klappt die Schublade rechts auf. MAP anklicken, dann einen Regler.
+Auf die Zeit klicken oeffnet die Liste aller Notenwerte. Der Schieber neben DEPTH verstaerkt bis auf 400 %.
+Jeder Modulator kann auch RATE und DEPTH von jedem anderen bewegen. GRID zeigt alles als Tabelle.
 BULL HIT, COW HIT und CALF HIT sind Huellkurven, die jeder Schlag dieser Kuh ausloest.
 Das Ziel COLOR macht den Ausklang heller oder dunkler.
 

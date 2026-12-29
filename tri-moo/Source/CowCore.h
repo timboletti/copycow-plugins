@@ -10,23 +10,23 @@ class CowProcessor : public juce::AudioProcessor
 public:
     using Layout = juce::AudioProcessorValueTreeState::ParameterLayout;
 
-    // own: eigene Ziele der Modulation, NEXT RATE und NEXT DEPTH kommen von selbst dazu
+    // own: eigene Ziele der Modulation, RATE und DEPTH aller acht Modulatoren kommen von selbst dazu
     CowProcessor (Layout layout, const juce::String& tag, const juce::StringArray& own, juce::uint32 pitchTargets)
         : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-          apvts (*this, nullptr, tag, std::move (layout)), targets (withNext (own)), numOwn (own.size()), pitchMask (pitchTargets)
+          apvts (*this, nullptr, tag, std::move (layout)), targets (withMods (own)), numOwn (own.size()), pitchMask (pitchTargets)
     {
         auto raw = [this] (const juce::String& id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
         for (int s = 0; s < 8; ++s)
         {
             const juce::String id = "mod" + juce::String (s + 1); auto& m = mods[(size_t) s];
-            m.shape = raw (id + "Shape"); m.rate = raw (id + "Rate"); m.depth = raw (id + "Depth"); m.target = raw (id + "Target"); m.sync = raw (id + "Sync"); m.on = raw (id + "On");
+            m.shape = raw (id + "Shape"); m.rate = raw (id + "Rate"); m.depth = raw (id + "Depth"); m.target = raw (id + "Target"); m.sync = raw (id + "Sync"); m.on = raw (id + "On"); m.range = raw (id + "Range");
             for (int t = 0; t < targets.size(); ++t) m.extra[(size_t) t] = raw (cellId (s, t));
         }
         engineMod.prepare (numOwn, pitchMask);
     }
 
     //==============================================================================
-    static juce::StringArray withNext (juce::StringArray a) { a.add ("NEXT RATE"); a.add ("NEXT DEPTH"); return a; }
+    static juce::StringArray withMods (juce::StringArray a) { for (auto* w : { " RATE", " DEPTH" }) for (int s = 1; s < 9; ++s) a.add ("MOD" + juce::String (s) + w); return a; }
     static juce::AudioParameterFloatAttributes percent()
     {
         return juce::AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 100.0f)); })
@@ -39,13 +39,13 @@ public:
     static void addMods (Layout& l, const juce::StringArray& own, const std::array<int, 8>& firstTarget)
     {
         juce::StringArray shapes; for (auto* n : milkshake::kShapeNames) shapes.add (n);
-        const auto all = withNext (own); const int shape[] = { 0, 6, 10, 5, 6, 0, 11, 9 };
+        const auto all = withMods (own); const int shape[] = { 0, 6, 10, 5, 6, 0, 11, 9 };
         for (int s = 0; s < 8; ++s)
         {
             const juce::String id = "mod" + juce::String (s + 1), name = "Mod " + juce::String (s + 1) + " ";
-            choice (l, id + "Shape", name + "Shape", shapes, shape[s]); knob (l, id + "Rate", name + "Rate", 8.0f / 15.0f);
+            choice (l, id + "Shape", name + "Shape", shapes, shape[s]); knob (l, id + "Rate", name + "Rate", 17.0f / 29.0f);
             l.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id + "Depth", 1 }, name + "Depth", juce::NormalisableRange<float> (-1, 1), 0.0f, percent()));
-            choice (l, id + "Target", name + "Target", all, firstTarget[(size_t) s]); flag (l, id + "Sync", name + "Sync", true); flag (l, id + "On", name + "On", true);
+            choice (l, id + "Target", name + "Target", all, firstTarget[(size_t) s]); flag (l, id + "Sync", name + "Sync", true); flag (l, id + "On", name + "On", true); choice (l, id + "Range", name + "Range", { "100%", "200%", "300%", "400%" }, 0);
             for (auto& t : all) l.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { cellIdFor (s, t), 1 }, name + "to " + t, juce::NormalisableRange<float> (-1, 1), 0.0f, percent()));
         }
     }
@@ -59,6 +59,7 @@ public:
     virtual void randomise() = 0;
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
+    virtual void convert (juce::ValueTree&) {}                               // alte Projekte umschreiben, bevor sie geladen werden
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
     virtual int numPresets() const = 0;
@@ -86,13 +87,15 @@ public:
         milkshake::Settings m; const int nT = targets.size();
         for (size_t s = 0; s < 8; ++s)
         {
-            auto& p = mods[s]; auto& q = m.slot[s]; q.shape = juce::jlimit (0, milkshake::kNumShapes - 1, juce::roundToInt (p.shape->load())); q.rate = p.rate->load(); q.depth = p.depth->load(); q.sync = p.sync->load() > 0.5f;
+            auto& p = mods[s]; auto& q = m.slot[s]; q.shape = juce::jlimit (0, milkshake::kNumShapes - 1, juce::roundToInt (p.shape->load())); q.rate = p.rate->load(); q.depth = p.depth->load(); q.sync = p.sync->load() > 0.5f; q.range = 1 + juce::jlimit (0, 3, juce::roundToInt (p.range->load()));
             q.target = juce::jlimit (0, nT - 1, juce::roundToInt (p.target->load())); for (int t = 0; t < nT; ++t) q.extra[t] = p.extra[(size_t) t]->load();
             if (forAudio && p.on->load() < 0.5f) { q.depth = 0; for (auto& e : q.extra) e = 0; }
         }
         return m;
     }
-    void clearMods() { for (int s = 0; s < 8; ++s) { setParam ("mod" + juce::String (s + 1) + "Depth", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); } }
+    void clearMods() { for (int s = 0; s < 8; ++s) { setParam ("mod" + juce::String (s + 1) + "Depth", 0); setParam ("mod" + juce::String (s + 1) + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); } }
+    // meist gerade und Triolen, jeder vierte Wurf etwas Krummes
+    double syncBeats() { static const double plain[] = { 32, 16, 8, 4, 3, 2, 1.5, 4.0 / 3, 1, 0.75, 2.0 / 3, 0.5, 1.0 / 3, 0.25 }, odd[] = { 12, 6, 5, 3.5, 2.5, 1.75, 1.25, 0.875, 0.375 }; return random.nextInt (4) == 0 ? odd[random.nextInt (9)] : plain[random.nextInt (14)]; }
     void randomiseMods()
     {
         clearMods(); std::vector<int> pool; for (int t = 0; t < numOwn; ++t) if (! skipTarget (t)) pool.push_back (t);
@@ -103,7 +106,7 @@ public:
             const juce::String id = "mod" + juce::String (s + 1); const int t = pool[(size_t) s % pool.size()]; float d = 0.2f + 0.55f * random.nextFloat();
             if (calmTarget (t)) d *= 0.6f; if (random.nextFloat() < 0.35f) d = -d; if (s >= active) d = 0; const bool sync = random.nextFloat() < 0.75f;
             setParam (id + "Shape", (float) random.nextInt (milkshake::kNumShapes)); setParam (id + "Sync", sync ? 1.0f : 0.0f);
-            setParam (id + "Rate", sync ? (float) random.nextInt (14) / 15.0f : 0.2f + 0.45f * random.nextFloat()); setParam (id + "Target", (float) t); setParam (id + "Depth", d); setParam (id + "On", 1);
+            setParam (id + "Rate", sync ? milkshake::rateForBeats (syncBeats()) : 0.2f + 0.45f * random.nextFloat()); setParam (id + "Target", (float) t); setParam (id + "Depth", d); setParam (id + "On", 1);
         }
         dirty = true;
     }
@@ -123,7 +126,7 @@ public:
     void setStateInformation (const void* data, int size) override
     {
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
-        auto s = juce::ValueTree::fromXml (*xml); apvts.replaceState (s);
+        auto s = juce::ValueTree::fromXml (*xml); convert (s); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = juce::jmax (0, findPreset (presetName));   // gibt es das Preset nicht mehr, bleiben Name und Regler, nur < und > fangen vorn an
         dirty = s.getProperty ("dirty", false);
         look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
@@ -147,7 +150,7 @@ public:
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
 
 protected:
-    struct ModParams { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on; std::array<std::atomic<float>*, milkshake::kMaxTargets> extra; };
+    struct ModParams { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on, *range; std::array<std::atomic<float>*, milkshake::kMaxTargets> extra; };
     std::array<ModParams, 8> mods {};
     std::array<std::atomic<float>, milkshake::kMaxTargets> offsets {}; std::array<float, milkshake::kMaxTargets> current {};
     double rate = 44100; float envelope = 0; int chunkPos = 0;
