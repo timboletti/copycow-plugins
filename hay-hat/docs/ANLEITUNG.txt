@@ -1,0 +1,77 @@
+COPYCOW HAY-HAT 1.0.0
+Tss tss moo
+
+INSTALLIEREN
+"CC HAY-HAT 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+Eine offene und eine geschlossene Hihat mit eingebautem Sequencer. Auf eine MIDI-Spur legen
+und den Song starten, die Hats laufen im Takt mit. Noten braucht es dafuer keine.
+Bleibt die Maus kurz auf einem Regler stehen, erscheint eine Erklaerung.
+
+DIE BEIDEN HATS
+Nase       der Typ. Drehen oder klicken, dann stehen alle neun im Display
+           808, 909, 606, SWEAT (Sampler), SILK (Sinus), DUST (Band), BRASS (Metall), TIN (Spielzeug), RIDE
+TUNE       Tonhoehe
+DECAY      wie lange sie klingt
+COLOR      links Metall, rechts Rauschen
+DIRT       Zerre, nur offen
+TAK        der Stock auf dem Becken, nur geschlossen
+WIDE       eine zweite, leicht andere Hat dazu, eine links, eine rechts. Mono bleibt heil
+LEVEL      Lautstaerke der Hat
+
+DIE TASTEN
+Klick                an, aus
+hoch, runter ziehen  Lautstaerke, ganz oben ist ein Accent
+seitlich ziehen      malen oder radieren
+Rechtsklick, Shift oder lange halten: Roll mit 2, 3 oder 4 Schlaegen
+
+RUN, IM DISPLAY
+Jede Hat hat ihr eigenes Feld. NEW RUN wuerfelt nur diese Hat, BUSY macht sie dichter,
+der Name davor waehlt die Art. CLEAR leert die Reihe.
+
+GROOVE
+SWING      50 bis 68 %
+HUMAN      kleine Unterschiede in Timing und Lautstaerke
+CHOKE      an: die geschlossene daempft die offene
+
+MOVE, IM TAKT
+SWIRL      Phaser, viel auf der offenen, wenig auf der geschlossenen. Mit WIDE geht er auseinander
+GRAZE      DECAY und Helligkeit wandern, offen und geschlossen gegeneinander
+RATE       Dauer einer Runde: 3 Steps bis 8 Takte
+SHAPE      SINE, SAW UP, SAW DOWN, SQUARE, RANDOM, DRIFT
+
+MOOD
+DRUNK      torkelt um den Takt, Tonhoehe und Lautstaerke eiern
+STONED     haengt hinterher, klingt laenger und tiefer, vergisst mal was
+SPACED OUT Echos, die langsam durchs Stereobild kreisen
+
+FILL
+TYPE       ROLL, TRIPLETS, OPEN UP, BREAK, STUTTER
+EVERY      von selbst alle 8, 4, 2 Takte oder jeden Takt. Links ist aus
+GO         gedrueckt halten: Fill sofort
+
+LUCK UND OUTPUT
+WHAT       was RANDOM aendern darf: BEAT, BOTH oder SOUND
+RANDOM     wuerfelt
+LEVEL      Gesamtlautstaerke
+
+IM DISPLAY
+DRAG MIDI  in eine Spur ziehen: der Beat als MIDI, mit Groove und Mood. Danach SEQ ausschalten,
+           sonst spielt beides. Die Dateien liegen in Musik/COPYCOW/HAY-HAT
+SEQ        Sequencer an und aus. Aus spielen nur deine Noten: C, F# und G# geschlossen, D und A# offen
+COW        schickt die Kuh raus, dafuer erscheinen beide Hats als Welle
+Presets    < und > blaettern, Klick auf den Namen oeffnet alle 64
+
+Presets und RANDOM lassen MOVE, EVERY, CHOKE, LEVEL und SEQ in Ruhe.
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
+Ein Klick darauf zeigt die Neuerungen. HAY-HAT schaut hoechstens einmal am Tag nach,
+Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License). Der Klang ist eigener Code.

@@ -1,0 +1,81 @@
+// HAY-HAT, das Instrument: Parameter, Sequencer am Song, Noten, Presets, Speichern, MIDI zum Ziehen.
+#pragma once
+#include <atomic>
+#include <juce_audio_utils/juce_audio_utils.h>
+#include "Beat.h"
+
+class HayProcessor : public juce::AudioProcessor
+{
+public:
+    enum Knob { OType, OTune, ODecay, OColor, ODirt, OWide, OLevel, CType, CTune, CDecay, CColor, CTak, CWide, CLevel, Swing, Human, Swirl, Graze, RateK, ShapeK, Drunk, Stoned, Spaced, FillK, Every, What, Level, kKnobs };
+    static const char* knobId (int k) { static const char* const id[kKnobs] = { "otype", "otune", "odecay", "ocolor", "odirt", "owide", "olevel", "ctype", "ctune", "cdecay", "ccolor", "ctak", "cwide", "clevel", "swing", "human", "swirl", "graze", "rate", "shape", "drunk", "stoned", "spaced", "fill", "every", "what", "level" }; return id[k]; }
+    HayProcessor();
+
+    void prepareToPlay (double, int) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    hay::Settings settings() const; hay::Groove groove() const;
+    float raw (int k) const { return knob[(size_t) k]->load(); } int pick (int k) const { return juce::roundToInt (raw (k)); }
+    int typeId (int h) const { return hay::kType[juce::jlimit (0, hay::kTypes - 1, pick (h ? CType : OType))].id; }
+    double seconds (int h) const { return hay::lengthOf (h, typeId (h), raw (h ? CDecay : ODecay)); }
+    juce::String tell (int k) const;                       // Reglerstand als Text
+
+    // --- Muster ---
+    hay::Pattern pattern() const { const juce::SpinLock::ScopedLockType l (lock); return beat; }
+    template <typename F> void edit (F&& f) { { const juce::SpinLock::ScopedLockType l (lock); f (beat); } dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
+    void run (int h, bool fresh);                         // nur diese Hat, die andere bleibt
+    std::array<int, 2> style { 0, 0 }, seed { 1234, 4321 }; std::array<float, 2> busy { .5f, .7f };
+
+    void one (int h, float vel) { if (! rolling.load()) push ({ h, vel }); }   // ein Schlag aus der Oberflaeche
+    void taste();                                         // Kostprobe, wenn der Song steht: ein Takt, ohne Sequencer drei Schlaege
+    juce::File writeMidi() const;
+
+    int numBanks() const; int bankSize (int) const; juce::String bankName (int) const; juce::String presetTitle (int) const;
+    int bankStart (int b) const { int n = 0; for (int i = 0; i < b; ++i) n += bankSize (i); return n; }
+    int numPresets() const { return bankStart (numBanks()); }
+    int bankOf (int i) const { int b = 0; while (b + 1 < numBanks() && i >= bankStart (b + 1)) ++b; return b; }
+    void loadPreset (int); void randomise(); void audition() { taste(); }
+
+    void setParam (const juce::String& id, float value); void setKnob (int k, float v) { setParam (knobId (k), v); }
+    float value (const juce::String& id) const { return apvts.getRawParameterValue (id)->load(); }
+    bool on (const char* id) const { return value (id) > .5f; }
+
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    double getTailLengthSeconds() const override { return 8; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return "HATS"; }
+    void changeProgramName (int, const juce::String&) override {}
+
+    juce::AudioProcessorValueTreeState apvts;
+    int presetIndex = 0, look = 0, sizePercent = 90, cow = -1;   // cow: 1 zu sehen, 0 draussen, -1 noch nicht gewaehlt
+    juce::String presetName; bool dirty = false;
+
+    // Was gerade passiert, vom Audio-Thread zur Anzeige
+    struct Shown { int h = 0; float v = 0; int step = -1; };
+    std::array<Shown, 128> shows {}; juce::AbstractFifo fifo { 128 };
+    std::atomic<bool> rolling { false }, hosted { false }; std::atomic<double> songStep { 0 }, bpmNow { 120 }; std::array<std::atomic<float>, 2> peak {};
+private:
+    struct Tap { int h = 0; float v = 1; };
+    struct Due { double at = 0; juce::int64 src = 0; hay::Hit hit; bool shown = true; };
+    void push (Tap t) { int a, b, c, d; tapFifo.prepareToWrite (1, a, b, c, d); if (b > 0) taps[(size_t) a] = t; tapFifo.finishedWrite (b); }
+    void fire (const hay::Hit&, int step);
+    void schedule (double until);
+    float in (float a, float b) { return a + random.nextFloat() * (b - a); }
+
+    std::array<std::atomic<float>*, kKnobs> knob {}; std::atomic<float>*choke, *hold, *seq;
+    hay::Engine engine; mutable juce::SpinLock lock; hay::Pattern beat, mine; hay::Groove now;
+    std::array<Tap, 32> taps {}; juce::AbstractFifo tapFifo { 32 };
+    std::array<Due, 1024> queue; int queued = 0; double rate = 48000, expected = 0, inner = 0; juce::int64 nextStep = 0; int mode = 0; std::atomic<int> preview { 0 }; int previewSeen = 0; double previewEnd = 0;   // mode: 0 steht, 1 Song, 2 Kostprobe
+    juce::Random random;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HayProcessor)
+};

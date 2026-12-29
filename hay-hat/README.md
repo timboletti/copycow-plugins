@@ -1,0 +1,14 @@
+# CC HAY-HAT
+
+Hihat-Instrument mit Sequencer (VST3, macOS): offen und geschlossen, ohne MILK-SHAKE.
+
+- Bauen: `scripts/build_mac.sh --no-install` (Regeln in der README ganz oben)
+- `Source/Engine.h`: der ganze Klang, ohne JUCE. Doppelte Abtastrate, je Schlag eine Stimme, mit WIDE zwei. Alle Stimmen teilen sich einen Zufall, die Reihenfolge der `rnd()`-Aufrufe in `trigger` gehoert deshalb zum Klang
+- `Source/Beat.h`: aus Muster und Reglern werden Schlaege (`events`). Dieselbe Rechnung fuer Ton, Display und DRAG MIDI, haengt nur an Takt und Schritt. So klingt ein Export jedes Mal gleich
+- `Source/Processor.cpp`: plant einen halben Schritt voraus, damit DRUNK und HUMAN auch zu frueh kommen koennen, ohne Latenz. Warteschlange in Schritten statt Samples, Tempowechsel und Loops gehen dadurch von selbst
+- Steht der Song, spielt `preview` einen Takt als Kostprobe, GO laeuft, solange man drueckt
+- MIDI: C, F# und G# sind die geschlossene, D und A# die offene, in jeder Oktave
+- MOVE, FILL EVERY, CHOKE, LEVEL und SEQ bleiben bei Presets und RANDOM stehen
+- `Source/Presets.h`: Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen
+- Beschriftung schwarz direkt auf dem Blech, ohne schwarze Schilder (Tim, 29.12.2026)
+- `Source/CowUi.*`: Geruest aus BUCK-IT. `design/layout_geraet.json`: Layout fuer `render_device.py`
