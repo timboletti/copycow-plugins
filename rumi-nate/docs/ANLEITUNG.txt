@@ -1,9 +1,11 @@
-COPYCOW RUMI-NATE 1.4.2
+COPYCOW RUMI-NATE 1.4.3
 Four stomachs, no hurry
 
 INSTALLIEREN
-"CC RUMI-NATE 1.4.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+"CC RUMI-NATE 1.4.3 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+RUMI-NATE steht dort bei den Effekten unter Audio Units, COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 DIE VIER MAEGEN

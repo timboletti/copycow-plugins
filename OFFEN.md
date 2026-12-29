@@ -13,7 +13,7 @@ Genaueres steht in `project/designpack/DESIGN.md` im Artifact "Copycow Plugins D
 Jedes Plugin gibt es als VST3 und AU, geprueft mit `auval`. Regeln: README, Abschnitt "Immer VST3 und AU".
 cow-lapse 1.2.0 ist schon in Arbeit (Zweig `cow-lapse-au`).
 
-Offen: cow-lapse, cowa-bongo, dub-bull, rumi-nate
+Offen: cow-lapse, cowa-bongo, dub-bull
 
 ## Schalter fuer Animationen
 

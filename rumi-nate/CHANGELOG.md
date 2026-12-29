@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+
 ## 1.4.2 (2026-12-28)
 ### Changed
 - Two screws per plate instead of four, and the small black signs match the other COPYCOW plugins
