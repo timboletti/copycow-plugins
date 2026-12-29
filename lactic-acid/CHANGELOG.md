@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 (2026-12-29)
+### New
+- INPUT has a third position, CHORD. Hold a chord and the line plays its notes, rhythm, accents and slides stay. The last chord stays until you play a new one, a single key shifts the line as before
+- Direction: play the line forward, backward or back and forth
+- START picks the step the line begins with, RESET starts it over every 1 to 16 bars
+### Changed
+- The MIDI position of INPUT is called NOTES now, because CHORD listens to MIDI too
+### Fixed
+- A key that shifts the line now counts for the step it is played on, not only for the next one
+
 ## 1.6.0 (2026-12-29)
 ### New
 - INPUT switch with SEQ and MIDI. On MIDI the sequencer rests, its display dims and your own notes play the synth, also while the song is running

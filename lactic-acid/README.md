@@ -19,4 +19,6 @@ Acid-Sequencer mit eigenem Synth (VST3 und AU, macOS). Spielt selbst, schickt No
 - Taktwerte von ECHO und PHASER: Presets zaehlen nach der alten Liste aus 1.0.0 (`kEchoV1`, `kSweepV1`), Projekte mit `timings` unter 5 werden beim Laden umgerechnet
 - Exemplare (`kUnit`): letzte Zahl ist der Lautheitsausgleich, nach Aenderungen neu messen
 - Kein Schalter fuer Animationen: Tim will hier keinen, die Kuh gehoert immer dazu (28.12.2026)
-- INPUT (`input`): SEQ oder MIDI. Bei MIDI laeuft der Sequencer nicht, Tasten spielen den Synth direkt. `synth` (bis 1.5 der Schalter MIDI/SYNTH) hat keinen Schalter mehr, bleibt aber fuer alte Automationen
+- INPUT (`input`): 0 SEQ, 1 NOTES, 2 CHORD (Reihenfolge nie aendern, 1 hiess in 1.6 MIDI). CHORD: ab drei Tasten, `readChord`, Grundton der Line wird der Grundton des Akkords, jeder Ton faellt auf den naechsten Akkordton (`Play::above0`). Die Tonhoehe steht erst in `fire` fest, damit ein Akkord auf dem Schlag sofort gilt
+- Richtung, START und RESET: `walk` in `Seq.h`. Ohne sie laeuft exakt der alte Weg (`Play::plain`)
+- Bei NOTES laeuft der Sequencer nicht, Tasten spielen den Synth direkt. `synth` (bis 1.5 der Schalter MIDI/SYNTH) hat keinen Schalter mehr, bleibt aber fuer alte Automationen

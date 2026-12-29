@@ -53,21 +53,23 @@ public:
     // Was gerade passiert, vom Audio-Thread zur Anzeige
     struct Show { enum Kind { StepNow, Changed } kind = StepNow; int pattern = 0, i = 0, ti = 0, base = 0, ghost = -1; bool on = false, acc = false, slide = false; };
     std::array<Show, 64> shows {}; juce::AbstractFifo fifo { 64 };
-    std::atomic<bool> running { false }; std::atomic<int> played { -1 }; std::atomic<double> bpmNow { 120 }, turnNow { 0 };
+    std::atomic<bool> running { false }; std::atomic<int> played { -1 }, chord { 0 };   // chord: letzter Akkord, Maske der Tonklassen, Grundton ab Bit 12
+    std::atomic<double> bpmNow { 120 }, turnNow { 0 };
     acid::Engine engine;
 
 private:
-    struct Event { enum Kind { On, Off, Shown } kind = On; juce::int64 at = 0; int note = 0, id = 0; bool acc = false, slide = false, ahead = false; Show show; };
+    struct Event { enum Kind { On, Off, Shown } kind = On; juce::int64 at = 0; int note = 0, id = 0, tone = -1, sh = 0; bool acc = false, slide = false, ahead = false; Show show; };
     void add (const Event& e) { if (queued < (int) queue.size()) queue[(size_t) queued++] = e; }
     void schedule (double ppq, double perSample, int n, const acid::Play&);
     void fire (const Event&, juce::MidiBuffer&, int at);
     void silence (juce::MidiBuffer&, int at);
+    void readChord();
     void touched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     std::array<std::atomic<float>*, acid::kTargets> knobs {};
-    struct { std::atomic<float>*square, *subSquare, *synth, *input, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *hold, *moo, *unit, *vol, *div; } p {};
+    struct { std::atomic<float>*square, *subSquare, *synth, *input, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *hold, *moo, *unit, *vol, *div, *dir, *start, *reset; } p {};
     mutable juce::SpinLock lock; acid::Bank bank, original;
     acid::Bank mine; acid::Runner runner; acid::Rng chance { 20261228 };   // mine: Stand des Audio-Threads
     std::array<Event, 128> queue {}; std::atomic<bool> cutting { false };   // cutting: MILK-SHAKE bewegt TONES oder STEPS
-    int queued = 0, ids = 0, heldKey = -1; std::array<int, 128> sounding {}; juce::int64 clock = 0, nextStep = 0; double expected = -1e9; bool wasPlaying = false; int lastTotal = -1; double sweepAt = 0; float mutePeak = -1, squeeze = 0; int div = 4; juce::Array<int> keys; juce::MidiBuffer in;
+    int queued = 0, ids = 0, heldKey = -1; std::array<int, 128> sounding {}; juce::int64 clock = 0, nextStep = 0; double expected = -1e9; bool wasPlaying = false; int lastTotal = -1; double sweepAt = 0; float mutePeak = -1, squeeze = 0; int div = 4; juce::Array<int> keys; juce::int64 lastOn = 0, settle = -1; juce::MidiBuffer in;
 };

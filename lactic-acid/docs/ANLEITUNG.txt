@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.6.0
+COPYCOW LACTIC-ACID 1.7.0
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, LACTIC-ACID steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -24,6 +24,9 @@ DIE LEISTE IM DISPLAY
 Name             Presets in sechs Gruppen, die Pfeile blaettern
 A B C D          vier Lines. CHAIN spielt sie nacheinander
 1/16             Raster: gerade 16tel, Achteltriolen (1/8T) oder 16tel-Triolen (1/16T)
+PFEIL            Richtung: vorwaerts, rueckwaerts oder hin und her
+START            mit diesem Schritt beginnt die Line. Klicken oder ziehen
+RESET            nach so vielen Takten beginnt die Line von vorn, gut bei verschiedenen TONES und STEPS
 DRAG MIDI        in eine Spur ziehen: die Line wird ein MIDI-Clip
 A MINOR          Grundton und Tonleiter
 KEEP TONES, KEEP BEAT   RANDOM und MUTATE lassen Melodie oder Rhythmus stehen
@@ -66,8 +69,10 @@ DRUNK      torkelt um den Takt und verspielt sich
 STONED     spaet dran, laesst Noten haengen und vergisst welche
 SPACED OUT Oktavspruenge und Echo-Noten in den Luecken
            Alle drei sind Regler: links nuechtern, rechts voellig daneben. Sie lassen sich mischen und mit MAP bewegen
-INPUT      SEQ: der Sequencer spielt den Synth. MIDI: der Sequencer ruht, das Display ist gedimmt,
-           und deine eigenen Noten spielen ihn, auch wenn der Song laeuft
+INPUT      was deine MIDI-Noten tun. SEQ: die Line spielt, eine Taste verschiebt sie.
+           CHORD: ab drei Tasten spielt die Line die Toene deines Akkords. Er bleibt, bis ein neuer kommt.
+           Eine einzelne Taste verschiebt wie bei SEQ. SHIFT ruht, solange ein Akkord gilt.
+           NOTES: der Sequencer ruht, das Display ist gedimmt, und deine Noten spielen den Synth direkt
 MASTER     Lautstaerke. Presets lassen sie in Ruhe
 
 BEST BEFORE
@@ -84,7 +89,7 @@ unter den Instrument-Ausgaengen LACTIC-ACID waehlen. GarageBand gibt MIDI nicht 
 
 MIT TASTEN SPIELEN
 Laeuft der Song, verschiebt eine gehaltene Taste die ganze Line, C3 ist unveraendert.
-Steht der Song oder INPUT auf MIDI, spielen die Tasten direkt den Synth. Gebundene Tasten gleiten,
+Steht der Song oder INPUT auf NOTES, spielen die Tasten direkt den Synth. Gebundene Tasten gleiten,
 fest angeschlagene (ab 101) sind Accents.
 
 MILK-SHAKE, DIE MODULATION
