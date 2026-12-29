@@ -6,6 +6,19 @@ und fertige Installer (**Releases**) auf und haelt die Homepage aktuell.
 Neuer Effekt: Ordner anlegen, darin `scripts/build_mac.sh`. Mit `--no-install` muss es
 bauen, testen und nach `dist/` schreiben: `CC <NAME> <VERSION> Installer.pkg`.
 
+## Immer VST3 und AU (Tim, 29.12.2026)
+
+Jedes Plugin gibt es als VST3 und als Audio Unit, beide fuer Apple Silicon und Intel. Neue Plugins von Anfang an, fertige
+beim naechsten Update (Liste in `OFFEN.md`). Vorbild: `pump-house` fuer Effekte, `graze` fuer Instrumente.
+
+- AU-Typ: Effekt `aufx`, Instrument `aumu`, Effekt mit MIDI-Eingang `aumf`. Gibt das Plugin MIDI aus oder ist es anders
+  aufgebaut als ueblich, erst Tim erklaeren, was in Logic und GarageBand geht, und sein Okay abwarten.
+- Plugin-Code, Herstellercode, Bundle-ID und Parameter-IDs fertiger Plugins nie aendern, sonst gehen alte Projekte kaputt.
+  Jeder Plugin-Code nur einmal. Passt ein Code nicht fuer AU oder GarageBand, erst Tim fragen.
+- `build_mac.sh` prueft die AU mit Apples `auval`. Ohne bestandene Pruefung kein Installer.
+- Der Installer legt beide Fassungen ab (Pfade unten) und ersetzt alte von beiden.
+- Anleitung, README und Homepage nennen beide Formate.
+
 ## Jede neue Version, immer alle Schritte
 
 Zuerst in `OFFEN.md` nachsehen: Dort stehen neue Regeln, die diesem Plugin noch fehlen. Sie kommen gleich mit hinein.
