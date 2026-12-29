@@ -1,46 +1,60 @@
-COPYCOW DEJA-MOO 1.2.0
+COPYCOW DEJA-MOO 1.3.0
 Heard this bull before
 
 INSTALLIEREN
-"CC DEJA-MOO 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC DEJA-MOO 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT
 Jedes Echo ist eine Murmel. Auf ihr steht, wann das Echo kommt, wie hoch es klingt,
 wo es sitzt und wie laut es ist. Erst wuerfeln lassen, dann festhalten.
-Steht die Maus auf einem Regler oder Taster, erklaert ihn das Display oben rechts.
+Bleibt die Maus kurz auf einem Regler, Taster oder im Display stehen, erscheint ein Hinweis.
 
-DIE HAUPTREGLER
-DEJA MOO   links: jedes Echo wird neu gewuerfelt. Mitte: das Muster wiederholt sich.
-           Rechts: dieselben Murmeln in anderer Reihenfolge
+ECHO
 TIME       Abstand der Echos. Mit SYNC in Notenwerten, sonst in Millisekunden
-SPREAD     wie weit die Tonhoehen streuen. Ganz links bleibt alles auf dem Original
+REPEATS    1 bis 14 Echos je Anschlag
+JITTER     von genau im Raster bis stolpernd
+RATTLE     manche Echos zerspringen in zwei, drei oder vier schnelle
+
+MEMORY
+DEJA MOO   links: jedes Echo wird neu gewuerfelt. Mitte: das Muster wiederholt sich.
+           Rechts: dieselben Murmeln in anderer Reihenfolge.
+           Die Lampen NEW, SAME und SHUFFLE springen per Klick dorthin
+LENGTH     Laenge des Musters, 1 bis 16 Murmeln. Krumme Laengen laufen gegen den Takt
+HOLES      manche Echos bleiben still, je weiter auf, desto mehr
+KEEP IT    haelt das gerade gehoerte Muster fest. Noch einmal: laesst wieder los
+TONES      haelt nur die Toene fest, der Rhythmus wuerfelt weiter
+BEAT       haelt nur Rhythmus, Luecken und Splitter fest, die Toene wuerfeln weiter.
+           Auch RANDOM und ROLL ALL achten auf TONES und BEAT
+
+PITCH
 NOTES      welche Toene erlaubt sind: alle, nur die Tonleiter, nur der Dreiklang
            oder nur Oktaven
-
-DIE KLEINEN REGLER
-LENGTH     Laenge des Musters, 1 bis 16 Murmeln. Krumme Laengen laufen gegen den Takt
-JITTER     von genau im Raster bis stolpernd
-GLIDE      gleitet von Ton zu Ton, von aus bis lang. Geht mit jeder Stellung von NOTES
+SPREAD     wie weit die Tonhoehen streuen. Ganz links bleibt alles auf dem Original
 BIAS       eher tiefe oder eher hohe Echos
-REPEATS    1 bis 14 Echos je Anschlag
+GLIDE      gleitet von Ton zu Ton, von aus bis lang. Geht mit jeder Stellung von NOTES
+
+SOUND, LUCK, OUTPUT
 TONE       links glasklar, nach rechts immer weniger Bits
 WIDE       Breite
-MIX        Anteil der Echos. Auf einer Return-Spur ganz aufdrehen
-
-TASTER
-KEEP IT    haelt das gerade gehoerte Muster fest. Noch einmal: laesst wieder los
 RANDOM     neuer Sound mit neuen Murmeln
+MIX        Anteil der Echos. Auf einer Return-Spur ganz aufdrehen
 ON         Effekt an und aus
 
 IM DISPLAY
-Oben       NEW, SAME und SHUFFLE sind die drei Stellungen von DEJA MOO
+Jede Murmel hat ihren Monitor. Oben ist hoch, unten tief, tuerkis links, rosa rechts.
+Kommt ihr Echo, laeuft ihre Kuh durchs Bild.
+Ziehen     hoch und runter stimmt die Murmel, seitlich kommt sie frueher oder spaeter.
+           Dafuer muessen SPREAD oder JITTER aufgedreht sein
+Klick      wuerfelt nur diese Murmel neu
+Nummer     ein Klick unter dem Bild macht ein Loch, ein Klick ins Rauschen holt sie zurueck
 SYNC       Zeit im Takt des Songs
 SCALE      MINOR, MAJOR, PENTA, SUS, gerechnet ab dem gespielten Ton
-Murmeln    ein Klick wuerfelt nur diese neu, ein Klick auf einen leeren Platz
-           verlaengert das Muster
 ROLL ALL   wuerfelt alle neu
+COW        schaltet die Kuehe ab, dann zeigen ruhige Balken nur noch die Toene.
+           Das Projekt merkt sich die Stellung
+Das schmale Fenster daneben zeigt den Pegel: IN was hineingeht, FX die Echos.
 
 GUT ZU WISSEN
 Hoehere Echos sind kuerzer, tiefere laenger, wie bei einem Sampler. Haltende Flaechen
@@ -48,14 +62,17 @@ teilt DEJA-MOO weich in lange Stuecke, jedes bekommt eigene Echos.
 Das Muster wird mit dem Projekt gespeichert und beginnt bei jedem Start vorne.
 
 PRESETS
-Name im Display anklicken: Presets in sieben Gruppen.
+Name im Display anklicken: Presets in neun Gruppen.
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler.
+MOD unten rechts klappt die Schublade rechts auf. MAP anklicken, dann einen Regler.
+Mit Shift kommen weitere Ziele dazu. Auch RATE und DEPTH in der Schublade sind Ziele.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
-Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
+Ein Klick auf die Zeit oeffnet die Liste der Notenwerte.
+Der Schieber neben DEPTH verstaerkt bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Die Ecke unten rechts zieht das Fenster gross und klein.
 
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.

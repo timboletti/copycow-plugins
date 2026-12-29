@@ -5,8 +5,9 @@ Digitales Delay (VST3, macOS). Jedes Echo ist eine Murmel mit eigener Zeit, Tonh
 - Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
 - `Source/Engine.h`: Klang. Jeder Anschlag ist eine Aufnahme (vom Anschlag bis zum naechsten), jedes Echo spielt sie als Ganzes in seiner Tonhoehe ab, gelesen mit 48-Punkt-Sinc. Haltende Toene werden weich in lange Stuecke geteilt. Keine Grains, keine Rueckkopplung, 0 Samples Latenz
 - Die Murmeln liegen in einem Ring aus 16. Der Klang darf ihn veraendern (DEJA MOO links), das Fenster tauscht einzelne aus. Er steht im Projekt, damit ein festgehaltenes Muster bleibt
+- HOLES und RATTLE sind Schwellen auf festen Zufallszahlen je Murmel (`e`, `f`): dieselbe Murmel ist immer zuerst still oder splittert zuerst. `hole` ist der Eingriff von Hand. TONES und BEAT entscheiden, welche Haelfte einer Murmel neu gewuerfelt oder getauscht wird
 - Die Idee kommt vom DEJA-VU-Regler von Mutable Instruments Marbles, es steckt kein fremder Code darin
 - `Source/Processor.cpp`: Parameter und Presets. Welche in der Liste stehen, sagt `kept`, die Nummern dort sind fest. `throwRing()` wuerfelt je Preset 60 Muster und nimmt das melodischste
-- `Source/Editor.cpp`: die Szene. Die Echos kommen fertig vom Klang, Bild und Ton koennen nicht auseinanderlaufen. Die Kuh ist eine eigene, grafische Zeichnung, nicht die aus den anderen Plugins
-- `Source/Cow*`: Geruest aus HERD-AGAIN, hier 960 breit
+- `Source/Editor.cpp`: die Monitorwand, gezeichnet mit `Source/Monitors.h` (Murmel, Neonkuh, Waechterkuh, Monitor). Die Echos kommen fertig vom Klang, Bild und Ton koennen nicht auseinanderlaufen. Die Kuh ist eine eigene, grafische Zeichnung, nicht die aus den anderen Plugins
+- `Source/Cow*`: Geruest aus MOO-BIUS 1.3.0, hier 1128 breit, Schublade 424
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Holz `ulme` und Fell `normande` stehen in `design/farben.txt`

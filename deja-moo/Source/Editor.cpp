@@ -1,158 +1,244 @@
 #include "Editor.h"
+#include "Monitors.h"
 #include <map>
+#include <tuple>
 using namespace cowui;
 using namespace deja;
 using DP = DejaProcessor;
 
 namespace
 {
-// Kurze Erklaerung im Display, solange die Maus darueber steht
-String hintFor (const String& n)
+// Hinweis beim Drueberfahren: was man hoert, dazu die versteckte Bedienung
+String tipFor (const String& n)
 {
-    static const std::map<String, String> h { { "DEJA MOO", "LEFT NEW, MIDDLE SAME, RIGHT SHUFFLE" }, { "TIME", "TIME BETWEEN THE ECHOES" }, { "SPREAD", "HOW FAR THE PITCHES SCATTER" }, { "NOTES", "ANY NOTE, SCALE, CHORD OR OCTAVES" }, { "GLIDE", "SLIDES FROM NOTE TO NOTE" }, { "LENGTH", "MARBLES IN THE PATTERN, 1 TO 16" }, { "JITTER", "FROM STRAIGHT TO STUMBLING" }, { "BIAS", "MORE LOW OR MORE HIGH ECHOES" }, { "REPEATS", "HOW MANY ECHOES PER SOUND" }, { "TONE", "CRYSTAL CLEAR TO BROKEN BITS" }, { "WIDE", "STEREO WIDTH" }, { "MIX", "DRY AND ECHO" },
-        { "KEEP IT", "LOCKS THE PATTERN YOU JUST HEARD" }, { "RANDOM", "ROLLS A WHOLE NEW SOUND" }, { "ON", "EFFECT ON OR OFF" }, { "SYNC", "FOLLOW THE TEMPO OR RUN FREE" }, { "SCALE", "WHICH NOTES ARE ALLOWED" }, { "ROLL ALL", "THROWS ALL MARBLES AGAIN" }, { "NEW", "EVERY ECHO IS A NEW THROW" }, { "SAME", "YOU HAVE HEARD THIS BEFORE" }, { "SHUFFLE", "SAME MARBLES, OTHER ORDER" }, { "MARBLE", "CLICK ROLLS ONLY THIS MARBLE" }, { "EMPTY", "CLICK MAKES THE PATTERN LONGER" } };
+    static const std::map<String, String> h {
+        { "TIME", "Time from one echo to the next. In notes with SYNC, in milliseconds without." }, { "REPEATS", "How many echoes every sound gets, 1 to 14." }, { "JITTER", "0 is right on the beat, further up the echoes stumble early and late." },
+        { "RATTLE", "Some echoes burst into two, three or four fast ones. The further up, the more of them. 0 is off." }, { "DEJA MOO", "Left: every echo is a new throw. Middle: the same pattern again and again. Right: same echoes, mixed-up order." },
+        { "LENGTH", "How many echoes until the pattern starts over, 1 to 16. Each one gets its own screen." }, { "HOLES", "Some echoes stay silent. The further up, the more gaps. 0 plays them all." }, { "NOTES", "Which pitches are allowed: any, only the scale, only a chord or only octaves." },
+        { "SPREAD", "How far the pitches scatter. At 0 every echo keeps the original pitch." }, { "BIAS", "Left makes the echoes lower, right higher. The middle is even." }, { "GLIDE", "Echoes slide in from the note before. Further up they take longer. 0 is off." }, { "TONE", "0 is crystal clear. Further up the echoes break into fewer and fewer bits." },
+        { "WIDE", "How far the echoes spread to the left and right. 0 is mono." }, { "MIX", "Your dry sound against the echoes." }, { "NEW", "Every echo is a new throw, nothing repeats." }, { "SAME", "The pattern on the screens repeats." }, { "SHUFFLE", "The same echoes in another order." },
+        { "KEEP IT", "Holds the pattern you just heard. Click again to let it go." }, { "TONES", "Keeps the pitches while the rhythm keeps rolling. RANDOM and ROLL ALL respect it too." }, { "BEAT", "Keeps the rhythm, holes and bursts while the pitches keep rolling. RANDOM and ROLL ALL respect it too." },
+        { "RANDOM", "Rolls a whole new sound. TONES and BEAT stay if they are lit." }, { "ON", "Effect on or off." }, { "SYNC", "On: TIME follows the tempo of the song. Off: TIME runs free." }, { "SCALE", "Which notes are allowed. Click for the next scale." }, { "ROLL ALL", "Rolls every marble again." },
+        { "MARBLE", "Drag up or down to tune this echo, sideways to push it early or late. A click rolls it again." }, { "NUMBER", "Click to make a hole: this echo stays silent." }, { "HOLE", "This echo is silent. Click to bring it back." }, { "COW", "Off shows only the notes as calm bars. The sound stays the same." } };
     const auto i = h.find (n); return i == h.end() ? String() : i->second;
 }
-const Colour lilac (0xffc3a6ff), field (0xff2a1a56), legs (0xffa98bff), oak (0xffc38b33), glassColour[8] = { mint, rose, yellow, legs, Colour (0xffffa24d), Colour (0xff9dff6a), Colour (0xff6fbcff), cream };
-const char* const zones[3] = { "NEW", "SAME", "SHUFFLE" };
+const Colour bright (0xffc3a6ff), bar (0xff120e30), offKey (0xff2b2060), word (0xffd9d0ff);
+const char* const zones[3] = { "NEW", "SAME", "SHUFFLE" }; const Point<float> zoneLamp[3] = { { 596, 524 }, { 672, 484 }, { 748, 524 } }, zoneName[3] = { { 582, 501 }, { 672, 463 }, { 770, 501 } };
 constexpr float pi = MathConstants<float>::pi;
 String timeText (const Settings& s) { return s.sync ? String (kNoteNames[noteOf (s.v[Timing])]) : String (roundToInt (seconds (s, 120) * 1000)) + " MS"; }
+String signedText (float s) { const int n = roundToInt (s); return (n > 0 ? "+" : "") + String (n); }
 }
 
 //==============================================================================
-// Die Kuh wirft bei jedem Anschlag eine Murmel. Sie huepft genau dann von Platz zu Platz, wenn das Echo klingt
+// Die Monitorwand: ein Bildschirm je Murmel. Die Hoehe ist der Ton, die Farbe die Seite. Kommt ihr Echo, laeuft im Bild ihre Kuh vorbei
 struct DejaEditor::Stage : Screen
 {
-    Stage (DejaEditor& e) : Screen (e.dejaProc, 260), ed (e), proc (e.dejaProc), en (proc.engine)
+    Stage (DejaEditor& e) : Screen (e.dejaProc, 270, 972), ed (e), proc (e.dejaProc), en (proc.engine)
     {
-        Random q (42); for (auto& s : stars) s = { q.nextFloat(), q.nextFloat(), q.nextFloat() }; seen = en.numHits.load(); lastNow = en.now.load(); lastMs = Time::getMillisecondCounterHiRes(); live = proc.liveSettings();
+        seen = en.numHits.load(); lastNow = en.now.load(); lastMs = Time::getMillisecondCounterHiRes(); live = proc.liveSettings();
+        Random r (5); for (auto& n : noise) { n = Image (Image::ARGB, 48, 60, true); for (int y = 0; y < 60; ++y) for (int x = 0; x < 48; ++x) n.setPixelAt (x, y, Colour (0xffcdc3ff).withAlpha (r.nextFloat() * 0.42f)); }
     }
-    using P = Point<float>; struct Star { float a, b, c; }; struct Echo { float t, g, s, p; int k; }; struct Throw { float t, z; std::vector<Echo> e; }; struct Ping { P p; float age, level; int k; };
-    static constexpr float middle = 128, perSemi = 2.9f; static constexpr int cell0 = 211, cellW = 34;
+    using P = Point<float>; struct Echo { float t, g, s, p; int k, part, parts; bool hole; }; struct Throw { float t, z; std::vector<Echo> e; }; struct Last { Echo e; float age, level; Colour c; };
+    struct Fly { P a, b; float u, hop, level; Colour c; };
+    struct Box { Rectangle<float> r, glass; float perSemi; };
+
+    bool cows() const { return proc.cows != 0; }
+    Box box (int k) const
+    {
+        const int L = lengthOf (live), rows = L > 8 ? 2 : 1, n = (L + rows - 1) / rows, row = k / n; const float gap_ = 7, wide = jmin (rows > 1 ? 118.0f : L < 5 ? 200.0f : 170.0f, (948 - gap_ * (float) (n - 1)) / (float) n); const int here = row ? L - n : n;
+        static constexpr float wobble[8] = { 0, 6, -3, 5, 1, 7, -2, 4 }; const float x = (972 - (float) here * wide - (float) (here - 1) * gap_) / 2 + (float) (k - row * n) * (wide + gap_), h_ = rows > 1 ? (cows() ? 85.0f : 93.0f) : cows() ? 126.0f : 178.0f, y = 44 + (float) row * (h_ + 7) + wobble[k % 8] * (rows > 1 ? 0.4f : cows() ? 1.0f : 0.7f);
+        const Rectangle<float> r (x, y, wide, h_), glass (x + 7, y + 7, wide - 14, h_ - 24); return { r, glass, (glass.getHeight() / 2 - 11) / 17 };
+    }
+    P place (int k, float beat, float semis, bool hole) const { const auto b = box (k); return { b.r.getCentreX() + (beat * 2 - 1) * live.v[Jitter] * b.r.getWidth() * 0.28f, b.glass.getCentreY() - (hole ? 0 : jlimit (-17.0f, 17.0f, semis) * b.perSemi) }; }
 
     void tick() override
     {
-        const double ms = Time::getMillisecondCounterHiRes(); time += (float) jlimit (0.0, 0.2, (ms - lastMs) / 1000); lastMs = ms; live = proc.liveSettings(); const int64_t now = en.now.load(); awake = now != lastNow ? 10 : jmax (0, awake - 1); lastNow = now; const bool was = running; running = awake > 0; if (was != running) throws.clear();
+        const double ms = Time::getMillisecondCounterHiRes(); time += (float) jlimit (0.0, 0.2, (ms - lastMs) / 1000); lastMs = ms; live = proc.liveSettings(); const int L = lengthOf (live); const int64_t now = en.now.load(); awake = now != lastNow ? 10 : jmax (0, awake - 1); lastNow = now; const bool was = running; running = awake > 0; if (was != running) throws.clear();
         const int total = en.numHits.load (std::memory_order_acquire); if (total - seen > Engine::kHits / 2 || total < seen) seen = jmax (0, total - 4);
-        for (; seen < total; ++seen) { const auto& h = en.hits[(size_t) (seen % Engine::kHits)]; Throw t { time - (float) ((double) (now - h.at.load()) / en.rate()), h.size.load(), {} }; for (int i = 0; i < jmin (kEchoes, h.count.load()); ++i) { const auto& z = h.echo[(size_t) i]; t.e.push_back ({ z.t.load(), z.g.load(), z.s.load(), z.p.load(), z.k.load() }); } add (std::move (t)); }
+        for (; seen < total; ++seen) { const auto& h = en.hits[(size_t) (seen % Engine::kHits)]; Throw t { time - (float) ((double) (now - h.at.load()) / en.rate()), h.size.load(), {} }; for (int i = 0; i < jmin (Engine::kShown, h.count.load()); ++i) { const auto& z = h.echo[(size_t) i]; t.e.push_back ({ z.t.load(), z.g.load(), z.s.load(), z.p.load(), z.k.load(), z.part.load(), z.parts.load(), z.hole.load() }); } add (std::move (t)); }
         if (! running && time > nextDemo) demo();
-        throws.erase (std::remove_if (throws.begin(), throws.end(), [this] (const Throw& t) { return t.e.empty() || time - t.t > t.e.back().t + 1.5f; }), throws.end());
-        lit.fill (0); pings.clear(); for (auto& t : throws) for (auto& e : t.e) { const float a = time - t.t - e.t; if (a >= 0 && a < 1.4f) { const float level = std::sqrt (e.g) * t.z, glow = std::exp (-a * 4.5f) * jmin (1.0f, 0.35f + level); lit[(size_t) e.k] = jmax (lit[(size_t) e.k], glow); pings.push_back ({ place (e.s, e.p, e.k), a, level, e.k }); } }
-        for (int k = 0; k < kMarbles; ++k) { const auto m = en.marble (k); const auto to = place (pitchOf (live, m), panOf (live, m), k); auto& q = at[(size_t) k]; if (q.x == 0) q = to; q += (to - q) * 0.25f; size[(size_t) k] = 11 + 8 * m.d; turn[(size_t) k] = m.b * 6; }
-        String want; if (isMouseOver (true) || ed.isMouseOver (true)) want = ed.hoverHint(); if (want != hint) hint = want;
-    }
-    void add (Throw t) { std::sort (t.e.begin(), t.e.end(), [] (const Echo& a, const Echo& b) { return a.t < b.t; }); if (time - t.t < 0.4f) lastThrow = t.t; throws.push_back (std::move (t)); if (throws.size() > 5) throws.erase (throws.begin()); }
-    void demo()   // ohne laufenden Ton zeigt das Display trotzdem, was passiert. An den Murmeln selbst aendert sich dabei nichts
-    {
-        Throw t { time, 0.85f, {} }; const double T = seconds (live, proc.bpmNow.load()); const int n = lengthOf (live), r = jmin (repeatsOf (live), (int) (9 / T) + 1); for (int i = 1; i <= r; ++i) { const int k = (demoAt++) % n; const auto m = en.marble (k); t.e.push_back ({ (float) jmax (0.05, i * T + (m.b * 2 - 1) * live.v[Jitter] * 0.62 * T), std::pow (0.07f, (float) i / ((float) r + 1.5f)) * (0.55f + 0.55f * m.d), pitchOf (live, m), panOf (live, m), k }); }
-        nextDemo = time + t.e.back().t + 1.2f; add (std::move (t));
-    }
-    P place (float semis, float pan, int k) const { return { jlimit (226.0f, 822.0f, 524 + pan * 290 + ((float) k - (float) (lengthOf (live) - 1) / 2) * 13 * (1 - live.v[Wide])), jlimit (62.0f, 194.0f, middle - semis * perSemi) }; }
-
-    //==========================================================================
-    static void dot (Graphics& g, float x, float y, float r, Colour c) { g.setColour (c); g.fillEllipse (x - r, y - r, 2 * r, 2 * r); }
-    static void circle (Graphics& g, P p, float r, float w, Colour c) { g.setColour (c); g.drawEllipse (p.x - r, p.y - r, 2 * r, 2 * r, w); }
-    // Glasmurmel mit Farbband und Lichtpunkt
-    static void glass (Graphics& g, P p, float r, Colour c, float lit, float rot)
-    {
-        if (lit > 0.03f) dot (g, p.x, p.y, r * 2.1f, c.withAlpha (jmin (1.0f, lit * 0.32f))); dot (g, p.x, p.y, r, c.withAlpha (jmin (1.0f, 0.34f + lit * 0.5f)));
-        const auto t = AffineTransform::scale (r).rotated (rot).translated (p); Path b; b.startNewSubPath (-1, -0.1f); b.cubicTo (-0.4f, -0.9f, 0.4f, 0.5f, 1, -0.15f); b.cubicTo (0.4f, 0.95f, -0.4f, -0.3f, -1, 0.25f); b.closeSubPath(); g.setColour (c.withAlpha (jmin (1.0f, 0.75f + lit * 0.25f))); g.fillPath (b, t);
-        Path s; s.startNewSubPath (-0.95f, 0); s.cubicTo (-0.4f, -0.6f, 0.4f, 0.7f, 0.95f, 0); s.applyTransform (t); g.setColour (Colours::white.withAlpha (0.45f)); g.strokePath (s, PathStrokeType (1)); circle (g, p, r, 1.6f, c.withAlpha (jmin (1.0f, 0.55f + lit * 0.45f)));
-        Path h; h.addEllipse (-0.24f, -0.15f, 0.48f, 0.3f); g.setColour (Colours::white.withAlpha (0.9f)); g.fillPath (h, AffineTransform::rotation (-0.7f).translated (-0.38f, -0.42f).scaled (r).translated (p));
-    }
-    static Path poly (std::initializer_list<P> l) { Path p; bool first = true; for (auto& q : l) { if (first) p.startNewSubPath (q); else p.lineTo (q); first = false; } p.closeSubPath(); return p; }
-    // Grafische Kuh im Profil: flache Grundformen, ihre Flecken sind Murmeln und leuchten mit den Echos. Fuesse bei 0,0
-    void cow (Graphics& g, float x, float y, float s, float nod, P look, bool wink) const
-    {
-        Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::scale (s).translated (x, y)); const float w = std::sin (time * 1.4f);
-        { Path t; t.startNewSubPath (-48, -72); t.lineTo (-60 - w * 2, -72); t.lineTo (-60 - w * 3, -34); g.setColour (cream); g.strokePath (t, PathStrokeType (4)); g.fillRect (-65 - w * 3, -36.0f, 10.0f, 12.0f); }
-        const float lx[] = { -50, -32, 14, 32 }; for (int i = 0; i < 4; ++i) { g.setColour (i % 3 ? legs : cream); g.fillRect (lx[i], -32.0f, 12.0f, 32.0f); } { Path u; u.addPieSegment (-19, -43, 22, 22, pi / 2, 3 * pi / 2, 0); g.setColour (rose); g.fillPath (u); }
-        Path b; b.startNewSubPath (-50, -30); b.lineTo (-50, -62); b.addCentredArc (-24, -62, 26, 26, 0, -pi / 2, 0); b.lineTo (44, -88); b.lineTo (44, -30); b.closeSubPath(); g.setColour (cream); g.fillPath (b);
-        {
-            Graphics::ScopedSaveState q (g); g.reduceClipRegion (b); const float spot[6][3] = { { -28, -64, 15 }, { 2, -80, 13 }, { 4, -47, 11 }, { -10, -32, 7 }, { 31, -40, 7 }, { -48, -38, 8 } };
-            for (int i = 0; i < 6; ++i) { float a = 0; int k = i; for (int n = i; n < kMarbles; n += 6) if (lit[(size_t) n] > a) { a = lit[(size_t) n]; k = n; } dot (g, spot[i][0], spot[i][1], spot[i][2], plum); if (a > 0.03f) dot (g, spot[i][0], spot[i][1], spot[i][2], glassColour[k % 8].withAlpha (jmin (1.0f, a * 1.4f))); }
-        }
-        g.addTransform (AffineTransform::rotation (nod).translated (36, -76)); { Path h; h.addCentredArc (17, -41, 13, 13, 0, pi / 2 - 0.25f, 3 * pi / 2 + 0.25f, true); g.setColour (yellow); g.strokePath (h, PathStrokeType (5)); }
-        g.setColour (cream); g.fillPath (poly ({ { -14, -12 }, { 6, -30 }, { 32, -30 }, { 62, -4 }, { 62, 14 }, { 36, 14 }, { 8, 34 } })); g.setColour (legs); g.fillPath (poly ({ { 62, -4 }, { 62, 14 }, { 44, 14 }, { 44, -19.6f } })); g.setColour (dark); g.fillRect (54, 0, 4, 4);
-        { Path e; e.addPieSegment (-20, -38, 28, 28, pi / 2, 3 * pi / 2, 0); g.setColour (plum); g.fillPath (e); } if (wink) { g.setColour (dark); g.fillRect (22, -15, 13, 3); } else { dot (g, 28, -14, 6.5f, dark); dot (g, 28 + look.x, -14 + look.y, 2.6f, mint); }
-    }
-
-    void scene (Graphics& g)
-    {
-        const int L = lengthOf (live), zone = zoneOf (live); g.fillAll (dark); for (auto& q : stars) { g.setColour ((q.c > 0.7f ? lilac : Colours::white).withAlpha (0.25f + q.c * 0.4f)); const float w = 1 + q.c * 1.4f; g.fillRect (q.a * 880, 40 + q.b * 150, w, w); }
-        for (int s : { -24, -12, 0, 12, 24 }) { const float y = middle - (float) s * perSemi; const float d[] = { s ? 2.0f : 6.0f, s ? 6.0f : 5.0f }; g.setColour (s ? Colour (0xff3b2f78) : violet); g.drawDashedLine ({ 196, y, 846, y }, d, 2, 1); if (std::abs (s) < 24) text (g, s > 0 ? "+12" : s ? "-12" : "0", 874, y + 5, Colour (0xff8f7fd0), 18, 2); }
-        { Path m; m.startNewSubPath (-6, 206); m.cubicTo (120, 196, 240, 212, 400, 214); m.cubicTo (560, 216, 720, 206, 890, 212); m.lineTo (890, 236); m.lineTo (-6, 236); m.closeSubPath(); g.setColour (field); g.fillPath (m); g.setColour (violet); g.strokePath (m, PathStrokeType (2)); }
-        for (int k = 0; k < L; ++k)
-        {
-            const auto p = at[(size_t) k]; const float a = lit[(size_t) k], r = size[(size_t) k]; g.setColour (zone == Same ? oak : Colour (0xff6d5a9e)); const Line<float> shelf (p.x - r - 4, p.y + r + 3, p.x + r + 4, p.y + r + 3); const float d[] = { 4, 4 }; if (zone == New) g.drawDashedLine (shelf, d, 2, 3); else g.drawLine (shelf, 3); glass (g, { p.x, p.y - a * 5 }, r * (1 + a * 0.18f), glassColour[k % 8], a, turn[(size_t) k] + a * 1.5f);
-        }
-        for (auto& p : pings) { const float u = p.age / 0.7f; if (at[(size_t) p.k].getDistanceFrom (p.p) > 12) { const float a = std::exp (-p.age * 4.5f) * jmin (1.0f, 0.35f + p.level); if (a > 0.05f) dot (g, p.p.x, p.p.y, 8 * (1 + p.age), glassColour[p.k % 8].withAlpha (a * 0.7f)); } if (u < 1) circle (g, p.p, 14 + u * 26 * (0.4f + p.level), 2, glassColour[p.k % 8].withAlpha (jlimit (0.0f, 1.0f, (1 - u) * (0.3f + p.level * 0.7f)))); }
-        P eye (3, 0); bool flying = false; float up = 0;
+        throws.erase (std::remove_if (throws.begin(), throws.end(), [this] (const Throw& t) { return t.e.empty() || time - t.t > t.e.back().t + 1.6f; }), throws.end());
+        lit.fill (0); for (auto& q : last) q.age = -1; flies.clear(); const P start = cows() ? P (272, 196) : P (box (0).r.getX() - 6, 120);
         for (auto& t : throws)
         {
-            const float a = time - t.t; P from (184, 142); float t0 = 0;
+            P from = start; float since = 0; const float a = time - t.t;
             for (auto& e : t.e)
             {
-                const P to = place (e.s, e.p, e.k); if (a >= t0 && a < e.t)
-                {
-                    const float u = (a - t0) / jmax (0.02f, e.t - t0), hop = jlimit (22.0f, 56.0f, 20 + (e.t - t0) * 70), level = std::sqrt (e.g) * t.z; auto way = [&] (float x) { return P (from.x + (to.x - from.x) * x, jmax (46.0f, from.y + (to.y - from.y) * x - std::sin (x * pi) * hop)); }; const Colour c = glassColour[e.k % 8];
-                    for (int i = 7; i > 0; --i) { const float x = u - (float) i * 0.035f; if (x < 0) continue; const auto q = way (x); dot (g, q.x, q.y, 3 + 5 * level, c.withAlpha (0.32f * (1 - (float) i / 8))); } const auto q = way (u); glass (g, q, 5 + 9 * level, c, 0.8f, u * 7); const float angle = std::atan2 (q.y - middle, q.x - 140); eye = { 3 * std::cos (angle), 3 * std::sin (angle) }; up = jlimit (-0.2f, 0.3f, (132 - q.y) / 200); flying = true; break;
-                }
-                from = to; t0 = e.t;
+                if (e.k >= L) continue; const auto m = en.marble (e.k); const float level = std::sqrt (e.g) * t.z, h = a - e.t; const Colour c = wall::hue (e.p); auto to = place (e.k, m.b, e.s, e.hole); if (e.parts > 1) to.x += ((float) e.part - (float) (e.parts - 1) / 2) * 13;
+                if (h >= 0 && h < 1.6f) { const float g = std::exp (-h * (e.hole ? 9.0f : 3.6f)) * jmin (1.0f, 0.4f + level); if (g > lit[(size_t) e.k]) { lit[(size_t) e.k] = g; last[(size_t) e.k] = { e, h, level, c }; } }
+                if (a >= since && a < e.t) flies.push_back ({ from, to, (a - since) / jmax (0.02f, e.t - since), jlimit (18.0f, 50.0f, 16 + (e.t - since) * 60) * (live.v[Glide] > 0.01f ? 0.35f : 1.0f), e.hole ? 0.35f : level, c }); from = to; since = e.t;
             }
         }
-        const float since = time - lastThrow, nod = since < 1 ? std::exp (-since * 6) : 0; cow (g, 80, 217, 1.04f, nod * 0.2f - (flying ? up * 0.55f : 0), eye, (zone == Same && since > 0.5f && since < 0.85f) || std::fmod (time, 4.7f) < 0.13f);
+        const float wanted = flies.empty() ? 0.0f : jlimit (-5.0f, 7.0f, (path (flies.back(), flies.back().u).x - 272) / 90); look += (wanted - look) * 0.15f; float twitch = 0; for (float g : lit) twitch = jmax (twitch, g); ears += (twitch * 0.16f - ears) * 0.5f;
+        const int now_ = L * 2 + (cows() ? 1 : 0); for (int k = 0; k < L; ++k) { const auto m = en.marble (k); const auto to = place (k, m.b, pitchOf (live, m), isHole (live.v[Holes], m)); auto& q = at[(size_t) k]; if (now_ != laid) q = to; q += (to - q) * 0.3f; } laid = now_;
+        level = 0; for (auto& q : last) if (q.age >= 0 && ! q.e.hole) level = jmax (level, std::exp (-q.age * 4) * q.level);
     }
+    void add (Throw t) { std::sort (t.e.begin(), t.e.end(), [] (const Echo& a, const Echo& b) { return a.t < b.t; }); throws.push_back (std::move (t)); if (throws.size() > 5) throws.erase (throws.begin()); }
+    void demo()   // ohne laufenden Ton zeigt das Display trotzdem, was passiert. An den Murmeln selbst aendert sich dabei nichts
+    {
+        Throw t { time, 0.85f, {} }; const double T = seconds (live, proc.bpmNow.load()); const int n = lengthOf (live), r = jmin (repeatsOf (live), (int) (9 / T) + 1);
+        for (int i = 1; i <= r; ++i) { const int k = (demoAt++) % n; const auto m = en.marble (k); const bool hole = isHole (live.v[Holes], m); const int parts = hole ? 1 : bitsOf (live.v[Rattle], m); const double begin = jmax (0.05, i * T + (m.b * 2 - 1) * live.v[Jitter] * 0.62 * T); for (int q = 0; q < parts; ++q) t.e.push_back ({ (float) (begin + q * T / parts), hole ? 0.0f : std::pow (0.07f, (float) i / ((float) r + 1.5f)) * (0.55f + 0.55f * m.d) * std::pow (0.78f, (float) q), pitchOf (live, m), panOf (live, m), k, q, parts, hole }); }
+        nextDemo = time + t.e.back().t + 1.2f; add (std::move (t));
+    }
+    P path (const Fly& f, float u) const { const float gl = live.v[Glide] > 0.01f ? 0.35f + live.v[Glide] * 0.65f : 0.0f, e = u + (u * u * (3 - 2 * u) - u) * gl; return { f.a.x + (f.b.x - f.a.x) * u, jmax (44.0f, f.a.y + (f.b.y - f.a.y) * e - std::sin (u * pi) * f.hop) }; }
 
+    //==========================================================================
+    // Was sich nicht bewegt: Wand, Kabel, Gehaeuse, Pult
+    void still (Graphics& g)
+    {
+        const bool c = cows(); const int L = lengthOf (live); g.setGradientFill (ColourGradient (Colour (0xff0b0820), 0, 34, Colour (0xff1a1040), 0, 240, false)); g.fillRect (0, 0, 972, 270);
+        if (c) for (int k = 0; k < 9; ++k) { const float x = (float) k; Path p; p.startNewSubPath (60 + x * 110, 240); p.cubicTo (40 + x * 112, 200, 120 + x * 104, 190, 70 + x * 110, 34); g.setColour (Colour (0xff241a4e)); g.strokePath (p, PathStrokeType (3)); }
+        for (int k = 0; k < L; ++k) wall::cabinet (g, box (k).r); if (! c || L > 8) return;
+        Path d; d.startNewSubPath (90, 240); d.lineTo (130, 202); d.lineTo (842, 202); d.lineTo (882, 240); d.closeSubPath(); g.setGradientFill (ColourGradient (Colour (0xff3a2d66), 0, 196, Colour (0xff150e2c), 0, 240, false)); g.fillPath (d); g.setColour (violet); g.strokePath (d, PathStrokeType (1.5f));
+        g.setColour (cream); g.fillRoundedRectangle (374, 204, 18, 22, 3); { Path q; q.addCentredArc (393, 214, 6, 6, 0, 0.2f, pi - 0.2f, true); g.strokePath (q, PathStrokeType (3)); } wall::oval (g, 383, 205, 8, 2.5f, 0, Colour (0xff3b2416));
+    }
+    void scene (Graphics& g, float scale)
+    {
+        const bool c = cows(); const int L = lengthOf (live), key = L * 4 + (c ? 1 : 0); if (key != backKey || std::abs (scale - backScale) > 0.01f) { backKey = key; backScale = scale; back = Image (Image::RGB, roundToInt (972 * scale), roundToInt (270 * scale), false); Graphics q (back); q.addTransform (AffineTransform::scale (scale)); still (q); }
+        g.setOpacity (1.0f); g.drawImage (back, Rectangle<float> (0, 0, 972, 270)); for (int k = 0; k < L; ++k) monitor (g, k); const float glide = live.v[Glide] > 0.01f ? 0.35f + live.v[Glide] * 0.65f : 0.0f;
+        if (glide > 0) for (int k = 0; k + 1 < L; ++k)   // GLIDE: Rutschen von Schirm zu Schirm
+        {
+            if (hole (k) || hole (k + 1) || (L > 8 && k == (L + 1) / 2 - 1)) continue; const P a = at[(size_t) k].translated (0, size (k) + 3), b = at[(size_t) k + 1].translated (0, size (k + 1) + 3); const float m = (a.x + b.x) / 2; for (int d = 3; d >= 0; d -= 3) { const float y = (float) d; Path p; p.startNewSubPath (a.x, a.y + y); p.cubicTo (m, a.y + y, m, b.y + y, b.x, b.y + y); g.setColour ((d ? Colour (0xff8a5f1f) : wall::gold).withAlpha (glide * 0.8f)); g.strokePath (p, PathStrokeType (2.2f)); }
+        }
+        if (c)
+        {
+            if (L <= 8) { for (int k = 0; k < 16; ++k) { const bool on = k < L && ! hole (k); g.setColour (on ? wall::mix (wall::hue (panOf (live, en.marble (k))), Colours::white, lit[(size_t) k] * 0.8f).withAlpha (0.55f + lit[(size_t) k] * 0.45f) : Colour (0xff3b2f6b)); g.fillRoundedRectangle (430 + (float) (k % 8) * 48, k > 7 ? 221.0f : 209.0f, 34, 7, 2); }
+                for (int i = 0; i < 3; ++i) { const float u = std::fmod (time * 0.5f + (float) i / 3, 1.0f), x = 383 + std::sin (u * 9 + (float) i) * 4, y = 200 - u * 20; g.setColour (Colours::white.withAlpha (0.22f * std::sin (u * pi))); g.drawEllipse (x - 3, y - 3, 6, 6, 1.6f); } }
+            for (int k = 0; k < L; ++k) if (behind (k)) label (g, k); wall::guard (g, 272, 246, L > 8 ? 0.5f : 0.66f, look, ears);
+        }
+        for (auto& f : flies)
+        {
+            const P p = path (f, f.u); if (! c) { wall::dot (g, p.x, p.y, 4, Colours::white); continue; }
+            for (int i = 8; i > 0; --i) { const float u = f.u - (float) i * 0.035f; if (u < 0) continue; const P q = path (f, u); wall::dot (g, q.x, q.y, 2.5f + 5 * f.level, f.c.withAlpha (0.3f * (1 - (float) i / 9))); } wall::marble (g, p, 5 + 7 * f.level, f.c, 0.8f, f.u * 7);
+        }
+    }
+    bool hole (int k) const { return isHole (live.v[Holes], en.marble (k)); }
+    float size (int k) const { const auto b = box (k); return jmin (12 + 9 * en.marble (k).d, b.glass.getWidth() * 0.27f, b.glass.getHeight() * 0.21f); }
+    void monitor (Graphics& g, int k)
+    {
+        const auto m = en.marble (k); const auto b = box (k); const auto s = b.glass; const bool c = cows(), gone = hole (k); const float light = lit[(size_t) k], X = s.getX(), Y = s.getY(), GW = s.getWidth(), GH = s.getHeight(), lean = (m.b * 2 - 1) * live.v[Jitter], r = size (k); const Colour col = wall::hue (panOf (live, m)); const P p = at[(size_t) k]; const int parts = bitsOf (live.v[Rattle], m); const auto& q = last[(size_t) k];
+        if (light > 0.04f && ! gone) { Graphics::ScopedSaveState save (g); g.reduceClipRegion (0, 34, 972, 204); g.excludeClipRegion (b.r.reduced (3).toNearestInt()); wall::glow (g, b.r.getCentre(), b.r.getWidth() * 0.35f, b.r.getWidth() * 0.95f, col.withAlpha (0.5f * light)); g.setColour (wall::mix (col, Colours::white, 0.4f).withAlpha (jmin (1.0f, light * 1.4f))); g.drawRoundedRectangle (b.r, 9, 2); }
+        const auto tube = wall::tube (s);
+        {
+            Graphics::ScopedSaveState save (g); g.reduceClipRegion (tube); g.setGradientFill (ColourGradient (wall::mix (col, wall::glassBlack, gone ? 0.92f : 0.72f - light * 0.35f), s.getCentreX(), s.getCentreY(), wall::glassBlack, s.getCentreX() + jmax (GW, GH) * 0.75f, s.getCentreY(), true)); g.fillRect (s.expanded (3));
+            if (gone) { g.setOpacity (c ? 0.85f : 0.4f); { Graphics::ScopedSaveState low (g); g.setImageResamplingQuality (Graphics::lowResamplingQuality); g.drawImage (noise[(size_t) ((c ? (int) (time * 14) : 0) + k) & 3], s); } if (GW > 70) { g.setColour (Colours::black); g.fillRect (s.getCentreX() - 27, s.getCentreY() - 10, 54.0f, 18.0f); text (g, "NO COW", s.getCentreX(), s.getCentreY() + 5, Colours::white, 17, 1); } }
+            else
+            {
+                for (int n : { -12, 0, 12 }) { g.setColour (col.withAlpha (n ? 0.16f : 0.42f)); g.fillRect (X, s.getCentreY() - (float) n * b.perSemi - 0.5f, GW, 1.0f); } g.setColour (Colour (0xff05030c)); for (int i = 1; i < parts; ++i) g.fillRect (X + GW * (float) i / (float) parts - 1, Y, 2.0f, GH);   // RATTLE teilt das Bild
+                if (c && q.age >= 0 && ! q.e.hole) if (const float a = jlimit (0.0f, 1.0f, q.age / 0.06f) * std::exp (-q.age * 2.4f); a > 0.03f)
+                {
+                    const float z = jmin (GH / 118, GW / 150), cx = s.getCentreX() - 12 * z - 10 + q.age * 26, cy = Y + GH - 7; const int id = 1 + (int) (m.q * 900); if (std::abs (lean) > 0.12f) { wall::cow (g, cx - lean * 9, cy, z, wall::hot, id, a * 0.5f, true); wall::cow (g, cx + lean * 9, cy, z, wall::cold, id, a * 0.5f, true); } else wall::cow (g, cx, cy, z, wall::mix (col, Colours::white, 0.35f), id, a * 0.9f, std::sin (q.age * 16) > 0);
+                }
+                const float bob = c && q.age >= 0 ? std::sin (jmin (1.0f, q.age * 5) * pi) * 5 * q.level : 0;
+                if (! c) { const float w_ = jmin (26.0f, GW * 0.4f) * (parts > 1 ? 1.5f : 1.0f), one = w_ / (float) parts, y0 = s.getCentreY(); for (int j = 0; j < parts; ++j) { const float x = p.x - w_ / 2 + (float) j * one, thin = one - (parts > 1 ? 2.0f : 0.0f); g.setColour (col.withAlpha (0.3f + light * 0.5f)); g.fillRect (x, jmin (y0, p.y), thin, jmax (2.0f, std::abs (y0 - p.y))); g.setColour (light > 0.3f ? Colours::white : col); g.fillRect (x, p.y - 2, thin, 4.0f); } }
+                else
+                {
+                    if (std::abs (lean) > 0.06f && parts < 2) { wall::marble (g, p.translated (-lean * 11, 0), r, wall::hot, 0, m.b * 6, 0.4f); wall::marble (g, p.translated (lean * 11, 0), r, wall::cold, 0, m.b * 6, 0.4f); }
+                    if (parts < 2) wall::marble (g, p.translated (0, -bob), r * (1 + light * 0.16f), col, light, m.b * 6 + light * 2); else for (int j = 0; j < parts; ++j) wall::marble (g, p.translated (((float) j - (float) (parts - 1) / 2) * r * 0.98f, -(float) (j % 2) * r * 0.5f - light * 3), r * 0.58f, col, light * 0.7f, m.b * 6 + (float) j * 2);
+                    g.setColour (Colours::white.withAlpha (0.045f)); g.fillRect (X, Y + std::fmod (time * 38 + (float) k * 37, GH + 50) - 25, GW, 16.0f);
+                }
+            }
+            ColourGradient shine (Colours::white.withAlpha (0.24f), X, Y, Colours::white.withAlpha (0.0f), X + GW * 0.7f, Y + GH * 0.8f, false); shine.addColour (0.32, Colours::white.withAlpha (0.05f)); shine.addColour (0.33, Colours::white.withAlpha (0.0f)); g.setGradientFill (shine); g.fillRect (s.expanded (3));
+        }
+        g.setColour (Colour (0xff05030c)); g.strokePath (tube, PathStrokeType (2.5f)); wall::dot (g, b.r.getRight() - 11, b.r.getBottom() - 9, 3, light > 0.12f ? wall::hot : Colour (0xff5a1c3c)); if (held == k && dragged) { g.setColour (Colours::white); g.drawEllipse (p.x - r - 5, p.y - r - 5, 2 * r + 10, 2 * r + 10, 1.5f); }
+    }
+    bool behind (int k) const { const auto r = box (k).r; return cows() && r.getX() < 316 && r.getX() + 83 > 222 && r.getBottom() > (lengthOf (live) > 8 ? 200 : 160); }   // Schrift hinter der Waechterkuh
+    void label (Graphics& g, int k) { const auto b = box (k).r; text (g, hole (k) ? String (k + 1) + " x" : b.getWidth() > 74 ? "CAM " + String (k + 1) + " " + signedText (pitchOf (live, en.marble (k))) : String (k + 1), b.getX() + 9, b.getBottom() - 5, lit[(size_t) k] > 0.1f ? Colours::white : Colour (0xffb7a9ea), 16); }
     void paintMain (Graphics& g) override
     {
-        const float grit = live.v[Tone], real = jlimit (0.5f, 2.0f, g.getInternalContext().getPhysicalPixelScaleFactor()); const bool pixels = grit > 0.3f; const float res = pixels ? jmin (real, 1 / (1.5f + (grit - 0.3f) * 6)) : real; const int w = jmax (8, roundToInt (874 * res)), h_ = jmax (4, roundToInt (192 * res));
-        if (canvas.getWidth() != w || canvas.getHeight() != h_) canvas = Image (Image::RGB, w, h_, false); { Graphics q (canvas); q.addTransform (AffineTransform::translation (-3, -36).scaled ((float) w / 874, (float) h_ / 192)); scene (q); }
-        { Graphics::ScopedSaveState save (g); g.setOpacity (1); g.setImageResamplingQuality (pixels ? Graphics::lowResamplingQuality : Graphics::mediumResamplingQuality); g.drawImage (canvas, Rectangle<float> (3, 36, 874, 192)); }
-        const Colour bar (0xff120e30), off (0xff241a52), word (0xffd9d0ff); const int zone = zoneOf (live), L = lengthOf (live); g.setColour (bar); g.fillRect (3, 3, SW - 6, 33); g.fillRect (3, 228, SW - 6, 29); header (g, 866, hint.isNotEmpty() ? hint : hintFor (zones[zone]));
-        for (int i = 0; i < 3; ++i) { const float x = 290 + 74 * (float) i; g.setColour (i == zone ? pink : off); g.fillRect (x, 6.0f, 70.0f, 26.0f); text (g, zones[i], x + 35, 26, i == zone ? dark : word, 22, 1); }
-        auto key = [&] (const String& n, bool on, int x, int kw) { g.setColour (on ? lilac : off); g.fillRect (x, 232, kw, 23); text (g, n, (float) x + (float) kw / 2, 250, on ? dark : word, 22, 1); }; const int kind = kindOf (live); key ("SYNC", live.sync, 14, 52); key ("SCALE " + String (kScaleNames[live.scale]), kind == Scale || kind == Chord, 72, 122); key ("ROLL ALL", false, 784, 82);
-        for (int k = 0; k < kMarbles; ++k) { const float x = (float) (cell0 + 15 + k * cellW); g.setColour (k < L ? off : Colour (0xff171038)); g.fillRect (x - 15, 232.0f, 30.0f, 23.0f); if (k < L) glass (g, { x, 243.5f }, 8 + lit[(size_t) k] * 2, glassColour[k % 8], lit[(size_t) k] * 0.6f, turn[(size_t) k]); else dot (g, x, 243.5f, 2.5f, Colour (0xff4a3f80)); }
+        const float grit = live.v[Tone], real = jlimit (0.5f, 2.0f, g.getInternalContext().getPhysicalPixelScaleFactor()); const bool pixels = grit > 0.3f && cows(); const float res = pixels ? jmin (real, 1 / (1.2f + (grit - 0.3f) * 1.8f)) : real; const int w_ = roundToInt (966 * res), h_ = roundToInt (204 * res), L = lengthOf (live), zone = zoneOf (live), kind = kindOf (live);
+        if (canvas.getWidth() != w_ || canvas.getHeight() != h_) canvas = Image (Image::RGB, w_, h_, false); { Graphics q (canvas); q.addTransform (AffineTransform::translation (-3, -34).scaled ((float) w_ / 966, (float) h_ / 204)); scene (q, real); }
+        { Graphics::ScopedSaveState save (g); g.setOpacity (1.0f); g.setImageResamplingQuality (pixels ? Graphics::lowResamplingQuality : Graphics::mediumResamplingQuality); g.drawImage (canvas, Rectangle<float> (3, 34, 966, 204)); }
+        for (int k = 0; k < L; ++k) if (! behind (k)) label (g, k);
+        g.setColour (bar); g.fillRect (3, 3, 966, 31); g.fillRect (3, 238, 966, 29); static const char* const says[3] = { "EVERY ECHO IS A NEW THROW", "YOU HAVE HEARD THIS BEFORE", "SAME MARBLES, OTHER ORDER" }; header (g, 958, says[zone], bright);
+        auto button = [&] (const String& n, bool on, Rectangle<float> r) { g.setColour (on ? wall::lilac : offKey); g.fillRect (r); text (g, n, r.getCentreX(), 258, on ? dark : word, 21, 1); }; button ("SYNC", live.sync, keySync); button (notesText (live), kind == Scale || kind == Chord, keyScale); button ("ROLL ALL", false, keyRoll);
+        text (g, "DRAG A MARBLE TO TUNE IT. CLICK ROLLS IT. ITS NUMBER MAKES A HOLE", 290, 258, Colour (0xffa99be0), 19);
+        const bool c = cows(); text (g, "COW", 910, 258, bright, 21, 2); g.setColour (c ? Colour (0xff1d5a58) : bar); g.fillRoundedRectangle (918, 244.5f, 38, 16, 8); g.setColour (c ? mint : Colour (0xff6d5a9e)); g.drawRoundedRectangle (918, 244.5f, 38, 16, 8, 1.6f); wall::dot (g, c ? 948.0f : 926.0f, 252.5f, 5, c ? mint : Colour (0xff8f7fd0));
     }
-    int cellAt (P p) const { const int k = (int) std::floor ((p.x - cell0) / cellW); return p.y >= 228 && p.x >= cell0 && k < kMarbles ? k : -1; }
-    static int zoneAt (P p) { const int i = (int) std::floor ((p.x - 290) / 74); return p.y < 36 && p.x >= 290 && i < 3 ? i : -1; }
+    static String notesText (const Settings& s) { const String n (kScaleNames[s.scale]); switch (kindOf (s)) { case Free: return "ANY NOTE"; case Scale: return n + " SCALE"; case Chord: return n + " CHORD"; default: return "OCTAVES"; } }
+
+    //==========================================================================
+    int screenAt (P p) const { for (int k = 0; k < lengthOf (live); ++k) if (box (k).r.contains (p)) return k; return -1; }
+    bool onNumber (int k, P p) const { return p.y > box (k).r.getBottom() - 18; }
     void clickMain (const MouseEvent& e) override
     {
-        const auto p = e.position; if (const int z = zoneAt (p); z >= 0) { if (z != Same) proc.letGo = z == New ? 0.1f : 0.8f; proc.setParam ("dejaMoo", z == New ? 0.0f : z == Same ? 0.5f : 1.0f); proc.dirty = true; return; } if (p.y < 228) return;
-        if (p.x >= 14 && p.x < 66) ed.toggle ("sync", "SYNC"); else if (p.x >= 72 && p.x < 194) { const int s = (roundToInt (proc.value ("scale")) + 1) % kScales, kind = kindOf (proc.settings()); proc.setParam ("scale", (float) s); if (kind != Scale && kind != Chord) proc.setParam ("notes", 0.375f); proc.dirty = true; message ("SCALE", kScaleNames[s]); }
-        else if (p.x >= 784 && p.x < 866) ed.rollAll(); else if (const int k = cellAt (p); k >= 0) ed.roll (k);
+        const auto p = e.position; if (keySync.contains (p)) ed.toggle ("sync", "SYNC"); else if (keyScale.contains (p)) { const int s = (roundToInt (proc.value ("scale")) + 1) % kScales, kind = kindOf (proc.settings()); proc.setParam ("scale", (float) s); if (kind != Scale && kind != Chord) proc.setParam ("notes", 0.375f); proc.dirty = true; message ("SCALE", kScaleNames[s]); }
+        else if (keyRoll.contains (p)) ed.rollAll(); else if (keyCow.contains (p)) { const bool on = ! cows(); ed.setCows (on); message ("COW", on ? "BACK ON THE NIGHT SHIFT" : "OUT TO GRAZE"); }
+        else if (const int k = screenAt (p); k >= 0) { if (onNumber (k, p) || hole (k)) ed.hole (k); else { held = k; dragged = false; first = en.marble (k); firstPitch = pitchOf (proc.settings(), first); } }
     }
-    String hintAt (P p) const { if (browser) return {}; if (const int z = zoneAt (p); z >= 0) return hintFor (zones[z]); if (p.y < 228) return {}; if (p.x >= 14 && p.x < 66) return hintFor ("SYNC"); if (p.x >= 72 && p.x < 194) return hintFor ("SCALE"); if (p.x >= 784 && p.x < 866) return hintFor ("ROLL ALL"); const int k = cellAt (p); return k < 0 ? String() : hintFor (k < lengthOf (live) ? "MARBLE" : "EMPTY"); }
+    void mouseDown (const MouseEvent& e) override { held = -1; Screen::mouseDown (e); }
+    // Hoch und runter stimmt die Murmel, seitlich kommt sie frueher oder spaeter
+    void mouseDrag (const MouseEvent& e) override
+    {
+        if (held < 0 || browser) return; const auto d = e.getOffsetFromDragStart().toFloat(); if (! dragged) { if (std::abs (d.x) + std::abs (d.y) < 5) return; dragged = true; side = std::abs (d.x) > std::abs (d.y) * 1.3f; } const auto s = proc.settings(); auto m = first; const auto b = box (held); const String name = "MARBLE " + String (held + 1);
+        if (side) { if (s.v[Jitter] < 0.02f) { message ("JITTER IS 0", "TURN IT UP FIRST"); return; } m.b = jlimit (0.0f, 1.0f, first.b + d.x / (b.r.getWidth() * s.v[Jitter] * 0.56f)); message (name, m.b < 0.47f ? "EARLY" : m.b > 0.53f ? "LATE" : "ON THE BEAT"); }
+        else { if (s.v[Spread] < 0.02f) { message ("SPREAD IS 0", "TURN IT UP FIRST"); return; } const float q = (firstPitch - d.y / b.perSemi - (s.v[Bias] - 0.5f) * 24) / (s.v[Spread] * 24); m.a = jlimit (0.0f, 1.0f, 0.5f + std::copysign (std::pow (std::abs (q), 1 / 1.2f), q) / 2); message (name, std::abs (q) > 1.02f ? String ("MORE SPREAD FOR MORE") : signedText (pitchOf (s, m)) + " SEMI"); }
+        en.setMarble (held, m); en.keep(); proc.dirty = true;
+    }
+    void mouseUp (const MouseEvent&) override { const int k = held; held = -1; if (k >= 0 && ! dragged) ed.roll (k); }
+    String tipMain (P p) override { if (keySync.contains (p)) return tipFor ("SYNC"); if (keyScale.contains (p)) return tipFor ("SCALE"); if (keyRoll.contains (p)) return tipFor ("ROLL ALL"); if (keyCow.contains (p)) return tipFor ("COW"); const int k = p.y > 34 && p.y < 238 ? screenAt (p) : -1; return k < 0 ? String() : tipFor (hole (k) ? "HOLE" : onNumber (k, p) ? "NUMBER" : "MARBLE"); }
 
-    DejaEditor& ed; DejaProcessor& proc; Engine& en; Settings live; std::array<Star, 60> stars; std::vector<Throw> throws; std::vector<Ping> pings; std::array<P, kMarbles> at {}; std::array<float, kMarbles> lit {}, size {}, turn {}; Image canvas; String hint; double lastMs = 0; int64_t lastNow = 0;
-    float time = 100, lastThrow = -99, nextDemo = 100.4f; int seen = 0, awake = 0, demoAt = 0; bool running = false;
+    const Rectangle<float> keySync { 14, 241, 52, 23 }, keyScale { 72, 241, 118, 23 }, keyRoll { 196, 241, 82, 23 }, keyCow { 874, 238, 90, 29 };
+    DejaEditor& ed; DejaProcessor& proc; Engine& en; Settings live; std::vector<Throw> throws; std::vector<Fly> flies; std::array<P, kMarbles> at {}; std::array<float, kMarbles> lit {}; std::array<Last, kMarbles> last {}; std::array<Image, 4> noise; Image canvas, back; int backKey = -1, laid = -1; float backScale = 0;
+    double lastMs = 0; int64_t lastNow = 0; float time = 100, nextDemo = 100.4f, look = 0, ears = 0, level = 0; int seen = 0, awake = 0, demoAt = 0, held = -1; bool running = false, dragged = false, side = false; Marble first; float firstPitch = 0;
+};
+
+// Pegel im eigenen Fenster: links was hineingeht, rechts die Echos. Die Spitze bleibt kurz stehen
+struct DejaEditor::Meter : Component, SettableTooltipClient
+{
+    explicit Meter (DejaProcessor& p) : en (p.engine) { setTooltip ("How loud it is: IN is what comes in, FX is the echoes alone. Pink is close to clipping."); setTitle ("Level"); }
+    static constexpr int count = 28;
+    void tick (bool on, float show)   // show: Vorschau, solange nichts laeuft
+    {
+        for (int k = 0; k < 2; ++k) { const float a = k ? (on ? en.wetLevel.load() : 0.0f) : en.inLevel.load(), want = show >= 0 ? (k && on ? jlimit (0.0f, 1.0f, show) * 0.8f : 0.0f) : jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (a, -60.0f) + 42) / 42); level[k] += (want - level[k]) * (want > level[k] ? 0.6f : 0.18f); peak[k] = jmax (level[k], peak[k] - 0.007f); }
+        std::array<int, 4> now { bars (level[0]), bars (level[1]), bars (peak[0]), bars (peak[1]) }; if (now != shown) { shown = now; repaint(); }
+    }
+    static int bars (float v) { return roundToInt (v * count); }
+    void paint (Graphics& g) override
+    {
+        g.setColour (dark); g.fillRect (2, 2, getWidth() - 4, getHeight() - 4);
+        for (int k = 0; k < 2; ++k)
+        {
+            const float x = k ? 22.0f : 6.0f; for (int i = 0; i < count; ++i) { const bool on = i < shown[(size_t) k] || i == shown[(size_t) k + 2] - 1; g.setColour ((i > 24 ? pink : i > 19 ? yellow : mint).withAlpha (on ? 1.0f : 0.16f)); g.fillRect (x, 233 - (float) i * 8, 12.0f, 5.5f); }
+            text (g, k ? "FX" : "IN", x + 6, 259, pale, 16, 1);
+        }
+        g.setColour (Colours::black.withAlpha (0.3f)); for (int y = 3; y < getHeight() - 3; y += 3) g.fillRect (2, y, getWidth() - 4, 1);
+    }
+    Engine& en; float level[2] {}, peak[2] {}; std::array<int, 4> shown {};
 };
 
 //==============================================================================
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
-DejaEditor::DejaEditor (DejaProcessor& p) : CowEditor (p, 773, "DEJA-MOO", "HEARD THIS BULL BEFORE", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "DEJA-MOO"), dejaProc (p)
+DejaEditor::DejaEditor (DejaProcessor& p) : CowEditor (p, 912, "DEJA-MOO", "HEARD THIS BULL BEFORE", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "DEJA-MOO"), dejaProc (p)
 {
-    auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), 130); const int big[4] = { DejaMoo, Timing, Spread, Notes }, small[8] = { Length, Jitter, Bias, Glide, Repeats, Tone, Wide, Mix };
-    auto put = [this] (int k, float kx, float ky, float r, float ly, float font) { const char* label = kKnobNames[k]; const String id = DP::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, font, k, label }); };
-    for (int i = 0; i < 4; ++i) put (big[i], 110 + 135 * (float) i, 500, 54, 573, 28); for (int i = 0; i < 8; ++i) put (small[i], 102 + 108 * (float) i, 636, 34, 689, 22);
-    button ({ 614, 462, 92, 92 }, "KEEP IT", [this] { keepIt(); }); button ({ 740, 470, 76, 76 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 840, 470, 76, 76 }, "ON", [this] { toggle ("on", "DEJA-MOO"); });
+    auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), 130); meter = std::make_unique<Meter> (dejaProc); place (*meter, { 1048, 130, 40, 270 });
+    auto put = [this] (int k, float kx, float ky, float r, float ly, float font) { const char* label = kKnobNames[k]; const String id = DP::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, font, k, label, tipFor (label) }); };
+    put (Timing, 100, 552, 54, 633, 28); put (Repeats, 238, 552, 54, 633, 28); put (Jitter, 358, 552, 37, 633, 25); put (Rattle, 462, 552, 37, 633, 25); put (DejaMoo, 672, 560, 54, 633, 28); put (Length, 836, 560, 37, 633, 25); put (Holes, 940, 560, 37, 633, 25);
+    for (auto& k : { std::pair<int, float> { Notes, 88 }, { Spread, 206 }, { Bias, 324 }, { Glide, 442 }, { Tone, 570 }, { Wide, 674 }, { Mix, 944 } }) put (k.first, k.second, 754, 37, 818, 25);
+    auto round = [] (int cx, int cy, int r) { return Rectangle<int> (2 * r, 2 * r).withCentre ({ cx, cy }); }; for (int i = 0; i < 3; ++i) button (Rectangle<float> (zoneLamp[i], zoneName[i]).expanded (20, 13).toNearestInt(), zones[i], [this, i] { setZone (i); });
+    button (round (1042, 502, 34), "KEEP IT", [this] { keepIt(); }); button (round (1012, 592, 20), "TONES", [this] { hold (true); }); button (round (1072, 592, 20), "BEAT", [this] { hold (false); }); button (round (808, 754, 36), "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button (round (1046, 754, 36), "ON", [this] { toggle ("on", "DEJA-MOO"); });
     finish(); attachLamp (updates, "deja-moo");
 }
-void DejaEditor::button (Rectangle<int> r, const String& n, std::function<void()> f) { areas.push_back ({ r, n }); addPress (r, n, std::move (f)); }
-String DejaEditor::hoverHint() const
-{
-    const auto p = screen->getMouseXYRelative(); if (screen->getLocalBounds().contains (p)) return stage->hintAt (p.toFloat()); const auto q = p + Point<int> (40, screenY); for (auto& s : specs) if (q.toFloat().getDistanceFrom ({ s.x, s.y }) <= s.r) return hintFor (s.mapName); for (auto& a : areas) if (a.first.contains (q)) return hintFor (a.second); return {};
-}
+DejaEditor::~DejaEditor() { stopTimer(); }
+void DejaEditor::tickStage() { stage->tick(); }
+Rectangle<float> DejaEditor::monitorAt (int k, bool glass) const { const auto b = stage->box (k); return glass ? b.glass : b.r; }
+void DejaEditor::button (Rectangle<int> r, const String& n, std::function<void()> f) { addPress (r, n, std::move (f), tipFor (n)); }
+void DejaEditor::setZone (int z) { if (z != Same) dejaProc.letGo = z == New ? 0.1f : 0.8f; else if (zoneOf (dejaProc.settings()) != Same) dejaProc.engine.keep(); proc.setParam ("dejaMoo", (float) z / 2); proc.dirty = true; say ("DEJA MOO", zones[z]); }
+void DejaEditor::hold (bool tones) { toggle (tones ? "keepTones" : "keepBeat", tones ? "KEEP TONES" : "KEEP BEAT"); }
 void DejaEditor::keepIt()
 {
     const bool kept = zoneOf (dejaProc.settings()) == Same; if (! kept) { dejaProc.letGo = proc.value ("dejaMoo"); dejaProc.engine.keep(); } proc.setParam ("dejaMoo", kept ? dejaProc.letGo : 0.5f); proc.dirty = true; say ("KEEP IT", kept ? "LET GO" : "GOT IT");
 }
 void DejaEditor::roll (int k)
 {
-    proc.dirty = true; if (k < lengthOf (dejaProc.settings())) { dejaProc.engine.setMarble (k, dejaProc.roll()); dejaProc.engine.keep(); say ("MARBLE " + String (k + 1), "ROLLED"); } else { proc.setParam ("length", (float) k / 15); say ("LENGTH", String (k + 1) + " MARBLES"); }
+    const auto s = dejaProc.settings(); if (s.keepTones && s.keepBeat) { say ("TONES AND BEAT", "BOTH KEPT"); return; } proc.dirty = true; dejaProc.engine.setMarble (k, Engine::fresh (s, dejaProc.engine.marble (k), dejaProc.roll())); dejaProc.engine.keep(); say ("MARBLE " + String (k + 1), "ROLLED");
 }
-void DejaEditor::rollAll() { for (int k = 0; k < kMarbles; ++k) dejaProc.engine.setMarble (k, dejaProc.roll()); dejaProc.engine.keep(); proc.dirty = true; say ("ROLL ALL", String (lengthOf (dejaProc.settings())) + " NEW"); }
-int DejaEditor::lights() const { return (zoneOf (dejaProc.settings()) == Same ? 1 : 0) | (proc.value ("on") > 0.5f ? 2 : 0); }
+void DejaEditor::rollAll()
+{
+    const auto s = dejaProc.settings(); if (s.keepTones && s.keepBeat) { say ("TONES AND BEAT", "BOTH KEPT"); return; } for (int k = 0; k < kMarbles; ++k) dejaProc.engine.setMarble (k, Engine::fresh (s, dejaProc.engine.marble (k), dejaProc.roll())); dejaProc.engine.keep(); proc.dirty = true; say ("ROLL ALL", s.keepTones ? String ("NEW BEAT") : s.keepBeat ? String ("NEW TONES") : String (lengthOf (s)) + " NEW");
+}
+void DejaEditor::hole (int k) { auto m = dejaProc.engine.marble (k); const bool gone = isHole (dejaProc.settings().v[Holes], m); m.hole = gone ? 0.0f : 1.0f; dejaProc.engine.setMarble (k, m); dejaProc.engine.keep(); proc.dirty = true; say ("MARBLE " + String (k + 1), gone ? "BACK" : "HOLE"); }
+int DejaEditor::lights() const { int l = zoneOf (dejaProc.settings()); for (auto* id : { "on", "keepTones", "keepBeat" }) l = l * 2 + (proc.value (id) > 0.5f ? 1 : 0); return l; }
 String DejaEditor::knobText (int i) const
 {
     const auto s = dejaProc.settings(); const int k = specs[(size_t) i].target; const float v = s.v[(size_t) k]; const String pc = String (roundToInt (v * 100)) + "%";
@@ -160,18 +246,16 @@ String DejaEditor::knobText (int i) const
     {
         case Timing: return timeText (s); case Spread: return v < 0.01f ? String ("NO PITCH") : "+/- " + String (roundToInt (v * 24)) + " SEMI"; case Notes: { const int q = kindOf (s); return q == Free ? String ("ANY NOTE") : q == Scale ? String (kScaleNames[s.scale]) + " SCALE" : q == Chord ? String (kScaleNames[s.scale]) + " CHORD" : String ("OCTAVES"); }
         case Glide: { const double t = glideOf (s, dejaProc.bpmNow.load()); return t <= 0 ? String ("OFF") : String (roundToInt (t * 1000)) + " MS"; }
+        case Rattle: return v < 0.01f ? String ("OFF") : String (roundToInt (v * 75)) + "% BURST"; case Holes: return v < 0.01f ? String ("NO HOLES") : String (roundToInt (v * 85)) + "% SILENT";
         case DejaMoo: { const int z = zoneOf (s); return z == Same ? String ("SAME AGAIN") : z == New ? "NEW " + String (roundToInt (freshness (s) * 100)) + "%" : "SHUFFLE " + String (roundToInt (shuffling (s) * 100)) + "%"; } case Length: { const int n = lengthOf (s); return String (n) + (n > 1 ? " MARBLES" : " MARBLE"); }
         case Bias: return std::abs (v - 0.5f) < 0.02f ? String ("EVEN") : String (v < 0.5f ? "LOW -" : "HIGH +") + String (roundToInt (std::abs (v - 0.5f) * 24)); case Repeats: return String (repeatsOf (s)) + (repeatsOf (s) > 1 ? " ECHOES" : " ECHO"); case Tone: return v < 0.01f ? String ("CRYSTAL") : String (roundToInt (16 - v * 11.5f)) + " BIT"; default: return v < 0.01f ? String ("OFF") : pc;
     }
 }
 void DejaEditor::paintPanel (Graphics& g)
 {
-    const int l = lights(); for (int i = 0; i < 8; ++i) light (g, { 692 + 24 * (float) i, 438, 16, 16 }, led[i], true, 7);
-    if (l & 1) light (g, { 620, 468, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 746, 476, 64, 64 }, 1, true, 12); if (l & 2) light (g, { 846, 476, 64, 64 }, 1, true, 12);
-    handText (g, "KEEP IT", 660, 573, 25, 1, ink); handText (g, "RANDOM", 778, 573, 22, 1, ink); handText (g, "ON", 878, 573, 22, 1, ink);
+    for (auto& t : { std::tuple<const char*, float, float> { "ECHO", 34, 431 }, { "MEMORY", 544, 431 }, { "PITCH", 34, 679 }, { "SOUND", 524, 679 }, { "LUCK", 750, 679 }, { "OUTPUT", 896, 679 } }) tag (g, std::get<0> (t), std::get<1> (t), std::get<2> (t));
+    const int zone = zoneOf (dejaProc.settings()); for (int i = 0; i < 3; ++i) { light (g, Rectangle<float> (18, 18).withCentre (zoneLamp[i]), i == zone ? 1.0f : 0.0f, true, 9); handText (g, zones[i], zoneName[i].x, zoneName[i].y, 21, 1, ink); }
+    struct Tap { const char* name; float x, y, r, label, font; bool on; }; for (auto& t : { Tap { "KEEP IT", 1042, 502, 28, 550, 24, zone == Same }, { "TONES", 1012, 590, 13, 626, 18, proc.value ("keepTones") > 0.5f }, { "BEAT", 1072, 590, 13, 626, 18, proc.value ("keepBeat") > 0.5f }, { "RANDOM", 808, 754, 29, 818, 25, flash > 0 }, { "ON", 1046, 754, 29, 818, 25, proc.value ("on") > 0.5f } })
+    { if (t.on) light (g, Rectangle<float> (2 * t.r, 2 * t.r).withCentre ({ t.x, t.y }), 1, true, t.r > 20 ? 12.0f : 8.0f); handText (g, t.name, t.x, t.label, t.font, 1, ink); }
 }
-void DejaEditor::tickPanel()
-{
-    if (stage == nullptr) return; float level = 0; if (stage->live.on) { if (stage->running) level = jlimit (0.0f, 1.0f, std::sqrt (dejaProc.engine.wetLevel.load()) * 1.35f); else for (auto& p : stage->pings) level = jmax (level, std::exp (-p.age * 4) * p.level); } meter += (level - meter) * (level > meter ? 0.6f : 0.2f);
-    bool change = false; for (int i = 0; i < 8; ++i) { const float w = jlimit (0.0f, 1.0f, meter * 8.6f - (float) i); if (std::abs (w - led[i]) > 0.03f || (w == 0 && led[i] != 0)) { led[i] = w; change = true; } } if (change) redraw ({ 678, 424, 200, 44 });
-}
+void DejaEditor::tickPanel() { if (stage == nullptr) return; const bool on = stage->live.on; meter->setAlpha (on ? 1.0f : 0.35f); meter->tick (on, stage->running ? -1.0f : stage->level); }

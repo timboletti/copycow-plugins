@@ -1,4 +1,4 @@
-// Grundgeruest: Parameter, MILK-SHAKE, Presets, Speichern. Aus FAT-COW uebernommen, dazu Schieber 100 bis 400 % und Songposition fuer den Klang.
+// Grundgeruest: Parameter, MILK-SHAKE, Presets, Speichern. Aus DEJA-MOO uebernommen, dazu MIDI-Noten.
 #pragma once
 #include <array>
 #include <atomic>
@@ -10,10 +10,10 @@ class CowProcessor : public juce::AudioProcessor
 public:
     using Layout = juce::AudioProcessorValueTreeState::ParameterLayout;
 
-    // own: eigene Ziele der Modulation, NEXT RATE und NEXT DEPTH kommen von selbst dazu
+    // own: eigene Ziele der Modulation, MOD1 RATE bis MOD8 DEPTH kommen von selbst dazu
     CowProcessor (Layout layout, const juce::String& tag, const juce::StringArray& own)
         : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-          apvts (*this, nullptr, tag, std::move (layout)), targets (withNext (own)), numOwn (own.size())
+          apvts (*this, nullptr, tag, std::move (layout)), targets (withMods (own)), numOwn (own.size())
     {
         auto raw = [this] (const juce::String& id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
         for (int s = 0; s < 8; ++s)
@@ -26,7 +26,7 @@ public:
     }
 
     //==============================================================================
-    static juce::StringArray withNext (juce::StringArray a) { a.add ("NEXT RATE"); a.add ("NEXT DEPTH"); return a; }
+    static juce::StringArray withMods (juce::StringArray a) { for (auto* w : { " RATE", " DEPTH" }) for (int s = 1; s < 9; ++s) a.add ("MOD" + juce::String (s) + w); return a; }
     static juce::AudioParameterFloatAttributes percent()
     {
         return juce::AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 100.0f)); })
@@ -39,11 +39,11 @@ public:
     static void addMods (Layout& l, const juce::StringArray& own, const std::array<int, 8>& firstTarget)
     {
         juce::StringArray shapes; for (auto* n : milkshake::kShapeNames) shapes.add (n);
-        const auto all = withNext (own); const int shape[] = { 0, 6, 8, 5, 6, 0, 8, 9 };
+        const auto all = withMods (own); const int shape[] = { 0, 6, 8, 5, 6, 0, 8, 9 };
         for (int s = 0; s < 8; ++s)
         {
             const juce::String id = "mod" + juce::String (s + 1), name = "Mod " + juce::String (s + 1) + " ";
-            choice (l, id + "Shape", name + "Shape", shapes, shape[s]); knob (l, id + "Rate", name + "Rate", 8.0f / 15.0f);
+            choice (l, id + "Shape", name + "Shape", shapes, shape[s]); knob (l, id + "Rate", name + "Rate", 17.0f / 29.0f);
             l.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id + "Depth", 1 }, name + "Depth", juce::NormalisableRange<float> (-1, 1), 0.0f, percent()));
             choice (l, id + "Target", name + "Target", all, firstTarget[(size_t) s]); flag (l, id + "Sync", name + "Sync", true); flag (l, id + "On", name + "On", true); choice (l, id + "Range", name + "Range", { "100%", "200%", "300%", "400%" }, 0);
             for (auto& t : all) l.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { cellIdFor (s, t), 1 }, name + "to " + t, juce::NormalisableRange<float> (-1, 1), 0.0f, percent()));
@@ -54,6 +54,7 @@ public:
     // Vom Effekt zu liefern
     virtual void prepareEngine (double sampleRate) = 0;                       // setzt auch die Latenz
     virtual void render (float* left, float* right, int n, const float* offsets) = 0;   // hoechstens 32 Samples
+    virtual void midiEvent (const juce::MidiMessage&) {}                      // kommt im Audio-Thread
     virtual int numBanks() const = 0;
     virtual juce::String bankName (int) const = 0;
     virtual juce::String presetTitle (int) const = 0;
@@ -64,6 +65,7 @@ public:
     virtual void convert (juce::ValueTree&) {}                               // alte Projekte umschreiben, bevor sie geladen werden
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
+    bool isPreset (int i) const { return i == presetIndex && presetName == presetTitle (i); }
     virtual int bankSize (int) const = 0;                                     // Baenke duerfen verschieden gross sein
     int bankStart (int b) const { int n = 0; for (int i = 0; i < b; ++i) n += bankSize (i); return n; }
     int numPresets() const { return bankStart (numBanks()); }
@@ -78,8 +80,7 @@ public:
     }
     void processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) override
     {
-        juce::ScopedNoDenormals noDenormals; midi.clear();
-        const int total = audio.getNumSamples(); if (total == 0 || audio.getNumChannels() == 0) return;
+        juce::ScopedNoDenormals noDenormals; const int total = audio.getNumSamples(); if (total == 0 || audio.getNumChannels() == 0) { for (const auto e : midi) midiEvent (e.getMessage()); midi.clear(); return; } auto event = midi.cbegin();
         double bpm = 120, ppq = 0; bool playing = false;
         if (auto* ph = getPlayHead()) if (auto p = ph->getPosition())
         {
@@ -91,7 +92,7 @@ public:
         const float relE = (float) std::exp (-1.0 / (0.08 * rate)), relF = (float) std::exp (-1.0 / (0.012 * rate)), attS = 1.0f - (float) std::exp (-1.0 / (0.03 * rate));
         for (int at = 0; at < total;)
         {
-            const int n = juce::jmin (32 - chunkPos, total - at);
+            const int n = juce::jmin (32 - chunkPos, total - at); for (; event != midi.cend() && (*event).samplePosition < at + n; ++event) midiEvent ((*event).getMessage());
             for (int i = at; i < at + n; ++i)
             {
                 float& l = left[i]; if (! std::isfinite (l)) l = 0; if (stereo && ! std::isfinite (right[i])) right[i] = 0;
@@ -109,7 +110,7 @@ public:
             else { std::array<float, 32> copy; std::copy (left + at, left + at + n, copy.begin()); render (left + at, copy.data(), n, current.data()); }
             chunkPos = (chunkPos + n) & 31; at += n;
         }
-        for (int c = 2; c < audio.getNumChannels(); ++c) audio.clear (c, 0, total);
+        for (; event != midi.cend(); ++event) midiEvent ((*event).getMessage()); midi.clear(); for (int c = 2; c < audio.getNumChannels(); ++c) audio.clear (c, 0, total);
     }
 
     //==============================================================================
@@ -133,6 +134,8 @@ public:
         }
         return m;
     }
+    // meist gerade und Triolen, jeder vierte Wurf etwas Krummes
+    double syncBeats() { static const double plain[] = { 32, 16, 8, 4, 3, 2, 1.5, 4.0 / 3, 1, 0.75, 2.0 / 3, 0.5, 1.0 / 3, 0.25 }, odd[] = { 12, 6, 5, 3.5, 2.5, 1.75, 1.25, 0.875, 0.375 }; return random.nextInt (4) == 0 ? odd[random.nextInt (9)] : plain[random.nextInt (14)]; }
     void clearMods() { for (int s = 0; s < 8; ++s) { setParam ("mod" + juce::String (s + 1) + "Depth", 0); setParam ("mod" + juce::String (s + 1) + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); } }
     void randomiseMods()
     {
@@ -144,7 +147,7 @@ public:
             const juce::String id = "mod" + juce::String (s + 1); const int t = pool[(size_t) s % pool.size()]; float d = 0.2f + 0.55f * random.nextFloat();
             if (calmTarget (t)) d *= 0.6f; if (random.nextFloat() < 0.35f) d = -d; if (s >= active) d = 0; const bool sync = random.nextFloat() < 0.75f;
             setParam (id + "Shape", (float) random.nextInt (milkshake::kNumShapes)); setParam (id + "Sync", sync ? 1.0f : 0.0f);
-            setParam (id + "Rate", sync ? (float) random.nextInt (14) / 15.0f : 0.2f + 0.45f * random.nextFloat()); setParam (id + "Target", (float) t); setParam (id + "Depth", d); setParam (id + "On", 1);
+            setParam (id + "Rate", sync ? milkshake::rateForBeats (syncBeats()) : 0.2f + 0.45f * random.nextFloat()); setParam (id + "Target", (float) t); setParam (id + "Depth", d); setParam (id + "On", 1);
         }
         dirty = true;
     }
@@ -158,7 +161,7 @@ public:
     void getStateInformation (juce::MemoryBlock& data) override
     {
         auto s = apvts.copyState(); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr);
-        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
+        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); if (cows >= 0) s.setProperty ("cows", cows == 1, nullptr); s.setProperty ("shake", 2, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
         if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
     }
     void setStateInformation (const void* data, int size) override
@@ -167,7 +170,7 @@ public:
         auto s = juce::ValueTree::fromXml (*xml); convert (s); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern koennen sich aendern
         dirty = s.getProperty ("dirty", false);
-        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
+        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); cows = s.hasProperty ("cows") ? ((bool) s["cows"] ? 1 : 0) : -1; sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }
@@ -183,7 +186,8 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     const juce::StringArray targets; const int numOwn;
     milkshake::Engine engineMod;
-    int presetIndex = 0, look = 0, sizePercent = 90; juce::String presetName; bool dirty = false, modOpen = false;
+    int presetIndex = 0, look = 0, sizePercent = 90, cows = -1;   // cows: Bild im Display, -1 = wie zuletzt gewaehlt
+    juce::String presetName; bool dirty = false, modOpen = false;
     struct ClockNow { double beat = 0, bpm = 120; bool playing = false; } clockNow;   // gilt fuer das Stueck, das render gerade bekommt
     juce::Random random;
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }

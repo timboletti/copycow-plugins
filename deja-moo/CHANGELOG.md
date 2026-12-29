@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.3.0 (2026-12-29)
+### New
+- A wall of monitors in the display. Every marble has its own screen: the higher the marble, the higher the echo. Turquoise sits on the left, pink on the right. A night guard keeps watch
+- Drag a marble up or down to tune its echo, sideways to push it early or late. A click still rolls it again
+- HOLES keeps some echoes silent. Click the number of a screen to make a hole yourself
+- RATTLE lets some echoes burst into two, three or four fast ones
+- TONES and BEAT hold one half of the pattern while the other half keeps rolling
+- Two new preset groups for HOLES and RATTLE
+- MILK-SHAKE opens on the right, with big curves and a list of note values. Every modulator can move RATE and DEPTH of every other one, and its own
+- A small meter next to the display: IN is what comes in, FX is the echoes
+- COW in the display switches off the scenery and leaves calm bars
+- Hover over a knob, a button or the display for a short explanation
+
+### Changed
+- New front with six labelled plates. NEW, SAME and SHUFFLE are lamps around DEJA MOO now, a click jumps there
+- LENGTH alone sets how many marbles there are
+- The window can be resized by dragging its corner
+- Your projects are converted and sound the same. Only a synced modulator whose RATE is moved by another one steps through more note values than before
+
 ## 1.2.0 (2026-12-28)
 ### New
 - GLIDE has its own knob, so echoes can slide from note to note and still stay in the scale

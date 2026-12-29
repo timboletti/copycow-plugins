@@ -6,16 +6,18 @@ class DejaEditor : public cowui::CowEditor
 {
 public:
     explicit DejaEditor (DejaProcessor&);
-    struct Stage;
-    juce::String hoverHint() const; void keepIt(); void roll (int k); void rollAll();
+    struct Stage; struct Meter;
+    ~DejaEditor() override;
+    void setZone (int); void keepIt(); void roll (int k); void rollAll(); void hole (int k); void hold (bool tones);
     Stage* stage = nullptr;
+    void tickStage(); juce::Rectangle<float> monitorAt (int k, bool glass) const;   // fuer die Tests
 private:
     void paintPanel (juce::Graphics&) override;
     int lights() const override;
     juce::String knobText (int) const override;
     void tickPanel() override;
     void button (juce::Rectangle<int>, const juce::String& name, std::function<void()>);
-    DejaProcessor& dejaProc; std::vector<std::pair<juce::Rectangle<int>, juce::String>> areas; float led[8] {}, meter = 0;
+    DejaProcessor& dejaProc; std::unique_ptr<Meter> meter;
 public:
     copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };

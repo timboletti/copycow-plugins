@@ -4,38 +4,47 @@ using namespace juce;
 
 static CowProcessor::Layout makeLayout()
 {
-    CowProcessor::Layout l; using P = CowProcessor; using H = DejaProcessor; const deja::Settings def; const char* names[deja::kKnobs] = { "Time", "Spread", "Notes", "Deja Moo", "Length", "Jitter", "Bias", "Repeats", "Tone", "Wide", "Mix", "Glide" };
-    for (int k = 0; k < deja::kKnobs; ++k) P::knob (l, H::knobId (k), names[k], def.v[(size_t) k]); P::choice (l, "scale", "Scale", StringArray (deja::kScaleNames, deja::kScales), def.scale); P::flag (l, "sync", "Sync", true); P::flag (l, "on", "On", true);
+    CowProcessor::Layout l; using P = CowProcessor; using H = DejaProcessor; const deja::Settings def; const char* names[deja::kKnobs] = { "Time", "Spread", "Notes", "Deja Moo", "Length", "Jitter", "Bias", "Repeats", "Tone", "Wide", "Mix", "Glide", "Rattle", "Holes" };
+    for (int k = 0; k < deja::kKnobs; ++k) P::knob (l, H::knobId (k), names[k], def.v[(size_t) k]); P::choice (l, "scale", "Scale", StringArray (deja::kScaleNames, deja::kScales), def.scale); P::flag (l, "sync", "Sync", true); P::flag (l, "on", "On", true); P::flag (l, "keepTones", "Keep Tones", false); P::flag (l, "keepBeat", "Keep Beat", false);
     P::addMods (l, H::own(), { deja::Spread, deja::Bias, deja::DejaMoo, deja::Jitter, deja::Notes, deja::Wide, deja::Tone, deja::Mix });
     return l;
 }
 DejaProcessor::DejaProcessor() : CowProcessor (makeLayout(), "DEJAMOO", own())
 {
-    for (int k = 0; k < deja::kKnobs; ++k) p.knob[(size_t) k] = apvts.getRawParameterValue (knobId (k)); p.scale = apvts.getRawParameterValue ("scale"); p.sync = apvts.getRawParameterValue ("sync"); p.on = apvts.getRawParameterValue ("on");
+    for (int k = 0; k < deja::kKnobs; ++k) p.knob[(size_t) k] = apvts.getRawParameterValue (knobId (k)); p.scale = apvts.getRawParameterValue ("scale"); p.sync = apvts.getRawParameterValue ("sync"); p.on = apvts.getRawParameterValue ("on"); p.keepTones = apvts.getRawParameterValue ("keepTones"); p.keepBeat = apvts.getRawParameterValue ("keepBeat");
     loadPreset (0);
 }
 deja::Settings DejaProcessor::settings (const float* o) const
 {
     deja::Settings s; for (size_t k = 0; k < deja::kKnobs; ++k) s.v[k] = jlimit (0.0f, 1.0f, p.knob[k]->load() + (o ? o[k] : 0.0f));
-    s.scale = jlimit (0, deja::kScales - 1, roundToInt (p.scale->load())); s.sync = p.sync->load() > 0.5f; s.on = p.on->load() > 0.5f; return s;
+    s.scale = jlimit (0, deja::kScales - 1, roundToInt (p.scale->load())); s.sync = p.sync->load() > 0.5f; s.on = p.on->load() > 0.5f; s.keepTones = p.keepTones->load() > 0.5f; s.keepBeat = p.keepBeat->load() > 0.5f; return s;
 }
 // Die Murmeln gehoeren zum Projekt, sonst waere das festgehaltene Muster nach dem Laden weg
 void DejaProcessor::saveExtra (ValueTree& t) const
 {
-    StringArray a; for (auto& m : engine.getRing()) for (float x : { m.a, m.b, m.c, m.d }) a.add (String (x, 10)); t.setProperty ("marbles", a.joinIntoString (" "), nullptr); t.setProperty ("letGo", letGo, nullptr);
+    StringArray a; for (auto& m : engine.getRing()) for (float x : { m.a, m.b, m.c, m.d }) a.add (String (x, 10)); t.setProperty ("marbles", a.joinIntoString (" "), nullptr); a.clear(); for (auto& m : engine.getRing()) for (float x : { m.q, m.e, m.f, m.hole }) a.add (String (x, 10)); t.setProperty ("splinters", a.joinIntoString (" "), nullptr); t.setProperty ("letGo", letGo, nullptr);
 }
-// Projekte bis 1.1: STEPS war Gleiten und Tonvorrat in einem Regler. Mit GLIDE sind auch die Ziele NEXT RATE und NEXT DEPTH um eins gerutscht
-void DejaProcessor::convert (ValueTree& t)
+// Bis 1.1 war STEPS Gleiten und Tonvorrat in einem Regler, 1.2 hatte dafuer NOTES und GLIDE. Seit 1.3 gibt es RATTLE und HOLES, und MILK-SHAKE hat 30 Notenwerte
+// und MOD1 RATE bis MOD8 DEPTH statt NEXT RATE und NEXT DEPTH. Alte Projekte klingen nach dem Umrechnen gleich
+void DejaProcessor::convert (ValueTree& s)
 {
-    auto child = [&t] (const String& id) { return t.getChildWithProperty ("id", id); }; const auto old = child ("steps"); if (! old.isValid() || child ("glide").isValid()) return;
-    const float x = (float) old.getProperty ("value"); auto add = [&t] (const char* id, float v) { ValueTree c ("PARAM"); c.setProperty ("id", id, nullptr); c.setProperty ("value", v, nullptr); t.appendChild (c, nullptr); };
-    add ("notes", x < 0.5f ? 0.125f : x < 0.72f ? 0.375f : x < 0.9f ? 0.625f : 0.875f); add ("glide", x < 0.4f ? 1 - x / 0.4f : 0.0f); t.removeChild (old, nullptr);
-    for (int m = 1; m <= milkshake::kMods; ++m) if (auto c = child ("mod" + String (m) + "Target"); c.isValid() && (int) c.getProperty ("value") >= deja::Glide) c.setProperty ("value", (int) c.getProperty ("value") + 1, nullptr);
+    auto at = [&s] (const String& id) { return s.getChildWithProperty ("id", id); }; auto get = [&at] (const String& id, float def) { auto c = at (id); return c.isValid() ? (float) c["value"] : def; };
+    auto put = [&] (const String& id, float v) { auto c = at (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); }; auto drop = [&] (const String& id) { if (auto c = at (id); c.isValid()) s.removeChild (c, nullptr); };
+    if ((int) s.getProperty ("shake", 1) >= 2) return; const bool first = at ("steps").isValid() && ! at ("glide").isValid(); const int oldOwn = first ? 11 : 12;
+    if (first) { const float x = get ("steps", 0.6f); put ("notes", x < 0.5f ? 0.125f : x < 0.72f ? 0.375f : x < 0.9f ? 0.625f : 0.875f); put ("glide", x < 0.4f ? 1 - x / 0.4f : 0.0f); drop ("steps"); }
+    for (int m = 0; m < 8; ++m)
+    {
+        const String id = "mod" + String (m + 1); const int next = (m + 1) % 8, t = roundToInt (get (id + "Target", 0)); if (first) { put (id + "ToNOTES", get (id + "ToSTEPS", 0)); drop (id + "ToSTEPS"); }
+        if (get (id + "Sync", 1) > 0.5f) put (id + "Rate", milkshake::rateFromV1 (get (id + "Rate", 8.0f / 15))); if (t >= oldOwn) put (id + "Target", (float) (numOwn + next + (t > oldOwn ? 8 : 0)));
+        for (int d = 0; d < 2; ++d) { const String old = id + (d ? "ToNEXTDEPTH" : "ToNEXTRATE"); put (cellId (m, numOwn + 8 * d + next), get (old, 0)); drop (old); }
+    }
 }
 void DejaProcessor::loadExtra (const ValueTree& t)
 {
     letGo = jlimit (0.0f, 1.0f, (float) t.getProperty ("letGo", 0.1f)); StringArray a; a.addTokens (t.getProperty ("marbles").toString(), " ", ""); if (a.size() != deja::kMarbles * 4) return;
-    deja::Ring r; for (int k = 0; k < deja::kMarbles; ++k) { auto f = [&] (int i) { return jlimit (0.0f, 1.0f, a[k * 4 + i].getFloatValue()); }; r[(size_t) k] = { f (0), f (1), f (2), f (3) }; } engine.setRing (r);
+    deja::Ring r; for (int k = 0; k < deja::kMarbles; ++k) { auto f = [&] (int i) { return jlimit (0.0f, 1.0f, a[k * 4 + i].getFloatValue()); }; r[(size_t) k] = { f (0), f (1), f (2), f (3) }; deja::Dice::extras (r[(size_t) k]); }
+    a.clear(); a.addTokens (t.getProperty ("splinters").toString(), " ", ""); if (a.size() == deja::kMarbles * 4) for (int k = 0; k < deja::kMarbles; ++k) { auto& m = r[(size_t) k]; m.q = jlimit (0.0f, 1.0f, a[k * 4].getFloatValue()); m.e = jlimit (0.0f, 1.0f, a[k * 4 + 1].getFloatValue()); m.f = jlimit (0.0f, 1.0f, a[k * 4 + 2].getFloatValue()); m.hole = jlimit (-1.0f, 1.0f, a[k * 4 + 3].getFloatValue()); }
+    engine.setRing (r);
 }
 deja::Ring DejaProcessor::throwRing (const deja::Settings& s, uint32_t seed)
 {
@@ -51,14 +60,14 @@ deja::Ring DejaProcessor::throwRing (const deja::Settings& s, uint32_t seed)
 }
 
 //==============================================================================
-// Rezepte (7 Baenke zu 6) mal Launen (10). In der Liste steht nur, was sich deutlich unterscheidet, siehe kept. Namen hoechstens 21 Zeichen
+// Rezepte (9 Baenke zu 6) mal Launen (10). In der Liste steht nur, was sich deutlich unterscheidet, siehe kept. Namen hoechstens 21 Zeichen
 namespace
 {
 using namespace deja; constexpr int perBank = 60;
 constexpr float S16T = .1f, S16 = .2f, T8 = .3f, D16 = .4f, E8 = .5f, T4 = .6f, D8 = .7f, Q4 = .8f; constexpr float L (int n) { return (float) (n - 1) / 15; }
-struct Recipe { const char* name; int scale; std::array<float, kKnobs> v; };          // TIME, SPREAD, NOTES, DEJA MOO | LENGTH, JITTER, BIAS, REPEATS, TONE, WIDE, MIX, GLIDE
+struct Recipe { const char* name; int scale; std::array<float, kKnobs> v; int keep = 0; };   // keep: 1 = TONES, 2 = BEAT          // TIME, SPREAD, NOTES, DEJA MOO | LENGTH, JITTER, BIAS, REPEATS, TONE, WIDE, MIX, GLIDE, RATTLE, HOLES
 struct Bank { const char* name; Recipe r[6]; };
-const Bank banks[7] = {
+const Bank banks[9] = {
  { "MELODY", {
   { "HEARD IT",       2, { E8,  .50f, .375f, .50f, L (5), 0,    .50f, .45f, 0,    .80f, .50f, 0 } },
   { "MUSIC BOX",      1, { D16, .45f, .375f, .50f, L (8), 0,    .68f, .55f, 0,    .90f, .48f, 0 } },
@@ -107,20 +116,36 @@ const Bank banks[7] = {
   { "SPILLED",        0, { E8,  .75f, .125f, .05f, L (8), 1,    .50f, .65f, .10f, 1,    .46f, 0 } },
   { "SHELL GAME",     2, { E8,  .50f, .625f, 1,    L (3), 0,    .50f, .55f, 0,    1,    .48f, 0 } },
   { "STUMBLE HOME",   2, { E8,  .25f, .375f, .62f, L (7), .90f, .40f, .50f, .15f, .70f, .50f, 0 } },
-  { "WHO SAID THAT",  3, { Q4,  .85f, .625f, .15f, L (6), .30f, .50f, .40f, 0,    1,    .50f, 0 } } } } };
+  { "WHO SAID THAT",  3, { Q4,  .85f, .625f, .15f, L (6), .30f, .50f, .40f, 0,    1,    .50f, 0 } } } },
+ { "HOLES", {
+  { "NO COW",         0, { S16, .40f, .375f, .50f, L (7), 0,    .50f, .70f, 0,    .90f, .48f, 0,    0,    .50f } },
+  { "SAME BEAT",      2, { S16, .55f, .375f, 0,    L (8), 0,    .50f, .70f, 0,    .90f, .50f, 0,    .30f, .45f }, 2 },
+  { "SWISS CHEESE",   1, { T8,  .45f, .625f, .50f, L (11),0,    .60f, .75f, 0,    1,    .46f, 0,    0,    .60f } },
+  { "MISSING TEETH",  0, { D16, .20f, .875f, .50f, L (5), 0,    .40f, .65f, .12f, .85f, .48f, 0,    0,    .40f } },
+  { "NEW BEAT",       3, { E8,  .50f, .375f, .15f, L (6), .30f, .55f, .60f, 0,    1,    .48f, 0,    .20f, .45f }, 1 },
+  { "FENCE GAP",      0, { S16, .30f, .625f, .85f, L (9), .10f, .45f, .80f, 0,    1,    .44f, .30f, 0,    .55f } } } },
+ { "RATTLE", {
+  { "SPLIT SCREEN",   0, { E8,  .40f, .375f, .50f, L (4), 0,    .50f, .50f, 0,    .90f, .46f, 0,    .80f } },
+  { "LOOSE BOLT",     2, { D8,  .55f, .625f, .50f, L (5), .20f, .60f, .45f, 0,    1,    .48f, 0,    .60f } },
+  { "TYPEWRITER",     3, { Q4,  .15f, .875f, .40f, L (6), 0,    .55f, .40f, .15f, .90f, .46f, 0,    1,    .15f } },
+  { "HAILSTORM",      1, { D16, .60f, .375f, .05f, L (12),.25f, .78f, .60f, 0,    1,    .42f, 0,    .75f, .25f } },
+  { "DRUM ROLL",      0, { Q4,  0,    .375f, .50f, L (3), 0,    .50f, .35f, 0,    .70f, .48f, 0,    1 } },
+  { "POPCORN COW",    2, { T4,  .75f, .625f, .20f, L (7), .15f, .60f, .50f, .30f, 1,    .46f, 0,    .70f, .30f } } } } };
 struct Mood { const char* name; float spread, fresh, jit, bias, rep, tone, wide, mix; };
 const Mood moods[10] = { { "", 0, 0, 0, 0, 0, 0, 0, 0 }, { "SHORT", 0, 0, 0, 0, -.18f, 0, 0, .01f }, { "LONG", 0, 0, 0, 0, .20f, 0, 0, -.02f }, { "LOOSE", 0, 0, .28f, 0, 0, .02f, 0, 0 }, { "BRIGHT", 0, 0, 0, .10f, 0, 0, .05f, -.02f },
  { "DARK", 0, 0, 0, -.10f, 0, .05f, 0, .01f }, { "WILD", .22f, 0, .08f, 0, .04f, 0, .06f, 0 }, { "SHY", -.16f, 0, 0, 0, -.06f, 0, -.25f, -.03f }, { "DUSTY", 0, 0, .04f, 0, 0, .22f, -.05f, 0 }, { "FRESH", .04f, 1, .03f, 0, 0, 0, 0, 0 } };
 }
 // Feste Nummer = Bank * 60 + Laune * 6 + Rezept. Aus ihr werden auch die Murmeln gewuerfelt, deshalb nie neu durchzaehlen
-namespace { const std::vector<int> kept[7] = {
+namespace { const std::vector<int> kept[9] = {
     { 0, 1, 2, 4, 16 },
     { 60, 61, 62, 63, 64, 65 },
     { 120, 121, 122, 123, 129, 124, 125, 137 },
     { 180, 186, 181, 223, 182, 184, 185 },
     { 240, 252, 241, 242, 243, 244, 245 },
     { 300, 301, 302, 304, 305, 311 },
-    { 360, 366, 361, 362, 374, 363, 364, 365, 377 } }; }
+    { 360, 366, 361, 362, 374, 363, 364, 365, 377 },
+    { 420, 421, 422, 423, 424, 425 },
+    { 480, 481, 482, 483, 484, 485 } }; }
 String DejaProcessor::bankName (int b) const { return banks[b].name; }
 int DejaProcessor::bankSize (int b) const { return (int) kept[b].size(); }
 static int fixedNumber (int i) { for (auto& k : kept) { if (i < (int) k.size()) return k[(size_t) i]; i -= (int) k.size(); } return kept[0][0]; }
@@ -129,14 +154,14 @@ void DejaProcessor::applyPreset (int n)
 {
     const int i = fixedNumber (n); const auto& r = banks[i / perBank].r[i % 6]; const auto& m = moods[i % perBank / 6]; auto v = r.v; auto add = [&v] (int k, float d, float lo, float hi) { v[(size_t) k] = jlimit (lo, hi, v[(size_t) k] + d); };
     add (Spread, m.spread, .06f, 1); add (Jitter, m.jit, 0, 1); add (Bias, m.bias, .12f, .92f); add (Repeats, m.rep, .1f, 1); add (Tone, m.tone, 0, .85f); add (Wide, m.wide, .2f, 1); add (Mix, m.mix, .3f, .6f); if (m.fresh > 0) v[DejaMoo] = v[DejaMoo] > 0.45f ? .28f : v[DejaMoo] > .02f ? 0 : .12f;   // FRESH: das Muster veraendert sich langsam
-    for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (v[(size_t) k] * 1000) / 1000); setParam ("scale", (float) r.scale); setParam ("sync", 1); letGo = 0.1f; auto s = settings(); engine.setRing (throwRing (s, (uint32_t) (i + 1)));
+    for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (v[(size_t) k] * 1000) / 1000); setParam ("scale", (float) r.scale); setParam ("sync", 1); setParam ("keepTones", (r.keep & 1) ? 1.0f : 0.0f); setParam ("keepBeat", (r.keep & 2) ? 1.0f : 0.0f); letGo = 0.1f; auto s = settings(); engine.setRing (throwRing (s, (uint32_t) (i + 1)));
 }
 void DejaProcessor::randomise()
 {
     static const StringArray a { "SECOND", "GLASSY", "LOST", "DIZZY", "ROLLING", "LUCKY", "BORROWED", "SLEEPY", "CRYSTAL", "MIDNIGHT", "CLUMSY", "FAMOUS" }, n { "MARBLE", "HERD", "DICE", "COWBELL", "TRACTOR", "POCKET", "PASTURE", "MEMORY", "MILKMAN", "STAIRCASE", "REPLAY", "MOOD" };
     auto maybe = [this] (float c) { return random.nextFloat() < c; }; auto one = [this] (std::initializer_list<float> l) { return *(l.begin() + random.nextInt ((int) l.size())); };
-    const float set[kKnobs] = { one ({ S16, T8, D16, D16, E8, E8, D8 }), in (.15f, .8f), one ({ .125f, .375f, .375f, .375f, .625f, .625f, .875f }), one ({ .5f, .5f, .5f, 0, .25f, .35f, .7f, .9f }), L (2 + random.nextInt (8)), maybe (.5f) ? 0 : in (.05f, .9f), in (.25f, .8f), in (.25f, .75f), maybe (.6f) ? 0 : in (.1f, .75f), in (.6f, 1), in (.42f, .56f), maybe (.75f) ? 0 : in (.2f, .95f) };
-    for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (set[k] * 1000) / 1000); setParam ("scale", (float) random.nextInt (kScales)); setParam ("sync", 1); engine.setRing (throwRing (settings(), (uint32_t) random.nextInt()));
+    const float set[kKnobs] = { one ({ S16, T8, D16, D16, E8, E8, D8 }), in (.15f, .8f), one ({ .125f, .375f, .375f, .375f, .625f, .625f, .875f }), one ({ .5f, .5f, .5f, 0, .25f, .35f, .7f, .9f }), L (2 + random.nextInt (8)), maybe (.5f) ? 0 : in (.05f, .9f), in (.25f, .8f), in (.25f, .75f), maybe (.6f) ? 0 : in (.1f, .75f), in (.6f, 1), in (.42f, .56f), maybe (.75f) ? 0 : in (.2f, .95f), maybe (.6f) ? 0 : in (.2f, .8f), maybe (.55f) ? 0 : in (.12f, .55f) };
+    for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), std::round (set[k] * 1000) / 1000); setParam ("scale", (float) random.nextInt (kScales)); setParam ("sync", 1); { const auto s = settings(); const auto old = engine.getRing(); auto ring = throwRing (s, (uint32_t) random.nextInt()); if (s.keepTones || s.keepBeat) for (size_t k = 0; k < ring.size(); ++k) ring[k] = Engine::fresh (s, old[k], ring[k]); engine.setRing (ring); }   // TONES und BEAT gelten auch hier
     presetName = a[random.nextInt (a.size())] + " " + n[random.nextInt (n.size())]; dirty = false;
 }
 AudioProcessorEditor* DejaProcessor::createEditor() { return new DejaEditor (*this); }

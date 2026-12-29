@@ -1,5 +1,5 @@
 // Der Klang von DEJA-MOO. Jeder Anschlag wird aufgenommen, jedes Echo spielt ihn als Ganzes in eigener Tonhoehe ab, wie ein Sampler.
-// Was ein Echo tut, steht auf einer Murmel: Tonhoehe, Zeit, Ort, Lautstaerke. Die Murmeln liegen in einem Ring, den DEJA MOO
+// Was ein Echo tut, steht auf einer Murmel: Tonhoehe, Zeit, Ort, Lautstaerke, Loch und Splitter. Die Murmeln liegen in einem Ring, den DEJA MOO
 // neu wuerfelt, wiederholt oder mischt. Idee nach dem DEJA-VU-Regler von Mutable Instruments Marbles, kein fremder Code. Keine Grains.
 #pragma once
 #include <algorithm>
@@ -12,18 +12,26 @@
 
 namespace deja {
 
-enum Knob { Timing, Spread, Notes, DejaMoo, Length, Jitter, Bias, Repeats, Tone, Wide, Mix, Glide, kKnobs };
-inline const char* const kKnobNames[kKnobs] = { "TIME", "SPREAD", "NOTES", "DEJA MOO", "LENGTH", "JITTER", "BIAS", "REPEATS", "TONE", "WIDE", "MIX", "GLIDE" };
+enum Knob { Timing, Spread, Notes, DejaMoo, Length, Jitter, Bias, Repeats, Tone, Wide, Mix, Glide, Rattle, Holes, kKnobs };
+inline const char* const kKnobNames[kKnobs] = { "TIME", "SPREAD", "NOTES", "DEJA MOO", "LENGTH", "JITTER", "BIAS", "REPEATS", "TONE", "WIDE", "MIX", "GLIDE", "RATTLE", "HOLES" };
 constexpr int kNotes = 11; inline const char* const kNoteNames[kNotes] = { "1/32", "1/16T", "1/16", "1/8T", "1/16.", "1/8", "1/4T", "1/8.", "1/4", "1/4.", "1/2" };
 inline const double kNoteBeats[kNotes] = { 0.125, 1.0 / 6, 0.25, 1.0 / 3, 0.375, 0.5, 2.0 / 3, 0.75, 1, 1.5, 2 };
 constexpr int kScales = 4; inline const char* const kScaleNames[kScales] = { "MINOR", "MAJOR", "PENTA", "SUS" };
 enum Kind { Free, Scale, Chord, Octaves }; enum Zone { New, Same, Shuffle };
 constexpr int kMarbles = 16, kEchoes = 14; constexpr double kFarthest = 16;   // Sekunden bis zum letzten Echo
 
-struct Settings { std::array<float, kKnobs> v { 0.5f, 0.5f, 0.375f, 0.5f, 4.0f / 15, 0, 0.5f, 0.45f, 0, 0.8f, 0.5f, 0 }; int scale = 2; bool sync = true, on = true; };
-struct Marble { float a = 0.5f, b = 0.5f, c = 0.5f, d = 0.5f; };      // Tonhoehe, Zeit, Ort, Lautstaerke, je 0 bis 1
+struct Settings { std::array<float, kKnobs> v { 0.5f, 0.5f, 0.375f, 0.5f, 4.0f / 15, 0, 0.5f, 0.45f, 0, 0.8f, 0.5f, 0, 0, 0 }; int scale = 2; bool sync = true, on = true, keepTones = false, keepBeat = false; };
+// Tonhoehe, Zeit, Ort, Lautstaerke, je 0 bis 1. q: ab welcher Stellung von HOLES sie faellt, e und f: ab wo und in wie viele Stuecke RATTLE sie zerspringen laesst.
+// hole: von Hand gesetzt, -1 = HOLES entscheidet, 0 = nie ein Loch, 1 = immer
+struct Marble { float a = 0.5f, b = 0.5f, c = 0.5f, d = 0.5f, q = 1, e = 1, f = 0, hole = -1; };
 using Ring = std::array<Marble, kMarbles>;
-struct Dice { uint32_t s = 1; float next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (float) (s >> 8) / 16777216.0f; } Marble marble() { Marble m; m.a = next(); m.b = next(); m.c = next(); m.d = next(); return m; } };
+struct Dice { uint32_t s = 1; float next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (float) (s >> 8) / 16777216.0f; } Marble marble() { Marble m; m.a = next(); m.b = next(); m.c = next(); m.d = next(); extras (m); return m; }
+    // Loch und Splitter haengen an den vier Grundwerten: so klingen alte Projekte und Presets gleich, und jede Murmel faellt oder zerspringt immer an derselben Stelle
+    static void extras (Marble& m) { Dice d; d.s = ((uint32_t) (m.a * 65535) * 2654435761u) ^ ((uint32_t) (m.b * 65535) * 40503u) ^ ((uint32_t) (m.c * 65535) << 13) ^ (uint32_t) (m.d * 65535) ^ 0x9e3779b9u; if (d.s == 0) d.s = 1; for (int i = 0; i < 4; ++i) d.next(); m.q = d.next(); m.e = d.next(); m.f = d.next(); } };
+inline bool isHole (float holes, const Marble& m) { return m.hole < -0.5f ? m.q < holes * 0.85f : m.hole > 0.5f; }
+inline int bitsOf (float rattle, const Marble& m) { return m.e < rattle * 0.75f ? std::min (4, 2 + (int) (m.f * 3)) : 1; }
+// Toene von t (Tonhoehe, Ort), Rhythmus von r (Zeit, Lautstaerke, Loch, Splitter)
+inline Marble blend (const Marble& t, const Marble& r) { Marble m = r; m.a = t.a; m.c = t.c; return m; }
 
 inline int noteOf (float x) { return std::clamp ((int) std::lround (x * (kNotes - 1)), 0, kNotes - 1); }
 inline double seconds (const Settings& s, double bpm) { return s.sync ? std::min (4.0, kNoteBeats[noteOf (s.v[Timing])] * 60 / bpm) : 0.06 * std::pow (20.0, (double) s.v[Timing]); }
@@ -66,15 +74,17 @@ private:
 class Engine
 {
 public:
-    static constexpr int kHits = 16, kVoices = 64;
+    static constexpr int kHits = 16, kVoices = 96, kShown = kEchoes * 4;
     // Fuers Bild: jeder Anschlag mit allen Echos, die er bekommen hat
-    struct Shown { std::atomic<float> t { 0 }, g { 0 }, s { 0 }, p { 0 }; std::atomic<int> k { 0 }; };
-    struct Hit { std::atomic<int64_t> at { 0 }; std::atomic<float> size { 0 }; std::atomic<int> count { 0 }; std::array<Shown, kEchoes> echo; };
-    std::array<Hit, kHits> hits; std::atomic<int> numHits { 0 }; std::atomic<int64_t> now { 0 }; std::atomic<float> wetLevel { 0 }; double rate() const { return sr; }
+    struct Shown { std::atomic<float> t { 0 }, g { 0 }, s { 0 }, p { 0 }; std::atomic<int> k { 0 }, part { 0 }, parts { 1 }; std::atomic<bool> hole { false }; };
+    struct Hit { std::atomic<int64_t> at { 0 }; std::atomic<float> size { 0 }; std::atomic<int> count { 0 }; std::array<Shown, kShown> echo; };
+    std::array<Hit, kHits> hits; std::atomic<int> numHits { 0 }; std::atomic<int64_t> now { 0 }; std::atomic<float> wetLevel { 0 }, inLevel { 0 }; double rate() const { return sr; }
 
     // Der Ring gehoert dem Klang, das Fenster darf jederzeit lesen und einzelne Murmeln tauschen
-    Marble marble (int k) const { const auto& m = ring[(size_t) k]; auto f = std::memory_order_relaxed; return { m[0].load (f), m[1].load (f), m[2].load (f), m[3].load (f) }; }
-    void setMarble (int k, const Marble& m) { auto& q = ring[(size_t) k]; auto f = std::memory_order_relaxed; q[0].store (m.a, f); q[1].store (m.b, f); q[2].store (m.c, f); q[3].store (m.d, f); }
+    Marble marble (int k) const { const auto& m = ring[(size_t) k]; auto f = std::memory_order_relaxed; return { m[0].load (f), m[1].load (f), m[2].load (f), m[3].load (f), m[4].load (f), m[5].load (f), m[6].load (f), m[7].load (f) }; }
+    void setMarble (int k, const Marble& m) { auto& q = ring[(size_t) k]; auto f = std::memory_order_relaxed; q[0].store (m.a, f); q[1].store (m.b, f); q[2].store (m.c, f); q[3].store (m.d, f); q[4].store (m.q, f); q[5].store (m.e, f); q[6].store (m.f, f); q[7].store (m.hole, f); }
+    // Neu gewuerfelt, aber behalten, was TONES oder BEAT festhaelt. Von Hand gesetzte Loecher bleiben
+    static Marble fresh (const Settings& s, const Marble& old, Marble m) { if (old.hole > 0.5f) m.hole = 1; if (s.keepTones) m = blend (old, m); if (s.keepBeat) m = blend (m, old); return m; }
     Ring getRing() const { Ring r; for (int k = 0; k < kMarbles; ++k) r[(size_t) k] = marble (k); return r; }
     void setRing (const Ring& r) { home = r; for (int k = 0; k < kMarbles; ++k) setMarble (k, r[(size_t) k]); restart.store (true); }
     void keep() { home = getRing(); }        // das gerade gehoerte Muster wird das gespeicherte
@@ -88,7 +98,7 @@ public:
     // hoechstens 32 Samples
     void process (float* L, float* R, int n, const Settings& s, double bpm, bool playing)
     {
-        if (playing && ! wasPlaying) next = 0; wasPlaying = playing; if (restart.exchange (false)) next = 0; const int64_t w0 = w;
+        if (playing && ! wasPlaying) next = 0; wasPlaying = playing; if (restart.exchange (false)) next = 0; const int64_t w0 = w; float top = 0; for (int j = 0; j < n; ++j) top = std::max ({ top, std::abs (L[j]), std::abs (R[j]) }); inLevel.store (top, std::memory_order_relaxed);
         for (int j = 0; j < n; ++j) { const size_t i = (size_t) ((w0 + j) & M); mid[i] = (L[j] + R[j]) * 0.5f; side[i] = (L[j] - R[j]) * 0.5f; if (i < (size_t) pad) { mid[(size_t) N + i] = mid[i]; side[(size_t) N + i] = side[i]; } }
         listen (L, R, n, s, bpm); std::array<float, 32> wl {}, wr {}; for (auto& v : voices) if (v.on) play (v, n, w0, wl.data(), wr.data()); finish (L, R, n, s, wl.data(), wr.data()); w += n; now.store (w, std::memory_order_relaxed);
     }
@@ -117,10 +127,16 @@ private:
         const int e = numHits.load (std::memory_order_relaxed); auto& h = hits[(size_t) (e % kHits)]; int count = 0;
         for (int i = 1; i <= reps; ++i)
         {
-            int k = next; next = (next + 1) % length; if (jump > 0 && dice.next() < jump) k = std::min (length - 1, (int) (dice.next() * (float) length)); if (fresh > 0 && dice.next() < fresh) setMarble (k, dice.marble()); const Marble m = marble (k);
-            const float semis = pitchOf (s, m), pan = panOf (s, m), g = std::pow (0.07f, (float) i / ((float) reps + 1.5f)) * (0.55f + 0.55f * m.d); const double when = std::max (0.05, i * T + (m.b * 2 - 1) * s.v[Jitter] * 0.62 * T); const float from = glide > 0.002 ? lastPitch : semis; lastPitch = semis; if (when > kFarthest) continue;
-            auto& v = voice(); v = {}; v.on = true; v.take = take; v.r = std::pow (2.0, semis / 12.0); v.from = std::pow (2.0, from / 12.0); v.glide = glide * sr; v.p = (double) q.start; v.at = t + (int64_t) std::lround (when * sr - (double) (t - q.start) / v.from); v.gl = std::cos ((pan + 1) * 0.785398f) * g * 1.3f; v.gr = std::sin ((pan + 1) * 0.785398f) * g * 1.3f; v.gs = 0.7f * (1 - std::abs (pan)) * g * 1.3f;
-            auto& z = h.echo[(size_t) count++]; auto f = std::memory_order_relaxed; z.t.store ((float) when, f); z.g.store (g, f); z.s.store (semis, f); z.p.store (pan, f); z.k.store (k, f);
+            const int first = next; int k = first; next = (next + 1) % length; if (jump > 0 && dice.next() < jump) k = std::min (length - 1, (int) (dice.next() * (float) length)); if (fresh > 0 && dice.next() < fresh) setMarble (k, Engine::fresh (s, marble (k), dice.marble())); Marble m = marble (k);
+            if (k != first && (s.keepTones || s.keepBeat)) { const Marble stay = marble (first); m = s.keepTones && s.keepBeat ? stay : s.keepBeat ? blend (m, stay) : blend (stay, m); k = first; }   // SHUFFLE mischt nur, was nicht festgehalten ist
+            const bool hole = isHole (s.v[Holes], m); const int parts = hole ? 1 : bitsOf (s.v[Rattle], m);
+            const float semis = pitchOf (s, m), pan = panOf (s, m), g0 = std::pow (0.07f, (float) i / ((float) reps + 1.5f)) * (0.55f + 0.55f * m.d); const double begin = std::max (0.05, i * T + (m.b * 2 - 1) * s.v[Jitter] * 0.62 * T); const float slide = glide > 0.002 ? lastPitch : semis; if (! hole) lastPitch = semis;
+            for (int part = 0; part < parts; ++part)
+            {
+                const double when = begin + part * T / parts; if (when > kFarthest) break; const float g = hole ? 0.0f : g0 * std::pow (0.78f, (float) part), from = part ? semis : slide;
+                if (! hole) { auto& v = voice(); v = {}; v.on = true; v.take = take; v.r = std::pow (2.0, semis / 12.0); v.from = std::pow (2.0, from / 12.0); v.glide = part ? 0 : glide * sr; v.p = (double) q.start; v.at = t + (int64_t) std::lround (when * sr - (double) (t - q.start) / v.from); v.gl = std::cos ((pan + 1) * 0.785398f) * g * 1.3f; v.gr = std::sin ((pan + 1) * 0.785398f) * g * 1.3f; v.gs = 0.7f * (1 - std::abs (pan)) * g * 1.3f; }
+                auto& z = h.echo[(size_t) count++]; auto f = std::memory_order_relaxed; z.t.store ((float) when, f); z.g.store (g, f); z.s.store (semis, f); z.p.store (pan, f); z.k.store (k, f); z.part.store (part, f); z.parts.store (parts, f); z.hole.store (hole, f);
+            }
         }
         h.at.store (t, std::memory_order_relaxed); h.size.store (std::clamp (0.45f + size, 0.5f, 1.0f), std::memory_order_relaxed); h.count.store (count, std::memory_order_relaxed); numHits.store (e + 1, std::memory_order_release);
     }
@@ -158,7 +174,7 @@ private:
     }
 
     double sr = 48000; int N = 1, M = 0; int64_t w = 0; std::vector<float> mid, side; const Sinc* sinc = nullptr; std::array<Take, 256> takes; std::array<Voice, kVoices> voices; int take = 0, next = 0;
-    std::array<std::array<std::atomic<float>, 4>, kMarbles> ring {}; Ring home; std::atomic<bool> restart { false }; Dice dice; float lastPitch = 0; double fast = 0, slow = 0, peak = 0, since = 0; bool wasPlaying = false, first = true;
+    std::array<std::array<std::atomic<float>, 8>, kMarbles> ring {}; Ring home; std::atomic<bool> restart { false }; Dice dice; float lastPitch = 0; double fast = 0, slow = 0, peak = 0, since = 0; bool wasPlaying = false, first = true;
     float mix = 0, tone = 0, squeeze = 1, crushLeft = 0; std::array<float, 2> held {};
 };
 } // namespace deja
