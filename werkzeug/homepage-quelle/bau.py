@@ -96,6 +96,8 @@ def startseite():
     # Nur zum Aussuchen: Schild und Herde. Karten und Zahl haelt homepage.py (uebersicht) aktuell
     return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
 <section class="herde landing" id="herd"><div class="leder schild">{H('FREE-RANGE PLUGINS','h1')}<p class="hand">TWENTY-TWO BOXES FOR YOUR MUSIC AND ALL OF THEM FREE</p></div>
+<div class="spiel"><div id="spiel" class="stand"></div>
+<div class="platte spielfuss"><p><b id="s-name"></b><span id="s-art"></span></p><button type="button" class="hand" id="s-neu">NEXT BOX</button><a id="s-mehr" href="#herd">Manual and download</a></div></div>
 <div class="platte intro"><p>COPYCOW is a record label with a cow problem. They stood around the studio, chewed on the cables and had opinions about every kick drum. So we gave them something to do.</p>
 <p>Now they stretch, chop, shake and digest your sound, and some of them even sing. No subscription, no account, no bull. They work for hay.</p></div>
 '''+unterteil().split('</div>\n',1)[1]+FUSS
