@@ -5,9 +5,9 @@ using namespace acid;
 namespace
 {
 constexpr float pi = MathConstants<float>::pi, tau = 2 * pi;
-const Colour charColour[5] = { Colour (0xffffe21f), Colour (0xffffd9a0), Colour (0xffb4f55a), Colour (0xff6fa4ff), Colour (0xffdcdcec) };
-const char* const charNote[5] = { "THE CLASSIC", "ROUND WITH SUB", "WILD AND SCREAMING", "DIRTY AND OVERDRIVEN", "DIGITAL AND CRUNCHY" };
-const char* const charTip[5] = { "The classic acid box: nasal, clean, squelchy.", "Rounder and darker, with a sub bass underneath.", "Wild: screams early, short and snappy notes.", "Dirty: overdriven from the start, with a little sub.", "Digital: grainy and crunchy, the filter moves in steps." };
+const Colour charColour[6] = { Colour (0xffffe21f), Colour (0xffffd9a0), Colour (0xffb4f55a), Colour (0xff6fa4ff), Colour (0xffdcdcec), Colour (0xff86f0dc) };
+const char* const charNote[6] = { "THE CLASSIC", "ROUND WITH SUB", "WILD AND SCREAMING", "DIRTY AND OVERDRIVEN", "DIGITAL AND CRUNCHY", "CLEAR AND BRIGHT" };
+const char* const charTip[6] = { "The classic acid box: nasal, clean, squelchy.", "Rounder and darker, with a sub bass underneath.", "Wild: screams early, short and snappy notes.", "Dirty: overdriven from the start, with a little sub.", "Digital: grainy and crunchy, the filter moves in steps.", "Clear: an open filter that lets the highs through, long and clean." };
 const char* const typeTip[3] = { "Soft and round, like a tube amp.", "Hard and nasty in the highs, the bass stays tight.", "Folds the wave over: metallic, talking, strange." };
 const char* const styleTip[5] = { "Lots of root notes, octave jumps, very Chicago.", "Rolling 16ths that leave room for the kick.", "Eight steps ask, eight steps answer.", "A tiny melody that circles against the beat.", "Big leaps, everything goes." };
 const char* const mixed[8] = { "SOBER", "DRUNK", "STONED", "CROSSFADED", "SPACED OUT", "LOST IN SPACE", "HIGH ORBIT", "TOTALLY GONE" };
@@ -34,7 +34,7 @@ struct AcidEditor::Cow : Component, TooltipClient
     void paint (Graphics& g) override
     {
         g.setOpacity (1); g.setImageResamplingQuality (Graphics::mediumResamplingQuality); g.drawImage (out, getLocalBounds().toFloat());
-        if (showing()) { g.setColour (charColour[jlimit (0, 4, last)]); for (int i = 0; i < 2; ++i) { const auto& s = i ? msgB : msgA; float z = i ? 32.0f : 26.0f; if (widthOf (pixel (z), s) > 228) z *= 228 / widthOf (pixel (z), s); text (g, s, 120, i ? 288.0f : 257.0f, charColour[jlimit (0, 4, last)], z, 1); } }
+        if (showing()) { g.setColour (charColour[jlimit (0, 5, last)]); for (int i = 0; i < 2; ++i) { const auto& s = i ? msgB : msgA; float z = i ? 32.0f : 26.0f; if (widthOf (pixel (z), s) > 228) z *= 228 / widthOf (pixel (z), s); text (g, s, 120, i ? 288.0f : 257.0f, charColour[jlimit (0, 5, last)], z, 1); } }
     }
 
 private:
@@ -77,7 +77,7 @@ private:
         const Colour col = charColour[ch]; const float cr = col.getFloatRed(), cg = col.getFloatGreen(), cb = col.getFloatBlue(); const int flick = (int) (time * 9); Image::BitmapData d (out, Image::BitmapData::writeOnly);
         for (int y = 0; y < 600; ++y) for (int x = 0; x < 480; ++x)
         {
-            const int px = x / 6, py = y / 6; float v = a[(size_t) (py * 80 + px)]; if (ch == 3 && (px * 7 + py * 13 + flick) % 11 == 0) v *= .2f; const bool gap = x % 6 == 5 || y % 6 == 5; if (y % 6 == 5 || x % 6 == 5) v = 0;
+            const int px = x / 6, py = y / 6; float v = a[(size_t) (py * 80 + px)]; if (ch == 3 && (px * 7 + py * 13 + flick) % 11 == 0) v *= .2f; if (ch == 5) v *= .86f + .14f * std::sin ((float) py * .42f + (float) px * .12f - time * 3.2f); const bool gap = x % 6 == 5 || y % 6 == 5; if (y % 6 == 5 || x % 6 == 5) v = 0;
             const float fx = jlimit (0.0f, 79.0f, ((float) x + .5f) / 6 - .5f), fy = jlimit (0.0f, 99.0f, ((float) y + .5f) / 6 - .5f); const int ix = jmin (78, (int) fx), iy = jmin (98, (int) fy); const float ux = fx - (float) ix, uy = fy - (float) iy; const size_t o = (size_t) (iy * 80 + ix); const float gl = ((b[o] * (1 - ux) + b[o + 1] * ux) * (1 - uy) + (b[o + 80] * (1 - ux) + b[o + 81] * ux) * uy) * glow;
             const float s = jmin (1.0f, jmax (gap ? 0.0f : .05f, v > .3f ? .35f + v * .65f : 0.0f) + gl * .75f); auto* p = reinterpret_cast<PixelRGB*> (d.getPixelPointer (x, y)); p->setARGB (255, (uint8) (10 + 245 * jmin (1.0f, s * cr)), (uint8) (8 + 247 * jmin (1.0f, s * cg)), (uint8) (18 + 237 * jmin (1.0f, s * cb)));
         }
@@ -136,7 +136,7 @@ struct AcidEditor::Stage : Screen
 
     void paintMain (Graphics& g) override
     {
-        const float cut = proc.live (Cutoff); const Colour live ((uint8) mix (60, 214, cut), (uint8) 255, (uint8) mix (225, 36, cut)), col = charColour[jlimit (0, 4, roundToInt (proc.value ("char")))]; const double ms = Time::getMillisecondCounterHiRes();
+        const float cut = proc.live (Cutoff); const Colour live ((uint8) mix (60, 214, cut), (uint8) 255, (uint8) mix (225, 36, cut)), col = charColour[jlimit (0, 5, roundToInt (proc.value ("char")))]; const double ms = Time::getMillisecondCounterHiRes();
         header (g); for (int i = 0; i < 4; ++i) chip (g, 234 + (float) i * 32, 7, 28, 24, String::charToString ((juce_wchar) ('A' + i)), i == cur, pink); chip (g, 364, 7, 60, 24, "CHAIN", proc.value ("chain") > .5f); chip (g, 432, 7, 62, 24, kDivNames[roundToInt (proc.value ("div"))], div != 4, mint);
         chip (g, 502, 7, 40, 24, "", q.dir != 0, mint); { g.setColour (q.dir ? dark : pale); Path a; if (q.dir) a.addTriangle (508, 19, 517, 13, 517, 25); if (q.dir != 1) a.addTriangle (536, 19, 527, 13, 527, 25); a.addRectangle (q.dir ? 516.0f : 509.0f, 17.5f, q.dir == 1 ? 19.0f : q.dir ? 12.0f : 19.0f, 3.0f); g.fillPath (a); }
         chip (g, 548, 7, 76, 24, "START " + String (q.start + 1), q.start > 0, mint); { const int r = roundToInt (proc.value ("reset")); chip (g, 630, 7, 82, 24, r ? "RESET " + String (1 << (r - 1)) : String ("RESET"), r > 0, mint); }
@@ -312,8 +312,8 @@ struct AcidEditor::Fader : Component, SettableTooltipClient
 // Klickschalter mit Nase: Klick springt weiter, Ziehen rastet
 struct AcidEditor::Nose : Component, SettableTooltipClient
 {
-    Nose (AcidEditor& e, const char* i, int n, int a, float s) : ed (e), id (i), count (n), first (a), size (s) { setMouseCursor (MouseCursor::DraggingHandCursor); strip = picture (BinaryData::nase_png, BinaryData::nase_pngSize); drawn = want(); }
-    int value() const { return roundToInt (ed.proc.value (id)); } float want() const { return (float) (value() + first) / 4; }
+    Nose (AcidEditor& e, const char* i, int n, int a, float s) : ed (e), id (i), count (n), first (a), per (n > 5 ? n - 1 : 4), size (s) { setMouseCursor (MouseCursor::DraggingHandCursor); strip = picture (BinaryData::nase_png, BinaryData::nase_pngSize); drawn = want(); }
+    int value() const { return roundToInt (ed.proc.value (id)); } float want() const { return (float) (value() + first) / (float) per; }
     void paint (Graphics& g) override
     {
         const auto b = Rectangle<float> (size, size).withCentre (getLocalBounds().toFloat().getCentre()); for (int i = 4; i > 0; --i) { g.setColour (Colours::black.withAlpha (.09f)); g.fillEllipse (b.reduced (size * .1f - (float) i * 1.6f).translated (4, 6)); }
@@ -325,7 +325,8 @@ struct AcidEditor::Nose : Component, SettableTooltipClient
     void mouseUp (const MouseEvent&) override { if (! moved) pick ((value() + 1) % count); }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (std::abs (d.deltaY) < .02f || now - wheelAt < 250) return; wheelAt = now; pick (jlimit (0, count - 1, value() + (d.deltaY > 0 ? 1 : -1))); }
     void pick (int v) { if (v != value()) { ed.proc.dirty = true; set (v); } }
-    AcidEditor& ed; String id; int count, first, start = 0; float size, drawn = 0; bool moved = false; uint32 wheelAt = 0; Image strip; std::function<void (int)> set;
+    AcidEditor& ed; String id; int count, first, per, start = 0; float size, drawn = 0; bool moved = false; uint32 wheelAt = 0; Image strip;   // per: Rasten auf dem Halbkreis
+    std::function<void (int)> set;
     struct Spot { Point<float> lamp, name; int align; const char* text; }; std::vector<Spot> spots; Point<float> at; const char* caption = ""; float captionY = 0;
 };
 
@@ -356,14 +357,14 @@ void AcidEditor::nose (const char* id, Point<float> at, float r, float size, con
     place (*n, Rectangle<float> (size + 14, size + 14).withCentre (at).toNearestInt());
     for (int i = 0; i < count; ++i)
     {
-        const int k = i + first; const float w = pi * (float) k / 4; const Point<float> l (at.x - r * std::cos (w), at.y - r * std::sin (w)); const bool above = k == 2 || key == "ty"; const int al = above ? 1 : k < 2 ? 2 : 0; const Point<float> t (above ? l.x : k < 2 ? l.x - 12 : l.x + 12, above ? l.y - 23 : l.y); n->spots.push_back ({ l, t, al, names[i] });
+        const int k = i + first; const bool six = count > 5, top = six && (k == 2 || k == 3); const float w = pi * (float) k / (float) n->per; const Point<float> l (at.x - r * std::cos (w), at.y - r * std::sin (w)); const bool above = (k == 2 && ! six) || key == "ty"; const int al = above ? 1 : k < (six ? 3 : 2) ? 2 : 0; const Point<float> t (above ? l.x : al == 2 ? l.x + (top ? 9 : -12) : l.x + (top ? -9 : 12), above ? l.y - 23 : top ? l.y - 20 : l.y); n->spots.push_back ({ l, t, al, names[i] });
         const float tw = widthOf (tim (18), names[i]); const Rectangle<float> text (al == 1 ? t.x - tw / 2 : al == 2 ? t.x - tw : t.x, t.y - 12, tw, 24); addPress (Rectangle<float> (l.x - 10, l.y - 10, 20, 20).getUnion (text).toNearestInt(), String (caption) + " " + names[i], [pick, i] { pick (i); }, String (names[i]) + ": " + tips[i]); n->toFront (false);
     }
 }
 AcidEditor::AcidEditor (AcidProcessor& p) : CowEditor (p, 1106, "LACTIC-ACID", "BEST AFTER EXPIRY", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "LACTIC-ACID"), acid (p)
 {
     auto s = std::make_unique<Stage> (*this); stage = s.get(); setScreen (std::move (s), 344); cow = std::make_unique<Cow> (*this); place (*cow, { 1200, 344, 240, 300 }); label = std::make_unique<Label> (*this); place (*label, { 462, 22, 200, 76 });
-    nose ("char", { 152, 238 }, 58, 96, kCharNames, 5, 0, "CHARACTER", 293, "Changes the whole synth, not just the distortion.", charTip); nose ("ty", { 1372, 238 }, 66, 110, kTypeNames, 3, 1, "TYPE", 297, "Picks the kind of distortion. DRIVE sets how much.", typeTip); nose ("style", { 884, 782 }, 66, 110, kStyleNames, 5, 0, "STYLE", 841, "How RANDOM invents lines. Turn it and the last roll is cooked again with another recipe.", styleTip);
+    nose ("char", { 152, 238 }, 58, 96, kCharNames, 6, 0, "CHARACTER", 293, "Changes the whole synth, not just the distortion.", charTip); nose ("ty", { 1372, 238 }, 66, 110, kTypeNames, 3, 1, "TYPE", 297, "Picks the kind of distortion. DRIVE sets how much.", typeTip); nose ("style", { 884, 782 }, 66, 110, kStyleNames, 5, 0, "STYLE", 841, "How RANDOM invents lines. Turn it and the last roll is cooked again with another recipe.", styleTip);
     knob ("LEVEL", Sub, 474, 216, 36, 275, 19, "Adds a bass one octave lower. It skips the filter and the drive, so the low end stays clean. 0 is off.");
     knob ("CUTOFF", Cutoff, 700, 216, 50, 289, 22, "Opens the filter. Left is dark and dull, right is bright and biting.", 3); knob ("RESO", Reso, 812, 216, 50, 289, 22, "Makes the filter whistle. Far right is full acid squelch."); knob ("ENV", Env, 924, 216, 50, 289, 22, "How far every note sweeps the filter. Left it hardly moves."); knob ("DECAY", Decay, 1036, 216, 50, 289, 22, "How long that sweep takes: short pluck left, long wow right. Accents always stay short.");
     knob ("ACCENT", Punch, 1148, 216, 50, 289, 22, "How hard the accents hit, the big pink notes. Several in a row build up. 0 is off."); knob ("DRIVE", Drive, 1272, 186, 23, 220.5f, 16, "How much distortion. 0 is clean. TYPE next to it picks the kind."); knob ("SNAP", Snap, 1272, 252, 23, 289, 17, "A quick kick at the start of every note, louder and brighter. Slides stay smooth. 0 is off.", 8);

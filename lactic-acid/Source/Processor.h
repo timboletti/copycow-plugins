@@ -8,7 +8,7 @@ namespace acid
 enum Target { Cutoff, Reso, Env, Decay, Sub, Punch, Drive, Pitch, Notes, Accents, Slides, SlideTime, Swing, Mutate, Drunk, Stoned, Spaced, Phaser, LowCut, Echo, Reverb, RevTime, Tones, Steps, Snap, kTargets };
 inline const char* const kTargetNames[kTargets] = { "CUTOFF", "RESO", "ENV", "DECAY", "SUB", "ACCENT", "DRIVE", "PITCH", "NOTES", "ACCENTS", "SLIDES", "SLIDE TIME", "SWING", "MUTATE", "DRUNK", "STONED", "SPACED OUT", "PHASER", "LOW CUT", "ECHO", "REVERB", "REV TIME", "TONES", "STEPS", "SNAP" };
 inline const char* const kIds[kTargets] = { "cut", "res", "env", "dec", "sub", "acc", "drv", "", "notes", "accs", "slides", "st", "swing", "ferm", "drunk", "stoned", "spaced", "pa", "pl", "ea", "ra", "rt", "", "", "snap" };
-inline const char* const kCharNames[5] = { "FRESH", "CREAM", "KEFIR", "BLUE", "POWDER" }; inline const char* const kTypeNames[3] = { "WARM", "BITE", "FOLD" };
+inline const char* const kCharNames[6] = { "FRESH", "CREAM", "KEFIR", "BLUE", "POWDER", "WHEY" }; inline const char* const kTypeNames[3] = { "WARM", "BITE", "FOLD" };
 // Raster: Schritte je Viertel. Gerade, Achteltriolen, Sechzehnteltriolen
 constexpr int kDivs = 3, kDiv[kDivs] = { 4, 3, 6 }; inline const char* const kDivNames[kDivs] = { "1/16", "1/8T", "1/16T" };
 // Taktwerte der Reihe nach, in Sechzehnteln: alles aus Ableton und ein paar krumme. T = Triole

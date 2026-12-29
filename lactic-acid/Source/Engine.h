@@ -67,7 +67,7 @@ struct Voice
     {
         Tone p = knobs; if (const float z = p.squeeze; z > 0) { p.acc = std::max (p.acc, .8f) + .45f * z; p.res = std::min (1.0f, p.res + (1 - p.res) * .75f * z); p.env = std::min (1.0f, p.env + .3f * z); p.drv = std::min (1.0f, p.drv + .3f * z); p.cut = std::min (1.0f, p.cut + .42f * z); }
         const double lift = std::pow (10, .28 * p.squeeze);   // der Lautheitsausgleich vom DRIVE soll es nicht wieder leise machen
-        const auto& U = kUnit[p.unit].v; const auto& m = kChar[p.character]; const double ug = std::pow (10, U[9] / 20), cSl = 1 - ex (.022 * .4 * std::pow (12.5, p.slide));
+        const auto& U = kUnit[p.unit].v; const auto& m = kChar[p.character]; const double tap = kTap[p.unit], ug = std::pow (10, (U[9] + (m.shape == 5 ? kTrim[p.unit] : 0)) / 20), cSl = 1 - ex (.022 * .4 * std::pow (12.5, p.slide));
         if (! p.moo && mr > .5 && silent()) { bool rest = true; for (float x : ring[0]) if (std::abs (x) > 1e-7f) rest = false; if (rest) { std::fill (out, out + count, 0.0f); advance (p); wd = std::fmod (wd + kTau * .13 / sr * count, kTau); return; } }
         for (int i = 0; i < count; ++i)
         {
@@ -92,9 +92,9 @@ struct Voice
                 double u = std::tanh (X - k * y4); for (int j = 0; j < 3; ++j) { const double v = X - k * (S + G * u), th = std::tanh (v); u -= (u - th) / (1 + k * G * (1 - th * th)); }
                 const double v4 = S + G * u, v3 = r3 + c3 * u + b3 * v4, v2 = r2 + c2 * u + b2 * v3, v1 = r1 + c1 * u + b1 * v2;
                 y1 = 2 * v1 - y1; y2 = 2 * v2 - y2; y3 = 2 * v3 - y3; y4 = 2 * v4 - y4; lp += (v4 - lp) * kTau * 90 / R;
-                va += gate ? (d2 - va) * (cAt + (cPa - cAt) * P.snap) : -va * cRe; double z = v4 * (3.2 + k * .22) * (va * (1 - mm) + mm * .8 * (.45 + .55 * open)) * (1 + as * 1.1 * (1 - mm)); if (P.snap > .001f) z *= 1 + 1.6 * P.snap * pe * (1 - mm);
+                va += gate ? (d2 - va) * (cAt + (cPa - cAt) * P.snap) : -va * cRe; double z = (m.shape == 5 ? v4 * (1 - .5 * std::min (1.0, tap)) + (v3 - v4) * tap + (v2 - v3) * 3 * tap : v4) * (3.2 + k * .22) * (va * (1 - mm) + mm * .8 * (.45 + .55 * open)) * (1 + as * 1.1 * (1 - mm)); if (P.snap > .001f) z *= 1 + 1.6 * P.snap * pe * (1 - mm);
                 h1 += (z - h1) * kTau * 28 * U[8] / R; z -= h1;
-                switch (m.shape) { case 1: z = std::tanh (z * .9) * 1.1; break; case 2: z = std::tanh (z * 1.5 + .25) - .245; break; case 3: z = std::tanh (z * 3.4 + .35); z -= .28 * z * z * z; break; default: z = std::tanh (z); }   // Faerbung des Charakters
+                switch (m.shape) { case 1: z = std::tanh (z * .9) * 1.1; break; case 2: z = std::tanh (z * 1.5 + .25) - .245; break; case 3: z = std::tanh (z * 3.4 + .35); z -= .28 * z * z * z; break; case 5: z = std::tanh (z * .35) * 2; break; default: z = std::tanh (z); }   // Faerbung des Charakters
                 if (P.drv > .001f)   // WARM: weiche Roehre, BITE: harte Dioden nur auf Mitten und Hoehen, FOLD: Wellenfalter. Der Bass laeuft bei BITE und FOLD daneben mit
                 {
                     lo += (z - lo) * cLo; double y;
@@ -119,12 +119,14 @@ struct Voice
 
 private:
     struct Character { double in, reso, cut, env, decay, sub; int shape; double gain; };
-    static constexpr Character kChar[5] = { { .9, 15.5, 1, 1, 1, 0, 0, 1.2 }, { .7, 11.5, .8, .75, 1.6, .75, 1, 1 }, { 1.5, 20.5, 1.5, 1.3, .55, 0, 2, .78 }, { 2.6, 15, .9, 1.1, .9, .35, 3, .7 }, { 1, 15, 1.1, 1.05, .8, 0, 4, 1.15 } };
+    static constexpr Character kChar[6] = { { .9, 15.5, 1, 1, 1, 0, 0, 1.2 }, { .7, 11.5, .8, .75, 1.6, .75, 1, 1 }, { 1.5, 20.5, 1.5, 1.3, .55, 0, 2, .78 }, { 2.6, 15, .9, 1.1, .9, .35, 3, .7 }, { 1, 15, 1.1, 1.05, .8, 0, 4, 1.15 }, { .45, 11.5, 1.2, 1.25, 1.5, 0, 5, 1 } };
+    // WHEY hoert auch in der Mitte des Filters ab, das laesst mehr Hoehen durch. Wie viel, ist bei jedem Exemplar anders
+    static constexpr double kTap[kUnits] = { 1, .5, 1.5, 1.2, 2, .25, .9, .7 }, kTrim[kUnits] = { 0.0, 3.2, -2.3, -0.6, -3.4, 7.2, 0.8, 1.7 };
     // Lautheit gemessen und angeglichen: je Charakter, DRIVE-Art und Stellung
     static double level (int character, int type, float d)
     {
         constexpr double X[] = { 0, .05, .15, .5, 1 };
-        static constexpr double D[5][3][5] = { { { 3.9, 2.4, -2.0, -8.2, -9.6 }, { 3.8, 1.5, -5.0, -10.2, -12.5 }, { 3.8, 1.4, -4.1, -9.5, -6.7 } }, { { 3.0, 1.6, -2.2, -7.1, -8.1 }, { 3.0, 0.8, -4.7, -9.9, -12.3 }, { 3.0, 0.5, -4.9, -8.6, -5.4 } }, { { 1.6, 0.6, -2.0, -5.5, -6.3 }, { 1.5, -0.3, -4.6, -8.8, -10.8 }, { 1.5, -0.4, -4.5, -5.2, -7.1 } }, { { -1.4, -1.7, -3.2, -5.5, -5.9 }, { -1.5, -2.6, -5.2, -7.9, -9.3 }, { -1.5, -2.8, -6.0, -7.0, -1.6 } }, { { 3.4, 1.9, -2.2, -8.1, -9.3 }, { 3.4, 1.1, -5.3, -10.1, -12.5 }, { 3.3, 0.9, -4.5, -9.2, -6.3 } } };
+        static constexpr double D[6][3][5] = { { { 3.9, 2.4, -2.0, -8.2, -9.6 }, { 3.8, 1.5, -5.0, -10.2, -12.5 }, { 3.8, 1.4, -4.1, -9.5, -6.7 } }, { { 3.0, 1.6, -2.2, -7.1, -8.1 }, { 3.0, 0.8, -4.7, -9.9, -12.3 }, { 3.0, 0.5, -4.9, -8.6, -5.4 } }, { { 1.6, 0.6, -2.0, -5.5, -6.3 }, { 1.5, -0.3, -4.6, -8.8, -10.8 }, { 1.5, -0.4, -4.5, -5.2, -7.1 } }, { { -1.4, -1.7, -3.2, -5.5, -5.9 }, { -1.5, -2.6, -5.2, -7.9, -9.3 }, { -1.5, -2.8, -6.0, -7.0, -1.6 } }, { { 3.4, 1.9, -2.2, -8.1, -9.3 }, { 3.4, 1.1, -5.3, -10.1, -12.5 }, { 3.3, 0.9, -4.5, -9.2, -6.3 } }, { { -1.4, -2.5, -5.2, -8.4, -8.8 }, { -1.5, -2.9, -7.2, -11.4, -14.6 }, { -1.5, -3.1, -7.0, -7.8, -8.5 } } };
         int k = 0; while (k < 3 && d > X[k + 1]) ++k; const auto& q = D[character][type];
         return std::pow (10, (q[k] + (q[k + 1] - q[k]) * std::clamp ((d - X[k]) / (X[k + 1] - X[k]), 0.0, 1.0)) / 20);
     }

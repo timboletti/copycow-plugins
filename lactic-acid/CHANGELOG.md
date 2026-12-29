@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 (2026-12-29)
+### New
+- WHEY, a sixth CHARACTER: clear and bright, with a filter that lets the highs through. Every BEST BEFORE unit opens it differently
+- Three presets with WHEY: CLEAR WHEY, CURDS AND WHEY, WHEY OUT
+
 ## 1.8.0 (2026-12-29)
 ### New
 - SNAP, next to DRIVE: a quick kick at the start of every note, so the line bites next to a kick drum. Slides stay smooth, 0 sounds exactly as before

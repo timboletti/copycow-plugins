@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.8.0
+COPYCOW LACTIC-ACID 1.9.0
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.8.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.9.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, LACTIC-ACID steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -33,7 +33,8 @@ KEEP TONES, KEEP BEAT   RANDOM und MUTATE lassen Melodie oder Rhythmus stehen
 SHIFT            verschiebt nur diese Line auf einen anderen Grundton
 
 SOUND, SUB, FILTER, DRIVE
-CHARACTER  FRESH klassisch, CREAM rund, KEFIR wild, BLUE dreckig, POWDER digital
+CHARACTER  FRESH klassisch, CREAM rund, KEFIR wild, BLUE dreckig, POWDER digital,
+           WHEY klar und hell
 SAW/SQUARE Wellenform
 LEVEL      SUB eine Oktave tiefer, SINE oder SQUARE. Bleibt unter etwa 140 Hz, geht an Filter und DRIVE vorbei
 CUTOFF     oeffnet das Filter
