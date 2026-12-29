@@ -6,10 +6,10 @@ using namespace acid;
 
 static CowProcessor::Layout makeLayout()
 {
-    CowProcessor::Layout l; using P = CowProcessor; const char* names[kTargets] = { "Cutoff", "Resonance", "Envelope", "Decay", "Sub", "Accent Punch", "Drive", "", "Notes", "Accents", "Slides", "Slide Time", "Swing", "Mutate", "Dose", "Phaser", "Phaser Low Cut", "Echo", "Reverb", "Reverb Time", "", "" };
-    const float def[kTargets] = { .34f, .72f, .58f, .38f, .25f, .7f, .15f, 0, 13.0f / 16, 6.0f / 16, 5.0f / 16, 4.0f / 11, 0, 0, .5f, .25f, .5624f, .25f, .2f, .4f, 0, 0 }; const int steps[kTargets] = { 0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 16, 11, 8, 8 };
+    CowProcessor::Layout l; using P = CowProcessor; const char* names[kTargets] = { "Cutoff", "Resonance", "Envelope", "Decay", "Sub", "Accent Punch", "Drive", "", "Notes", "Accents", "Slides", "Slide Time", "Swing", "Mutate", "Drunk", "Stoned", "Spaced Out", "Phaser", "Phaser Low Cut", "Echo", "Reverb", "Reverb Time", "", "" };
+    const float def[kTargets] = { .34f, .72f, .58f, .38f, .25f, .7f, .15f, 0, 13.0f / 16, 6.0f / 16, 5.0f / 16, 4.0f / 11, 0, 0, 0, 0, 0, .25f, .5624f, .25f, .2f, .4f, 0, 0 }; const int steps[kTargets] = { 0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 16, 11, 8, 8 };
     for (int k = 0; k < kTargets; ++k) if (*kIds[k]) l.add (std::make_unique<AudioParameterFloat> (ParameterID { kIds[k], 1 }, names[k], steps[k] ? NormalisableRange<float> (0, 1, 1.0f / (float) steps[k]) : NormalisableRange<float> (0, 1), def[k], P::percent()));
-    P::knob (l, "vol", "Master", .75f); P::flag (l, "sq", "Square", false); P::flag (l, "subsq", "Sub Square", false); P::flag (l, "synth", "Synth", true); P::flag (l, "drunk", "Drunk", false); P::flag (l, "stoned", "Stoned", false); P::flag (l, "spaced", "Spaced Out", false); P::flag (l, "chain", "Chain", false);
+    P::knob (l, "vol", "Master", .75f); P::flag (l, "sq", "Square", false); P::flag (l, "subsq", "Sub Square", false); P::flag (l, "synth", "Synth", true); P::flag (l, "chain", "Chain", false);
     P::flag (l, "kt", "Keep Tones", false); P::flag (l, "kr", "Keep Beat", false); P::flag (l, "hold", "Accent Hold", false); P::flag (l, "moo", "Moo", false);
     P::choice (l, "char", "Character", StringArray (kCharNames, 5), 0); P::choice (l, "ty", "Drive Type", StringArray (kTypeNames, 3), 0); P::choice (l, "style", "Style", StringArray (kStyleNames, kStyles), 0); P::choice (l, "pr", "Phaser Rate", StringArray (kSweepNames, kSweeps), place (kSweepSteps, 32)); P::choice (l, "et", "Echo Time", StringArray (kEchoNames, kEchos), place (kEchoSteps, 3));
     StringArray scales, units; for (auto& s : kScale) scales.add (s.name); for (auto& u : kUnit) units.add (u.date);
@@ -19,13 +19,13 @@ static CowProcessor::Layout makeLayout()
 AcidProcessor::AcidProcessor() : CowProcessor (makeLayout(), "LACTICACID", own(), Pitch)
 {
     auto raw = [this] (const char* id) { auto* q = apvts.getRawParameterValue (id); jassert (q); return q; }; static std::atomic<float> none { 0 }; for (size_t k = 0; k < kTargets; ++k) knobs[k] = *kIds[k] ? raw (kIds[k]) : &none;
-    p = { raw ("sq"), raw ("subsq"), raw ("synth"), raw ("char"), raw ("ty"), raw ("style"), raw ("pr"), raw ("et"), raw ("key"), raw ("scale"), raw ("pat"), raw ("chain"), raw ("kt"), raw ("kr"), raw ("drunk"), raw ("stoned"), raw ("spaced"), raw ("hold"), raw ("moo"), raw ("unit"), raw ("vol"), raw ("div") };
+    p = { raw ("sq"), raw ("subsq"), raw ("synth"), raw ("char"), raw ("ty"), raw ("style"), raw ("pr"), raw ("et"), raw ("key"), raw ("scale"), raw ("pat"), raw ("chain"), raw ("kt"), raw ("kr"), raw ("hold"), raw ("moo"), raw ("unit"), raw ("vol"), raw ("div") };
     loadPreset (0); mine = bank;
 }
 Play AcidProcessor::play (const float* o) const
 {
     auto on = [] (const std::atomic<float>* a) { return a->load() > .5f; }; auto num = [] (const std::atomic<float>* a) { return roundToInt (a->load()); }; auto v = [&] (int t) { return jlimit (0.0f, 1.0f, knobs[(size_t) t]->load() + (o ? o[t] : 0)); };
-    Play q; q.notes = v (Notes); q.accs = v (Accents); q.slides = v (Slides); q.swing = v (Swing); q.mutate = v (Mutate); q.dose = v (Dose); q.mood = (on (p.drunk) ? 1 : 0) | (on (p.stoned) ? 2 : 0) | (on (p.spaced) ? 4 : 0); q.scale = num (p.scale); q.key = num (p.key); q.allAccents = on (p.hold); q.chain = on (p.chain); q.cur = num (p.pat); q.bar = 4 * kDiv[num (p.div)]; if (o && cutting.load()) { q.cut = true; q.tones = o[Tones]; q.steps = o[Steps]; } return q;
+    Play q; q.notes = v (Notes); q.accs = v (Accents); q.slides = v (Slides); q.swing = v (Swing); q.mutate = v (Mutate); q.drunk = v (Drunk); q.stoned = v (Stoned); q.spaced = v (Spaced); q.scale = num (p.scale); q.key = num (p.key); q.allAccents = on (p.hold); q.chain = on (p.chain); q.cur = num (p.pat); q.bar = 4 * kDiv[num (p.div)]; if (o && cutting.load()) { q.cut = true; q.tones = o[Tones]; q.steps = o[Steps]; } return q;
 }
 static double masterGain (float v) { return v < .01f ? 0 : std::pow (10, (v < .75f ? (v / .75 - 1) * 48 : (v - .75) * 24) / 20); }
 Tone AcidProcessor::tone (const float* o, double bpm) const
@@ -149,9 +149,9 @@ String AcidProcessor::presetTitle (int n) const { return recipe (n).name; }
 // Tonart, MASTER, MIDI/SYNTH, Exemplar und Pattern A bis D bleiben, wie sie sind
 void AcidProcessor::applyPreset (int n)
 {
-    const auto& r = recipe (n); auto pc = [] (int v) { return (float) v / 100; }; const char* ids[] = { "cut", "res", "env", "dec", "acc", "drv", "sub", "pa", "pl", "ea", "ra", "rt", "dose" }; for (int i = 0; i < 13; ++i) setParam (ids[i], pc (r.knob[i]));
+    const auto& r = recipe (n); auto pc = [] (int v) { return (float) v / 100; }; const char* ids[] = { "cut", "res", "env", "dec", "acc", "drv", "sub", "pa", "pl", "ea", "ra", "rt" }; for (int i = 0; i < 12; ++i) setParam (ids[i], pc (r.knob[i]));
     setParam ("char", (float) r.character); setParam ("ty", (float) r.type); setParam ("sq", (float) r.square); setParam ("subsq", (float) r.subSquare); setParam ("style", (float) r.style); setParam ("scale", (float) r.scale); setParam ("notes", (float) r.notes / 16); setParam ("accs", (float) r.accs / 16); setParam ("slides", (float) r.slides / 16); setParam ("st", (float) r.slide / 11); setParam ("swing", (float) r.swing / 8); setParam ("ferm", (float) r.mutate / 8);
-    setParam ("pr", (float) place (kSweepSteps, kSweepV1[r.sweep])); setParam ("et", (float) place (kEchoSteps, kEchoV1[r.echo])); setParam ("drunk", (float) (r.mood & 1)); setParam ("stoned", (float) (r.mood >> 1 & 1)); setParam ("spaced", (float) (r.mood >> 2 & 1)); setParam ("kt", 0); setParam ("kr", 0); setParam ("chain", 0);
+    setParam ("pr", (float) place (kSweepSteps, kSweepV1[r.sweep])); setParam ("et", (float) place (kEchoSteps, kEchoV1[r.echo])); for (int i = 0; i < 3; ++i) setParam (kIds[Drunk + i], r.mood >> i & 1 ? pc (r.knob[12]) : 0.0f); setParam ("kt", 0); setParam ("kr", 0); setParam ("chain", 0);
     const int O = kScale[r.scale].n; Bank b; for (int k = 0; k < kPatterns; ++k) { auto& q = b[(size_t) k]; q = cook (r.style, (uint32) (r.seed + k * 7919), O); if (r.steps) q.R = r.steps; if (r.tones) q.P = r.tones; }
     if (r.line)   // von Hand geschrieben: NOTES, ACCENTS und SLIDES stehen genau auf dieser Line und decken von dort weiter auf oder zu
     {
@@ -167,19 +167,27 @@ static bool unpack (const String& s, Pattern& q)
     auto t = StringArray::fromTokens (s, " ", ""); if (t.size() != 5 + kSteps * 5) return false; q.P = jlimit (1, kSteps, t[0].getIntValue()); q.R = jlimit (1, kSteps, t[1].getIntValue()); q.sh = jlimit (-12, 12, t[2].getIntValue()); q.seed = (uint32) t[3].getLargeIntValue(); q.hand = t[4] == "1";
     for (int i = 0; i < kSteps; ++i) { const int k = 5 + i * 5; q.t[(size_t) i] = jlimit (0, kTop, t[k].getIntValue()); q.s[(size_t) i] = { t[k + 1].getFloatValue(), t[k + 2].getFloatValue(), t[k + 3].getFloatValue(), t[k + 4] == "1" }; } return true;
 }
-void AcidProcessor::saveExtra (ValueTree& s) const { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { s.setProperty ("line" + String (k), pack (bank[(size_t) k]), nullptr); s.setProperty ("undo" + String (k), pack (original[(size_t) k]), nullptr); } s.setProperty ("timings", 3, nullptr); }
-// Projekte bis 1.2: MILK-SHAKE hatte 16 Notenwerte statt 30 und nur NEXT RATE und NEXT DEPTH statt aller acht
+void AcidProcessor::saveExtra (ValueTree& s) const { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { s.setProperty ("line" + String (k), pack (bank[(size_t) k]), nullptr); s.setProperty ("undo" + String (k), pack (original[(size_t) k]), nullptr); } s.setProperty ("timings", 4, nullptr); }
+// Projekte bis 1.3: DRUNK, STONED und SPACED OUT waren Schalter mit gemeinsamer Staerke DOSE. Bis 1.2: MILK-SHAKE hatte 16 Notenwerte statt 30 und nur NEXT RATE und NEXT DEPTH statt aller acht
 void AcidProcessor::convert (ValueTree& s)
 {
-    if ((int) s.getProperty ("timings", 1) >= 3) return; constexpr int oldOwn = 20;
+    const int was = s.getProperty ("timings", 1); if (was >= 4) return; constexpr int oldOwn = 20, own13 = 22, dose13 = 14;
     auto at = [&s] (const String& id) { return s.getChildWithProperty ("id", id); }; auto put = [&] (const String& id, float v) { auto c = at (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
-    for (int k = 0; k < 8; ++k)
+    if (was < 3) for (int k = 0; k < 8; ++k)
     {
         const String id = "mod" + String (k + 1); const int next = (k + 1) % 8;
         if (auto c = at (id + "Rate"); c.isValid()) if (auto y = at (id + "Sync"); ! y.isValid() || (float) y["value"] > .5f) c.setProperty ("value", milkshake::rateFromV1 ((float) c["value"]), nullptr);
-        if (auto c = at (id + "Target"); c.isValid()) { const int t = roundToInt ((float) c["value"]); if (t >= oldOwn) c.setProperty ("value", (float) (numOwn + next + (t > oldOwn ? 8 : 0)), nullptr); }
+        if (auto c = at (id + "Target"); c.isValid()) { const int t = roundToInt ((float) c["value"]); if (t >= oldOwn) c.setProperty ("value", (float) (own13 + next + (t > oldOwn ? 8 : 0)), nullptr); }
         if (auto c = at (id + "ToPUNCH"); c.isValid()) { put (id + "ToACCENT", (float) c["value"]); s.removeChild (c, nullptr); }   // hiess bis 1.2 PUNCH
         for (int d = 0; d < 2; ++d) if (auto c = at (id + (d ? "ToNEXTDEPTH" : "ToNEXTRATE")); c.isValid()) { put (cellId (k, numOwn + 8 * d + next), (float) c["value"]); s.removeChild (c, nullptr); }
+    }
+    // Aus den Schaltern werden Regler. Was DOSE bewegt hat, bewegt jetzt jede Stimmung, die an war
+    auto old = [&] (const String& id, float d) { auto c = at (id); return c.isValid() ? (float) c["value"] : d; }; const float dose = old ("dose", .5f); int first = -1; bool on[3];
+    for (int i = 0; i < 3; ++i) { on[i] = old (kIds[Drunk + i], 0) > .5f; put (kIds[Drunk + i], on[i] ? dose : 0.0f); if (on[i] && first < 0) first = i; }
+    for (int k = 0; k < 8; ++k)
+    {
+        const String id = "mod" + String (k + 1); const float cell = old (id + "ToDOSE", 0); for (int i = 0; i < 3; ++i) if (on[i] && cell != 0) put (cellId (k, Drunk + i), cell);
+        if (auto c = at (id + "Target"); c.isValid()) if (const int t = roundToInt ((float) c["value"]); t >= dose13) { if (t == dose13 && first < 0) put (id + "Depth", 0); c.setProperty ("value", (float) (t == dose13 ? Drunk + jmax (0, first) : t + 2), nullptr); }   // alles hinter DOSE rueckt zwei weiter
     }
 }
 void AcidProcessor::loadExtra (const ValueTree& s)

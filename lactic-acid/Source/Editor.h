@@ -16,7 +16,6 @@ private:
     int lights() const override;
     juce::String knobText (int) const override;
     void tickPanel() override;
-    void addMoods();
     void knob (const char* label, int target, float x, float y, float r, float labelY, float font, const char* tip, float labelX = 0);
     void choice (const char* id, const char* label, float x, float labelY, float font, const char* tip);
     void nose (const char* id, juce::Point<float> at, float r, float size, const char* const* names, int count, int first, const char* caption, float capY, const char* what, const char* const* tips);

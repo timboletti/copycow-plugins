@@ -5,9 +5,9 @@
 
 namespace acid
 {
-enum Target { Cutoff, Reso, Env, Decay, Sub, Punch, Drive, Pitch, Notes, Accents, Slides, SlideTime, Swing, Mutate, Dose, Phaser, LowCut, Echo, Reverb, RevTime, Tones, Steps, kTargets };
-inline const char* const kTargetNames[kTargets] = { "CUTOFF", "RESO", "ENV", "DECAY", "SUB", "ACCENT", "DRIVE", "PITCH", "NOTES", "ACCENTS", "SLIDES", "SLIDE TIME", "SWING", "MUTATE", "DOSE", "PHASER", "LOW CUT", "ECHO", "REVERB", "REV TIME", "TONES", "STEPS" };
-inline const char* const kIds[kTargets] = { "cut", "res", "env", "dec", "sub", "acc", "drv", "", "notes", "accs", "slides", "st", "swing", "ferm", "dose", "pa", "pl", "ea", "ra", "rt", "", "" };
+enum Target { Cutoff, Reso, Env, Decay, Sub, Punch, Drive, Pitch, Notes, Accents, Slides, SlideTime, Swing, Mutate, Drunk, Stoned, Spaced, Phaser, LowCut, Echo, Reverb, RevTime, Tones, Steps, kTargets };
+inline const char* const kTargetNames[kTargets] = { "CUTOFF", "RESO", "ENV", "DECAY", "SUB", "ACCENT", "DRIVE", "PITCH", "NOTES", "ACCENTS", "SLIDES", "SLIDE TIME", "SWING", "MUTATE", "DRUNK", "STONED", "SPACED OUT", "PHASER", "LOW CUT", "ECHO", "REVERB", "REV TIME", "TONES", "STEPS" };
+inline const char* const kIds[kTargets] = { "cut", "res", "env", "dec", "sub", "acc", "drv", "", "notes", "accs", "slides", "st", "swing", "ferm", "drunk", "stoned", "spaced", "pa", "pl", "ea", "ra", "rt", "", "" };
 inline const char* const kCharNames[5] = { "FRESH", "CREAM", "KEFIR", "BLUE", "POWDER" }; inline const char* const kTypeNames[3] = { "WARM", "BITE", "FOLD" };
 // Raster: Schritte je Viertel. Gerade, Achteltriolen, Sechzehnteltriolen
 constexpr int kDivs = 3, kDiv[kDivs] = { 4, 3, 6 }; inline const char* const kDivNames[kDivs] = { "1/16", "1/8T", "1/16T" };
@@ -65,7 +65,7 @@ private:
     void touched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     std::array<std::atomic<float>*, acid::kTargets> knobs {};
-    struct { std::atomic<float>*square, *subSquare, *synth, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *drunk, *stoned, *spaced, *hold, *moo, *unit, *vol, *div; } p {};
+    struct { std::atomic<float>*square, *subSquare, *synth, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *hold, *moo, *unit, *vol, *div; } p {};
     mutable juce::SpinLock lock; acid::Bank bank, original;
     acid::Bank mine; acid::Runner runner; acid::Rng chance { 20261228 };   // mine: Stand des Audio-Threads
     std::array<Event, 128> queue {}; std::atomic<bool> cutting { false };   // cutting: MILK-SHAKE bewegt TONES oder STEPS

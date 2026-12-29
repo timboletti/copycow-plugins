@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (2026-12-29)
+### New
+- DRUNK, STONED and SPACED OUT are knobs now. Mix them as you like, and MILK-SHAKE can move each one
+### Changed
+- DOSE is gone, every mood has its own amount. Old projects sound the same as before
+
 ## 1.3.1 (2026-12-29)
 ### Changed
 - STYLE, RANDOM and UNDO moved to a plate of their own called NEW LINE. SEQUENCER now only holds the sliders that shape your line

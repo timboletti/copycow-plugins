@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.3.1
+COPYCOW LACTIC-ACID 1.4.0
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.3.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -64,7 +64,7 @@ REVERB     TIME ist die Laenge des Raums
 DRUNK      torkelt um den Takt und verspielt sich
 STONED     spaet dran, laesst Noten haengen und vergisst welche
 SPACED OUT Oktavspruenge und Echo-Noten in den Luecken
-DOSE       wie stark die drei wirken. Die roten Laempchen zeigen, welche an sind
+           Alle drei sind Regler: links nuechtern, rechts voellig daneben. Sie lassen sich mischen und mit MAP bewegen
 MIDI/SYNTH SYNTH spielt den eingebauten Klang. MIDI ist still und spielt nur andere Synths
 MASTER     Lautstaerke. Presets lassen sie in Ruhe
 

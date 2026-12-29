@@ -90,8 +90,9 @@ inline int mutate (Pattern& p, Rng& r, bool keepTones, bool keepBeat, int O)
 }
 
 // Alles, was die Reihe gerade bestimmt
-struct Play { float notes = .8f, accs = .4f, slides = .3f, swing = 0, dose = .5f, mutate = 0; int mood = 0, scale = 0, key = 9; bool allAccents = false, chain = false; int cur = 0;
+struct Play { float notes = .8f, accs = .4f, slides = .3f, swing = 0, mutate = 0, drunk = 0, stoned = 0, spaced = 0; int scale = 0, key = 9; bool allAccents = false, chain = false; int cur = 0;
     bool cut = false; float tones = 0, steps = 0; int bar = 16;   // cut: MILK-SHAKE bewegt TONES oder STEPS, dann beginnt die Line in jedem Takt neu. Nur so bleibt sie im Takt und klingt beim Export gleich
+    int mood() const { return (drunk > .004f ? 1 : 0) | (stoned > .004f ? 2 : 0) | (spaced > .004f ? 4 : 0); }
     bool on (const Step& s) const { return s.w < notes; }
     bool acc (const Step& s) const { return on (s) && (allAccents || s.wa < accs); }
     bool sld (const Step& s) const { return on (s) && s.ws < slides; }
@@ -115,16 +116,16 @@ struct Runner
     void reset() { last = -1; slideTo = -1; }
     Hit step (const Bank& bank, const Play& p, int64_t n)
     {
-        Hit r; r.at = locate (bank, p, n); const auto& q = bank[(size_t) r.at.pattern]; const auto& s = q.s[(size_t) r.at.i]; const int M = p.mood, O = p.octave(), i = r.at.i; const double D = p.dose * 2; const uint32_t sd = q.seed;
-        r.shift = (n & 1 ? p.swing * .45 : 0) + (M & 1 ? std::sin ((double) wrap (n, 100000) * 1.9) * .15 * D : 0) + (M & 2 ? .2 * D : 0); r.stepOn = p.on (s);
-        const bool on = r.stepOn && ! (M & 2 && ! p.acc (s) && dice (n, 1, sd) < .17 * D); const int slip = on && M & 1 && dice (n, 2, sd) < .15 * D ? (dice (n, 5, sd) < .5 ? -1 : 1) : 0, own = q.t[(size_t) r.at.ti];
-        r.tone = std::clamp (own + slip + (on && M & 4 && dice (n, 3, sd) < .22 * D ? O : 0), 0, kTop + O);
+        Hit r; r.at = locate (bank, p, n); const auto& q = bank[(size_t) r.at.pattern]; const auto& s = q.s[(size_t) r.at.i]; const int M = p.mood(), O = p.octave(), i = r.at.i; const double D1 = p.drunk * 2, D2 = p.stoned * 2, D4 = p.spaced * 2; const uint32_t sd = q.seed;
+        r.shift = (n & 1 ? p.swing * .45 : 0) + (M & 1 ? std::sin ((double) wrap (n, 100000) * 1.9) * .15 * D1 : 0) + (M & 2 ? .2 * D2 : 0); r.stepOn = p.on (s);
+        const bool on = r.stepOn && ! (M & 2 && ! p.acc (s) && dice (n, 1, sd) < .17 * D2); const int slip = on && M & 1 && dice (n, 2, sd) < .15 * D1 ? (dice (n, 5, sd) < .5 ? -1 : 1) : 0, own = q.t[(size_t) r.at.ti];
+        r.tone = std::clamp (own + slip + (on && M & 4 && dice (n, 3, sd) < .22 * D4 ? O : 0), 0, kTop + O);
         if (on)
         {
             int h = 0; while (h < 15 && p.held (q, i + 1 + h)) ++h; const auto& nx = q.s[(size_t) ((i + 1 + h) % q.R)]; const bool go = p.sld (s) && p.on (nx);
-            r.plays = true; r.acc = p.acc (s); r.slide = slideTo == n; r.len = go ? h + 1.12 : h + (M & 2 ? .85 : .56); r.note = p.note (r.tone, q.sh); if (r.tone != own) r.ghost = std::min (r.tone, kTop); slideTo = go ? n + h + 1 : -1; last = r.tone;
+            r.plays = true; r.acc = p.acc (s); r.slide = slideTo == n; r.len = go ? h + 1.12 : h + .56 + .29 * std::min (1.0, D2 * 2.5); r.note = p.note (r.tone, q.sh); if (r.tone != own) r.ghost = std::min (r.tone, kTop); slideTo = go ? n + h + 1 : -1; last = r.tone;
         }
-        else if (! r.stepOn && ! s.h && M & 4 && last >= 0 && dice (n, 4, sd) < .55 * D) { r.plays = r.echo = true; r.tone = std::min (last + O, kTop + O); r.len = .3; r.note = p.note (r.tone, q.sh); r.ghost = std::min (r.tone, kTop); }
+        else if (! r.stepOn && ! s.h && M & 4 && last >= 0 && dice (n, 4, sd) < .55 * D4) { r.plays = r.echo = true; r.tone = std::min (last + O, kTop + O); r.len = .3; r.note = p.note (r.tone, q.sh); r.ghost = std::min (r.tone, kTop); }
         return r;
     }
     int last = -1; int64_t slideTo = -1;
