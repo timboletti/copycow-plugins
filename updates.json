@@ -823,8 +823,15 @@
    ]
   },
   "cow-lapse": {
-   "version": "1.1.0",
+   "version": "1.1.1",
    "changes": [
+    {
+     "version": "1.1.1",
+     "changed": [
+      "Brighter metal plates, so knobs and buttons stand out more",
+      "In MILK-SHAKE the slider from 100 to 400 % stands right next to DEPTH, the knob it makes stronger"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [

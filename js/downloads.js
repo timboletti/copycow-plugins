@@ -18,7 +18,7 @@ window.COPYCOW_DOWNLOADS = {
   'milk-bar': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE' },
   'pitch-fork': { version: '1.12.0', datei: 'https://drive.google.com/uc?export=download&id=13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd' },
   'filter-farm': { version: '1.11.0', datei: 'https://drive.google.com/uc?export=download&id=15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4' },
-  'cow-lapse': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1kwV5otU_TH2abNY3dKpT1NzRAUM5Tist' },
+  'cow-lapse': { version: '1.1.1', datei: 'https://drive.google.com/uc?export=download&id=1kwV5otU_TH2abNY3dKpT1NzRAUM5Tist' },
   'mouh-saic': { version: '1.8.0', datei: 'https://drive.google.com/uc?export=download&id=1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh' },
   'cow-rus': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1UnEz_2mzhvqy55KqBKMbjJwOeGcT8VcQ' },
   'herd-again': { version: '1.7.0', datei: 'https://drive.google.com/uc?export=download&id=1oGZM2lp9VBCJCQ1qVYAoGpI3YygIRCne' },
