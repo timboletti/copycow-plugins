@@ -73,7 +73,7 @@
     function ph(p) { return p / zyk[idx(g.ev(1), 4)] * 16 * (g.tog ? 1.13 : 1); }
     return {
       neu: function () { var l = 0; c = c.map(function () { l = Math.random() < .3 ? l : Math.round(rnd(-7, 7)) / 7; return l; }); },
-      werte: function () { return [['RANGE', '±' + Math.round(g.ev(0) * 12) + ' st'], ['RATE', zn[idx(g.ev(1), 4)]], ['SMOOTH', pz(g.ev(2))], ['MIX', pz(g.ev(3))]]; },
+      werte: function () { return [['PITCH', '±' + Math.round(g.ev(0) * 12) + ' st'], ['RATE', zn[idx(g.ev(1), 4)]], ['SMOOTH', pz(g.ev(2))], ['MIX', pz(g.ev(3))]]; },
       an: function (z) { var t = A.ctx.createGain(), w = A.ctx.createGain(); t.connect(z); w.connect(z); this.t = t; this.w = w; this.a = A.flaeche(akk, 1500, t); this.b = A.flaeche(akk, 1900, w); },
       aus: function () { if (this.a) { this.a.aus(); this.b.aus(); } },
       schritt: function (n, t) { if (t === null) return; if (n % 4 === 0) A.kick(t, .55, g.z); if (n % 4 === 2) A.rausch(t, .1, .05, 'highpass', 8000, g.z); var m = g.ev(3); this.t.gain.setTargetAtTime(1 - m, t, .02); this.w.gain.setTargetAtTime(m, t, .02); for (var q = 0; q < 4; q++) { var ce = k(ph(n + q / 4)) * Math.round(g.ev(0) * 12) * 100; this.b.os.forEach(function (o, i) { o.detune.setTargetAtTime(ce + (i % 2 ? 6 : -6), t + q * g.sek / 4, .006); }); } },
