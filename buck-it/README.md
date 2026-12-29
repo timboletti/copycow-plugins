@@ -1,8 +1,9 @@
 # CC BUCK-IT
 
-Kick-Drum-Instrument (VST3, macOS), acht Schaltungen, ohne MILK-SHAKE.
+Kick-Drum-Instrument (VST3 und AU, macOS), acht Schaltungen, ohne MILK-SHAKE.
 
-- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
+- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`. Besteht die AU Apples `auval` nicht, bricht der Bau ab und es entsteht kein Installer
+- AU: Instrument, `aumu Bukt Cpcw`. Codes und Parameter-IDs nie aendern
 - `Source/Engine.h`: der ganze Klang, ohne JUCE. 4- oder 8-fache Abtastrate in 64 Bit, bei DRAG WAV 16-fach, erst am Ende ein linearphasiges Filter zurueck
 - Keine Latenz: die Engine rechnet 21 Samples voraus und merkt sich je Sample ihren Zustand. Kommt eine Note, geht es zurueck und das Stueck entsteht neu. Neue Zustaende gehoeren deshalb in `State` oder `Voice`, sonst stimmen sie nach dem Ruecksprung nicht
 - PUNCH loest ein Diodenpaar je Schritt mit Newton, MOO den Schwingkreis der 808 mit seinem Seufzer, HOOF kommt aus Plaits (MIT)

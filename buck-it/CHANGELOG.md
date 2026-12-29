@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+
 ## 1.2.0 (2026-12-28)
 ### New
 - OUTPUT with LEVEL and ON. LEVEL goes up to +6 dB, presets and RANDOM leave it alone

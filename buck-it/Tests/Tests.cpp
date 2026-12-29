@@ -97,5 +97,25 @@ int main (int argc, char** argv)
             const auto nm = p.presetName; click (s, { 20, 20 }, { 20, 20 }); CHECK (p.presetName != nm, "Pfeil links blaettert zurueck"); { p.loadPreset (0); bool ok2 = true; for (int i = 1; i <= p.numPresets(); ++i) { click (s, { 48, 20 }, { 48, 20 }); ok2 &= p.presetIndex == i % p.numPresets(); if (i % 9 == 0) snap (*s, 1); } CHECK (ok2, "Pfeil rechts bleibt stehen, " << p.numPresets() << " Klicks auf derselben Stelle"); } const auto t0 = Time::getMillisecondCounterHiRes(); for (int i = 0; i < 20; ++i) snap (*s, 1); std::cout << "      Ein Bild: " << String ((Time::getMillisecondCounterHiRes() - t0) / 20, 1) << " ms\n";
         }
     }
+    {   // Was Apples auval mit der AU macht: jede Abtastrate, krumme Blockgroessen, Mono und Stereo, Regler an den Anschlaegen, Reset mittendrin, Zustand sichern
+        BuckProcessor p; bool good = true, loud = true, kept = true; Random r (7);
+        for (double sr : { 11025.0, 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (int ch : { 1, 2 }) for (int block : { 1, 64, 137, 512, 4096 })
+        {
+            BuckProcessor::BusesLayout l; l.outputBuses.add (ch == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); good &= p.setBusesLayout (l);
+            p.setRateAndBufferSizeDetails (sr, block); p.prepareToPlay (sr, block); for (auto* q : p.getParameters()) q->setValueNotifyingHost (q->getDefaultValue()); p.loadPreset (0); float m = 0; const int todo = block == 1 ? 600 : jmax (8, (int) (sr / 8) / block);
+            for (int i = 0; i < todo; ++i)
+            {
+                if (i == todo / 2) p.prepareToPlay (sr, block);
+                if (i > todo / 2) for (auto* q : p.getParameters()) if (r.nextInt (6) == 0) q->setValueNotifyingHost (r.nextInt (3) == 0 ? r.nextFloat() : (float) r.nextInt (2));
+                AudioBuffer<float> b (ch, block); b.clear(); MidiBuffer mb; if (i % jmax (1, todo / 4) == 0) mb.addEvent (on (36 + i % 12), r.nextInt (block)); p.processBlock (b, mb);
+                for (int c = 0; c < ch; ++c) for (int k = 0; k < block; ++k) { const float x = b.getSample (c, k); good &= std::isfinite (x) && std::abs (x) < 16; if (i < todo / 2) m = jmax (m, std::abs (x)); }
+            }
+            loud &= m > 0.005f;
+        }
+        CHECK (good, "AU: alle Abtastraten, Blockgroessen, Mono und Stereo liefern saubere Werte"); CHECK (loud, "AU: ueberall kommt Ton");
+        for (int t = 0; t < 5; ++t) { for (auto* q : p.getParameters()) q->setValueNotifyingHost (r.nextFloat()); std::vector<float> v; for (auto* q : p.getParameters()) v.push_back (dynamic_cast<AudioParameterBool*> (q) ? std::round (q->getValue()) : q->getValue()); MemoryBlock mb; p.getStateInformation (mb); BuckProcessor o; o.setStateInformation (mb.getData(), (int) mb.getSize()); for (size_t i = 0; i < v.size(); ++i) { const float d = std::abs (o.getParameters()[(int) i]->getValue() - v[i]); kept &= d < 1.0e-4f; } }
+        CHECK (kept, "AU: gesicherter Zustand kommt vollstaendig zurueck");
+        std::set<int> ids; for (auto* q : p.getParameters()) ids.insert (static_cast<AudioProcessorParameterWithID*> (q)->paramID.hashCode()); CHECK ((int) ids.size() == p.getParameters().size(), "AU: jeder Parameter hat eine eigene Nummer");
+    }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }
