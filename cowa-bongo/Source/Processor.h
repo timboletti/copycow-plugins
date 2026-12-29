@@ -1,0 +1,83 @@
+#pragma once
+#include "CowCore.h"
+#include "Seq.h"
+
+namespace cowa
+{
+enum Target { TTune, THard, TBend, TDecay, TFroth, TDrips, TDrunk, TStoned, TSpaced, TPunch, TRoom, TLevel, TSour, TMilk, TSwing, kTargets };
+inline const char* const kTargetNames[kTargets] = { "TUNE", "HARD", "BEND", "DECAY", "FROTH", "DRIPS", "DRUNK", "STONED", "SPACED OUT", "PUNCH", "ROOM", "LEVEL", "SOUR", "MILK", "SWING" };
+inline const char* const kGlobalIds[kTargets] = { "", "", "", "", "", "drips", "drunk", "stoned", "spaced", "punch", "room", "vol", "sour", "", "swing" };   // die ersten fuenf und MILK gibt es je Kanne
+struct Note { int can = 0; float vel = 1; float up = 0, stretch = 1, pan = 0; bool ghost = false, drip = false, fromBeat = false; };   // ein Schlag, bevor die Regler dazukommen
+}
+
+class CowaProcessor : public CowProcessor
+{
+public:
+    CowaProcessor();
+    static const juce::StringArray& own() { static const juce::StringArray a (cowa::kTargetNames, cowa::kTargets); return a; }
+    static juce::String soundId (bool sour, int can, int k) { return (sour ? "s" : "d") + juce::String (can + 1) + cowa::kSoundIds[k]; }
+    void prepareToPlay (double, int) override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    int numBanks() const override; int bankSize (int) const override;
+    juce::String bankName (int) const override; juce::String presetTitle (int) const override;
+    void applyPreset (int) override;
+    void randomise() override;
+    bool calmTarget (int t) const override { return t == cowa::TSpaced || t == cowa::TRoom || t == cowa::TDrunk || t == cowa::TStoned; }
+    bool skipTarget (int t) const override { return t == cowa::TLevel || t == cowa::TSwing; }
+    void saveExtra (juce::ValueTree&) const override;
+    void loadExtra (const juce::ValueTree&) override;
+    juce::AudioProcessorEditor* createEditor() override;
+
+    // --- Klang je Kanne. FRESH und SOUR sind zwei Enden, gedreht wird immer am naeheren ---
+    float side (int can, int k, float w) const { const auto& a = sound[(size_t) can]; return cowa::mix (a.d[(size_t) k]->load(), a.s[(size_t) k]->load(), w); }
+    float sour() const { return knobs[cowa::TSour]->load(); }
+    float shown (int k) const;                            // Reglerstand: gewaehlte Kanne, bei ALL der Mittelwert
+    float live (int target) const { return juce::jlimit (0.0f, 1.0f, knobs[(size_t) target]->load() + liveOffset (target)); }
+    float liveSound (int can, int k) const { return juce::jlimit (0.0f, 1.0f, side (can, k, live (cowa::TSour)) + liveOffset (k == cowa::Milk ? (int) cowa::TMilk : k)); }
+    void grab (int k); void turn (int k, float v); void release();   // eine Bewegung an einem Regler: fuer eine Kanne oder relativ fuer alle
+    void grabCan (int can, int k); void resetSound (int k);   // zurueck auf den Wert der geladenen Drum
+    int selected() const { return sel.load(); } void select (int can) { sel.store (can); }
+    int fill (int can) const { return juce::roundToInt (sound[(size_t) can].fill->load()); } void setFill (int f);
+    int drum (int can) const { return kit[(size_t) can]; } void loadDrum (int can, int n, int offset); void nextDrum (int dir);
+    int note (int can) const;                             // klingende Note, MIDI-Nummer
+    int scale() const { return juce::roundToInt (p.scale->load()); }
+    bool muted (int can) const { return sound[(size_t) can].mute->load() > .5f; }
+
+    // --- Beat ---
+    cowa::Beat beat (int k) const { const juce::SpinLock::ScopedLockType l (lock); return bank[(size_t) k]; }
+    template <typename F> void edit (int k, F&& f) { { const juce::SpinLock::ScopedLockType l (lock); f (bank[(size_t) k]); } touched(); }
+    void setChain (int first, int length) { setParam ("beat", (float) first); setParam ("chain", (float) (length - 1)); dirty = true; if (! running.load()) shownBeat.store (first); }
+    int chainStart() const { return juce::roundToInt (p.beat->load()); } int chainLength() const { return juce::jmin (cowa::kPatterns - chainStart(), 1 + juce::roundToInt (p.chain->load())); }
+    void newBeat(); void breed(); void wean (bool keep); int calf = 0;
+
+    void knock (int can, float vel, bool plain = false) { Tap t; t.can = can; t.vel = vel; t.plain = plain; push (t); }   // von Hand gespielt
+    void audition (int can, float vel = .8f) { if (! running.load()) knock (can, vel, true); }
+    void taste();                                         // Kostprobe nach Preset und RANDOM, nur wenn der Song steht
+    juce::File writeWav();                                // der Beat als nahtloser Loop, alles Lustige inklusive
+    juce::AudioBuffer<float> renderLoop (double sampleRate, double bpm);
+
+    // Was gerade passiert, vom Audio-Thread zur Anzeige
+    std::array<cowa::Note, 128> shows {}; juce::AbstractFifo fifo { 128 };
+    std::atomic<bool> running { false }; std::atomic<int> shownStep { -1 }, shownBeat { 0 }; std::atomic<float> spilled { 0 }, stepAt { 0 }; std::atomic<double> bpmNow { 120 }, rateNow { 48000 };
+    cowa::Engine engine;
+
+private:
+    struct Tap { int can = 0; float vel = 1; bool plain = false; int wait = 0; };
+    struct Event { juce::int64 at = 0; int order = 0; cowa::Note n; bool operator< (const Event& o) const { return at != o.at ? at > o.at : order > o.order; } };
+    void push (Tap); void add (juce::int64 at, const cowa::Note& n) { if (queued < (int) queue.size()) { queue[(size_t) queued++] = { at, ++order, n }; std::push_heap (queue.begin(), queue.begin() + queued); } }
+    void strike (juce::int64 at, int can, float vel, bool byHand, bool dry, bool fromBeat, float up = 0);   // ein Schlag mit DRIPS, SPACED OUT und Schwanken
+    void fire (const cowa::Note&); void schedule (double ppq, double perSample, int n); void spill (int n);
+    float now (int target) const { return juce::jlimit (0.0f, 1.0f, knobs[(size_t) target]->load() + current[(size_t) target]); }
+    void touched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
+    void applyKit (const std::array<int, cowa::kCans>& names);
+
+    struct Can { std::array<std::atomic<float>*, cowa::kSounds> d {}, s {}; std::atomic<float>*fill = nullptr, *mute = nullptr; }; std::array<Can, cowa::kCans> sound {};
+    std::array<std::atomic<float>*, cowa::kTargets> knobs {}; struct { std::atomic<float>*scale, *key, *beat, *chain, *spill; } p {};
+    std::array<int, cowa::kCans> kit {}; std::atomic<int> sel { -1 };
+    struct Held { juce::RangedAudioParameter* param; int can; }; std::vector<Held> held; int heldKnob = -1, heldCan = -1; bool heldSour = false; std::array<std::array<float, 2>, cowa::kCans> snap {};
+    mutable juce::SpinLock lock; cowa::Bank bank, mine; cowa::Beat mum; int mumAt = 0;
+    std::array<Tap, 32> taps {}; juce::AbstractFifo tapFifo { 32 };
+    std::array<Event, 3072> queue; int queued = 0, order = 0; juce::int64 clock = 0, nextStep = 0; double expected = -1e9, bpm = 120; bool wasPlaying = false, latch = true; int first = 0, length = 1;
+    float tip = 0; double glugAt = 0; int glugs = 0; bool wasSpilling = false; cowa::Rng chance { 20261229 }; juce::uint32 seeds = 1;
+};
