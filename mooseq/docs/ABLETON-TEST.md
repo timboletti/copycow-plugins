@@ -13,11 +13,14 @@ Einrichten wie in [ANLEITUNG.txt](ANLEITUNG.txt), dann:
 | 7 | Kühe umstellen, eine schlafen schicken | Reihenfolge ändert sich, Lücke |
 | 8 | WILD hoch, dann KEEP | die Runde wiederholt sich genau |
 | 9 | RANDOM, dann UNDO | alles wie vorher |
-| 9a | Drei Tasten halten, RESTART an | jede Runde beginnt mit derselben Kuh auf der Eins |
+| 9a | LENGTH 5, dann RESTART BAR und LOOP | jeder Takt gleich, dann jeder anders |
+| 9c | BARS 2, 1/2, vier verschiedene Figuren | jeder halbe Takt spielt seine Figur |
+| 9d | Über die Leiter malen, dann gedrückt halten | eigene Melodie, dann Stottern, danach wieder im Takt |
+| 9e | Set mit 1.2 öffnen | klingt wie vorher |
 | 9b | MARBLES hoch, MEMORY 0 und 100 | jede Runde neu, dann immer gleich |
 | 10 | SOUND auf MIDI, Synth auf Spur 2 | nur der Synth klingt |
 | 11 | DRAG MIDI in einen Clip-Slot | Clip mit vier Takten |
-| 12 | Fenster mit SIZE ändern, LOOKS 1 bis 3, MOD aufklappen | Fenster passt sich an |
+| 12 | Fenster mit SIZE ändern, LOOKS 1 bis 3, MOD nach rechts aufklappen | Fenster passt sich an |
 | 13 | MAP drücken, auf SWING klicken | Ziel wechselt |
 | 14 | Set speichern und neu öffnen | alles wieder da |
 | 15 | Set mit 0.5 öffnen | lädt ohne Fehler, kein zusätzlicher Klang |

@@ -8,7 +8,7 @@ using namespace milkshake;
 bool Shaker::isActive (const Mods& s) noexcept
 {
     for (auto& slot : s.slot)
-        for (int t = 0; t < numTargets + 2; ++t)
+        for (int t = 0; t < allTargets; ++t)
             if (std::abs (amount (slot, t)) >= 0.004f)
                 return true;
     return false;
@@ -27,15 +27,21 @@ Shake Shaker::step (double number, double stepLength, double bpm, const Mods& se
 
     Shake r;
     const double ppq = number * stepLength, seconds = stepLength * 60.0 / bpm;
-    float left = state.last;                                 // 8 feeds 1, one step later
-
     for (int i = 0; i < kMods; ++i)
     {
         const auto n = (size_t) i;
         const auto& s = settings.slot[i];
-        const auto& before = settings.slot[(i + kMods - 1) % kMods];
-        const float rate = clamp01 (s.rate + amount (before, numTargets) * left * 0.5f * (float) settings.range[(n + kMods - 1) % kMods]);
-        const float push = amount (before, numTargets + 1) * left * (float) settings.range[(n + kMods - 1) % kMods];
+        // Every modulator can move all others and itself. Later ones act one step later
+        float faster = 0, push = 0;
+        for (int j = 0; j < kMods; ++j)
+        {
+            const float v = (j < i ? r.out[(size_t) j] : state.last[(size_t) j]) * (float) settings.slot[j].range;
+            faster += amount (settings.slot[j], firstRate + i) * v;
+            push   += amount (settings.slot[j], firstDepth + i) * v;
+        }
+        const float rate = clamp01 (s.rate + faster * 0.5f);
+        r.rate[n] = rate - s.rate;
+        r.depth[n] = push;
 
         const double beats = kNoteBeats[noteIndex (rate)], period = s.sync ? beats * 60.0 / bpm : 1.0 / rateHz (rate);
         const double position = s.sync ? ppq / beats : state.phase[n];
@@ -58,23 +64,21 @@ Shake Shaker::step (double number, double stepLength, double bpm, const Mods& se
             default: break;
         }
 
-        for (int t = 0; t < numTargets + 2; ++t)
+        for (int t = 0; t < numTargets; ++t)
         {
             float a = amount (s, t);
             a = std::min (1.0f, std::max (-1.0f, t == s.target ? a + push : a * std::max (0.0f, 1 + push)));
-            if (t < numTargets && std::abs (a) >= 0.004f)
-                r.offset[(size_t) t] += v * a * (isUnipolar (s.shape) ? 1.0f : 0.5f) * (float) settings.range[n];
+            if (std::abs (a) >= 0.004f)
+                r.offset[(size_t) t] += v * a * (isUnipolar (s.shape) ? 1.0f : 0.5f) * (float) s.range;
         }
         r.out[n] = v;
-        r.phase[n] = x;
 
         const auto fall = (float) std::exp (-3.0 * seconds / period);   // 95 % gone after one period
         state.hit[n] *= fall;
         state.follow[n] *= fall;
         state.phase[n] = std::fmod (state.phase[n] + seconds / period, 1.0e6);
-        left = v;
     }
-    state.last = left;
+    state.last = r.out;
     return r;
 }
 }

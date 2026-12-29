@@ -63,31 +63,44 @@ constexpr Foods without (Foods all, Food f) noexcept { return Foods (all & ~bit 
 using Belt = std::array<Foods, numSteps>;
 
 /** Whose turn it is. Runs over the herd as it stands, then CLIMB takes it up by octaves. */
-enum Order { onward, backward, thereAndBack, outIn, inOut, leader, asPlayed, diceOrder, choir, numOrders };
-inline constexpr std::array<const char*, numOrders> orderNames { "ONWARD", "BACKWARD", "THERE AND BACK", "OUT IN", "IN OUT", "LEADER", "AS PLAYED", "DICE", "CHOIR" };
+enum Order { onward, backward, thereAndBack, outIn, inOut, leader, asPlayed, diceOrder, choir, stairs, split, stroll, shuffle, drawn, numOrders };
+inline constexpr std::array<const char*, numOrders> orderNames { "UP", "DOWN", "UP DOWN", "OUT IN", "IN OUT", "PEDAL", "AS PLAYED", "DICE", "CHORD", "STAIRS", "SPLIT", "STROLL", "SHUFFLE", "DRAW" };
+/** The ones to choose from. IN OUT and AS PLAYED left with 1.3.0 and only go on in old projects. */
+inline constexpr std::array<int, 12> figures { onward, backward, thereAndBack, outIn, leader, stairs, split, stroll, shuffle, diceOrder, choir, drawn };
 
-/** MILK-SHAKE with the range switch of each modulator: 1 to 4 times the effect. */
-struct Mods : milkshake::Settings
-{
-    std::array<int, milkshake::kMods> range { 1, 1, 1, 1, 1, 1, 1, 1 };
-};
+/** LENGTH: after so many notes a figure starts again. 0: never. */
+inline constexpr std::array<int, 9> lengths { 0, 2, 3, 4, 5, 6, 8, 12, 16 };
+inline constexpr int maxBars = 4, maxParts = 16;
+enum Way { wayUp, wayDown, wayDice, numWays };
+
+using Mods = milkshake::Settings;
 
 struct ArpSettings
 {
     double stepLength = 0.25;  // in quarter notes
     double gate = 0.5;         // 0..1 of a step
     double swing = 0.0;        // 0..1, delays every second step by up to half a step
-    double wild = 0.0;         // 0..1, swaps food and makes the moods stronger
+    double wild = 0.0;         // 0..1, swaps food
+    double drunk = 0.0, stoned = 0.0, spaced = 0.0;   // 0..1
     double marbles = 0.0;      // 0..1, share of the notes the marbles knock somewhere else
     double memory = 0.7;       // 0..1, how much of the last round comes back
-    int order = onward, climb = 1;
-    bool drunk = false, stoned = false, spaced = false;
+    int climb = 1;
+    int order = onward;        // the figure of the first part
+    std::array<uint8_t, maxParts> figs {};   // of all the others; [0] is not used
+    int bars = 1, split = 1;   // rounds until the parts repeat, and parts per round: 1, 2 or 4
+    int length = 0;            // position in lengths
+    int low = wayUp, high = wayDown;   // SPLIT
+    std::array<std::array<uint8_t, numSteps>, maxBars> drawing {};   // DRAW: rung per place, for every bar
+    int over = -1;             // a figure held down replaces all others
+    int stutter = 0;           // 1..4: the steps from stutterFrom on again and again
+    int64_t stutterFrom = 0;
+    bool steady = true;        // chance leaves the first note of a round alone. Off in projects from before 1.3
     bool hold = false;
     bool skip = false;         // leave out empty places: loops shorter than 16
     bool jam = false;          // without any key the herd plays a chord of its own
     bool keep = false;         // plays the round starting at keepFrom again and again
     int64_t keepFrom = 0;
-    bool restart = true;       // every round begins with the first cow
+    bool restart = true;       // every part begins anew. Off: the way goes on across the rounds
     uint32_t seed = 1;
     Belt belt { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
     std::array<uint8_t, maxCows> line { 0, 1, 2, 3, 4, 5 };   // who stands where: rank by pitch, left to right

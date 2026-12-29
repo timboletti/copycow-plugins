@@ -191,11 +191,10 @@ static void bypassAndPanic()
 static Mods shaken (std::mt19937& r)
 {
     Mods m;
-    for (auto& x : m.range) x = 1 + (int) (r() % 4);
     for (auto& s : m.slot)
     {
-        s.shape = (int) (r() % 10); s.sync = r() & 1; s.rate = (float) (r() % 101) / 100; s.target = (int) (r() % 9); s.depth = r() % 2 ? (float) ((int) (r() % 201) - 100) / 100 : 0;
-        if (r() % 4 == 0) s.extra[r() % 9] = (float) ((int) (r() % 201) - 100) / 100;
+        s.shape = (int) (r() % 10); s.sync = r() & 1; s.rate = (float) (r() % 101) / 100; s.range = 1 + (int) (r() % 4); s.target = (int) (r() % allTargets); s.depth = r() % 2 ? (float) ((int) (r() % 201) - 100) / 100 : 0;
+        if (r() % 4 == 0) s.extra[r() % allTargets] = (float) ((int) (r() % 201) - 100) / 100;
     }
     return m;
 }
@@ -203,7 +202,7 @@ static Mods shaken (std::mt19937& r)
 static void use (ArpSettings& s, const presets::Preset& p)
 {
     s.belt = p.belt; s.order = p.order; s.climb = p.climb; s.gate = p.gate * 0.01; s.swing = p.swing * 0.01; s.wild = p.wild * 0.01; s.marbles = p.marbles * 0.01; s.memory = p.memory * 0.01;
-    s.drunk = p.drunk; s.stoned = p.stoned; s.spaced = p.spaced; s.skip = p.skip; s.restart = p.restart; s.seed = p.seed; s.stepLength = divisions[(size_t) p.rate].quarters;
+    s.drunk = p.drunk * 0.01; s.stoned = p.stoned * 0.01; s.spaced = p.spaced * 0.01; s.length = p.length; s.figs = p.figs; s.skip = p.skip; s.restart = p.restart; s.seed = p.seed; s.stepLength = divisions[(size_t) p.rate].quarters;
 }
 
 static void fuzz()
@@ -225,6 +224,9 @@ static void fuzz()
                 case 5: h.looping = r() & 1; h.loopStart = r() % 16; h.loopEnd = h.loopStart + (1 + r() % 64) / 16.0; h.splitsAtLoop = r() & 1; break;
                 case 6: h.bypass = r() % 3 == 0; break;
                 case 7: { const auto step = h.s.stepLength; use (h.s, presets::random (r())); h.s.stepLength = step; h.s.wild = (r() % 101) / 100.0; h.s.marbles = r() % 2 ? 0 : (r() % 101) / 100.0; h.s.memory = (r() % 101) / 100.0; h.s.swing = (r() % 101) / 100.0; h.s.hold = r() % 3 == 0; h.s.jam = r() % 5 == 0;
+                          h.s.drunk = r() % 2 ? 0 : (r() % 101) / 100.0; h.s.stoned = r() % 2 ? 0 : (r() % 101) / 100.0; h.s.spaced = r() % 2 ? 0 : (r() % 101) / 100.0;
+                          h.s.bars = 1 + (int) (r() % 4); h.s.split = 1 << (r() % 3); h.s.length = (int) (r() % lengths.size()); h.s.low = (int) (r() % 3); h.s.high = (int) (r() % 3); h.s.steady = r() % 4 != 0; h.s.over = r() % 5 ? -1 : (int) (r() % numOrders); h.s.stutter = r() % 4 ? 0 : 1 + (int) (r() % 4); h.s.stutterFrom = h.e.stepNumber() - 1;
+                          for (auto& f : h.s.figs) f = (uint8_t) (r() % numOrders); for (auto& bar : h.s.drawing) for (auto& d : bar) d = (uint8_t) (r() % 24);
                           h.s.keep = r() % 4 == 0; h.s.keepFrom = (int) (r() % 200) - 50; h.s.restart = r() & 1; h.s.asleep = r() % 3 ? 0 : (uint8_t) (r() % 64); std::shuffle (h.s.line.begin(), h.s.line.end(), r);
                           if (r() % 2) h.s.mods = shaken (r); else h.s.mods = {}; if (r() % 3 == 0) h.e.treat ((int) (r() % 6), (Food) (r() % numFoods)); break; }
                 case 8: if (r() % 4 == 0) h.e.panic(); break;
@@ -236,6 +238,7 @@ static void fuzz()
             h.in.clear();
         }
         // Let go of everything: silence must follow
+        h.s.stutter = 0;
         h.bypass = false; h.s.hold = h.s.jam = false; h.s.mods = {};
         h.in.push_back ({ h.t, pedal (0) });
         for (int c = 1; c <= 3; ++c) for (int n = 40; n < 80; ++n) h.in.push_back ({ h.t, off (n, c) });
@@ -360,7 +363,7 @@ static void moods()
     for (int m = 0; m < 8; ++m)
         for (double wild : { 0.0, 0.5, 1.0 })
         {
-            const auto make = [&] { Host h; h.in = triad; h.s.climb = 1; h.s.drunk = m & 1; h.s.stoned = m & 2; h.s.spaced = m & 4; h.s.wild = wild; h.s.seed = 5; return h; };
+            const auto make = [&] { Host h; h.in = triad; h.s.climb = 1; h.s.drunk = m & 1 ? 0.5 + 0.5 * wild : 0; h.s.stoned = m & 2 ? 0.5 + 0.5 * wild : 0; h.s.spaced = m & 4 ? 0.5 + 0.5 * wild : 0; h.s.wild = wild; h.s.seed = 5; return h; };
             std::vector<std::array<long long, 3>> first;
             for (int size : { 512, 64, 77, 3000 })
             {
@@ -374,7 +377,7 @@ static void moods()
             // Song loop over one bar: every pass alike, and the first beat never early
             for (bool split : { true, false })
             {
-                auto h = make(); h.looping = true; h.splitsAtLoop = split; h.loopStart = 4; h.loopEnd = 8; h.ppq = 4; h.s.spaced = false;
+                auto h = make(); h.looping = true; h.splitsAtLoop = split; h.loopStart = 4; h.loopEnd = 8; h.ppq = 4; h.s.spaced = 0;
                 h.run (96000, 441); h.out.clear(); const auto from = h.t; h.run (96000 * 3, 441);
                 std::array<int, 3> n {}; for (auto& e : h.ons()) ++n[(size_t) std::min (2LL, (e.t - from) / 96000)];
                 CHECK (n[0] == n[1] && n[1] == n[2]);
@@ -384,7 +387,7 @@ static void moods()
     // DRUNK comes early as well as late, STONED only late
     for (bool drunk : { true, false })
     {
-        Host h; h.in = { { 0, on (60) } }; h.s.drunk = drunk; h.s.stoned = ! drunk; h.s.gate = 0.3; h.run (96000 * 8, 512);
+        Host h; h.in = { { 0, on (60) } }; h.s.drunk = drunk ? 0.5 : 0; h.s.stoned = drunk ? 0 : 0.5; h.s.gate = 0.3; h.run (96000 * 8, 512);
         int early = 0, late = 0; for (auto& e : h.ons()) { const auto x = (e.t + 3000) % 6000 - 3000; early += x < -30; late += x > 30; if ((e.t + 3000) / 6000 % 4 == 0) CHECK (x >= 0); }
         CHECK (late > 20 && (early > 20) == drunk);
     }
@@ -393,13 +396,13 @@ static void moods()
     for (int m = 0; m < 8; ++m)
         for (bool skip : { false, true })
         {
-            Host h; h.in = triad; h.s.belt = presets::beltOf ("hchm.as.htmhp.ac"); h.s.skip = skip; h.s.climb = 2; h.s.drunk = m & 1; h.s.stoned = m & 2; h.s.spaced = m & 4; h.s.wild = 0.7; h.s.seed = 77;
+            Host h; h.in = triad; h.s.belt = presets::beltOf ("hchm.as.htmhp.ac"); h.s.skip = skip; h.s.climb = 2; h.s.drunk = m & 1 ? 0.85 : 0; h.s.stoned = m & 2 ? 0.85 : 0; h.s.spaced = m & 4 ? 0.85 : 0; h.s.wild = 0.7; h.s.seed = 77;
             const long long round = (skip ? 13 : 16) * 6000; h.run (round * 5, 480);
             // what the third round really was, from a second host
             h.s.keepFrom = h.e.roundToKeep (h.s); CHECK (h.s.keepFrom == 4 * round / 6000);
             h.s.keep = true; h.run (round * 2, 480);
             std::vector<std::array<long long, 3>> a, b; for (auto& e : h.out) if (e.on) { if (e.t >= round * 5 + 24000 && e.t < round * 6) a.push_back ({ e.t, e.note, e.vel }); if (e.t >= round * 6 + 24000 && e.t < round * 7) b.push_back ({ e.t - round, e.note, e.vel }); }
-            if (! (h.s.drunk && skip)) CHECK (a == b);            // with an odd loop the beats move, and with them who may be early
+            if (! (m & 1 && skip)) CHECK (a == b);            // with an odd loop the beats move, and with them who may be early
             if (m == 0) { std::vector<int> x, y; for (auto& e : h.ons()) { if (e.t >= round * 4 && e.t < round * 5) x.push_back (e.note); if (e.t >= round * 5 && e.t < round * 6) y.push_back (e.note); } CHECK (x == y && ! x.empty()); }
         }
 }
@@ -417,7 +420,7 @@ static void marbleTest()
     { auto v = bars (0.6, 0.8, 60); int same = 0, total = 0; for (size_t i = 1; i < v.size(); ++i) for (int x : v[i]) { ++total; same += std::count (v[i - 1].begin(), v[i - 1].end(), x) > 0; } CHECK (same > total * 0.75 && same < total * 0.97); }
     int last = 0;
     for (double amount : { 0.1, 0.3, 0.6, 1.0 }) { auto v = bars (amount, 0.0, 30); int moved = 0; for (auto& b : v) for (int x : b) moved += std::count (plain[0].begin(), plain[0].end(), x) == 0; CHECK (moved > last); last = moved; }
-    CHECK (last > 30 * 12);
+    CHECK (last > 30 * 11);
     CHECK (bars (0.7, 0.5, 8, 64) == bars (0.7, 0.5, 8, 3000));
 }
 
@@ -450,8 +453,8 @@ static void shakes()
     using namespace milkshake;
     const auto make = [] (int shape, int target, float depth, bool sync = true) {
         Host h; h.in = triad;
-        auto& s = h.s.mods.slot[2]; s.shape = shape; s.target = target; s.depth = depth; s.sync = sync; s.rate = sync ? 3.0f / 15 : 0.45f; return h; };
-    const auto print = [] (Host& h) { std::vector<std::array<long long, 3>> v; for (auto& e : h.out) v.push_back ({ e.t, e.on ? 1 : 0, e.note * 1000 + e.vel }); return v; };
+        auto& s = h.s.mods.slot[2]; s.shape = shape; s.target = target; s.depth = depth; s.sync = sync; s.rate = sync ? milkshake::rateForBeats (4) : 0.45f; return h; };
+    const auto print = [] (Host& h) { std::vector<std::array<long long, 3>> v; for (auto& e : h.out) v.push_back ({ e.t, e.on ? 1 : 0, e.note * 1000 + e.vel }); std::sort (v.begin(), v.end()); return v; };   // echoes at the same moment may swap places
 
     auto plain = make (Sine, targetVelocity, 0); plain.s.wild = 0.3; plain.s.marbles = 0.4; plain.run (192000, 512);
     for (int shape = 0; shape < kNumShapes; ++shape)
@@ -466,13 +469,13 @@ static void shakes()
                 const auto now = print (h);     // rounding may move an event by one sample
                 CHECK (now.size() == first.size() && std::equal (now.begin(), now.end(), first.begin(), [] (auto& a, auto& b) { return std::llabs (a[0] - b[0]) <= 1 && a[1] == b[1] && a[2] == b[2]; }));
             }
-            if (target != targetMemory) CHECK (first != print (plain));   // too few rounds to tell
+            if (target != targetMemory && ! (target == targetLength && shape == Random)) CHECK (first != print (plain));   // too few rounds to tell
         }
     auto saw = make (SawUp, targetVelocity, 1); saw.run (96000, 256); const auto o = saw.ons();
     CHECK (o.size() == 16 && o.front().vel < 60 && o.back().vel > 115);
     auto note = make (Dice, targetNote, 1); note.run (960000, 256); std::set<int> pitches; for (auto& e : note.ons()) { pitches.insert (e.note); CHECK (e.note % 12 == 0 || e.note % 12 == 4 || e.note % 12 == 7); } CHECK (pitches.size() == 3);
     auto high = make (Dice, targetOctave, 1); high.run (960000, 256); pitches.clear(); for (auto& e : high.ons()) pitches.insert (e.note); CHECK (pitches.size() >= 12);
-    auto r1 = make (Sine, targetVelocity, 0.2f), r4 = r1; r4.s.mods.range[2] = 4; r1.run (192000, 512); r4.run (192000, 512); int low = 127, lowest = 127; for (auto& e : r1.ons()) low = std::min (low, e.vel); for (auto& e : r4.ons()) lowest = std::min (lowest, e.vel); CHECK (lowest < low - 20);
+    auto r1 = make (Sine, targetVelocity, 0.2f), r4 = r1; r4.s.mods.slot[2].range = 4; r1.run (192000, 512); r4.run (192000, 512); int low = 127, lowest = 127; for (auto& e : r1.ons()) low = std::min (low, e.vel); for (auto& e : r4.ons()) lowest = std::min (lowest, e.vel); CHECK (lowest < low - 20);
 
     // SWING moves, but no step gets lost or doubled - playing, looping, stopped
     for (int size : { 64, 500, 4096 })
@@ -482,9 +485,91 @@ static void shakes()
             h.run (96000 * 10 - 100, size); CHECK (h.ons().size() == 160);
         }
     // One modulator on the next, and the table
-    auto a = make (Triangle, targetVelocity, 1), b = make (Triangle, targetVelocity, 1); b.s.mods.slot[1].target = numTargets; b.s.mods.slot[1].depth = 1; b.s.mods.slot[1].shape = SawUp;
+    auto a = make (Triangle, targetVelocity, 1), b = make (Triangle, targetVelocity, 1); b.s.mods.slot[1].target = firstRate + 2; b.s.mods.slot[1].depth = 1; b.s.mods.slot[1].shape = SawUp;
     a.run (384000, 512); b.run (384000, 512); CHECK (print (a) != print (b));
     auto c = make (Triangle, targetVelocity, 1); c.s.mods.slot[2].extra[targetGate] = -0.8f; c.run (384000, 512); CHECK (print (a) != print (c));
+}
+
+/** Notes with the number of the step they sit on. Everything straight, 1/16 at 120. */
+static std::vector<std::pair<int, int>> stepsOf (Host& h, int steps, int size = 512)
+{ h.run (6000LL * steps, size); std::vector<std::pair<int, int>> v; for (auto& e : h.ons()) v.push_back ({ (int) ((e.t + 600) / 6000), e.note }); return v; }
+
+static void patternTest()
+{
+    std::puts ("bars and parts, LENGTH, SPLIT, STAIRS, SHUFFLE, STROLL, DRAW, a figure held down, STUTTER, the first note");
+    const std::vector<In> four { { 0, on (60) }, { 0, on (62) }, { 0, on (64) }, { 0, on (67) } };
+    const auto notes = [&] (auto change, int steps = 64, int size = 512) { Host h; h.in = four; change (h.s); std::vector<int> v; for (auto& [s, n] : stepsOf (h, steps, size)) v.push_back (n); return v; };
+    const auto starts = [] (const std::vector<int>& v, size_t at, std::initializer_list<int> w) { return v.size() >= at + w.size() && std::equal (w.begin(), w.end(), v.begin() + (long) at); };
+
+    // Parts: two bars of two halves, every part begins anew, after two bars from the start
+    { const auto v = notes ([] (ArpSettings& s) { s.bars = 2; s.split = 2; s.order = onward; s.figs[1] = backward; s.figs[2] = stairs; s.figs[3] = thereAndBack; });
+      CHECK (starts (v, 0, { 60, 62, 64, 67, 60 }) && starts (v, 8, { 67, 64, 62, 60, 67 }) && starts (v, 16, { 60, 62, 64, 62, 64, 67, 60, 62 }) && starts (v, 24, { 60, 62, 64, 67, 64, 62, 60 }) && starts (v, 32, { 60, 62 })); }
+    // LENGTH: begins again after 3, 5 ... notes. RESTART: new on the one. Off: runs across the bars
+    { const auto v = notes ([] (ArpSettings& s) { s.length = 2; }); CHECK (starts (v, 0, { 60, 62, 64, 60, 62, 64 }) && v[15] == 60 && v[16] == 60 && v[17] == 62); }
+    { const auto v = notes ([] (ArpSettings& s) { s.length = 2; s.restart = false; }); for (size_t i = 0; i < v.size(); ++i) CHECK (v[i] == (std::array<int, 3> { 60, 62, 64 })[i % 3]); }
+    { const auto v = notes ([] (ArpSettings& s) { s.length = 4; s.climb = 2; s.restart = false; }); for (size_t i = 0; i < v.size(); ++i) CHECK (v[i] == (std::array<int, 5> { 60, 62, 64, 67, 72 })[i % 5]); }
+    // SPLIT: the low half, then the high one. The middle note belongs to the low half
+    { const auto v = notes ([] (ArpSettings& s) { s.order = split; }); CHECK (starts (v, 0, { 60, 62, 67, 64, 60, 62, 67, 64 })); }
+    { const auto v = notes ([] (ArpSettings& s) { s.order = split; s.low = wayDown; s.high = wayUp; s.climb = 2; }); CHECK (starts (v, 0, { 67, 64, 62, 60, 72, 74, 76, 79 })); }
+    { Host h; h.in = triad; h.s.order = split; const auto v = stepsOf (h, 6); CHECK (v[0].second == 60 && v[1].second == 64 && v[2].second == 67 && v[3].second == 60); }
+    { const auto v = notes ([] (ArpSettings& s) { s.order = split; s.low = s.high = wayDice; s.climb = 2; }); for (size_t i = 0; i < v.size(); ++i) CHECK (i % 8 < 4 ? v[i] < 70 : v[i] > 70); }
+
+    // SHUFFLE: every note once per round of the bag, never the same twice in a row. Not across bars, parts and passes either
+    for (int size : { 2, 3, 4, 6 })
+        for (int variant = 0; variant < 24; ++variant)
+        {
+            Host h; for (int i = 0; i < size; ++i) h.in.push_back ({ 0, on (48 + 2 * i) });
+            h.s.order = shuffle; h.s.seed = (uint32_t) (variant * 71 + size); h.s.climb = 1 + variant % 2; h.s.restart = variant % 3 != 0; h.s.length = variant % 4 == 3 ? variant % 9 : 0; h.s.split = 1 << (variant % 3); h.s.figs.fill (shuffle);
+            if (variant % 5 == 4) { h.s.drunk = 1; h.s.stoned = 1; h.s.steady = true; }
+            const int notesInBag = size * h.s.climb;
+            const auto v = stepsOf (h, 16 * 40); int twice = 0; for (size_t i = 1; i < v.size(); ++i) twice += v[i].second == v[i - 1].second;
+            CHECK (twice == 0); if (twice) std::printf ("  size %d variant %d: %d of %zu\n", size, variant, twice, v.size());
+            if (variant % 5 != 4 && h.s.length == 0 && ! h.s.restart)
+                for (size_t bag = 0; bag + (size_t) notesInBag <= v.size(); bag += (size_t) notesInBag) { std::set<int> seen; for (int i = 0; i < notesInBag; ++i) seen.insert (v[bag + (size_t) i].second); CHECK ((int) seen.size() == notesInBag || notesInBag == 2); }
+        }
+    // STROLL: one step up or down
+    { const auto v = notes ([] (ArpSettings& s) { s.order = stroll; }, 160); const std::vector<int> ladder { 60, 62, 64, 67 }; for (size_t i = 1; i < v.size(); ++i) if (i % 16) { const auto a = std::find (ladder.begin(), ladder.end(), v[i - 1]) - ladder.begin(), b = std::find (ladder.begin(), ladder.end(), v[i]) - ladder.begin(); CHECK (std::abs (a - b) == 1); } }
+    // DRAW: rung by rung, a drawing for every bar, LENGTH doesn't touch it
+    { const auto v = notes ([] (ArpSettings& s) { s.order = drawn; s.figs[1] = drawn; s.bars = 2; s.climb = 2; s.length = 2; for (int i = 0; i < 16; ++i) { s.drawing[0][(size_t) i] = (uint8_t) (i % 8); s.drawing[1][(size_t) i] = 23; } });
+      CHECK (starts (v, 0, { 60, 62, 64, 67, 72, 74, 76, 79, 60 }) && starts (v, 16, { 79, 79, 79 }) && starts (v, 32, { 60, 62 })); }
+
+    // The same at every block size, and from every place in the song
+    for (int fig : { split, stroll, shuffle, diceOrder, stairs })
+    {
+        const auto play = [&] (int size, double from) { Host h; h.in = four; h.s.order = fig; h.s.figs.fill ((uint8_t) fig); h.s.low = h.s.high = wayDice; h.s.climb = 2; h.s.length = 5; h.s.bars = 3; h.s.split = 2; h.s.wild = 0.3; h.s.drunk = 0.4; h.s.stoned = 0.6; h.ppq = from;
+            std::vector<int> v; h.run (6000LL * 16 * 9, size); for (auto& e : h.ons()) if (e.t + from * 24000 > 96000 * 7 - 1000) v.push_back (e.note); return v; };
+        const auto whole = play (512, 0); CHECK (whole == play (77, 0) && whole == play (3000, 0));
+        const auto late = play (512, 24); CHECK (late.size() >= 16 && std::equal (late.begin(), late.begin() + 16, whole.begin()));
+    }
+
+    // Held down: every part plays that figure
+    { const auto v = notes ([] (ArpSettings& s) { s.split = 4; s.figs.fill (backward); s.over = onward; }); CHECK (starts (v, 4, { 60, 62, 64, 67 })); }
+    // STUTTER: the same two steps while it is held, then back in time
+    { Host h; h.in = four; h.run (6000 * 6 + 100, 100); CHECK (h.e.stepNumber() == 6); h.s.stutter = 2; h.s.stutterFrom = 5; h.run (6000 * 6, 100); h.s.stutter = 0; h.run (6000 * 4, 100);
+      std::vector<int> v; for (auto& e : h.ons()) v.push_back (e.note); CHECK (starts (v, 5, { 62, 64, 62, 64, 62, 64, 62, 64, 62 })); if (v.size() > 14) CHECK (v[13] == 62 && v[14] == 64 && v[15] == 67); }
+
+    // The first note of a round is exact, whatever chance does. Before 1.3 it wasn't
+    for (bool steady : { true, false })
+    {
+        int right = 0; const int rounds = 200;
+        Host h; h.in = four; h.s.wild = h.s.marbles = h.s.drunk = h.s.stoned = 1; h.s.spaced = 0.01; h.s.memory = 0; h.s.steady = steady; h.run (96000LL * rounds, 512);
+        std::set<long long> seen; for (auto& e : h.ons()) if (e.t % 96000 == 0 && e.note == 60 && e.vel == 94) seen.insert (e.t);
+        right = (int) seen.size(); CHECK (steady ? right == rounds : right < rounds / 2);
+    }
+    { Host h; h.in = four; h.s.belt = presets::beltOf ("..hhhhhhhhhhhhhh"); h.s.stoned = 1; h.s.wild = 1; h.s.seed = 3; h.run (96000 * 50, 512); int n = 0; for (auto& e : h.ons()) n += e.t % 96000 == 12000 && e.note == 60; CHECK (n == 50); }
+
+    // The knobs fade in, and more is more
+    for (int mood = 0; mood < 3; ++mood)
+    {
+        double before = -1;
+        for (double x : { 0.0, 0.1, 0.3, 0.5, 0.75, 1.0 })
+        {
+            Host h; h.in = four; (mood == 0 ? h.s.drunk : mood == 1 ? h.s.stoned : h.s.spaced) = x; h.run (96000 * 60, 512); double off = 0;
+            for (auto& e : h.ons()) off += mood < 2 ? std::abs ((double) ((e.t + 3000) % 6000 - 3000)) : e.vel * 0.5;
+            CHECK (off > before); before = off;
+        }
+    }
+    CHECK (sizeof (lengths) / sizeof (int) == 9 && figures.size() == 12);
 }
 
 static void longRun()
@@ -503,7 +588,7 @@ static void longRun()
 
 int main()
 {
-    gridAndOrder(); allDivisions(); transport(); loops(); liveInput(); bypassAndPanic(); foods(); herdTest(); swingTest(); holdTest(); moods(); marbleTest(); presetTest(); shakes(); fuzz(); longRun();
+    gridAndOrder(); allDivisions(); transport(); loops(); liveInput(); bypassAndPanic(); foods(); herdTest(); swingTest(); holdTest(); moods(); marbleTest(); presetTest(); shakes(); patternTest(); fuzz(); longRun();
     std::printf ("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

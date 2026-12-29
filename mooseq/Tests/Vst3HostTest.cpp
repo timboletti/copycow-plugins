@@ -172,7 +172,7 @@ int main (int argc, char** argv)
     }
     {
         bool all = true;
-        for (auto* n : { "Rate", "Gate", "Swing", "Wild", "Climb", "Marbles", "Memory", "Restart", "Drunk", "Stoned", "Spaced Out", "Keep", "Sound", "Hold", "Bypass", "Arp", "Skip Muted", "Mod 1 Depth", "Mod 8 to Next Depth", "Mod 8 On", "Mod 8 Range" }) all = all && find (n) != nullptr;
+        for (auto* n : { "Rate", "Gate", "Swing", "Wild", "Climb", "Marbles", "Memory", "Restart", "Drunk", "Stoned", "Spaced Out", "Keep", "Sound", "Hold", "Bypass", "Arp", "Skip Muted", "Mod 1 Depth", "Length", "Mod 8 to Spaced Out", "Mod 8 to Mod 1 Depth", "Mod 8 On", "Mod 8 Range" }) all = all && find (n) != nullptr;
         check (all, "all parameters are visible to the host");
         if (all)
         {

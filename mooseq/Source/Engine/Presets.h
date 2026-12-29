@@ -17,8 +17,10 @@ struct Preset
     std::string name;
     Belt belt {};
     int order = onward, climb = 1, rate = defaultDivision;
-    int gate = 50, swing = 0, wild = 0, marbles = 0, memory = 70;                  // percent
-    bool drunk = false, stoned = false, spaced = false, skip = false, restart = true;
+    int gate = 50, swing = 0, wild = 0, marbles = 0, memory = 70, drunk = 0, stoned = 0, spaced = 0;   // percent
+    int length = 0;                                                                // position in lengths
+    std::array<uint8_t, maxParts> figs {};                                         // RANDOM: one for every part
+    bool skip = false, restart = true;
     uint32_t seed = 1;
 };
 
@@ -82,8 +84,9 @@ inline Preset recipe (int index)
     if (bank == 6)
     {
         const int moods = 1 + (b + v) % 7;
-        p.drunk = moods & 1; p.stoned = moods & 2; p.spaced = moods & 4;
         p.wild = 20 + 6 * ((b + 2 * v) % 6);
+        const int strength = 50 + p.wild / 2;
+        p.drunk = moods & 1 ? strength : 0; p.stoned = moods & 2 ? strength : 0; p.spaced = moods & 4 ? strength : 0;
     }
     else if (v == 5)
         p.wild = 12;
@@ -95,7 +98,7 @@ inline Preset recipe (int index)
         p.memory = 90 - 10 * (b % 5);
     }
     if (bank == 5 && v % 2 == 0)
-        p.spaced = true;
+        p.spaced = 50;
     return p;
 }
 
@@ -110,7 +113,12 @@ inline constexpr int chosen[] = {
     362, 366, 368, 369, 374, 376, 377, 380, 395, 402, 405, 413, 419 };
 inline constexpr int total = (int) std::size (chosen);
 
-inline Preset make (int index)              { return recipe (chosen[(index % total + total) % total]); }
+inline Preset make (int index)
+{
+    auto p = recipe (chosen[(index % total + total) % total]);
+    p.order = p.order == inOut ? (int) outIn : p.order == asPlayed ? (int) stairs : p.order;   // the two that left with 1.3.0
+    return p;
+}
 inline constexpr int bankOf (int index)     { return chosen[index] / perBank; }
 /** Position of the bank's first preset; numBanks gives the end of the list. */
 inline constexpr int firstOf (int bank)
@@ -153,8 +161,10 @@ inline Preset random (uint32_t seed)
     if (full < 3)
         for (size_t i : { 0u, 4u, 8u })
             p.belt[i] = bit (hay);
-    static constexpr int orders[] = { onward, onward, backward, thereAndBack, thereAndBack, outIn, inOut, leader, leader, asPlayed, diceOrder, choir };
-    p.order = orders[below (12)];
+    static constexpr int orders[] = { onward, onward, backward, thereAndBack, thereAndBack, outIn, leader, leader, stairs, split, stroll, shuffle, diceOrder, choir };
+    for (auto& f : p.figs)
+        f = (uint8_t) orders[below ((int) std::size (orders))];
+    p.order = p.figs[0];
     p.climb = 1 + below (3);
     p.seed = r();
     const int first = below (20), bank = below (numBanks), second = below (3);

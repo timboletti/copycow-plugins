@@ -30,8 +30,8 @@ public:
     int currentStep() const noexcept            { return playhead; }
     /** The herd as it is right now, the built-in chord of JAM included. */
     Herd herd (const ArpSettings&) const noexcept;
-    /** GATE, SWING, WILD, MARBLES, MEMORY as modulated right now, and all modulators. */
-    std::array<float, 5> modulated (const ArpSettings&) const noexcept;
+    /** GATE, SWING, WILD, MARBLES, MEMORY, DRUNK, STONED, SPACED OUT, LENGTH as modulated right now, and all modulators. */
+    std::array<float, 9> modulated (const ArpSettings&) const noexcept;
     const Shake& shakeNow() const noexcept      { return shake; }
     /** Number of the step that was entered last. */
     int64_t stepNumber() const noexcept         { return (int64_t) std::llround (enteredNumber); }
@@ -58,6 +58,7 @@ private:
     void findNextGridStep (const HostBlock&, const ArpSettings&) noexcept;
     void applyInput (const MidiIn&, const HostBlock&, const ArpSettings&) noexcept;
     void enterStep (double number, const ArpSettings&) noexcept;
+    static int64_t stuttered (double number, const ArpSettings&) noexcept;
     double swingOf (double number, const ArpSettings&) noexcept;
     void playStep (int sample, double clockOfStep, double number, const ArpSettings&) noexcept;
     static bool isSame (const Mark&, double ppq, double clockOfStep, double stepLength) noexcept;
@@ -82,7 +83,7 @@ private:
 
     Loop loop;
 
-    // SWING may be modulated. Once a step has its place, it keeps it.
+    // SWING and the moods may be modulated. Once a step has its place, it keeps it.
     struct Placed { double number = 0, swing = 0, clock = 0; bool valid = false; };
     std::array<Placed, 4> placed {};
     double enteredNumber = -1.0;

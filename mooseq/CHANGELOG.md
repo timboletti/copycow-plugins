@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.0 (2026-12-29)
+### New
+- A new display: your chord is a ladder, and the arp climbs on it as a line. You see what comes next, and who sings
+- BARS and parts: one to four bars, each whole, in halves or in quarters, and every part gets its own figure
+- New figures: STAIRS, STROLL, SHUFFLE (every note once, never the same twice in a row), SPLIT (first the low half of the chord, then the high one) and DRAW
+- Drag across the ladder to draw your own melody. Press and hold it to make the last steps stutter
+- Hold a figure down to hear it for a moment only
+- LENGTH: the figure begins again after 2 to 16 notes. With RESTART LOOP it wanders across the bars
+- DRUNK, STONED and SPACED OUT are knobs now, each with its own strength
+- COWS: cows and food, or plain fields and signs, just as you like
+- MILK-SHAKE opens to the right, with big curves and 30 note values. Every modulator can move RATE and DEPTH of all others, and there are new targets: DRUNK, STONED, SPACED OUT and LENGTH
+- Hints: rest the mouse on anything and it tells you what you will hear
+### Changed
+- The first note of every bar stays exact, no matter how wild it gets. A small yellow triangle marks it
+- Feeding is easier: click a step or drag across several, then click the food
+- WILD only swaps food. How strong the moods are is up to their knobs
+- The figures have plain names: UP, DOWN, UP DOWN, OUT IN, PEDAL, CHORD
+- IN OUT and AS PLAYED are no longer in the list. Projects that use them go on playing them
+- Projects made with 1.2 sound the same as before, also with DRUNK, STONED, SPACED OUT and WILD. Pick a preset or press RANDOM to get the exact first note there, too
+
 ## 1.2.1 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3

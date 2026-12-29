@@ -26,8 +26,8 @@ struct LiveView
     std::array<std::atomic<int>, copycow::maxCows> treats {};
     std::atomic<bool> ownChord { false };                            // JAM's
     std::atomic<bool> shaking { false };                             // MILK-SHAKE does something
-    std::array<std::atomic<float>, 5> now {};                        // GATE, SWING, WILD, MARBLES, MEMORY as modulated
-    std::array<std::atomic<float>, milkshake::kMods> out {}, phase {};
+    std::array<std::atomic<float>, 9> now {};                        // GATE, SWING, WILD, MARBLES, MEMORY, DRUNK, STONED, SPACED OUT, LENGTH as modulated
+    std::array<std::atomic<float>, milkshake::kMods> out {}, rate {}, depth {};
 };
 
 class MooseqProcessor final : public juce::AudioProcessor
@@ -70,6 +70,25 @@ public:
     juce::String presetName() const                     { return name + (dirty ? " *" : ""); }
     void setFoods (int place, copycow::Foods);
     copycow::Foods foods (int place) const              { return belt[(size_t) place].load(); }
+
+    // The pattern: one to four rounds, each in 1, 2 or 4 parts, every part with a figure of its own (message thread)
+    int bars() const                                    { return numBars; }
+    int split() const                                   { return partsPerBar; }
+    int numParts() const                                { return bars() * split(); }
+    int figure (int part) const                         { return part == 0 ? readOrder() : (int) figs[(size_t) part].load(); }
+    void setFigure (int part, int figure);
+    /** New rounds begin as copies of the ones before. */
+    void setBars (int);
+    void setSplit (int);
+    int rung (int bar, int place) const                 { return drawing[(size_t) bar][(size_t) place].load(); }
+    void draw (int bar, int place, int rung);
+    int way (bool high) const                           { return high ? highWay.load() : lowWay.load(); }
+    void setWay (bool high, int way)                    { (high ? highWay : lowWay) = way; changed(); }
+    /** While a finger is down: another figure for everything, or the last steps again and again. Nothing of it is saved. */
+    void holdFigure (int figure)                        { over = figure; }
+    void stutter (int steps)                            { stutterWish = steps; }
+    void repeatBar (bool on)                            { barWish = on; }
+
     /** All settings as the engine reads them. Any thread. */
     copycow::ArpSettings readSettings() const;
     /** Who stands where, for the cows that are there: ranks by pitch from left to right. */
@@ -87,7 +106,7 @@ public:
     juce::File writeMidiClip();
 
     // MILK-SHAKE (message thread)
-    enum ModPart { modShape, modRate, modDepth, modTarget, modSync, modTo, /* targets */ modOn = modTo + copycow::numTargets + 2, modRange, numModParts };
+    enum ModPart { modShape, modRate, modDepth, modTarget, modSync, modTo, /* targets */ modOn = modTo + copycow::allTargets, modRange, numModParts };
     juce::RangedAudioParameter& modParameter (int modulator, int part) const { return *mods[(size_t) modulator][(size_t) part]; }
     /** Changes a parameter like a hand would, only if it differs. */
     static void change (juce::RangedAudioParameter&, float value);
@@ -107,6 +126,7 @@ public:
 
     // Saved with the project, but no parameters. 0 = not chosen yet
     std::atomic<int> look { 0 }, sizePercent { 0 };
+    std::atomic<int> cows { -1 };                                   // COWS: 0 or 1, -1 as chosen last
     std::atomic<bool> modOpen { false };
     /** Without keys the herd plays a chord of its own, until the first key arrives. */
     std::atomic<bool> jam { true };
@@ -121,7 +141,7 @@ private:
     void apply (const copycow::presets::Preset&, bool withRate);
     void changed()                                      { dirty = true; tellHostAboutChange(); }
 
-    struct Raw { std::atomic<float> *rate, *gate, *swing, *wild, *marbles, *memory, *restart, *hold, *skip, *order, *climb, *drunk, *stoned, *spaced, *keep, *sound; } raw {};
+    struct Raw { std::atomic<float> *rate, *gate, *swing, *wild, *marbles, *memory, *restart, *hold, *skip, *order, *climb, *drunk, *stoned, *spaced, *keep, *sound, *length; } raw {};
     juce::AudioParameterBool* bypass;
 
     // Belt and herd: no parameters, but saved. Written by the message thread
@@ -130,6 +150,14 @@ private:
     std::atomic<uint32_t> line { sorted }, seed { 1 };
     std::atomic<uint8_t> asleep { 0 };
     std::array<std::atomic<int>, copycow::maxCows> treatRequests {};
+    std::atomic<int> numBars { 1 }, partsPerBar { 1 }, lowWay { copycow::wayUp }, highWay { copycow::wayDown }, over { -1 }, stutterWish { 0 };
+    std::atomic<bool> barWish { false };
+    std::array<std::atomic<uint8_t>, copycow::maxParts> figs {};    // [0] is the parameter
+    std::array<std::array<std::atomic<uint8_t>, copycow::numSteps>, copycow::maxBars> drawing {};
+    std::atomic<bool> steady { true };                              // off in projects from before 1.3, so that they sound as they did
+    int readOrder() const;
+    juce::int64 stutterEnd = 0;                                     // audio thread
+    bool stuttering = false;
     std::atomic<juce::int64> keepFrom { 0 };
     std::atomic<bool> keepIsSet { false };                          // keepFrom belongs to the KEEP that is on
     std::atomic<uint64_t> lastLow { 0 }, lastHigh { 0 };            // the last chord, for the clip
@@ -137,7 +165,11 @@ private:
     int preset = 0;
     juce::String name;
     bool dirty = false;
-    struct Snapshot { copycow::presets::Preset now; uint32_t line; uint8_t asleep; int preset; juce::String name; bool dirty; };
+    struct Pattern { int bars = 1, split = 1, low = copycow::wayUp, high = copycow::wayDown; bool steady = true; std::array<uint8_t, copycow::maxParts> figs {}; std::array<std::array<uint8_t, copycow::numSteps>, copycow::maxBars> drawing {}; };
+    Pattern readPattern() const;
+    void applyPattern (const Pattern&);
+    static void convert (juce::XmlElement&, const juce::XmlElement* extra);
+    struct Snapshot { copycow::presets::Preset now; Pattern pattern; uint32_t line; uint8_t asleep; int preset; juce::String name; bool dirty; };
     std::vector<Snapshot> history;
 
     std::array<std::array<juce::RangedAudioParameter*, numModParts>, milkshake::kMods> mods {};

@@ -23,7 +23,7 @@ struct ModSet : copycow::Mods
     /** Has an amount anywhere, no matter if it is switched on. */
     bool hasAmount (int modulator) const
     {
-        for (int t = 0; t < copycow::numTargets + 2; ++t)
+        for (int t = 0; t < copycow::allTargets; ++t)
             if (std::abs (milkshake::amount (slot[modulator], t)) >= 0.004f)
                 return true;
         return false;

@@ -2,57 +2,52 @@
 #include "DeviceParts.h"
 #include "PluginProcessor.h"
 
-/** The drawer's display: eight modulators side by side, or all of them as a table. */
-class ShakeScreen final : public juce::Component
+/** The drawer's display: one row per modulator, next to its knobs, or all of them as a table. */
+class ShakeScreen final : public juce::Component, public juce::TooltipClient
 {
 public:
-    enum class Page { modulators, table, shapes, targets };
-    static constexpr int left = 64, columnWidth = 102, tableLeft = 78;
-    static constexpr float headHeight = 24.0f, rowHeight = 17.5f;
-    /** Row edges: presets, curve, shape, timing, target, keys */
-    static constexpr int rows[] = { 0, 26, 56, 82, 108, 134, 164 };
-    static constexpr float fieldWidth = (880.0f - tableLeft) / (float) (copycow::numTargets + 2);
+    static constexpr int width = 230, height = 777;
+    static constexpr float head = 28, pitch = 93, tableLeft = 74, column = (width - tableLeft - 3) / 8, choice = 38;
+    static constexpr float curveLeft = 28, curveRight = 160, middle = 36, amp = 28, lower = 69;   // of a row
 
     explicit ShakeScreen (MooseqProcessor&);
     void refresh();
     void paint (juce::Graphics&) override;
-    void mouseMove (const juce::MouseEvent&) override;
+    juce::String getTooltip() override;
+    juce::String tipAt (juce::Point<float>) const;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
-    Page getPage() const { return page; }
+
+    enum class Page { modulators, table, shapes, targets, times };
+    Page getPage() const                        { return page; }
     /** Called with the modulator whose MAP key was clicked. */
     std::function<void (int)> onMap;
-    /** -1: not mapping. */
-    void showMapping (int modulator)   { mapping = modulator; repaint(); }
+    void showMapping (int modulator)            { mapping = modulator; repaint(); }
+    static float rowY (int m)                   { return head + pitch * (float) m; }
+    static float targetHeight()                 { return (height - head - 5) / (float) copycow::allTargets; }
 
 private:
-    void paintModulators (juce::Graphics&) const;
-    void paintTable (juce::Graphics&) const;
-    void paintChoice (juce::Graphics&) const;
-    void show (Page);
-    int numChoices() const { return page == Page::shapes ? (int) milkshake::kNumShapes : copycow::numTargets + 2; }
-    juce::Rectangle<int> choiceArea (int) const;
-    juce::Rectangle<int> nameArea() const;
+    void paintModulators (juce::Graphics&, const ModSet&) const;
+    void paintTable (juce::Graphics&, const ModSet&) const;
+    void paintChoice (juce::Graphics&, const ModSet&) const;
+    int numChoices() const                      { return page == Page::shapes ? (int) milkshake::kNumShapes : page == Page::targets ? (int) copycow::allTargets : milkshake::kNumNotes; }
+    static int choiceAt (juce::Point<float>);
     void openPresetMenu();
-    juce::RangedAudioParameter* field (int modulator, int target, bool create);
-    void endDrag();
+    void open (Page p, int modulator)           { page = p; chosen = modulator; repaint(); }
 
     ScreenText::Keep typeface;
     MooseqProcessor& processor;
-    ModSet mods;
-    juce::String name;
-    Page page = Page::modulators;
-    int mapping = -1, blink = 0;
-    int chosen = 0;                         // modulator a choice page belongs to
-    std::array<std::array<float, 48>, milkshake::kMods> trace {};
+    Page page = Page::modulators, back = Page::modulators;
+    int mapping = -1, chosen = 0;
+    static constexpr int points = 96;
+    std::array<std::array<float, points>, milkshake::kMods> trace {}, wave {};
     int tracePosition = 0;
-    uint32_t lastBlocks = 0;
 
     juce::RangedAudioParameter* dragged = nullptr;
     float dragStart = 0;
-    bool newField = false;
+    bool moved = false;
 };
 
 /** 100, 200, 300 or 400 % for one modulator. Drawn here, not part of the picture. */
@@ -64,20 +59,20 @@ public:
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
-    static constexpr float first = 9, pitch = 11;
+    static constexpr float bottom = 46, notch = 11;
 
 private:
-    void slide (float x);
+    void slide (float y);
     juce::Image numbers;
     int position = 0;
     juce::ParameterAttachment attachment;
 };
 
-/** MILK-SHAKE: folds out below the device. Coordinates as in design/layout_shake.json */
+/** MILK-SHAKE: folds out to the right. Coordinates as in design/layout_shake.json */
 class MilkshakeDrawer final : public juce::Component
 {
 public:
-    static constexpr int width = 960, height = 376;
+    static constexpr int width = 424, height = 926;
 
     explicit MilkshakeDrawer (MooseqProcessor&);
     void paint (juce::Graphics& g) override;
@@ -86,8 +81,9 @@ public:
     void showLook (int);
 
     ShakeScreen screen;
-    static juce::Point<int> rateCentre (int m)  { return { 130 + 102 * m, 311 }; }
-    static juce::Point<int> depthCentre (int m) { return { 173 + 102 * m, 304 }; }
+    static int rowTop (int m)                   { return 102 + 93 * m; }
+    static juce::Point<int> rateCentre (int m)  { return { 295, rowTop (m) + 50 }; }
+    static juce::Point<int> depthCentre (int m) { return { 349, rowTop (m) + 40 }; }
     static constexpr float rateRadius = 15.5f, depthRadius = 22.5f;
 
 private:

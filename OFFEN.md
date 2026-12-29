@@ -15,7 +15,7 @@ Pegel laufen weiter. Platz und Form ueberlegt sich jedes Plugin selbst.
 **Erst Tim ein Mockup am echten Geraet zeigen, an und aus, und fragen, ob es so gut ist. Dann einbauen.**
 Kit-Abschnitt: "Schalter fuer Animationen".
 
-Offen: mooseq, mouh-saic, mouhve-over, pump-house
+Offen: mouh-saic, mouhve-over, pump-house
 
 ## Hinweise beim Drueberfahren
 
@@ -23,7 +23,7 @@ Jedes Bedienelement erklaert beim Hover kurz und auf Englisch, was man hoert. Am
 Vorhandene Hinweise mit pruefen. Tim muss die Texte nicht vorher sehen, nur melden, wenn ein Regler etwas anderes tut,
 als Name oder Anleitung versprechen. Kit-Abschnitt: "Hinweise beim Drueberfahren".
 
-Offen: mooseq, mouh-saic, mouhve-over, pump-house
+Offen: mouh-saic, mouhve-over, pump-house
 
 ## Zwei Schrauben je Platte, Schilder auf den Platten
 
@@ -32,7 +32,7 @@ Schild, das sagt, wozu sie da ist, und mehr Luft zwischen Schild, Regler und Sch
 gerendert werden. Vorlage: MOO-BIUS 1.2.1, Schild in `CowEditor::tag` (`moo-bius/Source/CowUi.cpp`).
 Aendert sich dabei die Aufteilung, erst Tim ein Mockup zeigen. Kit-Abschnitt: "Schilder auf den Platten".
 
-Offen: mooseq, mouh-saic, mouhve-over, pump-house
+Offen: mouh-saic, mouhve-over, pump-house
 
 ## MILK-SHAKE nach dem neuen Standard
 
@@ -43,7 +43,7 @@ hinter einer feinen Linie, die kleinen Bleche haben keine Schrauben. **Alte Proj
 `AcidProcessor::convert` (`lactic-acid/Source/Processor.cpp`). Vorlage: `lactic-acid/Source/CowUi.cpp`, `CowCore.h`,
 `milkshake.h`, Layout `lactic-acid/design/layout_schublade.json`. Kit: `MILKSHAKE.md`, Abschnitt "Stand 28.12.2026".
 
-Offen: mooseq, mouh-saic, pump-house, rumi-nate
+Offen: mouh-saic, pump-house, rumi-nate
 
 ## COW-Schalter ohne geoeffnetes Fenster (Fehler, gefunden bei DEJA-MOO 1.3.0)
 

@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 
-project(COPYCOW_MOOSEQ VERSION 1.2.1 LANGUAGES C CXX)
+project(COPYCOW_MOOSEQ VERSION 1.3.0 LANGUAGES C CXX)
 
 if(APPLE)
     enable_language(OBJC OBJCXX)
@@ -87,12 +87,10 @@ juce_add_plugin(MooseqMidi
 
 juce_add_binary_data(MooseqAssets SOURCES
     Assets/device_metall.jpg Assets/device_holz.jpg Assets/device_fell.jpg
-    Assets/drunk_on.png Assets/stoned_on.png Assets/spaced_on.png
-    Assets/keep_on.png Assets/random_on.png Assets/skip_on.png
+    Assets/keep_on.png Assets/random_on.png Assets/skip_on.png Assets/mood_led.png
     Assets/prozent.png Assets/mod_open_metall.png Assets/mod_open_holz.png Assets/mod_open_fell.png
     Assets/shake_metall.jpg Assets/shake_holz.jpg Assets/shake_fell.jpg
-    Assets/shake_led0.png Assets/shake_led1.png Assets/shake_led2.png Assets/shake_led3.png
-    Assets/shake_led4.png Assets/shake_led5.png Assets/shake_led6.png Assets/shake_led7.png
+    Assets/shake_led.png
     Assets/shake_random_on.png Assets/shake_clear_on.png
     Assets/VT323-Regular.ttf)
 set_target_properties(MooseqAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -104,7 +102,7 @@ foreach(PLUGIN Mooseq MooseqMidi)
         Source/MilkshakeDrawer.cpp
         Source/MapOverlay.cpp
         Source/DeviceParts.cpp
-        Source/HerdScreen.cpp
+        Source/LadderScreen.cpp
         Source/PluginEditor.cpp)
 
     target_compile_definitions(${PLUGIN} PUBLIC

@@ -7,7 +7,7 @@ using namespace milkshake;
 namespace
 {
     float note (int index) { return (float) index / (float) (kNumNotes - 1); }
-    enum { bars8, bars4, bars2, bar, halfD, half, quarterD, halfT, quarter };
+    enum { bars8 = 0, bars4 = 2, bars2 = 4, bar = 7, half = 12, quarter = 17 };
     Slot make (int shape, int time, int target, float depth) { Slot s; s.shape = shape; s.rate = note (time); s.target = target; s.depth = depth; return s; }
     ModSet shaken (std::initializer_list<Slot> slots)
     {
@@ -30,7 +30,7 @@ ModSet ShakeBank::blank()
 {
     ModSet s;
     const Slot start[] = { make (Sine, bar, targetGate, 0),    make (Wander, bars2, targetVelocity, 0), make (Hit, bar, targetNote, 0),    make (Random, quarter, targetChance, 0),
-                           make (Wander, bars2, targetSwing, 0), make (Sine, bars2, targetWild, 0),     make (Hit, quarter, targetOctave, 0), make (Dice, quarter, numTargets, 0) };
+                           make (Wander, bars2, targetSwing, 0), make (Sine, bars2, targetWild, 0),     make (Hit, quarter, targetOctave, 0), make (Dice, quarter, firstRate, 0) };
     std::copy (std::begin (start), std::end (start), std::begin (s.slot));
     return s;
 }
@@ -49,7 +49,7 @@ const std::vector<ShakeBank::Named>& ShakeBank::factory()
         { "LOST CALVES",    shaken ({ make (Triangle, bars4, targetChance, -.9f), make (Dice, quarter, targetVelocity, .4f) }) },
         { "WILD BERRY",     shaken ({ make (SawUp, bars8, targetWild, .9f), make (Sine, bars4, targetMarbles, .7f) }) },
         { "HARD PRESSED",   shaken ({ with (make (Follow, bars4, targetGate, .6f), targetVelocity, .3f), make (Hit, bar, targetNote, .4f) }) },
-        { "FULL SHAKER",    shaken ({ make (Sine, bars8, numTargets, .4f), make (Wander, bar, targetNote, .4f), make (Random, quarter, targetGate, .5f), make (Dice, quarter, targetVelocity, .4f), make (Wander, bars2, targetSwing, .6f) }) } };
+        { "FULL SHAKER",    shaken ({ make (Sine, bars8, firstRate + 1, .4f), make (Wander, bar, targetNote, .4f), make (Random, quarter, targetGate, .5f), make (Dice, quarter, targetVelocity, .4f), make (Wander, bars2, targetSwing, .6f) }) } };
     return list;
 }
 
@@ -58,9 +58,9 @@ bool ShakeBank::same (const ModSet& a, const ModSet& b)
     for (int i = 0; i < kMods; ++i)
     {
         const auto &x = a.slot[i], &y = b.slot[i];
-        if (a.on[(size_t) i] != b.on[(size_t) i] || a.range[(size_t) i] != b.range[(size_t) i] || x.shape != y.shape || x.sync != y.sync || x.target != y.target || std::abs (x.rate - y.rate) > 0.0006f || std::abs (x.depth - y.depth) > 0.0006f)
+        if (a.on[(size_t) i] != b.on[(size_t) i] || x.range != y.range || x.shape != y.shape || x.sync != y.sync || x.target != y.target || std::abs (x.rate - y.rate) > 0.0006f || std::abs (x.depth - y.depth) > 0.0006f)
             return false;
-        for (int t = 0; t < numTargets + 2; ++t)
+        for (int t = 0; t < allTargets; ++t)
             if (std::abs (x.extra[t] - y.extra[t]) > 0.0006f)
                 return false;
     }
@@ -102,7 +102,7 @@ const ModSet& ShakeBank::addRandom (uint32_t seed)
         slot.target = pool.removeAndReturn (r.nextInt (pool.size()));
         slot.shape = r.nextInt (kNumShapes);
         slot.sync = r.nextFloat() < 0.85f;
-        slot.rate = slot.sync ? note (1 + r.nextInt (10)) : 0.15f + 0.4f * r.nextFloat();
+        slot.rate = slot.sync ? note (2 + r.nextInt (18)) : 0.15f + 0.4f * r.nextFloat();
         slot.depth = 0.3f + 0.05f * (float) r.nextInt (9);
         if (slot.target == targetOctave)        slot.depth *= 0.5f;       // the melody shouldn't get lost
         if (slot.target == targetChance)        slot.depth = -slot.depth; // most steps are at 100 % already
@@ -122,12 +122,13 @@ void ShakeBank::save (juce::XmlElement& xml) const
     {
         auto* e = xml.createNewChildElement ("SHAKE");
         e->setAttribute ("name", p.name);
+        e->setAttribute ("version", 3);
         for (int i = 0; i < kMods; ++i)
         {
             const auto& s = p.settings.slot[i];
             auto* m = e->createNewChildElement ("MOD");
             m->setAttribute ("on", p.settings.on[(size_t) i] ? 1 : 0);
-            m->setAttribute ("range", p.settings.range[(size_t) i]);
+            m->setAttribute ("range", s.range);
             m->setAttribute ("shape", kShapeNames[s.shape]);
             m->setAttribute ("sync", s.sync ? 1 : 0);
             m->setAttribute ("rate", s.rate);
@@ -152,13 +153,17 @@ void ShakeBank::load (const juce::XmlElement& xml)
             if (i == kMods)
                 break;
             p.settings.on[(size_t) i] = m->getIntAttribute ("on", 1) != 0;
-            p.settings.range[(size_t) i] = juce::jlimit (1, 4, m->getIntAttribute ("range", 1));
+            const int next = (i + 1) % kMods;
             auto& s = p.settings.slot[i++];
+            s.range = juce::jlimit (1, 4, m->getIntAttribute ("range", 1));
             for (int k = 0; k < kNumShapes; ++k)
                 if (m->getStringAttribute ("shape") == kShapeNames[k])
                     s.shape = k;
             s.sync  = m->getIntAttribute ("sync", 1) != 0;
             s.rate  = juce::jlimit (0.0f, 1.0f, (float) m->getDoubleAttribute ("rate", 0.2));
+            const bool before3 = e->getIntAttribute ("version") < 3;    // 16 note values, NEXT RATE and NEXT DEPTH
+            if (before3 && s.sync)
+                s.rate = rateFromV1 (s.rate);
             s.depth = juce::jlimit (-1.0f, 1.0f, (float) m->getDoubleAttribute ("depth"));
             for (size_t t = 0; t < targetNames.size(); ++t)
             {
@@ -166,6 +171,14 @@ void ShakeBank::load (const juce::XmlElement& xml)
                     s.target = (int) t;
                 s.extra[t] = juce::jlimit (-1.0f, 1.0f, (float) m->getDoubleAttribute (juce::String ("to") + juce::String (targetNames[t]).removeCharacters (" ")));
             }
+            if (before3)
+                for (auto [name, id, target] : { std::tuple { "NEXT RATE", "toNEXTRATE", (int) firstRate }, { "NEXT DEPTH", "toNEXTDEPTH", (int) firstDepth } })
+                {
+                    if (m->getStringAttribute ("target") == name)
+                        s.target = target + next;
+                    if (m->hasAttribute (id))
+                        s.extra[target + next] = juce::jlimit (-1.0f, 1.0f, (float) m->getDoubleAttribute (id));
+                }
         }
         if ((int) user.size() < maxUser)
             user.push_back (std::move (p));

@@ -38,7 +38,7 @@ juce::Image DevicePanel::picture (int l)
 ModSwitch::ModSwitch() : juce::Button ("Mod")
 {
     setTitle ("Mod");
-    setTooltip ("MILK-SHAKE: modulators that move the knobs");
+setTooltip ("Opens MILK-SHAKE on the right: eight modulators that move the knobs for you.");
     setToggleable (true);
     setMouseCursor (juce::MouseCursor::PointingHandCursor);
     showLook (1);
@@ -60,32 +60,42 @@ void ModSwitch::paintButton (juce::Graphics& g, bool, bool)
 
 DevicePanel::DevicePanel (MooseqProcessor& p)
     : screen (p), processor (p), housing (picture (1)),
-      arp ("Arp", 38.0f), rate ("Rate", 38.0f), climb ("Climb", 27.0f), gate ("Gate", 27.0f), swing ("Swing", 27.0f), wild ("Wild", 50.0f), marbles ("Marbles", 36.0f), memory ("Memory", 27.0f),
+      arp ("Arp", 38.0f), rate ("Rate", 38.0f), climb ("Climb", 31.0f), length ("Length", 31.0f), gate ("Gate", 31.0f), swing ("Swing", 31.0f), wild ("Wild", 38.0f), marbles ("Marbles", 31.0f), memory ("Memory", 27.0f),
+      drunk ("Drunk", 34.0f), stoned ("Stoned", 34.0f), spaced ("Spaced Out", 34.0f),
       skip ("Skip Muted", MOOSEQ_IMAGE (skip_on), { -28.0f, -28.0f, 56.0f, 56.0f }),
-      drunk ("Drunk", MOOSEQ_IMAGE (drunk_on), { -34.0f, -46.0f, 68.0f, 88.0f }),
-      stoned ("Stoned", MOOSEQ_IMAGE (stoned_on), { -34.0f, -46.0f, 68.0f, 88.0f }),
-      spaced ("Spaced Out", MOOSEQ_IMAGE (spaced_on), { -34.0f, -46.0f, 68.0f, 88.0f }),
       keep ("Keep", MOOSEQ_IMAGE (keep_on), { -34.0f, -34.0f, 68.0f, 68.0f }),
-      random ("Random", MOOSEQ_IMAGE (random_on), { -34.0f, -34.0f, 68.0f, 68.0f })
+      random ("Random", MOOSEQ_IMAGE (random_on), { -34.0f, -34.0f, 68.0f, 68.0f }),
+      moodLeds { DeviceLed (MOOSEQ_IMAGE (mood_led)), DeviceLed (MOOSEQ_IMAGE (mood_led)), DeviceLed (MOOSEQ_IMAGE (mood_led)) }
 {
     setOpaque (true);
 
-    arp.setTooltip ("The way through the herd");
-    rate.setTooltip ("How fast they eat");
-    climb.setTooltip ("Octaves to climb");
-    wild.setTooltip ("Swaps the food and makes the moods stronger");
-    marbles.setTooltip ("How many notes the marbles knock somewhere else");
-    memory.setTooltip ("How much of the last round comes back. 100 %: always the same");
-    skip.setTooltip ("Leaves out empty places: odd loops");
-    drunk.setTooltip ("Staggers around the beat, and the wrong cow sings");
-    stoned.setTooltip ("Late, forgetful, hangs on one note");
-    spaced.setTooltip ("Jumps octaves and leaves echoes");
-    keep.setTooltip ("Repeats the round you just heard");
-    random.setTooltip ("Tips a new bucket onto the belt");
+    arp.setTooltip ("The figure of the chosen part, the same twelve as in the display.");
+    climb.setTooltip ("How many octaves the figure climbs up.");
+    length.setTooltip ("The figure begins again after this many notes. OFF: after all of them.");
+    rate.setTooltip ("How fast the steps go by, from whole bars to 1/64. T means triplet, D dotted.");
+    gate.setTooltip ("How long the notes are: short and picked, or right up to the next step.");
+    swing.setTooltip ("Every second step comes later.");
+    skip.setTooltip ("Leaves out empty steps, so the pattern gets shorter and runs against the bar.");
+    keep.setTooltip ("Repeats the bar you just heard, with everything chance did in it.");
+    wild.setTooltip ("Now and then a step gets other food. The first note of the bar stays as it is.");
+    marbles.setTooltip ("Knocks notes to other places in the chord. The further up, the more and the wider.");
+    memory.setTooltip ("How much of the last bar MARBLES brings back. 100 %: always the same melody.");
+    drunk.setTooltip ("Staggers around the beat and sometimes hits the note next door.");
+    stoned.setTooltip ("Comes late, plays longer, forgets notes and hangs on others.");
+    spaced.setTooltip ("Jumps octaves now and then and leaves rising echoes.");
+    random.setTooltip ("New steps and new figures. Timing, moods and marbles stay.");
     random.onClick = [this] { processor.randomise(); screen.closeList(); };
+    smaller.setTooltip ("Makes the window smaller.");
+    larger.setTooltip ("Makes the window bigger.");
+    normal.setTooltip ("Back to the normal size, 90 %.");
+    static const char* const lookNames[] = { "Metal", "Wood", "Cowhide" };
+    for (size_t i = 0; i < looks.size(); ++i)
+        looks[i].setTooltip (juce::String (lookNames[i]) + " housing. Changes only the look.");
 
     struct KnobSpec { const char* id; const char* title; DeviceKnob* knob; };
-    const KnobSpec knobs[] = { { "order", "ARP", &arp }, { "rate", "RATE", &rate }, { "climb", "CLIMB", &climb }, { "gate", "GATE", &gate }, { "swing", "SWING", &swing }, { "wild", "WILD", &wild }, { "marbles", "MARBLES", &marbles }, { "memory", "MEMORY", &memory } };
+    const KnobSpec knobs[] = { { "rate", "RATE", &rate }, { "climb", "CLIMB", &climb }, { "length", "LENGTH", &length }, { "gate", "GATE", &gate }, { "swing", "SWING", &swing }, { "wild", "WILD", &wild }, { "marbles", "MARBLES", &marbles }, { "memory", "MEMORY", &memory },
+                               { "drunk", "DRUNK", &drunk }, { "stoned", "STONED", &stoned }, { "spaced", "SPACED OUT", &spaced } };
+    static_assert (std::size (knobs) == std::tuple_size_v<decltype (knobAttachments)>);
     for (size_t i = 0; i < knobAttachments.size(); ++i)
     {
         const auto k = knobs[i];
@@ -96,15 +106,21 @@ DevicePanel::DevicePanel (MooseqProcessor& p)
         {
             if (! ready || ! k.knob->isMouseOverOrDragging (true))
                 return;
-            const auto v = k.knob->getValue();
-            const int n = juce::roundToInt (v);
-            screen.message (k.title, k.knob == &arp ? juce::String (copycow::orderNames[(size_t) n])
-                                   : k.knob == &rate ? juce::String (copycow::divisions[(size_t) n].name)
-                                   : k.knob == &climb ? juce::String (n) + " OCT" : juce::String (n) + "%");
+            const int n = juce::roundToInt (k.knob->getValue());
+            screen.message (k.title, k.knob == &rate ? juce::String (copycow::divisions[(size_t) n].name)
+                                   : k.knob == &climb ? juce::String (n) + " OCT"
+                                   : k.knob == &length ? (n == 0 ? juce::String ("OFF") : juce::String (copycow::lengths[(size_t) n]))
+                                   : n == 0 && k.knob != &gate ? juce::String ("OFF") : juce::String (n) + "%");
         };
     }
+    // ARP belongs to the part that is chosen in the display
+    arp.setRange (0, (double) copycow::figures.size() - 1, 1);
+    arp.setDoubleClickReturnValue (true, 0);
+    arp.onDragStart = [this] { processor.remember(); };
+    arp.onValueChange = [this] { screen.chooseFigure (copycow::figures[(size_t) juce::roundToInt (arp.getValue())]); };
+
     struct SwitchSpec { const char* id; const char* title; const char* on; DeviceButton* button; };
-    const SwitchSpec switches[] = { { "skip", "SKIP MUTED", "ON", &skip }, { "drunk", "DRUNK", "HIC", &drunk }, { "stoned", "STONED", "DUDE", &stoned }, { "spaced", "SPACED OUT", "WOW", &spaced }, { "keep", "KEEP", "THIS ROUND", &keep } };
+    const SwitchSpec switches[] = { { "skip", "SKIP MUTED", "ON", &skip }, { "keep", "KEEP", "THIS BAR", &keep } };
     for (size_t i = 0; i < switchAttachments.size(); ++i)
     {
         const auto s = switches[i];
@@ -116,7 +132,9 @@ DevicePanel::DevicePanel (MooseqProcessor& p)
     badge.setMouseCursor (juce::MouseCursor::NormalCursor);
 
     addAndMakeVisible (screen);
-    for (auto* c : std::initializer_list<juce::Component*> { &arp, &rate, &climb, &gate, &swing, &wild, &marbles, &memory, &skip, &drunk, &stoned, &spaced, &mod, &badge, &keep, &random, &smaller, &larger, &normal })
+    for (auto& l : moodLeds)
+        addAndMakeVisible (l);
+    for (auto* c : std::initializer_list<juce::Component*> { &arp, &rate, &climb, &length, &gate, &swing, &wild, &marbles, &memory, &drunk, &stoned, &spaced, &skip, &mod, &badge, &keep, &random, &smaller, &larger, &normal })
         addAndMakeVisible (c);
     for (auto& l : looks)
         addAndMakeVisible (l);
@@ -131,29 +149,20 @@ void DevicePanel::resized()
     const auto centred = [] (int x, int y, int half) { return juce::Rectangle<int> (x - half, y - half, 2 * half, 2 * half); };
 
     // Same coordinates as design/layout_mooseq.json
-    screen.setBounds (40, 130, HerdScreen::width, HerdScreen::height);
-    arp.setBounds (centred (112, 602, 44));
-    rate.setBounds (centred (232, 602, 44));
-    skip.setBounds (centred (352, 602, 50));
-    climb.setBounds (centred (112, 696, 33));
-    gate.setBounds (centred (232, 696, 33));
-    swing.setBounds (centred (352, 696, 33));
-    wild.setBounds (centred (512, 628, 56));
-    marbles.setBounds (centred (628, 600, 42));
-    memory.setBounds (centred (628, 696, 33));
-    drunk.setBounds (centred (718, 602, 60));
-    stoned.setBounds (centred (798, 602, 60));
-    spaced.setBounds (centred (884, 602, 60));
-    keep.setBounds (centred (752, 698, 60));
-    random.setBounds (centred (852, 698, 60));
+    screen.setBounds (40, 130, LadderScreen::width, LadderScreen::height);
+    struct At { juce::Component* c; int x, y, half; };
+    for (const auto& a : { At { &arp, 94, 619, 44 }, { &climb, 194, 619, 37 }, { &length, 292, 619, 37 }, { &rate, 434, 619, 44 }, { &gate, 524, 619, 37 }, { &swing, 604, 619, 37 }, { &skip, 694, 619, 50 }, { &keep, 849, 619, 60 },
+                           { &wild, 96, 789, 44 }, { &marbles, 198, 789, 37 }, { &memory, 294, 789, 33 }, { &drunk, 424, 789, 40 }, { &stoned, 544, 789, 40 }, { &spaced, 664, 789, 40 }, { &random, 849, 789, 60 },
+                           { &moodLeds[0], 466, 757, 18 }, { &moodLeds[1], 586, 757, 18 }, { &moodLeds[2], 706, 757, 18 } })
+        a.c->setBounds (centred (a.x, a.y, a.half));
 
     badge.setBounds (690, 26, 230, 66);
-    mod.setBounds (872, 752, 56, 66);
-    normal.setBounds (44, 768, 48, 34);
-    smaller.setBounds (centred (108, 785, 16));
-    larger.setBounds (centred (140, 785, 16));
+    mod.setBounds (867, 869, 66, 56);
+    normal.setBounds (44, 880, 48, 34);
+    smaller.setBounds (centred (108, 897, 16));
+    larger.setBounds (centred (140, 897, 16));
     for (int i = 0; i < numLooks; ++i)
-        looks[(size_t) i].setBounds (centred (483 + 32 * i, 785, 16));
+        looks[(size_t) i].setBounds (centred (483 + 32 * i, 897, 16));
 }
 
 void DevicePanel::paint (juce::Graphics& g)
@@ -176,21 +185,53 @@ void DevicePanel::showLook (int l)
 void DevicePanel::refresh (bool jump)
 {
     screen.tick (1.0f / 30.0f);
-    for (auto* b : { &skip, &drunk, &stoned, &spaced, &keep, &random })
+    for (auto* b : { &skip, &keep, &random })
         b->update (jump);
+    const char* const moods[] = { "drunk", "stoned", "spaced" };
+    for (size_t i = 0; i < moodLeds.size(); ++i)
+        moodLeds[i].update (processor.value (moods[i]) > 0 ? 1.0f : 0.0f, jump);
+    if (! arp.isMouseButtonDown())
+    {
+        const auto at = std::find (copycow::figures.begin(), copycow::figures.end(), processor.figure (screen.part()));
+        if (at != copycow::figures.end())            // IN OUT and AS PLAYED only live on in old projects
+            arp.setValue ((double) (at - copycow::figures.begin()), juce::dontSendNotification);
+    }
 
     const auto& view = processor.view;
     const bool shaking = view.shaking && view.playhead >= 0;
-    DeviceKnob* const moved[] = { &gate, &swing, &wild, &marbles, &memory };
+    DeviceKnob* const moved[] = { &gate, &swing, &wild, &marbles, &memory, &drunk, &stoned, &spaced, &length };
     for (size_t i = 0; i < std::size (moved); ++i)
         moved[i]->showModulated (shaking ? view.now[i].load() : -1.0f);
 }
 
 //==============================================================================
+juce::TextLayout MooseqEditor::TipLook::layout (const juce::String& t, float width)
+{
+    juce::AttributedString s;
+    s.append (t, ScreenText::font (18), juce::Colour (0xff7ffbe0));
+    juce::TextLayout l;
+    l.createLayout (s, width);
+    return l;
+}
+juce::Rectangle<int> MooseqEditor::TipLook::getTooltipBounds (const juce::String& t, juce::Point<int> p, juce::Rectangle<int> area)
+{
+    const auto l = layout (t, 320);
+    const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12;
+    return juce::Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area);
+}
+void MooseqEditor::TipLook::drawTooltip (juce::Graphics& g, const juce::String& t, int w, int h)
+{
+    g.fillAll (juce::Colour (0xff08061a));
+    g.setColour (juce::Colour (0xff7ffbe0));
+    g.drawRect (0, 0, w, h, 1);
+    layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 });
+}
+
 MooseqEditor::MooseqEditor (MooseqProcessor& p) : AudioProcessorEditor (p), panel (p), drawer (p),
       deviceMap (p, { 40, 130, 880, 384 }, { 40, 130, 880, 33 }), drawerMap (p, {}, {}), processor (p)
 {
     setOpaque (true);
+    tooltips.setLookAndFeel (&tipLook);
     addAndMakeVisible (panel);
     addChildComponent (drawer);
     panel.addChildComponent (deviceMap);
@@ -198,6 +239,7 @@ MooseqEditor::MooseqEditor (MooseqProcessor& p) : AudioProcessorEditor (p), pane
     deviceMap.setBounds (panel.getLocalBounds());
     drawerMap.setBounds (drawer.getLocalBounds());
     deviceMap.onDone = drawerMap.onDone = [this] { startMapping (-1); };
+    panel.screen.onCows = [this] (bool on) { processor.cows = on ? 1 : 0; remember ("cows", on ? 1 : 0); };
     drawer.screen.onMap = [this] (int m) { startMapping (m == mapping ? -1 : m); };
     panel.mod.onClick = [this] { openDrawer (! processor.modOpen); };
 
@@ -228,6 +270,7 @@ void MooseqEditor::applySaved (bool jump)
         processor.sizePercent = standardSize;
 
     panel.showLook (processor.look);
+    panel.screen.showCows ((processor.cows < 0 ? remembered ("cows", 1) : processor.cows.load()) != 0);
     drawer.showLook (panel.currentLook());
     size = juce::jlimit (sizes[0], sizes[std::size (sizes) - 1], processor.sizePercent.load());
 
@@ -235,11 +278,11 @@ void MooseqEditor::applySaved (bool jump)
     const float scale = (float) size / 100.0f;
     const auto place = juce::AffineTransform::scale (scale);
     panel.setTransform (place);
-    drawer.setTransform (place.translated (0.0f, (float) (DevicePanel::height + gap) * scale));
+    drawer.setTransform (place.translated ((float) (DevicePanel::width + gap) * scale, 0.0f));
     drawer.setVisible (open);
     panel.mod.setToggleState (open, juce::dontSendNotification);
-    setSize (juce::roundToInt (DevicePanel::width * scale),
-             juce::roundToInt ((float) (open ? DevicePanel::height + gap + MilkshakeDrawer::height : DevicePanel::height) * scale));
+    setSize (juce::roundToInt ((float) (open ? DevicePanel::width + gap + MilkshakeDrawer::width : DevicePanel::width) * scale),
+             juce::roundToInt (DevicePanel::height * scale));
     juce::ignoreUnused (jump);
 }
 
@@ -261,15 +304,20 @@ void MooseqEditor::startMapping (int m)
     { return MapOverlay::Spot { target, { 40 + x, 130 + y, w, height }, false, 2 }; };
 
     using namespace copycow;
-    deviceMap.show (m, { knob (targetGate, { 232, 696 }, 27, 9), knob (targetSwing, { 352, 696 }, 27, 9), knob (targetWild, { 512, 628 }, 50, 9), knob (targetMarbles, { 628, 600 }, 36, 9), knob (targetMemory, { 628, 696 }, 27, 9),
-                         knob (targetOctave, { 112, 696 }, 27, 9),        // CLIMB moves octaves as well
-                         view (targetNote, 6, 40, 868, 150), view (targetVelocity, 28, 286, 824, 54), view (targetChance, 24, 346, 832, 34) });
-    const int next = (m + 1) % milkshake::kMods;
-    drawerMap.show (m, { knob (numTargets, MilkshakeDrawer::rateCentre (next), MilkshakeDrawer::rateRadius, 3),
-                         knob (numTargets + 1, MilkshakeDrawer::depthCentre (next), MilkshakeDrawer::depthRadius, 3) });
+    deviceMap.show (m, { knob (targetGate, { 524, 619 }, 31, 9), knob (targetSwing, { 604, 619 }, 31, 6), knob (targetLength, { 292, 619 }, 31, 9), knob (targetOctave, { 194, 619 }, 31, 9),        // CLIMB moves octaves as well
+                         knob (targetWild, { 96, 789 }, 38, 9), knob (targetMarbles, { 198, 789 }, 31, 9), knob (targetMemory, { 294, 789 }, 27, 9),
+                         knob (targetDrunk, { 424, 789 }, 34, 9), knob (targetStoned, { 544, 789 }, 34, 9), knob (targetSpaced, { 664, 789 }, 34, 9),
+                         view (targetNote, 180, 122, 694, 162), view (targetVelocity, 180, 288, 694, 53), view (targetChance, 5, 344, 870, 38) });
+    std::vector<MapOverlay::Spot> spots;
+    for (int i = 0; i < milkshake::kMods; ++i)
+    {
+        spots.push_back (knob (firstRate + i, MilkshakeDrawer::rateCentre (i), MilkshakeDrawer::rateRadius, 3));
+        spots.push_back (knob (firstDepth + i, MilkshakeDrawer::depthCentre (i), MilkshakeDrawer::depthRadius, 3));
+    }
+    drawerMap.show (m, std::move (spots));
 }
 
-/** The open device is tall. If it doesn't fit the screen, it opens smaller and goes back when it closes. */
+/** The open device is wide. If it doesn't fit the screen, it opens smaller and goes back when it closes. */
 void MooseqEditor::openDrawer (bool open)
 {
     processor.modOpen = open;
@@ -283,7 +331,7 @@ void MooseqEditor::openDrawer (bool open)
         {
             fits = sizes[0];
             for (int s : sizes)
-                if (s <= size && (DevicePanel::height + gap + MilkshakeDrawer::height) * s / 100 <= display->userBounds.getHeight() - 60)
+                if (s <= size && (DevicePanel::width + gap + MilkshakeDrawer::width) * s / 100 <= display->userBounds.getWidth() - 20)
                     fits = s;
         }
         if (fits != size)

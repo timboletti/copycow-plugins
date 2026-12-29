@@ -1,6 +1,6 @@
 # CC MOOSEQ
 
-Arpeggiator mit einer Kuhherde (VST3 und AU, macOS). Der Akkord ist die Herde, das Pattern ist das Futter.
+Arpeggiator mit einer Kuhherde (VST3 und AU, macOS). Der Akkord ist eine Leiter, der Arp klettert darauf, das Futter bestimmt den Klang jedes Schritts.
 Mit eingebautem Klang, fuer eigene Synths braucht er in Ableton zwei Spuren, siehe `docs/ANLEITUNG.txt`.
 
 ![CC MOOSEQ](docs/screenshots/metall.png)

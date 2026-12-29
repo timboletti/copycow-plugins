@@ -53,26 +53,32 @@ Herd ArpEngine::herd (const ArpSettings& s) const noexcept
 /** Delay of a step in steps. Every second one swings. */
 double ArpEngine::swingOf (double number, const ArpSettings& s) noexcept
 {
-    const double mood = moodShift (s, loop, std::llround (number));
-    if (std::lround (wrap (number, 2.0)) % 2 == 0)
-        return mood;
+    const bool odd = std::lround (wrap (number, 2.0)) % 2 != 0;
     if (! shaking)
-        return 0.5 * s.swing + mood;
+        return (odd ? 0.5 * s.swing : 0.0) + moodShift (s, loop, std::llround (number));
 
     auto& p = placed[(size_t) std::lround (wrap (number, 4.0)) % placed.size()];
     if (! p.valid || std::abs (p.number - number) > 0.5 || std::abs (clock - p.clock) > 4.0 * s.stepLength + 1.0)
     {
         auto ahead = shaker;
-        const float moved = ahead.step (number, s.stepLength, bpm, s.mods).offset[targetSwing];
-        p = { number, 0.5 * std::clamp (s.swing + moved, 0.0, 1.0), clock, true };
+        const auto moved = ahead.step (number, s.stepLength, bpm, s.mods);
+        p = { number, (odd ? 0.5 * std::clamp (s.swing + moved.offset[targetSwing], 0.0, 1.0) : 0.0) + moodShift (s, loop, std::llround (number), moved), clock, true };
     }
-    return p.swing + mood;
+    return p.swing;
 }
 
-std::array<float, 5> ArpEngine::modulated (const ArpSettings& s) const noexcept
+/** STUTTER: the step that is played instead. */
+int64_t ArpEngine::stuttered (double number, const ArpSettings& s) noexcept
+{
+    const auto n = (int64_t) std::llround (number);
+    return s.stutter > 0 ? s.stutterFrom + (int64_t) std::llround (wrap ((double) (n - s.stutterFrom), s.stutter)) : n;
+}
+
+std::array<float, 9> ArpEngine::modulated (const ArpSettings& s) const noexcept
 {
     const auto now = [&] (double knob, Target t) { return (float) std::clamp (knob + (shaking ? shake.offset[(size_t) t] : 0.0f), 0.0, 1.0); };
-    return { now (s.gate, targetGate), now (s.swing, targetSwing), now (s.wild, targetWild), now (s.marbles, targetMarbles), now (s.memory, targetMemory) };
+    return { now (s.gate, targetGate), now (s.swing, targetSwing), now (s.wild, targetWild), now (s.marbles, targetMarbles), now (s.memory, targetMemory),
+             now (s.drunk, targetDrunk), now (s.stoned, targetStoned), now (s.spaced, targetSpaced), now (s.length / (double) (lengths.size() - 1), targetLength) };
 }
 
 int64_t ArpEngine::roundToKeep (const ArpSettings& s) const noexcept
@@ -226,7 +232,7 @@ void ArpEngine::enterStep (double number, const ArpSettings& s) noexcept
 {
     if (shaking)
         shake = shaker.step (number, s.stepLength, bpm, s.mods);
-    playhead = loop.index[(size_t) (std::lround (wrap (number, loop.length)) % loop.length)];
+    playhead = loop.index[(size_t) (std::lround (wrap ((double) stuttered (number, s), loop.length)) % loop.length)];
     enteredNumber = number;
 }
 
@@ -236,7 +242,7 @@ void ArpEngine::playStep (int sample, double clockOfStep, double number, const A
     shownCount = std::min (shownCount + 1, (int) shownSteps.size());
     r.sample = sample;
     r.offset = shaking ? shake.offset : std::array<float, numTargets> {};
-    serve (s, loop, herd (s), treats, shaking ? shake : Shake {}, std::llround (number), r.serving);
+    serve (s, loop, herd (s), treats, shaking ? shake : Shake {}, stuttered (number, s), r.serving);
 
     // At least one sample long, measured from the moment the note really starts.
     const double now = clock + sample * ppqPerSample;
