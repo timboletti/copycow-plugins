@@ -1,9 +1,10 @@
-COPYCOW LACTIC-ACID 1.4.0
+COPYCOW LACTIC-ACID 1.5.0
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+"CC LACTIC-ACID 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
+Instrument-Spur anlegen, LACTIC-ACID steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT
@@ -76,6 +77,9 @@ ANDERE SYNTHS SPIELEN
 Eine zweite MIDI-Spur mit dem Synth anlegen, bei "MIDI From" die Spur mit LACTIC-ACID waehlen
 und darunter CC LACTIC-ACID. Monitor auf In. Accents haben Anschlag 127, alle anderen 84.
 Slides ueberlappen, der andere Synth braucht dafuer Legato oder Glide.
+Logic Pro (ab 10.8): zweite Software-Instrument-Spur anlegen und dort im Inspektor bei "Internal MIDI In"
+unter den Instrument-Ausgaengen LACTIC-ACID waehlen. GarageBand gibt MIDI nicht an andere Spuren weiter,
+dort den Schalter auf SYNTH lassen.
 
 MIT TASTEN SPIELEN
 Laeuft der Song, verschiebt eine gehaltene Taste die ganze Line, C3 ist unveraendert.

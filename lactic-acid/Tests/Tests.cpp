@@ -96,6 +96,25 @@ int main (int argc, char** argv)
         set ("mod1Sync", 1); set ("mod1Rate", 9.0 / 15); set ("mod1Target", 20); set ("mod1Depth", .5); set ("mod8Target", 21); set ("mod8Depth", .3); set ("mod3Target", 4); set ("mod3ToNEXTRATE", -.4); set ("mod2Sync", 0); set ("mod2Rate", .3); MemoryBlock old; AP::copyXmlToBinary (*xml, old); p.setStateInformation (old.getData(), (int) old.getSize());
         const auto m = p.modSettings(); CHECK (std::abs (milkshake::kNoteBeats[milkshake::noteIndex (m.slot[0].rate)] - .75) < 1e-9 && p.targets[m.slot[0].target] == "MOD2 RATE" && p.targets[m.slot[7].target] == "MOD1 DEPTH" && std::abs (m.slot[2].extra[p.targets.indexOf ("MOD4 RATE")] + .4f) < 1e-4f && std::abs (m.slot[1].rate - .3f) < 1e-4f, "MILK-SHAKE aus 1.2 wird richtig umgerechnet"); p.clearMods();
     }
+    {   // Was Apples auval mit der AU macht: jede Abtastrate, krumme Blockgroessen, Mono und Stereo, Regler an den Anschlaegen, Reset mittendrin, Zustand sichern
+        AP q; bool good = true, sound = true, kept = true; Random r (7);
+        for (double rate : { 11025.0, 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (int ch : { 1, 2 }) for (int block : { 1, 64, 137, 512, 4096 }) for (bool rolling : { false, true })
+        {
+            AP::BusesLayout l; l.outputBuses.add (ch == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); good &= q.setBusesLayout (l); q.setPlayHead (rolling ? &h : nullptr); q.setRateAndBufferSizeDetails (rate, block); for (auto* k : q.getParameters()) k->setValueNotifyingHost (k->getDefaultValue()); q.loadPreset (0); q.prepareToPlay (rate, block);
+            float m = 0; const int todo = block == 1 ? 6000 : jmax (8, (int) (rate / 4) / block);
+            for (int i = 0; i < todo; ++i)
+            {
+                if (i == todo / 2) q.prepareToPlay (rate, block); if (i > todo / 2 && (block > 1 || i % 500 == 0)) for (auto* k : q.getParameters()) if (r.nextInt (6) == 0) k->setValueNotifyingHost (r.nextInt (3) == 0 ? r.nextFloat() : (float) r.nextInt (2));
+                h.ppq = (double) i * block / rate * h.bpm / 60; Sound b (ch, block); b.clear(); MidiBuffer mb; if (i % jmax (1, todo / 4) == 0) mb.addEvent (MidiMessage::noteOn (1, 36 + i % 12, .8f), r.nextInt (block)); q.processBlock (b, mb);
+                for (int c = 0; c < ch; ++c) for (int k = 0; k < block; ++k) { const float x = b.getSample (c, k); good &= std::isfinite (x) && std::abs (x) <= 1; if (i < todo / 2) m = jmax (m, std::abs (x)); }
+            }
+            sound &= m > .005f;
+        }
+        q.setPlayHead (nullptr); CHECK (good, "AU: alle Abtastraten, Blockgroessen, Mono und Stereo liefern saubere Werte"); CHECK (sound, "AU: ueberall kommt Ton");
+        String lost; for (int t = 0; t < 5; ++t) { for (auto* k : q.getParameters()) k->setValueNotifyingHost (r.nextFloat()); MemoryBlock mb; q.getStateInformation (mb); AP o; o.setStateInformation (mb.getData(), (int) mb.getSize()); for (int i = 0; i < q.getParameters().size(); ++i) { auto* k = dynamic_cast<RangedAudioParameter*> (q.getParameters()[i]); auto* w = dynamic_cast<RangedAudioParameter*> (o.getParameters()[i]); if (k->paramID == "hold" || k->paramID == "moo") continue; /* Taster zum Halten */ if (std::abs (k->convertFrom0to1 (k->getValue()) - w->convertFrom0to1 (w->getValue())) > 1e-3f) { kept = false; lost << k->paramID << " "; } } }
+        CHECK (kept, "AU: gesicherter Zustand kommt vollstaendig zurueck " << lost.substring (0, 200));
+        std::set<int> ids; for (auto* k : q.getParameters()) ids.insert (static_cast<AudioProcessorParameterWithID*> (k)->paramID.hashCode()); CHECK ((int) ids.size() == q.getParameters().size(), "AU: jeder Parameter hat eine eigene Nummer (" << (int) ids.size() << ")");
+    }
     {   // Projekt aus 1.3: Schalter DRUNK und SPACED OUT mit DOSE 35 %, DOSE wurde bewegt
         plain(); p.clearMods(); MemoryBlock mb; p.getStateInformation (mb); auto xml = AP::getXmlFromBinary (mb.getData(), (int) mb.getSize()); xml->setAttribute ("timings", 3); auto set = [&] (const String& id, double v) { for (auto* c : xml->getChildIterator()) if (c->getStringAttribute ("id") == id) { c->setAttribute ("value", v); return; } auto* c = xml->createNewChildElement ("PARAM"); c->setAttribute ("id", id); c->setAttribute ("value", v); };
         set ("drunk", 1); set ("stoned", 0); set ("spaced", 1); set ("dose", .35); set ("mod1Target", 14); set ("mod2Target", 13); set ("mod3Target", 17); set ("mod4Target", 21); set ("mod5Target", 22 + 6); set ("mod6Target", 22 + 8 + 2); set ("mod7ToDOSE", .6); MemoryBlock old; AP::copyXmlToBinary (*xml, old); p.setStateInformation (old.getData(), (int) old.getSize());

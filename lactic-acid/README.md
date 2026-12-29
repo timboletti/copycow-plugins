@@ -1,8 +1,9 @@
 # CC LACTIC-ACID
 
-Acid-Sequencer mit eigenem Synth (VST3, macOS). Spielt selbst, schickt Noten an andere Synths und gibt die Line als MIDI-Clip her.
+Acid-Sequencer mit eigenem Synth (VST3 und AU, macOS). Spielt selbst, schickt Noten an andere Synths und gibt die Line als MIDI-Clip her.
 
-- Bauen: `scripts/build_mac.sh --no-install` (Regeln in der README ganz oben)
+- Bauen: `scripts/build_mac.sh --no-install` (Regeln in der README ganz oben). Besteht die AU Apples `auval` nicht, bricht der Bau ab und es entsteht kein Installer
+- AU: Instrument, `aumu Lact Cpcw`, gibt auch MIDI aus. Codes und Parameter-IDs nie aendern. Eine eigene MIDI-Effekt-Fassung gibt es bewusst nicht (Tim, 29.12.2026)
 - `Source/Seq.h`: Lines. Jeder Schritt hat drei feste Zufallszahlen fuer Note, Accent und Slide, NOTES, ACCENTS und SLIDES sind nur Schwellen darueber. Zurueckdrehen bringt deshalb dieselbe Line. `cook` sind die fuenf STYLEs, gleicher Wurf und anderer STYLE ergibt eine verwandte Line
 - `Source/Engine.h`: Klang. Saege oder Rechteck, Diodenleiter mit vierfacher Abtastung, eigene kurze Huellkurve fuer Accents, SUB an Filter und DRIVE vorbei mit eigener Huellkurve und 24 dB/Oktave ab 140 Hz, dann PHASER (nur ueber LOW CUT), ECHO, REVERB nach dem Griesinger-Aufbau aus Mutable Instruments (MIT-Lizenz, Text im Code). Lautheit je CHARACTER und TYPE steht in einer Tabelle, bei Aenderungen am DRIVE neu messen
 - `Source/Processor.cpp`: Noten werden eine Drittel-Sechzehntel im Voraus geplant, damit DRUNK auch zu frueh spielen kann. Gleichzeitig: erst die neue Note an, dann die alte aus, sonst binden Slides in anderen Synths nicht
