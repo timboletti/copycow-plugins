@@ -1,0 +1,84 @@
+COPYCOW RUMP-SHOT 1.0.0
+Kiss my backbeat
+
+INSTALLIEREN
+"CC RUMP-SHOT 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+Software-Instrument-Spur anlegen, RUMP-SHOT steht dort unter AU-Instrumente, COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
+ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+Clap, Snare und Rimshot in einem. Auf eine MIDI-Spur legen und eine Note spielen, alle drei
+klingen zusammen. Jeder Sound hat sein eigenes Display, seine eigenen Regler und seinen Pegel.
+Bleibt die Maus kurz auf einem Regler stehen, erscheint eine Erklaerung.
+
+DIE TASTEN
+C1         nur der Clap
+D1         nur die Snare
+E1         nur das Rim
+Alle anderen Tasten spielen alle drei zusammen. Die Anschlagstaerke zaehlt.
+
+JEDER SOUND
+Nase       der Typ. Drehen oder klicken, oder im Display auf den Namen klicken, dann stehen alle neun da
+TUNE       Tonhoehe
+DECAY      wie lange er klingt
+VARY       jeder Schlag kommt etwas anders. 0 ist immer gleich
+LEVEL      Lautstaerke
+ON         weckt ihn oder schickt ihn schlafen
+
+CLAP
+SYNTH      808, 909, 707, LINN, DUST (Band), CRACK (hell), ZAP (elektrisch), HISS (Luft), CHIP (8 Bit)
+HUMAN      PALMS, CUPPED (hohl), FLAT (scharf), FINGERS, SNAP (Schnipsen), THIGH (aufs Bein),
+           GLOVES (Handschuhe), CROWD (Menge), HOOF (Hufe)
+HANDS      ein bis acht Haende. CROWD geht bis 32: die erste sitzt auf der Note, die anderen fallen danach
+SYNC       ganz rechts klatschen alle auf einmal, links laufen sie auseinander
+SPREAD     stellt die Haende nach links und rechts. In Mono fehlt nichts
+
+SNARE
+WIRES      links nur das Fell, rechts viel Teppich
+CRACK      wie hart der Stock trifft
+HI CUT     nimmt die Hoehen weg. Ganz rechts ist es aus
+
+RIM
+BODY       links duenn, rechts voll und holzig
+CLICK      der Stock
+LATE       kommt bis zu 60 ms spaeter. Bei Clap und Snare geht das ueber die Welle im Display
+
+PUNCH, FUER ALLE DREI
+SNAP       schaerft den Anschlag
+DRIVE      Zerre, schmilzt die drei zusammen
+COMP       klebt sie zusammen und holt den Ausklang hoch
+
+ROOM
+ROOM       wie viel Raum
+SIZE       von der gekachelten Melkkammer bis zur Scheune
+GATE       klappt den Raum gleich nach dem Schlag zu
+WIDE       ein zweiter, leicht anderer Schlag, einer links, einer rechts. Mono bleibt heil
+
+LUCK UND OUTPUT
+WHAT       wohin RANDOM zielt: ANY, CLEAN, TIGHT, BIG, DIRTY, ODD, SIMILAR
+RANDOM     wuerfelt
+LEVEL      Gesamtlautstaerke
+HIT        spielt alle drei
+
+IM DISPLAY
+Kuh        Klick spielt nur diesen Sound
+Welle      seitlich ziehen: LATE, hoch und runter: LEVEL
+Pfeile     oben: UNDO und REDO, bis zu 100 Schritte. Geht auch mit Cmd+Z und Shift+Cmd+Z,
+           wenn du vorher ins Plugin geklickt hast
+HQ         sauberere Hoehen, braucht etwas mehr Rechenzeit. Beim Export immer an
+DRAG WAV   in eine Spur ziehen: der Schlag als Stereo-Datei. Liegt in Musik/COPYCOW/RUMP-SHOT
+COWS       schickt die Kuehe raus, dafuer werden die Wellen gross
+Presets    < und > blaettern, Klick auf den Namen oeffnet alle 90
+
+Presets und RANDOM lassen LEVEL und HQ in Ruhe.
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
+Ein Klick darauf zeigt die Neuerungen. RUMP-SHOT schaut hoechstens einmal am Tag nach,
+Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License). Der Klang ist eigener Code.
