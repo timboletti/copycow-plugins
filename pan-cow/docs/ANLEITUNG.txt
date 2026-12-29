@@ -1,9 +1,11 @@
-COPYCOW PAN-COW 1.0.0
+COPYCOW PAN-COW 1.1.0
 Time flies left and right
 
 INSTALLIEREN
-"CC PAN-COW 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+"CC PAN-COW 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+PAN-COW steht dort bei den Effekten unter Audio Units, COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT

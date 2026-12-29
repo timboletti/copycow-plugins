@@ -1,6 +1,15 @@
 # Changelog
 
-Aktuelle Version: **1.14.0**
+Aktuelle Version: **1.15.0**
+
+## 1.15.0 (2026-12-29)
+
+### New
+- Added Audio Unit version for Logic Pro and GarageBand, effect and synth. The installer puts it next to the VST3
+- Logic Pro and GarageBand send no MIDI to effects. To play notes there, use CC NOSE-RING SYNTH
+
+### Fixed
+- A new instance always starts from a clean state
 
 ## 1.14.0 (2026-12-29)
 

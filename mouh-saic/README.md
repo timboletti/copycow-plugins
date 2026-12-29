@@ -6,6 +6,7 @@ Granular effect (VST3 and AU, macOS): harvests sound into grains. With RANDOM, F
 ![CC MOUH-SAIC](docs/screenshots/metall.png)
 
 - Build: `scripts/build_mac.sh`, package only: `scripts/build_mac.sh --no-install`
+- The Audio Unit is `aufx Moos Copy`, never change these codes. If it fails Apple's `auval`, the build stops and there is no installer
 - Tests without a Mac: `cmake -B build -DMOO_TESTS=ON`, then `moo_dsp_tests` and `moo_plugin_tests` (point the environment variable `MOOSAIC_PRESETS` to an empty folder)
 - Take the pictures again: `moo_plugin_tests screenshots docs/screenshots`
 
