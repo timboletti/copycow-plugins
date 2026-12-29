@@ -101,5 +101,21 @@ int main (int argc, char** argv)
             p.loadPreset (0); spin (.1, false, { { 0, on (48) } }); const auto t0 = Time::getMillisecondCounterHiRes(); for (int i = 0; i < 20; ++i) s->createComponentSnapshot (s->getLocalBounds(), true, 1); std::cout << "      Ein Bild: " << String ((Time::getMillisecondCounterHiRes() - t0) / 20, 1) << " ms\n";
         }
     }
+    {   // Was Apples auval mit der AU macht: jede Abtastrate, krumme Blockgroessen, Mono und Stereo, Regler an den Anschlaegen, Reset mittendrin, Zustand sichern
+        MP q; bool good = true, sound = true, kept = true; Random r (7);
+        for (double rate : { 11025.0, 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (int ch : { 1, 2 }) for (int block : { 1, 64, 137, 512, 4096 })
+        {
+            MP::BusesLayout l; l.outputBuses.add (ch == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); good &= q.setBusesLayout (l); q.setRateAndBufferSizeDetails (rate, block); for (auto* k : q.getParameters()) k->setValueNotifyingHost (k->getDefaultValue()); q.loadPreset (0); q.prepareToPlay (rate, block); float m = 0; const int todo = block == 1 ? 6000 : jmax (8, (int) (rate / 8) / block);
+            for (int i = 0; i < todo; ++i)
+            {
+                if (i == todo / 2) q.prepareToPlay (rate, block); if (i > todo / 2 && (block > 1 || i % 500 == 0)) for (auto* k : q.getParameters()) if (r.nextInt (6) == 0) k->setValueNotifyingHost (r.nextInt (3) == 0 ? r.nextFloat() : (float) r.nextInt (2));
+                Sound_ b (ch, block); b.clear(); MidiBuffer mb; if (i % jmax (1, todo / 4) == 0) mb.addEvent (on (36 + i % 12), r.nextInt (block)); q.processBlock (b, mb); for (int c = 0; c < ch; ++c) for (int k = 0; k < block; ++k) { const float x = b.getSample (c, k); good &= std::isfinite (x) && std::abs (x) <= 1; if (i < todo / 2) m = jmax (m, std::abs (x)); }
+            }
+            sound &= m > .005f;
+        }
+        CHECK (good, "AU: alle Abtastraten, Blockgroessen, Mono und Stereo liefern saubere Werte"); CHECK (sound, "AU: ueberall kommt Ton");
+        for (int t = 0; t < 5; ++t) { for (auto* k : q.getParameters()) k->setValueNotifyingHost (r.nextFloat()); MemoryBlock mb; q.getStateInformation (mb); MP o; o.setStateInformation (mb.getData(), (int) mb.getSize()); for (int i = 0; i < q.getParameters().size(); ++i) { auto* k = q.getParameters()[i]; const float v = dynamic_cast<AudioParameterBool*> (k) ? std::round (k->getValue()) : k->getValue(); kept &= std::abs (o.getParameters()[i]->getValue() - v) < 1.0e-5f; } } CHECK (kept, "AU: gesicherter Zustand kommt vollstaendig zurueck");
+        std::set<int> ids; for (auto* k : q.getParameters()) ids.insert (static_cast<AudioProcessorParameterWithID*> (k)->paramID.hashCode()); CHECK ((int) ids.size() == q.getParameters().size(), "AU: jeder Parameter hat eine eigene Nummer");
+    }
     p.setPlayHead (nullptr); std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

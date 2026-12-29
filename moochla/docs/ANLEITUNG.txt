@@ -1,10 +1,12 @@
-COPYCOW MOOCHLA 1.0.0
+COPYCOW MOOCHLA 1.1.0
 Moo from the west coast
 
 INSTALLIEREN
-"CC MOOCHLA 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
-Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+"CC MOOCHLA 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+Software-Instrument-Spur anlegen, MOOCHLA steht dort unter AU-Instrumente, COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
+ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT
 Ein Synth von der Westkueste: Hier wird nichts weggefiltert, sondern eine einfache Welle gefaltet,

@@ -1,8 +1,9 @@
 # CC MOOCHLA
 
-Synthesizer im Geist des Buchla Music Easel (VST3, macOS), mit Patchkabeln, ohne MILK-SHAKE.
+Synthesizer im Geist des Buchla Music Easel (VST3 und AU, macOS), mit Patchkabeln, ohne MILK-SHAKE.
 
-- Bauen: `scripts/build_mac.sh --no-install` (Regeln in der README ganz oben)
+- Bauen: `scripts/build_mac.sh --no-install` (Regeln in der README ganz oben). Besteht die AU Apples `auval` nicht, bricht der Bau ab und es entsteht kein Installer
+- AU: Instrument, `aumu Moch Cpcw`. Codes und Parameter-IDs nie aendern
 - `Source/Engine.h`: der ganze Klang, ohne JUCE. Oszillator, Falter und Gate mit vierfacher Abtastrate, 12 Stimmen. Dazu der Ring (`Ring`) und die Messung fuer Auto Gain (`Scout`)
 - `Source/Processor.cpp`: `modulate` rechnet alle 32 Samples Kabel, CHEW und die Feder der Kuh aus. LOOP und Ring sitzen auf dem Sample
 - Auto Gain: `Scout` spielt den Klang unhoerbar vor und misst ihn, im Hintergrund, beim Exportieren im Audio-Thread. Die Sicherung danach zieht nur runter. Ziel ist FIRST FOLD (-16,3)
