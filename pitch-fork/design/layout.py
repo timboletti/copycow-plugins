@@ -24,7 +24,7 @@ rows=[
   ('ENGINE',[(T,'character','CHARACTER','CLEAN',1),(K,'quality','QUALITY','BALANCED',.5)]),
   ('OUTPUT',[(K,'gain','GAIN','0.0 dB',.667)])])]
 screen=[40,130,1120,258]; plate=[24,418,1152,486]; FY=933   # Fusszeile, 29 unter der Platte
-L=dict(w=W,h=H,r=8,paint=[0,.18,.175],screen=screen,plate=plate,badge=[930,26,230,66],wood='nussbaum',woodseed=1,fur='schwarzbunt',furseed=1,minis=[[108,FY,12,0],[140,FY,12,0],[603,FY,12,'metall'],[635,FY,12,'holz'],[667,FY,12,'fell']],patches=[[22,10,376,97],[31,FY-18,134,36],[508,FY-18,185,36],[1058,FY-18,118,36]],screws=[[43,437,1],[1157,437,1],[43,885,1],[1157,885,1]],knobs=[],buttons=[],toggles=[],leds=[[600+(i-3.5)*34,438,8] for i in range(8)],strips=[],grooves=[],ts=.7)
+L=dict(w=W,h=H,r=8,paint=[0,.18,.175],screen=screen,plate=plate,badge=[930,26,230,66],wood='nussbaum',woodseed=1,fur='schwarzbunt',furseed=1,minis=[[108,FY,12,0],[140,FY,12,0],[603,FY,12,'metall'],[635,FY,12,'holz'],[667,FY,12,'fell']],patches=[[22,10,376,97],[31,FY-18,134,36],[508,FY-18,185,36],[1058,FY-18,118,36]],screws=[[43,885,1],[1157,437,1]],knobs=[],buttons=[],toggles=[],leds=[[600+(i-3.5)*34,438,8] for i in range(8)],strips=[],grooves=[],ts=.7)
 ctl=[]; X0,X1=54,1146; y=plate[1]+37
 for ri,row in enumerate(rows):
     f=F(row['font']); gap=20 if ri<2 else 14; items=[i for g in row['groups'] for i in g[1]]

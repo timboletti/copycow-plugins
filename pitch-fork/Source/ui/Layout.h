@@ -1,15 +1,15 @@
 #pragma once
-// Automatisch erzeugt von design/bake.py. Koordinaten in Fensterpixeln bei 100 %.
+// Automatisch erzeugt von design/bake.py (Hauptgeraet) und design/schublade.py. Koordinaten in Fensterpixeln bei 100 %.
 namespace layout
 {
-inline constexpr int width = 1200, height = 962, shakeHeight = 376, footerY = 933, spriteScale = 2;
+inline constexpr int width = 1200, height = 962, shakeWidth = 424, shakeGap = 6, footerY = 933, spriteScale = 2;
 struct Rect { float x, y, w, h; };
 struct Control { const char* id; float x, y, r, valueX, valueY, valueW; };
 struct Sprite { const char* id; float x, y, w, h; int atlasX; };
-inline constexpr Rect screen { 40.0f, 130.0f, 1120.0f, 258.0f }, shakeScreen { 40.0f, 76.0f, 1120.0f, 164.0f };
+inline constexpr Rect screen { 40.0f, 130.0f, 1120.0f, 258.0f }, shakeScreen { 24.0f, 74.0f, 230.0f, 813.0f };
 inline constexpr Rect badge { 930.0f, 26.0f, 230.0f, 66.0f };
-inline constexpr float shakeColumns[] = { 170.0f, 302.0f, 434.0f, 566.0f, 698.0f, 830.0f, 962.0f, 1094.0f };
-inline constexpr float shakeRateX = -33.0f, shakeRateY = 311.0f, shakeRateR = 17.0f, shakeDepthX = 24.0f, shakeDepthY = 304.0f, shakeDepthR = 26.0f;
+// Schublade: Zeile n beginnt bei shakeTop + n * shakeRow, y-Werte zaehlen von dort
+inline constexpr float shakeTop = 102.0f, shakeRow = 97.625f, shakeRateX = 295.0f, shakeRateY = 51.812f, shakeRateR = 15.5f, shakeDepthX = 349.0f, shakeDepthY = 41.812f, shakeDepthR = 22.5f, shakeRangeX = 393.0f, shakeRangeY = 54.812f;
 inline constexpr Rect strips[] = {
     { 54.0f, 457.0f, 191.6f, 34.0f },
     { 265.6f, 457.0f, 199.4f, 34.0f },
@@ -68,7 +68,7 @@ inline constexpr Control controls[] = {
     { "quality", 1038.2f, 854.0f, 26.0f, 1038.2f, 805.0f, 68.4f },
     { "gain", 1116.2f, 854.0f, 26.0f, 1116.2f, 805.0f, 59.5f },
 };
-// Hauptgeraet; Eintraege mit "shake" zaehlen ab der Oberkante der Schublade
+// Hauptgeraet; Eintraege mit "shake" zaehlen ab der linken oberen Ecke der Schublade
 inline constexpr Sprite sprites[] = {
     { "randomize", 503.0f, 517.0f, 88.0f, 88.0f, 0 },
     { "bypass", 1062.5f, 521.0f, 80.0f, 80.0f, 176 },
@@ -88,17 +88,17 @@ inline constexpr Sprite sprites[] = {
     { "led5", 642.0f, 429.0f, 18.0f, 18.0f, 1468 },
     { "led6", 676.0f, 429.0f, 18.0f, 18.0f, 1504 },
     { "led7", 710.0f, 429.0f, 18.0f, 18.0f, 1540 },
-    { "shakeRandom", 1006.0f, 14.0f, 40.0f, 40.0f, 1576 },
-    { "shakeClear", 1116.0f, 14.0f, 40.0f, 40.0f, 1656 },
-    { "shakeLed0", 121.0f, 272.0f, 16.0f, 16.0f, 1736 },
-    { "shakeLed1", 253.0f, 272.0f, 16.0f, 16.0f, 1768 },
-    { "shakeLed2", 385.0f, 272.0f, 16.0f, 16.0f, 1800 },
-    { "shakeLed3", 517.0f, 272.0f, 16.0f, 16.0f, 1832 },
-    { "shakeLed4", 649.0f, 272.0f, 16.0f, 16.0f, 1864 },
-    { "shakeLed5", 781.0f, 272.0f, 16.0f, 16.0f, 1896 },
-    { "shakeLed6", 913.0f, 272.0f, 16.0f, 16.0f, 1928 },
-    { "shakeLed7", 1045.0f, 272.0f, 16.0f, 16.0f, 1960 },
-    { "modUp", 1104.0f, 892.0f, 72.0f, 82.0f, 1992 },
-    { "modDown", 1104.0f, 892.0f, 72.0f, 82.0f, 2136 },
+    { "shakeRandom", 138.0f, 905.0f, 40.0f, 40.0f, 1576 },
+    { "shakeClear", 336.0f, 905.0f, 40.0f, 40.0f, 1656 },
+    { "shakeLed0", 282.0f, 116.0f, 16.0f, 16.0f, 1736 },
+    { "shakeLed1", 282.0f, 213.5f, 16.0f, 16.0f, 1768 },
+    { "shakeLed2", 282.0f, 311.0f, 16.0f, 16.0f, 1800 },
+    { "shakeLed3", 282.0f, 409.0f, 16.0f, 16.0f, 1832 },
+    { "shakeLed4", 282.0f, 506.5f, 16.0f, 16.0f, 1864 },
+    { "shakeLed5", 282.0f, 604.0f, 16.0f, 16.0f, 1896 },
+    { "shakeLed6", 282.0f, 701.5f, 16.0f, 16.0f, 1928 },
+    { "shakeLed7", 282.0f, 799.5f, 16.0f, 16.0f, 1960 },
+    { "modRight", 1099.0f, 897.0f, 82.0f, 72.0f, 1992 },
+    { "modLeft", 1099.0f, 897.0f, 82.0f, 72.0f, 2156 },
 };
 }

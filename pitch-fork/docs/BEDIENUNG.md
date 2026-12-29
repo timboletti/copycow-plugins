@@ -31,25 +31,27 @@
 
 ## MILK-SHAKE
 
-**MOD** unten rechts klappt acht Modulatoren auf. Jeder bewegt einen Regler von selbst. Mit DEPTH in der Mitte ist er aus.
+**MOD** unten rechts klappt rechts neben dem Gerät acht Modulatoren auf. Jeder bewegt einen Regler von selbst. Mit DEPTH in der Mitte ist er aus. Hell ist im Display, was am Ziel ankommt, matt die ganze Form.
 
 | Was | Wirkung |
 |---|---|
 | Depth | Stärke. Nach links läuft die Bewegung umgekehrt |
+| Schieber | 100 bis 400 %, vervielfacht DEPTH |
 | Rate | Tempo. Bei FOLLOW und HIT die Ausklingzeit |
-| SHAPE anklicken | Form wählen |
-| TIMING anklicken | SYNC (Notenwerte) oder FREE (Hertz) |
-| TARGET anklicken | Ziel wählen |
+| Kurve anklicken | Form wählen |
+| SYNC oder FREE anklicken | im Takt oder frei in Hertz |
+| Zeit anklicken | Liste mit 30 Notenwerten |
+| Gelben Namen anklicken | Ziel wählen |
 | ON | Modulator aus- und einschalten, Einstellungen bleiben stehen. Ohne Wirkung startet der Klick mit +40 % |
-| MAP | Danach einen leuchtenden Regler anklicken, er wird das Ziel. Klick ins Display = Pitch, RANGE = DEPTH, RATE oder DEPTH des nächsten Modulators = NEXT RATE oder NEXT DEPTH. Mit Umschalt kommen weitere Ziele dazu. Esc oder ein Klick daneben bricht ab |
-| GRID | Tabelle: ein Modulator auf mehrere Ziele. Klick ins leere Feld = +40 %, ziehen ändert, Umschalt = fein, Doppelklick löscht |
+| MAP | Danach einen leuchtenden Regler anklicken, er wird das Ziel, auch RATE und DEPTH in der Schublade. Klick ins Display = Pitch, RANGE = DEPTH. Mit Umschalt kommen weitere Ziele dazu. Esc oder ein Klick daneben bricht ab |
+| GRID | Tabelle: Spalten sind die Modulatoren, Zeilen die Ziele. Klick ins leere Feld = +40 %, ziehen ändert, Umschalt = fein, Doppelklick löscht |
 | RANDOM | mischt 2 bis 5 Modulatoren neu. Regler bleiben stehen, GAIN bleibt außen vor |
-| CLEAR | alle Stärken auf null. Formen, Tempi und Ziele bleiben |
+| CLEAR | alle Stärken auf null, alle Schieber auf 100 %. Formen, Tempi und Ziele bleiben |
 
 - HIT und DICE lösen am Anfang jedes Kurvendurchlaufs aus, mit Retrigger auf Audio bei jedem erkannten Anschlag.
-- RATE springt mit SYNC von Notenwert zu Notenwert und bleibt am Takt, ohne SYNC gleitet das Tempo.
-- PITCH addiert bis ±12 Halbtöne auf die Kurve.
-- NEXT RATE und NEXT DEPTH steuern den nächsten Modulator, Nummer 8 steuert Nummer 1.
+- RATE, LENGTH und LFO RATE springen mit SYNC von Stufe zu Stufe und bleiben am Takt, ohne SYNC gleitet das Tempo.
+- PITCH addiert bis ±12 Halbtöne auf die Kurve, mit dem Schieber bis ±48.
+- Jeder Modulator kann Tempo und Stärke von jedem anderen bewegen, auch von sich selbst.
 - Steht ein Regler am Anschlag, kann ihn die Modulation nur in eine Richtung bewegen.
 
 **Presets:** Ein Klick auf den Presetnamen öffnet die Presets, nach Kategorien sortiert, die Pfeile blättern durch.

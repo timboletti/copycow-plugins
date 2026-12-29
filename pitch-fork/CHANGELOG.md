@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.13.0 (2026-12-29)
+
+### New
+
+- MILK-SHAKE opens to the right, with much taller curves. The bright one shows what reaches the target, the dim one the full shape
+- MILK-SHAKE: every modulator can move RATE and DEPTH of every other one
+- MILK-SHAKE: a slider next to DEPTH makes a modulator up to four times stronger, enough for four octaves of pitch
+- MILK-SHAKE: 30 note values instead of 16, with odd ones like 5/8 and 7/16. Click the time for the whole list
+- MILK-SHAKE: FINE, MOTION, HUMANIZE, STEPS, ATTACK, RELEASE, LENGTH, THRESH, OFFSET, LFO DEPTH and LFO RATE can be modulated
+- Every knob, switch and button explains what you hear when you hover over it
+
+### Changed
+
+- Old projects sound the same, with one exception: if NEXT RATE moved a modulator in SYNC, it now steps through the longer list of note values
+- The update light is always there now, dark when you are up to date
+- Two screws on the plate instead of four
+
 ## 1.12.0 (2026-12-28)
 
 ### New

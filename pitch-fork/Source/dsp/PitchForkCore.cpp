@@ -123,7 +123,8 @@ bool PitchForkCore::shakeActive (const milkshake::Settings& s)
 
 // Reglerweg je Ziel, gleiche Kennlinie wie die Parameter der Oberflaeche
 struct TargetRange { float lo, hi, centre; };
-static constexpr TargetRange targetRange[kOwnTargets] = { { -1, 1, 0 }, { -1, 1, 0 }, { 0, 500, 50 }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { -12, 12, 0 }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { -24, 12, -6 }, { 0, 1, 0.5f } };
+static constexpr TargetRange targetRange[kOwnTargets] = { { -1, 1, 0 }, { -1, 1, 0 }, { 0, 500, 50 }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { -12, 12, 0 }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { -24, 12, -6 }, { 0, 1, 0.5f },
+    { -1, 1, 0 }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1000, 100 }, { 0, 2000, 200 }, { 1, 8, 4.5f }, { -60, 0, -30 }, { 0, 0.5f, 0.25f }, { 0, 1, 0.5f }, { 0, 1, 0.5f } };
 static float toNorm (const TargetRange& r, float v)
 {
     const float x = std::clamp ((v - r.lo) / (r.hi - r.lo), 0.0f, 1.0f), c = (r.centre - r.lo) / (r.hi - r.lo);
@@ -156,9 +157,26 @@ float PitchForkCore::shiftRate (ModParams& m, float offset)
     return x;
 }
 
+float PitchForkCore::shiftLength (ModParams& m, float offset)
+{
+    const int k = (int) std::lround (shift (tLength, (float) m.length, offset));
+    if (k != m.length) { m.cycleBeats *= (double) k / m.length; m.cycleHz *= (double) m.length / k; }
+    return toNorm (targetRange[tLength], (float) k);
+}
+
+float PitchForkCore::shiftLfoRate (ModParams& m, float offset)
+{
+    const float x = std::clamp (m.lfoNorm + offset, 0.0f, 1.0f);
+    if (m.lfoSync) { const int k = (int) std::lround (x * (ModParams::numRates - 1)); if (k != m.lfoIndex) m.lfoBeats = m.rateBeats[k]; return (float) k / (ModParams::numRates - 1); }
+    static constexpr TargetRange hz { 0.02f, 30, 2 }; // wie der Regler LFO Rate
+    if (offset != 0) m.lfoHz *= fromNorm (hz, x) / fromNorm (hz, m.lfoNorm);
+    return x;
+}
+
 float PitchForkCore::normalised (ModTarget t, const CoreParams& p)
 {
-    const float v[kOwnTargets] = { 0, p.mod.depth, p.mod.smoothMs, p.mod.mutate, p.mod.drift, p.mod.phase, p.mod.stereoSpread, p.formant, p.drive, p.mix, 20.0f * std::log10 (std::max (1.0e-6f, p.gain)), p.mod.rateNorm };
+    const float v[kOwnTargets] = { 0, p.mod.depth, p.mod.smoothMs, p.mod.mutate, p.mod.drift, p.mod.phase, p.mod.stereoSpread, p.formant, p.drive, p.mix, 20.0f * std::log10 (std::max (1.0e-6f, p.gain)), p.mod.rateNorm,
+        p.mod.offset, p.mod.motion, p.mod.humanize, p.mod.stepChance, p.mod.attackMs, p.mod.releaseMs, (float) p.mod.length, 20.0f * std::log10 (std::max (1.0e-6f, p.mod.triggerThreshold)), p.mod.stereoPhase, p.mod.lfoDepth, p.mod.lfoNorm };
     return toNorm (targetRange[t], v[t]);
 }
 
@@ -168,7 +186,7 @@ void PitchForkCore::process (float* const* io, int ch, int n, const CoreParams& 
     if (curveQueue.read (c)) mod.setCurve (c);
     Transport tr = t;
     const bool shaking = ! p.bypass && shakeActive (p.shake);
-    if (! shaking) for (auto& o : shake.out) o.store (0.0f, std::memory_order_relaxed);
+    if (! shaking) for (int i = 0; i < milkshake::kMods; ++i) for (auto* o : { &shake.out[i], &shake.rateMod[i], &shake.depthMod[i] }) o->store (0.0f, std::memory_order_relaxed);
     for (int pos = 0; pos < n; pos += kChunk)
     {
         const int m = std::min (kChunk, n - pos);
@@ -189,7 +207,7 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
         mono[i] = 0.5f * (in[0][i] + in[1][i]);
     }
     bool spreadMoves = false, rateMoves = false;
-    if (shaking) for (auto& s : p.shake.slot) rateMoves = rateMoves || std::abs (milkshake::amount (s, tRate)) >= 0.004f;
+    if (shaking) for (auto& s : p.shake.slot) rateMoves = rateMoves || std::abs (milkshake::amount (s, tRate)) >= 0.004f || std::abs (milkshake::amount (s, tLength)) >= 0.004f;
     if (! shaking)
     {
         mod.process (p.mod, t, mono, ratio[0], ratio[1], resync, n);
@@ -203,15 +221,24 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
         const milkshake::Transport mt { t.playing, t.ppq + pos * t.bpm / 60.0 / fs + 1.0e-9, t.bpm }; // Rundungsfehler nicht ueber die Taktgrenze lassen
         shake.process (m / fs, p.shake, mt, follow);
         ModParams q = p.mod; q.fast = true;
-        q.offset += shake.semitones();
+        q.offset = shift (tFine, q.offset, shake.offset (tFine)) + shake.semitones();
         q.depth = shift (tDepth, q.depth, shake.offset (tDepth));
         q.smoothMs = shift (tSmooth, q.smoothMs, shake.offset (tSmooth));
         q.mutate = shift (tMutate, q.mutate, shake.offset (tMutate));
         q.drift = shift (tDrift, q.drift, shake.offset (tDrift));
         q.phase = shift (tPhase, q.phase, shake.offset (tPhase));
         q.stereoSpread = shift (tSpread, q.stereoSpread, shake.offset (tSpread));
-        float rateNow = q.rateNorm; if (rateMoves) { q.rateMoves = true; rateNow = shiftRate (q, shake.offset (tRate)); }
-        spreadMoves = spreadMoves || q.stereoSpread != 0;
+        q.motion = shift (tMotion, q.motion, shake.offset (tMotion));
+        q.humanize = shift (tHumanize, q.humanize, shake.offset (tHumanize));
+        q.stepChance = shift (tSteps, q.stepChance, shake.offset (tSteps));
+        q.attackMs = shift (tAttack, q.attackMs, shake.offset (tAttack));
+        q.releaseMs = shift (tRelease, q.releaseMs, shake.offset (tRelease));
+        q.stereoPhase = shift (tOffset, q.stereoPhase, shake.offset (tOffset));
+        q.lfoDepth = shift (tLfoDepth, q.lfoDepth, shake.offset (tLfoDepth));
+        if (const float o = shake.offset (tThresh); o != 0) q.triggerThreshold = std::pow (10.0f, 0.05f * shift (tThresh, 20.0f * std::log10 (std::max (1.0e-6f, q.triggerThreshold)), o));
+        const float lfoNow = shiftLfoRate (q, shake.offset (tLfoRate));
+        float rateNow = q.rateNorm, lengthNow = normalised (tLength, p); if (rateMoves) { q.rateMoves = true; rateNow = shiftRate (q, shake.offset (tRate)); lengthNow = shiftLength (q, shake.offset (tLength)); }
+        spreadMoves = spreadMoves || q.stereoSpread != 0 || q.stereoPhase != 0;
         Transport ts = t; ts.ppq = t.ppq + pos * t.bpm / 60.0 / fs;
         mod.process (q, ts, mono + pos, ratio[0] + pos, ratio[1] + pos, resync + pos, m);
         for (int i = pos; i < pos + m; ++i)
@@ -220,7 +247,7 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
             ++lateW; for (int k = 0; k < 4; ++k) late[k][lateW] = shake.offset (tFormant + k);
         }
         for (int k = 0; k < kOwnTargets; ++k) uiTarget[k].store (shake.apply (k, normalised ((ModTarget) k, p)), std::memory_order_relaxed);
-        uiTarget[tRate].store (rateNow, std::memory_order_relaxed);
+        uiTarget[tRate].store (rateNow, std::memory_order_relaxed); uiTarget[tLength].store (lengthNow, std::memory_order_relaxed); uiTarget[tLfoRate].store (lfoNow, std::memory_order_relaxed);
     }
     // Nach dem Abschalten laufen verzoegerte Werte noch aus
     shakeTail = shaking ? latencyOf (hqLinked) + kChunk : std::max (0, shakeTail - n);

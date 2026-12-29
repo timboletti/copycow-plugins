@@ -11,8 +11,13 @@ enum class Quality { lowLatency, balanced, high };
 enum class Character { clean, tape };
 
 /** Ziele der MILKSHAKE-Modulation. Presets und Projekte speichern den Namen, Automationen von modnTarget die Nummer. */
-enum ModTarget { tPitch, tDepth, tSmooth, tMutate, tDrift, tPhase, tSpread, tFormant, tDrive, tMix, tLevel, tRate, kOwnTargets, tNextRate = kOwnTargets, tNextDepth, kAllTargets };
-inline constexpr const char* kTargetNames[kAllTargets] = { "PITCH", "DEPTH", "SMOOTH", "MUTATE", "DRIFT", "PHASE", "SPREAD", "FORMANT", "DRIVE", "DRY WET", "GAIN", "RATE", "NEXT RATE", "NEXT DEPTH" };
+enum ModTarget { tPitch, tDepth, tSmooth, tMutate, tDrift, tPhase, tSpread, tFormant, tDrive, tMix, tLevel, tRate,
+    tFine, tMotion, tHumanize, tSteps, tAttack, tRelease, tLength, tThresh, tOffset, tLfoDepth, tLfoRate, // seit 1.13
+    kOwnTargets, tModRate = kOwnTargets, tModDepth = tModRate + milkshake::kMods, kAllTargets = tModDepth + milkshake::kMods };   // tModRate + n = Tempo von Modulator n (ab 0)
+inline constexpr const char* kTargetNames[kAllTargets] = { "PITCH", "DEPTH", "SMOOTH", "MUTATE", "DRIFT", "PHASE", "SPREAD", "FORMANT", "DRIVE", "DRY WET", "GAIN", "RATE",
+    "FINE", "MOTION", "HUMANIZE", "STEPS", "ATTACK", "RELEASE", "LENGTH", "THRESH", "OFFSET", "LFO DEPTH", "LFO RATE",
+    "MOD1 RATE", "MOD2 RATE", "MOD3 RATE", "MOD4 RATE", "MOD5 RATE", "MOD6 RATE", "MOD7 RATE", "MOD8 RATE",
+    "MOD1 DEPTH", "MOD2 DEPTH", "MOD3 DEPTH", "MOD4 DEPTH", "MOD5 DEPTH", "MOD6 DEPTH", "MOD7 DEPTH", "MOD8 DEPTH" };
 
 struct CoreParams
 {
@@ -85,6 +90,8 @@ private:
     static float shift (ModTarget, float plain, float offset);
     /** Rate: im Takt von Notenwert zu Notenwert, frei stufenlos. Liefert die neue Reglerstellung 0..1. */
     static float shiftRate (ModParams&, float offset);
+    static float shiftLength (ModParams&, float offset);
+    static float shiftLfoRate (ModParams&, float offset);
 
     Voice voices[numSlots];
     ModulationEngine mod;

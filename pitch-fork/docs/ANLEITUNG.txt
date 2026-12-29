@@ -1,11 +1,11 @@
-COPYCOW PITCH-FORK 1.12.0
+COPYCOW PITCH-FORK 1.13.0
 Pitch happens
 
 Rhythmischer Pitch-Effekt: Eine Kurve bewegt die Tonhöhe im Takt.
 VST3 und AU für macOS, Apple-Chips und Intel.
 
 INSTALLIEREN
-"CC PITCH-FORK 1.12.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
+"CC PITCH-FORK 1.13.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
 scannen lassen. Blockiert macOS den Installer: Systemeinstellungen, Datenschutz &
 Sicherheit, ganz unten "Trotzdem öffnen" (je nach Version "Dennoch öffnen").
 
@@ -110,32 +110,37 @@ GAIN           Ausgangspegel, -24 bis +12 dB
 FUSSZEILE
 SIZE           - und + ändern die Fenstergröße, Klick auf SIZE stellt 90 % ein
 LOOKS          1 Metall, 2 Holz, 3 Kuhfell
-MOD            Klappt die Schublade MILK-SHAKE auf
+MOD            Klappt die Schublade MILK-SHAKE nach rechts auf
 
 MILK-SHAKE, DIE MODULATION
 Acht Modulatoren bewegen Regler von selbst. Mit DEPTH in der Mitte ist einer aus.
+In der Kurve zeigt die helle Linie, was am Ziel ankommt, die matte die ganze Form.
 DEPTH          Stärke. Nach links läuft die Bewegung umgekehrt.
+SCHIEBER       100 bis 400 %, vervielfacht DEPTH. PITCH geht damit bis zu vier Oktaven
+               weit, alle anderen Regler bleiben an ihrem Anschlag stehen.
 RATE           Tempo. Bei FOLLOW und HIT die Ausklingzeit.
-SHAPE          SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM, WANDER, FOLLOW, HIT,
-               DICE
-TIMING         SYNC mit Notenwerten oder FREE in Hertz
-TARGET         PITCH, DEPTH, SMOOTH, MUTATE, DRIFT, PHASE, SPREAD, FORMANT, DRIVE,
-               DRY WET, GAIN, RATE, NEXT RATE, NEXT DEPTH
+FORM           Klick auf die Kurve: SINE, TRIANGLE, SAW UP, SAW DOWN, SQUARE, RANDOM,
+               WANDER, FOLLOW, HIT, DICE
+SYNC / FREE    Im Takt des Songs oder frei in Hertz
+ZEIT           Klick öffnet die Liste mit 30 Notenwerten, T = Triole
+ZIEL           Der gelbe Name. Jeder Drehregler, der den Klang bewegt, kann Ziel sein, dazu
+               RATE und DEPTH aller acht Modulatoren.
 ON             Modulator aus und an, Einstellungen bleiben stehen. Steht DEPTH auf 0,
                startet der Klick mit +40 %.
 MAP            Danach einen leuchtenden Regler anklicken, er wird das Ziel. Klick ins
-               Display = PITCH, RANGE = DEPTH, RATE oder DEPTH des nächsten Modulators =
-               NEXT RATE oder NEXT DEPTH. Umschalt nimmt weitere Ziele dazu, Esc bricht ab.
-GRID           Tabelle: ein Modulator auf mehrere Ziele. Klick ins leere Feld = +40 %,
-               ziehen ändert, Umschalt ist feiner, Doppelklick löscht.
+               Display = PITCH, RANGE = DEPTH. Umschalt nimmt weitere Ziele dazu, Esc
+               bricht ab.
+GRID           Tabelle: Spalten sind die Modulatoren, Zeilen die Ziele. Klick ins leere
+               Feld = +40 %, ziehen ändert, Umschalt ist feiner, Doppelklick löscht.
 RANDOM         Mischt 2 bis 5 Modulatoren neu, GAIN bleibt außen vor
-CLEAR          Alle Stärken auf null, Formen, Tempi und Ziele bleiben
+CLEAR          Alle Stärken auf null, alle Schieber auf 100 %. Formen, Tempi und Ziele
+               bleiben.
 HIT und DICE lösen am Anfang jedes Kurvendurchlaufs aus, mit RETRIGGER auf Audio bei
 jedem erkannten Anschlag.
 
 UPDATES
-Rote Lampe neben der COPYCOW-Plakette: Es gibt eine neue Version. Ein Klick zeigt die
-Neuerungen. Nachgeschaut wird höchstens einmal am Tag, Rechtsklick auf die Plakette
+Leuchtet die Lampe neben der COPYCOW-Plakette rot, gibt es eine neue Version. Ein Klick
+zeigt die Neuerungen. Nachgeschaut wird höchstens einmal am Tag, Rechtsklick auf die Plakette
 schaltet das ab.
 
 TAPE-STOP

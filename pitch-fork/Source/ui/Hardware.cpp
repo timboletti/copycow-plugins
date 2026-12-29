@@ -71,10 +71,10 @@ void LampButton::paintButton (Graphics& g, bool, bool down)
 }
 
 //==============================================================================
-Arc::Arc (const char* lid) : radius (control (lid).r)
+Arc::Arc (const char* lid) : Arc ({ control (lid).x, control (lid).y }, control (lid).r) {}
+Arc::Arc (Point<float> centre, float r) : radius (r)
 {
-    setInterceptsMouseClicks (false, false); const auto& c = control (lid);
-    setBounds (Rectangle<float> (2 * radius + 16, 2 * radius + 16).withCentre ({ c.x, c.y }).toNearestInt()); setVisible (false);
+    setInterceptsMouseClicks (false, false); setBounds (Rectangle<float> (2 * radius + 16, 2 * radius + 16).withCentre (centre).toNearestInt()); setVisible (false);
 }
 void Arc::set (bool show, float base, float now)
 {

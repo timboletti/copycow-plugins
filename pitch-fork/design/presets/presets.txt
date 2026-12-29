@@ -138,7 +138,7 @@ Cable Fault|p:0 0 0 1, 0.4 -1 0 1, 0.42 0 0 1, 0.6 1 0 1, 0.63 0 0 1, 0.9 -0.5 0
 Ring Of Flies|sin|R3 sy0 fr20
 Left Right Chaos|s:0 7 -5 12 0 3 -7 5|r6 so180
 Scratch Finger|p:0 0, 0.15 1, 0.3 -1, 0.42 0.8, 0.55 -0.8, 0.7 0.5, 0.82 -0.3, 1 0|ch1 R7 r7 ev2
-Chain Reaction|s:0 7 0 5|r7 m:Random,tNextRate,0.6,8 m:Square,tDepth,-0.8,11
+Chain Reaction|s:0 7 0 5|r7 m:Random,tMod2Rate,0.6,8 m:Square,tDepth,-0.8,11
 Mad Milker|tri|R12 r8 m:Random,tPhase,0.8,11 m:Random,tDepth,-0.7,8
 Gated Destruction|s:0 -12 0 12|r7 m:Square,tMix,-0.7,11 m:Random,tDrive,0.6,8
 Cow In A Blender|tri|R24 sy0 fr7 mu50 hu60 dv35 mx70

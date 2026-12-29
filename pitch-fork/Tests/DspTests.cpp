@@ -191,33 +191,43 @@ int main (int argc, char** argv)
     }
     {   // MILKSHAKE
         const double fs = 48000; const auto x = vowelish (fs, 6);
-        auto slot = [] (CoreParams& p, int i, int shape, int target, float depth, float rate = 8.f / 15) { auto& s = p.shake.slot[i]; s.shape = shape; s.target = target; s.depth = depth; s.rate = rate; };
+        auto slot = [] (CoreParams& p, int i, int shape, int target, float depth, float rate = 17.f / 29) { auto& s = p.shake.slot[i]; s.shape = shape; s.target = target; s.depth = depth; s.rate = rate; };
         auto rich = [&] { auto p = base; p.mod.range = 7; p.mod.depth = .6f; p.mod.stereoSpread = .1f; p.mod.smoothMs = 5; p.formant = 1; p.drive = .2f; p.mix = .8f; return p; };
         {   auto p = rich(), q = p; for (int i = 0; i < 8; ++i) slot (q, i, i, (i * 3) % kAllTargets, 0, .1f * (float) i); const auto a = run (x, p, makeShape (Shape::sine, 1), fs, 128), b = run (x, q, makeShape (Shape::sine, 1), fs, 128); expect (a.l == b.l && a.r == b.r, "Milkshake: Staerke 0 ist bitgenau neutral"); }
         const auto ref = run (x, rich(), makeShape (Shape::sine, 1), fs, 128);
         for (int t = 0; t < kOwnTargets; ++t) for (int shape : { (int) milkshake::Sine, (int) milkshake::Square, (int) milkshake::Hit })
         {
-            auto p = rich(); slot (p, 0, shape, t, .7f); auto o = run (x, p, makeShape (Shape::sine, 1), fs, 128); double d = 0, e = 0; for (size_t i = 0; i < x.size(); ++i) { d += std::pow (o.l[i] - ref.l[i], 2); e += ref.l[i] * ref.l[i]; }
+            // THRESH, LFO RATE und MOTION brauchen etwas, das sie bewegen koennen
+            auto p = rich(); const bool own = t == tThresh || t == tLfoRate || t == tMotion; if (t == tMotion) p.mod.motion = .5f; if (t == tThresh) { p.mod.trigger = Trigger::audio; p.mod.sync = false; p.mod.cycleHz = 3; p.mod.triggerThreshold = .3f; } if (t == tLfoRate) p.mod.lfoDepth = .4f;
+            const auto still = own ? run (x, p, makeShape (Shape::sine, 1), fs, 128) : ref; slot (p, 0, t == tThresh && shape == milkshake::Hit ? (int) milkshake::Follow : shape, t, t == tThresh ? -.7f : .7f); /* HIT folgt selbst aus dem Ausloesen */ auto o = run (x, p, makeShape (Shape::sine, 1), fs, 128); double d = 0, e = 0; for (size_t i = 0; i < x.size(); ++i) { d += std::pow (o.l[i] - still.l[i], 2); e += still.l[i] * still.l[i]; }
             expect (d / e > 1e-4 && finite (o, 6) && o.allocs == 0, std::string ("Milkshake: Ziel ") + kTargetNames[t] + " mit " + milkshake::kShapeNames[shape], d / e);
         }
         for (int s = 0; s < milkshake::kNumShapes; ++s) { auto p = rich(); slot (p, 0, s, tDepth, -.8f); auto o = run (x, p, makeShape (Shape::sine, 1), fs, 128); double d = 0; for (size_t i = 0; i < x.size(); ++i) d += std::pow (o.l[i] - ref.l[i], 2); expect (d > 1, std::string ("Milkshake: Form ") + milkshake::kShapeNames[s], d); }
         for (int q = 0; q < 3; ++q)
         {   // Pitch: Rechteck 1/2 Note, +-12 HT, muss samplegenau im Takt und latenzrichtig liegen; Level ebenso
-            auto p = with (0, q); slot (p, 0, milkshake::Square, tPitch, 1, 5.f / 15); auto o = run (sine (440, fs, 6), p, flat (0), fs, 512); const double L = o.latency / fs;
+            auto p = with (0, q); slot (p, 0, milkshake::Square, tPitch, 1, 12.f / 29); auto o = run (sine (440, fs, 6), p, flat (0), fs, 512); const double L = o.latency / fs;
             const double up = cents (freq (o.l, fs, 4 + L + .04, 4 + L + .46), 880), dn = cents (freq (o.l, fs, 4 + L + .54, 4 + L + .96), 220); expect (std::abs (up) < 12 && std::abs (dn) < 12, std::string ("Milkshake: Pitch im Takt ") + qn[q], up);
-            p = with (0, q); slot (p, 0, milkshake::Square, tLevel, 1, 5.f / 15); p.gain = std::pow (10.f, -.3f); auto g = run (sine (440, fs, 6), p, flat (0), fs, 512); auto level = [&] (double a) { float m = 0; for (auto i = (size_t) ((a) * fs); i < (size_t) ((a + .4) * fs); ++i) m = std::max (m, std::abs (g.l[i])); return 20 * std::log10 (m / .5); };
+            p = with (0, q); slot (p, 0, milkshake::Square, tLevel, 1, 12.f / 29); p.gain = std::pow (10.f, -.3f); auto g = run (sine (440, fs, 6), p, flat (0), fs, 512); auto level = [&] (double a) { float m = 0; for (auto i = (size_t) ((a) * fs); i < (size_t) ((a + .4) * fs); ++i) m = std::max (m, std::abs (g.l[i])); return 20 * std::log10 (m / .5); };
             const double hi = level (4 + L + .03), lo = level (4 + L + .53); expect (std::abs (hi - 12) < .3 && std::abs (lo + 24) < .3, std::string ("Milkshake: Level im Takt ") + qn[q], lo);
         }
+        {   // Schieber: Tonhoehe geht bei 400 % vier Oktaven weit, Regler bleiben zwischen ihren Anschlaegen
+            PitchForkCore core; auto p = base; slot (p, 0, milkshake::Sine, tPitch, 1); p.shake.slot[0].range = 4; slot (p, 1, milkshake::Sine, tDrive, 1); p.shake.slot[1].range = 4; core.prepare (fs, p); core.curveQueue.write (flat (0)); std::vector<float> a (32), b (32); float hi = 0, lo = 0, dMin = 1, dMax = 0;
+            for (int k = 0; k < 6000; ++k) { float* io[2] { a.data(), b.data() }; core.process (io, 2, 32, p, { true, k * 64 / fs, 120 }); hi = std::max (hi, core.uiSemiL.load()); lo = std::min (lo, core.uiSemiL.load()); dMin = std::min (dMin, core.uiTarget[tDrive].load()); dMax = std::max (dMax, core.uiTarget[tDrive].load()); }
+            expect (std::abs (hi - 48) < .5 && std::abs (lo + 48) < .5, "Milkshake: Schieber 400 %, Pitch vier Oktaven", hi); expect (dMin == 0 && dMax == 1, "Milkshake: Schieber 400 %, Regler stoesst an", dMax);
+        }
+        {   // Jeder bewegt jeden: 5 dreht am Tempo von 1, 1 an der Staerke von 8
+            auto p = rich(); slot (p, 0, milkshake::Sine, tDepth, .8f); const auto alone = run (x, p, makeShape (Shape::sine, 1), fs, 128); slot (p, 4, milkshake::Triangle, tModRate, .8f, .3f); const auto pushed = run (x, p, makeShape (Shape::sine, 1), fs, 128); double d = 0; for (size_t i = 0; i < x.size(); ++i) d += std::pow (alone.l[i] - pushed.l[i], 2); expect (d > 1, "Milkshake: Modulator 5 auf Tempo von 1", d);
+        }
         {   // Blockgroesse
-            auto p = rich(); slot (p, 0, milkshake::Sine, tDrive, .8f); slot (p, 1, milkshake::Random, tPitch, .5f, 11.f / 15); slot (p, 2, milkshake::Hit, tMix, -.6f); const auto a = run (x, p, makeShape (Shape::sine, 1), fs, 64), b = run (x, p, makeShape (Shape::sine, 1), fs, 1024); double d = 0, e = 0; for (size_t i = 0; i < x.size(); ++i) { d += std::pow (a.l[i] - b.l[i], 2); e += a.l[i] * a.l[i]; } expect (d / e < 1e-3, "Milkshake: unabhaengig von Blockgroesse", d / e);
+            auto p = rich(); slot (p, 0, milkshake::Sine, tDrive, .8f); slot (p, 1, milkshake::Random, tPitch, .5f, 21.f / 29); slot (p, 2, milkshake::Hit, tMix, -.6f); const auto a = run (x, p, makeShape (Shape::sine, 1), fs, 64), b = run (x, p, makeShape (Shape::sine, 1), fs, 1024); double d = 0, e = 0; for (size_t i = 0; i < x.size(); ++i) { d += std::pow (a.l[i] - b.l[i], 2); e += a.l[i] * a.l[i]; } expect (d / e < 1e-3, "Milkshake: unabhaengig von Blockgroesse", d / e);
         }
         {   // Kein Knacken: schnelles Rechteck auf Mix, Level, Drive, Formant
-            for (int t : { (int) tMix, (int) tLevel, (int) tDrive, (int) tFormant }) { auto p = base; p.mod.offset = .5f; p.mix = .5f; slot (p, 0, milkshake::Square, t, .5f, 11.f / 15); auto o = run (sine (110, fs, 4, .3f), p, flat (0), fs, 128); expect (maxStep (o.l, 9600) < .05, std::string ("Milkshake: klickfrei auf ") + kTargetNames[t], maxStep (o.l, 9600)); }
+            for (int t : { (int) tMix, (int) tLevel, (int) tDrive, (int) tFormant }) { auto p = base; p.mod.offset = .5f; p.mix = .5f; slot (p, 0, milkshake::Square, t, .5f, 21.f / 29); auto o = run (sine (110, fs, 4, .3f), p, flat (0), fs, 128); expect (maxStep (o.l, 9600) < .05, std::string ("Milkshake: klickfrei auf ") + kTargetNames[t], maxStep (o.l, 9600)); }
         }
         {   // Rate: im Takt nur Notenwerte, Kurve bleibt an der Songposition, kein Dauerfeuer durch Hits
             for (int shape : { (int) milkshake::Square, (int) milkshake::Random, (int) milkshake::Dice })
             {
-                PitchForkCore core; auto p = base; p.mod.rateIndex = 8; p.mod.cycleBeats = 1; p.mod.rateNorm = 8 / 12.f; slot (p, 0, shape, tRate, .4f, 5.f / 15); core.prepare (fs, p); std::vector<float> a (32), b (32); double ppq = 0, worst = 0; float last = -1; int changes = 0; std::set<int> used;
+                PitchForkCore core; auto p = base; p.mod.rateIndex = 8; p.mod.cycleBeats = 1; p.mod.rateNorm = 8 / 12.f; slot (p, 0, shape, tRate, .4f, 12.f / 29); core.prepare (fs, p); std::vector<float> a (32), b (32); double ppq = 0, worst = 0; float last = -1; int changes = 0; std::set<int> used;
                 for (int k = 0; k < 12000; ++k) { float* io[2] { a.data(), b.data() }; core.process (io, 2, 32, p, { true, ppq, 120 }); ppq += 32 * 2 / fs; const float u = core.uiTarget[tRate]; const int i = (int) std::lround (u * 12); used.insert (i); if (u != last) ++changes; last = u; const double cyc = ModParams().rateBeats[i], q = (ppq - 8 * 2 / fs) / cyc, e = std::abs ((q - std::floor (q)) - core.uiPhase); worst = std::max (worst, std::min (e, 1 - e) * cyc); }
                 expect (worst < .001, std::string ("Milkshake: Rate bleibt am Takt, ") + milkshake::kShapeNames[shape], worst); expect (used.size() >= 2 && changes < 100, std::string ("Milkshake: Rate springt ruhig, ") + milkshake::kShapeNames[shape], changes);
             }

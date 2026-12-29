@@ -83,7 +83,11 @@ Der Hybrid führt eine Zeitabbildung mit (siehe `HybridEngine.cpp`), damit der I
 
 `Source/dsp/milkshake.h` ist die unveränderte gemeinsame Copycow-Datei. Der Kern wertet sie alle 32 Samples aus. Ziele, die auf das fertig gepitchte Signal wirken (Formant, Drive, Mix, Level), werden um die Latenz verzögert, damit sie im Takt sitzen. Ohne Modulation wird der alte Rechenweg benutzt: 48 Einstellungen lieferten bitgleiche Ergebnisse wie 1.2.1.
 
-Parameter: `mod1Shape`, `mod1Rate`, `mod1Depth`, `mod1Target`, `mod1Sync` und `mod1To<Ziel>` für die Tabelle, jeweils 1 bis 8. Die Reihenfolge der Ziele darf sich nicht ändern, sonst verrutschen Automationen.
+Parameter: `mod1Shape`, `mod1Rate`, `mod1Depth`, `mod1Target`, `mod1Sync`, `mod1On`, `mod1Range` und `mod1To<Ziel>` für die Tabelle, jeweils 1 bis 8. Die Reihenfolge der Ziele darf sich nicht ändern, sonst verrutschen Automationen. Neue eigene Ziele kommen vor MOD1 RATE.
+
+Seit 1.13.0 (Projektversion 4) gibt es 30 statt 16 Notenwerte, und jeder Modulator kann jeden bewegen. `migrateToV4` rechnet ältere Projekte und Presets beim Laden um: `modnRate` bei SYNC, Ziel NEXT RATE und NEXT DEPTH, `modnToNextRate` und `modnToNextDepth`. Gegentest mit 229 Projekten aus 1.12.0: 214 bitgleich. Anders klingen nur Projekte, in denen NEXT RATE einen Modulator im Takt bewegt, weil er durch die längere Liste springt.
+
+Gehäuse der Schublade: `design/schublade.json` und `design/schublade.py`.
 
 ## Bekannte Grenzen
 

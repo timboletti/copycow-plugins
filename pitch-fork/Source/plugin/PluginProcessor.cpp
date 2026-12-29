@@ -103,7 +103,7 @@ void PitchForkProcessor::chooseLook (int n) { look = validLook (n); if (lookFile
 //==============================================================================
 void PitchForkProcessor::clearShake()
 {
-    for (int m = 1; m <= milkshake::kMods; ++m) { setParam (id::mod (m, "Depth"), 0); for (int t = 0; t < kAllTargets; ++t) setParam (id::modTo (m, t), 0); }
+    for (int m = 1; m <= milkshake::kMods; ++m) { setParam (id::mod (m, "Depth"), 0); setParam (id::mod (m, "Range"), 0); for (int t = 0; t < kAllTargets; ++t) setParam (id::modTo (m, t), 0); }
 }
 
 void PitchForkProcessor::mapTarget (int modulator, int target, bool add)
@@ -128,7 +128,7 @@ void PitchForkProcessor::randomiseShake()
     clearShake();
     auto& r = juce::Random::getSystemRandom();
     // Level und Rate bleiben aus dem Topf
-    std::vector<int> pool { tPitch, tDepth, tSmooth, tMutate, tDrift, tPhase, tSpread, tFormant, tDrive, tMix, tNextRate };
+    std::vector<int> pool { tPitch, tDepth, tSmooth, tMutate, tDrift, tPhase, tSpread, tFormant, tDrive, tMix, tHumanize, tSteps, tOffset, tLfoDepth, tModRate + r.nextInt (kMods) };
     for (size_t i = pool.size(); --i > 0;) std::swap (pool[i], pool[(size_t) r.nextInt ((int) i + 1)]);
     const int active = 2 + r.nextInt (4);
     for (int i = 0; i < kMods; ++i)
@@ -144,7 +144,7 @@ void PitchForkProcessor::randomiseShake()
         else if (r.nextFloat() < .35f) depth = -depth;
         const int m = i + 1; setParam (id::mod (m, "On"), 1);
         setParam (id::mod (m, "Shape"), (float) shape); setParam (id::mod (m, "Sync"), sync ? 1.0f : 0.0f);
-        setParam (id::mod (m, "Rate"), sync ? (float) (2 + r.nextInt (12)) / (kNumNotes - 1) : .25f + .45f * r.nextFloat());
+        setParam (id::mod (m, "Rate"), sync ? rateForBeats (kNoteBeatsV1[2 + r.nextInt (12)]) : .25f + .45f * r.nextFloat());
         setParam (id::mod (m, "Target"), (float) target); setParam (id::mod (m, "Depth"), i < active ? depth : 0.0f);
     }
 }
@@ -183,7 +183,7 @@ bool PitchForkProcessor::saveUserPreset (const String& name)
     const auto legal = File::createLegalFileName (name.trim());
     if (legal.isEmpty() || ! userPresetFolder().createDirectory()) return false;
     XmlElement x ("PITCHFORK_PRESET");
-    x.setAttribute ("version", 3);
+    x.setAttribute ("version", 4);
     x.setAttribute ("curve", curveToString (getCurve()));
     for (auto* p : getParameters())
         if (auto* r = dynamic_cast<RangedAudioParameter*> (p); r != nullptr && isPresetParameter (r->paramID))
@@ -196,8 +196,9 @@ bool PitchForkProcessor::saveUserPreset (const String& name)
 
 static int targetIndex (const String& n)
 {
-    const String name = n == "MIX" ? "DRY WET" : n == "LEVEL" ? "GAIN" : n; // so hiessen sie bis 1.5.2
-    for (int i = 0; i < kAllTargets; ++i) if (name == kTargetNames[i]) return i; return -1; }
+    for (int i = 0; i < kAllTargets; ++i) if (n == kTargetNames[i]) return i;
+    return -1;
+}
 
 bool PitchForkProcessor::loadUserPreset (const File& f)
 {
@@ -205,8 +206,10 @@ bool PitchForkProcessor::loadUserPreset (const File& f)
     if (x == nullptr || ! x->hasTagName ("PITCHFORK_PRESET")) return false;
     std::map<String, float> values;
     for (auto* e : x->getChildWithTagNameIterator ("P")) if (const auto v = (float) e->getDoubleAttribute ("v"); std::isfinite (v)) values[e->getStringAttribute ("id")] = v;
-    if (x->getIntAttribute ("version", 1) < 2) migrateFromV1 (values);
-    for (auto* e : x->getChildWithTagNameIterator ("P")) if (e->hasAttribute ("name")) if (const int t = targetIndex (e->getStringAttribute ("name")); t >= 0) values[e->getStringAttribute ("id")] = (float) t;
+    const int version = x->getIntAttribute ("version", 1);
+    if (version < 2) migrateFromV1 (values);
+    for (auto* e : x->getChildWithTagNameIterator ("P")) if (e->hasAttribute ("name")) if (const int t = version < 4 ? oldTargetIndex (e->getStringAttribute ("name")) : targetIndex (e->getStringAttribute ("name")); t >= 0) values[e->getStringAttribute ("id")] = (float) t;
+    if (version < 4) migrateToV4 (values);
     // Was im Preset fehlt (aeltere Version), bekommt den Standardwert: keine Reste der vorigen Einstellung
     for (auto* p : getParameters())
         if (auto* r = dynamic_cast<RangedAudioParameter*> (p); r != nullptr && isPresetParameter (r->paramID))
@@ -223,7 +226,7 @@ void PitchForkProcessor::getStateInformation (MemoryBlock& mb)
     auto t = state.copyState();
     t.setProperty ("curve", curveToString (getCurve()), nullptr);
     t.setProperty ("preset", getPresetName(), nullptr);
-    t.setProperty ("version", 3, nullptr);
+    t.setProperty ("version", 4, nullptr);
     t.setProperty ("shakeOpen", shakeOpen, nullptr); t.setProperty ("look", look, nullptr); t.setProperty ("fields", fields, nullptr);
     for (int m = 1; m <= milkshake::kMods; ++m) t.setProperty ("target" + String (m), state.getParameter (id::mod (m, "Target"))->getCurrentValueAsText(), nullptr); // als Name, falls sich die Liste einmal aendert
     t.setProperty ("w", editorSize.x, nullptr); t.setProperty ("h", editorSize.y, nullptr); t.setProperty ("sizing", 2, nullptr);
@@ -235,11 +238,13 @@ void PitchForkProcessor::setStateInformation (const void* data, int size)
     const auto x = getXmlFromBinary (data, size);
     if (x == nullptr || ! x->hasTagName (state.state.getType())) return;
     auto t = ValueTree::fromXml (*x);
-    if ((int) t.getProperty ("version", 1) < 2)
+    if (const int version = t.getProperty ("version", 1); version < 4)
     {
         std::map<String, float> values;
         for (auto c : t) if (c.hasProperty ("value")) values[c["id"].toString()] = (float) c["value"];
-        migrateFromV1 (values);
+        if (version < 2) migrateFromV1 (values);
+        for (int m = 1; m <= milkshake::kMods; ++m) { const auto key = "target" + String (m); if (const int i = oldTargetIndex (t[key].toString()); i >= 0) values[id::mod (m, "Target")] = (float) i; t.removeProperty (key, nullptr); }
+        migrateToV4 (values);
         for (int i = t.getNumChildren(); --i >= 0;) if (t.getChild (i).hasProperty ("value")) t.removeChild (i, nullptr);
         for (auto& [pid, v] : values) { ValueTree c ("PARAM"); c.setProperty ("id", pid, nullptr); c.setProperty ("value", v, nullptr); t.appendChild (c, nullptr); }
     }

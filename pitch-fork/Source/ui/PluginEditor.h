@@ -28,7 +28,8 @@ private:
     void timerCallback() override { updateLights(); }
     void showPresetMenu(); void showGridMenu(); void stepPreset (int); void askPresetName();
     float raw (const char* pid) const { return proc.state.getRawParameterValue (pid)->load(); }
-    static int heightFor (bool open) { return open ? baseH + 8 + layout::shakeHeight : baseH; }
+    static int widthFor (bool open) { return open ? baseW + layout::shakeGap + layout::shakeWidth : baseW; }   // die Schublade klappt nach rechts auf
+    float scaleNow() const { return (float) getWidth() / (float) widthFor (proc.shakeOpen); }
     float fittingScale (float wanted, bool open) const;
     int valueIndex (const char* pid) const { for (int i = 0; i < values.size(); ++i) if (values[i]->getComponentID() == pid) return i; jassertfalse; return 0; }
 
@@ -43,14 +44,14 @@ private:
     ShakeDrawer drawer; MapOverlay overlay; juce::OwnedArray<hw::Arc> arcs; milkshake::Settings shakeNow;
     static juce::Rectangle<int> mini (int x) { return { x - 16, layout::footerY - 17, 32, 34 }; }
     hw::FooterButton smaller { "Smaller", "Make the window smaller", mini (108) }, larger { "Larger", "Make the window larger", mini (140) }, normalSize { "Size", "Back to the standard size (90 %)", { 42, layout::footerY - 17, 48, 34 } },
-        mod { "Mod", "MILK-SHAKE: eight modulators that move the knobs for you", { 1062, layout::footerY - 28, 112, 56 } };
+        mod { "Mod", "Opens MILK-SHAKE on the right: eight modulators that move the knobs for you", { 1062, layout::footerY - 28, 112, 56 } };
     hw::FooterButton looks[3] { { "Look 1", "Metal", mini (603) }, { "Look 2", "Wood", mini (635) }, { "Look 3", "Cowhide", mini (667) } };
     int shownLook = 0; float closedScale = 0, autoScale = 0;
     juce::OwnedArray<juce::TextButton> lcdButtons;
     juce::TextButton *presetName = nullptr, *grid = nullptr, *undo = nullptr, *redo = nullptr, *tools[3] {};
     float flash = 0; int gridSize = 16;
     std::unique_ptr<juce::AlertWindow> nameWindow;
-    juce::TooltipWindow tooltips { this, 600 };
+    juce::TooltipWindow tooltips { this, 700 };
     copycow::UpdateLamp updates; // immer als letztes
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PitchForkEditor)
 };

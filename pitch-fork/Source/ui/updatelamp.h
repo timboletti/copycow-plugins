@@ -1,7 +1,8 @@
-/*  COPYCOW Update-Lampe, Fassung 1 (28.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Update-Lampe, Fassung 2 (28.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     Schaut hoechstens einmal am Tag auf der Homepage nach, ob es eine neuere Version gibt.
-    Wenn ja: rote Lampe links neben der COPYCOW-Plakette, Klick zeigt die Neuerungen im Display.
+    Die Lampe sitzt immer links neben der COPYCOW-Plakette: dunkel, wenn alles aktuell ist, sonst rot leuchtend.
+    Leuchtet sie, zeigt ein Klick die Neuerungen im Display.
     Laedt und installiert nichts selbst. DOWNLOAD oeffnet nur die Seite des Plugins im Browser.
     Der Audio-Teil des Plugins kommt hier nicht vor. Braucht JUCE 8 oder neuer.
 
@@ -39,7 +40,7 @@ public:
     {
         badge = &badgeComponent; face = pixelFont; slug = folderName; name = shownName; version = currentVersion;
         badge->addMouseListener (this, false);
-        parent.addChildComponent (lamp); parent.addChildComponent (panel);
+        parent.addAndMakeVisible (lamp); parent.addChildComponent (panel);
         setLayout (badgeComponent.getBounds(), display);
         if (auto* c = dynamic_cast<juce::SettableTooltipClient*> (badge.getComponent())) c->setTooltip (name + " " + version);
        #if ! COPYCOW_UPDATES_OFF
@@ -148,7 +149,7 @@ private:
     {
         const auto text = name + " " + version + (hasUpdate() ? " - " + latest + " is out" : juce::String());
         if (auto* c = dynamic_cast<juce::SettableTooltipClient*> (badge.getComponent())) c->setTooltip (text);
-        lamp.setTooltip (text); lamp.setTitle (text); lamp.setVisible (hasUpdate()); panel.repaint();
+        lamp.setTooltip (text); lamp.setTitle (text); lamp.setMouseCursor (hasUpdate() ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); lamp.repaint(); panel.repaint();
     }
 
     void openPage (const char* anchor) { juce::URL (COPYCOW_UPDATES_URL + slug + ".html" + anchor).launchInDefaultBrowser(); }
@@ -171,22 +172,25 @@ private:
     //==============================================================================
     struct Lamp : juce::Component, juce::SettableTooltipClient
     {
-        Lamp (UpdateLamp& u) : owner (u) { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+        Lamp (UpdateLamp& u) : owner (u) {}
         void mouseUp (const juce::MouseEvent& e) override { if (e.mouseWasClicked()) owner.showPanel (! owner.panel.isVisible()); }
         void paint (juce::Graphics& g) override
         {
             using namespace juce;
-            const auto b = getLocalBounds().toFloat(); const auto c = b.getCentre(); const auto R = b.getWidth() * 0.5f, r = R * 0.43f;
+            const auto b = getLocalBounds().toFloat(); const auto c = b.getCentre(); const auto R = b.getWidth() * 0.5f, r = R * 0.43f; const auto on = owner.hasUpdate();
             auto disc = [&] (float rad, Point<float> m = {}) { return Rectangle<float> (rad * 2, rad * 2).withCentre (c + m); };
-            ColourGradient glow (Colour (0xb4ff3c1e), c, Colour (0x00ff3c1e), c.translated (R, 0), true); glow.addColour (0.42, Colour (0x96ff3c1e));
-            g.setGradientFill (glow); g.fillEllipse (b);
+            if (on)
+            {
+                ColourGradient glow (Colour (0xb4ff3c1e), c, Colour (0x00ff3c1e), c.translated (R, 0), true); glow.addColour (0.42, Colour (0x96ff3c1e));
+                g.setGradientFill (glow); g.fillEllipse (b);
+            }
             g.setColour (Colours::black.withAlpha (0.35f)); g.fillEllipse (disc (r * 1.04f, { 0, r * 0.12f }));
             g.setGradientFill (ColourGradient (Colour (0xffb9aaa6), c.translated (-r * 0.6f, -r), Colour (0xff4a3a38), c.translated (r * 0.6f, r), false)); g.fillEllipse (disc (r));
             g.setColour (Colour (0xff3a0f0a)); g.fillEllipse (disc (r * 0.82f));
-            ColourGradient red (Colour (0xffff6a4c), c.translated (-r * 0.2f, -r * 0.3f), Colour (0xffd81c0c), c.translated (r * 0.55f, r * 0.6f), true); red.addColour (0.45, Colour (0xfff5331f));
+            ColourGradient red (Colour (on ? 0xffff6a4c : 0xff74201a), c.translated (-r * 0.2f, -r * 0.3f), Colour (on ? 0xffd81c0c : 0xff2c0806), c.translated (r * 0.55f, r * 0.6f), true); red.addColour (0.45, Colour (on ? 0xfff5331f : 0xff531310));
             g.setGradientFill (red); g.fillEllipse (disc (r * 0.76f));
             Path shine; shine.addCentredArc (c.x, c.y, r * 0.5f, r * 0.5f, 0, -1.25f, -0.25f, true);
-            g.setColour (Colours::white.withAlpha (0.55f)); g.strokePath (shine, PathStrokeType (r * 0.13f, PathStrokeType::curved, PathStrokeType::rounded));
+            g.setColour (Colours::white.withAlpha (on ? 0.55f : 0.3f)); g.strokePath (shine, PathStrokeType (r * 0.13f, PathStrokeType::curved, PathStrokeType::rounded));
         }
         UpdateLamp& owner;
     };

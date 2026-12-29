@@ -16,7 +16,9 @@ struct ModParams
     static constexpr int numRates = 13;
     double rateBeats[numRates] = { 256, 128, 64, 32, 16, 8, 4, 2, 1, .5, .25, .125, .0625 };
     int rateIndex = 6; float rateNorm = .5f;
-    bool rateMoves = false;     // Rate wird gerade moduliert
+    bool rateMoves = false;     // Rate oder Length wird gerade moduliert
+    int length = 1;             // steckt schon in cycleBeats und cycleHz
+    int lfoIndex = 9; float lfoNorm = .5f;   // dasselbe fuer die LFO-Rate
     float phase = 0;            // 0..1
     Trigger trigger = Trigger::host;
     float triggerThreshold = 0.1f;

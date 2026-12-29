@@ -15,7 +15,9 @@ static double noteBeats (int index, double beatsPerBar)
 String id::mod (int m, const char* what) { return "mod" + String (m) + what; }
 String id::modTo (int m, int t)
 {
-    static const char* names[kAllTargets] = { "Pitch", "Depth", "Smooth", "Mutate", "Drift", "Phase", "Spread", "Formant", "Drive", "Mix", "Level", "Rate", "NextRate", "NextDepth" };
+    static const char* names[kAllTargets] = { "Pitch", "Depth", "Smooth", "Mutate", "Drift", "Phase", "Spread", "Formant", "Drive", "Mix", "Level", "Rate",
+        "Fine", "Motion", "Humanize", "Steps", "Attack", "Release", "Length", "Thresh", "Offset", "LfoDepth", "LfoRate" };
+    if (t >= kOwnTargets) return "mod" + String (m) + "ToMOD" + String ((t - kOwnTargets) % milkshake::kMods + 1) + (t < tModDepth ? "RATE" : "DEPTH");
     return "mod" + String (m) + "To" + names[t];
 }
 
@@ -24,7 +26,7 @@ static void addShake (AudioProcessorValueTreeState::ParameterLayout& l)
     using namespace milkshake;
     static constexpr int shapes[kMods] = { Sine, Wander, Hit, milkshake::Random, Wander, Sine, Hit, Dice };
     static constexpr int targets[kMods] = { tDepth, tFormant, tDrive, tMutate, tDrift, tPhase, tMix, tPitch };
-    static constexpr int notes[kMods] = { 2, 1, 8, 5, 2, 3, 8, 8 };
+    static constexpr double beats[kMods] = { 8, 16, 1, 2, 8, 4, 1, 1 };
     StringArray shapeNames, targetNames;
     for (auto* n : kShapeNames) shapeNames.add (n);
     for (auto* n : kTargetNames) targetNames.add (n);
@@ -32,19 +34,26 @@ static void addShake (AudioProcessorValueTreeState::ParameterLayout& l)
         .withValueFromStringFunction ([] (const String& s) { return s.replaceCharacter (',', '.').retainCharacters ("0123456789.-").getFloatValue() * .01f; });
     // Ohne Kenntnis von SYNC zeigt der Host beide Lesarten
     auto rate = AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { const double f = rateHz (v); return String (kNoteNames[noteIndex (v)]) + " | " + String (f, f < 1 ? 2 : 1) + " Hz"; });
+    auto to = [&amount] (int m, int t, int since) { return std::make_unique<AudioParameterFloat> (ParameterID { id::modTo (m, t), since }, "Mod " + String (m) + " to " + String (kTargetNames[t]).toLowerCase(), NormalisableRange<float> (-1, 1), 0.0f, amount); };
     auto group = std::make_unique<AudioProcessorParameterGroup> ("milkshake", "Milk-Shake", "|");
     for (int m = 1; m <= kMods; ++m)
     {
         const auto n = "Mod " + String (m) + " "; const int i = m - 1;
         group->addChild (std::make_unique<AudioParameterChoice> (ParameterID { id::mod (m, "Shape"), 1 }, n + "Shape", shapeNames, shapes[i]));
-        group->addChild (std::make_unique<AudioParameterFloat> (ParameterID { id::mod (m, "Rate"), 1 }, n + "Rate", NormalisableRange<float> (0, 1), (float) notes[i] / (kNumNotes - 1), rate));
+        group->addChild (std::make_unique<AudioParameterFloat> (ParameterID { id::mod (m, "Rate"), 1 }, n + "Rate", NormalisableRange<float> (0, 1), rateForBeats (beats[i]), rate));
         group->addChild (std::make_unique<AudioParameterFloat> (ParameterID { id::mod (m, "Depth"), 1 }, n + "Depth", NormalisableRange<float> (-1, 1), 0.0f, amount));
         group->addChild (std::make_unique<AudioParameterChoice> (ParameterID { id::mod (m, "Target"), 1 }, n + "Target", targetNames, targets[i]));
         group->addChild (std::make_unique<AudioParameterBool> (ParameterID { id::mod (m, "Sync"), 1 }, n + "Sync", true));
-        for (int t = 0; t < kAllTargets; ++t) group->addChild (std::make_unique<AudioParameterFloat> (ParameterID { id::modTo (m, t), 1 }, n + "to " + String (kTargetNames[t]).toLowerCase(), NormalisableRange<float> (-1, 1), 0.0f, amount));
+        for (int t = 0; t <= tRate; ++t) group->addChild (to (m, t, 1));
     }
     // Seit 1.6.0, deshalb am Ende und mit Versionshinweis 2
     for (int m = 1; m <= kMods; ++m) group->addChild (std::make_unique<AudioParameterBool> (ParameterID { id::mod (m, "On"), 2 }, "Mod " + String (m) + " On", true));
+    // Seit 1.13.0
+    for (int m = 1; m <= kMods; ++m)
+    {
+        group->addChild (std::make_unique<AudioParameterChoice> (ParameterID { id::mod (m, "Range"), 3 }, "Mod " + String (m) + " Range", StringArray { "100 %", "200 %", "300 %", "400 %" }, 0));
+        for (int t = tRate + 1; t < kAllTargets; ++t) group->addChild (to (m, t, 3));
+    }
     l.add (std::move (group));
 }
 
@@ -134,6 +143,25 @@ void migrateFromV1 (std::map<String, float>& v)
     for (auto* pid : { id::rate, id::lfoNote }) if (auto n = v.find (pid); n != v.end()) n->second += 3;
 }
 
+int oldTargetIndex (const String& n)
+{
+    static const char* const old[] = { "PITCH", "DEPTH", "SMOOTH", "MUTATE", "DRIFT", "PHASE", "SPREAD", "FORMANT", "DRIVE", "DRY WET", "GAIN", "RATE", "NEXT RATE", "NEXT DEPTH" };
+    const String name = n == "MIX" ? "DRY WET" : n == "LEVEL" ? "GAIN" : n; // so hiessen sie bis 1.5.2
+    for (int i = 0; i < (int) std::size (old); ++i) if (name == old[i]) return i;
+    return -1;
+}
+
+void migrateToV4 (std::map<String, float>& v)
+{
+    for (int m = 1; m <= milkshake::kMods; ++m)
+    {
+        const int next = m % milkshake::kMods; const auto sync = v.find (id::mod (m, "Sync"));
+        if (auto r = v.find (id::mod (m, "Rate")); r != v.end() && (sync == v.end() || sync->second > .5f)) r->second = milkshake::rateFromV1 (r->second);
+        if (auto t = v.find (id::mod (m, "Target")); t != v.end()) if (const int old = roundToInt (t->second); old > tRate) t->second = (float) ((old == tRate + 1 ? tModRate : tModDepth) + next);
+        for (int d = 0; d < 2; ++d) if (auto e = v.find ("mod" + String (m) + (d ? "ToNextDepth" : "ToNextRate")); e != v.end()) { v[id::modTo (m, (d ? tModDepth : tModRate) + next)] = e->second; v.erase (e); }
+    }
+}
+
 ParameterReader::ParameterReader (AudioProcessorValueTreeState& s)
 {
 #define PR_GET(x) x = s.getRawParameterValue (id::x); jassert (x != nullptr);
@@ -145,7 +173,7 @@ ParameterReader::ParameterReader (AudioProcessorValueTreeState& s)
     for (int m = 0; m < milkshake::kMods; ++m)
     {
         auto get = [&s, m] (const char* w) { return s.getRawParameterValue (id::mod (m + 1, w)); };
-        auto& d = mods[m]; d.shape = get ("Shape"); d.rate = get ("Rate"); d.depth = get ("Depth"); d.target = get ("Target"); d.sync = get ("Sync"); d.on = get ("On");
+        auto& d = mods[m]; d.shape = get ("Shape"); d.rate = get ("Rate"); d.depth = get ("Depth"); d.target = get ("Target"); d.sync = get ("Sync"); d.on = get ("On"); d.range = get ("Range");
         for (int t = 0; t < kAllTargets; ++t) d.to[t] = s.getRawParameterValue (id::modTo (m + 1, t));
     }
 }
@@ -157,11 +185,12 @@ void ParameterReader::readShake (milkshake::Settings& out) const
     {
         const auto& d = mods[m]; auto& s = out.slot[m];
         s.shape = jlimit (0, milkshake::kNumShapes - 1, roundToInt (v (d.shape))); s.target = jlimit (0, kAllTargets - 1, roundToInt (v (d.target)));
-        s.sync = v (d.sync) > .5f; s.rate = v (d.rate); s.depth = v (d.depth);
+        s.sync = v (d.sync) > .5f; s.rate = v (d.rate); s.depth = v (d.depth); s.range = 1 + jlimit (0, 3, roundToInt (v (d.range)));
         for (int t = 0; t < kAllTargets; ++t) s.extra[t] = v (d.to[t]);
     }
 }
 
+static const NormalisableRange<float> lfoRange = [] { NormalisableRange<float> r (0.02f, 30); r.setSkewForCentre (2); return r; }();
 static const NormalisableRange<float> freeRange = [] { NormalisableRange<float> r (0.02f, 20); r.setSkewForCentre (1); return r; }();
 
 CoreParams ParameterReader::read (double beatsPerBar) const
@@ -178,7 +207,8 @@ CoreParams ParameterReader::read (double beatsPerBar) const
     m.cycleBeats = noteBeats (i (rate), beatsPerBar) * feels[jlimit (0, 2, i (feel))] * len;
     for (int k = 0; k < ModParams::numRates; ++k) m.rateBeats[k] = noteBeats (k, beatsPerBar);
     m.rateIndex = jlimit (0, ModParams::numRates - 1, i (rate)); m.rateNorm = m.sync ? (float) m.rateIndex / (ModParams::numRates - 1) : (float) freeRange.convertTo0to1 (v (freeRate));
-    m.cycleHz = (double) v (freeRate) / len;
+    m.cycleHz = (double) v (freeRate) / len; m.length = len;
+    m.lfoIndex = jlimit (0, ModParams::numRates - 1, i (lfoNote)); m.lfoNorm = b (lfoSync) ? (float) m.lfoIndex / (ModParams::numRates - 1) : (float) lfoRange.convertTo0to1 (v (lfoRate));
     m.phase = v (phase) / 360.0f;
     m.trigger = (Trigger) i (trigger); m.triggerThreshold = Decibels::decibelsToGain (v (threshold));
     m.loop = b (loop); m.freeze = b (freeze); m.every = 1 << i (every);

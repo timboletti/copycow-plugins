@@ -53,6 +53,7 @@ private:
 struct Arc final : juce::Component
 {
     explicit Arc (const char* layoutID);
+    Arc (juce::Point<float> centre, float radius);
     void set (bool visible, float base, float now);
     void paint (juce::Graphics&) override;
 private:
