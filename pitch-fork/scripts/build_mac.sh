@@ -65,7 +65,43 @@ tail -1 "$BUILD/plugin-tests.txt"
 echo "== Signieren (ad hoc) und verpacken =="
 VST3="$BUILD/mac/PitchFork_artefacts/Release/VST3/$NAME.vst3"
 AU="$BUILD/mac/PitchFork_artefacts/Release/AU/$NAME.component"
-for P in "$VST3" "$AU"; do xattr -cr "$P"; codesign --force --deep --sign - "$P"; codesign --verify --deep --strict "$P"; done
+for P in "$VST3" "$AU"; do
+  xattr -cr "$P"; codesign --force --deep --sign - "$P"; codesign --verify --deep --strict "$P"
+  lipo "$P/Contents/MacOS/$NAME" -verify_arch arm64 x86_64   # Apple Silicon und Intel
+done
+
+echo "== Apples AU-Pruefung (auval) =="
+# macOS prueft nur, was in einem Plug-in-Ordner liegt. Die Kopie liegt dort nur fuer die Dauer der Pruefung.
+# Ohne bestandene Pruefung entsteht kein Installer.
+PROBE="$HOME/Library/Audio/Plug-Ins/Components/$NAME.component"
+probe_weg() { rm -rf "$PROBE"; killall -9 AudioComponentRegistrar 2>/dev/null || true; }
+trap probe_weg EXIT
+trap 'exit 1' INT TERM HUP
+mkdir -p "$(dirname "$PROBE")"; rm -rf "$PROBE"; ditto "$AU" "$PROBE"
+pruefe() { # Name, Aufruf davor. 0 = bestanden, 1 = Fehler, 2 = macOS kennt die AU hier nicht
+  local F="$BUILD/auval-$1.txt" V; shift
+  for V in 1 2 3 4; do   # kurz nach dem Kopieren kennt macOS die AU manchmal noch nicht
+    killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 4
+    if "$@" auval -v aufx Pfrk Copy > "$F" 2>&1 && grep "AU VALIDATION SUCCEEDED" "$F" >/dev/null; then
+      if grep "Component Version:" "$F" >/dev/null && ! grep "Component Version:" "$F" | grep -F "$VERSION" >/dev/null; then
+        grep "Component Version:" "$F"; echo "auval hat eine andere Version geprueft als $VERSION."; return 1
+      fi
+      return 0
+    fi
+    grep -i "didn't find the component" "$F" >/dev/null || { grep -n -i -B3 "error\|fail" "$F" | head -60 || true; tail -40 "$F"; return 1; }
+  done
+  return 2
+}
+if pruefe eigen env; then echo "auval bestanden ($(uname -m))"; else echo "auval NICHT bestanden, es entsteht kein Installer."; exit 1; fi
+if [ "$(uname -m)" = arm64 ] && arch -x86_64 /usr/bin/true 2>/dev/null; then   # Intel-Fassung ueber Rosetta
+  E=0; pruefe intel arch -x86_64 || E=$?
+  case $E in
+    0) echo "auval bestanden (x86_64, ueber Rosetta)";;
+    2) echo "HINWEIS: Die Intel-Fassung liess sich hier nicht pruefen, Rosetta findet die AU nicht.";;
+    *) echo "auval fuer Intel NICHT bestanden, es entsteht kein Installer."; exit 1;;
+  esac
+fi
+probe_weg; trap - EXIT
 rm -rf "$DIST"; mkdir -p "$DIST"
 STAGE=$(mktemp -d)
 mkdir -p "$STAGE/pkg/Library/Audio/Plug-Ins/VST3" "$STAGE/pkg/Library/Audio/Plug-Ins/Components" "$STAGE/zip"
@@ -100,8 +136,6 @@ if [ $INSTALL = 1 ]; then
     [ -e "/Library/Audio/Plug-Ins/$F" ] && echo "HINWEIS: Bitte diese alte Datei selbst loeschen: /Library/Audio/Plug-Ins/$F" || true
   done
   killall -9 AudioComponentRegistrar 2>/dev/null || true
-  echo "== Apples AU-Pruefung =="
-  if auval -v aufx Pfrk Copy > "$BUILD/auval.txt" 2>&1; then echo "auval bestanden"; else echo "ACHTUNG: auval meldet Fehler, siehe build/auval.txt"; fi
 fi
 echo; echo "FERTIG. Dateien zum Weitergeben: $DIST"
 [ $INSTALL = 1 ] && echo "In Ableton: Einstellungen > Plug-Ins > neu scannen." || true
