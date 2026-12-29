@@ -41,8 +41,27 @@ if [ -z "$CMAKE" ]; then
   fi
 fi
 echo "== Update-Lampe bauen (laedt beim ersten Mal JUCE) =="
-"$CMAKE" -S lampe -B "$BUILD/lampe" -DCMAKE_BUILD_TYPE=Release
-"$CMAKE" --build "$BUILD/lampe" --config Release --target updatelamp --parallel "$(sysctl -n hw.ncpu)"
+# Nach macOS-Updates bleiben manchmal unvollstaendige C++-Dateien zurueck ("algorithm file not found").
+# Dann werden die vollstaendigen aus dem SDK vorgezogen, wie bei den anderen Plugins. Nur fuer die Lampe
+# (deshalb die Klammern): Der Compiler fuer den Rest bringt seine eigenen Dateien mit. Am System wird nichts geaendert.
+(
+  HIER_SDK=$(xcrun --show-sdk-path)
+  printf '#include <algorithm>\n#include <cmath>\n#include <string>\nint main() { return (int) std::string().size() + std::max (0, (int) std::floor (0.5)); }\n' > "$BUILD/probe.cpp"
+  compiler_ok() { clang++ -std=c++20 -isysroot "$HIER_SDK" "$BUILD/probe.cpp" -o "$BUILD/probe" >"$BUILD/probe.txt" 2>&1; }
+  if ! compiler_ok; then
+    export CPLUS_INCLUDE_PATH="$HIER_SDK/usr/include/c++/v1" OBJCPLUS_INCLUDE_PATH="$HIER_SDK/usr/include/c++/v1"
+    if compiler_ok; then echo "Die Entwicklerwerkzeuge sind unvollstaendig, das Skript umgeht das."
+    else
+      cat "$BUILD/probe.txt"
+      echo "Die Entwicklerwerkzeuge sind beschaedigt und muessen neu installiert werden. Ins Terminal kopieren:"
+      echo "    sudo rm -rf /Library/Developer/CommandLineTools"
+      echo "    xcode-select --install"
+      exit 1
+    fi
+  fi
+  "$CMAKE" -S lampe -B "$BUILD/lampe" -DCMAKE_BUILD_TYPE=Release
+  "$CMAKE" --build "$BUILD/lampe" --config Release --target updatelamp --parallel "$(sysctl -n hw.ncpu)"
+)
 
 echo "== AU-Vorgaben mit Apples Headern vergleichen =="
 SDK=$(xcrun --show-sdk-path)
