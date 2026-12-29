@@ -1021,8 +1021,21 @@
    ]
   },
   "herd-again": {
-   "version": "1.7.0",
+   "version": "1.8.0",
    "changes": [
+    {
+     "version": "1.8.0",
+     "new": [
+      "LINK is a slider between TIME A and TIME B now: SAME, 3:4, 2:3, GOLD (the echoes never land together) and FLIP (A longer makes B shorter)",
+      "AUTO, a small knob next to each TIME. Left of the middle the time drifts and bends the pitch, right of it the time jumps in time with the song",
+      "TIME goes from 1/64 to 2 bars, with odd values like 5/16 and 7/16. Without SYNC from 10 ms to 4 seconds"
+     ],
+     "fixed": [
+      "No more clicks when echoes are pitched and many notes come in a row. You heard it most in MOON and UFO",
+      "Changing MODE while it plays no longer puts a click on the tape that comes back with every echo",
+      "DUCK, LOW CUT, HIGH CUT and MIX move without a faint crackle, also when MILK-SHAKE pulls at them"
+     ]
+    },
     {
      "version": "1.7.0",
      "new": [
