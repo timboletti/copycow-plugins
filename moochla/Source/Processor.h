@@ -56,7 +56,7 @@ public:
     int bankStart (int b) const { int n = 0; for (int i = 0; i < b; ++i) n += bankSize (i); return n; }
     int numPresets() const { return bankStart (numBanks()); }
     int bankOf (int i) const { int b = 0; while (b + 1 < numBanks() && i >= bankStart (b + 1)) ++b; return b; }
-    void loadPreset (int); void randomise(); void audition() { taste(); }
+    void loadPreset (int); void randomise(); void seed (juce::int64 s) { random.setSeed (s); } void audition() { taste(); }
 
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;

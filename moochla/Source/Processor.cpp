@@ -39,10 +39,10 @@ void MooProcessor::plug (int s, int t) { wire[(size_t) t] = s; if (raw (AmtLoop 
 void MooProcessor::unplug (int t) { wire[(size_t) t] = -1; changed(); }
 
 //==============================================================================
-// Auto Gain. Rechnet im Hintergrund nach, beim Exportieren gleich im Audio-Thread, damit jeder Durchlauf gleich klingt
+// Auto Gain. PRESSURE zaehlt nur bei gespielten Noten mit: Ring und festgehaltener LOOP haben keinen Finger. Rechnet im Hintergrund nach, beim Exportieren gleich im Audio-Thread, damit jeder Durchlauf gleich klingt
 MooProcessor::Job MooProcessor::job() const
 {
-    Job j; j.p = sound(); j.p.level = .75; j.seq = pSeq->load() > .5f; j.loop = ! j.seq && pLoop->load() > .5f; for (size_t k = 0; k < kFaders; ++k) { const int w = wire[k].load(); if (w == SLoop || (w == SPress && ! j.seq)) j.w[k] = roundToInt (raw (AmtLoop + w) * (w == SLoop ? 100 : 130) * reach ((int) k)); } if (j.seq) { j.r = ring(); j.r.shift = shiftNote.load(); } if (j.seq || j.loop) j.step = speedBeats (raw (Speed), j.seq) * 60 / bpmNow.load(); j.note = last.load(); return j;
+    Job j; j.p = sound(); j.p.level = .75; j.seq = pSeq->load() > .5f; j.loop = ! j.seq && pLoop->load() > .5f; for (size_t k = 0; k < kFaders; ++k) { const int w = wire[k].load(); if (w == SLoop || (w == SPress && ! j.seq && ! j.loop)) j.w[k] = roundToInt (raw (AmtLoop + w) * (w == SLoop ? 100 : 130) * reach ((int) k)); } if (j.seq) { j.r = ring(); j.r.shift = shiftNote.load(); } if (j.seq || j.loop) j.step = speedBeats (raw (Speed), j.seq) * 60 / bpmNow.load(); j.note = last.load(); return j;
 }
 void MooProcessor::measure (const Job& j)
 {
