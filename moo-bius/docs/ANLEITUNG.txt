@@ -1,9 +1,12 @@
-COPYCOW MOO-BIUS 1.3.0
+COPYCOW MOO-BIUS 1.4.0
 What goes around cows around
 
 INSTALLIEREN
-"CC MOO-BIUS 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
-Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+"CC MOO-BIUS 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+im Effekt-Slot unter Audio Units, COPYCOW. Auf einer Monospur in Logic "Mono->Stereo"
+waehlen, sonst bleibt es mono. TUNE mit MIDI-Noten spielen geht nur in der VST3.
+Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT

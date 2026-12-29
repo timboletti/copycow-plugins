@@ -76,11 +76,14 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout& l) const override
     {
-        const auto o = l.getMainOutputChannelSet(); return (o == juce::AudioChannelSet::stereo() || o == juce::AudioChannelSet::mono()) && l.getMainInputChannelSet() == o;
+        const auto o = l.getMainOutputChannelSet(), i = l.getMainInputChannelSet(); const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
+        if (wrapperType == wrapperType_AudioUnit && i == mono && o == stereo) return true;   // Monospur in Logic: mono hinein, breit heraus. Nur in der AU, die VST3 bleibt wie sie war
+        return (o == stereo || o == mono) && i == o;
     }
     void processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) override
     {
         juce::ScopedNoDenormals noDenormals; const int total = audio.getNumSamples(); if (total == 0 || audio.getNumChannels() == 0) { for (const auto e : midi) midiEvent (e.getMessage()); midi.clear(); return; } auto event = midi.cbegin();
+        if (getMainBusNumInputChannels() == 1 && audio.getNumChannels() > 1) audio.copyFrom (1, 0, audio, 0, 0, total);
         double bpm = 120, ppq = 0; bool playing = false;
         if (auto* ph = getPlayHead()) if (auto p = ph->getPosition())
         {
@@ -161,7 +164,7 @@ public:
     void getStateInformation (juce::MemoryBlock& data) override
     {
         auto s = apvts.copyState(); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr);
-        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("cows", cows == 1, nullptr); s.setProperty ("shake", 2, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
+        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); if (cows >= 0) s.setProperty ("cows", cows == 1, nullptr); s.setProperty ("shake", 2, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
         if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
     }
     void setStateInformation (const void* data, int size) override
@@ -170,7 +173,7 @@ public:
         auto s = juce::ValueTree::fromXml (*xml); convert (s); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern koennen sich aendern
         dirty = s.getProperty ("dirty", false);
-        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); cows = s.getProperty ("cows", true) ? 1 : 0; sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
+        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); cows = s.hasProperty ("cows") ? ((bool) s["cows"] ? 1 : 0) : -1; sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }

@@ -12,7 +12,7 @@ String tipFor (const String& n)
     static const std::map<String, String> h {
         { "TWIST", "Picks the effect. Click for the next one, drag with Shift to stop anywhere in between." }, { "SPEED", "Middle stands still, right rises, left falls, forever. The further out, the faster. Double-click resets it." },
         { "FEEDBACK", "Feeds the effect back into itself: from soft to singing. Double-click resets it." }, { "MIX", "Your dry sound against the effect. PHASE and FLANGE are deepest in the middle." },
-        { "WIDE", "The right side goes its own way, fully up it runs backwards. At RING it is tuned higher instead. 0 is off." }, { "TUNE", "The pitch where the effect sits. In notes, only PHASE slides freely. MIDI notes tune it too." },
+        { "WIDE", "The right side goes its own way, fully up it runs backwards. At RING it is tuned higher instead. 0 is off." }, { "TUNE", String ("The pitch where the effect sits. In notes, only PHASE slides freely.") + String (PluginHostType::getPluginLoadedAs() == AudioProcessor::wrapperType_AudioUnit ? "" : " MIDI notes tune it too.") },
         { "FOLLOW", "The louder you play, the more the effect moves. 0 is off." }, { "DRUNK", "Speed and pitch stagger around, left and right on their own. 0 is sober." },
         { "STONED", "The movement gets stuck now and then and the sound goes dark. 0 is sober." }, { "SPACED OUT", "Echoes jump from side to side and run through the effect again each time. SYNC puts them in time. 0 is off." },
         { "PHASE", "Endless phaser: soft notches that climb or fall and never arrive." }, { "FLANGE", "Endless flanger, tuned to a note. With a lot of FEEDBACK it rings like a string." },

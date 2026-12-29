@@ -1,8 +1,10 @@
 # CC MOO-BIUS
 
-Phaser, Flanger, Frequency Shifter und Ringmodulator in einer Kette (VST3, macOS). TWIST faehrt stufenlos hindurch.
+Phaser, Flanger, Frequency Shifter und Ringmodulator in einer Kette (VST3 und AU, macOS). TWIST faehrt stufenlos hindurch.
 
-- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
+- Bauen: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`. Besteht die AU Apples `auval` nicht, bricht der Bau ab und es entsteht kein Installer
+- AU: normaler Effekt, `aufx Mbiu Cpcw`, obwohl das Plugin MIDI-Noten annimmt (Tim, 29.12.2026). `aumf` zeigt Logic nur im Instrument-Slot, der Ton muesste per Side Chain hinein. TUNE spielt man deshalb nur in der VST3 mit Noten. Codes, Bundle-ID und Parameter-IDs nie aendern. Ein zusaetzlicher `aumf`-Eintrag waere spaeter moeglich
+- Mono hinein, Stereo heraus gibt es nur in der AU (`isBusesLayoutSupported`), damit die VST3 sich nicht aendert
 - `Source/Engine.h`: Klang. Allpass-Kette, Kamm-Delay, Frequency Shifter und Rueckkopplung liegen fest hintereinander, jede Zone macht nur einen Teil davon wirksam. Es wird nirgends zwischen Effekten ueberblendet. Eine Verschiebung um 0,2 Hz ergibt den endlosen Phaser (Barberpole), 5 bis 150 Hz den Shifter, hoch und runter zugleich den Ringmodulator
 - Unter 60 kHz laeuft die Kette doppelt so schnell, damit sich beim Verschieben nichts spiegelt. Das kostet 49 Samples Latenz, sie werden der DAW gemeldet und das Original wird mitverzoegert
 - Die Rueckkopplung liest auf der Note von TUNE. Wiederholungen gibt es nur bei SPACED OUT, mit SYNC im Takt

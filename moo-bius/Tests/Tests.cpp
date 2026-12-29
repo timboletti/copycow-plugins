@@ -1,3 +1,4 @@
+#include <set>
 #include "CowTests.h"
 #include <juce_dsp/juce_dsp.h>
 using namespace moo; using MP = MooProcessor;
@@ -81,6 +82,37 @@ int main (int argc, char** argv)
             const auto t0 = Time::getMillisecondCounterHiRes(); for (int i = 0; i < 10; ++i) snap (*s); std::cout << "      Ein Bild: " << String ((Time::getMillisecondCounterHiRes() - t0) / 10, 1) << " ms\n";
         }
         p.modOpen = false;
+    }
+    {   // Was Apples auval mit der AU macht: jede Abtastrate, krumme Blockgroessen, alle Kanalwege, Regler an den Anschlaegen, Reset mittendrin, Zustand sichern
+        AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_AudioUnit); MooProcessor a; AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_VST3); MooProcessor v; AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_Undefined);
+        auto way = [] (int i, int o) { AudioProcessor::BusesLayout l; l.inputBuses.add (i == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); l.outputBuses.add (o == 1 ? AudioChannelSet::mono() : AudioChannelSet::stereo()); return l; };
+        CHECK (a.checkBusesLayoutSupported (way (1, 2)) && ! a.checkBusesLayoutSupported (way (2, 1)), "AU: Mono hinein, Stereo heraus"); CHECK (! v.checkBusesLayoutSupported (way (1, 2)) && v.checkBusesLayoutSupported (way (2, 2)) && v.checkBusesLayoutSupported (way (1, 1)), "VST3: Kanaele wie bisher");
+        bool good = true, loud = true, wide = true, kept = true; float least = 9; Random r (7);
+        for (double rate : { 11025.0, 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (auto io : { std::pair<int, int> { 1, 1 }, { 1, 2 }, { 2, 2 } }) for (int block : { 1, 64, 137, 512, 4096 })
+        {
+            good &= a.setBusesLayout (way (io.first, io.second)); a.setRateAndBufferSizeDetails (rate, block); a.prepareToPlay (rate, block); for (auto* q : a.getParameters()) q->setValueNotifyingHost (q->getDefaultValue()); a.loadPreset (0); a.setParam ("wide", 0.8f);   // Preset 0 ist mit Absicht fast mono
+            float m = 0, side = 0; const int todo = block == 1 ? 4000 : jmax (8, (int) (rate / 3) / block); double ph = 0;
+            for (int i = 0; i < todo; ++i)
+            {
+                if (i == todo / 2) a.prepareToPlay (rate, block);
+                if (i > todo / 2) for (auto* q : a.getParameters()) if (r.nextInt (40) == 0) q->setValueNotifyingHost (r.nextInt (3) == 0 ? r.nextFloat() : (float) r.nextInt (2));
+                AudioBuffer<float> b (io.second, block); for (int c = 0; c < io.second; ++c) for (int k = 0; k < block; ++k) b.setSample (c, k, c < io.first ? 0.3f * (float) std::sin (ph + k * 2764.6 / rate) : 7.0f); ph += block * 2764.6 / rate;   // der leere Kanal enthaelt Muell
+                MidiBuffer mb; a.processBlock (b, mb); for (int c = 0; c < io.second; ++c) for (int k = 0; k < block; ++k) { const float x = b.getSample (c, k); good &= std::isfinite (x) && std::abs (x) < 16; if (i < todo / 2) { m = jmax (m, std::abs (x)); if (c == 1) side = jmax (side, std::abs (x - b.getSample (0, k))); good &= std::abs (x) < 3; } }
+            }
+            loud &= m > 0.01f; if (io.second == 2 && block > 1) { least = jmin (least, side); wide &= side > 0.01f; }
+        }
+        CHECK (good, "AU: alle Abtastraten, Blockgroessen und Kanalwege liefern saubere Werte"); CHECK (loud, "AU: ueberall kommt Ton"); CHECK (wide, "AU: auch aus Mono wird es breit (" << least << ")");
+        {   // Mono hinein klingt genau wie Stereo mit zwei gleichen Seiten
+            MooProcessor o; a.setBusesLayout (way (1, 2)); for (auto* q : { &a, &o }) { q->setRateAndBufferSizeDetails (48000, 512); q->loadPreset (3); q->prepareToPlay (48000, 512); } float d = 0; double ph = 0;
+            for (int i = 0; i < 100; ++i) { AudioBuffer<float> x (2, 512), y (2, 512); for (int k = 0; k < 512; ++k) { const float s = 0.3f * (float) std::sin (ph += 0.03); x.setSample (0, k, s); x.setSample (1, k, 9); y.setSample (0, k, s); y.setSample (1, k, s); } MidiBuffer mb; a.processBlock (x, mb); o.processBlock (y, mb); for (int c = 0; c < 2; ++c) for (int k = 0; k < 512; ++k) d = jmax (d, std::abs (x.getSample (c, k) - y.getSample (c, k))); }
+            CHECK (d < 1.0e-6f, "AU: Mono hinein klingt wie zwei gleiche Seiten (" << d << ")");
+        }
+        for (int t = 0; t < 5; ++t) { for (auto* q : a.getParameters()) q->setValueNotifyingHost (r.nextFloat()); MemoryBlock mb; a.getStateInformation (mb); MooProcessor o; o.setStateInformation (mb.getData(), (int) mb.getSize()); for (int i = 0; i < a.getParameters().size(); ++i) { auto* q = dynamic_cast<RangedAudioParameter*> (a.getParameters()[i]); auto* w = dynamic_cast<RangedAudioParameter*> (o.getParameters()[i]); kept &= std::abs (q->convertFrom0to1 (q->getValue()) - w->convertFrom0to1 (w->getValue())) < 1.0e-4f; } }
+        CHECK (kept, "AU: gesicherter Zustand kommt vollstaendig zurueck");
+        std::set<int> nums; std::set<String> names; for (auto* q : a.getParameters()) { nums.insert (static_cast<AudioProcessorParameterWithID*> (q)->paramID.hashCode()); names.insert (q->getName (64)); } CHECK ((int) nums.size() == a.getParameters().size(), "AU: jeder Parameter hat eine eigene Nummer (" << nums.size() << ")"); CHECK ((int) names.size() == a.getParameters().size(), "AU: und einen eigenen Namen");
+    }
+    {   // COWS bleibt offen, solange das Fenster nie auf war, danach kommt die Wahl zurueck
+        MooProcessor a, o; MemoryBlock mb; a.getStateInformation (mb); o.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (a.cows == -1 && o.cows == -1, "COWS: ungeoeffnetes Projekt schaltet die Kuehe nicht ab"); bool ok = true; for (int k : { 0, 1 }) { a.cows = k; a.getStateInformation (mb); o.setStateInformation (mb.getData(), (int) mb.getSize()); ok &= o.cows == k; } CHECK (ok, "COWS: die Wahl steht im Projekt");
     }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

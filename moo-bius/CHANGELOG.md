@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+- On a mono track in Logic Pro, choose Mono to Stereo to get the full width
+### Fixed
+- The cows no longer go missing when a project was saved before the window had been opened
+
 ## 1.3.0 (2026-12-29)
 ### New
 - DRUNK, STONED and SPACED OUT are knobs now, each with its own amount, instead of three switches sharing one AMOUNT. MILK-SHAKE can move each one on its own
