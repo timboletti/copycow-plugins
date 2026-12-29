@@ -134,6 +134,12 @@ def herde(basis, hier, dort_, neuer):
         o.append(kopf + ''.join(x for _, x in K) + h[j:])
     return ''.join(o)
 
+KN = r"var KN = \{ (.*?) \};"
+def taster(x, neuer):
+    """Die Zeile KN in seite.js (wo die LOOKS-Taster auf den Bildern sitzen), je Plugin zusammengefuehrt"""
+    L = [re.findall(r"'([a-z-]+)': (\[\[.*?\], [\d.]+\])", re.search(KN, y)[1]) for y in x]
+    return 'var KN = { ' + ', '.join(f"'{k}': {y}" for k, y in je_stueck(*L, neuer)) + ' };'
+
 def einig(seite):
     """Loest Scheinkonflikte. Je Plugin gewinnt die neuere Version, die Pruefsummen ?v= und updates.json entstehen ohnehin neu"""
     v = [dict(re.findall(r"'([a-z-]+)': \{ version: '([\d.]+)'", git(seite, 'show', f'{x}:js/downloads.js').stdout)) for x in ('HEAD', 'MERGE_HEAD')]
@@ -147,6 +153,13 @@ def einig(seite):
             L = [re.findall(r"^  '([a-z-]+)': (\{.*?\}),?$", y, re.M) for y in x]
             a, e = x[1].index("  '" + L[1][0][0]), x[1].rindex(L[1][-1][1]) + len(L[1][-1][1])
             HP.schreib(f'{seite}/{f}', x[1][:a] + ',\n'.join(f"  '{k}': {y}" for k, y in je_stueck(*L, dort)) + x[1][e:])
+        elif f == 'js/seite.js':
+            x = [git(seite, 'show', f':{i}:{f}').stdout for i in '123']; k = taster(x, dort)
+            with tempfile.TemporaryDirectory() as T:
+                for i, y in zip('123', x): HP.schreib(f'{T}/{i}', re.sub(KN, lambda m: k, y, count=1))
+                m = subprocess.run(['git', 'merge-file', '-p', f'{T}/2', f'{T}/1', f'{T}/3'], capture_output=True)
+            if m.returncode: return False
+            HP.schreib(f'{seite}/{f}', m.stdout.decode('utf8'))
         elif f.endswith('.html'):
             t = fein(seite, f, dort)
             if t is None: return False
@@ -159,6 +172,7 @@ def einig(seite):
     x = alt('js/downloads.js'); L = [re.findall(r"^  '([a-z-]+)': (\{.*?\}),?$", y, re.M) for y in x]
     a, e = x[1].index("  '" + L[1][0][0]), x[1].rindex(L[1][-1][1]) + len(L[1][-1][1])
     HP.schreib(f'{seite}/js/downloads.js', x[1][:a] + ',\n'.join(f"  '{k}': {y}" for k, y in je_stueck(*L, dort)) + x[1][e:])
+    k = taster(alt('js/seite.js'), dort); HP.schreib(f'{seite}/js/seite.js', re.sub(KN, lambda m: k, HP.lies(f'{seite}/js/seite.js'), count=1))
     for p in v[0]:
         if dort(p) < 0: git(seite, 'checkout', 'HEAD', '--', f'{p}.html', *git(seite, 'ls-files', f'img/echt/{p}.webp', f'img/echt/{p}-*.webp').stdout.split())
     W = [re.search(WEIDE, y, re.S) for y in alt('ochs.html')]
