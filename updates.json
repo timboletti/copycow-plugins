@@ -765,8 +765,21 @@
    ]
   },
   "lactic-acid": {
-   "version": "1.7.0",
+   "version": "1.9.0",
    "changes": [
+    {
+     "version": "1.9.0",
+     "new": [
+      "WHEY, a sixth CHARACTER: clear and bright, with a filter that lets the highs through. Every BEST BEFORE unit opens it differently",
+      "Three presets with WHEY: CLEAR WHEY, CURDS AND WHEY, WHEY OUT"
+     ]
+    },
+    {
+     "version": "1.8.0",
+     "new": [
+      "SNAP, next to DRIVE: a quick kick at the start of every note, so the line bites next to a kick drum. Slides stay smooth, 0 sounds exactly as before"
+     ]
+    },
     {
      "version": "1.7.0",
      "new": [
