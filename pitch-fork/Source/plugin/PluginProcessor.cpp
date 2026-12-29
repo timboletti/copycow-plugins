@@ -60,7 +60,10 @@ void PitchForkProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
             if (const auto s = pos->getTimeSignature(); s && s->numerator > 0 && s->denominator > 0) beatsPerBar.store (4.0 * s->numerator / s->denominator, std::memory_order_relaxed);
             if (const auto q = pos->getPpqPosition(); q && pos->getIsPlaying()) { t.playing = true; t.ppq = *q; }
         }
+    auto peak = [&buffer, n] (std::atomic<float>& a, int chans) { float v = a.load (std::memory_order_relaxed); for (int c = 0; c < chans; ++c) v = jmax (v, buffer.getMagnitude (c, 0, n)); a.store (v, std::memory_order_relaxed); };
+    peak (meterIn, jmin (2, outs));
     core.process (buffer.getArrayOfWritePointers(), jmin (2, outs), n, currentParams(), t);
+    peak (meterOut, jmin (2, outs));
     freePpq = t.ppq + n * t.bpm / 60.0 / getSampleRate();
 }
 
@@ -128,7 +131,7 @@ void PitchForkProcessor::randomiseShake()
     clearShake();
     auto& r = juce::Random::getSystemRandom();
     // Level und Rate bleiben aus dem Topf
-    std::vector<int> pool { tPitch, tDepth, tSmooth, tMutate, tDrift, tPhase, tSpread, tFormant, tDrive, tMix, tHumanize, tSteps, tOffset, tLfoDepth, tModRate + r.nextInt (kMods) };
+    std::vector<int> pool { tPitch, tDepth, tSmooth, tMutate, tDrift, tPhase, tSpread, tFormant, tDrive, tMix, tHumanize, tSteps, tOffset, tLfoDepth, tDrunk, tStoned, tSpaced, tModRate + r.nextInt (kMods) };
     for (size_t i = pool.size(); --i > 0;) std::swap (pool[i], pool[(size_t) r.nextInt ((int) i + 1)]);
     const int active = 2 + r.nextInt (4);
     for (int i = 0; i < kMods; ++i)

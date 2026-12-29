@@ -92,8 +92,12 @@ public:
     bool hitTest (int, int) override;          // in der Schublade nur RATE und DEPTH
     int targetAt (juce::Point<float>) const;   // -1 = daneben
     std::function<void()> onDone;
+    /** Ziele im Display, je nachdem ob die MORE-Seite offen ist. Die Stelle von MORE bleibt klickbar. */
+    struct Field { int target; juce::Rectangle<float> area; };
+    void setFields (std::vector<Field> f, bool pageOpen, juce::Rectangle<float> more) { fields = std::move (f); page = pageOpen; moreArea = more; hover = -1; repaint(); }
 private:
     PitchForkProcessor& proc;
     struct Spot { int target; juce::Point<float> centre; float radius, gap, reach; };
+    std::vector<Field> fields; bool page = false; juce::Rectangle<float> moreArea;
     std::vector<Spot> spots; int modulator = 0, hover = -1;
 };

@@ -124,7 +124,7 @@ String ShakeScreen::tipAt (Point<float> p) const
 {
     static const char* const shapes[] = { "Smooth wave up and down.", "Straight up and down.", "Rises, then jumps back.", "Falls, then jumps back.", "Jumps between two values.", "Jumps to a new random value every time.", "Wanders smoothly between random values.", "Follows the volume of the input: loud pushes it up.", "Jumps up when the curve starts over, then falls back.", "Rolls a new value each time the curve starts over." };
     static const char* const own[] = { "Moves the pitch in semitones: a whole octave up and down at 100 %.", "How strongly the curve bends the pitch.", "How round the corners of the curve are.", "How much the curve is warped.", "How much the pitch wanders like an old tape.", "Shifts the curve against the beat.", "Detune between left and right.", "Smaller or bigger voice.", "Saturation.", "Balance of original and pitched signal.", "Output level.", "Length of one pass of the curve.",
-        "Fine tuning, up to one semitone.", "All pitch movement at once.", "Small differences from pass to pass.", "Chance of random jumps.", "How slowly the pitch leaves the original note.", "How slowly the pitch returns.", "Stretches the curve, x1 to x8.", "Level that restarts the curve. Only works with RETRIGGER on AUDIO.", "How much later the right side follows.", "Strength of the LFO next to the curve.", "Speed of the LFO next to the curve." };
+        "Fine tuning, up to one semitone.", "All pitch movement at once.", "Small differences from pass to pass.", "Chance of random jumps.", "How slowly the pitch leaves the original note.", "How slowly the pitch returns.", "Stretches the curve, x1 to x8.", "Level that restarts the curve. Only works with RETRIGGER on AUDIO.", "How much later the right side follows.", "Strength of the LFO next to the curve.", "Speed of the LFO next to the curve.", "Staggers and misses the note.", "Late, saggy and dull.", "Octave jumps, left and right drift apart." };
     static_assert (std::size (own) == (size_t) kOwnTargets && std::size (shapes) == (size_t) ms::kNumShapes);
     if (waiting >= 0) return {};
     auto target = [] (int t) { return t < kOwnTargets ? String (own[t]) : t < tModDepth ? "Speed of modulator " + String (t - tModRate + 1) + "." : "Depth of modulator " + String (t - tModDepth + 1) + "."; };
@@ -257,12 +257,8 @@ void ShakeDrawer::tick (const ms::Settings& s, bool changed, bool bypassed)
 //==============================================================================
 MapOverlay::MapOverlay (PitchForkProcessor& p) : proc (p)
 {
-    static const char* const ids[] = { id::depth, id::smoothing, id::mutate, id::drift, id::phase, id::stereoSpread, id::formant, id::drive, id::mix, id::gain, id::rate,
-        id::fine, id::motion, id::humanize, id::stepChance, id::attack, id::release, id::length, id::threshold, id::stereoOffset, id::lfoDepth, id::lfoRate }; // Reihenfolge wie ModTarget ab tDepth
-    static_assert (std::size (ids) == (size_t) kOwnTargets - tDepth);
-    auto add = [this] (int t, const char* pid) { const auto& c = hw::control (pid); const bool small = c.r < 30; spots.push_back ({ t, { c.x, c.y }, c.r, small ? 2.0f : 6.0f, small ? 3.5f : 9.0f }); }; // kleine Regler stehen dicht
-    for (int i = 0; i < (int) std::size (ids); ++i) add (tDepth + i, ids[i]);
-    add (tDepth, id::range); // Range wirkt genau wie Depth
+    for (auto [t, pid] : { std::pair<int, const char*> (tPitch, id::range), { tSmooth, id::smoothing }, { tRate, id::rate }, { tFormant, id::formant }, { tDrive, id::drive }, { tDrunk, id::drunk }, { tStoned, id::stoned }, { tSpaced, id::spaced },
+        { tMutate, id::mutate }, { tOffset, id::stereoOffset }, { tSpread, id::stereoSpread }, { tMix, id::mix }, { tLevel, id::gain } }) { const auto& c = hw::control (pid); spots.push_back ({ t, { c.x, c.y }, c.r, 3, 5 }); }
     const float x = layout::width + layout::shakeGap;
     for (int i = 0; i < ms::kMods; ++i)
     {
@@ -273,12 +269,13 @@ MapOverlay::MapOverlay (PitchForkProcessor& p) : proc (p)
 }
 
 void MapOverlay::begin (int m) { modulator = m; hover = -1; setVisible (true); toFront (false); if (isShowing()) grabKeyboardFocus(); repaint(); }
-bool MapOverlay::hitTest (int x, int y) { return x < layout::width || targetAt (Point<int> (x, y).toFloat()) >= 0; }
+bool MapOverlay::hitTest (int x, int y) { const auto p = Point<int> (x, y).toFloat(); return ! moreArea.contains (p) && (x < layout::width || targetAt (p) >= 0); }
 
 int MapOverlay::targetAt (Point<float> p) const
 {
     for (auto& s : spots) if (s.centre.getDistanceFrom (p) <= s.radius + s.reach) return s.target;
-    return hw::rect (layout::screen).contains (p) ? (int) tPitch : -1;
+    for (auto& f : fields) if (f.area.contains (p)) return f.target;
+    return ! page && hw::rect (layout::screen).withTrimmedTop (32).withTrimmedBottom (33).contains (p) ? (int) tPitch : -1;
 }
 
 void MapOverlay::paint (Graphics& g)
@@ -290,10 +287,11 @@ void MapOverlay::paint (Graphics& g)
     g.setColour (Colours::black.withAlpha (.5f)); g.fillPath (dim);
     auto ring = [&] (const Path& p, int t, float scale) { const auto c = std::abs (ms::amount (slot, t)) >= .004f ? colours::dot : colours::curveGlow; if (hover == t) { g.setColour (c.withAlpha (.2f)); g.fillPath (p); } g.setColour (c.withAlpha (.3f)); g.strokePath (p, PathStrokeType ((hover == t ? 11.0f : 8.0f) * scale)); g.setColour (c); g.strokePath (p, PathStrokeType (hover == t ? 4.0f : 2.5f)); };
     for (auto& s : spots) { Path p; p.addEllipse (round (s, s.gap)); ring (p, s.target, s.gap < 4 ? .7f : 1.0f); }
-    { Path p; p.addRectangle (screen.reduced (3)); ring (p, tPitch, 1); }
-    const auto bar = screen.withTop (screen.getBottom() - 40).reduced (10, 6); g.setColour (violetDark.withAlpha (.95f)); g.fillRect (bar);
+    if (! page) { Path p; p.addRectangle (screen.withTrimmedTop (32).withTrimmedBottom (33).reduced (3)); ring (p, tPitch, 1); }
+    for (auto& f : fields) { Path p; p.addRectangle (f.area); ring (p, f.target, .5f); }
+    const auto bar = screen.withHeight (32); g.setColour (violetDark); g.fillRect (bar);
     g.setFont (CopycowLook::font (20)); g.setColour (colours::dot); g.drawText ("MOD " + String (modulator + 1), bar.reduced (12, 0), Justification::centredLeft);
-    g.setColour (colours::curve); g.drawText (hover >= 0 ? String ("-> ") + kTargetNames[hover] + (hover == tDepth ? " (SAME AS RANGE)" : "") : String ("CLICK A GLOWING KNOB, OR THIS DISPLAY FOR PITCH"), bar.reduced (12, 0).withTrimmedLeft (60), Justification::centredLeft);
+    g.setColour (colours::curve); g.drawText (hover >= 0 ? String ("-> ") + kTargetNames[hover] + "" : String (page ? "CLICK A GLOWING KNOB OR SLIDER" : "CLICK A GLOWING KNOB. MORE HAS THE REST"), bar.reduced (12, 0).withTrimmedLeft (60), Justification::centredLeft);
     g.setColour (colours::name); g.drawText ("SHIFT ADDS   ESC CANCELS", bar.reduced (12, 0), Justification::centredRight);
 }
 

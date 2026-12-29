@@ -93,7 +93,7 @@ void PitchForkCore::prepare (double sr, const CoreParams& p)
     smoothFast = 1.0f - std::exp (-1.0f / (float) (0.003 * fs));
     xfadeLen = (int) (0.02 * fs);
     smooth = 1.0f - std::exp (-1.0f / (float) (0.01 * fs));
-    mix = p.mix; gain = p.gain;
+    mix = p.mix; gain = p.gain; dull = p.mod.stoned; for (auto& c : dullState) for (auto& s : c) s = 0;
     active = next = slotFor (p, p.mod.stereoPhase == 0 && p.mod.stereoSpread == 0);
     warm = xfade = 0;
     latencyNow = latencyOf (active);
@@ -101,7 +101,7 @@ void PitchForkCore::prepare (double sr, const CoreParams& p)
 
 void PitchForkCore::reset()
 {
-    mod.reset(); formant.reset(); drive.reset(); driveHQ.reset(); for (auto& q : dryHQ) q.clear(); ranPlain = true; ranHQ = false; shake.reset(); hitNext = false; follow = 0; shakeTail = 0;
+    mod.reset(); formant.reset(); drive.reset(); driveHQ.reset(); for (auto& q : dryHQ) q.clear(); ranPlain = true; ranHQ = false; shake.reset(); hitNext = false; follow = 0; shakeTail = 0; for (auto& c : dullState) for (auto& s : c) s = 0;
     for (auto& r : late) r.clear();
     active = next;
     warm = xfade = 0;
@@ -124,7 +124,7 @@ bool PitchForkCore::shakeActive (const milkshake::Settings& s)
 // Reglerweg je Ziel, gleiche Kennlinie wie die Parameter der Oberflaeche
 struct TargetRange { float lo, hi, centre; };
 static constexpr TargetRange targetRange[kOwnTargets] = { { -1, 1, 0 }, { -1, 1, 0 }, { 0, 500, 50 }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { -12, 12, 0 }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { -24, 12, -6 }, { 0, 1, 0.5f },
-    { -1, 1, 0 }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1000, 100 }, { 0, 2000, 200 }, { 1, 8, 4.5f }, { -60, 0, -30 }, { 0, 0.5f, 0.25f }, { 0, 1, 0.5f }, { 0, 1, 0.5f } };
+    { -1, 1, 0 }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1000, 100 }, { 0, 2000, 200 }, { 1, 8, 4.5f }, { -60, 0, -30 }, { 0, 0.5f, 0.25f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f }, { 0, 1, 0.5f } };
 static float toNorm (const TargetRange& r, float v)
 {
     const float x = std::clamp ((v - r.lo) / (r.hi - r.lo), 0.0f, 1.0f), c = (r.centre - r.lo) / (r.hi - r.lo);
@@ -176,7 +176,7 @@ float PitchForkCore::shiftLfoRate (ModParams& m, float offset)
 float PitchForkCore::normalised (ModTarget t, const CoreParams& p)
 {
     const float v[kOwnTargets] = { 0, p.mod.depth, p.mod.smoothMs, p.mod.mutate, p.mod.drift, p.mod.phase, p.mod.stereoSpread, p.formant, p.drive, p.mix, 20.0f * std::log10 (std::max (1.0e-6f, p.gain)), p.mod.rateNorm,
-        p.mod.offset, p.mod.motion, p.mod.humanize, p.mod.stepChance, p.mod.attackMs, p.mod.releaseMs, (float) p.mod.length, 20.0f * std::log10 (std::max (1.0e-6f, p.mod.triggerThreshold)), p.mod.stereoPhase, p.mod.lfoDepth, p.mod.lfoNorm };
+        p.mod.offset, p.mod.motion, p.mod.humanize, p.mod.stepChance, p.mod.attackMs, p.mod.releaseMs, (float) p.mod.length, 20.0f * std::log10 (std::max (1.0e-6f, p.mod.triggerThreshold)), p.mod.stereoPhase, p.mod.lfoDepth, p.mod.lfoNorm, p.mod.drunk, p.mod.stoned, p.mod.spaced };
     return toNorm (targetRange[t], v[t]);
 }
 
@@ -186,6 +186,7 @@ void PitchForkCore::process (float* const* io, int ch, int n, const CoreParams& 
     if (curveQueue.read (c)) mod.setCurve (c);
     Transport tr = t;
     const bool shaking = ! p.bypass && shakeActive (p.shake);
+    if (! shaking) uiShake.store (0.0f, std::memory_order_relaxed);
     if (! shaking) for (int i = 0; i < milkshake::kMods; ++i) for (auto* o : { &shake.out[i], &shake.rateMod[i], &shake.depthMod[i] }) o->store (0.0f, std::memory_order_relaxed);
     for (int pos = 0; pos < n; pos += kChunk)
     {
@@ -206,7 +207,7 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
         for (int c = 0; c < 2; ++c) { const float v = io[c][i]; in[c][i] = std::isfinite (v) ? std::clamp (v, -64.0f, 64.0f) : 0.0f; }
         mono[i] = 0.5f * (in[0][i] + in[1][i]);
     }
-    bool spreadMoves = false, rateMoves = false;
+    bool spreadMoves = false, rateMoves = false; float stonedNow = p.bypass ? 0.0f : p.mod.stoned;
     if (shaking) for (auto& s : p.shake.slot) rateMoves = rateMoves || std::abs (milkshake::amount (s, tRate)) >= 0.004f || std::abs (milkshake::amount (s, tLength)) >= 0.004f;
     if (! shaking)
     {
@@ -235,6 +236,8 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
         q.releaseMs = shift (tRelease, q.releaseMs, shake.offset (tRelease));
         q.stereoPhase = shift (tOffset, q.stereoPhase, shake.offset (tOffset));
         q.lfoDepth = shift (tLfoDepth, q.lfoDepth, shake.offset (tLfoDepth));
+        q.drunk = shift (tDrunk, q.drunk, shake.offset (tDrunk)); q.stoned = shift (tStoned, q.stoned, shake.offset (tStoned)); q.spaced = shift (tSpaced, q.spaced, shake.offset (tSpaced));
+        stonedNow = q.stoned; uiShake.store (shake.semitones(), std::memory_order_relaxed);
         if (const float o = shake.offset (tThresh); o != 0) q.triggerThreshold = std::pow (10.0f, 0.05f * shift (tThresh, 20.0f * std::log10 (std::max (1.0e-6f, q.triggerThreshold)), o));
         const float lfoNow = shiftLfoRate (q, shake.offset (tLfoRate));
         float rateNow = q.rateNorm, lengthNow = normalised (tLength, p); if (rateMoves) { q.rateMoves = true; rateNow = shiftRate (q, shake.offset (tRate)); lengthNow = shiftLength (q, shake.offset (tLength)); }
@@ -337,6 +340,13 @@ void PitchForkCore::processChunk (float* const* io, int ch, int n, const CorePar
                 float &w = wet[c][pos + i], &d = dry[c][pos + i];
                 if (g >= 1.0f) { w = hqWet[c][i]; d = hqDry[c][i]; } else if (g > 0.0f) { w += g * (hqWet[c][i] - w); d += g * (hqDry[c][i] - d); }
             }
+        }
+
+        if (stonedNow > 0 || dull > 0)   // zwei sanfte Tiefpaesse, 16 kHz bis 1,5 kHz
+        {
+            dull = std::abs (stonedNow - dull) < 1.0e-4f ? stonedNow : dull + (stonedNow - dull) * (1 - std::exp (-(float) m / (float) (0.02 * fs)));
+            const float a = 1 - std::exp (-6.2831853f * 16000 * std::pow (0.094f, dull) / (float) fs), wetness = std::min (1.0f, 8 * dull);
+            for (int c = 0; c < 2; ++c) for (int i = pos; i < pos + m; ++i) { auto& s = dullState[c]; s[0] += (wet[c][i] - s[0]) * a; s[1] += (s[0] - s[1]) * a; wet[c][i] += wetness * (s[1] - wet[c][i]); }
         }
 
         const float coef = moved ? smoothFast : smooth;

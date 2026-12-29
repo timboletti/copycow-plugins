@@ -4,20 +4,15 @@ using namespace juce;
 using namespace pitchfork;
 
 //==============================================================================
-hw::Knob& PitchForkEditor::knob (const char* pid, const String& tip, const char* lid)
+hw::Knob& PitchForkEditor::knob (const char* pid, const String& name, const String& tip, const char* lid)
 {
-    if (lid == nullptr) lid = pid;
-    auto* v = values.add (new hw::Value (proc.state, pid, lid)); content.addAndMakeVisible (v);
-    auto* k = knobs.add (new hw::Knob (proc.state, pid, lid, tip)); content.addAndMakeVisible (k);
-    k->onDrag = [v] (bool on) { v->setHot (on); };
+    auto* k = knobs.add (new hw::Knob (proc.state, pid, lid == nullptr ? pid : lid, tip)); content.addAndMakeVisible (k);
+    k->onTouch = [this, k, name] (int s) { touch (*k, name, s); }; k->onType = [this, pid] { if (touched != nullptr) readout.type (*proc.state.getParameter (pid)); };
     return *k;
 }
-void PitchForkEditor::toggle (const char* pid, float up, const String& tip)
-{
-    content.addAndMakeVisible (values.add (new hw::Value (proc.state, pid, pid)));
-    content.addAndMakeVisible (toggles.add (new hw::Toggle (proc.state, pid, up, tip)));
-}
-TextButton& PitchForkEditor::lcd (const String& text, int x, int w, const String& tip, const char* style)
+void PitchForkEditor::toggle (const char* pid, float up, const String& tip) { content.addAndMakeVisible (toggles.add (new hw::Toggle (proc.state, pid, up, tip))); }
+void PitchForkEditor::touch (hw::Knob& k, const String& name, int s) { if (s > 0) { touched = &k; touchedName = name; } else if (touched == &k) touched = nullptr; turning = s == 2; }
+TextButton& PitchForkEditor::key (const String& text, int x, int w, const String& tip, const char* style)
 {
     auto* b = lcdButtons.add (new TextButton (text)); b->setTooltip (tip); b->setComponentID (style); b->setBounds (x, 4, w, 24); display.addAndMakeVisible (b); return *b;
 }
@@ -32,63 +27,50 @@ static bool differs (const milkshake::Settings& a, const milkshake::Settings& b)
     return false;
 }
 
-static const char* watched[] = { id::sync, id::trigger, id::lfoSync, id::bypass };
+static const char* watched[] = { id::sync, id::trigger, id::lfoSync, id::bypass, id::formantLink };
 
 PitchForkEditor::PitchForkEditor (PitchForkProcessor& p)
     : AudioProcessorEditor (p), proc (p), panel ({ { { BinaryData::geraet_metall_jpg, BinaryData::geraet_metall_jpgSize }, { BinaryData::geraet_holz_jpg, BinaryData::geraet_holz_jpgSize }, { BinaryData::geraet_fell_jpg, BinaryData::geraet_fell_jpgSize } } }), curve (p),
       randomize ("randomize", "Rolls a new curve and leaves every knob alone. AMOUNT sets how different it gets, UNDO brings the old one back."),
-      freeze (id::freeze, "Holds the pitch where it is right now until you click again."),
       on (id::bypass, "Lit: the effect is on. Off lets the original through, still in time."),
-      drawer (p), overlay (p)
+      page (p.state), drawer (p), overlay (p)
 {
     setLookAndFeel (&look); tooltips.setLookAndFeel (&look);
     addAndMakeVisible (content); content.addAndMakeVisible (panel); panel.setBounds (0, 0, baseW, baseH);
 
     // Taster zuerst, damit ihr Schein unter den Zeigern liegt
-    for (auto* b : { &randomize, &freeze, &on }) content.addAndMakeVisible (b);
-    content.addAndMakeVisible (values.add (new hw::Value (proc.state, id::freeze, id::freeze))); content.addAndMakeVisible (values.add (new hw::Value (proc.state, id::bypass, id::bypass)));
-    randomize.setTitle ("Randomize"); freeze.setTitle ("Freeze"); on.setTitle ("On");
+    for (auto* b : { &randomize, &on }) content.addAndMakeVisible (b);
+    randomize.setTitle ("Randomize"); on.setTitle ("On");
     randomize.onClick = [this] { proc.randomiseCurve(); flash = 1; curve.shakeFields(); };
-    freezeAtt = std::make_unique<ParameterAttachment> (*proc.state.getParameter (id::freeze), [] (float) {}); onAtt = std::make_unique<ParameterAttachment> (*proc.state.getParameter (id::bypass), [] (float) {});
-    freeze.onClick = [this] { freezeAtt->setValueAsCompleteGesture (raw (id::freeze) > .5f ? 0.0f : 1.0f); }; on.onClick = [this] { onAtt->setValueAsCompleteGesture (raw (id::bypass) > .5f ? 0.0f : 1.0f); };
+    onAtt = std::make_unique<ParameterAttachment> (*proc.state.getParameter (id::bypass), [] (float) {}); on.onClick = [this] { onAtt->setValueAsCompleteGesture (raw (id::bypass) > .5f ? 0.0f : 1.0f); };
 
-    knob (id::range, "How far the curve bends the pitch, in semitones. Left of the middle it is upside down. 0 is off.");
-    knob (id::fine, "Shifts everything by up to one semitone. In the middle nothing changes.");
-    knob (id::depth, "How much of RANGE is used, for movements smaller than a semitone. Left of the middle the curve is upside down.");
-    knob (id::motion, "Turns all pitch movement up or down at once: curve, LFO, HUMANIZE and DRIFT. 0 stands still.");
-    knob (id::scale, "The pitch jumps between notes of a scale instead of sliding. SMOOTH turns the jumps into glides.");
-    knob (id::mutate, "Warps the curve step by step, from slightly off to a different one. SEED picks which. 0 is off.");
-    knob (id::randomAmount, "How far RANDOMIZE moves away from the curve you have. 0 changes nothing, 100 is a new one.");
-    knob (id::humanize, "Every pass gets slightly different timing and strength, as if played by hand. 0 is off.");
-    knob (id::drift, "The pitch wanders slowly like a tired tape machine. 0 is off.");
-    knob (id::stepChance, "How often a part of the curve jumps to a random pitch. 0 is off.");
-    knob (id::seed, "Picks another variation for RANDOMIZE, MUTATE, HUMANIZE and STEPS. The same number sounds the same.");
-    toggle (id::seedLock, 1, "Down is off. Up: RANDOMIZE keeps this SEED, so you can repeat a result.");
-
-    toggle (id::sync, 1, "Up: the curve follows the song tempo. Down: it runs freely, in hertz.");
-    knob (id::rate, "How long one pass of the curve takes. Shorter is faster."); knob (id::freeRate, "Speed of the curve in passes per second.", id::rate);
-    knob (id::feel, "Straight, dotted or triplet. Only works with SYNC up.");
-    knob (id::length, "Stretches the curve over up to eight times the RATE.");
-    knob (id::phase, "Starts the curve at a later point, so it shifts against the beat. 0 is on the beat.");
-    toggle (id::trigger, 0, "Up: the curve stays locked to the song. Down: every loud hit starts it over, THRESH sets how loud.");
-    knob (id::threshold, "How loud a hit must be to start the curve. Only works with RETRIGGER down.");
-    knob (id::every, "Bends only every 2nd, 4th or 8th pass, good for fills. In between the pitch stays put.");
-    toggle (id::loop, 1, "Up: the curve repeats. Down: it runs once and stays at its last pitch.");
-    knob (id::attack, "How slowly the pitch leaves the original note. 0 jumps at once."); knob (id::release, "How slowly the pitch comes back to the original note. 0 jumps back at once."); knob (id::smoothing, "Rounds off corners, so jumps become glides. 0 is off.");
-
-    knob (id::stereoOffset, "The right side follows the curve later, for a wide swirl. 0 keeps both sides together."); knob (id::stereoSpread, "Detunes left against right for width. 0 is off.");
-    knob (id::lfoDepth, "Adds a vibrato on top of the curve. It grows with RANGE. 0 is off."); knob (id::lfoShape, "Shape of the vibrato: sine, triangle and saw glide, square jumps, S&H rolls random steps.");
-    toggle (id::lfoSync, 1, "Up: the vibrato follows the song tempo. Down: free speed in hertz."); knob (id::lfoRate, "Speed of the vibrato."); knob (id::lfoNote, "Length of one vibrato swing, in time with the song.", id::lfoRate);
-    knob (id::formant, "Makes the voice smaller or bigger without changing the note. In the middle nothing changes.");
-    toggle (id::formantLink, 1, "Up: high notes sound smaller, like a sampler. Down: the voice keeps its size while the pitch moves.");
+    // VOICE
+    knob (id::range, "PITCH", "How far the curve bends the pitch, in semitones. Left of the middle it is upside down. 0 is off. Right-click to type.");
+    toggle (id::formantLink, 1, "Up: FORMANT turns along with PITCH, high notes sound smaller. Down: the voice keeps its size while the pitch moves.");
+    knob (id::formant, "FORMANT", "Makes the voice smaller or bigger without changing the note. In the middle nothing changes.");
+    linked = &knob (id::range, "FORMANT + PITCH", "Linked: turns PITCH and FORMANT together and keeps the distance between them. Flip LINK down to set FORMANT on its own.", id::formant); linked->setComponentID ("formantLinked"); linked->setTitle ("Formant, linked");
+    // SOUND
     toggle (id::character, 0, "Up, CLEAN: only the pitch moves. Down, TAPE: the speed moves too and catches up when the curve starts over.");
-    knob (id::quality, "LOW LATENCY for playing live, BALANCED for most things, HIGH QUALITY for chords, full mixes and clean DRIVE.");
-    knob (id::drive, "Warm tube distortion on the bent signal. The volume stays about the same. 0 is off.");
-    knob (id::mix, "Left only the original, right only the bent signal. In between you hear both, like a second voice."); knob (id::gain, "Volume at the very end.");
-    content.addAndMakeVisible (leds);
-    // Leuchtboegen, Reihenfolge wie ModTarget. Pitch hat keinen eigenen Regler, dort zeigt es das Display.
-    for (auto* pid : { id::depth, id::smoothing, id::mutate, id::drift, id::phase, id::stereoSpread, id::formant, id::drive, id::mix, id::gain, id::rate,
-        id::fine, id::motion, id::humanize, id::stepChance, id::attack, id::release, id::length, id::threshold, id::stereoOffset, id::lfoDepth, id::lfoRate }) content.addChildComponent (arcs.add (new hw::Arc (pid)));
+    knob (id::drive, "DRIVE", "Warm tube distortion on the bent signal. The volume stays about the same. 0 is off.");
+    // TIME
+    knob (id::rate, "RATE", "How long one pass of the curve takes. Shorter is faster."); knob (id::freeRate, "RATE", "Speed of the curve in passes per second.", id::rate);
+    toggle (id::sync, 1, "Up: the curve follows the song tempo. Down: it runs freely, in hertz.");
+    knob (id::smoothing, "SMOOTH", "Rounds off corners, so jumps become glides. 0 is off.");
+    // MOOD
+    knob (id::drunk, "DRUNK", "Staggers around the beat, overshoots the note and sometimes misses it. 0 is sober.");
+    knob (id::stoned, "STONED", "Slow and dull. The pitch comes late, sags a little and gets stuck now and then. 0 is off.");
+    knob (id::spaced, "SPACED OUT", "Parts of the curve jump up an octave and float back down, left and right drift apart. 0 is off.");
+    // LUCK, STEREO, OUTPUT
+    knob (id::mutate, "MUTATE", "Warps the curve step by step, from slightly off to a different one. SEED picks which. 0 is off.");
+    knob (id::stereoOffset, "OFFSET", "The right side follows the curve later, for a wide swirl. 0 keeps both sides together."); knob (id::stereoSpread, "SPREAD", "Detunes left against right for width. 0 is off.");
+    knob (id::mix, "DRY WET", "Left only the original, right only the bent signal. In between you hear both, like a second voice."); knob (id::gain, "GAIN", "Volume at the very end.");
+    content.addAndMakeVisible (meter);
+    // Leuchtboegen um modulierte Regler, auf der MORE-Seite leuchtet der Schieber
+    for (auto [t, pid] : { std::pair<int, const char*> (tPitch, id::range), { tSmooth, id::smoothing }, { tMutate, id::mutate }, { tSpread, id::stereoSpread }, { tFormant, id::formant }, { tDrive, id::drive }, { tMix, id::mix }, { tLevel, id::gain },
+        { tRate, id::rate }, { tOffset, id::stereoOffset }, { tDrunk, id::drunk }, { tStoned, id::stoned }, { tSpaced, id::spaced } }) { auto* a = arcs.add (new hw::Arc (pid)); content.addChildComponent (a); glow[(size_t) t] = [a] (bool show, float base, float now) { a->set (show, base, now); }; }
+    for (auto [t, pid] : { std::pair<int, const char*> (tDepth, id::depth), { tDrift, id::drift }, { tPhase, id::phase }, { tFine, id::fine }, { tMotion, id::motion }, { tHumanize, id::humanize }, { tSteps, id::stepChance }, { tAttack, id::attack }, { tRelease, id::release },
+        { tThresh, id::threshold }, { tLfoDepth, id::lfoDepth } }) { auto* b = page.bar (pid); glow[(size_t) t] = [b] (bool show, float, float now) { b->glow (show, now); }; }
+    glow[(size_t) tLfoRate] = [this] (bool show, float, float now) { page.bar (id::lfoRate)->glow (show, now); page.bar (id::lfoNote)->glow (show, now); };
     normalSize.round = false; smaller.onClick = [this] { stepScale (-1); }; larger.onClick = [this] { stepScale (1); }; normalSize.onClick = [this] { stepScale (0); }; mod.onClick = [this] { setDrawerOpen (! proc.shakeOpen); };
     for (auto* b : { &smaller, &normalSize, &larger, &mod }) content.addAndMakeVisible (b);
     for (int i = 0; i < 3; ++i) { content.addAndMakeVisible (looks[i]); looks[i].onClick = [this, i] { if (proc.look != i + 1) { proc.chooseLook (i + 1); setLook (proc.look); } }; }
@@ -98,22 +80,36 @@ PitchForkEditor::PitchForkEditor (PitchForkProcessor& p)
 
     // Display mit Menuezeile und Kurve
     display.setBounds (hw::rect (layout::screen).toNearestInt()); content.addAndMakeVisible (display);
-    curve.setBounds (0, 32, display.getWidth(), display.getHeight() - 32); display.addAndMakeVisible (curve);
-    lcd ("<", 6, 18, "Previous preset", "arrow").onClick = [this] { stepPreset (-1); };
-    presetName = &lcd ("", 26, 134, "Choose a preset", "value"); presetName->onClick = [this] { showPresetMenu(); };
-    lcd (">", 162, 18, "Next preset", "arrow").onClick = [this] { stepPreset (1); };
-    lcd ("SAVE", 188, 42, "Save as your own preset").onClick = [this] { askPresetName(); };
+    curve.setBounds (0, 32, display.getWidth(), 255); display.addAndMakeVisible (curve);
+    display.addChildComponent (page); page.setBounds (curve.getBounds());
+    {   // Leiste unten
+        int x = 10; auto chip = [&] (const char* pid, const char* name, int longest, const char* tip) { auto* c = chips.add (new lcd::Chip (proc.state, pid, name, longest, tip)); display.addAndMakeVisible (c); c->setTopLeftPosition (x, 292); x = c->getRight() + 6; return c; };
+        chip (id::feel, "FEEL", 8, "Straight, dotted or triplet. Only works with SYNC up.");
+        auto* length = chip (id::length, "LENGTH", 2, "Stretches the curve over up to eight times the RATE."); glow[(size_t) tLength] = [length] (bool show, float, float now) { length->glow (show, now); };
+        chip (id::loop, "LOOP", 3, "ON: the curve repeats. OFF: it runs once and stays at its last pitch.");
+        chip (id::trigger, "RETRIGGER", 5, "HOST: the curve stays locked to the song. AUDIO: every loud hit starts it over, THRESH under MORE sets how loud.");
+        chip (id::scale, "SCALE", 10, "The pitch jumps between notes of a scale instead of sliding. SMOOTH turns the jumps into glides.");
+        chip (id::freeze, "FREEZE", 0, "Holds the pitch where it is right now until you click again.");
+        chip (id::quality, "QUALITY", 12, "LOW LATENCY for playing live, BALANCED for most things, HIGH QUALITY for chords, full mixes and clean DRIVE.");
+        display.addAndMakeVisible (more); more.setBounds (940, 292, 74, 24); more.onClick = [this] { setMoreOpen (! page.isVisible()); };
+        display.addAndMakeVisible (readout); readout.setBounds (x, 288, 932 - x, 32);
+    }
+    key ("<", 6, 18, "Previous preset", "arrow").onClick = [this] { stepPreset (-1); };
+    presetName = &key ("", 26, 144, "Choose a preset", "value"); presetName->onClick = [this] { showPresetMenu(); };
+    key (">", 172, 18, "Next preset", "arrow").onClick = [this] { stepPreset (1); };
+    key ("SAVE", 200, 42, "Save as your own preset").onClick = [this] { askPresetName(); };
     static const char* toolNames[] = { "POINT", "DRAW", "STEPS" }; static const char* toolTips[] = { "Place and drag points, bend lines", "Draw the curve freehand", "Paint steps on the grid" };
-    for (int i = 0; i < 3; ++i) { auto& b = lcd (toolNames[i], 256 + i * 54, 50, toolTips[i]); tools[i] = &b; b.setRadioGroupId (77); b.setClickingTogglesState (true); b.onClick = [this, i] { if (tools[i]->getToggleState()) curve.setTool ((CurveEditor::Tool) i); }; }
+    for (int i = 0; i < 3; ++i) { auto& b = key (toolNames[i], 262 + i * 54, 50, toolTips[i]); tools[i] = &b; b.setRadioGroupId (77); b.setClickingTogglesState (true); b.onClick = [this, i] { if (tools[i]->getToggleState()) curve.setTool ((CurveEditor::Tool) i); }; }
     tools[0]->setToggleState (true, dontSendNotification);
-    grid = &lcd ("GRID 16", 424, 66, "Grid lines per cycle", "value"); grid->onClick = [this] { showGridMenu(); };
+    grid = &key ("GRID 16", 428, 66, "Grid lines per cycle", "value"); grid->onClick = [this] { showGridMenu(); };
     static const char* shapeTips[] = { "New curve: a smooth wave up and down", "New curve: straight up and down", "New curve: starts high, falls, then jumps back", "New curve: jumps between high and low", "New curve: random points, different each time", "New curve: random steps, different each time" };
-    static const char* shapes[] = { "SINE", "TRI", "SAW", "SQUARE", "RANDOM", "STEP" }; int x = 560;
-    for (int i = 0; i < 6; ++i) { const int w = (int) std::strlen (shapes[i]) * 8 + 10; lcd (shapes[i], x, w, shapeTips[i]).onClick = [this, i] { proc.setCurve (makeShape ((Shape) i, i >= 4 ? (uint32_t) Random::getSystemRandom().nextInt (100000) : 1), true); }; x += w + 6; }
-    undo = &lcd ("UNDO", 1020, 42, "Undo the last curve change"); redo = &lcd ("REDO", 1068, 42, "Redo the curve change"); undo->onClick = [this] { proc.undo(); }; redo->onClick = [this] { proc.redo(); };
+    static const char* shapes[] = { "SINE", "TRI", "SAW", "SQUARE", "RANDOM", "STEP" }; int x = 520;
+    for (int i = 0; i < 6; ++i) { const int w = (int) std::strlen (shapes[i]) * 8 + 10; key (shapes[i], x, w, shapeTips[i]).onClick = [this, i] { proc.setCurve (makeShape ((Shape) i, i >= 4 ? (uint32_t) Random::getSystemRandom().nextInt (100000) : 1), true); }; x += w + 6; }
+    for (auto* b : lcdButtons) if (b->getX() > 250) keysForCurve.push_back (b);   // auf der MORE-Seite ohne Aufgabe
+    undo = &key ("UNDO", 914, 42, "Undo the last curve change"); redo = &key ("REDO", 968, 42, "Redo the curve change"); undo->onClick = [this] { proc.undo(); }; redo->onClick = [this] { proc.redo(); };
     content.addAndMakeVisible (scan); scan.setBounds (0, 0, baseW, baseH);
     content.addChildComponent (overlay); overlay.setBounds (0, 0, widthFor (true), baseH);
-    drawer.screen.onMapping = [this] { if (const int m = drawer.screen.mapping(); m >= 0) overlay.begin (m); else overlay.setVisible (false); };
+    drawer.screen.onMapping = [this] { if (const int m = drawer.screen.mapping(); m >= 0) { refreshFields(); overlay.begin (m); } else overlay.setVisible (false); };
     overlay.onDone = [this] { drawer.screen.setMapping (-1); };
 
     for (auto* pid : watched) proc.state.addParameterListener (pid, this);
@@ -154,6 +150,21 @@ void PitchForkEditor::setScale (float s)
     resized(); // auch wenn die Groesse zufaellig gleich blieb
 }
 
+void PitchForkEditor::setMoreOpen (bool open)
+{
+    page.setVisible (open); more.set (open, more.dot); refreshFields();
+    for (auto* b : keysForCurve) b->setVisible (! open);
+}
+
+void PitchForkEditor::refreshFields()
+{
+    std::vector<MapOverlay::Field> f; auto area = [this] (const Component* c) { return content.getLocalArea (c, c->getLocalBounds()).toFloat(); };
+    for (auto* c : chips) if (c->getComponentID() == id::length) f.push_back ({ tLength, area (c) });
+    if (page.isVisible()) for (auto [t, pid] : { std::pair<int, const char*> (tDepth, id::depth), { tFine, id::fine }, { tAttack, id::attack }, { tRelease, id::release }, { tPhase, id::phase }, { tThresh, id::threshold }, { tSteps, id::stepChance },
+        { tLfoDepth, id::lfoDepth }, { tLfoRate, id::lfoRate }, { tHumanize, id::humanize }, { tDrift, id::drift }, { tMotion, id::motion } }) f.push_back ({ t, area (page.bar (pid)) });
+    overlay.setFields (std::move (f), page.isVisible(), area (&more));
+}
+
 void PitchForkEditor::setLook (int n) { panel.setLook (n); drawer.panel.setLook (n); shownLook = n; }
 
 void PitchForkEditor::setDrawerOpen (bool open)
@@ -186,32 +197,37 @@ void PitchForkEditor::changeListenerCallback (ChangeBroadcaster*)
 
 void PitchForkEditor::handleAsyncUpdate()
 {
-    const bool s = raw (id::sync) > .5f, ls = raw (id::lfoSync) > .5f, audio = raw (id::trigger) > .5f;
-    // Ein Regler, zwei Parameter: der Sync-Schalter entscheidet, welcher gerade obenauf liegt
-    auto show = [this] (const char* pid, bool v) { for (auto* k : knobs) if (k->getComponentID() == pid) { k->setVisible (v); values[valueIndex (pid)]->setVisible (v); } };
-    show (id::rate, s); show (id::freeRate, ! s); show (id::lfoNote, ls); show (id::lfoRate, ! ls);
-    for (auto* k : knobs) if (k->getComponentID() == id::threshold) { k->setEnabled (audio); values[valueIndex (id::threshold)]->setEnabled (audio); }
-    for (auto* k : knobs) if (k->getComponentID() == id::feel) { k->setEnabled (s); values[valueIndex (id::feel)]->setEnabled (s); } // punktiert/triolisch gibt es nur im Takt
-    display.setAlpha (raw (id::bypass) > .5f ? .35f : 1.0f);
+    // Ein Platz, zwei Parameter: der Schalter daneben entscheidet, welcher Regler gerade obenauf liegt
+    const bool s = raw (id::sync) > .5f, tied = raw (id::formantLink) > .5f; auto show = [this] (const char* pid, bool v) { for (auto* k : knobs) if (k->getComponentID() == pid) k->setVisible (v); };
+    show (id::rate, s); show (id::freeRate, ! s); show (id::formant, ! tied); linked->setVisible (tied);
+    for (auto* c : chips) if (c->getComponentID() == id::feel) { c->setEnabled (s); c->setAlpha (s ? 1.0f : .4f); } // punktiert/triolisch gibt es nur im Takt
+    page.update(); display.setAlpha (raw (id::bypass) > .5f ? .35f : 1.0f);
 }
 
 void PitchForkEditor::updateLights()
 {
-    const bool bypassed = raw (id::bypass) > .5f;
-    on.setLight (bypassed ? 0.0f : 1.0f, .5f); freeze.setLight (raw (id::freeze) > .5f ? 1.0f : 0.0f, .5f);
-    randomize.setLight (flash, .8f); flash = flash < .05f ? 0.0f : flash * .75f;
-    // LEDs: wie weit die Tonhoehe gerade verschoben ist, bezogen auf Range, gewichtet mit Dry/Wet
-    const float st = jmax (std::abs (proc.core.uiSemiL.load()), std::abs (proc.core.uiSemiR.load()));
-    leds.setLevel (bypassed ? 0.0f : st / jmax (1.0f, std::abs (raw (id::range))) * raw (id::mix) * .01f);
+    const bool bypassed = raw (id::bypass) > .5f, tied = raw (id::formantLink) > .5f;
+    if (tied != linked->isVisible()) handleAsyncUpdate();
+    on.setLight (bypassed ? 0.0f : 1.0f, .5f); randomize.setLight (flash, .8f); flash = flash < .05f ? 0.0f : flash * .75f;
+    meter.tick (proc.meterIn.exchange (0), proc.meterOut.exchange (0)); more.set (page.isVisible(), page.busy());
+    // Bei LINK steht FORMANT auf PITCH plus dem eigenen Abstand
+    const float gap = proc.state.getParameter (id::formant)->getValue() - .5f; linked->setExtra (gap);
+    if (touched != nullptr && ! touched->isVisible()) touched = nullptr;
+    if (touched == nullptr) readout.show ({}, {}, false);
+    else if (touched == linked) { const float st = raw (id::range) + raw (id::formant); readout.show ("FORMANT", (st > 0 ? "+" : "") + String (st, std::abs (st - std::round (st)) < .05f ? 0 : 1) + " st", turning); }
+    else readout.show (touchedName, lcd::shown (*proc.state.getParameter (touched->getComponentID())), turning);
 
     milkshake::Settings next; proc.readShake (next); const bool changed = differs (next, shakeNow); shakeNow = next;
     if (proc.shakeOpen) drawer.tick (shakeNow, changed, bypassed);
-    const auto params = proc.currentParams();
-    for (int t = tDepth; t < kOwnTargets; ++t)
+    const auto params = proc.currentParams(); const float turn = proc.state.getParameter (id::range)->getValue();
+    for (int t = 0; t < kOwnTargets; ++t)
     {
         bool moved = false; for (auto& m : params.shake.slot) moved = moved || std::abs (milkshake::amount (m, t)) >= .004f;
-        auto* a = arcs[t - tDepth]; if (! moved || bypassed) { a->set (false, 0, 0); continue; }
-        a->set (true, PitchForkCore::normalised ((ModTarget) t, params), proc.core.uiTarget[t].load (std::memory_order_relaxed));
+        auto& show = glow[(size_t) t]; if (! moved || bypassed) { show (false, 0, 0); continue; }
+        float base = PitchForkCore::normalised ((ModTarget) t, params), now = proc.core.uiTarget[t].load (std::memory_order_relaxed);
+        if (t == tPitch) { base = turn; now = jlimit (0.0f, 1.0f, turn + proc.core.uiShake.load (std::memory_order_relaxed) / 96); }
+        else if (t == tFormant && tied) { now = jlimit (0.0f, 1.0f, now + turn - .5f); base = jlimit (0.0f, 1.0f, base + turn - .5f); }
+        show (true, base, now);
     }
 }
 

@@ -165,3 +165,17 @@ Night Milking|sin|R2 r4 so120 dr40 m:Wander,tMix,-0.5,1 m:Wander,tFormant,-0.3,2
 Eight Udders|sin|R3 r6 m:Sine,tDepth,-0.3,2 m:Wander,tFormant,0.2,1 m:Hit,tDrive,0.25,8 m:Random,tMutate,0.2,5 m:Wander,tDrift,0.3,2 m:Sine,tPhase,0.2,3 m:Wander,tSpread,0.2,1 m:Random,tPitch,0.2,4 sc4
 Build And Break|sin|R12 r7 m:SawUp,tDepth,-0.9,0 m:SawUp,tDrive,0.6,0
 Last Call|s:12 7 3 0|r6 ch1 dr40 m:Wander,tDrift,0.4,2 m:SawDown,tMix,-0.4,1
+[MOOD]
+One Too Many|sin|R3 r6 dk45
+Last Round|s:0 7 5 3|r6 dk80 dr20
+Karaoke Night|s:0 4 7 4|r7 dk60 sm20 mx80
+Missed The Bus|down|R5 r6 sn50
+Couch Lock|s:0 3 5 7 5 3|r5 sn75
+Slow Motion Cow|sin|R7 r5 sn90 dv15
+Zero Gravity|sin|R1 D50 r6 sx45
+Moon Landing|s:0 7 0 5|r6 sx70 sm30
+Floating Choir|hump|R5 r5 sx85 fo-3 so60
+Walk Home|s:0 3 7 3|r6 dk40 sn40
+Afterhour|tri|R5 r6 sn55 sx45
+Lost In The Field|s:0 5 7 12 7 5|r5 dk50 sn35 sx50
+Totally Gone|s:0 7 12 7 3 10 5 0|r5 dk80 sn60 sx80 dv20

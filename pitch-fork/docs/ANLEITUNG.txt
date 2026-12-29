@@ -1,22 +1,23 @@
-COPYCOW PITCH-FORK 1.13.0
+COPYCOW PITCH-FORK 1.14.0
 Pitch happens
 
 Rhythmischer Pitch-Effekt: Eine Kurve bewegt die Tonhöhe im Takt.
 VST3 und AU für macOS, Apple-Chips und Intel.
 
 INSTALLIEREN
-"CC PITCH-FORK 1.13.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
+"CC PITCH-FORK 1.14.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
 scannen lassen. Blockiert macOS den Installer: Systemeinstellungen, Datenschutz &
 Sicherheit, ganz unten "Trotzdem öffnen" (je nach Version "Dennoch öffnen").
 
 SOFORT HÖREN
 CC PITCH-FORK auf eine Audiospur mit Loop oder Stimme legen und Play drücken.
-Presetname links oben im Display anklicken: Presets in 14 Kategorien.
+Presetname links oben im Display anklicken: Presets in 15 Kategorien.
 
 GRUNDSÄTZLICHES
-Werte stehen im Display über dem Regler. Klick auf einen Wert öffnet die Liste,
-schaltet um oder lässt dich eine Zahl eintippen. Doppelklick auf einen Regler
-stellt ihn zurück. Die acht LEDs zeigen, wie weit die Tonhöhe verschoben ist.
+Vorne am Gerät sitzt, was man ständig dreht. Was man einmal einstellt, liegt in der
+Leiste unten im Display, der Rest auf der Seite MORE. Name und Wert des Reglers unter
+der Maus stehen unten im Display. Doppelklick auf einen Regler stellt ihn zurück,
+Rechtsklick lässt dich eine Zahl eintippen.
 
 DAS DISPLAY
 < und >        Vorheriges und nächstes Preset
@@ -41,71 +42,82 @@ FIELDS         Unten rechts im Display, Klick schaltet weiter: OFF aus, CALM
                wiegt sich sanft, LIVELY springt richtig hoch. Steht im Projekt, neue Instanzen starten mit der
                letzten Wahl.
 
-PITCH
-RANGE          Ausschlag der Kurve in Halbtönen, -48 bis +48. Negativ stellt die Kurve
-               auf den Kopf. Für kleinere Bewegungen DEPTH zurücknehmen.
-DEPTH          Stärke der Kurve, -100 bis +100 %. Negativ stellt sie auf den Kopf.
-FINE           Feste Verstimmung, -100 bis +100 Cent
-MOTION         Alle Bewegungen zusammen: Kurve, LFO, HUMANIZE und DRIFT
-SCALE SNAP     Rastet auf Intervalle ein: Off, Semitones, Major, Minor, Pentatonic,
-               Fifths. Gerechnet ab dem Originalton, die Tonart wird nicht erkannt.
+VOICE
+PITCH          Ausschlag der Kurve in Halbtönen, -48 bis +48. Negativ stellt die Kurve
+               auf den Kopf. Für kleinere Bewegungen DEPTH auf der Seite MORE zurücknehmen.
+LINK           Oben: PITCH und FORMANT drehen zusammen, der Abstand bleibt. Die Formanten
+               wandern dann mit der Tonhöhe. Unten: Jeder dreht für sich, die Stimme behält
+               ihren Charakter, während sich die Tonhöhe bewegt.
+FORMANT        Stimmcharakter höher oder tiefer, -12 bis +12, der Ton bleibt
+
+SOUND
+CLEAN / TAPE   Clean: das Timing bleibt. Tape: Tonhöhe und Tempo bewegen sich gemeinsam
+               und setzen an jedem Durchlauf neu an.
+DRIVE          Röhrensättigung, nur auf dem gepitchten Signal
 
 TIME
 RATE           Länge eines Kurvendurchlaufs: mit SYNC 64 Takte bis 1/64, sonst in Hertz
+SYNC / FREE    Oben: Tempo der DAW. Unten: frei in Hertz.
 SMOOTH         Rundet Ecken und Stufen der Kurve ab, 0 bis 500 ms
-SYNC           Oben: Tempo der DAW. Unten: frei in Hertz.
-FEEL           Straight (gerade), Dotted (punktiert), Triplet (triolisch)
-LENGTH         Dehnt die Kurve auf das 1- bis 8-fache von RATE
-PHASE          Verschiebt die Kurve gegen den Takt, 0 bis 360 Grad
-RETRIGGER      Host: an die Songposition gekoppelt. Audio: jeder Anschlag startet neu.
-THRESH         Pegel, ab dem ein Anschlag zählt, wenn RETRIGGER auf Audio steht
-EVERY          Kurve nur in jedem 2., 4. oder 8. Durchlauf, dazwischen das Original
-LOOP           Unten: Kurve läuft einmal und hält den letzten Wert
 
-ENVELOPE
-ATTACK         Bremst die Bewegung weg von der Originaltonhöhe, 0 bis 1000 ms
-RELEASE        Bremst den Weg zurück zur Originaltonhöhe, 0 bis 2000 ms
-FREEZE         Hält die Kurve an der aktuellen Stelle an
+MOOD           Ganz links aus, nach rechts immer mehr. Alle drei lassen sich mischen.
+DRUNK          Torkelt vor und hinter den Beat, schießt über das Ziel hinaus und trifft
+               ab und zu daneben
+STONED         Kommt spät, sackt leicht ab, wird dumpfer und bleibt manchmal hängen
+SPACED OUT     Einzelne Stellen springen eine Oktave hoch und schweben zurück, links und
+               rechts driften auseinander
 
-VARIATION
+LUCK
 RANDOMIZE      Neue Kurve im Raster. Alle anderen Regler bleiben, UNDO holt die alte zurück.
 MUTATE         Verbiegt Timing, Intensität, Stufen und Richtung stufenlos
-AMOUNT         Wie weit sich RANDOMIZE von der aktuellen Kurve entfernt
-HUMANIZE       Kleine Unterschiede in Timing und Stärke von Durchlauf zu Durchlauf
-DRIFT          Langsames, ungleichmäßiges Wandern wie bei einer müden Bandmaschine
-STEPS          Chance, dass ein Achtel des Durchlaufs auf eine zufällige Tonhöhe springt
-SEED           Nummer hinter RANDOMIZE, MUTATE und HUMANIZE, gleiche Nummer = gleiches
-               Ergebnis
-LOCK           Hält SEED bei RANDOMIZE fest
-
-VOICE UND FORMANT
-FORMANT        Stimmcharakter höher oder tiefer, -12 bis +12, der Ton bleibt
-DRIVE          Röhrensättigung, nur auf dem gepitchten Signal
-LINK           Oben: Formanten wandern mit der Tonhöhe. Unten: die Stimme behält ihren
-               Charakter, während sich die Tonhöhe bewegt.
 
 STEREO
 OFFSET         Der rechte Kanal folgt der Kurve später, 0 bis 180 Grad
 SPREAD         Verstimmt links gegen rechts, 0 bis 100 Cent
 
-LFO
-DEPTH          Zusätzliche Schwingung über der Kurve, bezogen auf RANGE
-SHAPE          Sine, Triangle, Saw, Square, S&H
-SYNC           An: im Takt der DAW
-RATE           Tempo, 0.02 bis 30 Hz oder Notenwerte
+OUTPUT
+DRY WET        Mischung aus Original und gepitchtem Signal, zeitlich angeglichen
+GAIN           Ausgangspegel, -24 bis +12 dB
+ON             Leuchtet: Effekt an. Aus lässt das Original durch.
+Die Anzeige neben dem Display zeigt den Pegel: IN am Eingang, FX am Ausgang.
 
-ENGINE
-CHARACTER      Clean: das Timing bleibt. Tape: Tonhöhe und Tempo bewegen sich gemeinsam
-               und setzen an jedem Durchlauf neu an.
+LEISTE UNTEN IM DISPLAY
+FEEL           Straight (gerade), Dotted (punktiert), Triplet (triolisch)
+LENGTH         Dehnt die Kurve auf das 1- bis 8-fache von RATE
+LOOP           Off: Kurve läuft einmal und hält den letzten Wert
+RETRIGGER      Host: an die Songposition gekoppelt. Audio: jeder Anschlag startet neu.
+SCALE          Rastet auf Intervalle ein: Off, Semitones, Major, Minor, Pentatonic,
+               Fifths. Gerechnet ab dem Originalton, die Tonart wird nicht erkannt.
+FREEZE         Hält die Kurve an der aktuellen Stelle an
 QUALITY        Low Latency, etwa 12 ms: live, einstimmiges Material
                Balanced, etwa 26 ms: Standard, Drums, Bass, Stimme
                High Quality, etwa 243 ms: Akkorde, ganze Mixe, nur zum Mischen.
                DRIVE rechnet hier mit 4-fachem Oversampling: saubere Höhen, etwas dunkler
+MORE           Öffnet die Seite mit den feineren Einstellungen, BACK schließt sie. Der gelbe
+               Punkt heißt: Dort wirkt gerade etwas.
 
-OUTPUT
-DRY WET        Mischung aus Original und gepitchtem Signal, zeitlich angeglichen
-ON             Leuchtet: Effekt an. Aus lässt das Original durch.
-GAIN           Ausgangspegel, -24 bis +12 dB
+DIE SEITE MORE
+Schieber ziehen, Doppelklick stellt zurück, Klick auf den Wert lässt dich tippen.
+PITCH    DEPTH      Wie viel von PITCH benutzt wird, -100 bis +100 %. Negativ stellt die
+                    Kurve auf den Kopf.
+         FINE       Feste Verstimmung, -100 bis +100 Cent
+         ATTACK     Bremst die Bewegung weg von der Originaltonhöhe, 0 bis 1000 ms
+         RELEASE    Bremst den Weg zurück zur Originaltonhöhe, 0 bis 2000 ms
+TIME     PHASE      Verschiebt die Kurve gegen den Takt, 0 bis 360 Grad
+         EVERY      Kurve nur in jedem 2., 4. oder 8. Durchlauf, dazwischen das Original
+         THRESH     Pegel, ab dem ein Anschlag zählt, wenn RETRIGGER auf Audio steht
+LUCK     AMOUNT     Wie weit sich RANDOMIZE von der aktuellen Kurve entfernt
+         STEPS      Chance, dass ein Achtel des Durchlaufs auf eine zufällige Tonhöhe springt
+         SEED       Nummer hinter RANDOMIZE, MUTATE, MOOD und HUMANIZE, gleiche Nummer =
+                    gleiches Ergebnis
+         LOCK SEED  Hält SEED bei RANDOMIZE fest
+VIBRATO  DEPTH      Zusätzliche Schwingung über der Kurve, bezogen auf PITCH
+         RATE       Tempo, 0.02 bis 30 Hz oder Notenwerte
+         SHAPE      Sine, Triangle, Saw, Square, S&H
+         SYNC       On: im Takt der DAW
+WOBBLE   HUMANIZE   Kleine Unterschiede in Timing und Stärke von Durchlauf zu Durchlauf
+         DRIFT      Langsames, ungleichmäßiges Wandern wie bei einer müden Bandmaschine
+         MOTION     Alle Bewegungen zusammen: Kurve, Vibrato, HUMANIZE, DRIFT und MOOD
 
 FUSSZEILE
 SIZE           - und + ändern die Fenstergröße, Klick auf SIZE stellt 90 % ein
@@ -127,9 +139,9 @@ ZIEL           Der gelbe Name. Jeder Drehregler, der den Klang bewegt, kann Ziel
                RATE und DEPTH aller acht Modulatoren.
 ON             Modulator aus und an, Einstellungen bleiben stehen. Steht DEPTH auf 0,
                startet der Klick mit +40 %.
-MAP            Danach einen leuchtenden Regler anklicken, er wird das Ziel. Klick ins
-               Display = PITCH, RANGE = DEPTH. Umschalt nimmt weitere Ziele dazu, Esc
-               bricht ab.
+MAP            Danach einen leuchtenden Regler anklicken, er wird das Ziel. Klick in die
+               Kurve = PITCH. Weitere Ziele liegen auf der Seite MORE. Umschalt nimmt
+               Ziele dazu, Esc bricht ab.
 GRID           Tabelle: Spalten sind die Modulatoren, Zeilen die Ziele. Klick ins leere
                Feld = +40 %, ziehen ändert, Umschalt ist feiner, Doppelklick löscht.
 RANDOM         Mischt 2 bis 5 Modulatoren neu, GAIN bleibt außen vor
@@ -144,5 +156,5 @@ zeigt die Neuerungen. Nachgeschaut wird höchstens einmal am Tag, Rechtsklick au
 schaltet das ab.
 
 TAPE-STOP
-CHARACTER auf Tape, RANGE auf 36 oder mehr. Ab -24 Halbtönen bremst das Band, bei -36
+TAPE einschalten, PITCH auf 36 oder mehr. Ab -24 Halbtönen bremst das Band, bei -36
 steht es.

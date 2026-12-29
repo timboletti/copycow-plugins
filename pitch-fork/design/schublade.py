@@ -1,4 +1,4 @@
-# Baut die Schublade (rechts, 424 breit) und den quer liegenden MOD-Hebel ein. Ersetzt seit 1.13.0 den Schubladen-Teil von bake.py.
+# Baut die Schublade (rechts, 424 breit) und den quer liegenden MOD-Hebel ein. Das Hauptgeraet baut geraet.py.
 # Vorher rendern: ../lactic-acid/design/render_device.py design/schublade.json, a = shake_metall/holz/fell.png, b = shake_b.png, je 100 48
 # Aufruf im Projektordner: python3 design/schublade.py <Ordner mit den Renderbildern>
 import sys,json,re,subprocess,io

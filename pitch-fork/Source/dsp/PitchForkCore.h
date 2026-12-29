@@ -13,9 +13,10 @@ enum class Character { clean, tape };
 /** Ziele der MILKSHAKE-Modulation. Presets und Projekte speichern den Namen, Automationen von modnTarget die Nummer. */
 enum ModTarget { tPitch, tDepth, tSmooth, tMutate, tDrift, tPhase, tSpread, tFormant, tDrive, tMix, tLevel, tRate,
     tFine, tMotion, tHumanize, tSteps, tAttack, tRelease, tLength, tThresh, tOffset, tLfoDepth, tLfoRate, // seit 1.13
+    tDrunk, tStoned, tSpaced, // seit 1.14
     kOwnTargets, tModRate = kOwnTargets, tModDepth = tModRate + milkshake::kMods, kAllTargets = tModDepth + milkshake::kMods };   // tModRate + n = Tempo von Modulator n (ab 0)
 inline constexpr const char* kTargetNames[kAllTargets] = { "PITCH", "DEPTH", "SMOOTH", "MUTATE", "DRIFT", "PHASE", "SPREAD", "FORMANT", "DRIVE", "DRY WET", "GAIN", "RATE",
-    "FINE", "MOTION", "HUMANIZE", "STEPS", "ATTACK", "RELEASE", "LENGTH", "THRESH", "OFFSET", "LFO DEPTH", "LFO RATE",
+    "FINE", "MOTION", "HUMANIZE", "STEPS", "ATTACK", "RELEASE", "LENGTH", "THRESH", "OFFSET", "LFO DEPTH", "LFO RATE", "DRUNK", "STONED", "SPACED OUT",
     "MOD1 RATE", "MOD2 RATE", "MOD3 RATE", "MOD4 RATE", "MOD5 RATE", "MOD6 RATE", "MOD7 RATE", "MOD8 RATE",
     "MOD1 DEPTH", "MOD2 DEPTH", "MOD3 DEPTH", "MOD4 DEPTH", "MOD5 DEPTH", "MOD6 DEPTH", "MOD7 DEPTH", "MOD8 DEPTH" };
 
@@ -71,6 +72,7 @@ public:
 
     // Anzeige (Audio -> GUI)
     std::atomic<float> uiPhase { 0 }, uiSemiL { 0 }, uiSemiR { 0 };
+    std::atomic<float> uiShake { 0 };            // Halbtoene, die MILK-SHAKE gerade auf PITCH gibt
     std::atomic<bool> uiActive { true };
     std::atomic<float> uiTarget[kOwnTargets] {};  // momentaner Wert je Ziel, 0..1 des Reglerwegs
     milkshake::Engine shake;                      // Oberflaeche liest nur shake.out
@@ -101,6 +103,7 @@ private:
     Slot active = tdBalanced, next = tdBalanced;
     int warm = 0, xfade = 0, xfadeLen = 1, linkedHold = 0;
     float mix = 1, gain = 1, smooth = 0, smoothFast = 0;
+    float dull = 0, dullState[2][2] {};       // STONED macht die gepitchte Stimme dumpfer
     // Formant, Drive, Mix und Level wirken am Ausgang: ihre Modulation wartet die Latenz ab
     Ring<float> late[4]; int64_t lateW = 0;
     float follow = 0, followFall = 0; bool hitNext = false; int shakeTail = 0;

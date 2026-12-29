@@ -9,7 +9,7 @@ void ModulationEngine::reset()
     freeBeats = freePos = lfoPos = seconds = trigPos = frozenPos = hostStartCycle = 0;
     expectedPpq = -1; trigCount = 0; lastCycle = 0;
     triggered = wasFrozen = wasPlaying = false; first = true;
-    envL = envR = {}; lastL = lastR = incL = incR = fast = slow = 0; hold = counter = 0;
+    envL = envR = {}; moodL = moodR = {}; lastL = lastR = incL = incR = fast = slow = 0; hold = counter = 0;
 }
 
 float ModulationEngine::quantise (float st, Scale s)
@@ -24,6 +24,13 @@ float ModulationEngine::quantise (float st, Scale s)
     return best;
 }
 
+/** Stetiges Rauschen von -1 bis 1, je Einheit von t ein neuer Wert. */
+static float smoothNoise (uint32_t seed, uint32_t id, double t)
+{
+    const double k = std::floor (t); const auto u = (float) (t - k), s = u * u * (3 - 2 * u); const auto i = (uint32_t) (int64_t) k;
+    return randBi (seed, id, i) * (1 - s) + randBi (seed, id, i + 1) * s;
+}
+
 float ModulationEngine::target (const ModParams& p, double pos, double beats, double secs, bool& active) const
 {
     float y = 0;
@@ -36,6 +43,9 @@ float ModulationEngine::target (const ModParams& p, double pos, double beats, do
     if (active)
     {
         if (p.humanize > 0) x = std::clamp (x + 0.03f * p.humanize * randBi (p.seed, 41, cycle) * std::min (1.0f, 8 * std::min (x, 1 - x)), 0.0f, 1.0f);
+        // STONED bleibt in manchen Vierteln des Durchlaufs haengen, DRUNK torkelt vor und hinter den Beat. Anfang und Ende bleiben stehen.
+        if (p.stoned > 0) if (const auto q = (uint32_t) std::min (3, (int) (x * 4)); rand01 (p.seed, 51, cycle * 4 + q) < 0.4f * p.stoned) x = 0.25f * (float) q + 0.001f;
+        if (p.drunk > 0) x = std::clamp (x + 0.07f * p.drunk * smoothNoise (p.seed, 52, pos * 3) * std::min (1.0f, 6 * std::min (x, 1 - x)), 0.0f, 1.0f);
         y = evaluateMutated (curve, x, p.mutate, p.seed);
         const auto cell = (uint32_t) std::min (7, (int) (x * 8));
         if (p.stepChance > 0 && rand01 (p.seed, 42, cycle * 8 + cell) < p.stepChance) y = randBi (p.seed, 43, cycle * 8 + cell);
@@ -63,7 +73,38 @@ float ModulationEngine::target (const ModParams& p, double pos, double beats, do
         const double d = secs * 0.7, k = std::floor (d); const auto t = (float) (d - k), u = t * t * (3 - 2 * t);
         st += 0.6f * p.drift * (randBi (p.seed, 46, (uint32_t) (int64_t) k) * (1 - u) + randBi (p.seed, 46, (uint32_t) (int64_t) k + 1) * u);
     }
+    if (active && p.spaced > 0) // einzelne Viertel springen eine Oktave hoch und schweben zurueck
+    {
+        const float x4 = std::min (3.9999f, (float) (pos - cyc) * 4); const auto q = (uint32_t) x4;
+        if (rand01 (p.seed, 53, cycle * 4 + q) < 0.55f * p.spaced) { const float t = std::clamp ((x4 - (float) q - 0.3f) / 0.7f, 0.0f, 1.0f); st += 12 * (1 - t * t * (3 - 2 * t)); }
+    }
     return st * p.motion;
+}
+
+float ModulationEngine::sway (const ModParams& p, double pos, double secs, int ch) const
+{
+    float st = 0;
+    if (p.drunk > 0) // schwankt und trifft ab und zu daneben
+    {
+        st += 0.45f * p.drunk * smoothNoise (p.seed, 54, secs * 1.6);
+        const auto cell = (uint32_t) (int64_t) std::floor (pos * 8); if (rand01 (p.seed, 55, cell) < 0.3f) st += 0.9f * p.drunk * randBi (p.seed, 56, cell);
+    }
+    if (p.stoned > 0) st -= p.stoned * (0.35f + 0.35f * smoothNoise (p.seed, 57, secs * 0.4));
+    if (p.spaced > 0) st += (ch == 0 ? -1.0f : 1.0f) * p.spaced * (0.12f + 0.25f * smoothNoise (p.seed, 58, secs * 0.35));
+    return st * p.motion;
+}
+
+float ModulationEngine::stagger (Mood& m, float x, const ModParams& p) const
+{
+    const float dt = (float) (controlStep / fs);
+    if (p.stoned > 0) { m.lag += (x - m.lag) * (1 - std::exp (-dt / (0.22f * p.stoned))); x = m.lag; } else m.lag = x;
+    if (p.drunk > 0)  // Feder: schiesst rund ein Drittel ueber das Ziel und pendelt sich ein
+    {
+        constexpr float w = 26, damping = 0.33f; m.v += dt * (w * w * (x - m.y) - 2 * damping * w * m.v); m.y += dt * m.v;
+        x += std::min (1.0f, 1.5f * p.drunk) * (m.y - x);
+    }
+    else { m.y = x; m.v = 0; }
+    return x;
 }
 
 float ModulationEngine::envelope (Env& e, float x, const ModParams& p) const
@@ -146,10 +187,12 @@ void ModulationEngine::process (const ModParams& params, const Transport& t, con
             const float b = p.stereoPhase > 0 ? target (p, pos + p.stereoPhase, freeBeats, seconds, activeR) : a;
             displayPhase = (float) (pos - std::floor (pos)); displayActive = active;
 
-            const float qa = quantise (a, p.scale) + p.offset, qb = quantise (b, p.scale) + p.offset;
-            if (first) { envL = { qa, qa, qa }; envR = { qb, qb, qb }; }
+            float qa = quantise (a, p.scale) + p.offset, qb = quantise (b, p.scale) + p.offset;
+            const bool mood = p.drunk > 0 || p.stoned > 0 || p.spaced > 0;
+            if (mood) { qa += sway (p, pos, seconds, 0); qb += sway (p, pos, seconds, 1); }
+            if (first) { envL = { qa, qa, qa }; envR = { qb, qb, qb }; moodL = { qa, qa, 0 }; moodR = { qb, qb, 0 }; }
             const float sp = 0.5f * p.stereoSpread;
-            const float nl = envelope (envL, qa, p) - sp, nr = envelope (envR, qb, p) + sp;
+            const float nl = stagger (moodL, envelope (envL, qa, p), p) - sp, nr = stagger (moodR, envelope (envR, qb, p), p) + sp;
             if (first) { lastL = nl; lastR = nr; first = false; }
             incL = (nl - lastL) / controlStep; incR = (nr - lastR) / controlStep;
             // Endwerte exakt treffen, damit "0" wirklich 0 bleibt

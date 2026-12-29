@@ -16,7 +16,7 @@ String id::mod (int m, const char* what) { return "mod" + String (m) + what; }
 String id::modTo (int m, int t)
 {
     static const char* names[kAllTargets] = { "Pitch", "Depth", "Smooth", "Mutate", "Drift", "Phase", "Spread", "Formant", "Drive", "Mix", "Level", "Rate",
-        "Fine", "Motion", "Humanize", "Steps", "Attack", "Release", "Length", "Thresh", "Offset", "LfoDepth", "LfoRate" };
+        "Fine", "Motion", "Humanize", "Steps", "Attack", "Release", "Length", "Thresh", "Offset", "LfoDepth", "LfoRate", "Drunk", "Stoned", "Spaced" };
     if (t >= kOwnTargets) return "mod" + String (m) + "ToMOD" + String ((t - kOwnTargets) % milkshake::kMods + 1) + (t < tModDepth ? "RATE" : "DEPTH");
     return "mod" + String (m) + "To" + names[t];
 }
@@ -52,8 +52,10 @@ static void addShake (AudioProcessorValueTreeState::ParameterLayout& l)
     for (int m = 1; m <= kMods; ++m)
     {
         group->addChild (std::make_unique<AudioParameterChoice> (ParameterID { id::mod (m, "Range"), 3 }, "Mod " + String (m) + " Range", StringArray { "100 %", "200 %", "300 %", "400 %" }, 0));
-        for (int t = tRate + 1; t < kAllTargets; ++t) group->addChild (to (m, t, 3));
+        for (int t = tRate + 1; t < kAllTargets; ++t) if (t < tDrunk || t > tSpaced) group->addChild (to (m, t, 3));
     }
+    // Seit 1.14.0
+    for (int m = 1; m <= kMods; ++m) for (int t = tDrunk; t <= tSpaced; ++t) group->addChild (to (m, t, 4));
     l.add (std::move (group));
 }
 
@@ -127,6 +129,10 @@ AudioProcessorValueTreeState::ParameterLayout createLayout()
     num (id::gain, "Output Gain", -24, 12, 0, 0, [] (float v) { return String (v, 1) + " dB"; });
     l.add (std::make_unique<AudioParameterBool> (ParameterID { id::bypass, 1 }, "Bypass", false));
     addShake (l);
+    // Seit 1.14.0
+    for (auto [pid, name] : { std::pair (id::drunk, "Drunk"), std::pair (id::stoned, "Stoned"), std::pair (id::spaced, "Spaced Out") })
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { pid, 4 }, name, NormalisableRange<float> (0, 100), 0.0f,
+            AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v)) + " %"; }).withValueFromStringFunction ([] (const String& s) { return s.replaceCharacter (',', '.').retainCharacters ("0123456789.-").getFloatValue(); })));
     return l;
 }
 
@@ -168,7 +174,7 @@ ParameterReader::ParameterReader (AudioProcessorValueTreeState& s)
     PR_GET(quality) PR_GET(character) PR_GET(range) PR_GET(fine) PR_GET(depth) PR_GET(motion) PR_GET(scale) PR_GET(sync) PR_GET(rate) PR_GET(feel)
     PR_GET(length) PR_GET(freeRate) PR_GET(phase) PR_GET(trigger) PR_GET(threshold) PR_GET(loop) PR_GET(every) PR_GET(attack) PR_GET(release)
     PR_GET(smoothing) PR_GET(freeze) PR_GET(mutate) PR_GET(humanize) PR_GET(drift) PR_GET(stepChance) PR_GET(seed) PR_GET(stereoOffset)
-    PR_GET(stereoSpread) PR_GET(lfoDepth) PR_GET(lfoShape) PR_GET(lfoSync) PR_GET(lfoRate) PR_GET(lfoNote) PR_GET(formant) PR_GET(formantLink) PR_GET(drive) PR_GET(mix) PR_GET(gain) PR_GET(bypass)
+    PR_GET(stereoSpread) PR_GET(lfoDepth) PR_GET(lfoShape) PR_GET(lfoSync) PR_GET(lfoRate) PR_GET(lfoNote) PR_GET(formant) PR_GET(formantLink) PR_GET(drive) PR_GET(mix) PR_GET(gain) PR_GET(bypass) PR_GET(drunk) PR_GET(stoned) PR_GET(spaced)
 #undef PR_GET
     for (int m = 0; m < milkshake::kMods; ++m)
     {
@@ -216,6 +222,7 @@ CoreParams ParameterReader::read (double beatsPerBar) const
     m.attackMs = v (attack); m.releaseMs = v (release); m.smoothMs = v (smoothing);
     m.stereoPhase = v (stereoOffset) / 360.0f; m.stereoSpread = v (stereoSpread) * .01f;
     m.mutate = v (mutate) * .01f; m.humanize = v (humanize) * .01f; m.drift = v (drift) * .01f; m.stepChance = v (stepChance) * .01f; m.seed = (uint32_t) i (seed);
+    m.drunk = v (drunk) * .01f; m.stoned = v (stoned) * .01f; m.spaced = v (spaced) * .01f;
     m.lfoDepth = v (lfoDepth) * .01f; m.lfoShape = i (lfoShape); m.lfoSync = b (lfoSync); m.lfoHz = v (lfoRate); m.lfoBeats = noteBeats (i (lfoNote), beatsPerBar);
     c.formant = std::abs (v (formant)) < 0.05f ? 0.0f : v (formant); c.formantLink = b (formantLink); c.drive = v (drive) * .01f;
     readShake (c.shake);

@@ -13,7 +13,7 @@ PR_ID(attack) PR_ID(release) PR_ID(smoothing) PR_ID(freeze)
 PR_ID(mutate) PR_ID(randomAmount) PR_ID(humanize) PR_ID(drift) PR_ID(stepChance) PR_ID(seed) PR_ID(seedLock)
 PR_ID(stereoOffset) PR_ID(stereoSpread)
 PR_ID(lfoDepth) PR_ID(lfoShape) PR_ID(lfoSync) PR_ID(lfoRate) PR_ID(lfoNote)
-PR_ID(formant) PR_ID(formantLink) PR_ID(drive) PR_ID(mix) PR_ID(gain) PR_ID(bypass)
+PR_ID(formant) PR_ID(formantLink) PR_ID(drive) PR_ID(mix) PR_ID(gain) PR_ID(bypass) PR_ID(drunk) PR_ID(stoned) PR_ID(spaced)
 #undef PR_ID
 /** MILKSHAKE: modulator 1..8, was = Shape, Rate, Depth, Target, Sync, On, Range */
 juce::String mod (int modulator, const char* what);
@@ -42,6 +42,6 @@ private:
     struct { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on, *range, *to[kAllTargets]; } mods[milkshake::kMods] {};
     std::atomic<float>*quality, *character, *range, *fine, *depth, *motion, *scale, *sync, *rate, *feel, *length, *freeRate, *phase, *trigger, *threshold,
         *loop, *every, *attack, *release, *smoothing, *freeze, *mutate, *humanize, *drift, *stepChance, *seed, *stereoOffset, *stereoSpread,
-        *lfoDepth, *lfoShape, *lfoSync, *lfoRate, *lfoNote, *formant, *formantLink, *drive, *mix, *gain, *bypass;
+        *lfoDepth, *lfoShape, *lfoSync, *lfoRate, *lfoNote, *formant, *formantLink, *drive, *mix, *gain, *bypass, *drunk, *stoned, *spaced;
 };
 } // namespace pitchfork

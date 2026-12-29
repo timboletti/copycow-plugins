@@ -4,7 +4,7 @@ G=[
 dict(id='pitch-fork',name='PITCH-FORK',zusatz='PITCH HAPPENS',art='Rhythmic pitch bender',bpm=112,
  kurz='Draw a curve and it bends the pitch in time. From a slight wobble to a full tape stop.',
  lang='Draw a curve and PITCH-FORK bends the pitch exactly that way, in time with your song. CLEAN keeps the timing, TAPE drags speed and pitch along together like an old tape machine. Comes with many presets.',
- lack='#1c7f7c',tinte=[W,W,S],regler=[['RANGE',.55],['RATE',.6],['SMOOTH',.5],['MIX',.9]],taster=[['RANDOM','zufall'],['ON','on']],schalter='SYNC'),
+ lack='#1c7f7c',tinte=[W,W,S],regler=[['PITCH',.55],['RATE',.6],['SMOOTH',.5],['MIX',.9]],taster=[['RANDOM','zufall'],['ON','on']],schalter='SYNC'),
 dict(id='pump-house',name='PUMP-HOUSE',zusatz='UDDERLY RHYTHMIC',art='Tempo-synced ducker',bpm=122,
  kurz='Ducks in time with no sidechain cable in sight. Pick a curve, set the rate, let it pump.',
  lang='The classic pumping effect without the detour through a kick track. PUMP-HOUSE follows the beat of your song and pulls the volume along a curve you pick or draw yourself.',
@@ -61,7 +61,7 @@ DL={k:(VER[k],'https://drive.google.com/uc?export=download&id='+v) for k,v in DR
 FORMAT={'cow-lapse':'VST3','cow-rus':'VST3','deja-moo':'VST3','herd-again':'VST3','milky-way':'VST3','rumi-nate':'VST3','milk-bar':'Ableton Live with Max for Live','tri-moo':'VST3','mooseq':'VST3','nose-ring':'VST3','fat-cow':'VST3','mad-cow':'VST3','ochs':'Ableton Live with Max for Live'}
 P420='Many presets'; MS='MILK-SHAKE with eight modulators'
 MEHR={
-'pitch-fork':['40 controls instead of a handful','Many presets','CLEAN and TAPE engines','Formant, drive, stereo and its own LFO',MS],
+'pitch-fork':['DRUNK, STONED and SPACED OUT','PITCH and FORMANT, linked or on their own','CLEAN and TAPE engines','Many presets, and a MORE page for the finer settings',MS],
 'pump-house':['Curves you can draw and bend yourself','Many presets','LOW CUT and HIGH CUT, so only the bass pumps if you like','A pump and a milk can that show the level','No latency'],
 'mouhve-over':['Listens to a real sidechain track','32 bands, shown as fence posts','PROTECT keeps a range untouched','AUTO GAIN evens out the level','Many presets'],
 'mouh-saic':['FREAK SHOW: flip, hop, hiccup, drool, wander, moo','A delay and beat slicer mode','Pitch scales and four kinds of MILK','Many presets',MS],
@@ -77,11 +77,13 @@ MEHR={
 MSM=('MILK-SHAKE',[('MOD','Opens the drawer with eight modulators'),('MAP, then a knob','Hooks the modulator up to that knob. Hold Shift to add more'),('SHAPE and TIMING','Click them in the display to change them'),('DEPTH','Middle does nothing, left runs backwards'),('GRID','One modulator, many targets')])
 MSN=('MILK-SHAKE',[('MOD','Opens the drawer with eight modulators on the right'),MSM[1][1],MSM[1][2],MSM[1][3],('Slider next to DEPTH','Up to four times stronger'),('Click the time','Shows all 30 note values'),('MAP, then RATE or DEPTH','One modulator moves another one'),MSM[1][4]])   # Schublade nach dem Standard vom 28.12.2026
 A={
-'pitch-fork':dict(start=['Drop PITCH-FORK on a track as an effect. Something with a clear pitch works best: bass, vocals, chords.','Click the preset name in the display and pick one of the many presets.','Turn up RANGE, then drag the curve in the display.'],
+'pitch-fork':dict(start=['Drop PITCH-FORK on a track as an effect. Something with a clear pitch works best: bass, vocals, chords.','Click the preset name in the display and pick one of the many presets.','Turn up PITCH, then drag the curve in the display.'],
  teile=[('THE CURVE',[('Double-click','Adds or removes a point'),('Drag a line','Bends the curve'),('Right-click','Step, flip, mirror'),('Hold Alt','Ignores the grid'),('DRAW and STEPS','Draw freely or paint steps'),('FIELDS','The landscape behind the curve: OFF, CALM or LIVELY')]),
- ('KNOBS',[('RANGE','How far the curve reaches, up to 48 semitones up or down'),('DEPTH','Strength of the curve. Negative turns it upside down'),('RATE','Length of one pass. Note values with SYNC, hertz without'),('MUTATE','Warps timing, intensity, steps and direction bit by bit'),('FORMANT','Makes the voice bigger or smaller, the note stays'),('DRIVE','Tube saturation on the bent signal only'),('SCALE SNAP','Snaps to intervals, counted from the original note'),('FREEZE','Holds the curve right where it is')]),
+ ('KNOBS',[('PITCH','How far the curve reaches, up to 48 semitones up or down'),('LINK','PITCH and FORMANT turn together. Flip it down and the voice keeps its size'),('FORMANT','Makes the voice bigger or smaller, the note stays'),('CLEAN / TAPE','Keep the timing, or drag speed and pitch along together'),('DRIVE','Tube saturation on the bent signal only'),('RATE','Length of one pass. Note values with SYNC, hertz without'),('SMOOTH','Rounds off jumps into glides'),('MUTATE','Warps timing, intensity, steps and direction bit by bit')]),
+ ('MOOD',[('DRUNK','Staggers around the beat, overshoots and misses a note here and there'),('STONED','Late, saggy and dull, gets stuck now and then'),('SPACED OUT','Jumps up an octave and floats back, left and right drift apart')]),
+ ('IN THE DISPLAY',[('Bottom row','FEEL, LENGTH, LOOP, RETRIGGER, SCALE, FREEZE and QUALITY'),('MORE','Depth, fine tuning, glide, vibrato, humanize and more. A yellow dot means something in there is active'),('Right-click a knob','Lets you type a value')]),
  ('QUALITY',[('Low Latency, 12 ms','For playing live and single notes'),('Balanced, 26 ms','The default for drums, bass and vocals'),('High Quality, 242 ms','For chords and full mixes, mixing only')]),MSN],
- tipp='Tape stop: choose TAPE and set RANGE to 36 or more. The tape slows down from minus 24 semitones and stands still at minus 36.'),
+ tipp='Tape stop: choose TAPE and set PITCH to 36 or more. The tape slows down from minus 24 semitones and stands still at minus 36.'),
 'pump-house':dict(start=['Drop PUMP-HOUSE on any track.','Press play. That is it, no sidechain needed.','Pick a shape in the display or press RANDOM.'],
  teile=[('KNOBS',[('AMOUNT','How far the volume drops. 50 % is 12 dB, 100 % is silence'),('SKEW','Pushes the curve to the start or the end'),('RATE','Four bars to 1/32, or free in hertz'),('PHASE','Shifts the curve. 50 % ducks on the off-beats'),('SMOOTH','Rounds hard edges. Turn it up if it clicks'),('LOW CUT, HIGH CUT','Only what lies between them gets ducked'),('OUTPUT','Output level')]),
  ('DISPLAY',[('Drag a point','Changes the curve. Hold Shift to ignore the grid'),('Double-click','Adds or removes a point'),('The milk can','Full means unchanged, empty means silence'),('PUMP / CUTS','Switches between the pump and the spectrum')]),

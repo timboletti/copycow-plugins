@@ -34,6 +34,8 @@ struct ModParams
     // Variation
     float mutate = 0, humanize = 0, drift = 0, stepChance = 0;
     uint32_t seed = 1;
+    // MOOD: 0 = nuechtern, dann rechnet alles wie bisher
+    float drunk = 0, stoned = 0, spaced = 0;
     // LFO
     float lfoDepth = 0; int lfoShape = 0; bool lfoSync = false; double lfoHz = 2, lfoBeats = 1;
 };
@@ -63,6 +65,11 @@ private:
     struct Env { float y = 0, s1 = 0, s2 = 0; };
     float target (const ModParams&, double position, double beats, double seconds, bool& active) const;
     float envelope (Env&, float x, const ModParams&) const;
+    /** Verschiebung in Halbtoenen, die nicht eingerastet wird: Schwanken, Absacken, Auseinanderdriften. */
+    float sway (const ModParams&, double position, double seconds, int channel) const;
+    /** Traegheit (STONED) und Ueberschwingen (DRUNK) hinter der Huellkurve. */
+    struct Mood { float lag = 0, y = 0, v = 0; };
+    float stagger (Mood&, float x, const ModParams&) const;
 
     Curve curve;
     double fs = 48000;
@@ -71,7 +78,7 @@ private:
     double frozenPos = 0; bool wasFrozen = false;
     long lastCycle = 0; bool wasPlaying = false, first = true;
     double hostStartCycle = 0, hostStartPpq = 0, lastBeats = 0;
-    Env envL, envR;
+    Env envL, envR; Mood moodL, moodR;
     float lastL = 0, lastR = 0;
     float fast = 0, slow = 0; int hold = 0;
     int counter = 0; float incL = 0, incR = 0, targetL = 0, targetR = 0;

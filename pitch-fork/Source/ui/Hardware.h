@@ -21,11 +21,17 @@ struct Knob final : juce::Slider
     Knob (APVTS&, const juce::String& paramID, juce::Point<float> centre, float radius, const juce::String& tip);
     void paint (juce::Graphics&) override;
     bool hitTest (int, int) override;
-    std::function<void (bool)> onDrag;
-    void startedDragging() override { if (onDrag) onDrag (true); }
-    void stoppedDragging() override { if (onDrag) onDrag (false); }
+    /** 0 = Maus weg, 1 = Maus darueber, 2 = wird gedreht */
+    std::function<void (int)> onTouch;
+    std::function<void()> onType;             // Rechtsklick
+    void setExtra (float e) { if (std::abs (e - extra) > 1.0e-4f) { extra = e; repaint(); } }   // Zeiger weiter gedreht als der Parameter (FORMANT bei LINK)
+    void startedDragging() override { if (onTouch) onTouch (2); }
+    void stoppedDragging() override { if (onTouch) onTouch (1); }
+    void mouseEnter (const juce::MouseEvent& e) override { Slider::mouseEnter (e); if (onTouch) onTouch (1); }
+    void mouseExit (const juce::MouseEvent& e) override { Slider::mouseExit (e); if (onTouch) onTouch (0); }
+    void mouseDown (const juce::MouseEvent& e) override { if (e.mods.isPopupMenu() && onType) onType(); else Slider::mouseDown (e); }
 private:
-    float radius; std::unique_ptr<APVTS::SliderAttachment> att;
+    float radius, extra = 0; std::unique_ptr<APVTS::SliderAttachment> att;
 };
 
 /** Kippschalter fuer Parameter mit zwei Zustaenden. upValue = normierter Wert bei Hebel oben. */
@@ -90,31 +96,6 @@ struct Led final : juce::Component
     void set (float level) { if (std::abs (level - light) > .01f) { light = level; repaint(); } }
 private:
     const layout::Sprite& spr; float light = 0;
-};
-
-struct Leds final : juce::Component
-{
-    Leds();
-    void paint (juce::Graphics&) override;
-    void setLevel (float amount); // 0..1
-private:
-    std::array<float, 8> light {}; juce::Point<float> origin;
-};
-
-/** Wert im Display. Klick: Liste, Umschalten oder Eintippen, je nach Parameter. Doppelklick auf Zahlen setzt sie zurueck. */
-struct Value final : juce::Component, juce::SettableTooltipClient
-{
-    Value (APVTS&, const char* paramID, const char* layoutID);
-    void paint (juce::Graphics&) override;
-    void mouseEnter (const juce::MouseEvent&) override { repaint(); }
-    void mouseExit (const juce::MouseEvent&) override { repaint(); }
-    void mouseUp (const juce::MouseEvent&) override;
-    void resized() override { if (editor) editor->setBounds (getLocalBounds()); }
-    void setHot (bool h) { hot = h; repaint(); }
-    juce::String text() const;
-private:
-    void edit(); void closeEditor (bool apply);
-    juce::RangedAudioParameter& param; juce::ParameterAttachment att; std::unique_ptr<juce::TextEditor> editor; bool hot = false;
 };
 
 /** Feine Scanlines ueber allen Anzeigen. */

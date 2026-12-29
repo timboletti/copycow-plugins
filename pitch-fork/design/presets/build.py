@@ -1,11 +1,11 @@
 # presets.txt -> Source/plugin/PresetData.inc.  Aufruf: python3 design/presets/build.py (im Projektordner)
 # Kurven: sin tri up down hump dip zap scoop | s:Halbtonstufen (0*3 = dreimal) | g:Halbtoene gleitend | p:x y Biegung Stufe, ...
-# R Range, D Depth, r Rate, F Feel, sm/at/re Glaettung, hu/dr/mu/st/sd Variation, sc Skala, so/sp Stereo, lf/lr/ls LFO, fo/link/dv/mx Klang,
+# R Range, D Depth, r Rate, F Feel, sm/at/re Glaettung, hu/dr/mu/st/sd Variation, sc Skala, so/sp Stereo, dk/sn/sx DRUNK, STONED, SPACED OUT, lf/lr/ls LFO, fo/link/dv/mx Klang,
 # ch Tape, sy/fr freie Rate, th Schwelle, ev Every, len Laenge, AU = startet bei jedem Anschlag, m:Form,Ziel,Staerke,Tempo = MILKSHAKE (f0.5 = Hertz)
 import re,math
 F={'sin':'0 0 -0.15; 0.25 1 0.15; 0.5 0 -0.15; 0.75 -1 0.15; 1 0','tri':'0 0; 0.25 1; 0.75 -1; 1 0','up':'0 0; 1 1','down':'0 1; 1 0','hump':'0 0; 0.5 1; 1 0','dip':'0 0; 0.5 -1; 1 0','zap':'0 1 -0.55; 0.6 0; 1 0','scoop':'0 -1 -0.35; 0.7 0; 1 0'}
-K=dict(R='range',D='depth',r='rate',sm='smoothing',at='attack',re='release',hu='humanize',dr='drift',mu='mutate',st='stepChance',sd='seed',sc='scale',so='stereoOffset',sp='stereoSpread',lf='lfoDepth',lr='lfoRate',ls='lfoShape',fo='formant',link='formantLink',dv='drive',mx='mix',ch='character',tr='trigger',sy='sync',fr='freeRate',th='threshold',ev='every',len='length')
-SH=['Sine','Triangle','SawUp','SawDown','Square','Random','Wander','Follow','Hit','Dice']; TG=['tPitch','tDepth','tSmooth','tMutate','tDrift','tPhase','tSpread','tFormant','tDrive','tMix','tLevel','tRate','tFine','tMotion','tHumanize','tSteps','tAttack','tRelease','tLength','tThresh','tOffset','tLfoDepth','tLfoRate']+[f'tMod{i}{w}' for w in ('Rate','Depth') for i in range(1,9)]
+K=dict(R='range',D='depth',r='rate',sm='smoothing',at='attack',re='release',hu='humanize',dr='drift',mu='mutate',st='stepChance',sd='seed',sc='scale',so='stereoOffset',sp='stereoSpread',lf='lfoDepth',lr='lfoRate',ls='lfoShape',fo='formant',link='formantLink',dv='drive',mx='mix',ch='character',tr='trigger',dk='drunk',sn='stoned',sx='spaced',sy='sync',fr='freeRate',th='threshold',ev='every',len='length')
+SH=['Sine','Triangle','SawUp','SawDown','Square','Random','Wander','Follow','Hit','Dice']; TG=['tPitch','tDepth','tSmooth','tMutate','tDrift','tPhase','tSpread','tFormant','tDrive','tMix','tLevel','tRate','tFine','tMotion','tHumanize','tSteps','tAttack','tRelease','tLength','tThresh','tOffset','tLfoDepth','tLfoRate','tDrunk','tStoned','tSpaced']+[f'tMod{i}{w}' for w in ('Rate','Depth') for i in range(1,9)]
 # Tempo 0 bis 15 = die 16 Notenwerte bis 1.12, hier als Stelle in der Liste mit 30 Werten (milkshake.h)
 N30=[0,2,4,7,9,12,14,15,17,19,20,21,23,24,25,26]
 g=lambda v:f'{v:.5g}'

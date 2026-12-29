@@ -14,6 +14,7 @@ public:
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     using AudioProcessor::processBlock;
     std::atomic<double> hostBpm { 120.0 };   // nur fuer die Anzeige
+    std::atomic<float> meterIn { 0 }, meterOut { 0 };   // Spitze seit dem letzten Ablesen, die Anzeige setzt auf 0 zurueck
     juce::AudioProcessorParameter* getBypassParameter() const override;
 
     juce::AudioProcessorEditor* createEditor() override;

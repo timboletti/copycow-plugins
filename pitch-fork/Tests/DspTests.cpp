@@ -280,6 +280,28 @@ int main (int argc, char** argv)
         for (int q = 0; q < 3; ++q) { auto p = with (0, q); p.mod.range = 7; Curve c; c.add ({ 0, 1 }); c.add ({ .5f, 1, 0, true }); c.add ({ .5f, -1 }); c.add ({ 1, -1 }); p.mod.cycleBeats = 4; auto o = run (sine (440, 48000, 180), p, c, 48000, 512);
             const double L = o.latency / 48000., e = cents (freq (o.l, 48000, 176 + L + .05, 176.9 + L), 440 * std::pow (2, 7 / 12.)); expect (std::abs (e) < 8, std::string ("Dauerlauf ") + qn[q], e); }
     }
+    {   // MOOD: DRUNK, STONED, SPACED OUT
+        const double fs = 48000; const V x = vowelish (fs, 6); Curve c; for (int i = 0; i < 4; ++i) c.add ({ (float) i / 4, i % 2 ? 1.0f : 0.0f, 0, true }); c.add ({ 1, 0 });
+        auto diff = [] (const V& a, const V& b) { double d = 0, e = 0; for (size_t i = a.size() / 8; i < a.size(); ++i) { d += (a[i] - b[i]) * (a[i] - b[i]); e += a[i] * a[i]; } return d / e; };
+        CoreParams dry; dry.mod.range = 5; const Out sober = run (x, dry, c, fs, 256); float ModParams::* const which[] = { &ModParams::drunk, &ModParams::stoned, &ModParams::spaced }; const char* const names[] = { "DRUNK", "STONED", "SPACED OUT" };
+        for (int m = 0; m < 3; ++m)
+        {
+            CoreParams p = dry; p.mod.*which[m] = 1; const Out full = run (x, p, c, fs, 256); expect (finite (full, 2) && diff (sober.l, full.l) > .05, std::string (names[m]) + " hoerbar", diff (sober.l, full.l));
+            const Out again = run (x, p, c, fs, 64); expect (diff (full.l, again.l) < .02, std::string (names[m]) + " unabhaengig von der Blockgroesse", diff (full.l, again.l));
+auto bend = [&] (float amount) { ModParams q = dry.mod; q.seed = 5; q.*which[m] = amount; ModulationEngine e; e.prepare (fs); e.setCurve (c); const int n = 48000 * 8; V l ((size_t) n), r ((size_t) n); std::vector<uint8_t> z ((size_t) n); e.process (q, { false, 0, 120 }, l.data(), l.data(), r.data(), z.data(), n); return l; };
+            const V none = bend (0), some = bend (.01f), lots = bend (1); double a = 0, b = 0; for (size_t i = 0; i < none.size(); ++i) { a += std::abs (some[i] - none[i]); b += std::abs (lots[i] - none[i]); } a /= (double) none.size(); b /= (double) none.size(); expect (a > 0 && a < .15 && b > 4 * a, std::string (names[m]) + " setzt sanft ein", a);
+        }
+        for (int q = 0; q < 3; ++q) for (int ch = 0; ch < 2; ++ch) for (int mode = 0; mode < 3; ++mode)
+        {
+            CoreParams p = dry; p.quality = (Quality) q; p.character = (Character) ch; p.mod.range = 24; p.mod.drunk = p.mod.stoned = p.mod.spaced = 1; if (mode == 1) p.mod.loop = false; if (mode == 2) { p.mod.trigger = Trigger::audio; p.mod.scale = Scale::minor; }
+            const Out o = run (x, p, c, fs, 256); double e = 0; for (float v : o.l) e += v * v; expect (finite (o, 3) && std::sqrt (e / (double) o.l.size()) > .003, std::string ("Alle drei voll: ") + qn[q] + " " + cn[ch] + " " + std::to_string (mode), std::sqrt (e / (double) o.l.size()));
+        }
+        {   // Regler im Lauf auf und zu: kein Knacken
+            const V s = sine (220, fs, 4); CoreParams p = dry; p.mod.range = 0; auto sweep = [] (CoreParams& q, double t) { q.mod.drunk = q.mod.stoned = q.mod.spaced = t < 1 ? 0.0f : t < 2 ? .8f : t < 3 ? .3f : 0.0f; };
+            const Out o = run (s, p, c, fs, 256, sweep); expect (maxStep (o.l, 24000) < .06, "Umschalten im Lauf knackt nicht", maxStep (o.l, 24000));
+        }
+        {   CoreParams p = dry; p.mod.range = 0; const V h = sine (6000, fs, 2); p.mod.stoned = 1; auto rms = [] (const V& v) { double e = 0; for (size_t i = v.size() / 2; i < v.size(); ++i) e += v[i] * v[i]; return std::sqrt (e); }; const double db = 20 * std::log10 (rms (run (h, p, c, fs, 256).l) / rms (h)); expect (db < -12 && db > -45, "STONED macht dumpfer", db); }
+    }
     std::printf ("\n%d Pruefungen, %d Fehler\n", checks, fails);
     return fails ? 1 : 0;
 }

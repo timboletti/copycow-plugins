@@ -28,7 +28,7 @@ Curve curveFromString (const String& s)
 }
 
 // Raten: 3 = 8 Bars, 4 = 4 Bars, 5 = 2 Bars, 6 = 1 Bar, 7 = 1/2, 8 = 1/4, 9 = 1/8, 10 = 1/16
-static const char* const categories[] = { "BASICS", "SUBTLE", "VIBRATO", "WOBBLE & BASS", "MELODY", "ARP", "RHYTHM", "RISE & FALL", "TAPE", "DRUMS", "VOCALS", "GLITCH", "SPACE", "MILK-SHAKE" };
+static const char* const categories[] = { "BASICS", "SUBTLE", "VIBRATO", "WOBBLE & BASS", "MELODY", "ARP", "RHYTHM", "RISE & FALL", "TAPE", "DRUMS", "VOCALS", "GLITCH", "SPACE", "MOOD", "MILK-SHAKE" };
 
 // Die ersten 17: unveraendert seit 1.0
 static std::vector<FactoryPreset> classics()

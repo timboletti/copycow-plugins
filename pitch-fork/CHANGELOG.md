@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.14.0 (2026-12-29)
+
+### New
+
+- DRUNK staggers around the beat, overshoots the note and sometimes misses it
+- STONED comes late, sags, gets dull and gets stuck now and then
+- SPACED OUT jumps up an octave, floats back down and drifts apart left and right
+- All three are off in old projects, can be mixed and can be modulated. New presets under MOOD
+- LINK now shows what it does: PITCH and FORMANT turn together and keep the distance between them
+- A level meter next to the display
+- The display shows name and value of the knob you touch. Right-click a knob to type a value
+
+### Changed
+
+- A much tidier front: 18 controls instead of 41, on seven labelled plates
+- RANGE is now called PITCH
+- FEEL, LENGTH, LOOP, RETRIGGER, SCALE, FREEZE and QUALITY moved to the bottom of the display
+- MORE opens a page with the finer settings, like DEPTH, FINE, ATTACK, RELEASE and the vibrato. A yellow dot tells you when something in there is active
+- MAP: the PITCH knob and the curve are both the target PITCH, the target DEPTH is on the MORE page
+- Old projects and your own presets sound the same
+
 ## 1.13.0 (2026-12-29)
 
 ### New

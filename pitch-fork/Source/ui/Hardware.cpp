@@ -36,7 +36,7 @@ bool Knob::hitTest (int x, int y) { return getLocalBounds().toFloat().getCentre(
 void Knob::paint (Graphics& g)
 {
     // Mittelpunkt aus dem Layout, damit das Runden der Komponente den Zeiger nicht verschiebt
-    const auto c = getLocalBounds().toFloat().getCentre(); const float w = jmax (3.6f, .12f * radius), angle = MathConstants<float>::pi * (-.75f + 1.5f * (float) valueToProportionOfLength (getValue()));
+    const auto c = getLocalBounds().toFloat().getCentre(); const float w = jmax (3.6f, .12f * radius), angle = MathConstants<float>::pi * (-.75f + 1.5f * jlimit (0.0f, 1.0f, (float) valueToProportionOfLength (getValue()) + extra));
     Path p; p.addRoundedRectangle (-.5f * w, -.64f * radius - .5f * w, w, .35f * radius + w, .5f * w);
     const float a = isEnabled() ? 1.0f : .35f; const auto t = AffineTransform::rotation (angle);
     g.setColour (Colours::black.withAlpha (.5f * a)); g.fillPath (p, t.translated (c.x + 1.2f, c.y + 1.4f));
@@ -115,75 +115,6 @@ void Led::paint (Graphics& g)
     if (light <= 0) return;
     const auto p = Point<float> (spr.x, spr.y) - getPosition().toFloat(), c = p + Point<float> (spr.w, spr.h) * .5f; drawGlow (g, c, spr.w * .95f, light);
     Path clip; clip.addEllipse (Rectangle<float> (spr.w * .9f, spr.w * .9f).withCentre (c)); g.reduceClipRegion (clip); drawSprite (g, spr, p, light);
-}
-
-//==============================================================================
-Leds::Leds()
-{
-    const auto &a = sprite ("led0"), &b = sprite ("led7"); setInterceptsMouseClicks (false, false);
-    setBounds (Rectangle<float> (a.x, a.y, b.x + b.w - a.x, a.h).expanded (10).toNearestInt()); origin = getPosition().toFloat();
-}
-void Leds::setLevel (float amount)
-{
-    bool changed = false;
-    for (size_t i = 0; i < light.size(); ++i) { const float t = jlimit (0.0f, 1.0f, amount * 8 - (float) i), n = std::abs (t - light[i]) < .02f ? t : light[i] + (t - light[i]) * (t > light[i] ? .7f : .3f); changed = changed || n != light[i]; light[i] = n; }
-    if (changed) repaint();
-}
-void Leds::paint (Graphics& g)
-{
-    for (size_t i = 0; i < light.size(); ++i)
-        if (light[i] > 0) { const auto& s = sprite ("led" + String ((int) i)); const auto p = Point<float> (s.x, s.y) - origin; const auto c = p + Point<float> (s.w, s.h) * .5f; drawGlow (g, c, 15, light[i]);
-            Path clip; clip.addEllipse (Rectangle<float> (16, 16).withCentre (c)); Graphics::ScopedSaveState state (g); g.reduceClipRegion (clip); drawSprite (g, s, p, light[i]); }
-}
-
-//==============================================================================
-Value::Value (APVTS& s, const char* pid, const char* lid) : param (*s.getParameter (pid)), att (param, [this] (float) { repaint(); })
-{
-    setComponentID (pid);
-    const auto& c = control (lid); const bool quality = String (pid) == pitchfork::id::quality; // laengster Text (HIGH QUALITY) braucht Platz nach links
-    setBounds (Rectangle<float> (quality ? 94.0f : c.valueW - 2, 18).withCentre ({ c.valueX - (quality ? 8.0f : 0.0f), c.valueY }).toNearestInt());
-    setMouseCursor (MouseCursor::PointingHandCursor); setTitle (param.getName (64) + " value");
-    setTooltip (dynamic_cast<AudioParameterChoice*> (&param) != nullptr ? "Click to choose from a list" : dynamic_cast<AudioParameterBool*> (&param) != nullptr ? "Click to switch" : "Click to type a value");
-}
-String Value::text() const
-{
-    if (param.paramID == pitchfork::id::bypass) return param.getValue() > .5f ? "OFF" : "ON"; // der Taster heisst ON
-    const auto t = param.getCurrentValueAsText();
-    return dynamic_cast<AudioParameterChoice*> (&param) != nullptr || dynamic_cast<AudioParameterBool*> (&param) != nullptr ? t.toUpperCase() : t;
-}
-void Value::paint (Graphics& g)
-{
-    if (editor) return;
-    if (hot) { g.setColour (colours::value); g.fillRect (getLocalBounds().toFloat().withSizeKeepingCentre (jmin ((float) getWidth(), (float) text().length() * 7.4f + 8), 17)); }
-    g.setColour ((hot ? colours::display : isMouseOver() ? Colours::white : colours::value).withMultipliedAlpha (isEnabled() ? 1.0f : .4f));
-    g.setFont (CopycowLook::font (18)); g.drawText (text(), getLocalBounds(), Justification::centred, false);
-}
-void Value::mouseUp (const MouseEvent& e)
-{
-    if (! contains (e.getPosition()) || ! isEnabled()) return;
-    if (auto* c = dynamic_cast<AudioParameterChoice*> (&param))
-    {
-        PopupMenu m; for (int i = 0; i < c->choices.size(); ++i) m.addItem (c->choices[i], true, i == c->getIndex(), [safe = SafePointer<Value> (this), i] { if (safe) safe->att.setValueAsCompleteGesture ((float) i); });
-        m.setLookAndFeel (&getLookAndFeel()); m.showMenuAsync (PopupMenu::Options().withTargetComponent (this));
-    }
-    else if (dynamic_cast<AudioParameterBool*> (&param) != nullptr) att.setValueAsCompleteGesture (param.getValue() > .5f ? 0.0f : 1.0f);
-    else edit();
-}
-void Value::edit()
-{
-    editor = std::make_unique<TextEditor>(); editor->setFont (CopycowLook::font (18)); editor->setJustification (Justification::centred); editor->setBorder ({}); editor->setIndents (2, 0);
-    editor->setText (text(), false); addAndMakeVisible (*editor); editor->setBounds (getLocalBounds()); editor->selectAll(); editor->grabKeyboardFocus();
-    editor->onReturnKey = [this] { closeEditor (true); }; editor->onEscapeKey = [this] { closeEditor (false); }; editor->onFocusLost = [this] { closeEditor (true); };
-}
-void Value::closeEditor (bool apply)
-{
-    if (! editor) return;
-    auto old = std::move (editor); // zuerst abkoppeln, sonst ruft der Fokusverlust erneut hierher
-    old->onFocusLost = nullptr;
-    const auto t = old->getText();
-    if (apply && t != text() && t.containsAnyOf ("0123456789")) att.setValueAsCompleteGesture (param.convertFrom0to1 (param.getValueForText (t)));
-    MessageManager::callAsync ([e = std::shared_ptr<TextEditor> (std::move (old))] { e->setVisible (false); });
-    repaint();
 }
 
 void Scanlines::paint (Graphics& g)
