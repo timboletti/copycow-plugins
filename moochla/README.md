@@ -1,0 +1,16 @@
+# CC MOOCHLA
+
+Synthesizer im Geist des Buchla Music Easel (VST3, macOS), mit Patchkabeln, ohne MILK-SHAKE.
+
+- Bauen: `scripts/build_mac.sh --no-install` (Regeln in der README ganz oben)
+- `Source/Engine.h`: der ganze Klang, ohne JUCE. Oszillator, Falter und Gate mit vierfacher Abtastrate, 12 Stimmen. Dazu der Ring (`Ring`) und die Messung fuer Auto Gain (`Scout`)
+- `Source/Processor.cpp`: `modulate` rechnet alle 32 Samples Kabel, CHEW und die Feder der Kuh aus. LOOP und Ring sitzen auf dem Sample
+- Auto Gain: `Scout` spielt den Klang unhoerbar vor und misst ihn, im Hintergrund, beim Exportieren im Audio-Thread. Die Sicherung danach zieht nur runter. Ziel ist FIRST FOLD (-16,3)
+- LOOP: aus dem Keyboard nur, solange eine Taste liegt. Aus der Oberflaeche bleibt der Ton liegen (`latch`), nach Stopp ist Ruhe (`awake`)
+- Ring: am Songanfang und nach Spruengen zaehlt er vom Song aus. Steht der Song, spielt `preview` eine Runde
+- Noten wie in Ableton: MIDI 36 ist C1. Tasten transponieren den Ring, C2 ist normal
+- LEVEL, SEQ und SYNC bleiben bei Presets und RANDOM stehen, die Folge im Ring kommt mit dem Preset
+- `Source/Presets.h`: Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen. Die Folge von FIRST FOLD ist Tims Lieblings-Riff und bleibt
+- Keine Kuh-Deko auf der Platte (Tim, 29.12.2026): Kuh heisst hier verspielte Bedienung
+- `Source/CowUi.*`: Geruest aus HAY-HAT. `design/`: Layout und `render_device.py` mit Schlitzen, Buchsen und Schieberkappen (`layout_kappen.json`)
+- Mockup: Artifact "Copycow MOOCHLA Mockup", Seite Easel

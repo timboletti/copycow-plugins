@@ -1,0 +1,111 @@
+// MOOCHLA, das Instrument: Parameter, Kabel, LOOP, Ring-Sequencer, Auto Gain, Presets, Speichern, MIDI zum Ziehen.
+#pragma once
+#include <atomic>
+#include <juce_audio_utils/juce_audio_utils.h>
+#include "Engine.h"
+
+// Noten wie in Ableton: MIDI 60 ist C3, Ton 0 ist MIDI 36, also C1
+inline juce::String noteName (int s) { static const char* const n[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }; const int m = s + 36; return juce::String (n[((m % 12) + 12) % 12]) + juce::String ((int) std::floor (m / 12.0) - 2); }
+struct Rate { const char* loop; const char* seq; double beats; };
+inline const Rate kRate[10] = { { "1/1", "1/2", 4 }, { "1/2", "1/4", 2 }, { "3/8", "3/16", 1.5 }, { "1/4", "1/8", 1 }, { "3/16", "3/32", .75 }, { "1/8", "1/16", .5 }, { "1/8T", "1/16T", 1.0 / 3 }, { "1/16", "1/32", .25 }, { "1/16T", "1/32T", 1.0 / 6 }, { "1/32", "1/64", .125 } };
+
+class MooProcessor : public juce::AudioProcessor
+{
+public:
+    // Die zehn Schieber zuerst, in der Reihenfolge von moo::Fader
+    enum Knob { KDrunk = moo::kFaders, KStoned, KSpaced, KRoom, KLevel, AmtLoop, AmtChaos, AmtKeys, AmtPress, kKnobs };
+    static const char* knobId (int k) { static const char* const id[kKnobs] = { "tune", "ratio", "twist", "fold", "skew", "attack", "decay", "tone", "wood", "speed", "drunk", "stoned", "spaced", "room", "level", "aloop", "achaos", "akeys", "apress" }; return id[k]; }
+    static const char* knobName (int k) { static const char* const n[kKnobs] = { "TUNE", "RATIO", "TWIST", "FOLD", "SKEW", "ATTACK", "DECAY", "TONE", "WOOD", "SPEED", "DRUNK", "STONED", "SPACED OUT", "ROOM", "LEVEL", "LOOP", "CHAOS", "KEYS", "PRESSURE" }; return n[k]; }
+    MooProcessor();
+    ~MooProcessor() override;
+
+    void prepareToPlay (double, int) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    float raw (int k) const { return knob[(size_t) k]->load(); }
+    juce::String tell (int k) const;                       // Reglerstand als Text
+    void setParam (const juce::String& id, float value); void setKnob (int k, float v) { setParam (knobId (k), v); }
+    bool on (const char* id) const { return apvts.getRawParameterValue (id)->load() > .5f; }
+
+    // --- Kabel: je Schieber hoechstens eines, -1 = frei ---
+    int cable (int target) const { return wire[(size_t) target].load(); }
+    void plug (int source, int target); void unplug (int target);
+    // --- Ring ---
+    moo::Ring ring() const { const juce::SpinLock::ScopedLockType l (lock); return seqRing; }
+    template <typename F> void edit (F&& f) { { const juce::SpinLock::ScopedLockType l (lock); f (seqRing); } changed(); }
+    void changed() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
+
+    // --- Finger: aus der Oberflaeche ---
+    void strike (int s, float vel) { push ({ s, vel, true }); }          // Tastenplatte: LOOP haelt den Ton fest
+    void hear (int s, float vel) { push ({ s, vel, false }); }           // nur mal hoeren
+    int lastNote() const { return last.load(); }
+    void taste();                                          // Kostprobe, wenn der Song steht: drei Toene oder eine Runde im Ring
+    void startLoop() { latch = true; awake = true; }
+    std::atomic<float> press { -1 };                       // Druck auf der Platte, unter 0 losgelassen
+    int transposed() const { return shiftNote.load(); } void resetShift() { shiftNote = 0; }
+    // Laeuft gerade Ton? Steht der Host, zeigen die Lampen einfach die Regler
+    bool alive() const { return ready.load() && juce::Time::getMillisecondCounter() - lastBlock.load() < 400; } std::atomic<juce::uint32> lastBlock { 0 };
+    void fling (float push) { kick.store (kick.load() + push); }
+    void stand() { up = true; }
+    juce::File writeMidi() const;
+    bool isIdle() const { return ! engine.sounding(); }
+
+    int numBanks() const; int bankSize (int) const; juce::String bankName (int) const; juce::String presetTitle (int) const;
+    int bankStart (int b) const { int n = 0; for (int i = 0; i < b; ++i) n += bankSize (i); return n; }
+    int numPresets() const { return bankStart (numBanks()); }
+    int bankOf (int i) const { int b = 0; while (b + 1 < numBanks() && i >= bankStart (b + 1)) ++b; return b; }
+    void loadPreset (int); void randomise(); void audition() { taste(); }
+
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    double getTailLengthSeconds() const override { return 8; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return "MOO"; }
+    void changeProgramName (int, const juce::String&) override {}
+
+    juce::AudioProcessorValueTreeState apvts;
+    int presetIndex = 0, look = 0, sizePercent = 90, cow = -1;   // cow: 1 zu sehen, 0 draussen, -1 noch nicht gewaehlt
+    juce::String presetName; bool dirty = false;
+
+    // Was gerade passiert, vom Audio-Thread zur Anzeige
+    struct Shown { int s = 0; float v = 0; int step = -1; bool echo = false; };
+    std::array<Shown, 128> shows {}; juce::AbstractFifo fifo { 128 };
+    std::array<std::atomic<float>, moo::kFaders> live {}; std::array<std::atomic<float>, moo::kSources> source {}; std::array<std::atomic<float>, 2> peak {};
+    std::atomic<float> theta { 0 }, loopPhase { 0 }, gain { 1 }; std::atomic<bool> fallen { false }, hosted { false }, ringing { false }, looping { false }; std::atomic<int> chewed { 0 }, step { -1 }; std::atomic<double> bpmNow { 120 }, beatNow { 0 };
+    void measureNow();                                     // Auto Gain sofort nachrechnen
+private:
+    struct Tap { int s = 0; float v = 1; bool latch = false; };
+    void push (Tap t) { int a, b, c, d; tapFifo.prepareToWrite (1, a, b, c, d); if (b > 0) taps[(size_t) a] = t; tapFifo.finishedWrite (b); }
+    void show (Shown x) { int a, b, c, d; fifo.prepareToWrite (1, a, b, c, d); if (b > 0) shows[(size_t) a] = x; fifo.finishedWrite (b); }
+    moo::Sound sound() const;
+    double speedBeats (double v, bool forRing) const;      // Laenge einer Runde in Schlaegen
+    void modulate (double dt);
+    void hit (int s, double vel, bool loose);
+    void finger (int s, double vel);
+    void wakeUp (int s, double vel, bool fromScreen);
+
+    // Auto Gain
+    struct Job { moo::Sound p; moo::Ring r; std::array<int, moo::kFaders> w {}; bool seq = false, loop = false; double step = 0; int note = 0; bool operator== (const Job& o) const { return p == o.p && r == o.r && w == o.w && seq == o.seq && loop == o.loop && std::abs (step - o.step) < 1.0e-4 && (! loop || note == o.note); } };
+    Job job() const; void measure (const Job&);
+    struct Pool : juce::TimeSliceThread { Pool() : TimeSliceThread ("MOOCHLA gain") { startThread(); } ~Pool() override { stopThread (2000); } };
+    struct Watch : juce::TimeSliceClient { explicit Watch (MooProcessor& p) : owner (p) {} int useTimeSlice() override; MooProcessor& owner; } watch { *this };
+    juce::SharedResourcePointer<Pool> pool; juce::CriticalSection scoutLock; moo::Scout scout; Job done; bool measured = false; std::atomic<bool> ready { false }; std::atomic<float> comp { 1 };
+
+    std::array<std::atomic<float>*, kKnobs> knob {}; std::atomic<float>*pLoop, *pChew, *pSeq, *pSync;
+    std::array<std::atomic<int>, moo::kFaders> wire {}; mutable juce::SpinLock lock; moo::Ring seqRing, mine;
+    moo::Engine engine; moo::Sound now; std::array<Tap, 32> taps {}; juce::AbstractFifo tapFifo { 32 }; std::atomic<int> preview { 0 }, last { 0 }, shiftNote { 0 }; std::atomic<bool> latch { false }, awake { false }, up { false }; std::atomic<float> kick { 0 };
+    std::array<int, 32> held {}; int heldN = 0; double wheel = 0, touch = 0, bend = 0, heldVel = 0;
+    double rate = 48000, tempo = 120, beat = 0, expected = 0, loopSince = 0, ringSince = 0, loopNext = 0, ringNext = 0, loopLen = 0, ringLen = 0, dice = .3, chaos = .3, pressure = 0, th = 0, om = 0, wobble = 0, compNow = 1, trim = 1, sinceMeasure = 0; std::array<double, moo::kFaders> mod {}; bool wasPlaying = false, wasSeq = false, wasLoop = false, wasSync = true, down = false, tapped = false; int previewSeen = 0, previewLeft = 0, count = 0, chew = 0;
+    double guardLp = 0, guardSum = 0; int guardN = 0;
+    juce::Random random;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MooProcessor)
+};

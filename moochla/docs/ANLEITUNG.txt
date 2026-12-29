@@ -1,0 +1,73 @@
+COPYCOW MOOCHLA 1.0.0
+Moo from the west coast
+
+INSTALLIEREN
+"CC MOOCHLA 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+Ein Synth von der Westkueste: Hier wird nichts weggefiltert, sondern eine einfache Welle gefaltet,
+verbogen und durch ein Gate geschickt, das wie angeschlagenes Holz klingt.
+Auf eine MIDI-Spur legen und spielen. Bleibt die Maus kurz auf einem Regler stehen,
+erscheint eine Erklaerung.
+
+SOURCE
+TUNE       alles hoeher oder tiefer, eine Oktave in jede Richtung
+RATIO      Tonhoehe des zweiten Oszillators. Ganze Zahlen klingen sauber, 1.41 und 2.76 nach Metall
+TWIST      wie stark der zweite den ersten verbiegt
+
+FOLDER
+FOLD       faltet die Welle: unten Sinus, oben viele Obertoene
+SKEW       faltet eine Seite mehr. Mitte hohl, aussen voller
+
+GATE
+ATTACK     unten sofort, oben schwillt es an
+DECAY      wie lange ein Ton klingt
+TONE       wie hell er anfaengt
+WOOD       oben wird er beim Ausklingen dunkler wie Holz, unten nur leiser
+
+BUBBLE
+SPEED      Tempo fuer LOOP und SEQ
+LOOP       wiederholt den letzten Ton, mit MIDI-Noten solange die Taste liegt
+CHEW       kaut jede Runde mehr, nach neun Runden faengt sie von vorn an
+SYNC       an: im Takt. Aus: frei, von einer Blase alle zwei Sekunden bis zum Schnarren
+
+PATCH
+Kabel aus einer bunten Buchse auf einen Schieber ziehen, oder erst Buchse, dann Schieber anklicken.
+Stecker wegziehen nimmt es raus. Der Fader ueber der Buchse macht alle Kabel dieser Farbe staerker.
+LOOP       gruen, faellt immer wieder von hoch nach tief, im Tempo von SPEED
+CHAOS      rosa, bei jedem Ton ein neuer Wert
+KEYS       violett, folgt der Tonhoehe
+PRESSURE   orange, wie weit oben man die Tastenplatten beruehrt. Vom Keyboard: Anschlag, Aftertouch, Modulationsrad
+
+MOOD, LUCK, OUTPUT
+DRUNK      jeder Ton liegt etwas daneben
+STONED     Toene rutschen ineinander, weicher und laenger
+SPACED OUT Echos, jedes eine Oktave hoeher
+RANDOM     wuerfelt Klang, Kabel und Folge
+ROOM       grosse Holzscheune
+LEVEL      Lautstaerke. Presets und RANDOM lassen sie stehen
+
+IM DISPLAY
+Kuh        ziehen: seitlich TWIST, hoch FOLD. Schleudern bringt den Klang ins Wackeln, zu doll und
+           sie faellt um. Anklicken hilft ihr auf
+SEQ        Ring-Sequencer. Punkt nach aussen ziehen: hoeher, anklicken: stumm, daneben malen: Melodie.
+           Laeuft mit dem Song. Tasten transponieren ihn dabei, C2 ist normal
+STEPS      3 bis 16. Krumme Zahlen wandern gegen den Takt
+SCALE      PENTA, MINOR, MAJOR, ALL
+DRAG MIDI  4 Takte in eine Spur ziehen. Danach SEQ ausschalten, sonst transponieren die Noten nur.
+           Die Dateien liegen in Musik/COPYCOW/MOOCHLA
+COW        schickt die Kuh raus, dafuer sieht man die Welle ganz
+Presets    < und > blaettern, Klick auf den Namen oeffnet alle 64. Jedes bringt Kabel und Folge mit
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Die Lautstaerke gleicht MOOCHLA selbst an, deshalb springt beim Blaettern und Drehen nichts.
+
+UPDATES
+Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
+Ein Klick darauf zeigt die Neuerungen. MOOCHLA schaut hoechstens einmal am Tag nach,
+Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License). Der Klang ist eigener Code.
