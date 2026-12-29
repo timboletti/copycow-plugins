@@ -1,0 +1,5 @@
+PAN-COW
+Lack: Khaki, linear .235 .205 .075, Schrift und Logo schwarz (auf Holz weiss)
+Holz: zeder, roetlichbraun mit dunkler Maserung
+Fell: longhorn, creme mit rotbraunen Flecken
+Fliegen: Bass #7dffe6, dann #ff6ba6, #ffe45c, #a58bff

@@ -1,0 +1,49 @@
+COPYCOW PAN-COW 1.0.0
+Time flies left and right
+
+INSTALLIEREN
+"CC PAN-COW 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WORUM ES GEHT
+Bis zu vier Fliegen tragen den Klang nach links und rechts, jede einen Teil davon.
+Eine Fliege nimmt alles, zwei teilen sich Tiefen und Hoehen, vier gehen vom Bass bis
+zu den Hoehen. Bleibt die Maus kurz auf einem Regler stehen, erscheint ein Hinweis.
+
+JE FLIEGE EINE PLATTE
+PATH       der Weg: SWING weich, SWEEP von links nach rechts, HOP hart, STAIRS in Stufen,
+           LASSO immer weiter, BUZZ nie gleich, DRAW selbst gemalt
+TIME       wie lange eine Runde dauert, 1/16 bis 4 Takte, immer im Takt des Songs
+WIDTH      wie weit sie fliegt. 0 laesst diesen Teil genau dort, wo er war
+
+SWARM
+FLIES      wie viele Fliegen wach sind, 1 bis 4
+LINK       FREE jede fuer sich, SAME alle wie die erste, MIRROR jede zweite andersherum,
+           CHASE hintereinander her, DOUBLE jede doppelt so schnell wie die darunter.
+           PATH und TIME gelten dann fuer alle, WIDTH bleibt je Fliege
+L R        aus: links und rechts wandern zusammen. An: beide Kanaele einzeln,
+           bei WIDTH 100 tauschen sie die Plaetze
+
+MOOD
+DRUNK      die Fliegen torkeln vom Weg ab
+STONED     sie bleiben haengen und holen danach auf
+SPACED     Spaced Out: Echos im Takt, jedes Mal auf der anderen Seite
+
+PLAY
+RANDOM     ein neuer Flug
+SWAT       halten: alles springt in die Mitte
+
+OUTPUT
+SUB        darunter bleibt der Bass mono in der Mitte. Ganz links ist es aus
+MIX        0 laesst alles, wo es war
+ON         Effekt an und aus
+
+IM DISPLAY
+Unten ist der Bass, oben sind die Hoehen. Das Leuchten auf der Linie ist der Ort des Klangs.
+Schlafende Fliege oder Kachel links anklicken: aufwecken oder schlafen legen.
+Auf einer Linie ziehen: eigenen Weg malen. Er wird mit dem Projekt gespeichert.
+Der Schalter COW schickt die Kuh weg, dann sind die Fliegen schlichte Punkte.
+
+PRESETS
+Name im Display anklicken: Presets in sechs Gruppen.
