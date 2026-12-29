@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0 (2026-12-29)
+### New
+- LINK is a slider between TIME A and TIME B now: SAME, 3:4, 2:3, GOLD (the echoes never land together) and FLIP (A longer makes B shorter)
+- AUTO, a small knob next to each TIME. Left of the middle the time drifts and bends the pitch, right of it the time jumps in time with the song
+- TIME goes from 1/64 to 2 bars, with odd values like 5/16 and 7/16. Without SYNC from 10 ms to 4 seconds
+### Fixed
+- No more clicks when echoes are pitched and many notes come in a row. You heard it most in MOON and UFO
+- Changing MODE while it plays no longer puts a click on the tape that comes back with every echo
+- DUCK, LOW CUT, HIGH CUT and MIX move without a faint crackle, also when MILK-SHAKE pulls at them
+
 ## 1.7.0 (2026-12-29)
 ### New
 - MILK-SHAKE opens on the right and has tall curves. The bright one shows what reaches the knob, the dim one the full shape

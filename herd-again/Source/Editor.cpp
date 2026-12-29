@@ -10,14 +10,14 @@ namespace
 String tipFor (const String& n)
 {
     static const std::map<String, String> h {
-        { "MODE", "How the two delays work together: side by side, ping-pong, one into the other, or crossed." }, { "TIME A", "Time between echoes on side A. Note values in SYNC, otherwise milliseconds." }, { "TIME B", "Time between echoes on side B. With LINK on, TIME A sets both." },
+        { "MODE", "How the two delays work together: side by side, ping-pong, one into the other, or crossed." }, { "TIME A", "Time between echoes on side A. Note values in SYNC, otherwise milliseconds." }, { "TIME B", "Time between echoes on side B. With LINK on, it turns together with TIME A." },
         { "REPEATS", "How many echoes you hear before they fade out. All the way right they go on for a long time." }, { "PITCH", "Echoes bend up or down, further with every repeat. In the middle they stay in tune." }, { "SPEED", "Left: the echoes come faster and faster. Right: slower and slower. In the middle they are even." },
         { "DIRT", "Worn tape: wobble, noise and distortion. With DIGI on it crushes the sound instead. 0 is off." }, { "SMEAR", "Later echoes blur into a soft cloud. 0 is off." }, { "LOW CUT", "Takes the bass out of the echoes, so they do not get in the way of the kick. All the way left is off." }, { "HIGH CUT", "Takes the treble out of the echoes, so they sit further back. All the way right is off." }, { "WIDE", "How far the echoes spread left and right. 0 puts them all in the middle." },
         { "DUCK", "Echoes get quieter while you play and come back in the gaps. 0 is off." }, { "MIX", "Left is only your sound, all the way right is only echoes. Nothing dry is left there." },
         { "LOOP", "Catches both sides and keeps them running. Press again to stop." }, { "TAPE STOP", "Brakes the echoes to a halt, then they spin up again." }, { "RANDOM", "Rolls a new sound. Running loops stay as they are." }, { "ON", "Effect on or off. Off is your untouched sound." },
         { "DRUNK", "Echoes stagger in time, pitch and stereo." }, { "STONED", "Every echo comes a bit later, darker and lower." }, { "SPACED OUT", "Some echoes run backwards, some jump up an octave." }, { "DIGI", "Clean digital echoes instead of tape. Turning TIME no longer bends the pitch." },
         { "LOOP A", "Side A keeps running as a loop, you play on over B." }, { "LOOP B", "Side B keeps running as a loop, you play on over A." }, { "REVERSE A", "The echoes of side A play backwards." }, { "REVERSE B", "The echoes of side B play backwards." }, { "HALF A", "Loop A at half speed, an octave lower. Starts the loop if needed." }, { "HALF B", "Loop B at half speed, an octave lower. Starts the loop if needed." },
-        { "SYNC", "Times follow the tempo of the song. Off: free times in milliseconds." }, { "LINK", "TIME A sets both sides." }, { "OVERDUB", "What you play is added to the running loop, older layers slowly fade. Needs LOOP." }, { "LAST NOTE", "Only the last note before a pause gets echoes." }, { "SCALE", "PITCH only lands on notes of a scale, counted from the note you play. Click for the next one." },
+        { "SYNC", "Times follow the tempo of the song. Off: free times in milliseconds." }, { "LINK", "Ties TIME B to TIME A. SAME: equal times. 3:4 and 2:3: classic dub gaps. GOLD: the echoes never land together. FLIP: A longer makes B shorter. All the way down is off." }, { "AUTO A", "Moves TIME A for you. In the middle it is off. To the left the time drifts slowly and bends the pitch, to the right it jumps in time with the song. Further out means more." }, { "AUTO B", "Moves TIME B for you. In the middle it is off. To the left the time drifts slowly and bends the pitch, to the right it jumps in time with the song. Further out means more." }, { "OVERDUB", "What you play is added to the running loop, older layers slowly fade. Needs LOOP." }, { "LAST NOTE", "Only the last note before a pause gets echoes." }, { "SCALE", "PITCH only lands on notes of a scale, counted from the note you play. Click for the next one." },
         { "SKY", "Two separate delays, A on the left and B on the right." }, { "PONG", "The echo bounces between left and right." }, { "MOON", "A runs into B, which makes a long, dense tail." }, { "UFO", "A and B keep swapping sides. PITCH is strongest here." },
         { "SIDE A", "Drag outwards for a longer TIME A, up or down for PITCH. Double-click sets PITCH back to steady." }, { "SIDE B", "Drag outwards for a longer TIME B, up or down for PITCH. Double-click sets PITCH back to steady." }, { "MIDDLE", "Drag outwards for WIDE, up or down for REPEATS." }, { "COWS", "Shows the cows, or just the echoes: one ring each, lit while it sounds. The sound stays the same." } };
     const auto i = h.find (n); return i == h.end() ? String() : i->second;
@@ -282,16 +282,16 @@ for (auto& z : trips) if (const float a = time - z.t; a >= 0 && a < end) { const
         for (int i = 0; i < kModes; ++i) { const bool on = live.mode == i; const float x = 352 + 86 * (float) i; g.setColour (on ? pink : Colour (0xff241a52)); g.fillRect (x, 6.0f, 80.0f, 26.0f); text (g, kModeNames[i], x + 40, 26, on ? dark : Colour (0xffd9d0ff), 24, 1); }
         { const bool on = cows(); text (g, "COWS", 948, 27, on ? pale : Colour (0xff7f74b8), 20); const float x = 988, y = 13; g.setColour (on ? mint.withAlpha (0.35f) : Colour (0xff241a52)); g.fillRoundedRectangle (x, y, 32, 14, 7); g.setColour (on ? mint : Colour (0xff7f74b8)); g.drawRoundedRectangle (x, y, 32, 14, 7, 1.5f); g.fillEllipse (on ? x + 20 : x + 2, y + 2, 10, 10); }
         text (g, "A  " + timeText (0), 14, 280, mint, 24); text (g, timeText (1) + "  B", 1026, 280, rose, 24, 2);
-        for (auto& k : keys()) { const bool on = k.flag < 0 ? live.scale > 0 : proc.value (HP::flagId (k.flag)) > 0.5f; g.setColour (on ? k.c : Colour (0xff241a52)); g.fillRect (k.x, 262, k.w, 23); text (g, k.flag < 0 ? "SCALE " + String (kScaleNames[live.scale]) : String (k.shown), (float) k.x + (float) k.w / 2, 280, on ? dark : Colour (0xffd9d0ff), 22, 1); }
+        for (auto& k : keys()) { const bool on = k.flag < 0 ? live.scale > 0 : proc.value (HP::flagId (k.flag)) > 0.5f; g.setColour (on ? k.c : Colour (0xff241a52)); g.fillRect (k.x, 262, k.w, 23); text (g, k.flag < 0 ? "SCALE " + String (kScaleNames[live.scale]) : k.flag == HP::Link && live.link ? String (kLinkNames[live.link]) : String (k.shown), (float) k.x + (float) k.w / 2, 280, on ? dark : Colour (0xffd9d0ff), 22, 1); }
     }
-    String timeText (int d) const { const float x = live.v[(size_t) (d && ! live.link ? TimeB : TimeA)]; return live.sync ? String (kNoteNames[noteOf (x)]) : String (roundToInt (seconds (live, d, 120) * 1000)) + " MS"; }
+    String timeText (int d) const { return ed.timeText (live, d); }
     void clickMain (const MouseEvent& e) override
     {
         const auto p = e.position; if (p.y < 36 && p.x >= 942) { ed.setCows (! cows()); return; } if (p.y < 36) { const int i = (int) std::floor ((p.x - 352) / 86); if (p.x >= 352 && i < kModes) { proc.setParam ("mode", (float) i); proc.dirty = true; message (kModeNames[i], kModeKinds[i]); } return; }
         if (p.y < 258) { grab (p); return; } for (auto& k : keys()) if (p.x >= (float) k.x && p.x < (float) (k.x + k.w))
         {
             const String n (k.name); if (k.flag == HP::LoopA || k.flag == HP::LoopB) ed.loop (k.flag - HP::LoopA); else if (k.flag == HP::HalfA || k.flag == HP::HalfB) ed.half (k.flag - HP::HalfA);
-            else if (k.flag < 0) { const int s = (roundToInt (proc.value ("scale")) + 1) % kScales; proc.setParam ("scale", (float) s); proc.dirty = true; message ("SCALE", s && std::abs (proc.value ("pitch") - 0.5f) < 0.015f ? String (kScaleNames[s]) + ", TURN PITCH" : String (kScaleNames[s])); } else ed.toggle (HP::flagId (k.flag), n); return;
+            else if (k.flag < 0) { const int s = (roundToInt (proc.value ("scale")) + 1) % kScales; proc.setParam ("scale", (float) s); proc.dirty = true; message ("SCALE", s && std::abs (proc.value ("pitch") - 0.5f) < 0.015f ? String (kScaleNames[s]) + ", TURN PITCH" : String (kScaleNames[s])); } else if (k.flag == HP::Link) ed.setLink ((live.link + 1) % kLinks); else ed.toggle (HP::flagId (k.flag), n); return;
         }
     }
     //==========================================================================
@@ -349,14 +349,34 @@ struct HerdEditor::Meter : Component, SettableTooltipClient
     Engine& en; float level[2] {}, peak[2] {}; std::array<int, 4> shown {};
 };
 
+// LINK: sechs Stellungen zwischen den beiden TIME-Reglern, unten ist aus
+struct HerdEditor::LinkSlider : Component, SettableTooltipClient
+{
+    explicit LinkSlider (HerdEditor& e) : ed (e) { setTitle ("LINK"); setTooltip (tipFor ("LINK")); setMouseCursor (MouseCursor::PointingHandCursor); }
+    static constexpr float bottom = 66, notch = 11; int value() const { return roundToInt (ed.proc.value ("link")); }
+    void tick() { if (shown != value()) repaint(); }
+    void paint (Graphics& g) override
+    {
+        shown = value(); const float x = (float) getWidth() * 0.5f, y = bottom - notch * (float) shown, end = bottom - notch * (kLinks - 1);
+        auto bar = [&g] (float cx, float a, float b, float q, Colour c) { g.setColour (c); g.fillRoundedRectangle (cx - q, a - q, 2 * q, b - a + 2 * q, q); }; bar (x + 0.7f, end, bottom, 5, Colours::white.withAlpha (0.35f)); bar (x, end, bottom, 4.6f, Colour (0xff161518)); if (shown) bar (x, y, bottom, 1.6f, teal.withAlpha (0.8f)); for (int i = 0; i < kLinks; ++i) { const float p = bottom - notch * (float) i; bar (x, p, p, 1, Colour (0xff8a8890)); }
+        auto cap = [&g] (float cx, float cy, float w, float h, float q, Colour c) { g.setColour (c); g.fillRoundedRectangle (cx - w * 0.5f, cy - h * 0.5f, w, h, q); }; cap (x + 1, y + 2, 21, 14, 5, Colours::black.withAlpha (0.35f)); cap (x, y, 21, 13, 5, Colour (0xff0c0c0e)); cap (x, y - 0.6f, 18.5f, 10, 4, Colour (0xff4a4950)); cap (x, y + 0.8f, 18, 8, 3.4f, Colour (0xff2b2a2f)); cap (x, y, 11, 2.2f, 1.1f, shown ? teal : cream);
+    }
+    void slide (float y) { ed.setLink (jlimit (0, kLinks - 1, roundToInt ((bottom - y) / notch))); }
+    void mouseDown (const MouseEvent& e) override { ed.proc.apvts.getParameter ("link")->beginChangeGesture(); slide (e.position.y); }
+    void mouseDrag (const MouseEvent& e) override { slide (e.position.y); }
+    void mouseUp (const MouseEvent&) override { ed.proc.apvts.getParameter ("link")->endChangeGesture(); }
+    HerdEditor& ed; int shown = -1;
+};
+
 // Wo die Regler sitzen, in der Reihenfolge der Parameter. Jede Platte ist eine Gruppe mit Schild
-namespace { struct Spot { float x, y, r, label, font; }; const Spot spots[kKnobs] { { 300, 519, 54, 605, 26 }, { 424, 519, 54, 605, 26 }, { 548, 519, 54, 605, 26 }, { 686, 519, 54, 605, 26 }, { 794, 519, 37, 605, 25 }, { 67, 733, 32, 801, 20 }, { 144, 733, 32, 801, 20 }, { 298, 733, 32, 801, 20 }, { 375, 733, 32, 801, 20 }, { 452, 733, 32, 801, 20 }, { 983, 733, 32, 801, 20 }, { 221, 733, 32, 801, 20 } }; const Point<int> lever[] { { 564, 733 }, { 659, 733 }, { 754, 733 }, { 172, 519 } }; }
+namespace { struct Spot { float x, y, r, label, font; }; const Spot spots[kKnobs] { { 282, 519, 50, 605, 26 }, { 430, 519, 50, 605, 26 }, { 562, 519, 50, 605, 26 }, { 696, 519, 50, 605, 26 }, { 802, 519, 36, 605, 25 }, { 67, 733, 32, 801, 20 }, { 144, 733, 32, 801, 20 }, { 298, 733, 32, 801, 20 }, { 375, 733, 32, 801, 20 }, { 452, 733, 32, 801, 20 }, { 983, 733, 32, 801, 20 }, { 221, 733, 32, 801, 20 }, { 329, 469, 13, 474, 15 }, { 477, 469, 13, 474, 15 } }; const Point<int> lever[] { { 564, 733 }, { 659, 733 }, { 754, 733 }, { 162, 519 } }; }
 HerdEditor::HerdEditor (HerdProcessor& p) : CowEditor (p, 898, "HERD-AGAIN", "YOU HERD IT TWICE", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "HERD-AGAIN"), herdProc (p)
 {
     auto x = std::make_unique<Stage> (*this); stage = x.get(); if (p.cows < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); p.cows = a.getUserSettings()->getIntValue ("cows", 1) ? 1 : 0; } setScreen (std::move (x), 130, 964.0f / SW); meter = std::make_unique<Meter> (herdProc.engine); content().addAndMakeVisible (*meter); meter->setBounds (1040, 130, 40, 269);
-    addKnob ({ [] { return String ("MODE"); }, [] { return String ("mode"); }, 84, 519, 40, 605, 25, -1, "MODE", tipFor ("MODE") });
-    for (int k = 0; k < kKnobs; ++k) { const char* label = kKnobNames[k]; const String id = HP::knobId (k); const Spot& q = spots[k]; addKnob ({ [label, k] { return k == LowCut ? String ("LOW") : k == HighCut ? String ("HIGH") : String (label); }, [id] { return id; }, q.x, q.y, q.r, q.label, q.font, k, label, tipFor (label) }); }
-    button ({ 880, 473, 92, 92 }, "LOOP", [this] { loopAll(); }); button ({ 988, 473, 92, 92 }, "TAPE STOP", [this] { tapeStop(); }); button ({ 843, 699, 68, 68 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 1020, 699, 68, 68 }, "ON", [this] { toggle ("on", "HERD-AGAIN"); });
+    addKnob ({ [] { return String ("MODE"); }, [] { return String ("mode"); }, 80, 519, 38, 605, 25, -1, "MODE", tipFor ("MODE") });
+    for (int k = 0; k < kKnobs; ++k) { const char* label = kKnobNames[k]; const String id = HP::knobId (k); const Spot& q = spots[k]; addKnob ({ [label, k] { return k == LowCut ? String ("LOW") : k == HighCut ? String ("HIGH") : k >= AutoA ? String() : String (label); }, [this, id, k] { return k == TimeB && proc.value ("link") > 0.5f ? String ("timeA") : id; }, q.x, q.y, q.r, q.label, q.font, k, label, tipFor (label) }); }
+    link = std::make_unique<LinkSlider> (*this); content().addAndMakeVisible (*link); link->setBounds (342, 486, 28, 78);
+    button ({ 882, 473, 92, 92 }, "LOOP", [this] { loopAll(); }); button ({ 990, 473, 92, 92 }, "TAPE STOP", [this] { tapeStop(); }); button ({ 843, 699, 68, 68 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 1020, 699, 68, 68 }, "ON", [this] { toggle ("on", "HERD-AGAIN"); });
     const char* names[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) { const String n (names[i]); const String id (HP::flagId (HP::Drunk + i)); button ({ lever[i].x - 36, lever[i].y - 44, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
     finish(); updates.attach (content(), *badge, screen->getBoundsInParent().reduced (3), pixelFace(), "herd-again", "HERD-AGAIN", JucePlugin_VersionString);
 }
@@ -371,21 +391,28 @@ void HerdEditor::loopAll() { const bool both = proc.value ("loopA") > 0.5f && pr
 void HerdEditor::half (int d) { const auto id = HP::flagId (HP::HalfA + d); const bool on = proc.value (id) < 0.5f; proc.setParam (id, on ? 1.0f : 0.0f); if (on) proc.setParam (HP::flagId (HP::LoopA + d), 1); say (d ? "LOOP B" : "LOOP A", on ? "HALF SPEED" : "FULL SPEED"); }
 void HerdEditor::tapeStop() { proc.setParam ("tapeStop", 1); stopOff = 8; say ("TAPE STOP", herdProc.cows ? "OOPS, THE BUCKET" : "BRAKING"); if (! stage->running) stage->stopped = stage->time; }
 int HerdEditor::lights() const { auto f = [this] (int i) { return proc.value (HP::flagId (i)) > 0.5f ? 1 : 0; }; return (f (HP::LoopA) & f (HP::LoopB)) | f (HP::On) << 1 | f (HP::Drunk) << 2 | f (HP::Stoned) << 3 | f (HP::Spaced) << 4 | f (HP::Digi) << 5; }
+// Notenwert, wenn es einer ist, sonst Millisekunden
+String HerdEditor::timeText (const Settings& s, int d) const
+{
+    const double bpm = jmax (1.0, herdProc.bpmNow.load()), t = evenSeconds (s, d, bpm); if (s.sync) for (int i = 0; i < kNotes; ++i) if (std::abs (t * bpm / 60 - kNoteBeats[i]) < 1.0e-4) return kNoteNames[i];
+    return t < 0.1 ? String (t * 1000, 1) + " MS" : t < 1 ? String (roundToInt (t * 1000)) + " MS" : String (t, 2) + " S";
+}
+void HerdEditor::setLink (int l) { if (l == roundToInt (proc.value ("link"))) return; proc.setParam ("link", (float) l); proc.dirty = true; static const char* const what[kLinks] = { "OFF", "SAME TIME", "B IS 3/4 OF A", "B IS 2/3 OF A", "GOLDEN, NEVER MEETS", "A UP, B DOWN" }; say ("LINK", what[l]); }
 String HerdEditor::knobText (int i) const
 {
     const auto s = herdProc.settings(); if (i == 0) return kModeNames[s.mode]; const int k = i - 1; const float v = s.v[(size_t) k]; auto two = [v] (const char* lo, const char* mid, const char* hi) { return std::abs (v - 0.5f) < 0.015f ? String (mid) : String (v < 0.5f ? lo : hi) + " " + String (roundToInt (std::abs (v - 0.5f) * 200)) + "%"; };
     auto hz = [] (double f) { return f < 1000 ? String (roundToInt (f)) + " HZ" : String (f / 1000, 1) + " KHZ"; };
-    switch (k) { case TimeA: case TimeB: return s.sync ? String (kNoteNames[noteOf (v)]) : String (roundToInt (20 * std::pow (75.0, (double) v))) + " MS"; case Pitch: return two ("DOWN", "STEADY", "UP"); case Speed: return two ("STAMPEDE", "EVEN", "SIESTA"); case LowCut: return v < 0.01f ? String ("OFF") : hz (lowCutHz (v)); case HighCut: return v > 0.99f ? String ("OFF") : hz (highCutHz (v)); default: return v < 0.01f ? String ("OFF") : (k == Dirt && s.digi ? "CRUSH " : "") + String (roundToInt (v * 100)) + "%"; }
+    switch (k) { case TimeA: case TimeB: return timeText (s, k); case AutoA: case AutoB: return std::abs (v - 0.5f) < 0.02f ? String ("OFF") : String (v < 0.5f ? "DRIFT " : "JUMP ") + String (roundToInt (std::abs (v - 0.5f) * 200)) + "%"; case Pitch: return two ("DOWN", "STEADY", "UP"); case Speed: return two ("STAMPEDE", "EVEN", "SIESTA"); case LowCut: return v < 0.01f ? String ("OFF") : hz (lowCutHz (v)); case HighCut: return v > 0.99f ? String ("OFF") : hz (highCutHz (v)); default: return v < 0.01f ? String ("OFF") : (k == Dirt && s.digi ? "CRUSH " : "") + String (roundToInt (v * 100)) + "%"; }
 }
 void HerdEditor::paintPanel (Graphics& g)
 {
-    struct Sign { const char* text; float x, y; }; for (auto& t : { Sign { "TYPE", 34, 428 }, { "ECHO", 244, 428 }, { "BEND", 634, 428 }, { "PLAY", 874, 428 }, { "SOUND", 34, 654 }, { "MOOD", 515, 654 }, { "LUCK", 831, 654 }, { "OUTPUT", 951, 654 } }) tag (g, t.text, t.x, t.y);
+    struct Sign { const char* text; float x, y; }; for (auto& t : { Sign { "TYPE", 34, 428 }, { "ECHO", 232, 428 }, { "BEND", 646, 428 }, { "PLAY", 878, 428 }, { "SOUND", 34, 654 }, { "MOOD", 515, 654 }, { "LUCK", 831, 654 }, { "OUTPUT", 951, 654 } }) tag (g, t.text, t.x, t.y);
     const int l = lights();
-    if (l & 1) light (g, { 886, 479, 80, 80 }, 1, true, 14); if (stopOff > 0) light (g, { 994, 479, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 847, 703, 60, 60 }, 1, true, 12); if (l & 2) light (g, { 1024, 703, 60, 60 }, 1, true, 12); for (int i = 0; i < 4; ++i) if (l & 4 << i) light (g, { (float) lever[i].x - 36, (float) lever[i].y - 44, 72, 88 }, 1, false, 0);
-    handText (g, "LOOP", 926, 605, 22, 1, ink); handText (g, "TAPE STOP", 1034, 605, 22, 1, ink); handText (g, "RANDOM", 877, 801, 20, 1, ink); handText (g, "ON", 1054, 801, 20, 1, ink); for (float x : { 221.0f, 298.0f }) handText (g, "CUT", x, 820, 20, 1, ink); handText (g, "OUT", (float) lever[2].x, 820, 20, 1, ink); const char* n[] = { "DRUNK", "STONED", "SPACED", "DIGI" }; for (int i = 0; i < 4; ++i) handText (g, n[i], (float) lever[i].x, i == 3 ? 605.0f : 801.0f, i == 3 ? 25.0f : 20.0f, 1, ink);
+    if (l & 1) light (g, { 888, 479, 80, 80 }, 1, true, 14); if (stopOff > 0) light (g, { 996, 479, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 847, 703, 60, 60 }, 1, true, 12); if (l & 2) light (g, { 1024, 703, 60, 60 }, 1, true, 12); for (int i = 0; i < 4; ++i) if (l & 4 << i) light (g, { (float) lever[i].x - 36, (float) lever[i].y - 44, 72, 88 }, 1, false, 0);
+    handText (g, "LINK", 356, 605, 18, 1, ink); for (float x : { 346.0f, 494.0f }) handText (g, "AUTO", x, 474, 15, 0, ink); handText (g, "LOOP", 928, 605, 22, 1, ink); handText (g, "TAPE STOP", 1036, 605, 22, 1, ink); handText (g, "RANDOM", 877, 801, 20, 1, ink); handText (g, "ON", 1054, 801, 20, 1, ink); for (float x : { 221.0f, 298.0f }) handText (g, "CUT", x, 820, 20, 1, ink); handText (g, "OUT", (float) lever[2].x, 820, 20, 1, ink); const char* n[] = { "DRUNK", "STONED", "SPACED", "DIGI" }; for (int i = 0; i < 4; ++i) handText (g, n[i], (float) lever[i].x, i == 3 ? 605.0f : 801.0f, i == 3 ? 25.0f : 20.0f, 1, ink);
 }
 void HerdEditor::tickPanel()
 {
-    if (stage == nullptr) return; if (stopOff > 0 && --stopOff == 0) { proc.setParam ("tapeStop", 0); redraw ({ 960, 447, 136, 144 }); } else if (stopOff == 7) redraw ({ 960, 447, 136, 144 });
-    meter->setAlpha (stage->live.on ? 1.0f : 0.35f); meter->tick (stage->live.on);
+    if (stage == nullptr) return; if (stopOff > 0 && --stopOff == 0) { proc.setParam ("tapeStop", 0); redraw ({ 962, 447, 134, 144 }); } else if (stopOff == 7) redraw ({ 962, 447, 134, 144 });
+    link->tick(); meter->setAlpha (stage->live.on ? 1.0f : 0.35f); meter->tick (stage->live.on);
 }

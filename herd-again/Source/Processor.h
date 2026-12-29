@@ -7,14 +7,14 @@ class HerdProcessor : public CowProcessor
 public:
     HerdProcessor();
     static const juce::StringArray& own() { static const juce::StringArray a (herd::kKnobNames, herd::kKnobs); return a; }
-    static const char* knobId (int k) { static const char* const id[herd::kKnobs] = { "timeA", "timeB", "repeats", "pitch", "speed", "dirt", "smear", "highcut", "wide", "duck", "mix", "lowcut" }; return id[k]; }
+    static const char* knobId (int k) { static const char* const id[herd::kKnobs] = { "timeA", "timeB", "repeats", "pitch", "speed", "dirt", "smear", "highcut", "wide", "duck", "mix", "lowcut", "autoA", "autoB" }; return id[k]; }
     enum Flag { LoopA, LoopB, RevA, RevB, HalfA, HalfB, Sync, Link, Dub, Last, Drunk, Stoned, Spaced, Digi, Stop, On, kFlags };
     static const char* flagId (int f) { static const char* const id[kFlags] = { "loopA", "loopB", "revA", "revB", "halfA", "halfB", "sync", "link", "overdub", "lastNote", "drunk", "stoned", "spaced", "digi", "tapeStop", "on" }; return id[f]; }
 
     void prepareEngine (double sr) override { engine.prepare (sr); setLatencySamples (0); }
     void render (float* l, float* r, int n, const float* o) override { engine.process (l, r, n, settings (o), { clockNow.beat, clockNow.bpm }, clockNow.playing); bpmNow.store (clockNow.bpm, std::memory_order_relaxed); }
     herd::Settings settings (const float* offsets = nullptr) const;
-    herd::Settings liveSettings() const { float o[herd::kKnobs]; for (int i = 0; i < herd::kKnobs; ++i) o[i] = liveOffset (i); return settings (o); }
+    herd::Settings liveSettings() const { float o[herd::kKnobs]; for (int i = 0; i < herd::kKnobs; ++i) o[i] = liveOffset (i); auto s = settings (o); s.nudge = { engine.autoNow[0].load(), engine.autoNow[1].load() }; return s; }
     double getTailLengthSeconds() const override;
 
     int numBanks() const override; int bankSize (int) const override;

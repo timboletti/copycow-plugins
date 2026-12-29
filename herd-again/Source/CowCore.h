@@ -161,7 +161,7 @@ public:
     void getStateInformation (juce::MemoryBlock& data) override
     {
         auto s = apvts.copyState(); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr);
-        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("shake", 2, nullptr);   // 2 = MILK-SHAKE mit 30 Notenwerten, jeder bewegt jeden
+        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("shake", 3, nullptr);   // 2 = MILK-SHAKE mit 30 Notenwerten, jeder bewegt jeden. 3 = TIME von 1/64 bis 2 Takte, dazu AUTO A und B
         s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
         if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
     }

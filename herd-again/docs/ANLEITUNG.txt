@@ -38,7 +38,12 @@ MODE       wie die beiden Delays zusammenarbeiten
 DIGI       sauber und genau statt Tape. Beim Drehen an TIME zieht der Ton nicht mit
 
 ECHO
-TIME A, B  Zeit der beiden Seiten. Mit SYNC in Notenwerten, sonst in Millisekunden
+TIME A, B  Zeit der beiden Seiten. Mit SYNC von 1/64 bis 2 Takte, sonst 10 ms bis 4 s
+LINK       haengt B an A, beide Regler drehen dann zusammen. Von unten nach oben: aus,
+           SAME gleich, 3:4 und 2:3 klassische Dub-Abstaende, GOLD goldener Schnitt, die
+           Echos treffen sich nie, FLIP dreht um: A laenger macht B kuerzer
+AUTO       bewegt TIME von selbst. Mitte aus. Nach links gleitet die Zeit langsam und
+           zieht die Tonhoehe mit, nach rechts springt sie im Takt. Weiter aussen mehr
 REPEATS    wie viele Echos
 
 BEND
@@ -76,7 +81,7 @@ LOOP       nur diese Seite laeuft weiter, auf der anderen spielst du neu.
 REVERSE    Echos dieser Seite rueckwaerts
 HALF       Loop halb so schnell, eine Oktave tiefer. Startet den Loop gleich mit
 SYNC       Zeiten im Takt des Songs
-LINK       TIME A gilt fuer beide Seiten
+LINK       schaltet die Arten vom LINK-Schieber durch und zeigt, welche laeuft
 OVERDUB    spielt neue Schichten in den Loop, die alten werden langsam leiser
 LAST NOTE  nur der letzte Ton vor einer Pause bekommt Echos. Weil dafuer die Pause
            abgewartet wird, kann bei kurzen Zeiten das erste Echo fehlen
