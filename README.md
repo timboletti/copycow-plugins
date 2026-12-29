@@ -43,6 +43,13 @@ Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt w
   Auf dem Mac heisst sie `<NAME> <VERSION> bauen.command`, z. B. `PITCH-FORK 1.9.0 bauen.command`, damit
   klar ist, was gebaut wird. Beim Hinlegen den veralteten Installer und eine aeltere Bau-Datei loeschen.
 
+**Platz in der Shell auf Tims Mac:** Alle Chats teilen sich dort 10 GB, am 29.12.2026 waren sie voll, vermutlich weil viele
+Chats eine Kopie des Projekts (335 MB) liegen liessen. Deshalb das Projekt dort nie entpacken oder klonen, gearbeitet wird in der Cloud.
+Fuer eine einzelne Datei reicht, ohne Zwischenspeichern:
+`curl -fsS -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/timboletti/copycow-plugins/contents/werkzeug/Neu%20bauen.command?ref=main" > "<Ziel>"`
+Danach pruefen, dass die Datei nicht leer ist. Wer doch etwas zwischenlagert, loescht es im selben Schritt wieder
+(`trap 'rm -rf "$T"' EXIT`) und raeumt am Ende eigene Reste in `$HOME` und `/tmp` weg, nie etwas in `$HOME/mnt`.
+
 Den Suite-Installer will Tim nicht (28.12.2026), die Datei also nicht auf seinen Mac legen.
 `werkzeug/Suite-Installer packen.command` macht aus den installierten Plugins alle Einzel-Installer und die Suite,
 ohne neu zu bauen, und legt sie in den Homepage-Ordner. Hintergruende und Texte stehen in

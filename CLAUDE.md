@@ -6,3 +6,4 @@ Vor jeder Arbeit `README.md` lesen, vor allem "Jede neue Version, immer alle Sch
 - Nie bei GitHub kompilieren und keinen Bau-Workflow anlegen. Gebaut wird nur auf Tims Mac.
 - Eine Version ist erst fertig, wenn Changelog, `main`, Google Drive, Release und Homepage dieselbe Nummer haben.
 - Am Ende `python3 werkzeug/abgleich.py pruefen` und den letzten Lauf von Actions > Abgleich ansehen.
+- Das Projekt nie auf Tims Mac entpacken oder klonen (335 MB, dort sind fuer alle Chats zusammen nur 10 GB). Siehe README "Regel fuer Tims Mac".
