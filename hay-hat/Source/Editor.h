@@ -6,12 +6,16 @@ class HayEditor : public cowui::CowEditor
 public:
     explicit HayEditor (HayProcessor&);
     ~HayEditor() override;
-    struct Stage; struct Keys;
+    struct Stage; struct Keys; struct Slide;
     void setType (int h, int i); void setLayer (int layer, int type);   // type -1: aus
-    void showCow (bool);
+    void showCow (bool); void undo (bool redo);
+    void mouseDown (const juce::MouseEvent&) override { busy = true; } void mouseUp (const juce::MouseEvent&) override { busy = false; wheelAt = 0; proc.settle(); } void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override { wheelAt = juce::Time::getMillisecondCounter(); }   // hoert auf alles im Fenster mit, fuer UNDO
+    bool keyPressed (const juce::KeyPress&) override;
     int& menu(); juce::Point<float> menuItem (int) const, menuDone() const;   // welches Menue offen ist und wo seine Tasten liegen
-    Stage* stage = nullptr; std::array<std::unique_ptr<Keys>, 2> keys;
+    juce::Component* slides0() const;
+    Stage* stage = nullptr; std::array<std::unique_ptr<Keys>, 2> keys; std::array<std::unique_ptr<Slide>, 2> slides;
 private:
+    bool busy = false; juce::uint32 wheelAt = 0;
     void paintPanel (juce::Graphics&) override;
     int lights() const override { using P = HayProcessor; return ((((proc.pick (P::OType) * 9 + proc.pick (P::CType)) * 9 + proc.pick (P::AType)) * 9 + proc.pick (P::BType)) * 4 + (proc.layerOn (0) ? 1 : 0) + (proc.layerOn (1) ? 2 : 0)) * 4 + (proc.on ("choke") ? 1 : 0) + (proc.on ("go") ? 2 : 0); }
     juce::String knobText (int) const override;

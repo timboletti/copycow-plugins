@@ -1,8 +1,8 @@
-COPYCOW HAY-HAT 1.1.0
+COPYCOW HAY-HAT 1.2.0
 Tss tss moo
 
 INSTALLIEREN
-"CC HAY-HAT 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HAY-HAT 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, HAY-HAT steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -18,6 +18,7 @@ Nase       der Typ. Drehen oder klicken, dann stehen alle neun im Display
            808, 909, 606, SWEAT (Sampler), SILK (Sinus), DUST (Band), BRASS (Metall), TIN (Spielzeug), RIDE
 TUNE       Tonhoehe
 DECAY      wie lange sie klingt
+CUT        nimmt die Hoehen weg, nach links immer dumpfer. Ganz rechts ist es aus
 COLOR      links Metall, rechts Rauschen
 DIRT       Zerre, nur offen
 TAK        der Stock auf dem Becken, nur geschlossen
@@ -28,7 +29,7 @@ LAYER 1 UND LAYER 2
 Zwei weitere Hats, die bei jedem offenen Schlag mitklingen. Sie sitzen direkt unter der offenen.
 Am Anfang sind sie aus. Wer an einem Layer dreht oder einen Typ waehlt, hoert ihn sofort.
 Nase       der Typ, wie bei den Hats. OFF im Menue schaltet den Layer aus
-TUNE, DECAY, COLOR   wie bei den Hats, unabhaengig von der offenen
+TUNE, DECAY, CUT, COLOR   wie bei den Hats, unabhaengig von der offenen
 PAN        links oder rechts, Doppelklick stellt zurueck
 LEVEL      Lautstaerke, ganz links ist der Layer aus
 DIRT, WIDE und LEVEL der offenen: DIRT und LEVEL gelten auch fuer die Layer, WIDE nicht
@@ -51,6 +52,7 @@ CHOKE      an: die geschlossene daempft die offene
 MOVE, IM TAKT
 SWIRL      Phaser, viel auf der offenen, wenig auf der geschlossenen. Mit WIDE geht er auseinander
 GRAZE      DECAY und Helligkeit wandern, offen und geschlossen gegeneinander
+Schieber   unter SWIRL und GRAZE: 1 bewegt nur die offene, 2 nur die geschlossene, Mitte beide
 RATE       Dauer einer Runde: 3 Steps bis 8 Takte
 SHAPE      SINE, SAW UP, SAW DOWN, SQUARE, RANDOM, DRIFT
 
@@ -70,6 +72,8 @@ RANDOM     wuerfelt
 LEVEL      Gesamtlautstaerke
 
 IM DISPLAY
+Pfeile     oben im Display: UNDO und REDO, bis zu 100 Schritte, auch fuer RANDOM, CLEAR und Presets.
+           Geht auch mit Cmd+Z und Shift+Cmd+Z, wenn du vorher ins Plugin geklickt hast
 DRAG MIDI  in eine Spur ziehen: der Beat als MIDI, mit Groove und Mood. Danach SEQ ausschalten,
            sonst spielt beides. Die Dateien liegen in Musik/COPYCOW/HAY-HAT
 SEQ        Sequencer an und aus. Aus spielen nur deine Noten: C, F# und G# geschlossen, D und A# offen

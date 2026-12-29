@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 (2026-12-29)
+### New
+- CUT for the open hat, the closed hat and both layers: a steep high cut that takes them from bright to really dull. Far right it is off
+- Two little switches under SWIRL and GRAZE pick which hat moves: 1 is the open one, 2 the closed one, in the middle both
+- UNDO and REDO, up to 100 steps, also for RANDOM, CLEAR, steps and presets: the two arrows in the display, or Cmd+Z and Shift+Cmd+Z
+- RANDOM turns CUT down now and then
+### Changed
+- Turning down CUT keeps the level about the same, on every hat type. Your projects sound the same as before
+
 ## 1.1.0 (2026-12-29)
 ### New
 - Two layers right under the open hat: two more hats on every open hit, each with its own type, TUNE, DECAY, COLOR, PAN and LEVEL

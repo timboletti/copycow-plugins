@@ -7,8 +7,8 @@
 class HayProcessor : public juce::AudioProcessor
 {
 public:
-    enum Knob { OType, OTune, ODecay, OColor, ODirt, OWide, OLevel, CType, CTune, CDecay, CColor, CTak, CWide, CLevel, Swing, Human, Swirl, Graze, RateK, ShapeK, Drunk, Stoned, Spaced, FillK, Every, What, Level, AType, ATune, ADecay, AColor, APan, ALevel, BType, BTune, BDecay, BColor, BPan, BLevel, kKnobs };
-    static const char* knobId (int k) { static const char* const id[kKnobs] = { "otype", "otune", "odecay", "ocolor", "odirt", "owide", "olevel", "ctype", "ctune", "cdecay", "ccolor", "ctak", "cwide", "clevel", "swing", "human", "swirl", "graze", "rate", "shape", "drunk", "stoned", "spaced", "fill", "every", "what", "level", "atype", "atune", "adecay", "acolor", "apan", "alevel", "btype", "btune", "bdecay", "bcolor", "bpan", "blevel" }; return id[k]; }
+    enum Knob { OType, OTune, ODecay, OColor, ODirt, OWide, OLevel, CType, CTune, CDecay, CColor, CTak, CWide, CLevel, Swing, Human, Swirl, Graze, RateK, ShapeK, Drunk, Stoned, Spaced, FillK, Every, What, Level, AType, ATune, ADecay, AColor, APan, ALevel, BType, BTune, BDecay, BColor, BPan, BLevel, OCut, CCut, ACut, BCut, SwirlOn, GrazeOn, kKnobs };
+    static const char* knobId (int k) { static const char* const id[kKnobs] = { "otype", "otune", "odecay", "ocolor", "odirt", "owide", "olevel", "ctype", "ctune", "cdecay", "ccolor", "ctak", "cwide", "clevel", "swing", "human", "swirl", "graze", "rate", "shape", "drunk", "stoned", "spaced", "fill", "every", "what", "level", "atype", "atune", "adecay", "acolor", "apan", "alevel", "btype", "btune", "bdecay", "bcolor", "bpan", "blevel", "ocut", "ccut", "acut", "bcut", "swirlon", "grazeon" }; return id[k]; }
     HayProcessor();
 
     void prepareToPlay (double, int) override;
@@ -30,6 +30,11 @@ public:
     template <typename F> void edit (F&& f) { { const juce::SpinLock::ScopedLockType l (lock); f (beat); } dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
     void run (int h, bool fresh);                         // nur diese Hat, die andere bleibt
     std::array<int, 2> style { 0, 0 }, seed { 1234, 4321 }; std::array<float, 2> busy { .5f, .7f };
+
+    // --- UNDO: ganze Schnappschuesse. Das Fenster merkt sich dauernd den Stand (rest) und vergleicht nach jeder Bedienung ---
+    struct Snap { std::array<float, kKnobs> v {}; bool choke = false, seq = true, dirty = false; hay::Pattern beat; std::array<int, 2> style {}, seed {}; std::array<float, 2> busy {}; juce::String name; int index = 0;
+        bool operator== (const Snap& o) const { return v == o.v && choke == o.choke && seq == o.seq && beat == o.beat && style == o.style && seed == o.seed && busy == o.busy && name == o.name; } };
+    Snap snap() const; void rest(); void settle(); bool undo (bool redo = false); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); }
 
     void one (int h, float vel) { if (! rolling.load()) push ({ h, vel }); }   // ein Schlag aus der Oberflaeche
     void taste();                                         // Kostprobe, wenn der Song steht: ein Takt, ohne Sequencer drei Schlaege
@@ -68,6 +73,7 @@ public:
     std::array<Shown, 128> shows {}; juce::AbstractFifo fifo { 128 };
     std::atomic<bool> rolling { false }, hosted { false }; std::atomic<double> songStep { 0 }, bpmNow { 120 }; std::array<std::atomic<float>, 2> peak {};
 private:
+    std::vector<Snap> past, future; Snap resting; std::atomic<bool> forget { true };
     struct Tap { int h = 0; float v = 1; };
     struct Due { double at = 0; juce::int64 src = 0; hay::Hit hit; bool shown = true; };
     void push (Tap t) { int a, b, c, d; tapFifo.prepareToWrite (1, a, b, c, d); if (b > 0) taps[(size_t) a] = t; tapFifo.finishedWrite (b); }

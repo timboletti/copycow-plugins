@@ -15,7 +15,7 @@ inline const char* const kFills[] = { "ROLL", "TRIPLETS", "OPEN UP", "BREAK", "S
 struct Rate { int steps; const char* name; }; inline const Rate kRates[] = { { 3, "3 STEPS" }, { 4, "1 BEAT" }, { 8, "2 BEATS" }, { 16, "1 BAR" }, { 32, "2 BARS" }, { 64, "4 BARS" }, { 128, "8 BARS" } };
 inline const char* const kShapes[] = { "SINE", "SAW UP", "SAW DOWN", "SQUARE", "RANDOM", "DRIFT" };
 
-struct Groove { double swing = 0, human = 0, graze = 0, drunk = 0, stoned = 0, spaced = 0; int rate = 5, shape = 0, fill = 0, every = 0, openType = 0; bool choke = false, held = false; };
+struct Groove { double swing = 0, human = 0, graze = 0, drunk = 0, stoned = 0, spaced = 0; int rate = 5, shape = 0, fill = 0, every = 0, openType = 0, grazeOn = 1; bool choke = false, held = false; };
 struct Event { int h = 0; double p = 0; float v = 0, tune = 0, dec = 1, pan = 0, mv = 0; double lf = 0; bool acc = false, echo = false; };   // p: Platz in Sechzehnteln ab Taktanfang
 
 inline double hash (int64_t a, int b, int c, int d) { uint32_t h = (uint32_t) (a + 11) * 374761393u ^ (uint32_t) (b + 7) * 668265263u ^ (uint32_t) (c + 3) * 2246822519u ^ (uint32_t) (d + 1) * 3266489917u; h = (h ^ (h >> 15)) * 2246822519u; h = (h ^ (h >> 13)) * 3266489917u; return (double) (h ^ (h >> 16)) / 4294967296.0; }
@@ -46,7 +46,7 @@ inline void events (const Pattern& P, const Groove& v, int64_t bar, int s, Event
     for (int i = 0; i < out.n; ++i)
     {
         Event e = out.e[(size_t) i]; auto r = [&] (int k) { return hash (bar, s, e.h * 8 + i, k); };
-        if (v.graze > .01) { e.mv = (float) (lfoAt (v, (double) bar * 16 + e.p) * v.graze * (e.h ? -1 : 1)); e.dec *= std::pow (e.h ? 2.4f : 2.8f, e.mv); }
+        if (v.graze > .01 && v.grazeOn != (e.h ? 0 : 2)) { e.mv = (float) (lfoAt (v, (double) bar * 16 + e.p) * v.graze * (e.h ? -1 : 1)); e.dec *= std::pow (e.h ? 2.4f : 2.8f, e.mv); }
         if (! straight && s % 2) e.p = s + v.swing * .36 + (e.p - s) * (1 - v.swing * .36); e.p += (r (1) - .5) * .16 * v.human; e.v *= (float) (1 - r (2) * .45 * v.human);
         if (v.drunk > 0) { const double a = v.drunk * 1.5; e.p += a * (.09 * std::sin (z * 2.1) + .08 * std::sin (z * .37) + (r (3) - .5) * .1); e.v *= (float) (1 - std::min (.7, a * .4) * (.5 * r (4) + .25 + .25 * std::sin (z * .53))); e.tune += (float) (a * (1.5 * std::sin (z * .29) + (r (5) - .5) * 2)); e.mv += (float) (a * .25 * std::sin (z * .21)); }
         if (v.stoned > 0) { const double a = v.stoned * 1.4; if (r (6) < .15 * a && ! e.acc) continue; const double w = std::sin (z * .1122), u = std::sin (z * .0731 + 1); e.p += a * (.13 + .045 * (s % 4) + .06 * w); e.dec *= (float) (1 + a * (.5 + .3 * u)); e.tune -= (float) (a * (3 - 1.8 * w)); e.mv += (float) (a * .4 * u); e.v *= (float) (1 - .08 * a); }
