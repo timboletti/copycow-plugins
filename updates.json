@@ -150,8 +150,18 @@
    ]
   },
   "nose-ring": {
-   "version": "1.14.0",
+   "version": "1.15.0",
    "changes": [
+    {
+     "version": "1.15.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand, effect and synth. The installer puts it next to the VST3",
+      "Logic Pro and GarageBand send no MIDI to effects. To play notes there, use CC NOSE-RING SYNTH"
+     ],
+     "fixed": [
+      "A new instance always starts from a clean state"
+     ]
+    },
     {
      "version": "1.14.0",
      "new": [
@@ -251,18 +261,30 @@
       "Called CC NOSE-RING and CC NOSE-RING SYNTH in your DAW. Old projects still find them",
       "Opens at 90 %"
      ]
-    },
-    {
-     "version": "1.5.0",
-     "changed": [
-      "New look in the shared COPYCOW design"
-     ]
     }
    ]
   },
   "tri-moo": {
-   "version": "2.1.0",
+   "version": "2.2.0",
    "changes": [
+    {
+     "version": "2.2.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3",
+      "DRUNK: the cows miss their notes, find them and sway on, each in her own way",
+      "STONED: late, dull and sinking. Now and then a cow gets stuck on her note and slides way down",
+      "SPACED OUT: notes come back as echoes in time with the song, an octave up each time, from cow to cow and side to side",
+      "A new group of presets called MOOD",
+      "MILK-SHAKE can move all three",
+      "You can see it: the cows stagger, chew with red eyes or float above the meadow"
+     ],
+     "changed": [
+      "EFFECT, LUCK and OUTPUT moved closer together to make room. Your songs sound the same as before"
+     ],
+     "fixed": [
+      "MILK-SHAKE: the shapes that react to hits stopped working when you played keys. They do again"
+     ]
+    },
     {
      "version": "2.1.0",
      "new": [
@@ -366,8 +388,14 @@
    ]
   },
   "milky-way": {
-   "version": "1.4.0",
+   "version": "1.5.0",
    "changes": [
+    {
+     "version": "1.5.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
     {
      "version": "1.4.0",
      "new": [
@@ -432,6 +460,49 @@
      "version": "1.0.0",
      "new": [
       "First version: eight voice pad synth with bow, blow and strike, four resonators, MOO, many presets and MILK-SHAKE"
+     ]
+    }
+   ]
+  },
+  "moochla": {
+   "version": "1.2.0",
+   "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "STRAY: notes in the ring run away, to neighbours in the scale, into gaps or double hits. Every fourth round your melody is back as you drew it",
+      "WAY: the ring walks forward, back, there and back, or drunk, two steps ahead and one back",
+      "START shifts the melody against the beat, PITCH moves it up and down inside the scale",
+      "MILK-SHAKE: eight modulators in a drawer on the right, open it with MOD. They move every fader and knob, the strength of the cables, and STEPS, START, PITCH, STRAY and WAY",
+      "Tiny movements work too: a little DEPTH on TUNE is a soft vibrato",
+      "Ten new presets in the group SHAKEN"
+     ],
+     "changed": [
+      "STEPS is now a slider next to the ring, together with the new ones",
+      "DRAG MIDI writes what you hear, with STRAY and MILK-SHAKE. Your projects sound the same as before"
+     ]
+    },
+    {
+     "version": "1.1.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
+    {
+     "version": "1.0.0",
+     "new": [
+      "First version: a West Coast synth you play with patch cables, faders and a cow",
+      "A bent sine through a wavefolder and a low pass gate: plops, bongos, tin bells, dirty bass, slow swells",
+      "Four cable colours: LOOP falls, CHAOS surprises, KEYS follows the note, PRESSURE follows your finger. Drag a cable to any fader, one fader per colour sets how strong",
+      "Little lamps in the faders show where the cables pull them",
+      "Drag the cow to twist and fold the sound. Fling her and it wobbles, too hard and she falls over",
+      "LOOP repeats the last note, CHEW chews every round a bit more. SYNC off goes from slow bubbles up to a buzz",
+      "SEQ: a ring sequencer with 3 to 16 steps and four scales. Drag the dots, paint around the ring, transpose with your keys",
+      "DRAG MIDI puts four bars of the ring into your project",
+      "DRUNK, STONED, SPACED OUT and a big wooden barn",
+      "Auto gain keeps all sounds equally loud, also while you turn things",
+      "No latency, many presets with their own cables and riffs, RANDOM rolls all of it",
+      "No sense of humour? The COW switch leaves just the wave"
      ]
     }
    ]
@@ -694,8 +765,46 @@
    ]
   },
   "lactic-acid": {
-   "version": "1.3.1",
+   "version": "1.7.0",
    "changes": [
+    {
+     "version": "1.7.0",
+     "new": [
+      "INPUT has a third position, CHORD. Hold a chord and the line plays its notes, rhythm, accents and slides stay. The last chord stays until you play a new one, a single key shifts the line as before",
+      "Direction: play the line forward, backward or back and forth",
+      "START picks the step the line begins with, RESET starts it over every 1 to 16 bars"
+     ],
+     "changed": [
+      "The MIDI position of INPUT is called NOTES now, because CHORD listens to MIDI too"
+     ],
+     "fixed": [
+      "A key that shifts the line now counts for the step it is played on, not only for the next one"
+     ]
+    },
+    {
+     "version": "1.6.0",
+     "new": [
+      "INPUT switch with SEQ and MIDI. On MIDI the sequencer rests, its display dims and your own notes play the synth, also while the song is running"
+     ],
+     "changed": [
+      "INPUT replaces the old MIDI / SYNTH switch. Notes still go out to other synths, turn MASTER down if you only want to hear those. Old projects that were silent stay silent"
+     ]
+    },
+    {
+     "version": "1.5.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
+    {
+     "version": "1.4.0",
+     "new": [
+      "DRUNK, STONED and SPACED OUT are knobs now. Mix them as you like, and MILK-SHAKE can move each one"
+     ],
+     "changed": [
+      "DOSE is gone, every mood has its own amount. Old projects sound the same as before"
+     ]
+    },
     {
      "version": "1.3.1",
      "changed": [
@@ -996,8 +1105,14 @@
    ]
   },
   "cow-lapse": {
-   "version": "1.1.1",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The sound, the presets and your old projects stay the same"
+     ]
+    },
     {
      "version": "1.1.1",
      "changed": [
@@ -1201,8 +1316,18 @@
    ]
   },
   "herd-again": {
-   "version": "1.8.0",
+   "version": "1.9.0",
    "changes": [
+    {
+     "version": "1.9.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ],
+     "fixed": [
+      "When an echo dropped out while DIRT, DIGI, STONED or the preset changed in the same moment, its filter could run away and leave noise or silence",
+      "A project saved before the window was ever open no longer comes back with COWS switched off"
+     ]
+    },
     {
      "version": "1.8.0",
      "new": [
@@ -1333,8 +1458,14 @@
    ]
   },
   "deja-moo": {
-   "version": "1.3.0",
+   "version": "1.4.0",
    "changes": [
+    {
+     "version": "1.4.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
     {
      "version": "1.3.0",
      "new": [
@@ -1391,8 +1522,14 @@
    ]
   },
   "rumi-nate": {
-   "version": "1.4.2",
+   "version": "1.4.3",
    "changes": [
+    {
+     "version": "1.4.3",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
     {
      "version": "1.4.2",
      "changed": [
@@ -1578,8 +1715,14 @@
    ]
   },
   "fat-cow": {
-   "version": "1.6.0",
+   "version": "1.7.0",
    "changes": [
+    {
+     "version": "1.7.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
     {
      "version": "1.6.0",
      "new": [
@@ -1679,8 +1822,14 @@
    ]
   },
   "mad-cow": {
-   "version": "1.7.0",
+   "version": "1.8.0",
    "changes": [
+    {
+     "version": "1.8.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
     {
      "version": "1.7.0",
      "new": [
@@ -1774,8 +1923,14 @@
    ]
   },
   "cowa-bongo": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3. Separate outputs for each drum are in the VST3 only"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [
@@ -1809,8 +1964,20 @@
    ]
   },
   "hay-hat": {
-   "version": "1.1.0",
+   "version": "1.2.0",
    "changes": [
+    {
+     "version": "1.2.0",
+     "new": [
+      "CUT for the open hat, the closed hat and both layers: a steep high cut that takes them from bright to really dull. Far right it is off",
+      "Two little switches under SWIRL and GRAZE pick which hat moves: 1 is the open one, 2 the closed one, in the middle both",
+      "UNDO and REDO, up to 100 steps, also for RANDOM, CLEAR, steps and presets: the two arrows in the display, or Cmd+Z and Shift+Cmd+Z",
+      "RANDOM turns CUT down now and then"
+     ],
+     "changed": [
+      "Turning down CUT keeps the level about the same, on every hat type. Your projects sound the same as before"
+     ]
+    },
     {
      "version": "1.1.0",
      "new": [
@@ -1842,8 +2009,14 @@
    ]
   },
   "dub-bull": {
-   "version": "1.0.0",
+   "version": "1.0.1",
    "changes": [
+    {
+     "version": "1.0.1",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
@@ -1860,8 +2033,14 @@
    ]
   },
   "pan-cow": {
-   "version": "1.0.0",
+   "version": "1.1.0",
    "changes": [
+    {
+     "version": "1.1.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
@@ -1881,8 +2060,18 @@
    ]
   },
   "moo-bius": {
-   "version": "1.3.0",
+   "version": "1.4.0",
    "changes": [
+    {
+     "version": "1.4.0",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3",
+      "On a mono track in Logic Pro, choose Mono to Stereo to get the full width"
+     ],
+     "fixed": [
+      "The cows no longer go missing when a project was saved before the window had been opened"
+     ]
+    },
     {
      "version": "1.3.0",
      "new": [
@@ -1939,7 +2128,7 @@
       "First version: phaser, flanger, frequency shifter and ring modulator in one effect. TWIST turns one into the next without a jump",
       "SPEED rises or falls forever and stands still in the middle. SYNC locks it to the song",
       "TUNE sets the pitch in every zone. At FLANGE and SHIFT with a lot of FEEDBACK your drums pluck a tuned string",
-      "Play TUNE with MIDI notes: send a MIDI track to MOO-BIUS",
+      "Play TUNE with MIDI notes: send a MIDI track to MOO-BIUS (VST3 only)",
       "ECHO turns the feedback into repeats that run through the effect again and again",
       "WIDE lets the right side go its own way, FOLLOW moves with the loudness",
       "DRUNK, STONED and SPACED OUT, mix them as you like, AMOUNT sets how far gone",
