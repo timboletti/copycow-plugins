@@ -727,8 +727,22 @@
    ]
   },
   "lactic-acid": {
-   "version": "1.6.0",
+   "version": "1.7.0",
    "changes": [
+    {
+     "version": "1.7.0",
+     "new": [
+      "INPUT has a third position, CHORD. Hold a chord and the line plays its notes, rhythm, accents and slides stay. The last chord stays until you play a new one, a single key shifts the line as before",
+      "Direction: play the line forward, backward or back and forth",
+      "START picks the step the line begins with, RESET starts it over every 1 to 16 bars"
+     ],
+     "changed": [
+      "The MIDI position of INPUT is called NOTES now, because CHORD listens to MIDI too"
+     ],
+     "fixed": [
+      "A key that shifts the line now counts for the step it is played on, not only for the next one"
+     ]
+    },
     {
      "version": "1.6.0",
      "new": [
