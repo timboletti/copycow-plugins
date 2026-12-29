@@ -39,6 +39,8 @@ cat > "$P/PackageInfo" <<X
     <scripts><preinstall file="./preinstall"/><postinstall file="./postinstall"/></scripts>
 </pkg-info>
 X
+# SCHLICHT=1: ohne Bild und Texte, sieht aus wie die Installer, die build_mac.sh auf dem Mac macht
+if [ "${SCHLICHT:-0}" = 1 ]; then (cd "$P" && xar --compression none -cf "$T/fertig.pkg" *); cp "$T/fertig.pkg" "$OUT"; echo "$OUT"; exit 0; fi
 B=""
 if tar xzf "$HIER/look.tgz" -C "$T" && L="$(dirname "$(find "$T" -name "$NAME-hell.jpg" | head -1)")" && [ -f "$L/$NAME-start.html" ]; then
   cp "$L/$NAME-hell.jpg" "$L/$NAME-dunkel.jpg" "$L/$NAME-start.html" "$L/$NAME-ende.html" "$T/flat/Resources/"

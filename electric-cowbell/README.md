@@ -31,6 +31,8 @@ Result: `build/ZAPSTOCK_artefacts/Release/VST3/CC ELECTRIC-COWBELL.vst3` and `..
 
 Tests: `ZAPSTOCK_PRESETS=/tmp/zap-test build/zap_plugin_tests` and `build/zap_dsp_tests`.
 
+Installer without a Mac: `SCHLICHT=1 werkzeug/installer/pkg_ohne_mac.sh ELECTRIC-COWBELL zapstock.pkg <version> <folder> <out>`. Always SCHLICHT, so it looks like the installers of the other plugins.
+
 ## Install
 | File | Folder |
 | --- | --- |
