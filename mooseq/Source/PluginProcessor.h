@@ -50,9 +50,9 @@ public:
     const juce::String getName() const override          { return JucePlugin_Name; }
     bool acceptsMidi() const override                    { return true; }
     bool producesMidi() const override                   { return true; }
-    bool isMidiEffect() const override                   { return false; }
-    // Tells the host never to put this plugin to sleep.
-    double getTailLengthSeconds() const override         { return std::numeric_limits<double>::infinity(); }
+    bool isMidiEffect() const override                   { return JucePlugin_IsMidiEffect; }
+    // Tells Live never to put this plugin to sleep. Logic would take it as the length of a bounce.
+    double getTailLengthSeconds() const override         { return wrapperType == wrapperType_AudioUnit ? 2.0 : std::numeric_limits<double>::infinity(); }
     int getNumPrograms() override                        { return 1; }
     int getCurrentProgram() override                     { return 0; }
     void setCurrentProgram (int) override                {}

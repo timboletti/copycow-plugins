@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 (2026-12-29)
+### New
+- Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3
+- CC MOOSEQ MIDI: the same arpeggiator as a MIDI effect for Logic Pro. It sits in front of any instrument on the same track
+
 ## 1.2.0 (2026-12-28)
 ### New
 - A small red light next to the COPYCOW badge tells you when there is an update, and what is new

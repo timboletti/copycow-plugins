@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 
-project(COPYCOW_MOOSEQ VERSION 1.2.0 LANGUAGES C CXX)
+project(COPYCOW_MOOSEQ VERSION 1.2.1 LANGUAGES C CXX)
 
 if(APPLE)
     enable_language(OBJC OBJCXX)
@@ -18,7 +18,6 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(COPYCOW_BUILD_AU    "Also build an AU (its MIDI output is NOT usable in Ableton Live)" OFF)
 option(COPYCOW_BUILD_TESTS "Build engine tests and the VST3 host test" ON)
 set(COPYCOW_JUCE_PATH "" CACHE PATH "Local JUCE checkout (empty = download the pinned version)")
 
@@ -44,7 +43,7 @@ set_target_properties(MooseqEngine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # --- Plugin ------------------------------------------------------------------
 set(COPYCOW_FORMATS VST3)
-if(APPLE AND COPYCOW_BUILD_AU)
+if(APPLE)
     list(APPEND COPYCOW_FORMATS AU)
 endif()
 
@@ -62,6 +61,28 @@ juce_add_plugin(Mooseq
     IS_MIDI_EFFECT              FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     VST3_CATEGORIES             Instrument Tools
+    AU_MAIN_TYPE                kAudioUnitType_MusicDevice
+    COPY_PLUGIN_AFTER_BUILD     FALSE)
+
+# The same arpeggiator as a MIDI effect for Logic Pro: it sits in front of any instrument on the same track.
+# Only the AU is shipped. Elsewhere it is built as VST3, so that the tests can run it.
+if(APPLE)
+    set(COPYCOW_MIDI_FORMAT AU)
+else()
+    set(COPYCOW_MIDI_FORMAT VST3)
+endif()
+juce_add_plugin(MooseqMidi
+    PRODUCT_NAME                "CC MOOSEQ MIDI"
+    COMPANY_NAME                "COPYCOW"
+    BUNDLE_ID                   "com.copycow.mooseq.midi"
+    PLUGIN_MANUFACTURER_CODE    Cpcw
+    PLUGIN_CODE                 Carm   # never change
+    FORMATS                     ${COPYCOW_MIDI_FORMAT}
+    IS_SYNTH                    FALSE
+    NEEDS_MIDI_INPUT            TRUE
+    NEEDS_MIDI_OUTPUT           TRUE
+    IS_MIDI_EFFECT              TRUE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD     FALSE)
 
 juce_add_binary_data(MooseqAssets SOURCES
@@ -76,24 +97,26 @@ juce_add_binary_data(MooseqAssets SOURCES
     Assets/VT323-Regular.ttf)
 set_target_properties(MooseqAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-target_sources(Mooseq PRIVATE
-    Source/PluginProcessor.cpp
-    Source/ShakeBank.cpp
-    Source/MilkshakeDrawer.cpp
-    Source/MapOverlay.cpp
-    Source/DeviceParts.cpp
-    Source/HerdScreen.cpp
-    Source/PluginEditor.cpp)
+foreach(PLUGIN Mooseq MooseqMidi)
+    target_sources(${PLUGIN} PRIVATE
+        Source/PluginProcessor.cpp
+        Source/ShakeBank.cpp
+        Source/MilkshakeDrawer.cpp
+        Source/MapOverlay.cpp
+        Source/DeviceParts.cpp
+        Source/HerdScreen.cpp
+        Source/PluginEditor.cpp)
 
-target_compile_definitions(Mooseq PUBLIC
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    JUCE_VST3_CAN_REPLACE_VST2=0
-    JUCE_DISPLAY_SPLASH_SCREEN=0)
+    target_compile_definitions(${PLUGIN} PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+        JUCE_DISPLAY_SPLASH_SCREEN=0)
 
-target_link_libraries(Mooseq
-    PRIVATE MooseqEngine MooseqAssets juce::juce_audio_utils
-    PUBLIC  juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+    target_link_libraries(${PLUGIN}
+        PRIVATE MooseqEngine MooseqAssets juce::juce_audio_utils
+        PUBLIC  juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+endforeach()
 
 # --- Tests -------------------------------------------------------------------
 if(COPYCOW_BUILD_TESTS)
@@ -121,4 +144,9 @@ if(COPYCOW_BUILD_TESTS)
     add_test(NAME UiTest COMMAND UiSnapshot ui)
 
     add_test(NAME Vst3HostTest COMMAND Vst3HostTest "${COPYCOW_VST3}")
+    if(NOT APPLE)
+        get_target_property(COPYCOW_MIDI_VST3 MooseqMidi_VST3 JUCE_PLUGIN_ARTEFACT_FILE)
+        add_dependencies(Vst3HostTest MooseqMidi_VST3)
+        add_test(NAME MidiEffectTest COMMAND Vst3HostTest "${COPYCOW_MIDI_VST3}" midi)
+    endif()
 endif()

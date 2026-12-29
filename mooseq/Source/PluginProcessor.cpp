@@ -85,7 +85,7 @@ static juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 
 MooseqProcessor::MooseqProcessor()
     // Without an audio bus Live refuses to load a VST3 or stops calling it.
-    : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+    : AudioProcessor (JucePlugin_IsMidiEffect ? BusesProperties() : BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       // Tag from before the rename. Keep it, saved sets depend on it.
       state (*this, nullptr, "COPYCOW_ARP", createLayout())
 {
@@ -106,6 +106,8 @@ MooseqProcessor::MooseqProcessor()
 bool MooseqProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 {
     const auto out = l.getMainOutputChannelSet();
+    if (JucePlugin_IsMidiEffect)
+        return l.getMainInputChannelSet().isDisabled() && out.isDisabled();
     return l.getMainInputChannelSet().isDisabled()
         && (out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono());
 }
@@ -182,9 +184,19 @@ HostBlock MooseqProcessor::readHost (int numSamples)
     return b;
 }
 
+// Everything that is not a note, except what the herd uses itself: sustain and "all notes off"
+static bool isForTheInstrument (const juce::uint8* d, int numBytes)
+{
+    const int status = d[0] & 0xf0;
+    if (status == 0xb0)
+        return numBytes == 3 && d[1] != 64 && d[1] != 120 && d[1] != 123;
+    return (status == 0xc0 || status == 0xd0) ? numBytes == 2 : status == 0xe0 && numBytes == 3;
+}
+
 void MooseqProcessor::run (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi, bool bypassed)
 {
     audio.clear();
+    output.clear();
 
     int numIn = 0;
     for (const auto meta : midi)
@@ -193,6 +205,9 @@ void MooseqProcessor::run (juce::AudioBuffer<float>& audio, juce::MidiBuffer& mi
             break;
 
         const auto* d = meta.data;
+        // In front of an instrument the wheels, pedals and pressure belong to that instrument
+        if (JucePlugin_IsMidiEffect && isForTheInstrument (d, meta.numBytes))
+            output.addEvent (d, meta.numBytes, meta.samplePosition);
         if (meta.numBytes < 3)
             continue;
 
@@ -228,7 +243,6 @@ void MooseqProcessor::run (juce::AudioBuffer<float>& audio, juce::MidiBuffer& mi
     else
         engine.process (host, settings, input.data(), numIn);
 
-    output.clear();
     const auto& out = engine.output();
     for (int i = 0; i < out.size(); ++i)
     {
@@ -242,7 +256,7 @@ void MooseqProcessor::run (juce::AudioBuffer<float>& audio, juce::MidiBuffer& mi
     midi.addEvents (output, 0, -1, 0);
 
     // --- built-in sound
-    const bool audible = raw.sound->load() > 0.5f;
+    const bool audible = raw.sound->load() > 0.5f && ! JucePlugin_IsMidiEffect;
     if (! audible)
         voices.silence();
     int next = 0;

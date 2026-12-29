@@ -52,7 +52,7 @@ struct Session
         for (auto m : midi)
         {
             auto msg = m.getMessage();
-            if (! msg.isNoteOnOrOff()) continue;
+            if (! msg.isNoteOnOrOff()) { events.push_back ({ now + m.samplePosition, msg }); continue; }
             auto& s = sounding[msg.getNoteNumber()];
             clean = clean && s == (msg.isNoteOn() ? 0 : 1);
             s = msg.isNoteOn() ? 1 : 0;
@@ -77,6 +77,31 @@ int main (int argc, char** argv)
     formats.getFormat (0)->findAllTypesForFile (found, argv[1]);
     check (found.size() == 1, "VST3 is found in the file");
     if (found.isEmpty()) return 1;
+
+    if (argc > 2)       // the version that is a MIDI effect
+    {
+        juce::String error;
+        auto fx = formats.createPluginInstance (*found[0], 48000, 512, error);
+        check (fx != nullptr && fx->getTotalNumInputChannels() == 0 && fx->getTotalNumOutputChannels() == 0, "MIDI effect: loads, has no audio " + error);
+        if (fx == nullptr) return 1;
+        for (auto* p : fx->getParameters()) if (p->getName (64) == "Swing") p->setValueNotifyingHost (0.0f);
+        Session s (*fx);
+        s.transport.playing = true;
+        juce::MidiBuffer in;
+        for (int n : { 60, 64, 67 }) in.addEvent (juce::MidiMessage::noteOn (1, n, (juce::uint8) 99), 0);
+        in.addEvent (juce::MidiMessage::pitchWheel (1, 9000), 10);
+        in.addEvent (juce::MidiMessage::controllerEvent (1, 1, 55), 20);
+        in.addEvent (juce::MidiMessage::controllerEvent (1, 64, 0), 30);
+        s.block (in);
+        while (s.now < 48000) s.block();
+        int wheel = 0, mod = 0, pedal = 0;
+        for (auto& e : s.events) { wheel += e.message.isPitchWheel(); mod += e.message.isControllerOfType (1); pedal += e.message.isControllerOfType (64); }
+        check (s.ons().size() >= 6, "MIDI effect: chord in, " + juce::String ((int) s.ons().size()) + " arp notes out");
+        check (wheel == 1 && mod == 1 && pedal == 0, "MIDI effect: pitch and mod wheel reach the instrument");
+        s.transport.playing = false; s.block();
+        check (s.numSounding() == 0 && s.clean, "MIDI effect: stop releases everything");
+        return failures == 0 ? 0 : 1;
+    }
 
     check (found[0]->name == "CC MOOSEQ" && found[0]->manufacturerName == "COPYCOW", "is called CC MOOSEQ, by COPYCOW");
     check (found[0]->isInstrument, "registers as an instrument");

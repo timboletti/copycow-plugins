@@ -1,4 +1,4 @@
-COPYCOW MOOSEQ 1.2.0
+COPYCOW MOOSEQ 1.2.1
 Feed the pattern
 
 MOOSEQ ist ein Arpeggiator mit einer Kuhherde. Jede Taste, die du haeltst, stellt eine Kuh
@@ -7,7 +7,7 @@ Heraus kommen immer nur Toene aus deinem Akkord.
 
 
 INSTALLIEREN
-"CC MOOSEQ 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOOSEQ 1.2.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -18,13 +18,27 @@ keine Taste gespielt hast, singt die Herde einen eigenen Akkord (JAM). Mit deine
 Taste geht JAM aus, ab dann gehoert die Herde dir.
 
 
-DEINEN SYNTH SPIELEN
+DEINEN SYNTH SPIELEN (ABLETON)
 1. MOOSEQ bleibt auf Spur A. Im Display auf SOUND klicken, bis dort MIDI steht.
    Hier spielst du, oder hier liegt der Clip mit den Akkorden.
 2. Synth auf MIDI-Spur B laden.
 3. Auf Spur B unter "MIDI From" Spur A waehlen, darunter CC MOOSEQ.
 4. Monitor auf Spur B auf In stellen.
 Oder DRAG MIDI in einen Clip-Slot ziehen: vier Takte mit deinem letzten Akkord.
+
+
+LOGIC PRO
+Als MIDI-Arpeggiator: auf der Spur deines Synths oben ins Feld "MIDI-FX" klicken und unter
+Audio Units, COPYCOW "CC MOOSEQ MIDI" waehlen. MOOSEQ spielt dann den Synth auf dieser Spur.
+Einen eigenen Klang hat diese Fassung nicht. Pitchbend, Modulationsrad und Aftertouch gehen
+zum Synth durch.
+"CC MOOSEQ" unter den Instrumenten ist dasselbe mit eingebautem Klang.
+
+
+GARAGEBAND
+Software-Instrument-Spur anlegen und als Instrument CC MOOSEQ waehlen. Man hoert den
+eingebauten Klang. Andere Synths kann MOOSEQ dort nicht spielen, weil GarageBand die Noten
+nicht weitergibt.
 
 
 DIE HERDE
@@ -156,8 +170,8 @@ RATE, GATE, SWING und HOLD, das alte Pattern und die Modulation gibt es nicht me
 
 
 GRENZEN
-Ausgabe auf MIDI-Kanal 1. Pitchbend, Aftertouch und CCs gehen nicht durch. Es gibt nur
-VST3, weil Ableton von AU-Plugins kein MIDI annimmt.
+Ausgabe auf MIDI-Kanal 1. Pitchbend, Aftertouch und CCs gehen nicht durch, ausser bei
+CC MOOSEQ MIDI in Logic. In Ableton die VST3 nehmen: Von AU-Plugins nimmt Live kein MIDI an.
 
 
 LIZENZEN

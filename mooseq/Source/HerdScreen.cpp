@@ -282,7 +282,7 @@ void HerdScreen::paintBar (juce::Graphics& g) const
         ScreenText::draw (g, text, (float) r.getCentreX(), (float) r.getCentreY(), 19, colour, ScreenText::centre);
     };
     tag (undoChip, "UNDO", false, processor.canUndo() ? mint : grid.brighter (0.3f));
-    const bool hold = processor.value ("hold") > 0.5f, sound = processor.value ("sound") > 0.5f;
+    const bool hold = processor.value ("hold") > 0.5f, sound = processor.value ("sound") > 0.5f && ! processor.isMidiEffect();
     tag (holdChip, "HOLD", hold, hold ? juce::Colours::white : pale);
     tag (jamChip, "JAM", processor.jam, processor.jam ? juce::Colours::white : pale);
     tag (soundChip, sound ? "SOUND" : "MIDI", sound, sound ? juce::Colours::white : rose);
@@ -892,7 +892,7 @@ void HerdScreen::mouseMove (const juce::MouseEvent& e)
     else if (chip (undoChip).contains (e.getPosition()))  tip = "Back to what you had before";
     else if (chip (holdChip).contains (e.getPosition()))  tip = "The chord goes on until you play a new one";
     else if (chip (jamChip).contains (e.getPosition()))   tip = "Without keys the herd plays a chord of its own";
-    else if (chip (soundChip).contains (e.getPosition())) tip = "SOUND: the built-in sound and MIDI. MIDI: notes only";
+    else if (chip (soundChip).contains (e.getPosition())) tip = processor.isMidiEffect() ? "Plays the instrument that comes after it on this track" : "SOUND: the built-in sound and MIDI. MIDI: notes only";
     else if (chip (clipChip).contains (e.getPosition()))  tip = "Drag four bars into a clip slot";
     else if (chip (restartChip).contains (e.getPosition())) tip = "Every round begins with the first cow. Off: the melody goes on across the bars";
     else if (cowAt (p) >= 0)                  tip = "Drag: other order. Click: sleep or wake up";
@@ -950,7 +950,7 @@ void HerdScreen::mouseDown (const juce::MouseEvent& e)
         else if (chip (jamChip).contains (pixel))     { processor.jam = ! processor.jam; message ("JAM", processor.jam ? "ON" : "OFF"); }
         else
             for (auto [c, id, title] : { std::tuple { holdChip, "hold", "HOLD" }, { soundChip, "sound", "SOUND" }, { restartChip, "restart", "RESTART" } })
-                if (chip (c).contains (pixel))
+                if (chip (c).contains (pixel) && ! (c == soundChip && processor.isMidiEffect()))
                 {
                     const bool on = processor.value (id) < 0.5f;
                     processor.setValue (id, on ? 1.0f : 0.0f);

@@ -61,22 +61,56 @@ echo "== Konfigurieren (laedt beim ersten Mal JUCE) =="
 echo "== Bauen, das dauert einige Minuten =="
 "$CMAKE" --build "$BUILD/mac" --config Release --parallel "$(sysctl -n hw.ncpu)"
 
-echo "== Signieren (ad hoc) =="
-VST3="$BUILD/mac/Mooseq_artefacts/Release/VST3/$NAME.vst3"
-xattr -cr "$VST3"; codesign --force --deep --sign - "$VST3"; codesign --verify --deep --strict "$VST3"
-lipo -archs "$VST3/Contents/MacOS/$NAME"
-
 echo "== Tests =="
 (cd "$BUILD/mac" && "$(dirname "$CMAKE")/ctest" -C Release --output-on-failure)
+
+echo "== Signieren (ad hoc) =="
+# VST3 und AU-Instrument, dazu dieselbe Kuhherde als MIDI-Effekt fuer Logic (nur AU)
+MIDI="CC MOOSEQ MIDI"
+VST3="$BUILD/mac/Mooseq_artefacts/Release/VST3/$NAME.vst3"
+AU="$BUILD/mac/Mooseq_artefacts/Release/AU/$NAME.component"
+AUMIDI="$BUILD/mac/MooseqMidi_artefacts/Release/AU/$MIDI.component"
+for P in "$VST3" "$AU" "$AUMIDI"; do
+  xattr -cr "$P"; codesign --force --deep --sign - "$P"; codesign --verify --deep --strict "$P"
+  E="$(basename "$P")"; lipo "$P/Contents/MacOS/${E%.*}" -verify_arch arm64 x86_64   # Apple Silicon und Intel
+done
+
+echo "== Apples AU-Pruefung (auval) =="
+# macOS prueft nur, was in einem Plug-in-Ordner liegt. Die Kopie liegt dort nur fuer die Dauer der Pruefung.
+# Ohne bestandene Pruefung entsteht kein Installer.
+K="$HOME/Library/Audio/Plug-Ins/Components"; mkdir -p "$K"
+trap 'rm -rf "$K/$NAME.component" "$K/$MIDI.component"' EXIT
+trap 'exit 1' INT TERM HUP
+pruefe() {   # Datei, Typ, Code
+  local PROBE F="$BUILD/auval-$2.txt" BESTANDEN=0 V; PROBE="$K/$(basename "$1")"
+  rm -rf "$PROBE"; ditto "$1" "$PROBE"
+  for V in 1 2 3 4; do   # kurz nach dem Kopieren kennt macOS die AU manchmal noch nicht
+    killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 4
+    if auval -v "$2" "$3" Cpcw > "$F" 2>&1; then BESTANDEN=1; break; fi
+    grep -qi "didn't find the component" "$F" || break
+  done
+  if [ $BESTANDEN = 0 ] || ! grep -q "AU VALIDATION SUCCEEDED" "$F"; then
+    grep -n -i -B3 "error\|fail" "$F" | head -60 || true; tail -40 "$F"
+    echo "auval NICHT bestanden ($2 $3), es entsteht kein Installer."; exit 1
+  fi
+  if grep -q "Component Version:" "$F" && ! grep "Component Version:" "$F" | grep -qF "$VERSION"; then
+    grep "Component Version:" "$F"; echo "auval hat eine andere Version geprueft als $VERSION."; exit 1
+  fi
+  rm -rf "$PROBE"; echo "auval bestanden: $2 $3"
+}
+pruefe "$AU" aumu Carp
+pruefe "$AUMIDI" aumi Carm
+killall -9 AudioComponentRegistrar 2>/dev/null || true
 
 echo "== Verpacken =="
 rm -rf "$DIST"; mkdir -p "$DIST"
 STAGE=$(mktemp -d)
-mkdir -p "$STAGE/pkg/Library/Audio/Plug-Ins/VST3" "$STAGE/zip" "$STAGE/scripts"
-ditto "$VST3" "$STAGE/pkg/Library/Audio/Plug-Ins/VST3/$NAME.vst3"
+P="$STAGE/pkg/Library/Audio/Plug-Ins"
+mkdir -p "$P/VST3" "$P/Components" "$STAGE/zip" "$STAGE/scripts"
+ditto "$VST3" "$P/VST3/$NAME.vst3"; ditto "$AU" "$P/Components/$NAME.component"; ditto "$AUMIDI" "$P/Components/$MIDI.component"
 # Ohne diese Datei wuerde der Installer eine vorhandene Kopie an anderer Stelle ueberschreiben
 pkgbuild --analyze --root "$STAGE/pkg" "$STAGE/components.plist" >/dev/null
-plutil -replace 0.BundleIsRelocatable -bool NO "$STAGE/components.plist"
+for I in 0 1 2; do plutil -replace $I.BundleIsRelocatable -bool NO "$STAGE/components.plist"; done
 # Bis 0.3.0 hiess das Plugin anders. Zwei Kopien mit derselben Kennung verwirren den Host.
 printf '#!/bin/bash\nrm -rf "/Library/Audio/Plug-Ins/VST3/COPYCOW MOOSEQ.vst3"\nexit 0\n' > "$STAGE/scripts/preinstall"
 # Liegt dasselbe Plugin noch im Benutzerordner, taucht es doppelt auf oder die alte Version wird geladen
@@ -84,12 +118,13 @@ cat > "$STAGE/scripts/postinstall" <<S
 #!/bin/sh
 U="\$(stat -f %Su /dev/console 2>/dev/null)"
 H="\$(dscl . -read "/Users/\$U" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: //')"
-[ -n "\$H" ] && [ -d "\$H/Library/Audio/Plug-Ins" ] && rm -rf "\$H/Library/Audio/Plug-Ins/VST3/$NAME.vst3"
+[ -n "\$H" ] && [ -d "\$H/Library/Audio/Plug-Ins" ] && rm -rf "\$H/Library/Audio/Plug-Ins/VST3/$NAME.vst3" "\$H/Library/Audio/Plug-Ins/Components/$NAME.component" "\$H/Library/Audio/Plug-Ins/Components/$MIDI.component"
+killall -9 AudioComponentRegistrar 2>/dev/null
 exit 0
 S
 chmod +x "$STAGE/scripts/preinstall" "$STAGE/scripts/postinstall"
 pkgbuild --root "$STAGE/pkg" --scripts "$STAGE/scripts" --component-plist "$STAGE/components.plist" --identifier com.copycow.mooseq.vst3 --version "$VERSION" --install-location / "$DIST/$NAME $VERSION Installer.pkg"
-ditto "$VST3" "$STAGE/zip/$NAME.vst3"; cp docs/ANLEITUNG.txt "$STAGE/zip/"
+ditto "$VST3" "$STAGE/zip/$NAME.vst3"; ditto "$AU" "$STAGE/zip/$NAME.component"; ditto "$AUMIDI" "$STAGE/zip/$MIDI.component"; cp docs/ANLEITUNG.txt "$STAGE/zip/"
 ditto -c -k --norsrc "$STAGE/zip" "$DIST/$NAME $VERSION macOS.zip"
 rm -rf "$STAGE"
 

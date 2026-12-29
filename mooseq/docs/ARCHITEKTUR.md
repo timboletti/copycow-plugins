@@ -2,7 +2,7 @@
 
 ## Warum ein Instrument?
 
-Live nimmt vor einem Instrument nur eigene MIDI-Effekte und Max-for-Live-Geräte an. Deshalb ist MOOSEQ ein VST3-Instrument mit MIDI-Ein- und -Ausgang und Stereo-Ausgang für den eingebauten Klang. AU ist aus: Ableton bietet dort keinen MIDI-Ausgang.
+Live nimmt vor einem Instrument nur eigene MIDI-Effekte und Max-for-Live-Geräte an. Deshalb ist MOOSEQ ein VST3-Instrument mit MIDI-Ein- und -Ausgang und Stereo-Ausgang für den eingebauten Klang. In Ableton ist die VST3 die richtige Fassung, weil Live von AUs keinen MIDI-Ausgang anbietet. Für Logic gibt es dieselbe Quelle ein zweites Mal als MIDI-Effekt (`MooseqMidi`, ohne Audio-Busse, `JucePlugin_IsMidiEffect`); er lässt Räder, Pedale außer Sustain und Druck durch.
 
 ## Module
 
