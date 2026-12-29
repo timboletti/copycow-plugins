@@ -1812,8 +1812,14 @@
    ]
   },
   "dub-bull": {
-   "version": "1.0.0",
+   "version": "1.0.1",
    "changes": [
+    {
+     "version": "1.0.1",
+     "new": [
+      "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
