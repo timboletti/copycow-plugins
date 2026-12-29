@@ -17,7 +17,7 @@ window.COPYCOW_DOWNLOADS = {
   'lactic-acid': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1g7ViK3WAawsFeLytl6VO9DDT1aGm0DOP' },
   'ochs': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll' },
   'milk-bar': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE' },
-  'pitch-fork': { version: '1.12.0', datei: 'https://drive.google.com/uc?export=download&id=13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd' },
+  'pitch-fork': { version: '1.14.0', datei: 'https://drive.google.com/uc?export=download&id=13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd' },
   'filter-farm': { version: '1.11.0', datei: 'https://drive.google.com/uc?export=download&id=15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4' },
   'cow-lapse': { version: '1.1.1', datei: 'https://drive.google.com/uc?export=download&id=1kwV5otU_TH2abNY3dKpT1NzRAUM5Tist' },
   'mouh-saic': { version: '1.8.0', datei: 'https://drive.google.com/uc?export=download&id=1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh' },

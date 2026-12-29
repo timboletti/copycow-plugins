@@ -704,8 +704,44 @@
    ]
   },
   "pitch-fork": {
-   "version": "1.12.0",
+   "version": "1.14.0",
    "changes": [
+    {
+     "version": "1.14.0",
+     "new": [
+      "DRUNK staggers around the beat, overshoots the note and sometimes misses it",
+      "STONED comes late, sags, gets dull and gets stuck now and then",
+      "SPACED OUT jumps up an octave, floats back down and drifts apart left and right",
+      "All three are off in old projects, can be mixed and can be modulated. New presets under MOOD",
+      "LINK now shows what it does: PITCH and FORMANT turn together and keep the distance between them",
+      "A level meter next to the display",
+      "The display shows name and value of the knob you touch. Right-click a knob to type a value"
+     ],
+     "changed": [
+      "A much tidier front: 18 controls instead of 41, on seven labelled plates",
+      "RANGE is now called PITCH",
+      "FEEL, LENGTH, LOOP, RETRIGGER, SCALE, FREEZE and QUALITY moved to the bottom of the display",
+      "MORE opens a page with the finer settings, like DEPTH, FINE, ATTACK, RELEASE and the vibrato. A yellow dot tells you when something in there is active",
+      "MAP: the PITCH knob and the curve are both the target PITCH, the target DEPTH is on the MORE page",
+      "Old projects and your own presets sound the same"
+     ]
+    },
+    {
+     "version": "1.13.0",
+     "new": [
+      "MILK-SHAKE opens to the right, with much taller curves. The bright one shows what reaches the target, the dim one the full shape",
+      "MILK-SHAKE: every modulator can move RATE and DEPTH of every other one",
+      "MILK-SHAKE: a slider next to DEPTH makes a modulator up to four times stronger, enough for four octaves of pitch",
+      "MILK-SHAKE: 30 note values instead of 16, with odd ones like 5/8 and 7/16. Click the time for the whole list",
+      "MILK-SHAKE: FINE, MOTION, HUMANIZE, STEPS, ATTACK, RELEASE, LENGTH, THRESH, OFFSET, LFO DEPTH and LFO RATE can be modulated",
+      "Every knob, switch and button explains what you hear when you hover over it"
+     ],
+     "changed": [
+      "Old projects sound the same, with one exception: if NEXT RATE moved a modulator in SYNC, it now steps through the longer list of note values",
+      "The update light is always there now, dark when you are up to date",
+      "Two screws on the plate instead of four"
+     ]
+    },
     {
      "version": "1.12.0",
      "new": [
@@ -782,20 +818,6 @@
      "changed": [
       "MILK-SHAKE: only modulators that are switched off are dimmed, all others show their running curve",
       "MILK-SHAKE: ON starts at +40 % if the modulator has no effect yet"
-     ]
-    },
-    {
-     "version": "1.6.3",
-     "changed": [
-      "Smaller window: SIZE 100 % is now 960 wide like the other plugins, new instances open at 864 x 693 instead of 1080 x 866",
-      "Projects saved with the old default size open smaller too, sizes you picked yourself stay"
-     ]
-    },
-    {
-     "version": "1.6.2",
-     "changed": [
-      "The drawer is now called MILK-SHAKE",
-      "New instances open at 90 %, a click on SIZE brings that size back"
      ]
     }
    ]
