@@ -233,8 +233,15 @@
    ]
   },
   "tri-moo": {
-   "version": "2.0.0",
+   "version": "2.0.1",
    "changes": [
+    {
+     "version": "2.0.1",
+     "changed": [
+      "COWS off hides the cows completely. The waves, the keys and the meter stay",
+      "The waves sit in the middle of the picture"
+     ]
+    },
     {
      "version": "2.0.0",
      "new": [
