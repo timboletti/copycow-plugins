@@ -27,13 +27,13 @@ Path box (float x, float y, float w, float h, float r) { Path p; p.addRoundedRec
 
 //==============================================================================
 // Links die Kuh, deren Flecken sich mit dem Klang falten, rechts die Welle oder der Ring
-struct MooEditor::Stage : Screen, SettableTooltipClient
+struct MooEditor::Stage : Screen, SettableTooltipClient, copycow::ArrowTarget
 {
     using P = Point<float>;
     Stage (MooEditor& e) : Screen (e.proc, 250), ed (e), proc (e.proc), fur (Image::ARGB, 440, 176, true) { lastMs = Time::getMillisecondCounterHiRes(); refresh(); }
     static Rectangle<float> cowChip() { return { 4, 200, 54, 48 }; } static Rectangle<float> seqChip() { return { 4, 154, 54, 46 }; } Rectangle<float> cowArea() const { return seq ? Rectangle<float> (64, 44, 486, 200) : Rectangle<float> (110, 40, 560, 208); }
     static Rectangle<float> midiChip() { return { 704, 40, 70, 40 }; } static Rectangle<float> scaleChip() { return { 704, 200, 66, 48 }; } static Rectangle<float> wheelChip() { return { 1002, 224, 84, 24 }; }
-    static Rectangle<float> undoChip (int i) { return { 562.0f + 34 * (float) i, 4, 32, 32 }; } static Rectangle<float> wayTile (int i) { return { 64 + 122 * (float) (i % 4), 42 + 101 * (float) (i / 4), 118, 97 }; }
+    Rectangle<float> undoChip (int i) const { return { turnX - 13 + 27 * (float) i, 4, 27, 32 }; } int undoAt (P p) const { return ! browser && undoChip (0).contains (p) ? 0 : ! browser && undoChip (1).contains (p) ? 1 : -1; } static Rectangle<float> wayTile (int i) { return { 64 + 122 * (float) (i % 4), 42 + 101 * (float) (i / 4), 118, 97 }; }
     // Regler am Ring. Reihenfolge wie die Ziele in MILK-SHAKE nur ueber goal()
     enum Row { RSteps, RStart, RPitch, RStray, RWay, kRows }; static constexpr float rowX = 566, rowW = 124; static Rectangle<float> row (int i) { return { rowX - 6, 42 + (float) i * 40, rowW + 12, 38 }; } static int goal (int i) { static const int t[kRows] = { MP::GSteps, MP::GStart, MP::GPitch, MP::GStray, MP::GWay }; return t[i]; }
     static const char* wayName (int i) { static const char* const w[kWays] = { "FORWARD", "BACK", "PING PONG", "DRUNK", "SKIP", "GRAZE", "GROW", "SPIRAL" }; return w[i]; }
@@ -80,9 +80,9 @@ struct MooEditor::Stage : Screen, SettableTooltipClient
     {
         for (int i = 0; i < kRows; ++i)
         {
-            const float y = row (i).getY(), v = rowValue (i), live = jlimit (0.0f, 1.0f, v + proc.liveOffset (goal (i))); const bool on = mode == 4 && grabbed == i; text (g, rowName (i), rowX, y + 15, on ? cream : lilac, 18); text (g, rowText (i), rowX + rowW, y + 15, on ? cream : mint, 20, 2);
+            const float y = row (i).getY(), v = rowValue (i), live = jlimit (0.0f, 1.0f, v + proc.liveOffset (goal (i))); const bool on = mode == 4 && grabbed == i, red = arrowOn && picked == i; text (g, rowName (i), rowX, y + 15, red ? Colour (copycow::ArrowKeys::core) : on ? cream : lilac, 18); text (g, rowText (i), rowX + rowW, y + 15, on ? cream : mint, 20, 2);
             const Rectangle<float> bar (rowX, y + 22, rowW, 7); auto at = [&bar] (float x) { return bar.getX() + 3.5f + x * (bar.getWidth() - 7); }; g.setColour (night2); g.fillRoundedRectangle (bar, 3.5f); const float zero = i == RPitch ? .5f : 0; g.setColour (violet); g.fillRoundedRectangle (jmin (at (zero), at (v)) - 2, bar.getY(), std::abs (at (v) - at (zero)) + 4, 7, 3.5f);
-            if (proc.alive() && std::abs (live - v) > .004f) { g.setColour (teal.withAlpha (.35f)); g.fillRoundedRectangle (jmin (at (v), at (live)), bar.getY() + 1, std::abs (at (v) - at (live)), 5, 2.5f); g.setColour (teal); g.fillEllipse (dot (at (live), bar.getCentreY(), 4.5f)); } g.setColour (cream); g.fillRoundedRectangle (at (v) - 2.5f, bar.getY() - 3, 5, 13, 2.5f);
+            if (proc.alive() && std::abs (live - v) > .004f) { g.setColour (teal.withAlpha (.35f)); g.fillRoundedRectangle (jmin (at (v), at (live)), bar.getY() + 1, std::abs (at (v) - at (live)), 5, 2.5f); g.setColour (teal); g.fillEllipse (dot (at (live), bar.getCentreY(), 4.5f)); } if (red) { Path l; l.addRoundedRectangle (at (v) - 2.5f, bar.getY() - 3, 5, 13, 2.5f); copycow::ArrowKeys::glow (g, l, 5); } else { g.setColour (cream); g.fillRoundedRectangle (at (v) - 2.5f, bar.getY() - 3, 5, 13, 2.5f); }
         }
     }
     static bool inRing (P p) { return std::pow ((p.x - EX) / (RX + 10), 2) + std::pow ((p.y - EY) / (RY + 7), 2) < 1; }
@@ -103,7 +103,7 @@ struct MooEditor::Stage : Screen, SettableTooltipClient
     String tipAt (P p) const
     {
         if (p.y < 34 && p.x < nameEnd + 10) return p.x < 32 ? "Previous preset" : p.x < 60 ? "Next preset" : "Opens the preset list. A star means you changed something";
-        for (int i = 0; i < 2; ++i) if (undoChip (i).contains (p)) return i ? "REDO: takes the last UNDO back. Also Cmd Shift Z" : "UNDO: takes back the last thing you did, up to 100 steps. Also Cmd Z"; if (seq && ways) for (int i = 0; i < kWays; ++i) if (wayTile (i).contains (p)) { static const char* const t[kWays] = { "Straight on, the way you drew it", "From the last step to the first", "There and back again", "Two steps ahead, one back", "Every second step first, then the ones it left out. Two melodies in one", "Stays on four steps, plays them four times, then moves on to the next four", "Starts with one note and adds one more every round until the whole melody is there", "First, last, second, second to last. From the outside in" }; return t[i]; }
+        if (const int k = undoAt (p); k >= 0) return k ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a cable, a preset or RANDOM too."; if (seq && ways) for (int i = 0; i < kWays; ++i) if (wayTile (i).contains (p)) { static const char* const t[kWays] = { "Straight on, the way you drew it", "From the last step to the first", "There and back again", "Two steps ahead, one back", "Every second step first, then the ones it left out. Two melodies in one", "Stays on four steps, plays them four times, then moves on to the next four", "Starts with one note and adds one more every round until the whole melody is there", "First, last, second, second to last. From the outside in" }; return t[i]; }
         if (cowChip().contains (p)) return "Cow on or off. Off shows the bare waveform. The sound stays the same"; if (seqChip().contains (p)) return "A little ring sequencer. It runs with the song, keys transpose it while it plays";
         if (seq) { if (midiChip().contains (p)) return "Drag 4 bars of the sequence into your project as MIDI"; { static const char* const t[kRows] = { "How many steps the ring has, 3 to 16. Odd numbers drift against the beat", "Where the ring begins. Same melody, shifted against the beat", "Moves the whole melody up or down, always inside the scale", "Lets notes run away: neighbours in the scale, gaps and double hits. Every fourth round the herd is back as you drew it", "Which way it walks: forward, back, there and back, and five more. Click to see them all, or drag" }; for (int i = 0; i < kRows; ++i) if (row (i).contains (p)) return String (t[i]) + (i == RWay ? "" : ". Drag it, double-click resets"); } if (wheelChip().contains (p) || (inWheel (p) && ! scaleChip().contains (p))) return "Variation wheel. FREE: STRAY changes every round. 1 to 16: each one is a fixed variation that always comes back the same, and some notes jump whole octaves. STRAY sets how many"; if (scaleChip().contains (p)) return "Scale for the sequence. Click to see them all"; if (inRing (p)) return "Drag a dot out for a higher note, in for a lower one. Click a dot to mute it. Draw around the ring to paint a melody"; }
         if (cowArea().contains (p)) return down ? "Click her and the sound is fine again" : "Drag it: sideways twists, up folds. Fling her and the sound wobbles. Too hard and she falls over"; return {};
@@ -117,15 +117,15 @@ struct MooEditor::Stage : Screen, SettableTooltipClient
     void clickMain (const MouseEvent& e) override
     {
         const auto p = e.position; mode = 0; from = p; moved = false; ring = proc.ring();
-        for (int i = 0; i < 2; ++i) if (undoChip (i).contains (p)) { ed.undo (i == 1); return; } if (ways && ! row (RWay).contains (p)) { for (int i = 0; i < kWays; ++i) if (wayTile (i).contains (p)) { if (i == proc.way()) ways = false; else { setRow (RWay, (float) i / (kWays - 1)); message ("WAY", wayName (i)); } return; } ways = false; if (cowArea().contains (p)) return; }
+        picked = -1; if (const int k = undoAt (p); k >= 0) { ed.undo (k == 1); return; } if (ways && ! row (RWay).contains (p)) { for (int i = 0; i < kWays; ++i) if (wayTile (i).contains (p)) { if (i == proc.way()) ways = false; else { setRow (RWay, (float) i / (kWays - 1)); message ("WAY", wayName (i)); } return; } ways = false; if (cowArea().contains (p)) return; }
         if (scales && ! scaleChip().contains (p)) { for (int i = 0; i < kScales; ++i) if (scaleTile (i).contains (p)) { if (i == ring.scale) scales = false; else { proc.edit ([i] (Ring& r) { r.scale = i; }); ring = proc.ring(); message ("SCALE", kScale[i].name); } return; } scales = false; if (cowArea().contains (p)) return; }
         if (cowChip().contains (p)) { ed.showCow (! proc.cow); return; }
         if (seqChip().contains (p)) { const bool on = ! proc.on ("seq"); proc.resetShift(); proc.setParam ("loop", 0); proc.setParam ("chew", 0); proc.setParam ("seq", on ? 1.0f : 0.0f); selected = -1; if (on) proc.taste(); message ("SEQ", ! on ? "OFF" : proc.hosted.load() ? "CLICK OR DRAG A DOT" : "RUNS WITH THE SONG"); return; }
         if (seq)
         {
-            if (midiChip().contains (p)) { mode = 3; return; } for (int i = 0; i < kRows; ++i) if (row (i).contains (p)) { mode = 4; grabbed = i; tw0 = rowValue (i); return; }
+            if (midiChip().contains (p)) { mode = 3; return; } for (int i = 0; i < kRows; ++i) if (row (i).contains (p)) { picked = i; mode = 4; grabbed = i; tw0 = rowValue (i); return; }
             if (scaleChip().contains (p)) { scales = ! scales; ways = false; return; }
-            if (wheelChip().contains (p)) { setWheel (wheelNow() + 1); return; } if (inWheel (p)) { mode = 5; turnTo (p); return; }
+            if (wheelChip().contains (p)) { picked = kRows; setWheel (wheelNow() + 1); return; } if (inWheel (p)) { picked = kRows; mode = 5; turnTo (p); return; }
             if (inRing (p)) { mode = 2; grabbed = -1; float best = 15; for (int i = 0; i < ring.n; ++i) { const float q = spot (i, ring.snap (ring.st[(size_t) i].s)).getDistanceFrom (p); if (q < best) { best = q; grabbed = i; } } if (grabbed < 0) { int i, s; ringAt (p, i, s); put (i, s); } return; }
         }
         if (cowArea().contains (p))
@@ -167,6 +167,7 @@ struct MooEditor::Stage : Screen, SettableTooltipClient
     {
         const bool cowOn = proc.cow != 0; if (cowOn) { { Graphics::ScopedSaveState s (g); g.reduceClipRegion (60, 3, seq ? 496 : 610, 244); g.addTransform (seq ? AffineTransform::scale (.62f).translated (58, 32) : AffineTransform::scale (.735f).translated (64, 0)); cow (g); } if (! seq) wave (g, 712, 1080, 3.4f); } else wave (g, 64, seq ? 548.0f : 1080.0f, seq ? 4.4f : 7.0f);
         if (seq) { paintWheel (g); paintRing (g); paintRows (g); if (ways) paintWays (g); if (scales) paintScales (g); }
+        const int over = isMouseOver() ? undoAt (getMouseXYRelative().toFloat()) : -1; if (over < 0 || nameEnd + 36 > turnX) turnX = nameEnd + 36; if (over >= 0) text (g, over ? "REDO" : "UNDO", turnX + 46, 28, (over ? proc.canRedo() : proc.canUndo()) ? mint : pale.withAlpha (.45f), 24);   // bleiben stehen, solange die Maus darauf ist
         for (int i = 0; i < 2; ++i) { const float x = undoChip (i).getCentreX(), s = i ? 1.0f : -1.0f; g.setColour ((i ? proc.canRedo() : proc.canUndo()) ? mint : night2); Path a; a.addCentredArc (x, 22, 6.5f, 6.5f, 0, s < 0 ? -pi * .4f : pi * .4f, s < 0 ? pi : -pi, true); g.strokePath (a, PathStrokeType (2.6f)); Path t; t.addTriangle (x + s * 11, 20, x + s * 2.5f, 20, x + s * 7.5f, 12.5f); g.fillPath (t); }   // UNDO, REDO
         chip (g, "SEQ", 172, seq); chip (g, "COW", 216, cowOn);
         for (int i = 0; i < 2; ++i) { const float n = jlimit (0.0f, 24.0f, (Decibels::gainToDecibels (level[i], -90.0f) + 42) / 42 * 24); for (int j = 0; j < 24; ++j) { g.setColour ((float) j < n ? (j > 21 ? pink : j > 16 ? yellow : mint) : night3); g.fillRect (1098 + (float) i * 26, 210 - (float) j * 7, 21.0f, 4.8f); } }
@@ -232,12 +233,14 @@ struct MooEditor::Stage : Screen, SettableTooltipClient
         }
     }
 
-    MooEditor& ed; MooProcessor& proc; Image fur; Ring ring; int across = 16, wanderS = 0; bool wander = false; double lastMs = 0, moveMs = 0, hearMs = 0; float val[kFaders] {}, drunk = 0, stoned = 0, spaced = 0, length = .3f, env = 0, vd = 1, vi = 0, vr = 1, vs = 0, time = 0, since = 9, flip = 0, level[2] {}, lit[25] {}, vx = 0, lastX = 0, tw0 = 0, fo0 = 0; uint32 turnedAt = 0; bool ways = false, scales = false, seq = false, down = false, played = false, moved = false; int note = 0, current = -1, selected = -1, chewSeen = 0, mode = 0, grabbed = -1; P from;
+    MooEditor& ed; MooProcessor& proc; Image fur; Ring ring; int across = 16, wanderS = 0; bool wander = false; double lastMs = 0, moveMs = 0, hearMs = 0; float val[kFaders] {}, drunk = 0, stoned = 0, spaced = 0, length = .3f, env = 0, vd = 1, vi = 0, vr = 1, vs = 0, time = 0, since = 9, flip = 0, level[2] {}, lit[25] {}, vx = 0, lastX = 0, tw0 = 0, fo0 = 0; int picked = -1;   // fuer die Pfeiltasten: Reihe am Ring, kRows ist das Rad
+    void arrow (int d, bool fine) override { if (! seq || picked < 0) return; if (picked == kRows) setWheel (wheelNow() + d); else { static const float n[kRows] = { kMaxSteps - 3, 15, 0, 0, kWays - 1 }; const float v = rowValue (picked), m = picked == RPitch ? 2.0f * (float) kScale[ring.scale].n : n[picked]; setRow (picked, m > 0 ? (std::round (v * m) + (float) d) / m : v + (float) d * (fine ? .001f : .01f)); } ed.keyed(); refresh(); repaint(); }
+    uint32 turnedAt = 0; bool ways = false, scales = false, seq = false, down = false, played = false, moved = false; int note = 0, current = -1, selected = -1, chewSeen = 0, mode = 0, grabbed = -1; P from;
 };
 
 //==============================================================================
 // Schieber mit Lampe im Schlitz: sie zeigt, wohin die Kabel den Regler gerade ziehen
-struct MooEditor::Slider : Component, SettableTooltipClient
+struct MooEditor::Slider : Component, SettableTooltipClient, copycow::ArrowTarget
 {
     Slider (MooEditor& e, int i) : ed (e), index (i), knob (i < kFaders ? i : i - kFaders + (int) MP::KTLoop), caps (picture (BinaryData::kappen_png, BinaryData::kappen_pngSize)) { setTitle (e.proc.knobName (knob)); setTooltip (slots[i].tip); setMouseCursor (MouseCursor::UpDownResizeCursor); }
     static constexpr int top = 434; static Rectangle<int> area (int i) { const int d = i < kFaders ? 0 : 54; return { (int) slots[i].x - 30, top + d, 60, 190 - d }; }
@@ -246,7 +249,7 @@ struct MooEditor::Slider : Component, SettableTooltipClient
     {
         const float v = param().getValue(), y = yOf (index, v) - (float) getY(); if (index < kFaders) { if (std::abs (drawn - v) > .01f) lamp (g, y, yOf (index, drawn) - (float) getY(), colour(), true); } else if (drawn > .01f) lamp (g, yOf (index, 0) - (float) getY(), yOf (index, drawn) - (float) getY(), wireLit[index - kFaders], false);
         if (index < kFaders && ed.chosen >= 0) { g.setColour (wireLit[ed.chosen].withAlpha (.35f)); g.drawRoundedRectangle (9, y - 14, 42, 28, 5, 6); g.setColour (wireLit[ed.chosen]); g.drawRoundedRectangle (9, y - 14, 42, 28, 5, 2); }
-        g.setOpacity (1); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (caps, 0, roundToInt (y) - 28, 60, 60, slots[index].cap * 240, 0, 240, 240);
+        g.setOpacity (1); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (caps, 0, roundToInt (y) - 28, 60, 60, slots[index].cap * 240, 0, 240, 240); if (arrowOn) { Path l; l.addRoundedRectangle (18, y - 1.4f, 24, 2.8f, 1.4f); copycow::ArrowKeys::glow (g, l, 2.8f); }
     }
     Colour colour() const { const int s = ed.proc.cable (index); return s < 0 ? yellow : wireLit[s]; }
     static void lamp (Graphics& g, float a, float b, Colour c, bool mark) { for (auto& q : { std::pair<float, float> { 9.0f, .3f }, { 4.0f, 1.0f } }) { g.setColour (c.withAlpha (q.second)); g.fillRoundedRectangle (30 - q.first / 2, jmin (a, b) - q.first / 2, q.first, std::abs (a - b) + q.first, q.first / 2); } if (mark) { g.setColour (c.withAlpha (.35f)); g.fillRoundedRectangle (12, b - 5.5f, 36, 11, 5.5f); g.setColour (Colours::white); g.fillRoundedRectangle (15, b - 2, 30, 4, 2); } }
@@ -259,6 +262,8 @@ struct MooEditor::Slider : Component, SettableTooltipClient
     void mouseDoubleClick (const MouseEvent&) override { auto& p = param(); p.beginChangeGesture(); set (p.getDefaultValue()); p.endChangeGesture(); }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { auto& p = param(); if (index == Speed && ed.proc.on ("sync")) { const auto now = Time::getMillisecondCounter(); if (std::abs (d.deltaY) < .02f || now - wheelAt < 90) return; wheelAt = now; p.beginChangeGesture(); set ((std::round (p.getValue() * 9) + (d.deltaY > 0 ? 1.0f : -1.0f)) / 9); } else { p.beginChangeGesture(); set (p.getValue() + d.deltaY * .25f); } p.endChangeGesture(); }
     void set (float v) { v = jlimit (0.0f, 1.0f, v); if (! approximatelyEqual (v, param().getValue())) { param().setValueNotifyingHost (v); ed.proc.dirty = true; } tell(); repaint(); }
+    void arrow (int d, bool fine) override { const int n = index == Speed && ed.proc.on ("sync") ? 9 : index == Ratio ? 11 : knob == MP::KTLoop ? 8 : 0; set (n ? (std::round (param().getValue() * (float) n) + (float) d) / (float) n : copycow::ArrowKeys::next (param(), d, fine)); ed.keyed(); }
+    RangedAudioParameter* arrowParameter() override { return &param(); }
     void tell() { ed.say (index < kFaders ? slots[index].label : MP::knobName (knob), ed.proc.tell (knob)); }
     void tick()
     {
@@ -341,7 +346,7 @@ MooEditor::MooEditor (MooProcessor& p) : CowEditor (p, 924, "MOOCHLA", "MOO FROM
     addPress ({ 806, 668, 90, 32 }, "SYNC", [this] { const bool on = ! proc.on ("sync"); proc.setParam ("sync", on ? 1.0f : 0.0f); say ("SPEED " + proc.tell (Speed), on ? "SYNC" : "FREE"); }, "On: SPEED is locked to the song. Off: it runs free, from one bubble every two seconds up to a buzz");
     addPress (Rectangle<int> (70, 70).withCentre ({ 1000, 786 }), "RANDOM", [this] { proc.randomise(); flash = 7; screen->browser = false; proc.taste(); }, "Rolls the dice: sound, cables and sequence. The volume stays even");
     for (int i = 0; i < kFaders + kSources; ++i) { const int k = sliders[(size_t) i]->knob; const int t = MP::goalOf (k); goals.push_back ({ { slots[i].x - 24, i < kFaders ? 448.0f : 496.0f, 48, i < kFaders ? 172.0f : 124.0f }, t, proc.targets[t] }); } for (int i = 0; i < Stage::kRows; ++i) goals.push_back ({ Stage::row (i).translated (40, 130).reduced (4, 3), Stage::goal (i), proc.targets[Stage::goal (i)], false, [this] { return proc.on ("seq"); } }); goals.push_back ({ Stage::wheelChip().translated (40, 130), MP::GWheel, proc.targets[MP::GWheel], false, [this] { return proc.on ("seq"); } });
-    finish(); cables = std::make_unique<Cables> (*this); place (*cables, { 0, 0, W, H }); attachLamp (updates, "moochla"); addMouseListener (this, true); setWantsKeyboardFocus (true); proc.rest();
+    finish(); cables = std::make_unique<Cables> (*this); place (*cables, { 0, 0, W, H }); attachLamp (updates, "moochla"); attachHood (hood); updates.useHood (hood); addMouseListener (this, true); proc.rest();
 }
 MooEditor::~MooEditor() { proc.press = -1; }
 int MooEditor::targetAt (Point<float> p) const { if (p.y < 430 || p.y > 705) return -1; int b = -1; float d = 40; for (int i = 0; i < kFaders; ++i) { const float q = std::abs (slots[i].x - p.x); if (q < d) { d = q; b = i; } } return b; }
@@ -351,7 +356,6 @@ void MooEditor::showCow (bool on) { proc.cow = on ? 1 : 0; ApplicationProperties
 String MooEditor::knobText (int i) const { const String id = specs[(size_t) i].id(); for (int k = 0; k < MP::kKnobs; ++k) if (id == MP::knobId (k)) return proc.tell (k); return {}; }
 int MooEditor::lights() const { return (proc.on ("loop") ? 1 + roundToInt (glow * 12) : 0) * 4 + (proc.on ("chew") ? 2 : 0) + (proc.on ("sync") ? 1 : 0); }
 void MooEditor::undo (bool redo) { if (wheelAt != 0) proc.settle(); wheelAt = 0; const bool ok = proc.undo (redo); say (redo ? "REDO" : "UNDO", ok ? "DONE" : "NOTHING LEFT"); }
-bool MooEditor::keyPressed (const KeyPress& k) { if (CowEditor::keyPressed (k)) return true; if (! k.getModifiers().isCommandDown() || CharacterFunctions::toLowerCase ((juce_wchar) k.getKeyCode()) != 'z') return false; if (! busy) undo (k.getModifiers().isShiftDown()); return true; }   // alles andere geht an die DAW weiter, auch die Leertaste
 void MooEditor::tickPanel()
 {
     // Zwischen zwei Bedienungen laeuft der gemerkte Stand mit. So landet Automation der DAW nicht im UNDO

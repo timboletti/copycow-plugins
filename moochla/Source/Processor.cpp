@@ -53,14 +53,14 @@ String MooProcessor::tell (int k) const
 
 //==============================================================================
 // UNDO. Alles auf dem Nachrichten-Thread, nur forget kommt auch von woanders
-MooProcessor::Snap MooProcessor::snap() const { Snap s; for (auto* q : getParameters()) s.v.push_back (q->getValue()); s.ring = ring(); for (size_t k = 0; k < kFaders; ++k) s.w[k] = wire[k].load(); s.name = presetName; s.index = presetIndex; s.dirty = dirty; return s; }
+MooProcessor::Snap MooProcessor::snap() const { Snap s; for (auto* q : getParameters()) s.v.push_back (q->getValue()); s.ring = ring(); for (size_t k = 0; k < kFaders; ++k) s.w[k] = wire[k].load(); s.name = presetName; s.index = presetIndex; s.dirty = dirty; s.circuit = hood.mode.load(); s.noise = hood.noise.load(); return s; }
 void MooProcessor::rest() { if (forget.exchange (false)) { past.clear(); future.clear(); } resting = snap(); }
 void MooProcessor::settle() { if (forget.load()) { rest(); return; } auto now = snap(); if (now == resting) return; past.push_back (resting); if (past.size() > 100) past.erase (past.begin()); future.clear(); resting = std::move (now); }
 bool MooProcessor::undo (bool redo)
 {
     if (forget.load()) rest(); auto& from = redo ? future : past; auto& to = redo ? past : future; if (from.empty()) return false; to.push_back (snap()); const Snap s = from.back(); from.pop_back();
     int i = 0; for (auto* q : getParameters()) { const float v = s.v[(size_t) i++]; if (! approximatelyEqual (v, q->getValue())) { q->beginChangeGesture(); q->setValueNotifyingHost (v); q->endChangeGesture(); } } for (size_t k = 0; k < kFaders; ++k) wire[k] = s.w[k];
-    edit ([&] (Ring& r) { r = s.ring; }); presetName = s.name; presetIndex = s.index; dirty = s.dirty; measureNow(); resting = snap(); return true;
+    edit ([&] (Ring& r) { r = s.ring; }); presetName = s.name; presetIndex = s.index; dirty = s.dirty; hood.mode = s.circuit; hood.noise = s.noise; measureNow(); resting = snap(); return true;
 }
 
 //==============================================================================
@@ -75,7 +75,8 @@ milkshake::Settings MooProcessor::modSettings (bool forAudio) const
     }
     return m;
 }
-void MooProcessor::clearMods() { for (int s = 0; s < 8; ++s) { const String id = "mod" + String (s + 1); setParam (id + "Depth", 0); setParam (id + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); } }
+void MooProcessor::clearMod (int slot) { const String id = "mod" + String (slot + 1); setParam (id + "Depth", 0); setParam (id + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (slot, t), 0); }
+void MooProcessor::clearMods() { for (int s = 0; s < 8; ++s) clearMod (s); }
 void MooProcessor::randomiseMods()
 {
     clearMods(); std::vector<int> pool; for (int t = 0; t < kOwn; ++t) if (t != KLevel && t != Tune && t != Ratio && (t != GWheel || raw (KStray) > .01f)) pool.push_back (t); for (int i = (int) pool.size() - 1; i > 0; --i) std::swap (pool[(size_t) i], pool[(size_t) random.nextInt (i + 1)]);
@@ -112,7 +113,7 @@ int MooProcessor::Watch::useTimeSlice() { if (! owner.ready.load() || owner.isNo
 //==============================================================================
 void MooProcessor::prepareToPlay (double sr, int)
 {
-    rate = sr; engine.prepare (sr); measureNow(); compNow = comp.load(); trim = 1; heldN = 0; pressure = 0; wasPlaying = false; wasSeq = wasLoop = false; previewLeft = 0; previewSeen = preview.load(); expected = 0; mod = {}; chew = 0; dice = chaos = .3; sinceDice = 1e9; keysNow = clamp ((last.load() - 12) / 12.0, -1, 1); engineMod.prepare (kOwn); off = {}; envelope = 0; walk = {}; wobble = wheel = touch = bend = heldVel = 0; th = om = 0; down = false; loopSince = ringSince = 1e12; guardLp = guardSum = 0; guardN = 0; for (auto& p : peak) p = 0; { const SpinLock::ScopedLockType l (lock); mine = seqRing; } ready = true;
+    rate = sr; hoodSound.prepare (rate); lowCut.prepare (rate); engine.prepare (sr); measureNow(); compNow = comp.load(); trim = 1; heldN = 0; pressure = 0; wasPlaying = false; wasSeq = wasLoop = false; previewLeft = 0; previewSeen = preview.load(); expected = 0; mod = {}; chew = 0; dice = chaos = .3; sinceDice = 1e9; keysNow = clamp ((last.load() - 12) / 12.0, -1, 1); engineMod.prepare (kOwn); off = {}; envelope = 0; walk = {}; wobble = wheel = touch = bend = heldVel = 0; th = om = 0; down = false; loopSince = ringSince = 1e12; guardLp = guardSum = 0; guardN = 0; for (auto& p : peak) p = 0; { const SpinLock::ScopedLockType l (lock); mine = seqRing; } ready = true;
 }
 bool MooProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
 
@@ -184,6 +185,7 @@ void MooProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
         }
         else wasSeq = false;
         fresh = false; wasSync = sync; ringing.store (ringOn, std::memory_order_relaxed); looping.store (loopOn, std::memory_order_relaxed);
+        const int circuit = hood.mode.load (std::memory_order_relaxed); hoodSound.begin (circuit, hood.noise.load (std::memory_order_relaxed), n); if (hoodSound.active() || circuit) for (int i = 0; i < Engine::kVoices; ++i) engine.detune[(size_t) i] = std::exp2 (hoodSound.cents (i) / 1200.0); else engine.detune.fill (1);
         modulate (n / rate); engine.process (now, bend, l + at, r ? r + at : spare.data(), n, [this] (const Strike& h) { if (! h.echo) { engineMod.hit(); envelope = jmax (envelope, (float) h.vel); } show ({ (int) h.s, (float) h.vel, -1, h.echo }); });
 
         // Auto Gain, Sicherung und weiche Grenze. Die Sicherung zieht nur runter, und Akkorde duerfen lauter sein als ein Ton
@@ -194,6 +196,7 @@ void MooProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             const double a = std::tanh (L * 1.25) * .95, b = std::tanh (R * 1.25) * .95; if (r) { l[at + i] = (float) a; r[at + i] = (float) b; } else l[at + i] = (float) ((a + b) * .5);
         }
         if (guardN >= (int) (rate * .04)) { const double lev = jmax (.05, now.level), more = 6 * std::log10 ((double) jlimit (1, 6, heldN)), over = 10 * std::log10 (guardSum / guardN + 1.0e-9) - 40 * std::log10 (lev / .75) - kTarget - .5 - more; trim = over > 0 ? jmax (.1, trim * std::pow (10.0, -over * .6 / 20)) : jmin (1.0, trim * 1.0045); guardSum = 0; guardN = 0; }
+        hoodSound.finish (l + at, r ? r + at : nullptr, n); lowCut.run (l + at, r ? r + at : nullptr, n, hoodSound.active());
         passed = n; loopSince += n; ringSince += n; beat += n * per; at += n;
     }
     midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total); expected = beat; hosted.store (playing, std::memory_order_relaxed); beatNow.store (beat, std::memory_order_relaxed); gain.store ((float) (compNow), std::memory_order_relaxed);
@@ -248,14 +251,14 @@ void MooProcessor::randomise()
 void MooProcessor::getStateInformation (MemoryBlock& data)
 {
     auto s = apvts.copyState(); const auto q = ring(); String st, w; for (auto& x : q.st) st << x.s << (x.on ? "" : "-") << ","; for (auto& x : wire) w << x.load() << ","; s.setProperty ("ring", st, nullptr); s.setProperty ("steps", q.n, nullptr); s.setProperty ("scale", q.scale, nullptr); s.setProperty ("cables", w, nullptr); s.setProperty ("shift", shiftNote.load(), nullptr); s.setProperty ("note", last.load(), nullptr); s.setProperty ("latch", latch.load(), nullptr);
-    s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); if (cow >= 0) s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); s.setProperty ("modOpen", modOpen, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
+    s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); if (cow >= 0) s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); s.setProperty ("modOpen", modOpen, nullptr); hood.save (s); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
 }
 void MooProcessor::setStateInformation (const void* data, int size)
 {
     auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return; forget = true; auto s = ValueTree::fromXml (*xml);
     // Vor 1.3.0 gab es Rad und Tempo der Kabel noch nicht, MOD1 RATE und alles dahinter lagen so viele Plaetze weiter vorn
     if (! s.getChildWithProperty ("id", "wheel").isValid()) for (int i = 1; i < 9; ++i) { auto t = s.getChildWithProperty ("id", "mod" + String (i) + "Target"); if (t.isValid() && (int) t["value"] >= GWheel) t.setProperty ("value", (int) t["value"] + kOwn - GWheel, nullptr); }
-    apvts.replaceState (s);
+    hood.load (s); apvts.replaceState (s);
     Ring q = ring(); const auto st = StringArray::fromTokens (s["ring"].toString(), ",", ""); for (int i = 0; i < jmin (kMaxSteps, st.size()); ++i) if (st[i].isNotEmpty()) q.st[(size_t) i] = { jlimit (0, kTop, st[i].upToFirstOccurrenceOf ("-", false, false).getIntValue()), ! st[i].endsWithChar ('-') }; q.n = jlimit (3, kMaxSteps, (int) s.getProperty ("steps", 16)); q.scale = jlimit (0, kScales - 1, (int) s.getProperty ("scale", 0)); { const SpinLock::ScopedLockType l (lock); seqRing = q; }
     const auto w = StringArray::fromTokens (s["cables"].toString(), ",", ""); for (int i = 0; i < jmin ((int) kFaders, w.size()); ++i) if (w[i].isNotEmpty()) wire[(size_t) i] = jlimit (-1, kSources - 1, w[i].getIntValue()); shiftNote = jlimit (-48, 91, (int) s.getProperty ("shift", 0)); last = jlimit (-36, 91, (int) s.getProperty ("note", 0)); latch = (bool) s.getProperty ("latch", false); awake = false;
     presetName = s.getProperty ("presetName", presetName).toString(); dirty = s.getProperty ("dirty", false); for (int i = 0; i < kNumPresets; ++i) if (presetName == kPresets[i].name) presetIndex = i; look = jlimit (0, 3, (int) s.getProperty ("look", look)); modOpen = s.getProperty ("modOpen", false); cow = jlimit (-1, 1, (int) s.getProperty ("cow", -1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", sizePercent)); if (ready.load()) measureNow();

@@ -1,8 +1,8 @@
-COPYCOW MOOCHLA 1.3.0
+COPYCOW MOOCHLA 1.4.0
 Moo from the west coast
 
 INSTALLIEREN
-"CC MOOCHLA 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOOCHLA 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, MOOCHLA steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -72,7 +72,7 @@ WAY        Klick zeigt alle acht Wege. FORWARD, BACK, PING PONG, DRUNK (zwei vor
            GROW (jede Runde ein Ton mehr) und SPIRAL (von aussen nach innen)
            Alle Schieber ziehen, Doppelklick stellt zurueck
 SCALE      Klick zeigt alle 16 Tonleitern
-Pfeile     UNDO und REDO, auch mit Cmd Z und Cmd Shift Z, bis zu 100 Schritte
+Pfeile     hinter dem Presetnamen: UNDO und REDO, bis zu 100 Schritte
 DRAG MIDI  4 Takte in eine Spur ziehen. Danach SEQ ausschalten, sonst transponieren die Noten nur.
            Es kommt genau das heraus, was du hoerst, mit STRAY und MILK-SHAKE. Die Dateien liegen in Musik/COPYCOW/MOOCHLA
 COW        schickt die Kuh raus, dafuer sieht man die Welle ganz
@@ -81,12 +81,23 @@ Presets    < und > blaettern, Klick auf den Namen oeffnet alle 86. Jedes bringt 
 MILK-SHAKE
 MOD unten rechts klappt die Schublade auf: acht Modulatoren, die Regler fuer dich bewegen.
 MAP anklicken, dann das, was sich bewegen soll: Schieber, Regler, die Staerke der Kabel oder die
-Schieber am Ring (dafuer SEQ einschalten). DEPTH sagt wie weit, RATE wie schnell. SYNC laeuft mit dem
+Schieber am Ring (dafuer SEQ einschalten). Was er schon bewegt, leuchtet weiss. Noch einmal anklicken
+laesst es wieder los, mit Shift kommen weitere dazu. Leeren: CLEAR X unter der Kurve oder CLEAR im
+Display fuer einen Modulator, der Knopf CLEAR unten fuer alle acht. DEPTH sagt wie weit, RATE wie schnell. SYNC laeuft mit dem
 Song, FREE nicht. Leichtes Zittern: MAP auf TUNE, FREE, etwa 5 Hz und nur 1 bis 3 % DEPTH.
 Ein neues Preset stellt die Modulatoren zurueck.
 
-Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck. Oder anklicken, dann leuchtet er
+rot und folgt den Pfeiltasten hoch und runter, mit Shift in ganz kleinen Schritten.
 Die Lautstaerke gleicht MOOCHLA selbst an, deshalb springt beim Blaettern und Drehen nichts.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Jede Stimme leiert ein bisschen anders
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
 
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.

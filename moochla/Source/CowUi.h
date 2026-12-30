@@ -2,6 +2,7 @@
 #pragma once
 #include <BinaryData.h>
 #include "Processor.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 namespace cowui
@@ -95,6 +96,7 @@ struct Screen : Component
         repaint();
     }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (browser && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; page = (page + (d.deltaY < 0 ? 1 : pages() - 1)) % pages(); repaint(); } }
+    float turnX = 260;   // UNDO und REDO hinter dem Namen
     MooProcessor& base; int h; bool browser = false; int bank = 0, page = 0; float nameEnd = 200; uint32 msgUntil = 0, wheelAt = 0; String msgA, msgB;
 };
 
@@ -104,6 +106,7 @@ class CowEditor : public AudioProcessorEditor, protected Timer
 public:
     struct Pictures { Image metal, wood, fur, lit; };
     CowEditor (MooProcessor& p, int height, String name, String motto, Pictures pics, Pictures drawerPics);
+    virtual void keyed() {}   // eine Pfeiltaste hat etwas verstellt
     bool keyPressed (const KeyPress& k) override { if (mapping >= 0 && k == KeyPress::escapeKey) { setMapping (-1); return true; } return false; }
     ~CowEditor() override;
     void paint (Graphics& g) override { g.fillAll (Colour (0xff1d1e20)); }
@@ -120,11 +123,11 @@ public:
     void place (Component&, Rectangle<int>);       // auf das Geraet
     Press* addPress (Rectangle<int>, const String& name, std::function<void()>, const String& tip = {}, std::function<void()> up = {});
     void finish();                                 // nach allen Reglern aufrufen
-    void attachLamp (copycow::UpdateLamp&, const String& folder);   // zuletzt im Konstruktor
+    void attachHood (copycow::Hood&); void attachLamp (copycow::UpdateLamp&, const String& folder);   // zuletzt im Konstruktor
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void tag (Graphics&, const String&, float x, float y);   // schwarzes Schild auf einer Platte
     void say (const String& a, const String& b) { screen->message (a, b); }
-    void setMapping (int slot); void assign (int target, bool add); void toggleDrawer(); void setLook (int); void stepSize (int); void applySize(); void redraw(); Colour titleColour() const { return proc.look == 2 ? Colours::white : black; } void redraw (Rectangle<int>);
+    void setMapping (int slot); void assign (int target, bool add); void clearSlot (int slot); void toggleDrawer(); void setLook (int); void stepSize (int); void applySize(); void redraw(); Colour titleColour() const { return proc.look == 2 ? Colours::white : black; } void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;
     MooProcessor& proc; const int H; const String title, motto; Pictures pics, drawerPics; std::vector<KnobSpec> specs; std::vector<Goal> goals; int state = -1, flash = 0, mapping = -1, closedSize = 0, autoSize = 0;
@@ -135,7 +138,7 @@ public:
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
-    TooltipWindow tooltips { this, 700 };
+    TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = title; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

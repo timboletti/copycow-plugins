@@ -45,6 +45,24 @@ hinter einer feinen Linie, die kleinen Bleche haben keine Schrauben. **Alte Proj
 
 Offen: mouh-saic, pump-house, rumi-nate
 
+## MILK-SHAKE: Weiss heisst zugewiesen, CLEAR fuer einen Modulator
+
+Von Tim am 30.12.2026 gewuenscht. Bei MAP war schlecht zu sehen, was schon zugewiesen ist (Gelb neben Tuerkis).
+
+- **Weiss statt Gelb** fuer alles, was dieser Modulator schon bewegt: dicker Ring, weiss gefuellt, auch an RATE und DEPTH in der
+  Schublade. Was er noch bewegen koennte, bleibt tuerkis und duenner.
+- Der Modulator, der gerade zuweist, hat in der Schublade einen weissen Rahmen, seine Taste MAP ist weiss mit dunkler Schrift.
+- In der Zeile am Display steht, was er bewegt (`MOD 1  MOVES FOLD, TONE +2`).
+- **Klick auf ein weisses Ziel laesst es wieder los**, der Modus bleibt an.
+- **CLEAR fuer nur einen Modulator:** `CLEAR X` direkt unter seiner Kurve in der Schublade (nicht auf der Kurve, Tim, 30.12.2026),
+  dazu CLEAR in der Zeile am Display, solange MAP an ist. Nur sichtbar, wenn es etwas zu leeren gibt.
+  Setzt DEPTH und alle Zusatzziele auf 0 und den Schieber auf 100 %. Der Knopf CLEAR unten leert weiter alle acht.
+
+Nichts neu rendern, alles im Code gezeichnet. Kein Mockup noetig. Vorlage: MOOCHLA 1.4.0, `moochla/Source/CowUi.cpp`: `MapLayer`,
+`Mini::paint`, `Panel::paintNormal`, `clearAt`, `assign`, `clearSlot`, dazu `clearMod` in `Processor.cpp`.
+
+Offen: cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pitch-fork, pump-house, rumi-nate, tri-moo
+
 ## COW-Schalter ohne geoeffnetes Fenster (Fehler, gefunden bei DEJA-MOO 1.3.0)
 
 Wird ein Projekt gesichert, bevor das Fenster des Plugins je offen war, steht `cows` auf -1 und landet als "aus" im Projekt.
@@ -61,7 +79,7 @@ nichts nachbauen und nicht je Plugin aendern. Standard ist CLEAN mit NOISE 0, al
 Kein Mockup noetig, sie sieht ueberall gleich aus. Reine MIDI-Plugins brauchen sie nicht.
 Einbau, auch wo das Leiern hingehoert: Kit-Datei `PLATINE.md`. Vorlage: HERD-AGAIN 1.10.0.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
 ## Sanfter Tiefschnitt hinter der Platine
 
@@ -73,7 +91,7 @@ Er laeuft nur mit, wenn die Platine etwas tut, und blendet weich ein. CLEAN mit 
 `hoodsound.h` nicht aendern. Vorlage: `LowCut` in `hay-hat/Source/Processor.h` und `Processor.cpp`, dazu der Test "kommt kein Bass raus".
 Plugins, die die Platine noch bekommen, bauen ihn gleich mit ein.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot
 
 ## CPU pruefen, dann vielleicht SKIM, WHOLE, CREAM
 
@@ -85,7 +103,7 @@ Ein kleines Wort im Display, im Code gezeichnet, **nichts neu rendern**. Vor dem
 Ein paar Vergleichsklaenge gehoeren hier dazu, aber nicht alle Presets. Zahlen in die README des Plugins, dann hier austragen,
 auch wenn nichts zu tun war. Kit-Datei `QUALITAET.md`.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
 ## Rueckgaengig und Wiederholen
 
@@ -98,14 +116,14 @@ Namens mit, bleiben aber stehen, solange die Maus darauf ist. Vorlage: `turnX`, 
 Passt es bei einem Plugin nicht, darf es die Stelle selbst waehlen.
 Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.1.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
 ## Pfeiltasten
 
 Regler anklicken, dann Pfeil hoch und runter, mit Shift feiner. Baustein `arrowkeys.h`, Kit-Datei `BEDIENUNG.md`.
 Der gewaehlte Regler leuchtet rot. Von Tim am 30.12.2026 freigegeben. Vorlage: HERD-AGAIN 1.11.1.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
 ## Audio Unit fehlt oder wird nicht streng geprueft
 

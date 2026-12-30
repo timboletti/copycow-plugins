@@ -3,12 +3,29 @@
 #include <atomic>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Engine.h"
+#include "hoodsound.h"
 #include "milkshake.h"
 
 // Noten wie in Ableton: MIDI 60 ist C3, Ton 0 ist MIDI 36, also C1
 inline juce::String noteName (int s) { static const char* const n[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }; const int m = s + 36; return juce::String (n[((m % 12) + 12) % 12]) + juce::String ((int) std::floor (m / 12.0) - 2); }
 struct Rate { const char* loop; const char* seq; double beats; };
 inline const Rate kRate[10] = { { "1/1", "1/2", 4 }, { "1/2", "1/4", 2 }, { "3/8", "3/16", 1.5 }, { "1/4", "1/8", 1 }, { "3/16", "3/32", .75 }, { "1/8", "1/16", .5 }, { "1/8T", "1/16T", 1.0 / 3 }, { "1/16", "1/32", .25 }, { "1/16T", "1/32T", 1.0 / 6 }, { "1/32", "1/64", .125 } };
+
+// Sanfter Tiefschnitt hinter der Platine, 12 dB je Oktave. 25 Hz, denn MOOCHLA spielt auch Bass. Laeuft nur mit, wenn die Platine etwas tut
+struct LowCut
+{
+    double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 25 / sr); fade = (float) (1 / (0.03 * sr)); }
+    void run (float* l, float* r, int n, bool on)
+    {
+        if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+        constexpr double damp = 1.4142136; float* x[2] = { l, r };
+        for (int j = 0; j < n; ++j)
+        {
+            mix = on ? std::min (1.0f, mix + fade) : std::max (0.0f, mix - fade);
+            for (int c = 0; c < 2; ++c) { if (x[c] == nullptr) continue; double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; }
+        }
+    }
+};
 
 class MooProcessor : public juce::AudioProcessor
 {
@@ -36,7 +53,8 @@ public:
     // --- MILK-SHAKE, wie in den anderen Plugins (CowCore.h) ---
     static juce::StringArray goals(); static juce::String cellIdFor (int slot, const juce::String& target) { return "mod" + juce::String (slot + 1) + "To" + target.removeCharacters (" "); }
     juce::String cellId (int slot, int target) const { return cellIdFor (slot, targets[target]); } bool modOn (int s) const { return mods[(size_t) s].on->load() > .5f; } float liveOffset (int t) const { return offsets[(size_t) t].load (std::memory_order_relaxed); }
-    milkshake::Settings modSettings (bool forAudio = false) const; void clearMods(); void randomiseMods();
+    milkshake::Settings modSettings (bool forAudio = false) const; void clearMods(); void clearMod (int slot); void randomiseMods();
+    copycow::HoodState hood;   // Schalter und NOISE unter der Plakette, kein Parameter
     const juce::StringArray targets = goals(); const int numOwn = kOwn; milkshake::Engine engineMod; bool modOpen = false;
     // --- Regler am Ring ---
     int startStep() const { return juce::roundToInt (raw (KStart) * 15); } int degree (double v, int scale) const { return juce::roundToInt ((v - .5) * 2 * moo::kScale[scale].n); } int way() const { return juce::roundToInt (pWay->load()); }
@@ -50,7 +68,7 @@ public:
     void changed() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     // --- UNDO: ganze Schnappschuesse. Das Fenster merkt sich dauernd den Stand (rest) und vergleicht nach jeder Bedienung ---
-    struct Snap { std::vector<float> v; moo::Ring ring; std::array<int, moo::kFaders> w {}; juce::String name; int index = 0; bool dirty = false; bool operator== (const Snap& o) const { return v == o.v && ring == o.ring && w == o.w && name == o.name; } };
+    struct Snap { std::vector<float> v; moo::Ring ring; std::array<int, moo::kFaders> w {}; juce::String name; int index = 0; bool dirty = false; int circuit = 0; float noise = 0; bool operator== (const Snap& o) const { return circuit == o.circuit && juce::approximatelyEqual (noise, o.noise) && v == o.v && ring == o.ring && w == o.w && name == o.name; } };
     Snap snap() const; void rest(); void settle(); bool undo (bool redo = false); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); }
 
     // --- Finger: aus der Oberflaeche ---
@@ -125,6 +143,6 @@ private:
     std::array<int, 32> held {}; int heldN = 0; double wheel = 0, touch = 0, bend = 0, heldVel = 0;
     double rate = 48000, tempo = 120, beat = 0, expected = 0, loopSince = 0, ringSince = 0, loopNext = 0, ringNext = 0, loopLen = 0, ringLen = 0, dice = .3, chaos = .3, keysNow = 0, sinceDice = 0, pressure = 0, th = 0, om = 0, wobble = 0, compNow = 1, trim = 1, sinceMeasure = 0; std::array<double, moo::kFaders> mod {}; bool wasPlaying = false, wasSeq = false, wasLoop = false, wasSync = true, down = false, tapped = false; int previewSeen = 0, previewLeft = 0, chew = 0;
     double guardLp = 0, guardSum = 0; int guardN = 0;
-    juce::Random random; std::vector<Snap> past, future; Snap resting; std::atomic<bool> forget { true };
+    copycow::HoodSound hoodSound; LowCut lowCut; juce::Random random; std::vector<Snap> past, future; Snap resting; std::atomic<bool> forget { true };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MooProcessor)
 };

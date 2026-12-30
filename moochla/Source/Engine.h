@@ -42,6 +42,20 @@ inline double sine (double t)
     return x * (1 + y * (-1.0 / 6 + y * (1.0 / 120 + y * (-1.0 / 5040 + y * (1.0 / 362880 - y / 39916800)))));
 }
 
+// Dasselbe fuer vier Unterschritte auf einmal, ohne Verzweigung, damit der Compiler SIMD daraus macht. Phase zwischen -1000 und 1000
+constexpr int kMaxOver = 8;
+inline void sines (const float* t, float* o, int n)
+{
+    for (int i = 0; i < n; ++i)
+    {
+        const float a = t[i] - (float) ((int) (t[i] + 1024.5f) - 1024), b = a < 0 ? -a : a, c = .5f - b, d = b < c ? b : c, x = d * 6.28318530718f, y = x * x;
+        const float q = x * (1 + y * (-1.0f / 6 + y * (1.0f / 120 + y * (-1.0f / 5040 + y * (1.0f / 362880 - y / 39916800))))); o[i] = a < 0 ? -q : q;
+    }
+}
+// 2 hoch x, Fehler unter 1e-7. Fuer x um 2 bis 20
+inline double pow2 (double x) { const int i = (int) (x + 1024.5) - 1024; const double f = (x - i) * .69314718055994531; const uint64_t b = (uint64_t) (i + 1023) << 52; double e; std::memcpy (&e, &b, 8); return e * (1 + f * (1 + f * (.5 + f * (1.0 / 6 + f * (1.0 / 24 + f * (1.0 / 120 + f * (1.0 / 720 + f / 5040))))))); }
+inline double tangent (double x) { if (x > .45) return std::tan (x); const double y = x * x; return x * (1 + y * (1.0 / 3 + y * (2.0 / 15 + y * (17.0 / 315 + y * (62.0 / 2835 + y * (1382.0 / 155925 + y * (21844.0 / 6081075 + y * 929569.0 / 638512875))))))); }
+
 //==============================================================================
 struct Barn   // Hall: acht Leitungen, je Kanal vier davon mit anderem Vorzeichen
 {
@@ -101,12 +115,12 @@ public:
     }
     bool sounding() const { for (auto& v : vo) if (v.stage) return true; return queued > 0 || ! barn.idle(); }
     double glow() const { return newest < 0 ? 0 : vo[(size_t) newest].e; }
-    Rng rng;
+    Rng rng; std::array<double, kVoices> detune = [] { std::array<double, kVoices> a; a.fill (1); return a; }();   // Faktor je Stimme, fuer ANALOG und BARN FIND
 private:
     struct Voice { double f = 110, ft = 110, fk = 1, e = 0, vel = 0, t = 0, at = 0, de = 0, ka = 0, kd = 0, kr = 0, pl = 0, pr = 0, dz = 1, o = 0, m = 0, ic1 = 0, ic2 = 0; int stage = 0; uint32_t born = 0; };
     struct Smooth { double v = 0, step = 0; void go (double to, double k, int n, bool jump) { if (jump) { v = to; step = 0; return; } step = (to - v) * k / n; } double next() { return v += step; } };
     struct Due { double at = 0; Strike hit; };
-    struct Biquad { double b0 = 0, b1 = 0, a1 = 0, a2 = 0, x[2] {}, y[2] {}; double go (double in, int c) { const double o = b0 * in + x[c]; x[c] = b1 * in - a1 * o + y[c]; y[c] = b0 * in - a2 * o; return o; } };
+    struct Biquad { double b0 = 0, b1 = 0, a1 = 0, a2 = 0, x[2] {}, y[2] {}; void go (double* s) { for (int c = 0; c < 2; ++c) { const double in = s[c], o = b0 * in + x[c]; x[c] = b1 * in - a1 * o + y[c]; y[c] = b0 * in - a2 * o; s[c] = o; } } };
     struct High { double x = 0, y = 0; };
     void add (double wait, const Strike& s) { if (queued < (int) queue.size()) queue[(size_t) queued++] = { wait * sr, s }; }
     void start (const Sound& p, const Strike& h)
@@ -126,22 +140,25 @@ private:
         const double lim = std::min (22000.0, sr4 * .45);
         for (int i = 0; i < n; ++i)
         {
-            const double T = tr.next(), R = rt.next(), SX = sx.next(), DX = dx.next(), SD = sd.next(), DD = dd.next(), SK = sk.next(), LF = lf.next(), LE = le.next(), G = out.next(), RM = room.next(); double bl[4] {}, br[4] {}; bool any = false;
-            for (auto& v : vo)
+            const double T = tr.next(), R = rt.next(), SX = sx.next(), DX = dx.next(), SD = sd.next(), DD = dd.next(), SK = sk.next(), LF = lf.next(), LE = le.next(), G = out.next(), RM = room.next(); double bl[kMaxOver] {}, br[kMaxOver] {}; bool any = false;
+            for (size_t c = 0; c < vo.size(); ++c)
             {
-                if (! v.stage) continue;
+                auto& v = vo[c]; if (! v.stage) continue;
                 any = true; v.f += (v.ft - v.f) * v.fk; v.t += 1 / sr; const double e0 = v.e;
                 if (v.stage == 1) { v.e += (v.vel - v.e) * v.ka; if (v.t >= v.at) v.stage = 2; } else if (v.stage == 2) { v.e += (v.vel * .22 - v.e) * v.kd; if (v.t >= v.at + v.de * .6) v.stage = 3; } else { v.e -= v.e * v.kr; if (v.e < 3.0e-6) { v.stage = 0; v.e = 0; continue; } }
-                const double f = v.f * T / sr4, fm = f * R, dev = SX + DX * v.e, dr = (SD + DD * v.e) * v.dz, fc = std::min (lim, std::exp2 (LF + LE * v.e)), g = std::tan (kPi * fc / sr4), kq = .912, a1 = 1 / (1 + g * (g + kq)), a2 = g * a1, a3 = g * a2, de = (v.e - e0) / os; double e = e0;
+                const double f = v.f * T * detune[c] / sr4, fm = f * R, dev = SX + DX * v.e, dr = (SD + DD * v.e) * v.dz, fc = std::min (lim, pow2 (LF + LE * v.e)), g = tangent (kPi * fc / sr4), kq = .912, a1 = 1 / (1 + g * (g + kq)), a2 = g * a1, a3 = g * a2, de = (v.e - e0) / os; double e = e0;
+                // Erst alle Phasen, dann alle Sinus, zuletzt das Filter. So rechnet der Prozessor vier Unterschritte zugleich
+                float a[kMaxOver], b[kMaxOver]; for (int j = 0; j < os; ++j) a[j] = (float) (v.m + fm * (j + 1)); v.m += fm * os; sines (a, b, os);
+                for (int j = 0; j < os; ++j) { v.o += f * (1 + dev * (double) b[j]); a[j] = (float) v.o; } sines (a, b, os);
+                const float D = (float) (2.5 * dr), S = (float) (2.5 * SK); for (int j = 0; j < os; ++j) a[j] = D * b[j] + S; sines (a, b, os);   // sin (pi/2 * 10 * x)
                 for (int j = 0; j < os; ++j)
                 {
-                    v.m += fm; v.o += f * (1 + dev * sine (v.m)); const double x = sine (2.5 * (dr * sine (v.o) + SK)); e += de;   // sin (pi/2 * 10 * x)
-                    const double v3 = x - v.ic2, v1 = a1 * v.ic1 + a2 * v3, v2 = v.ic2 + a2 * v.ic1 + a3 * v3; v.ic1 = 2 * v1 - v.ic1; v.ic2 = 2 * v2 - v.ic2; const double y = v2 * e; bl[j] += y * v.pl; br[j] += y * v.pr;
+                    e += de; const double v3 = (double) b[j] - v.ic2, v1 = a1 * v.ic1 + a2 * v3, v2 = v.ic2 + a2 * v.ic1 + a3 * v3; v.ic1 = 2 * v1 - v.ic1; v.ic2 = 2 * v2 - v.ic2; const double y = v2 * e; bl[j] += y * v.pl; br[j] += y * v.pr;
                 }
                 if (v.m > 1) v.m -= std::floor (v.m);
                 if (v.o > 1 || v.o < 0) v.o -= std::floor (v.o);
             }
-            double yl = 0, yr = 0; if (any) tail = 4000; if (tail > 0) { --tail; for (int j = 0; j < os; ++j) { yl = bl[j]; yr = br[j]; for (auto& b : dec) { yl = b.go (yl, 0); yr = b.go (yr, 1); } } }
+            double yl = 0, yr = 0; if (any) tail = 4000; if (tail > 0) { --tail; double s[2] {}; for (int j = 0; j < os; ++j) { s[0] = bl[j]; s[1] = br[j]; for (auto& b : dec) b.go (s); } yl = s[0]; yr = s[1]; }
             auto high = [this] (High& h, double x) { const double y = hpk * (h.y + x - h.x); h.x = x; h.y = std::abs (y) < 1.0e-15 ? 0 : y; return h.y; }; yl = high (hp[0], yl); yr = high (hp[1], yr);
             double wl, wr; barn.process ((yl + yr) * RM, wl, wr); l[i] = (float) ((yl + wl) * G); r[i] = (float) ((yr + wr) * G);
         }

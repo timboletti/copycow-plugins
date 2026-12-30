@@ -20,3 +20,15 @@ Synthesizer im Geist des Buchla Music Easel (VST3 und AU, macOS), mit Patchkabel
 - Keine Kuh-Deko auf der Platte (Tim, 29.12.2026): Kuh heisst hier verspielte Bedienung
 - `Source/CowUi.*`: Geruest aus HAY-HAT. `design/`: Layout und `render_device.py` mit Schlitzen, Buchsen und Schieberkappen (`layout_kappen.json`)
 - Mockup: Artifact "Copycow MOOCHLA Mockup", Seite Easel
+- Platine unter der Plakette: `hood.h`, `hoodsound.h`, `arrowkeys.h`, `updatelamp.h` sind fuer alle Plugins gleich. Leiern je Stimme ueber `Engine::detune`, Waerme und Rauschen ganz am Ende, dahinter `LowCut` bei 25 Hz. Gehoert zum UNDO, nicht zu den Presets
+- Pfeiltasten: `arrowkeys.h`. Jede Aenderung ruft `keyed()`, sonst verliert UNDO sie
+- Cmd Z nicht abfangen, das gehoert der DAW
+
+## CPU (geprueft 30.12.2026, Version 1.4.0)
+
+- Nur der Klang, ohne Fenster, 48 kHz, ein Kern des Linux-Testrechners, clang -O3: vorher 7 bis 9 %, jetzt 6 bis 9 %, je nach Klang 15 bis 25 % weniger Rechenschritte. Auf Tims Mac nicht gemessen
+- Schlanker: Sinus fuer vier Unterschritte zugleich (`sines`), `pow2` und `tangent` statt der Systemfunktionen, Filter vor dem Ausduennen links und rechts zugleich
+- Alt gegen neu abgezogen, vier Klaenge bei 44,1, 48 und 96 kHz: Rest unter -120 dB
+- Stimmen frueher abschalten spart kaum etwas und aendert den Klang, deshalb nicht gemacht
+- Fenster: nur das Display, bewegte Schieber und Kabel werden neu gezeichnet, geschlossen nichts
+- Kein Schalter SKIM, WHOLE, CREAM: Der Klang ist schon leicht, die vierfache Abtastrate gehoert zum Falten
