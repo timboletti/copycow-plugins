@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MOO-BIENT VR: music from your pasture</title>
+<meta name="description" content="Stand on the pasture at night. The moon, the mountains and three flying cows play endless ambient music. By Copycow.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120d35">
+<link rel="icon" href="../moo-bient/icon-192.png">
+<style>
+@font-face{font-family:Jost;font-weight:400;font-display:swap;src:url(../moo-bient/jost-400.woff2) format('woff2')}
+@font-face{font-family:Jost;font-weight:500;font-display:swap;src:url(../moo-bient/jost-500.woff2) format('woff2')}
+@font-face{font-family:Tim;src:url(data:font/woff2;base64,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) format("woff2")}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#120d35;color:#fff1dc;font:18px/1.4 Jost,Futura,system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+button{font:500 20px/1 Jost,Futura,system-ui,sans-serif;color:#fff1dc;background:rgba(13,9,38,.82);border:2px solid #fff1dc;border-radius:99px;min-height:56px;padding:0 30px;cursor:pointer}
+button.main{background:#fff1dc;color:#1a1040}
+button:hover{background:#ff4f2e;border-color:#ff4f2e;color:#1a1040}
+:focus-visible{outline:3px solid #ffe45c;outline-offset:3px}
+#door{position:fixed;inset:auto 0 0;padding:28px 20px calc(28px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:16px;background:rgba(13,9,38,.96);text-align:center}
+#title{width:min(72vw,340px);margin:0}#title svg{display:block;width:100%;fill:#fff1dc}
+#go{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#door p{margin:0;max-width:58ch;font-size:17px;text-wrap:balance}#say:empty{display:none}
+#pause{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));display:none;min-height:48px;padding:0 22px;font-size:17px}
+.in #door{display:none}.in #pause{display:block}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The pasture. Drag to look around, tap the moon, the mountains, the cows or the sky."></canvas>
+<main id="door"><h1 id="title" aria-label="MOO-BIENT"><svg viewBox="0 -743 6224 753" aria-hidden="true"><path d="M871 -707V-24Q871 -14 864 -7Q857 0 847 0H696Q686 0 679 -7Q672 -14 672 -24V-346Q672 -356 663 -357Q654 -358 648 -350L480 -79Q475 -71 464 -71Q453 -71 447 -79L279 -350Q274 -358 265 -357Q256 -356 256 -346V-24Q256 -14 249 -7Q242 0 232 0H81Q71 0 64 -7Q57 -14 57 -24V-707Q57 -717 64 -724Q71 -731 81 -731H221Q231 -731 242 -725Q253 -719 258 -711L450 -429Q456 -421 464 -421Q472 -421 477 -429L669 -711Q675 -719 686 -725Q697 -731 707 -731H847Q857 -731 864 -724Q871 -717 871 -707ZM997 -366Q997 -444 1027 -513Q1057 -582 1108 -634Q1159 -685 1228 -715Q1297 -745 1375 -745Q1453 -745 1522 -715Q1591 -685 1642 -634Q1694 -582 1724 -513Q1754 -444 1754 -366Q1754 -288 1724 -219Q1694 -150 1642 -98Q1591 -47 1522 -17Q1453 13 1375 13Q1297 13 1228 -17Q1159 -47 1108 -98Q1057 -150 1027 -219Q997 -288 997 -366ZM1195 -366Q1195 -328 1209 -294Q1223 -260 1248 -234Q1272 -208 1305 -192Q1338 -177 1375 -177Q1412 -177 1445 -192Q1478 -208 1503 -234Q1528 -260 1542 -294Q1556 -328 1556 -366Q1556 -403 1542 -438Q1528 -472 1503 -498Q1478 -523 1445 -538Q1412 -554 1375 -554Q1338 -554 1305 -538Q1272 -523 1248 -498Q1223 -472 1209 -438Q1195 -403 1195 -366ZM1825 -366Q1825 -444 1855 -513Q1885 -582 1936 -634Q1987 -685 2056 -715Q2125 -745 2203 -745Q2281 -745 2350 -715Q2419 -685 2470 -634Q2522 -582 2552 -513Q2582 -444 2582 -366Q2582 -288 2552 -219Q2522 -150 2470 -98Q2419 -47 2350 -17Q2281 13 2203 13Q2125 13 2056 -17Q1987 -47 1936 -98Q1885 -150 1855 -219Q1825 -288 1825 -366ZM2023 -366Q2023 -328 2037 -294Q2051 -260 2076 -234Q2100 -208 2133 -192Q2166 -177 2203 -177Q2240 -177 2273 -192Q2306 -208 2331 -234Q2356 -260 2370 -294Q2384 -328 2384 -366Q2384 -403 2370 -438Q2356 -472 2331 -498Q2306 -523 2273 -538Q2240 -554 2203 -554Q2166 -554 2133 -538Q2100 -523 2076 -498Q2051 -472 2037 -438Q2023 -403 2023 -366ZM2995 -284H2676Q2666 -284 2659 -291Q2652 -298 2652 -308V-443Q2652 -454 2659 -460Q2666 -467 2676 -467H2995Q3005 -467 3012 -460Q3019 -454 3019 -443V-308Q3019 -298 3012 -291Q3005 -284 2995 -284ZM3595 -377Q3611 -368 3627 -355Q3643 -342 3656 -323Q3670 -304 3678 -279Q3687 -254 3687 -222Q3687 -157 3666 -114Q3646 -72 3611 -46Q3576 -21 3530 -10Q3485 0 3435 0H3118Q3108 0 3101 -7Q3094 -14 3094 -24V-708Q3094 -718 3101 -725Q3108 -732 3118 -732H3420Q3468 -732 3512 -722Q3556 -711 3590 -687Q3623 -663 3644 -624Q3664 -586 3664 -530Q3664 -485 3642 -452Q3619 -419 3593 -400Q3575 -387 3595 -377ZM3316 -454H3409Q3429 -454 3441 -470Q3453 -485 3453 -504Q3453 -522 3438 -535Q3424 -548 3411 -548H3316Q3306 -548 3299 -541Q3292 -534 3292 -524V-478Q3292 -468 3299 -461Q3306 -454 3316 -454ZM3421 -289H3316Q3306 -289 3299 -282Q3292 -275 3292 -265V-208Q3292 -198 3299 -191Q3306 -184 3316 -184H3428Q3446 -184 3462 -199Q3478 -214 3478 -234Q3478 -252 3462 -270Q3447 -289 3421 -289ZM3978 0H3827Q3816 0 3810 -7Q3803 -14 3803 -24V-707Q3803 -717 3810 -724Q3816 -731 3827 -731H3978Q3988 -731 3995 -724Q4002 -717 4002 -707V-24Q4002 -14 3995 -7Q3988 0 3978 0ZM4332 -524V-482Q4332 -472 4339 -465Q4346 -458 4356 -458H4627Q4637 -458 4644 -451Q4651 -444 4651 -434V-296Q4651 -286 4644 -279Q4637 -272 4627 -272H4356Q4346 -272 4339 -265Q4332 -258 4332 -248V-210Q4332 -200 4339 -193Q4346 -186 4356 -186H4667Q4677 -186 4684 -179Q4691 -172 4691 -162V-24Q4691 -14 4684 -7Q4677 0 4667 0H4158Q4148 0 4141 -7Q4134 -14 4134 -24V-708Q4134 -718 4141 -725Q4148 -732 4158 -732H4667Q4677 -732 4684 -725Q4691 -718 4691 -708V-572Q4691 -562 4684 -555Q4677 -548 4667 -548H4356Q4346 -548 4339 -541Q4332 -534 4332 -524ZM5506 -708V-24Q5506 -14 5499 -7Q5492 0 5482 0H5334Q5324 0 5313 -6Q5302 -12 5296 -20L5035 -387Q5029 -395 5022 -394Q5016 -392 5016 -382V-24Q5016 -14 5009 -7Q5002 0 4992 0H4843Q4833 0 4826 -7Q4819 -14 4819 -24V-708Q4819 -718 4826 -725Q4833 -732 4843 -732H4993Q5003 -732 5014 -726Q5025 -721 5031 -713L5291 -346Q5297 -338 5304 -339Q5310 -340 5310 -350V-708Q5310 -718 5317 -725Q5324 -732 5334 -732H5482Q5492 -732 5499 -725Q5506 -718 5506 -708ZM6177 -548H6037Q6027 -548 6020 -541Q6013 -534 6013 -524V-24Q6013 -14 6006 -7Q6000 0 5989 0H5839Q5829 0 5822 -7Q5815 -14 5815 -24V-524Q5815 -534 5808 -541Q5802 -548 5791 -548H5649Q5639 -548 5632 -555Q5625 -562 5625 -572V-708Q5625 -718 5632 -725Q5639 -732 5649 -732H6177Q6188 -732 6194 -725Q6201 -718 6201 -708V-572Q6201 -562 6194 -555Q6188 -548 6177 -548Z"/></svg></h1>
+<div id="go"><button id="vr" class="main" hidden>Enter VR</button><button id="look" class="main">Look around here</button></div>
+<p>Point at the moon for a new tune, at a mountain for a new line, at the cows and the sky just because. Shake a cowbell if you like.</p>
+<p id="say" role="status"></p></main>
+<button id="pause">Pause</button>
+<script type="module">
+import * as THREE from './three.module.min.js';
+const $=i=>document.getElementById(i),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t;
+/* ---------- from the app: feed, music, colours ---------- */
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+const PLACES={Essen:[51.45,7.08,80],Allgäu:[47.6,10.3,820],"North Sea":[54.5,8.6,2],Iceland:[64.1,-20.3,310],Andes:[-13.5,-72,3600],Sahara:[23.4,5.5,650],Kyoto:[35,135.8,60]};
+const SKIES=['Clear','Clouds','Fog','Rain','Snow','Storm'];
+const POSES=['Upright','Upside down','Face down'];
+const now=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60};
+const live={time:now(),place:null,height:null,sky:null,temp:null,wind:null,move:null,turn:null,lean:null,side:null,pose:null};
+const hand={time:now(),place:'Essen',height:80,sky:'Clouds',temp:9,wind:18,move:.15,turn:0,lean:0,side:0,pose:'Upright'};
+const byHand={};
+const val=k=>!byHand[k]&&live[k]!=null?live[k]:hand[k];
+const geo=()=>{const p=val('place');return Array.isArray(p)?p:PLACES[p]};
+const doy=()=>{const d=new Date();return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)};
+// sine of the sun's altitude, from latitude, day of year and clock time
+function sunAt(h,lat){const r=Math.PI/180,dec=-23.44*Math.cos(2*Math.PI*(doy()+10)/365.25)*r;
+  return Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos((h-12)*15*r)}
+const S={sun:-.4,height:80,temp:9,wind:18,move:.15,tiltX:0,tiltY:0,sky:'Clouds',pose:'Upright',cell:'',turn:0,sector:0};
+let E=null,playing=false;
+function readFeed(k=1){
+  live.time=now();
+  const g=geo();let sn=sunAt(val('time'),g[0]);if(inv)sn=sn>-.05?-Math.max(.3,sn):Math.max(.35,-sn);S.sun=lerp(S.sun,sn,k);
+  for(const q of['height','temp','wind','move'])S[q]=lerp(S[q],+val(q),k);
+  S.tiltY=lerp(S.tiltY,+val('lean'),k);S.tiltX=lerp(S.tiltX,+val('side'),k);
+  // compass: twelve sectors of 30 degrees, with some play at the borders so it does not flicker
+  const tn=+val('turn');let df=((tn-S.sector*30+540)%360)-180;if(Math.abs(df)>20)S.sector=Math.round(tn/30)%12;S.turn=tn;
+  S.sky=val('sky');S.cell=g[0].toFixed(2)+','+g[1].toFixed(2);
+  if(S.pose!==val('pose')){S.pose=val('pose');E?.setMix(.7);ui()}
+}
+const asleep=()=>S.pose==='Face down',flipped=()=>S.pose==='Upside down';
+
+let food=null;
+const fed=()=>food?Math.exp(-(Date.now()-food.t)/4.8e5):0,taste=k=>food?food[k]*fed():0;
+const LAYERS={arp:['Arp',true,.6],drone:['Drones',true,.7],sub:['Sub',true,.65],space:['Stardust',true,.6],air:['Weather',true,.5],cow:['Cows',true,.55]};
+const mix={};for(const k in LAYERS)mix[k]={on:LAYERS[k][1],vol:LAYERS[k][2]};
+let shuffle=0;
+const PROG=[[0,3,5,4],[0,5,3,0],[0,2,5,3],[0,4,3,5],[0,3,0,5],[0,5,2,4]];
+// modes from dark to bright. The sun sets the home of the day, leaning the phone moves up to two steps from there:
+// night stays between phrygian and dorian, day between mixolydian and lydian
+const MODES=[{name:'phrygian',sc:[0,1,3,5,7,8,10],fix:{4:3}},{name:'minor',sc:[0,2,3,5,7,8,10],fix:{}},{name:'dorian',sc:[0,2,3,5,7,9,10],fix:{5:6}},
+  {name:'mixolydian',sc:[0,2,4,5,7,9,10],fix:{2:0}},{name:'major',sc:[0,2,4,5,7,9,11],fix:{}},{name:'lydian',sc:[0,2,4,6,7,9,11],fix:{3:1}}];
+const mood=()=>{const s=S.sun,home=s>.42?4.6:s>.06?4:s>-.2?2:1,low=s>.06?3:0,high=s>.06?5:s>-.2?3:2;return MODES[Math.round(clamp(home+S.tiltY*2,low,high))]};
+const day=()=>clamp((S.sun+.15)/.55);
+const KEYS=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+// the place gives the home key; about half the new tunes wander to a neighbour
+const wander=()=>shuffle?[0,0,0,0,7,5,3,9,10][hash('key'+shuffle)%9]:0;
+// turning on the spot walks round the circle of fifths, so neighbours always fit
+const rootOf=()=>41+(hash(S.cell)+wander()+S.sector*7)%12;
+const vary={arp:0,sub:0,drone:0};let inv=false,pal=0;
+// PLAY: the same names as in the plugin. At these values the music is exactly what the pasture makes of it
+const PLAY={sunrise:['Sunrise',.5,'left only drones and bass, right wide awake'],busy:['Busy',.5,'fewer or more notes'],swing:['Swing',0,'every second step comes late'],spaced:['Spaced out',.5,'how long the echoes live'],drunk:['Drunk',0,'timing and tuning stagger'],stoned:['Stoned',0,'duller, and it wobbles like a tired tape']},WAYS=['Classic','Rolling','Answer','Hypno','Wild'];
+const fx={way:0};for(const k in PLAY)fx[k]=PLAY[k][1];
+const dawn=()=>Math.max(0,fx.sunrise*2-1),dim=()=>Math.max(0,1-fx.sunrise*2);
+let herdOn=true;
+// bass lines as [step of 32, degree above the root of the chord]
+const BASS=[[[0,0],[16,0]],[[0,0],[12,0],[16,4]],[[0,0],[6,0],[16,0],[22,4]],[[0,0],[16,4]],[[0,0],[10,4],[16,0]],[[0,0],[14,0],[16,0],[28,4]],[[0,0],[3,0],[16,0],[19,7]],[[0,0],[8,7],[16,0],[24,4]]];
+// the other four ways of LACTIC-ACID and the plugin: g is the step above the chord, p says how early a note joins in
+function wayTune(w,r,b){const pk=(q,a)=>a[q()*a.length|0],n=w===3?pk(r,[5,7,7,9,11]):w===4?pk(r,[13,15,16]):16,on=[],g=[];let q=pk(r,[0,2]);const m=Array.from({length:8},()=>pk(r,[0,1,2,3,4,6,7])),h=[0,pk(r,[2,4,7]),pk(r,[4,7,9])];m[7]=pk(r,[4,6]);const c=Array.from({length:8},(_,i)=>!i||r()<.5);
+  for(let i=0;i<n;i++){if(w===1){on.push(r()<.86);q=i%8?clamp(q+pk(r,[-1,0,1,1]),0,8):pk(r,[0,2,4]);g.push(q)}else if(w===2){on.push(c[i%8]);g.push(i<8?m[i]:i>13?0:Math.max(0,m[i-8]-pk(r,[0,1,2])))}else if(w===3){on.push(!i||r()<.62);g.push(h[i%3])}else{on.push(r()<.6);g.push(r()*15|0)}}
+  const B=[[0,0,6,0,12,0,16,0,22,pk(b,[0,4]),28,0],[0,0,8,pk(b,[0,4]),16,pk(b,[4,2]),28,0],[0,0,10,0,20,pk(b,[0,4])],[0,0,pk(b,[6,10]),pk(b,[4,7]),18,pk(b,[2,4,7]),26,pk(b,[0,4])]][w-1],bass=[];for(let i=0;i<B.length;i+=2)bass.push([B[i],B[i+1]]);
+  return{bass,bars:n,steps:on.map((o,i)=>({p:o?r()*.19:.42+r()*.9,g:g[i],i:Math.min(5,g[i]>>1),o:0,v:(i%4?.5:.8)+r()*.2}))}}
+const degOf=(st,pool)=>st.g??pool[st.i]+st.o;
+function makeTune(){const base=S.cell+'|'+doy()+'|'+shuffle+(food?'|'+food.seed:''),die=n=>rng(hash(base+'|'+n+vary[n])),r=die('arp'),d=die('drone'),n=[8,12,14,16][r()*4|0];
+  if(fx.way)return{prog:PROG[d()*PROG.length|0],...wayTune(fx.way,r,die('sub'))};
+  return{prog:PROG[d()*PROG.length|0],bass:BASS[vary.sub?1+(hash(base)+vary.sub*3)%7:0],bars:n,steps:Array.from({length:n},()=>({p:r(),i:r()*6|0,o:r()<.22?7:0,v:.5+r()*.5}))}}
+
+// what the first two cows do to the arp: double time, and a random step within the scale
+const cowFx={dbl:false,pit:0};
+const STEPS={0:'home again',2:'up a third',4:'up a fifth',5:'up a sixth',7:'up an octave',9:'up a tenth'};
+class Engine{
+  constructor(ctx){this.c=ctx;this.step=0;this.next=0;this.from=0;this.t=ctx.currentTime+.15;this.ci=-1;this.fx=[];this.groups=[];this.r=rng(Date.now()|0);
+    const g=(v=1)=>{const n=ctx.createGain();n.gain.value=v;return n};
+    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;comp.attack.value=.02;comp.release.value=.4;
+    this.master=g(0);// STONED sits on the sum: a filter that closes and a tape that is not quite round. Both rest at 0
+    this.tape=ctx.createDelay(.1);this.tape.delayTime.value=.012;this.dull=ctx.createBiquadFilter();this.dull.frequency.value=2e4;this.dull.Q.value=-3;this.wob=g(0);for(const[f,a]of[[.55,1],[1.37,.35]]){const o=ctx.createOscillator(),q=g(a);o.frequency.value=f;o.connect(q);q.connect(this.wob);o.start()}this.wob.connect(this.tape.delayTime);this.master.connect(this.tape);this.tape.connect(this.dull);this.dull.connect(comp);this.out=g(.4);comp.connect(this.out);
+    // soft ceiling: input is halved, the curve doubles it back and rounds off peaks, so nothing clips
+    const sc=ctx.createWaveShaper(),cu=new Float32Array(2049);for(let i=0;i<2049;i++){const v=(i/1024-1)*2,a=Math.abs(v);cu[i]=Math.sign(v)*(a<.6?a:.6+.34*Math.tanh((a-.6)/.34))}sc.curve=cu;this.out.connect(sc);sc.connect(ctx.destination);this.an=ctx.createAnalyser();this.an.fftSize=1024;this.out.connect(this.an);
+    this.rev=g();this.small=g(.5);this.big=g(.5);
+    // one short convolver; the long tail is a cheap feedback loop, since an 8 s convolver crackles on phones
+    const cv=ctx.createConvolver(),t1=ctx.createDelay(1),t2=ctx.createDelay(1),tl=ctx.createBiquadFilter(),tg=g(.55),tw=g(.6),p1=ctx.createStereoPanner(),p2=ctx.createStereoPanner();
+    cv.buffer=this.ir(2.4,2.4);this.rev.connect(cv);cv.connect(this.small);this.small.connect(this.master);cv.connect(this.big);
+    t1.delayTime.value=.37;t2.delayTime.value=.53;tl.frequency.value=2200;tl.Q.value=-3;p1.pan.value=-.5;p2.pan.value=.5;
+    this.big.connect(t1);t1.connect(t2);t2.connect(tl);tl.connect(tg);tg.connect(t1);t1.connect(p1);t2.connect(p2);p1.connect(tw);p2.connect(tw);tw.connect(this.master);
+    // ping-pong delay
+    this.dl=g();this.d1=ctx.createDelay(3);this.d2=ctx.createDelay(3);const fb=this.fb=g(.55),lp=ctx.createBiquadFilter(),pl=ctx.createStereoPanner(),pr=ctx.createStereoPanner(),w=g(.6);
+    lp.frequency.value=2600;pl.pan.value=-.75;pr.pan.value=.75;
+    this.dl.connect(this.d1);this.d1.connect(pl);this.d1.connect(this.d2);this.d2.connect(pr);this.d2.connect(lp);lp.connect(fb);fb.connect(this.d1);
+    pl.connect(w);pr.connect(w);w.connect(this.master);const wr=g(.4);w.connect(wr);wr.connect(this.rev);
+    this.b={};for(const[k,rv,dl]of[['arp',.5,.45],['drone',.45,0],['sub',0,0],['space',.55,.8],['air',.12,0],['cow',.75,.28]]){
+      const n=this.b[k]=g(0);n.connect(this.master);if(rv){const s=g(rv);n.connect(s);s.connect(this.rev)}if(dl){const s=g(dl);n.connect(s);s.connect(this.dl)}}
+    this.dlp=ctx.createBiquadFilter();this.dlp.type='lowpass';this.dlp.frequency.value=600;this.dlp.Q.value=.6;this.dlp.connect(this.b.drone);
+    this.arpPan=ctx.createStereoPanner();this.arpPan.connect(this.b.arp);this.arpG=g();this.arpG.connect(this.arpPan);
+    // wind and rain beds
+    const nb=ctx.createBuffer(2,ctx.sampleRate*5,ctx.sampleRate);for(let c=0;c<2;c++){const d=nb.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}this.nb=nb;
+    const loop=()=>{const n=ctx.createBufferSource();n.buffer=nb;n.loop=true;n.start();return n};
+    this.wf=ctx.createBiquadFilter();this.wf.type='bandpass';this.wf.Q.value=3.4;this.wp=Math.random()*6;this.wf.frequency.value=350;this.wg=g(0);loop().connect(this.wf);this.wf.connect(this.wg);this.wg.connect(this.b.air);
+    this.rf=ctx.createBiquadFilter();this.rf.type='highpass';this.rf.frequency.value=2800;this.rg=g(0);loop().connect(this.rf);this.rf.connect(this.rg);this.rg.connect(this.b.air);
+    this.setMix(0);this.setPlay(0);this.tune=makeTune();
+  }
+  ir(s,p){const c=this.c,n=c.sampleRate*s|0,b=c.createBuffer(2,n,c.sampleRate);
+    for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0;for(let i=0;i<n;i++){const x=i/n,k=lerp(.65,.06,Math.sqrt(x));y+=k*((Math.random()*2-1)-y);d[i]=y*Math.pow(1-x,p*1.6)*Math.min(1,i/(c.sampleRate*.02))}}return b}
+  setMix(tc=.15){const G={arp:2.2,drone:.42,sub:.5,space:2.6,air:.16,cow:1.15};for(const k in mix)this.b[k].gain.setTargetAtTime(mix[k].on&&!(asleep()&&k!=='drone'&&k!=='sub')?mix[k].vol**2*G[k]*2*(k==='arp'||k==='space'?Math.max(0,1-dim()*1.25)*(1+dawn()*.15):1):0,this.c.currentTime,tc||.01)}
+  setPlay(tc=.2){const t=this.c.currentTime,q=(p,v)=>tc?p.setTargetAtTime(v,t,tc):p.setValueAtTime(v,t),e=fx.spaced,k=fx.stoned;q(this.fb.gain,e<.5?e*1.1:.55+(e-.5)*.56);q(this.dl.gain,e<.5?e*2:1+(e-.5)*1.2);q(this.dull.frequency,2e4*(900/2e4)**(k**.7));q(this.wob.gain,k*.0032)}
+  note(deg,oct=0){const m=this.m.sc,d=((deg%7)+7)%7;return 440*2**(((this.key??=rootOf())+m[d]+12*(Math.floor(deg/7)+oct)-69)/12)}
+  osc(type,f,t,end,to,det=0){const o=this.c.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=det;o.connect(to);o.start(t);o.stop(end);return o}
+  env(to,t,a,peak,rel,hold=0){const g=this.c.createGain();g.gain.value=0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.setTargetAtTime(0,t+a+hold,rel/5);g.connect(to);return g}
+  // held notes sit in groups, so a new tune can let the old key fade out
+  group(to,kind){const g=this.c.createGain();g.kind=kind;g.connect(to);this.groups.push(g);if(this.groups.length>6)this.groups.shift();return g}
+  see(t,type,x=.5){this.fx.push({t,type,x})}
+  chord(t,len){const pick=a=>a[this.r()*a.length|0];this.m=mood();this.key=rootOf();this.ci=(this.ci+(flipped()?3:1)+4)%4;let d=this.r()<.16?pick(this.tune.prog):this.tune.prog[this.ci];d=this.m.fix[d]??d;this.deg=d;
+    const warm=clamp((S.temp+5)/35+.35*taste('warm')-.25*taste('wide'))+fx.drunk*1.6,to=this.group(this.dlp,'drone');
+    [[0,.3],[this.r()<.25?7:4,.24],...(S.tiltX<-.3?[[7,.2],[4,.12],[pick([7,11]),.12]]:S.tiltX>.3?[[pick([9,6]),.2],[pick([6,8]),.13],[pick([10,12,9]),.13]]:[[pick([9,9,6,8]),.2],[pick([6,4,9]),.12],[pick([8,10,7]),.12]])].forEach(([i,v],n)=>{
+      const e=this.env(to,t+n*(.4+this.r()*.6),4.5,v,6,Math.max(0,len-5)),end=t+len+8,f=this.note(d+i,n>2?1:0);
+      this.osc('sawtooth',f,t,end,e,-4-warm*7);if(n<3)this.osc(n%2?'triangle':'sawtooth',f,t,end,e,4+warm*7)});
+    this.see(t,'chord');
+  }
+  sub(t,len,up=0){const f=this.note(this.deg+up,-1),e=this.env(this.group(this.b.sub,'sub'),t,Math.min(.9,len*.25),.5,Math.min(2.2,.6+len*.4),len*.45);const lo=f<41?f*2:f;this.osc('sine',lo,t,t+len+3,e);
+    const h=this.c.createGain();h.gain.value=.16;h.connect(e);this.osc('triangle',lo*2,t,t+len+3,h);this.see(t,'sub')}
+  pluck(t,f,v,bend=0){if(fx.drunk)f*=2**((this.r()-.5)*fx.drunk*.05);const back=flipped(),cold=1-clamp((S.temp+2)/24+.4*taste('warm')-.3*taste('wide')),e=this.env(this.arpG,t,back?.3:.014,v*.28,back?.35:1.1+cold*1.2),end=t+3;
+    const o=this.osc(cold>.5?'sine':'triangle',f,t,end,e),m=this.c.createGain();
+    if(back){m.gain.setValueAtTime(.5,t);m.gain.exponentialRampToValueAtTime(f*(.2+cold),t+.3)}else{m.gain.setValueAtTime(f*(.2+cold*1.3),t);m.gain.exponentialRampToValueAtTime(.5,t+.28)}
+    m.connect(o.frequency);const o2=this.osc('sine',f*(cold>.5?3:2),t,end,m);
+    if(bend&&!back)for(const[q,b]of[[o,1],[o2,cold>.5?3:2]]){q.frequency.setValueAtTime(f*b*(bend>0?.84:1.19),t);q.frequency.exponentialRampToValueAtTime(f*b,t+.11)}}
+  bell(t,f,v,to,a=.002){const bp=this.c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f*1.6;bp.Q.value=2.4;bp.connect(to);const e=this.env(bp,t,a,v,.55);
+    this.osc('square',f/2,t,t+1.5,e);this.osc('square',f*.74,t,t+1.5,e)}
+  // a shaken herd: a handful of tuned cowbells
+  jingle(){this.m||=mood();const t=this.c.currentTime+.03;for(let i=0;i<5;i++){const p=this.c.createStereoPanner();p.pan.value=(i%2?1:-1)*(.2+this.r()*.5);p.connect(this.b.space);this.bell(t+i*.13+this.r()*.03,this.note([0,2,4,7,9][this.r()*5|0],2),.055*(1-i*.1),p,.008);this.see(t+i*.13,'space',this.r())}}
+  blip(t){const r=this.r(),x=this.r(),p=this.c.createStereoPanner();p.pan.value=x*1.6-.8;p.connect(this.b.space);
+    const degs=[0,2,4,6,8],f=this.note(this.deg+degs[this.r()*5|0],2+(this.r()<.35?1:0));
+    if(r<.38)this.bell(t,f,.2,p);
+    else if(r<.72){const e=this.env(p,t,.003,.2,.3),o=this.osc('sine',f,t,t+.8,e);o.frequency.setValueAtTime(f*2,t);o.frequency.exponentialRampToValueAtTime(f,t+.05)}
+    else{const e=this.env(p,t,.004,.12,.2);const o=this.osc('triangle',f*2,t,t+.7,e);o.frequency.setTargetAtTime(f,t+.03,.06)}
+    this.see(t,'space',x)}
+  // rain without notes: a tiny dull tick of noise, now and then a soft plop
+  drop(t){const c=this.c,n=c.createBufferSource(),f=c.createBiquadFilter(),p=c.createStereoPanner();n.buffer=this.nb;f.type='bandpass';f.frequency.value=380+this.r()**2*1500;f.Q.value=.9;p.pan.value=this.r()*1.6-.8;
+    n.connect(f);f.connect(this.env(p,t,.003,.1+this.r()*.22,.05+this.r()*.05));p.connect(this.b.air);n.start(t,this.r()*4.5);n.stop(t+.2);
+    if(this.r()<.07){const q=150+this.r()*110,o=this.osc('sine',q,t,t+.3,this.env(p,t,.008,.07,.13));o.frequency.exponentialRampToValueAtTime(q*.72,t+.12)}}
+  thunder(t){const n=this.c.createBufferSource(),l=this.c.createBiquadFilter();n.buffer=this.nb;n.loop=true;l.frequency.setValueAtTime(260,t);l.frequency.exponentialRampToValueAtTime(50,t+5);
+    n.connect(l);l.connect(this.env(this.b.air,t,.25,1.6,5));n.start(t);n.stop(t+8);this.see(t,'flash')}
+  cricket(t){for(let i=0;i<3;i++){const e=this.env(this.b.air,t+i*.045,.006,.012,.04);this.osc('sine',4150,t+i*.045,t+i*.045+.1,e)}}
+  // the third cow: a random tone of the chord that is sounding, never the same twice; sometimes two or three voices
+  herdMoo(vel=1,t=this.c.currentTime+.02){this.m||=mood();const q=this.r(),n=q<.5?1:q<.82?2:3,pool=[0,2,4,7,9,11].filter(d=>d!==this.lastMoo).sort(()=>this.r()-.5).slice(0,n);this.lastMoo=pool[0];
+    pool.forEach((d,i)=>this.moo(d,vel*[1,.75,.62][n-1],t+i*(.18+this.r()*.5),n<2?0:(i/(n-1)-.5)*1.1))}
+  // without cows the same note comes as a round, soft tone
+  round(deg,vel,t,pan){const c=this.c,f=this.note((this.deg??0)+deg,0),len=2.6,out=c.createStereoPanner(),e=c.createGain();out.pan.value=pan;e.connect(out);out.connect(this.b.cow);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.17*vel,t+.09);e.gain.setTargetAtTime(0,t+.12,.62);
+    this.osc('sine',f,t,t+len+.6,e);const h=c.createGain();h.gain.value=.22;h.connect(e);this.osc('triangle',f*2,t,t+len+.6,h,4);this.see(t,'moo')}
+  moo(deg,vel,t,pan){if(!herdOn)return this.round(deg,vel,t,pan);const c=this.c,f=this.note((this.deg??0)+deg,0)/((this.key??rootOf())>47?2:1),z=1+deg*.042,len=1.7+this.r()*1.6,out=c.createStereoPanner();out.pan.value=pan;out.connect(this.b.cow);
+    const e=c.createGain();e.gain.value=0;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.3*vel,t+.35);e.gain.linearRampToValueAtTime(.42*vel,t+1.1);e.gain.linearRampToValueAtTime(0,t+len);
+    for(const[a,b,q,v]of[[200,430,3,1],[480,820,6,.45],[1900,2300,8,.05]]){const bp=c.createBiquadFilter(),g=c.createGain();bp.type='bandpass';bp.Q.value=q;g.gain.value=v;bp.frequency.setValueAtTime(a*z,t);bp.frequency.linearRampToValueAtTime(b*z,t+.9);bp.frequency.linearRampToValueAtTime(a*z*1.15,t+len);e.connect(bp);bp.connect(g);g.connect(out)}
+    for(const d of[-6,5]){const o=this.osc('sawtooth',f,t,t+len+.1,e,d);o.frequency.setValueAtTime(f*.93,t);o.frequency.linearRampToValueAtTime(f,t+.4);o.frequency.setValueAtTime(f,t+len*.72);o.frequency.linearRampToValueAtTime(f*.94,t+len)}
+    this.see(t,'moo')}
+  run(until){const c=this.c;if(this.t<c.currentTime)this.t=c.currentTime+.06;while(this.t<until){
+      const t=this.t,night=asleep(),bpm=(48+9*day()+S.move*46+8*taste('dense'))*(night?.72:1),e8=30/bpm,wet=S.sky;
+      if(this.step>=this.next){const len=[24,32,32,40][this.r()*4|0];this.from=this.step;this.next=this.step+len;this.chord(t,e8*len);
+        // now and then the herd answers a new chord: mostly one cow, sometimes all three in turn
+        if(!night&&mix.cow.on&&this.r()<.5)this.herdMoo(.55,t+e8*(4+(this.r()*8|0)))}
+      const k=this.step-this.from;
+      const line=this.tune.bass,b=line.findIndex(q=>q[0]===k%32);if(b>=0&&this.next-this.step>=5)this.sub(t,e8*Math.min(15,(line[b+1]?.[0]??32)-line[b][0]-1,this.next-this.step-1),line[b][1]);
+      const n=this.tune.bars,st=this.tune.steps[flipped()?n-1-this.step%n:this.step%n],dens=.2+.13*day()+S.move*.62+.22*taste('dense')+(fx.busy-.5)*(fx.busy<.5?.42:1.1)+dawn()*.18;
+      if(!night){
+        if(st.p<dens){const pool=S.tiltX<-.3?[0,4,7,11,4,7]:S.tiltX>.3?[0,2,6,8,4,9]:[0,2,4,7,6,9],o=S.height>1500?2:1;const P=cowFx.pit;const ta=t+(this.step&1?e8*fx.swing*.62:0)+this.r()*(.012+fx.drunk*.11);this.pluck(ta,this.note(this.deg+degOf(st,pool)+P,o),st.v,P);this.see(ta,'arp',st.i/6);
+          if(cowFx.dbl){const s2=this.tune.steps[(this.step*3+1)%n];this.pluck(t+e8/2,this.note(this.deg+(s2.g??pool[s2.i])+P,o),st.v*.7,P);this.see(t+e8/2,'arp',s2.i/6)}}
+        if(this.r()<({Clear:.13,Clouds:.09,Fog:.06,Rain:.12,Snow:.2,Storm:.08})[wet]*fx.busy*2)this.blip(t+(this.r()<.4?e8/2:0))}
+      const rain=wet==='Rain'?1:wet==='Storm'?1.6:0;if(!night){for(let i=0;i<rain*3;i++)if(this.r()<.6)this.drop(t+this.r()*e8);
+        if(wet==='Storm'&&this.r()<.02)this.thunder(t);
+        if(wet==='Clear'&&S.sun<-.05&&S.temp>14&&k%4===0)this.cricket(t+.1)}
+      // slow controls
+      const g=clamp(S.wind/70),gust=.5+.5*Math.sin(this.step*.19)*Math.sin(this.step*.071+1),dark=({Clouds:.75,Fog:.45,Rain:.7,Storm:.6,Snow:.85}[wet]||1)*(night?.42:1)*(1+1.2*taste('light'));
+      // wind: a resonant band that wanders like an auto filter, wider and faster the harder it blows
+      this.wp+=e8*(.1+g*.25);const sw=clamp(.5+.36*Math.sin(this.wp)+.2*Math.sin(this.wp*.41+1)),wf=170*2**(sw*(2.6+g*1.9));
+      this.wf.frequency.setTargetAtTime(wf,t,.8);this.wg.gain.setTargetAtTime((.03+g*.95)*(.6+gust*.4)*Math.min(1.3,(500/wf)**.45),t,.6);
+      this.rg.gain.setTargetAtTime(rain*.03,t,1.5);
+      this.dlp.frequency.setTargetAtTime(clamp((420+1100*clamp(S.sun+.35))*dark*(1+.35*Math.sin(this.step*(.05+g*.12)))*(1+(night?0:S.tiltY*.7))*(1+dawn()*1.1)*(1-dim()*.45),150,3200),t,.9);
+      const h=clamp(clamp(Math.log10(Math.max(1,S.height))/3.6)*.75+(wet==='Fog'?.25:0)+.35*taste('wide'));this.big.gain.setTargetAtTime(.15+h*.75,t,2);this.small.gain.setTargetAtTime(.8-h*.55,t,2);
+      if(k===0&&Math.abs(e8*1.5-(this.echo||0))>.08){const tc=this.echo?6:.01;this.echo=e8*1.5;for(const d of[this.d1,this.d2])d.delayTime.setTargetAtTime(this.echo,t,tc)} // rarely and slowly: a moving echo time scratches
+      this.arpPan.pan.setTargetAtTime(clamp(S.tiltX,-1,1)*.8,t,.8);
+      this.t+=e8;this.step++}}
+  // throw one die again: only this instrument changes, key and mood stay
+  only(n){const c=this.c,t=c.currentTime+.03,fade=k=>{this.groups=this.groups.filter(g=>g.kind!==k||(g.gain.setTargetAtTime(0,t,k==='sub'?.18:.6),false))};this.m||=mood();this.tune=makeTune();
+    if(n==='arp'){this.arpG.gain.setTargetAtTime(0,t,.1);this.arpG=c.createGain();this.arpG.connect(this.arpPan);if(!asleep())this.tune.steps.slice(0,4).forEach((s,i)=>{this.pluck(t+i*.1,this.note((this.deg??0)+(s.g??[0,2,4,7,6,9][s.i])+cowFx.pit,1),.6);this.see(t+i*.1,'arp',s.i/6)})}
+    else if(n==='sub'){fade('sub');this.sub(t+.12,1.6,this.tune.bass[1]?.[1]??0)}
+    else{fade('drone');this.ci=-1;if(this.next-this.step>1)this.next=this.step+1}}
+  rearrange(strum=true){const c=this.c,t=c.currentTime+.03;this.tune=makeTune();this.ci=-1;if(this.next-this.step>2)this.next=this.step+2;
+    for(const g of this.groups)g.gain.setTargetAtTime(0,t,.7);this.groups=[];
+    this.arpG.gain.setTargetAtTime(0,t,.12);this.arpG=c.createGain();this.arpG.connect(this.arpPan);
+    this.m=mood();this.key=rootOf();if(strum&&!asleep())[0,4,7,9,11].forEach((d,i)=>{this.pluck(t+i*.09,this.note(d,1),.55);this.see(t+i*.09,'arp',i/5)})}
+}
+
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t)),css=(c,a=1)=>`rgba(${c.map(Math.round)},${a})`;
+const CREAM=[255,241,220],WINE=[26,16,64];
+const SKY0=[[-.34,'#120d35','#3b1fd0','#ff4f2e','#c01f74','#5f1a96','#0d0926','#ff4f2e'],[-.2,'#2a0e66','#c47ab8','#ff4530','#b3187f','#5c17a5','#150a34','#ffb02e'],[-.12,'#3a0f8c','#ff8a3c','#ff3b3f','#b3158a','#5a14b4','#1d0b45','#ffd02e'],
+  [.02,'#ff8fb8','#ffd23f','#ff4f2e','#b0189c','#2440ff','#2fd092','#ff3d1f'],[.17,'#ff8fb8','#ffd23f','#ff4f2e','#b0189c','#2440ff','#2fd092','#ff3d1f'],[.185,'#3fb0ff','#ffc2dc','#ff4f2e','#ffd23f','#ff86b4','#1fcf90','#ff3d1f'],[.7,'#2fa8ff','#ffd3e4','#ff4f2e','#ffd23f','#ff86b4','#1fcf90','#ff3d1f']].map(a=>[a[0],...a.slice(1).map(hex)]);
+// colour of the harmony: keys that are neighbours on the circle of fifths get neighbouring hues, brighter modes are lighter
+function oklch(L,C,h){h*=Math.PI/180;const a=C*Math.cos(h),b=C*Math.sin(h),l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
+  return[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map(v=>{v=clamp(v);return 255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)})}
+// neighbours in the landscape never share a colour: whoever stands in front goes deeper until the eye can tell them apart
+const lab=c=>{const[r,g,b]=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}),l=Math.cbrt(.4122*r+.5363*g+.0815*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),s=Math.cbrt(.0883*r+.2817*g+.63*b);
+  return[.2105*l+.7936*m-.0041*s,1.978*l-2.4286*m+.4506*s,.0259*l+.7828*m-.8087*s]},gap=(a,b)=>{const p=lab(a),q=lab(b);return Math.hypot((p[0]-q[0])*1.25,p[1]-q[1],p[2]-q[2])};
+function apart(c,back,min=.17){let q=c;for(let t=.02;t<.9&&gap(q,back)<min;t+=.02)q=mixc(c,[16,6,44],t);return q}
+const SCHEMES=[[0,40,-60,-25,20,0,-60],[0,70,150,185,120,30,150],[0,-45,170,-90,-50,10,170],[0,120,60,240,180,200,60],[0,-30,95,60,-70,-20,95],[0,25,200,215,160,185,200]];
+function palette(n){if(!n)return{sky:SKY0,rot:0};const r=rng(hash('palette'+n)),h0=((Math.abs(n)*137.5+(n<0?70:0))%360+360)%360,q=SCHEMES[r()*SCHEMES.length|0],fl=r()<.5?-1:1,ch=.86+r()*.26;
+  return{rot:h0-280,sky:SKY0.map((a,k)=>[a[0],...a.slice(1).map((c,i)=>{const[L,x,y]=lab(c),C=Math.hypot(x,y),day=a[0]>.1?18:0;return oklch(L,C*ch,h0+q[i]*fl+day*fl+(r()-.5)*2)})])}}
+let palA=palette(0),palB=palette(pal),palT=1;const turnHue=c=>{const d=lerp(palA.rot,palB.rot,palT);if(!d)return c;const[L,a,b]=lab(c);return oklch(L,Math.hypot(a,b),Math.atan2(b,a)*180/Math.PI+d)};
+function skyCol(s){if(palT>=1)return skyOf(palB.sky,s);const a=skyOf(palA.sky,s),b=skyOf(palB.sky,s);return a.map((c,i)=>mixc(c,b[i],palT))}
+function skyOf(SKY,s){let i=0;while(i<SKY.length-2&&s>SKY[i+1][0])i++;const a=SKY[i],b=SKY[i+1],t=clamp((s-a[0])/(b[0]-a[0]));return[1,2,3,4,5,6,7].map(n=>mixc(a[n],b[n],t))}
+/* ---------- the pasture in three dimensions ---------- */
+const TAU=Math.PI*2,EYE=1.6,V3=THREE.Vector3;
+THREE.ColorManagement.enabled=false;
+const old1=/Quest(?! ?[23SP])/.test(navigator.userAgent);let lite=old1; // the first Quest gets by without the faint second glow
+const renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'});
+renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFoveation?.(1);
+if(old1)renderer.xr.setFramebufferScaleFactor(.9);
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,.05,400);camera.position.set(0,EYE,0);scene.add(camera);
+const at=(az,el,r)=>new V3(Math.sin(az)*Math.cos(el)*r,EYE+Math.sin(el)*r,-Math.cos(az)*Math.cos(el)*r);
+const U=()=>({value:new V3()}),put=(u,c)=>u.value.set(c[0]/255,c[1]/255,c[2]/255);
+const uT={value:0},uInk=U(),uTone=U(),uWind={value:.3};
+const mat=(vs,fs,un={},o={})=>new THREE.ShaderMaterial({vertexShader:vs,fragmentShader:'precision mediump float;\n'+fs,uniforms:un,...o});
+const MV='gl_Position=projectionMatrix*modelViewMatrix*';
+const add=(g,m,ord=0,par=scene)=>{const o=new THREE.Mesh(g,m);o.renderOrder=ord;o.frustumCulled=false;par.add(o);return o};
+const geoOf=o=>{const g=new THREE.BufferGeometry();for(const k in o)g.setAttribute(k,new THREE.BufferAttribute(Float32Array.from(o[k][0]),o[k][1]));return g};
+
+/* sky, with a dither so the gradient does not band */
+const uA=U(),uB=U();
+add(new THREE.SphereGeometry(200,32,20),mat(`varying vec3 p;void main(){p=position;${MV}vec4(position,1.);}`,
+ `uniform vec3 a,b;varying vec3 p;void main(){float h=max(0.,normalize(p).y);vec3 c=mix(b,a,pow(h,.62));c+=(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/200.;gl_FragColor=vec4(c,1.);}`,{a:uA,b:uB},{side:THREE.BackSide,depthWrite:false}),-10).position.y=EYE;
+/* stars */
+const uStar={value:1};{const r=rng(7),p=[],s=[];for(let i=0;i<420;i++){const v=at(r()*TAU,Math.asin(.06+r()*.94),180);p.push(v.x,v.y,v.z);s.push(r())}
+ const o=new THREE.Points(geoOf({position:[p,3],s:[s,1]}),mat(`attribute float s;uniform float t,px;varying float a;void main(){a=(.35+.65*s*s)*(.75+.25*sin(t*(.5+s*2.)+s*40.));gl_PointSize=px*(1.4+2.6*s*s*s);${MV}vec4(position,1.);}`,
+ `uniform vec3 ink;uniform float k;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(ink,a*k*smoothstep(.5,.25,d));}`,{t:uT,ink:uInk,k:uStar,px:{value:1.5}},{transparent:true,depthWrite:false}));o.renderOrder=-9;o.frustumCulled=false;scene.add(o)}
+/* aurora: two waving curtains, their light is the weather layer */
+const uAur={value:0},uAu1=U(),uAu2=U();const aur=[];for(let c=0;c<2;c++){const g=new THREE.PlaneGeometry(1,1,90,1),m=mat(`uniform float t,w;varying vec2 u;varying float k;const float C=${c}.;void main(){u=uv;float q=uv.x*6.2,s=t*(.1+.25*w);
+  k=(.42+.38*sin(q*3.1-s*2.3+C*1.7)+.2*sin(q*7.3+s*3.1))*smoothstep(0.,.16,uv.x)*smoothstep(1.,.84,uv.x);
+  float az=(uv.x-.5)*4.4+C*.7-.3,lo=.36+.2*C+.07*sin(q*1.7+s*1.3+C*2.)+.03*sin(q*4.1-s*1.9),el=lo+uv.y*(.32+.12*sin(q*2.3+s+C*3.));
+  ${MV}vec4(sin(az)*cos(el)*150.,${EYE}+sin(el)*150.,-cos(az)*cos(el)*150.,1.);}`,
+  `uniform vec3 a,b;uniform float l;varying vec2 u;varying float k;void main(){float y=u.y;float f=smoothstep(0.,.14,y)*pow(1.-y,1.6);gl_FragColor=vec4(mix(a,b,smoothstep(.0,.55,y)),f*max(0.,k)*l);}`,{t:uT,w:uWind,l:uAur,a:c?uAu1:uAu2,b:c?uAu2:uAu1},{transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});aur.push(add(g,m,-8))}
+
+/* moon: a real ball. The hide is stored as a soft field and cut sharp in the shader, so patches melt into the next pattern */
+const MD=74,MR=17.5,MEL=.43,moonAt=at(0,MEL,MD);
+function hideBall(){const W=192,H=96,r=rng(hash(S.cell+'hide'+shuffle)),pts=[],rnd=()=>{const z=r()*2-1,a=r()*TAU,q=Math.sqrt(1-z*z);return[Math.cos(a)*q,z,Math.sin(a)*q]};
+ for(const R of[.56,.44,.4,.36,.3,.26,.24,.2,.18,.16,.14])for(let k=0;k<70;k++){const c=rnd();if(!pts.every(q=>Math.hypot(q.c[0]-c[0],q.c[1]-c[1],q.c[2]-c[2])>(q.R+R)*1.14+.05))continue;
+  const n=R>.28?4:R>.18?3:2,l=[];for(let i=0;i<n;i++){const o=i?R*(.42+r()*.35):0,d=rnd(),v=c.map((x,j)=>x+d[j]*o),m=Math.hypot(...v);l.push([v[0]/m,v[1]/m,v[2]/m,R*(i?.42+r()*.3:.66)])}pts.push({c,R,l});break}
+ const D=new Uint8Array(W*H*4),p1=r()*6,p2=r()*6;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const th=(y+.5)/H*Math.PI,ph=(x+.5)/W*TAU,s=Math.sin(th);let X=-Math.cos(ph)*s,Y=-Math.cos(th),Z=Math.sin(ph)*s;
+  const a=X+.045*Math.sin(Y*9+p1)+.03*Math.sin(Z*17+p2),b=Y+.045*Math.sin(Z*8+p2)+.03*Math.sin(X*15+p1),c=Z+.045*Math.sin(X*10+p1+p2);let m=0;
+  for(const q of pts){if(Math.hypot(a-q.c[0],b-q.c[1],c-q.c[2])>q.R*2.4)continue;let z=0;for(const l of q.l)z+=Math.exp(-((a-l[0])**2+(b-l[1])**2+(c-l[2])**2)/(l[3]*l[3]))*.95;if(z>m)m=z}
+  D[(y*W+x)*4]=255*clamp(m*.5);D[(y*W+x)*4+3]=255}
+ const t=new THREE.DataTexture(D,W,H);t.magFilter=t.minFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;return t}
+const mU={A:{value:null},B:{value:null},k:{value:1},tone:uTone,dark:U()};
+const moon=add(new THREE.SphereGeometry(MR,56,36),mat(`varying vec2 u;void main(){u=uv;${MV}vec4(position,1.);}`,
+ `uniform sampler2D A,B;uniform float k;uniform vec3 tone,dark;varying vec2 u;void main(){float f=mix(texture2D(A,u).r,texture2D(B,u).r,k),w=max(fwidth(f),.002);gl_FragColor=vec4(mix(tone,dark,smoothstep(.25-w,.25+w,f)),1.);}`,mU),-6);moon.position.copy(moonAt);
+const reskin=()=>{const o=mU.A.value;mU.A.value=mU.B.value;mU.B.value=hideBall();if(o&&o!==mU.A.value)o.dispose();if(!mU.A.value)mU.A.value=mU.B.value;mU.k.value=0};
+
+/* the band of letters round the moon */
+const tc=document.createElement('canvas');tc.width=3072;tc.height=72;const tg=tc.getContext('2d'),tt=new THREE.CanvasTexture(tc);tt.generateMipmaps=false;tt.minFilter=THREE.LinearFilter;tt.wrapS=THREE.RepeatWrapping;
+const bU={m:{value:tt},ink:uInk,a:{value:0}};const bandO=(()=>{const p=[],u=[],n=140,r0=MR*1.17,r1=r0+3.3;const q=(i,o)=>{const a=i/n*TAU,r=o?r1:r0;p.push(Math.sin(a)*r,Math.cos(a)*r,0);u.push(i/n,o)};for(let i=0;i<n;i++){q(i,0);q(i+1,1);q(i,1);q(i,0);q(i+1,0);q(i+1,1)}
+ const o=add(geoOf({position:[p,3],uv:[u,2]}),mat(`varying vec2 u;void main(){u=uv;${MV}vec4(position,1.);}`,`uniform sampler2D m;uniform vec3 ink;uniform float a;varying vec2 u;void main(){gl_FragColor=vec4(ink,texture2D(m,u).a*a);}`,bU,{transparent:true,depthWrite:false,side:THREE.DoubleSide}),-5);o.position.copy(moonAt);o.lookAt(0,EYE,0);return o})();
+let band='',bandA=0,msg='',msgT=0;const tell=m=>{msg=m;clearTimeout(msgT);msgT=setTimeout(()=>msg='',4500)};
+function wanted(){const key=KEYS[((playing&&E?.key)||rootOf())%12].replace('♯',' sharp').replace('♭',' flat'),m=((playing&&E?.m)||mood()).name;
+ return(msg?`${msg}  *  `:playing?`${S.sun>0?'sun':'moon'}: new tune  *  ${key} ${m}  *  ${Math.round(S.temp)} degrees, ${S.sky}  *  `:'music from your pasture  *  ').toUpperCase()}
+function lettering(){tg.clearRect(0,0,3072,72);tg.font='50px Tim, cursive';tg.textBaseline='middle';tg.fillStyle='#fff';const ws=[...band].map(c=>tg.measureText(c).width+4),all=ws.reduce((a,b)=>a+b,0),n=Math.max(1,Math.round(3072/all)),k=3072/(all*n);let x=0;
+ for(let i=0;i<n;i++)[...band].forEach((c,j)=>{if(c==='*'){tg.beginPath();tg.arc(x+8,37,5,0,7);tg.fill()}else tg.fillText(c,x,37);x+=ws[j]*k});tt.needsUpdate=true}
+document.fonts?.load('50px Tim').then(()=>band='');
+
+/* three ranges, one per instrument, each a paper cut standing round you. Peaks: [direction, height, slope left, slope right, swing] */
+const RING={arp:{r:31,f:1.6,a:8.2,n:9,ps:.03,k:95,c:4.5},drone:{r:19,f:.8,a:4.1,n:6,ps:.017,k:7,c:1.1},sub:{r:11.5,f:.8,a:2.35,n:5,ps:.009,k:22,c:2.2}};
+const FRONT={arp:[[-.62,.72,.3,.2],[-.2,1,.2,.32],[.36,.78,.3,.22]],drone:[[.95,1,.6,.5],[.12,.4,.24,.27]],sub:[[-.85,1,.5,.75],[.4,.36,.32,.36]]};
+const range={},hillO={};
+for(const n in RING){const q=RING[n];range[n]={p:0,v:0,h:0,hot:0};const p=[];const N=300;for(let i=0;i<N;i++){const a=i/N*TAU-Math.PI,b=(i+1)/N*TAU-Math.PI;p.push(a,1,0,a,0,0,b,1,0,b,1,0,a,0,0,b,0,0)}
+ const P=Array.from({length:q.n},()=>new THREE.Vector4()),Q=new Float32Array(q.n);q.u={P:{value:P},Q:{value:Q},a:{value:q.a},p:{value:0},col:U()};
+ hillO[n]=add(geoOf({position:[p,3]}),mat(`uniform vec4 P[${q.n}];uniform float Q[${q.n}];uniform float a,p;void main(){float z=${(q.f**3).toFixed(3)};for(int i=0;i<${q.n};i++){float d=position.x-P[i].x-p*.006*Q[i];d=mod(d+3.14159265,6.2831853)-3.14159265;float w=d<0.?P[i].z:P[i].w;float q=max(0.,a*P[i].y+p*Q[i])*exp(-(d*d)/(w*w));z+=q*q*q;}
+  float h=position.y>.5?pow(z,.33333):-.5;${MV}vec4(sin(position.x)*${q.r.toFixed(1)},h,-cos(position.x)*${q.r.toFixed(1)},1.);}`,`uniform vec3 col;void main(){gl_FragColor=vec4(col,1.);}`,q.u,{side:THREE.DoubleSide}),-3)}
+let lands=null,goal=null;
+function reshape(){const o={};for(const n in RING){const r=rng(hash(S.cell+'land'+shuffle+n+vary[n])),f=FRONT[n],L=f.map(([u,h,a,b])=>[u+(r()-.5)*.2,h*(.78+r()*.34),a*(.75+r()*.5),b*(.75+r()*.5),.6+r()*.8]),m=RING[n].n-f.length;
+  for(let i=0;i<m;i++)L.push([1.25+(i+.5+(r()-.5)*.6)/m*(TAU-2.5),.35+r()*.65,.2+r()*.34,.2+r()*.34,.6+r()*.8]);o[n]=L}goal=o;lands??=JSON.parse(JSON.stringify(o))}
+function hillAt(n,az){const{p}=range[n],a=RING[n].u.a.value,ps=p*RING[n].ps;let z=RING[n].f**3;for(const[v,h,wl,wr,sw]of lands[n]){let d=az-v-ps*.006*sw;d=((d+Math.PI)%TAU+TAU)%TAU-Math.PI;const q=Math.max(0,a*h+ps*sw)*Math.exp(-((d/(d<0?wl:wr))**2));z+=q*q*q}return Math.cbrt(z)}
+const push=(n,f)=>{if(mix[n].on&&!still)range[n].v+=f*Math.sqrt(mix[n].vol)};
+
+/* ground and grass */
+const uLand=U(),uGr=U();{const g=new THREE.CircleGeometry(190,48);g.rotateX(-Math.PI/2);add(g,mat(`void main(){${MV}vec4(position,1.);}`,`uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}`,{c:uLand}),-7);
+ const r=rng(21),p=[],k=[];for(let i=0;i<260;i++){const a=r()*TAU,d=1.5+r()**.8*9;for(let j=0;j<4;j++){const x=Math.sin(a)*d+(r()-.5)*.24,z=-Math.cos(a)*d+(r()-.5)*.24,h=.1+r()*.2,w=.013+r()*.012,t=r()*TAU,lx=(r()-.5)*.16,lz=(r()-.5)*.16;
+   p.push(x-Math.cos(t)*w,0,z-Math.sin(t)*w,x+Math.cos(t)*w,0,z+Math.sin(t)*w,x+lx,h,z+lz);k.push(0,0,1)}}
+ add(geoOf({position:[p,3],k:[k,1]}),mat(`attribute float k;uniform float t,w;varying float v;void main(){v=k;vec3 q=position;q.x+=k*(.015+.09*w)*sin(t*(1.2+w*2.)+q.x*1.7+q.z);q.z+=k*.03*sin(t*.9+q.x*2.);${MV}vec4(q,1.);}`,`uniform vec3 c,g;varying float v;void main(){gl_FragColor=vec4(mix(c,g,.25+.75*v),1.);}`,{t:uT,w:uWind,c:uLand,g:uGr},{side:THREE.DoubleSide}),-2)}
+
+/* title, standing in the meadow until the music has begun */
+const uTi={value:1};const title=(()=>{const c=document.createElement('canvas');c.width=2048;c.height=430;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.anisotropy=4;const paint=()=>{g.clearRect(0,0,2048,430);g.fillStyle='#fff';g.save();g.scale(2048/6224,2048/6224);g.translate(0,743);g.fill(new Path2D(document.querySelector('#title path').getAttribute('d')));g.restore();g.font='150px Tim, cursive';g.textAlign='center';g.textBaseline='middle';const s='MUSIC FROM YOUR PASTURE',w=g.measureText(s).width;g.save();g.translate(1024,345);g.scale(2000/w,1);g.fillText(s,0,0);g.restore();t.needsUpdate=true};paint();document.fonts?.load('150px Tim').then(paint);
+ const o=add(new THREE.PlaneGeometry(4.6,.966),mat(`varying vec2 u;void main(){u=uv;${MV}vec4(position,1.);}`,`uniform sampler2D m;uniform vec3 ink;uniform float a;varying vec2 u;void main(){gl_FragColor=vec4(ink,texture2D(m,u).a*a);}`,{m:{value:t},ink:uInk,a:uTi},{transparent:true,depthWrite:false}),2);o.position.set(0,.78,-6.4);return o})();
+
+/* shooting stars: every Stardust sound is one */
+const SH=6,shoots=[],sp=new Float32Array(SH*18),sa=new Float32Array(SH*6),su=[];for(let i=0;i<SH;i++)su.push(0,0,1,1,0,1,0,0,1,0,1,1);const sg=geoOf({position:[sp,3],a:[sa,1],uv:[su,2]});
+add(sg,mat(`attribute float a;varying float v;varying vec2 u;void main(){v=a;u=uv;${MV}vec4(position,1.);}`,`uniform vec3 ink;varying float v;varying vec2 u;void main(){float y=abs(u.y-.5)*2.,tail=smoothstep(.14*u.x+.02,0.,y)*u.x*u.x*step(u.x,.9),q=(u.x-.9)*11.,h=clamp(.1/(abs(q)*y*6.+.03)*max(0.,1.-abs(q)-y*.55),0.,1.);gl_FragColor=vec4(ink,v*max(tail,h));}`,{ink:uInk},{transparent:true,depthWrite:false,side:THREE.DoubleSide}),-4);
+const _a=new V3,_b=new V3,_c=new V3;
+function drawShoots(dt){for(let i=shoots.length-1;i>=0;i--)if((shoots[i].t+=dt/1.5)>=1)shoots.splice(i,1);sa.fill(0);shoots.forEach((q,i)=>{const e=1-(1-q.t)**2,az=q.az+q.d*.34*e,el=q.el-.16*e,L=.02+.17*Math.sin(Math.PI*Math.min(1,q.t*1.1));_a.copy(at(az-q.d*L,el+L*.45,46));_b.copy(at(az,el,46));_c.copy(_b).sub(_a).cross(_b.clone().setY(_b.y-EYE)).normalize().multiplyScalar(.62);
+  const o=i*18,w=(j,v,s)=>{sp[o+j*3]=v.x+_c.x*s;sp[o+j*3+1]=v.y+_c.y*s;sp[o+j*3+2]=v.z+_c.z*s};w(0,_a,-1);w(1,_b,1);w(2,_a,1);w(3,_a,-1);w(4,_b,-1);w(5,_b,1);sa.fill(Math.sin(Math.PI*q.t)**.6,i*6,i*6+6)});sg.attributes.position.array.set(sp);sg.attributes.a.array.set(sa);sg.attributes.position.needsUpdate=sg.attributes.a.needsUpdate=true}
+const starAt=(az,el,d)=>{if(shoots.length<SH)shoots.push({az,el,d:d||(Math.random()<.5?-1:1),t:0})};
+
+/* rain and snow fall round you */
+const uFall={value:1};const rain=(()=>{const r=rng(5),p=[],e=[];for(let i=0;i<260;i++){const a=r()*TAU,d=2+r()*12,y=r()*10,s=.7+r()*.6;for(const k of[0,1]){p.push(Math.sin(a)*d,y,Math.cos(a)*d);e.push(k,s)}}
+ const o=new THREE.LineSegments(geoOf({position:[p,3],e:[e,2]}),mat(`attribute vec2 e;uniform float t,w;void main(){vec3 q=position;float y=mod(q.y-t*7.*e.y,10.);q.y=y+e.x*.45;q.x+=(q.y-5.)*w*.35;${MV}vec4(q,1.);}`,`uniform vec3 ink;void main(){gl_FragColor=vec4(ink,.3);}`,{t:uT,w:uWind,ink:uInk},{transparent:true,depthWrite:false}));o.frustumCulled=false;o.renderOrder=3;scene.add(o);return o})();
+const snow=(()=>{const r=rng(6),p=[],s=[];for(let i=0;i<340;i++){const a=r()*TAU,d=1.2+r()*11;p.push(Math.sin(a)*d,r()*9,Math.cos(a)*d);s.push(r())}const o=new THREE.Points(geoOf({position:[p,3],s:[s,1]}),mat(`attribute float s;uniform float t,w;void main(){vec3 q=position;q.y=mod(q.y-t*(.35+.3*s),9.);q.x+=sin(t*.6+s*30.)*.35+w*sin(t*.2+s*9.);vec4 m=modelViewMatrix*vec4(q,1.);gl_PointSize=clamp(28.*(.5+s)/-m.z,1.5,14.);gl_Position=projectionMatrix*m;}`,`uniform vec3 ink;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(ink,.8*smoothstep(.5,.3,d));}`,{t:uT,w:uWind,ink:uInk},{transparent:true,depthWrite:false}));o.frustumCulled=false;o.renderOrder=3;scene.add(o);return o})();
+
+/* ---------- the herd: dark bodies and one glowing line, like in the app, but all the way round ---------- */
+// kinds: 0 hide, 1 yellow, 2 cream, 3 pink, 4 the glowing colour, 5 black. o is how much of the outline a part gets
+const Yv=new V3(0,1,0);
+class Beast{constructor(){this.d={position:[[],3],normal:[[],3],piv:[[],4],kind:[[],2]}}
+ part(g,m,kind=0,o=1,piv=[0,0,0,0]){g=g.index?g.toNonIndexed():g;const n=new THREE.Matrix3().getNormalMatrix(m),p=g.attributes.position,q=g.attributes.normal,D=this.d;for(let i=0;i<p.count;i++){_a.fromBufferAttribute(p,i).applyMatrix4(m);_b.fromBufferAttribute(q,i).applyMatrix3(n).normalize();D.position[0].push(_a.x,_a.y,_a.z);D.normal[0].push(_b.x,_b.y,_b.z);D.piv[0].push(...piv);D.kind[0].push(kind,o)}return this}
+ egg(x,y,z,a,b,c,kind,o,piv,rx=0,rz=0){return this.part(new THREE.SphereGeometry(1,...(Math.max(a,b,c)>.2?[16,11]:Math.max(a,b,c)>.07?[12,8]:[8,6])),new THREE.Matrix4().compose(new V3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,rz)),new V3(a,b,c)),kind,o,piv)}
+ tube(a,b,r,kind,o,piv,r2=r){const A=new V3(...a),B=new V3(...b),d=B.clone().sub(A),l=d.length(),q=new THREE.Quaternion().setFromUnitVectors(Yv,d.normalize()),M=(p)=>new THREE.Matrix4().compose(p,q,new V3(1,1,1));
+  this.part(new THREE.CylinderGeometry(r2,r,l,8,1,true),M(A.clone().add(B).multiplyScalar(.5)),kind,o,piv);this.part(new THREE.SphereGeometry(r,8,4),M(A),kind,o,piv);return this.part(new THREE.SphereGeometry(r2,8,5),M(B),kind,o,piv)}
+ leg(x,y,z,dz,len,r,ph){const e=[x*1.05,y-len*.62,z+dz*len*.78],k=[x,y,z],m=(t)=>k.map((v,i)=>lerp(v,e[i],t)),pv=[y,z,.2,ph];this.tube(k,e,r,0,1,pv,r*.85);return this.tube(m(.9),m(1.07),r*1.02,1,1,pv)}
+ done(){return geoOf(this.d)}}
+function head(b,y,z,s,type){const pv=[y-.1,z+.25*s,.07,1.2],ear=[y-.1,z+.25*s,.07,1.2],E3=(x,yy,zz,a,c,d,k,o,rx,rz)=>b.egg(x*s,y+yy*s,z+zz*s,a*s,c*s,d*s,k,o,pv,rx,rz);
+ E3(0,0,0,.165,.175,.24,0,1,.25);E3(0,-.085,-.23,.14,.105,.13,0,1);for(const d of[-1,1]){E3(d*.05,-.05,-.352,.021,.024,.018,3,0);E3(d*.135,.07,-.13,.045,.052,.04,1,0);E3(d*.158,.068,-.155,.022,.027,.022,5,0);
+  b.egg(d*.25*s,y+.06*s,z+.09*s,.13*s,.055*s,.03*s,0,1,ear,0,d*-.35)}
+ if(type==='calf')for(const d of[-1,1])E3(d*.08,.19,.03,.032,.05,.032,0,1);
+ else{const big=type==='bull'?1.75:1;for(const d of[-1,1]){let p=[d*.09*s,y+.15*s,z+.03*s];for(let i=1;i<=5;i++){const t=i/5,q=[d*(.09+.17*big*Math.sin(t*1.9))*s,y+(.15+.2*big*(1-Math.cos(t*1.75)))*s,z+(.03-.05*big*t)*s];b.tube(p,q,(.042-.03*(t-.2))*s*(big>1?1.25:1),big>1?2:0,big>1?0:1,pv,(.042-.03*t)*s*(big>1?1.25:1));p=q}}
+  if(type==='bull')b.part(new THREE.TorusGeometry(.052*s,.013*s,6,18),new THREE.Matrix4().makeTranslation(0,y-.175*s,z-.345*s),1,0,pv)}}
+const tail=(b,y,z,l)=>{const pv=[y,z,.28,2],P=[[0,y,z],[.03,y+l*.1,z+l*.4],[-.03,y+l*.45,z+l*.72],[.02,y+l*.62,z+l*1.08]];for(let i=0;i<3;i++)b.tube(P[i],P[i+1],.022,4,0,pv);b.egg(.02,y+l*.68,z+l*1.18,.045,.05,.09,0,1,pv,-.5)};
+const cowG=(()=>{const b=new Beast;b.egg(0,0,.02,.31,.335,.6);b.egg(0,.04,-.3,.27,.3,.3);b.egg(0,.03,.34,.29,.31,.31);b.tube([0,.12,-.42],[0,.27,-.72],.17,0,1);head(b,.34,-.86,1,'cow');b.leg(.17,-.18,-.34,-1.1,.62,.062,0);b.leg(-.17,-.18,-.38,-1.1,.62,.062,2.2);b.leg(.17,-.18,.4,1.05,.64,.062,3.1);b.leg(-.17,-.18,.44,1.05,.64,.062,5.2);tail(b,.18,.6,.5);return b.done()})();
+const calfG=(()=>{const b=new Beast;b.egg(0,0,0,.225,.24,.4);b.egg(0,.02,-.2,.2,.22,.22);b.tube([0,.08,-.28],[0,.2,-.46],.12,0,1);head(b,.27,-.6,1.12,'calf');b.leg(.12,-.13,-.22,-.95,.64,.04,0);b.leg(-.12,-.13,-.25,-.95,.64,.04,2.2);b.leg(.12,-.13,.25,1,.66,.04,3.1);b.leg(-.12,-.13,.28,1,.66,.04,5.2);tail(b,.12,.4,.4);return b.done()})();
+const bullG=(()=>{const b=new Beast;b.egg(0,0,0,.52,.5,.66);b.egg(0,.12,-.3,.42,.42,.36);head(b,.16,-.78,1.18,'bull');b.leg(.27,-.32,-.3,-.75,.5,.092,0);b.leg(-.27,-.32,-.34,-.75,.5,.092,2.2);b.leg(.27,-.32,.38,.8,.5,.092,3.1);b.leg(-.27,-.32,.42,.8,.5,.092,5.2);tail(b,.14,.64,.5);return b.done()})();
+const PATCH={cow:[[.24,.16,-.12,.3],[-.27,.05,.14,.3],[.2,-.02,.46,.26],[-.1,.3,-.36,.2]],calf:[[.18,.1,-.08,.2],[-.18,-.02,.16,.22],[.08,.2,.24,.16],[-.1,.18,-.3,.13]],bull:[[.4,.2,-.1,.36],[-.42,-.05,.2,.38],[.24,-.1,.52,.28],[-.2,.42,-.2,.24]]};
+const VS=(w)=>`attribute vec4 piv;attribute vec2 kind;uniform float t,m;varying vec3 vP,vN,vE;varying float k;void main(){vP=position;k=kind.x;float a=piv.z*sin(t*2.7+piv.w),c=cos(a),s=sin(a);vec3 q=position,n=normal;
+ float sw=piv.z==0.?1.+.16*m+.018*sin(t*2.):1.;q*=vec3(sw,sw,1.+.05*m);if(piv.z!=0.)q.z-=.03*m;q.yz=mat2(c,s,-s,c)*(q.yz-piv.xy)+piv.xy;n.yz=mat2(c,s,-s,c)*n.yz;${w?`q+=n*${w}*kind.y;`:''}vec4 e=modelViewMatrix*vec4(q,1.);vN=normalize(normalMatrix*n);vE=e.xyz;gl_Position=projectionMatrix*e;}`;
+const fringe=mat(VS(),`uniform vec3 col;uniform vec4 P[4];uniform float hot;varying vec3 vP,vN,vE;varying float k;void main(){vec3 d=vec3(.043,.039,.149),c=d;if(k<.5){float m=0.;for(int i=0;i<4;i++){vec3 q=vP-P[i].xyz;float l=length(q*vec3(1.,1.1,.95))+.025*sin(vP.z*21.+vP.y*13.);m=max(m,step(l,P[i].w));}c=mix(d,col,.36*m);float f=1.-abs(dot(normalize(vN),normalize(vE)));c+=col*(f*f*f*.35+hot*.22);}
+ else if(k<1.5)c=vec3(1.,.894,.36);else if(k<2.5)c=vec3(1.,.945,.863);else if(k<3.5)c=vec3(1.,.42,.65);else if(k<4.5)c=col;gl_FragColor=vec4(c,1.);}`);
+function beast(g,patch,col){const u={t:{value:0},m:{value:0},hot:{value:0},col:U(),P:{value:PATCH[patch].map(p=>new THREE.Vector4(...p))}},o=new THREE.Group(),flat=`uniform vec3 col;uniform float al;void main(){gl_FragColor=vec4(col,al);}`;put(u.col,col);
+ const a=fringe.clone();a.uniforms=u;add(g,a,0,o);const line=mat(VS('.021'),flat,{...u,al:{value:1}},{side:THREE.BackSide});add(g,line,0,o);const glow=add(g,mat(VS('.075'),flat,{...u,al:{value:.2}},{side:THREE.BackSide,transparent:true}),1,o);o.rotation.order='YXZ';scene.add(o);return{o,u,glow,g,hot:0}}
+const NEON=[[125,255,230],[255,107,166],[255,150,56]],UP={0:[255,107,166],2:[255,138,56],4:[142,226,78],5:[52,224,178],7:[56,196,255],9:[176,140,255]};let upCol=UP[0];
+const herd=[beast(calfG,'calf',NEON[0]),beast(cowG,'cow',NEON[1]),beast(bullG,'bull',NEON[2])],twinB=beast(calfG,'calf',[255,222,74]);
+let trick=[0,0,0],nextTrick=[7,14,22],orbit=-.55,twin=0,rise=0;const moos=[0,0,0];
+const waves=[0,1].map(()=>add(new THREE.RingGeometry(.93,1,40),mat(`void main(){${MV}vec4(position,1.);}`,`uniform vec3 ink;uniform float a;void main(){gl_FragColor=vec4(ink,a);}`,{ink:uInk,a:{value:0}},{transparent:true,depthWrite:false,side:THREE.DoubleSide}),2,herd[2].o));
+function fly(b,i,th,up,sc,late,m){const p=trick[i]>0?1-trick[i]/1.7:0,e=p*p*(3-2*p),t=T+i*2.7-late,R=6.3+(i===2?.9:0),bob=Math.sin(t*.8)*.16;
+ b.o.position.set(Math.sin(th)*R,3.45+.95*Math.cos(th)+bob+up+Math.sin(p*Math.PI)*.6,-Math.cos(th)*R);b.o.rotation.set(.1*Math.cos(t*.8)+e*TAU,Math.atan2(-Math.cos(th),-Math.sin(th)),-.16+.05*Math.sin(t*.55));
+ b.hot=lerp(b.hot,hover?.cow===i?1:0,.18);const s=sc*1.2*(1+.13*b.hot);b.o.scale.setScalar(Math.max(.001,s));b.u.t.value=t;b.u.m.value=m;b.u.hot.value=b.hot;b.glow.visible=!lite}
+function cows(dt){for(let i=0;i<3;i++){trick[i]=Math.max(0,trick[i]-dt);if(playing&&!still&&T>nextTrick[i]){trick[i]=1.7;nextTrick[i]=T+18+i*5+Math.random()*10}moos[i]=Math.max(0,moos[i]-dt)}
+ orbit+=dt*(playing?.055+.07*S.move:.035);twin=lerp(twin,+cowFx.dbl,.06);rise=lerp(rise,cowFx.pit*.11,.05);upCol=mixc(upCol,UP[cowFx.pit]||UP[0],.07);put(herd[1].u.col,upCol);
+ const on=mix.cow.on;herd.forEach((b,i)=>fly(b,i,orbit+i*TAU/3,i===1?rise:0,1,0,i===2?Math.sin(clamp(moos[2]/2.5)*Math.PI):0));twinB.o.visible=twin>.02;if(twin>.02)fly(twinB,0,orbit-.24,-.35,.84*twin,.9,0);
+ const q=moos[2]>0?1-moos[2]/2.5:0;waves.forEach((w,j)=>{const z=q*2.2-j*.45,a=q?clamp(z*3)*clamp((1.5-z)*1.2):0;w.visible=a>.01;if(w.visible){w.position.set(0,.05,-1.3-z*.55);w.scale.setScalar(.2+Math.max(0,z)*.4);w.material.uniforms.a.value=a*.8}})}
+
+/* ---------- pointing ---------- */
+const uReach={value:1};let hover=null;const dirOf=v=>({az:Math.atan2(v.x,-v.z),el:Math.asin(clamp(v.y,-1,1))});
+function pick(o,d){let best=null,bt=1e9;herd.forEach((b,i)=>{_a.copy(b.o.position).sub(o);const t=_a.dot(d);if(t>0&&t<bt&&_a.addScaledVector(d,-t).length()<.95+t*.03){bt=t;best={cow:i,k:'cow',t}}});if(best)return best;
+ const A=d.x*d.x+d.z*d.z,B=o.x*d.x+o.z*d.z;for(const n of['sub','drone','arp']){const R=RING[n].r,C=o.x*o.x+o.z*o.z-R*R;if(A<1e-5||C>0)continue;const t=(-B+Math.sqrt(B*B-A*C))/A,y=o.y+d.y*t,az=Math.atan2(o.x+d.x*t,-(o.z+d.z*t));if(y>0&&y<Math.max(.5,hillAt(n,az)))return{hill:n,k:n,t:t*.985}}
+ if(d.y<=.0)return null;_a.copy(moonAt).sub(o).normalize();if(_a.angleTo(d)<MR/MD*1.12)return{moon:1,k:'moon',t:MD-MR-1};return{sky:1,k:'space',t:46,...dirOf(d)}}
+const NAME={arp:'arp',drone:'drones',sub:'bass',space:'stardust',cow:'cows'};
+async function act(h){if(!playing)await start();if(!h)return;
+ if(h.moon){shuffle++;newTune(true);tell('new tune')}
+ else if(h.k==='cow'){const i=h.cow;if(!trick[i])trick[i]=1.7;if(i===0){cowFx.dbl=!cowFx.dbl;tell(cowFx.dbl?'arp doubled':'arp single')}else if(i===1){const o=Object.keys(STEPS).map(Number).filter(v=>v!==cowFx.pit);cowFx.pit=o[Math.random()*o.length|0];tell('arp '+STEPS[cowFx.pit])}else{E.herdMoo();tell('moooooo')}}
+ else if(h.hill){const n=h.hill;vary[n]++;range[n].v-={arp:260,sub:190,drone:150}[n];E.only(n);reshape();tell({arp:'new arp',sub:'new bass',drone:'new drones'}[n])}
+ else if(h.sky){const q=dirOf(_c.set(0,0,-1).applyQuaternion(headQ)),R=E.r;let n=0;const x=clamp(.5+Math.sin(h.az-q.az)*.5);E.r=()=>n++===1?x:R();E.blip(E.c.currentTime+.03);E.r=R;E.fx.pop();starAt(h.az,h.el)}}
+function newTune(strum){reskin();reshape();if(E&&playing)E.rearrange(strum)}
+function shaken(){if(!playing)return;shuffle++;newTune(false);E.jingle();moos[2]=.9;tell('new tune')}
+function louder(h,v){const k=h&&(h.moon?null:h.k);if(!k)return;mix[k].vol=clamp(mix[k].vol+v);mix[k].on=true;E?.setMix(.08);tell(NAME[k]+' '+Math.round(mix[k].vol*100)+' percent')}
+
+/* cowbells in your hands. Pull the trigger to point, shake them for a new tune */
+const bellG=(()=>{const b=new Beast,p=[[.001,.07],[.02,.068],[.027,.05],[.034,.01],[.043,-.035],[.047,-.04]].reverse().map(q=>new THREE.Vector2(...q));b.part(new THREE.LatheGeometry(p,18),new THREE.Matrix4().makeScale(1,1,.72));b.part(new THREE.TorusGeometry(.015,.0038,8,22),new THREE.Matrix4().makeTranslation(0,.083,0),1,0);b.egg(0,-.045,0,.012,.016,.012,1,0,[.05,0,.35,0]);return b.done()})();
+const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);scene.add(c);const u={t:uT,m:{value:0},hot:{value:0},col:U(),P:{value:Array.from({length:4},()=>new THREE.Vector4(0,9,0,0))}},m=fringe.clone();m.uniforms=u;m.side=THREE.DoubleSide;put(u.col,NEON[i?1:0]);const bell=add(bellG,m,0,c);bell.position.set(0,-.03,.03);add(bellG,mat(VS('.0022'),`uniform vec3 col;void main(){gl_FragColor=vec4(col,1.);}`,u,{side:THREE.BackSide}),0,bell);
+ const g=new THREE.CylinderGeometry(.0012,.003,1,5,1,true);g.rotateX(-Math.PI/2);g.translate(0,0,-.5);const ray=add(g,mat(`varying float z;void main(){z=-position.z;${MV}vec4(position,1.);}`,`uniform vec3 col;varying float z;void main(){gl_FragColor=vec4(col,(1.-z)*.75);}`,{col:u.col},{transparent:true,depthWrite:false}),4,c);ray.scale.z=1.6;
+ const dot=add(new THREE.SphereGeometry(1,10,8),mat(`void main(){${MV}vec4(position,1.);}`,`uniform vec3 col;void main(){gl_FragColor=vec4(col,1.);}`,{col:uInk},{depthTest:false,transparent:true}),5);dot.visible=false;c.visible=false;
+ const h={c,bell,ray,dot,src:null,hit:null,on:false,last:new V3,vel:new V3,hits:[],t0:0,latch:{}};
+ c.addEventListener('connected',e=>{h.src=e.data;h.on=e.data.targetRayMode!=='gaze';ray.visible=bell.visible=h.on;h.hits=[]});c.addEventListener('disconnected',()=>{h.on=false;h.src=null;dot.visible=false});
+ c.addEventListener('selectstart',()=>{aim(h);buzz(h,.5,30);act(h.hit)});c.addEventListener('squeezestart',()=>{buzz(h,.3,20);setInv(!inv)});return h});
+const buzz=(h,a,ms)=>{try{h.src?.gamepad?.hapticActuators?.[0]?.pulse(a,ms)}catch{}};
+const _o=new V3,_d=new V3,_q=new THREE.Quaternion;
+function aim(h){h.c.updateMatrixWorld(true);_o.setFromMatrixPosition(h.c.matrixWorld);_d.set(0,0,-1).applyQuaternion(h.c.getWorldQuaternion(_q)).normalize();h.hit=pick(_o,_d)}
+function handle(h,dt){if(!h.on){h.dot.visible=false;return 0}const was=h.hit;aim(h);if(h.hit&&h.hit.k!==was?.k&&h.hit.k!=='space')buzz(h,.12,8);h.dot.visible=!!h.hit;if(h.hit){h.dot.position.copy(_o).addScaledVector(_d,h.hit.t);h.dot.scale.setScalar(h.hit.t*.0055)}
+ // shaking: quick changes of direction
+ _a.copy(_o).sub(h.last).divideScalar(Math.max(dt,.005));h.last.copy(_o);const sp=_a.length(),now=performance.now();if(sp>.9&&sp<12&&h.vel.dot(_a)<0&&now-(h.hits.at(-1)||0)>60)h.hits.push(now);if(sp>.5)h.vel.copy(_a);h.hits=h.hits.filter(t=>now-t<900);h.bell.rotation.x=lerp(h.bell.rotation.x,clamp(_a.z*.5+_a.y*.3,-1,1),.2);
+ if(h.hits.length>=4&&now-h.t0>1800){h.t0=now;h.hits=[];buzz(h,.8,90);shaken()}
+ const g=h.src?.gamepad;if(g){const x=g.axes[2]||0,y=g.axes[3]||0,L=h.latch;if(Math.abs(x)>.75&&Math.abs(y)<.5){if(!L.x){L.x=1;setPal(pal+(x>0?1:-1));buzz(h,.3,20)}}else if(Math.abs(x)<.4)L.x=0;if(Math.abs(y)>.35&&Math.abs(x)<.5)louder(h.hit,-y*dt*.6);
+  for(const[b,f]of[[4,()=>playing?stop():start()],[5,()=>tell(Math.round(1/fps)+' frames')]]){const d=g.buttons[b]?.pressed;if(d&&!L[b])f();L[b]=d}}
+ return sp}
+
+/* ---------- colours, day and night ---------- */
+function setPal(n){palA=palB;palB=palette(n);palT=0;pal=n;tell(n?'new colours':'the first colours')}
+function setInv(v){inv=v;tell(S.sun>-.05?'good night':'good morning')}
+let tone=null,INK=CREAM,isDay=null,T=0,last=0,fps=1/72,slow=0;
+function harmony(lit){const pc=((playing&&E?.key)||rootOf())%12,md=MODES.indexOf((playing&&E?.m)||mood()),h=60+(pc*7%12)*30,yel=Math.max(0,1-Math.abs(h-100)/45),c=oklch(lerp(.8,.62+.16*yel,lit)+.012*md,lerp(.17,.215,lit),h+lerp(palA.rot,palB.rot,palT));tone=tone?mixc(tone,c,.03):c}
+
+/* ---------- sound ---------- */
+let timer=0,cowPan=null,arpPan=null;
+const tick=()=>{if(playing)E.run(E.c.currentTime+(document.hidden?2.6:.8))};
+async function start(){if(!E){E=new Engine(new(window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'}));
+  // the bull is heard from where he flies, the arp from where the moon stands
+  const pan=(b,m)=>{const p=E.c.createPanner();p.panningModel=m;p.rolloffFactor=0;E.b[b].disconnect(E.master);E.b[b].connect(p);p.connect(E.master);return p};cowPan=pan('cow','HRTF');arpPan=pan('arp','equalpower')}
+ E.c.resume();playing=true;E.t=Math.max(E.t,E.c.currentTime+.1);E.setMix(.2);E.master.gain.cancelScheduledValues(E.c.currentTime);E.master.gain.setTargetAtTime(.6,E.c.currentTime,.9);clearInterval(timer);timer=setInterval(tick,100);tick();began??=T;ui()}
+function stop(){playing=false;clearInterval(timer);E.master.gain.setTargetAtTime(0,E.c.currentTime,.35);setTimeout(()=>{if(!playing)E.c.suspend()},2200);ui()}
+let began=null;const headQ=new THREE.Quaternion,headL=new THREE.Quaternion,_iq=new THREE.Quaternion;
+function place(p,v){if(!p)return;_c.copy(v).applyQuaternion(_iq).normalize();const t=E.c.currentTime;if(p.positionX){p.positionX.setTargetAtTime(_c.x,t,.05);p.positionY.setTargetAtTime(_c.y,t,.05);p.positionZ.setTargetAtTime(_c.z,t,.05)}else p.setPosition(_c.x,_c.y,_c.z)}
+async function weather(){try{const[la,lo]=geo(),c=(await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&current=temperature_2m,weather_code,wind_speed_10m`)).json()).current,w=c.weather_code;live.temp=c.temperature_2m;live.wind=c.wind_speed_10m;live.sky=w>=95?'Storm':w>=71&&w<=77||w===85||w===86?'Snow':w>=51?'Rain':w>=45?'Fog':w>=2?'Clouds':'Clear'}catch{}}
+weather();setInterval(weather,9e5);
+
+/* ---------- looking without a headset ---------- */
+let yaw=0,tip=.2,drag=null,ptr=null;const view=$('view'),inXR=()=>renderer.xr.isPresenting;
+const ndc=e=>{const b=view.getBoundingClientRect();return new THREE.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2)},rc=new THREE.Raycaster();
+const under=e=>{rc.setFromCamera(ndc(e),camera);return pick(rc.ray.origin,rc.ray.direction)};
+view.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,tip,far:0};try{view.setPointerCapture(e.pointerId)}catch{}});
+view.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')ptr=e;if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=camera.fov*Math.PI/180/innerHeight;drag.far=Math.max(drag.far,Math.hypot(dx,dy));yaw=drag.yaw+dx*k;tip=clamp(drag.tip+dy*k,-1,1.35)});
+view.addEventListener('pointerup',e=>{const d=drag;drag=null;if(d&&d.far<8)act(under(e))});view.addEventListener('pointercancel',()=>drag=null);view.addEventListener('wheel',e=>{if(ptr)louder(under(ptr),-e.deltaY*.0004)},{passive:true});
+addEventListener('keydown',e=>{if(e.target.closest?.('button')&&(e.key===' '||e.key==='Enter'))return;const k={ArrowLeft:()=>yaw+=.12,ArrowRight:()=>yaw-=.12,ArrowUp:()=>tip=Math.min(1.35,tip+.1),ArrowDown:()=>tip=Math.max(-1,tip-.1),' ':()=>playing?stop():start(),n:()=>setInv(!inv),c:()=>setPal(pal+1)}[e.key];if(k){k();e.preventDefault()}});
+function size(){if(inXR())return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.8?82:68;camera.updateProjectionMatrix()}addEventListener('resize',size);size();
+
+/* ---------- every frame ---------- */
+readFeed();reskin();mU.k.value=1;reshape();let nF=0;
+function draw(ms){const dt=Math.min(.1,Math.max(.001,(ms-last)/1000));last=ms;T+=dt;uT.value=T%3600;fps=lerp(fps,dt,.03);nF++;
+ // if the headset cannot keep up, the faint things go first
+ if(inXR()&&T>4){slow=fps>1/58?slow+dt:Math.max(0,slow-dt);if(slow>3){if(!lite)lite=true;else aur[1].visible=false;slow=0}}
+ if(!inXR()){camera.rotation.set(tip,yaw,0,'YXZ')}camera.getWorldQuaternion(headQ);
+ const e=new THREE.Euler().setFromQuaternion(headQ,'YXZ'),k=1-Math.exp(-dt*1.4),deg=((-e.y*180/Math.PI)+720)%360,old=live.turn??deg;live.turn=(old+(((deg-old+540)%360)-180)*k+360)%360;live.lean=lerp(live.lean??0,clamp((e.x-.2)/.75,-1,1),k);live.side=lerp(live.side??0,clamp(-e.z/.6,-1,1),k);
+ const turnV=headQ.angleTo(headL)/dt;headL.copy(headQ);let hv=0;for(const h of hands)hv+=handle(h,dt);live.move=lerp(live.move??0,clamp(turnV*.22+hv*.3+.05),1-Math.exp(-dt*.7));
+ readFeed(1-Math.exp(-dt*1.9));
+ hover=inXR()?(hands.find(h=>h.on&&h.hit&&h.hit.k==='cow')||hands.find(h=>h.on&&h.hit))?.hit:ptr&&!drag?under(ptr):null;
+ if(E){if(playing&&nF%8===0)tick();E.fx.sort((a,b)=>a.t-b.t);while(E.fx.length&&E.fx[0].t<=E.c.currentTime){const f=E.fx.shift();if(!playing)continue;if(f.type==='space'){if(mix.space.on)starAt(-e.y+(f.x-.5)*1.5,.42+((f.x*7.3)%1)*.5,f.x<.5?-1:1)}else if(f.type==='sub')push('sub',75);else if(f.type==='arp'){pulse=1;push('arp',62)}else if(f.type==='chord')push('drone',52);else if(f.type==='flash')flash=1;else if(f.type==='moo')moos[2]=2.5}
+  if(playing&&nF%5===0){_iq.copy(headQ).invert();place(cowPan,_a.copy(herd[2].o.position).setY(herd[2].o.position.y-EYE));place(arpPan,_a.copy(moonAt))}}
+ pulse*=Math.exp(-dt*3.5);flash*=Math.exp(-dt*3);
+ const lit=clamp((S.sun+.1)/.12),grey={Clear:0,Clouds:0,Fog:.3,Rain:.18,Snow:.2,Storm:.4}[S.sky];if(palT<1)palT=Math.min(1,palT+dt*1.3);
+ const[c1,c2,hDrone,hSub,hArp,land0,acc]=skyCol(S.sun),g1=mixc([30,28,52],[214,206,226],lit);let A=mixc(c1,g1,grey),B=mixc(c2,mixc([92,84,140],[250,236,214],lit),grey);if(flash>.03){A=mixc(A,CREAM,flash*.3);B=mixc(B,CREAM,flash*.3)}
+ harmony(lit);INK=mixc(INK,lit>=.5?WINE:CREAM,.12);put(uInk,INK);put(uTone,tone);put(uA,A);put(uB,B);put(mU.dark,mixc([16,9,40],WINE,lit));uStar.value=lerp(uStar.value,.9*(1-lit*.85),.05);
+ const cA=apart(hDrone,B),cD=apart(hSub,cA),cS=apart(mixc(hArp,mixc(land0,CREAM,lit),.2),cD),cs={arp:cA,drone:cD,sub:cS},land=apart(land0,cS,.12);put(uLand,land);put(uGr,mixc(land,cS,.75));
+ for(const n in RING){const q=range[n],R=RING[n],d=Math.min(dt,.04);q.v+=(-R.k*q.p-R.c*q.v)*d;q.p+=q.v*d;q.h=lerp(q.h||.45,mix[n].on?.62+.55*mix[n].vol:.45,.06);R.u.a.value=R.a*q.h;R.u.p.value=q.p*R.ps;
+  lands[n].forEach((l,i)=>{l.forEach((v,j)=>l[j]=lerp(v,goal[n][i][j],.03));R.u.P.value[i].set(l[0],l[1],l[2],l[3]);R.u.Q.value[i]=l[4]});q.hot=lerp(q.hot,hover?.hill===n?1:0,.15);put(R.u.col,mixc(cs[n],CREAM,q.hot*.13))}
+ // moon and letters
+ mU.k.value=Math.min(1,mU.k.value+dt*.8);moon.rotation.y=T*.02;moon.scale.setScalar(1+.012*pulse+.03*(moonHot=lerp(moonHot,hover?.moon?1:0,.15)));
+ const w=wanted();if(w!==band){bandA=Math.max(0,bandA-dt*2.4);if(!bandA){band=w;lettering()}}else bandA=Math.min(1,bandA+dt*1.5);bU.a.value=bandA;bandO.rotateZ(-dt*.018);
+ // weather
+ const wind=clamp(S.wind/60);uWind.value=wind;uAur.value=lerp(uAur.value,mix.air.on&&playing&&lit<.6?mix.air.vol**.6*(.55+.4*wind+.5*grey)*1.1:0,.02);aur[0].visible=uAur.value>.01;put(uAu1,[80,255,190]);put(uAu2,tone);
+ rain.visible=S.sky==='Rain'||S.sky==='Storm';snow.visible=S.sky==='Snow';
+ uTi.value=lerp(uTi.value,began!=null&&T-began>14?0:1,.02);title.visible=began!=null&&uTi.value>.01;
+ drawShoots(dt);cows(dt);renderer.render(scene,camera)}
+let pulse=0,flash=0,moonHot=0;
+
+/* ---------- door ---------- */
+function ui(){$('pause').textContent=playing?'Pause':'Play'}
+$('pause').onclick=()=>playing?stop():start();
+const inside=()=>{document.body.classList.add('in')};
+$('look').onclick=()=>{inside();start()};
+let ses=null;async function enter(){try{const p=navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});start();ses=await p;
+  ses.addEventListener('end',()=>{ses=null;stop();size();document.body.classList.remove('in')});ses.addEventListener('visibilitychange',()=>{if(!E)return;ses?.visibilityState==='hidden'?E.c.suspend():playing&&E.c.resume()});
+  await renderer.xr.setSession(ses);began=T}catch(e){if(playing&&!ses)stop();$('say').textContent='VR did not start: '+(e.message||e)}}
+$('vr').onclick=enter;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!inXR()&&playing)stop()});
+if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){$('vr').hidden=false;$('look').classList.remove('main')}else none()}).catch(none);else none();
+function none(){$('say').textContent='Open this page in the browser of your headset for VR.'}
+renderer.setAnimationLoop(draw);ui();
+window.MOO={S,mix,get E(){return E},get playing(){return playing},hands,herd,cowFx,get shuffle(){return shuffle},get hover(){return hover},look(y,t){yaw=y;tip=t},live,set orbit(v){orbit=v},renderer,setInv,setPal,get fps(){return 1/fps}};
+
+</script>
+</body>
+</html>
