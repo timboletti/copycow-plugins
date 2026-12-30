@@ -25,7 +25,11 @@ file(GLOB_RECURSE BEADS_SOURCES ThirdParty/*.cc)
 add_library(moo_engine STATIC Source/dsp/Engine.cpp ${BEADS_SOURCES})
 target_include_directories(moo_engine PRIVATE ThirdParty)
 target_compile_definitions(moo_engine PRIVATE TEST) # selects the portable C++ paths in the original code
-target_compile_options(moo_engine PRIVATE -O3 -w)
+if(MSVC)        # Windows, also clang-cl: Release is /O2 there already
+  target_compile_options(moo_engine PRIVATE -w)
+else()
+  target_compile_options(moo_engine PRIVATE -O3 -w)
+endif()
 
 set(MOO_FORMATS VST3)
 if(APPLE)
