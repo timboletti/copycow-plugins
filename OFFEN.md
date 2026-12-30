@@ -80,13 +80,13 @@ Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cow
 Zwei kleine gebogene Pfeile im Display, im Code gezeichnet. Ein Preset oder ein Wurf mit RANDOM ist ein Schritt. Fertiger Baustein
 `history.h` aus `herd-again/Source`, nicht selbst nachbauen. Jedes Plugin ueberlegt, was bei ihm dazugehoert: Sequenzen, Kurven und
 Patchkabel muessen mit zurueck. Gibt es schon ein UNDO, nur pruefen, ob es alles abdeckt. Vor dem Einbau Tim ein Bild zeigen.
-Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.0.
+Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.1.
 
 Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot, tri-moo
 
 ## Pfeiltasten (wartet noch, nicht einbauen)
 
 Regler anklicken, dann Pfeil hoch und runter, mit Shift feiner. Baustein `arrowkeys.h`, Kit-Datei `BEDIENUNG.md`.
-Tim probiert es zuerst in HERD-AGAIN 1.11.0 in Ableton aus. Sagt er ja, kommt hier die Liste der Plugins hin.
+Tim probiert es zuerst in HERD-AGAIN 1.11.1 in Ableton aus. Sagt er ja, kommt hier die Liste der Plugins hin.
 
 Offen:

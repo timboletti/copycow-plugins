@@ -1,8 +1,8 @@
-COPYCOW HERD-AGAIN 1.11.0
+COPYCOW HERD-AGAIN 1.11.1
 You herd it twice
 
 INSTALLIEREN
-"CC HERD-AGAIN 1.11.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HERD-AGAIN 1.11.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 HERD-AGAIN steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,

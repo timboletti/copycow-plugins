@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.11.0 (2026-12-30)
+## 1.11.1 (2026-12-30)
 ### New
 - UNDO and REDO, the two small arrows at the top of the display. They cover knobs, switches, presets, RANDOM and MILK-SHAKE, up to 100 steps back
 - Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
