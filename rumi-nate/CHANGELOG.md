@@ -12,6 +12,7 @@
 - In MAP white means taken. Click again to let go, and the X clears only that modulator
 - The preset arrows sit side by side and stay put, so you can browse without moving the mouse
 - RANDOM has its own plate called LUCK
+- Stomach and knob values now show at the bottom centre of the display
 - Smaller screws, LOW CUT and HIGH CUT in one size, and a tidier look without the small print
 - Drag the corner of the window to resize it
 ### Fixed

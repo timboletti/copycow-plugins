@@ -236,10 +236,13 @@ struct RumiEditor::Xray : Screen
     }
     // Kleiner Schieber unten rechts im Display: haelt nur die Deko an
     static Rectangle<float> motionArea() { return { SW - 96.0f, 266, 84, 20 }; }
-    // Kopfzeile: links die Presets, ganz rechts UNDO und REDO, jeder Pfeil in seinem Kasten (Regel vom 30.12.2026)
+    // Kopfzeile: links die Presets, ganz rechts nur UNDO und REDO, jeder Pfeil in seinem Kasten (Regel vom 30.12.2026)
     void top (Graphics& g)
     {
-        const bool what = turnOver >= 0; header (g, turnBox (0).getX() - 18, what ? String (turnOver ? "REDO" : "UNDO") : String (kRoomNames[live.room]) + ", " + kRoomKinds[live.room]);
+        header (g, 0, {}); if (turnOver >= 0) text (g, turnOver ? "REDO" : "UNDO", turnBox (0).getX() - 18, 28, (turnOver ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24, 2);
+        // Unten in der Mitte: was man gerade dreht, sonst der Magen (Tim, 30.12.2026)
+        const float cx = SW * 0.5f; if (Time::getMillisecondCounter() < msgUntil) { const auto f = pixel (22); const float w = widthOf (f, msgA), all = w + 10 + widthOf (f, msgB); text (g, msgA, cx - all / 2, 282, rose, 22); text (g, msgB, cx - all / 2 + w + 10, 282, mint, 22); }
+        else text (g, String (kRoomNames[live.room]) + ", " + kRoomKinds[live.room], cx, 282, pale, 20, 1);
         for (int i = 0; i < 2; ++i)
         {
             const auto r = turnBox (i); const bool can = i ? proc.history.canRedo() : proc.history.canUndo(), hot = turnOver == i && can; const auto t = AffineTransform::scale (i ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
