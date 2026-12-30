@@ -1,8 +1,8 @@
-COPYCOW MOOCHLA 1.4.0
+COPYCOW MOOCHLA 1.4.1
 Moo from the west coast
 
 INSTALLIEREN
-"CC MOOCHLA 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOOCHLA 1.4.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, MOOCHLA steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -30,7 +30,7 @@ TONE       wie hell er anfaengt
 WOOD       oben wird er beim Ausklingen dunkler wie Holz, unten nur leiser
 
 BUBBLE
-SPEED      Tempo fuer LOOP und SEQ
+SPEED      Tempo fuer LOOP und SEQUENCER
 LOOP       wiederholt den letzten Ton, mit MIDI-Noten solange die Taste liegt
 CHEW       kaut jede Runde mehr, nach neun Runden faengt sie von vorn an
 SYNC       an: im Takt. Aus: frei, von einer Blase alle zwei Sekunden bis zum Schnarren
@@ -57,7 +57,7 @@ LEVEL      Lautstaerke. Presets und RANDOM lassen sie stehen
 IM DISPLAY
 Kuh        ziehen: seitlich TWIST, hoch FOLD. Schleudern bringt den Klang ins Wackeln, zu doll und
            sie faellt um. Anklicken hilft ihr auf
-SEQ        Ring-Sequencer. Punkt nach aussen ziehen: hoeher, anklicken: stumm, daneben malen: Melodie.
+SEQUENCER  die grosse Taste oben im Display oeffnet den Ring-Sequencer. Punkt nach aussen ziehen: hoeher, anklicken: stumm, daneben malen: Melodie.
            Laeuft mit dem Song. Tasten transponieren ihn dabei, C2 ist normal
 STEPS      3 bis 16. Krumme Zahlen wandern gegen den Takt
 START      wo der Ring anfaengt. Dieselbe Melodie, gegen den Takt verschoben
@@ -72,8 +72,8 @@ WAY        Klick zeigt alle acht Wege. FORWARD, BACK, PING PONG, DRUNK (zwei vor
            GROW (jede Runde ein Ton mehr) und SPIRAL (von aussen nach innen)
            Alle Schieber ziehen, Doppelklick stellt zurueck
 SCALE      Klick zeigt alle 16 Tonleitern
-Pfeile     hinter dem Presetnamen: UNDO und REDO, bis zu 100 Schritte
-DRAG MIDI  4 Takte in eine Spur ziehen. Danach SEQ ausschalten, sonst transponieren die Noten nur.
+Pfeile     ganz rechts oben: UNDO und REDO, bis zu 100 Schritte
+DRAG MIDI  4 Takte in eine Spur ziehen. Danach SEQUENCER ausschalten, sonst transponieren die Noten nur.
            Es kommt genau das heraus, was du hoerst, mit STRAY und MILK-SHAKE. Die Dateien liegen in Musik/COPYCOW/MOOCHLA
 COW        schickt die Kuh raus, dafuer sieht man die Welle ganz
 Presets    < und > blaettern, Klick auf den Namen oeffnet alle 86. Jedes bringt Kabel und Folge mit
@@ -81,7 +81,7 @@ Presets    < und > blaettern, Klick auf den Namen oeffnet alle 86. Jedes bringt 
 MILK-SHAKE
 MOD unten rechts klappt die Schublade auf: acht Modulatoren, die Regler fuer dich bewegen.
 MAP anklicken, dann das, was sich bewegen soll: Schieber, Regler, die Staerke der Kabel oder die
-Schieber am Ring (dafuer SEQ einschalten). Was er schon bewegt, leuchtet weiss. Noch einmal anklicken
+Schieber am Ring (dafuer SEQUENCER einschalten). Was er schon bewegt, leuchtet weiss. Noch einmal anklicken
 laesst es wieder los, mit Shift kommen weitere dazu. Leeren: das X neben MAP oder CLEAR im
 Display fuer einen Modulator, der Knopf CLEAR unten fuer alle acht. DEPTH sagt wie weit, RATE wie schnell. SYNC laeuft mit dem
 Song, FREE nicht. Leichtes Zittern: MAP auf TUNE, FREE, etwa 5 Hz und nur 1 bis 3 % DEPTH.

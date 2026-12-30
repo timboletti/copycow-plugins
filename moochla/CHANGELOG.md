@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 (2026-12-31)
+### Changed
+- The sequencer is easier to find: a big SEQUENCER button at the top of the display, right above the place where the ring opens. It replaces the small SEQ switch in the corner
+- UNDO and REDO are bigger, each in its own box, and sit at the top right, away from the presets
+
 ## 1.4.0 (2026-12-30)
 ### New
 - MILK-SHAKE shows clearly what a modulator already moves: while you use MAP it glows white, everything else stays green. The modulator you are working on is framed in white too
