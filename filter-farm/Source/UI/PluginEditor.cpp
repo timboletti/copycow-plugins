@@ -8,8 +8,8 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
         content.addAndMakeVisible (c);
 
     for (auto* c : std::initializer_list<juce::Component*> {
-            &prev, &presetBox, &next, &save, &open, &undo, &redo, &toA, &toB, &hqButton,
-            &division, &feel, &direction, &startFrom, &transition, &restMode, &character, &grid,
+            &prev, &presetBox, &next, &save, &open, &undo, &redo, &toA, &toB, &quality,
+            &stepLength, &direction, &startFrom, &transition, &restMode, &character, &grid,
             &editA, &editB, &copyAB, &swapAB, &rndStyle, &seedBox, &seedLock, &followBox })
         content.addAndMakeVisible (c);
     content.addChildComponent (browser);
@@ -24,7 +24,7 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
         juce::String text;
         if (auto* k = dynamic_cast<Knob*> (&c))        { k->place (x, y, r); knobs.push_back (k); k->onTypeValue = [this] (Knob& n) { typeValue (n); }; text = k->printed; }
         if (auto* b = dynamic_cast<PushButton*> (&c))  { b->place (x, y, r); pushButtons.push_back (b); text = b->printed; }
-        if (auto* l = dynamic_cast<LeverSwitch*> (&c)) { l->place (x, y); levers.push_back (l); text = l->printed; }
+        if (auto* l = dynamic_cast<LeverSwitch*> (&c)) { l->place (x, y); levers.push_back (l); text = l->printed; if (l->printedAbove.isNotEmpty()) prints.push_back ({ l->printedAbove, x, 2 * y - labelY - 1, labelSize, labelWidth }); }
         if (&c != &freeRate) prints.push_back ({ text, x, labelY, labelSize, labelWidth });      // shares its place with stepRate
     };
     const auto clock = [] (int i) { return 72.0f + 91.0f * (float) i; };
@@ -46,11 +46,11 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
 
     // ---- host parameters
     const std::pair<Knob*, const char*> knobIds[] = {
-        { &freeRate, "freeRate" }, { &stepRate, "division" }, { &swing, "swing" }, { &length, "length" }, { &glide, "glide" }, { &release, "release" },
+        { &freeRate, "freeRate" }, { &stepRate, "stepLength" }, { &swing, "swing" }, { &length, "length" }, { &glide, "glide" }, { &release, "release" },
         { &morph, "morph" }, { &cutOff, "cutoffOffset" }, { &resOff, "resOffset" }, { &drvOff, "driveOffset" },
         { &input, "input" }, { &output, "output" }, { &mix, "mix" } };
     for (const auto& [k, id] : knobIds) k->attach (p, id);
-    division.attach (p, "division"); feel.attach (p, "feel"); direction.attach (p, "direction"); startFrom.attach (p, "restart");
+    stepLength.attach (p, "stepLength"); direction.attach (p, "direction"); startFrom.attach (p, "restart");
     transition.attach (p, "transition"); restMode.attach (p, "rest"); character.attach (p, "character");
     links.push_back (std::make_unique<ButtonLink> (p, "run", run, false));
     links.push_back (std::make_unique<ButtonLink> (p, "skipMuted", skipMuted, false));
@@ -78,12 +78,13 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
             { if (safe != nullptr && c.getResult().existsAsFile()) safe->proc.presets.loadFile (c.getResult()); });
     };
     open.setTooltip ("Opens a preset file from your disk.");
-    undo.onClick = [this] { proc.undo(); };  undo.setTooltip ("Takes back the last change to pattern A or B.");
-    redo.onClick = [this] { proc.redo(); };  redo.setTooltip ("Brings back the change you just undid.");
+    undo.onClick = [this] { const auto what = proc.undo(); say ("UNDO", what.isEmpty() ? juce::String ("NOTHING LEFT") : what); };
+    redo.onClick = [this] { const auto what = proc.redo(); say ("REDO", what.isEmpty() ? juce::String ("NOTHING LEFT") : what); };
     toA.onClick = [this] { setMorph (0.0f); };    toA.setTooltip ("You hear pattern A only. Turns MORPH all the way left.");
     toB.onClick = [this] { setMorph (100.0f); };  toB.setTooltip ("You hear pattern B only. Turns MORPH all the way right.");
-    links.push_back (std::make_unique<ButtonLink> (p, "hq", hqButton, false));
-    hqButton.setTooltip ("Cleaner highs and a richer ladder filter. Needs more CPU. Presets leave it as it is.");
+    links.push_back (std::make_unique<ButtonLink> (p, "hq", quality, false));
+    quality.onStateChange = [this, was = quality.getToggleState()]() mutable
+    { const bool now = quality.getToggleState(); if (now != was) { was = now; say (QualityField::word (now), QualityField::meaning (now)); } };
     reset.onClick = [this] { proc.engine.requestReset(); };
 
     // ---- selected step
@@ -92,7 +93,7 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
         k.setRange (field == &fs::Step::gate ? 5.0 : 0.0, 100.0, 0.1);
         k.setDoubleClickReturnValue (true, def);
         k.textFromValueFunction = [] (double v) { return juce::String (juce::roundToInt (v)) + " %"; };
-        k.onDragStart = [this] { proc.pushUndo(); };
+        k.onDragStart = [this] { };
         k.onDragEnd = [this] { proc.patternChanged(); };
         k.onValueChange = [this, &k, field] { editStep ([&] (fs::Step& s) { s.*field = (float) k.getValue() * 0.01f; }); };
     };
@@ -112,9 +113,9 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     editA.onClick = [this] { proc.editPattern = 0; };
     editB.onClick = [this] { proc.editPattern = 1; };
     editA.setTooltip ("Shows pattern A for editing. MORPH decides what you hear."); editB.setTooltip ("Shows pattern B for editing. MORPH decides what you hear.");
-    copyAB.onClick = [this] { const int e = proc.editPattern; proc.pushUndo(); proc.patterns.set (1 - e, proc.patterns.get (e)); proc.patternChanged(); };
+    copyAB.onClick = [this] { const int e = proc.editPattern; proc.patterns.set (1 - e, proc.patterns.get (e)); proc.patternChanged(); };
     copyAB.setTooltip ("Copies the pattern you see over the other one.");
-    swapAB.onClick = [this] { const auto a = proc.patterns.get (0), b = proc.patterns.get (1); proc.pushUndo(); proc.patterns.set (0, b); proc.patterns.set (1, a); proc.patternChanged(); };
+    swapAB.onClick = [this] { const auto a = proc.patterns.get (0), b = proc.patterns.get (1); proc.patterns.set (0, b); proc.patterns.set (1, a); proc.patternChanged(); };
     swapAB.setTooltip ("Swaps patterns A and B.");
 
     // ---- mini display
@@ -122,8 +123,8 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     stepBack.onClick = [moveStep] { moveStep (-1); };  stepBack.setTooltip ("Previous step.");
     stepOn.onClick = [moveStep] { moveStep (1); };     stepOn.setTooltip ("Next step.");
     for (int t = 0; t < fs::kNumTypes; ++t) stepType.addItem (theme::typeName (t), t + 1);
-    stepType.onChange = [this] { proc.pushUndo(); editStep ([this] (fs::Step& s) { s.type = juce::jmax (0, stepType.getSelectedId() - 1); }); proc.patternChanged(); };
-    stepMute.onClick = [this] { proc.pushUndo(); editStep ([] (fs::Step& s) { s.enabled = ! s.enabled; }); proc.patternChanged(); };
+    stepType.onChange = [this] { editStep ([this] (fs::Step& s) { s.type = juce::jmax (0, stepType.getSelectedId() - 1); }); proc.patternChanged(); };
+    stepMute.onClick = [this] { editStep ([] (fs::Step& s) { s.enabled = ! s.enabled; }); proc.patternChanged(); };
     stepMute.setTooltip ("Switches this step on or off.");
 
     // ---- randomizer
@@ -174,6 +175,7 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     // ---- window size and MILKSHAKE
     content.addChildComponent (drawer);
     for (auto* k : drawer.knobs) { knobs.push_back (k); k->onTypeValue = [this] (Knob& n) { typeValue (n); }; }
+    for (auto* k : knobs) k->onArrow = [this] (Knob& n) { say (n.name, n.getTextFromValue (n.getValue())); };
     normalSize.setTitle ("Normal size"); normalSize.setTooltip ("Back to the normal window size.");
     for (auto* b : std::initializer_list<juce::Component*> { &smaller, &normalSize, &bigger, &modButton }) content.addAndMakeVisible (b);
     normalSize.setBounds (36, 856, 54, 34); smaller.place (108); bigger.place (140);
@@ -210,6 +212,13 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     applySize (saved > 0.0f ? saved : juce::jmin (theme::startScale, largestScale (drawer.isVisible())));
     startTimerHz (30);
     updates.attach (content, plaque, theme::screenArea, theme::lcd (20).getTypefacePtr(), "filter-farm", "FILTER-FARM", JucePlugin_VersionString);
+    hood.attach (content, plaque, theme::lcd (20).getTypefacePtr(), "FILTER-FARM", JucePlugin_VersionString, p.hood, [this] (const juce::String& name, const juce::String& value) { say (name, value); proc.patternChanged(); });
+    updates.useHood (hood);
+
+    // Keys belong to the DAW, only arrow up and down stay here. So a click on a button must not catch the space bar.
+    const std::function<void (juce::Component&)> leaveKeys = [&] (juce::Component& c) { for (auto* k : c.getChildren()) { if (dynamic_cast<juce::Button*> (k) || dynamic_cast<Knob*> (k)) k->setMouseClickGrabsKeyboardFocus (false); else leaveKeys (*k); } };
+    leaveKeys (content);
+    arrows.attach (*this);
 }
 
 FilterFarmEditor::~FilterFarmEditor() { stopTimer(); setLookAndFeel (nullptr); }
@@ -251,7 +260,7 @@ void FilterFarmEditor::stepSize (int way)
     if (way < 0) { for (int v : steps) if (v < now - 1) size = v; }
     scaleBeforeOpen = 0.0f;
     applySize ((float) size / 100.0f);
-    message = juce::String (size) + " %"; messageTicks = 45;
+    say ("Size", juce::String (size) + " %");
 }
 
 void FilterFarmEditor::startMapping (int m)
@@ -397,7 +406,7 @@ void FilterFarmEditor::updateEnablement()
     const auto v = [this] (const char* id) { return juce::roundToInt (proc.apvts.getRawParameterValue (id)->load()); };
     const bool free = v ("sync") == 1;
     freeRate.setVisible (free); stepRate.setVisible (! free);
-    for (auto* f : { &division, &feel, &startFrom }) { f->setEnabled (! free); f->setAlpha (free ? 0.35f : 1.0f); }
+    for (auto* f : { &stepLength, &startFrom }) { f->setEnabled (! free); f->setAlpha (free ? 0.35f : 1.0f); }
     glide.setEnabled (v ("transition") != 0);
     release.setEnabled (v ("rest") != 2);
     const bool off = v ("bypass") == 1;
@@ -409,8 +418,9 @@ void FilterFarmEditor::updateStatus()
 {
     juce::String n, val;
     for (auto* k : knobs) if (k->isVisible() && k->isMouseOverOrDragging()) { n = k->name; val = k->getTextFromValue (k->getValue()); }
-    for (auto* b : levers) if (b->isMouseOver()) { n = b->getTitle(); val = b->getToggleState() ? "on" : "off"; }
-    if (messageTicks > 0) { --messageTicks; n = "Size"; val = message; }
+    for (auto* b : levers) if (b->isMouseOver()) { n = b->getTitle(); val = b->getToggleState() ? "on" : "off"; if (b->printedAbove.isNotEmpty()) { n = "CLOCK"; val = b->getToggleState() ? b->printedAbove : b->printed; } }
+    for (auto* b : { &undo, &redo }) if (b->isMouseOver()) { n = b->getName(); val = {}; }
+    if (messageTicks > 0) { --messageTicks; n = messageName; val = message; }
     if (n.isEmpty())
     {
         const auto& d = proc.engine.display;
@@ -438,7 +448,7 @@ void FilterFarmEditor::timerCallback()
     editA.setToggleState (proc.editPattern == 0, juce::dontSendNotification);
     editB.setToggleState (proc.editPattern == 1, juce::dontSendNotification);
     copyAB.setButtonText (proc.editPattern == 0 ? "COPY > B" : "COPY > A");
-    undo.setEnabled (proc.canUndo()); redo.setEnabled (proc.canRedo());
+    undo.setLit (proc.history.canUndo()); redo.setLit (proc.history.canRedo());
     rndStyle.setSelectedId (proc.randomStyle + 1, juce::dontSendNotification);
     if (! rndAmount.isMouseButtonDown()) rndAmount.setValue (proc.randomAmount * 100.0, juce::dontSendNotification);
     if (! seedBox.isBeingEdited()) seedBox.setText (juce::String (proc.seed.load()), juce::dontSendNotification);
@@ -471,12 +481,12 @@ void FilterFarmEditor::layout()
 
     int x = left;
     const auto put = [&] (juce::Component& c, int w, int gap) { c.setBounds (x, 135, w, h); x += w + gap; };
-    put (prev, 24, 4); put (presetBox, 240, 4); put (next, 24, 14);
+    put (prev, 24, 2); put (next, 24, 6); put (presetBox, 240, 8);          // the arrows stay together, the name may be as long as it likes
     for (auto* b : { &save, &open }) put (*b, textW (*b), 4);
-    x += 10; for (auto* b : { &undo, &redo }) put (*b, textW (*b), 4);
     x += 10; for (auto* b : { &toA, &toB }) put (*b, textW (*b), 4);
-    x += 10; put (hqButton, textW (hqButton), 4);
-    statusArea = { left + width - 250, 135, 250, h };
+    x += 10; put (quality, 114, 4);
+    undo.setBounds (left + width - 76, 135, 36, 24); redo.setBounds (left + width - 36, 135, 36, 24);     // far from the presets
+    statusArea = { left + width - 94 - 262, 135, 262, h };
     valueEntry.setBounds (statusArea);
 
     // Lines of fields share the leftover space evenly.
@@ -489,7 +499,7 @@ void FilterFarmEditor::layout()
     };
     const auto f = [] (Field& c) { return std::pair<juce::Component*, int> { &c, c.idealWidth() }; };
     const auto b = [&] (juce::TextButton& c) { return std::pair<juce::Component*, int> { &c, textW (c) }; };
-    line (161, { f (division), f (feel), f (direction), f (startFrom), f (transition), f (restMode), f (character) });
+    line (161, { f (stepLength), f (direction), f (startFrom), f (transition), f (restMode), f (character) });
     line (422, { b (editA), b (editB), b (copyAB), b (swapAB), f (rndStyle), { &seedBox, 84 }, b (seedLock), { &followBox, 116 } });
 }
 

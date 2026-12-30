@@ -1,4 +1,4 @@
-# COPYCOW FILTER-FARM 1.13
+# COPYCOW FILTER-FARM 1.14
 
 **Cultivate Your Groove**
 
@@ -33,12 +33,12 @@ Manual install: copy the `.vst3` to `/Library/Audio/Plug-Ins/VST3` and the `.com
 
 ## Quick guide
 
-Everything that has a value is shown on the display. Point at a knob to see its value at the top right. Drag to turn it, double-click to reset it, right-click to type a value.
+Everything that has a value is shown on the display. Point at a knob to see its value at the top right. Drag to turn it, double-click to reset it, right-click to type a value. Or click it and use the up and down arrow keys, with Shift for finer steps; the chosen knob glows red.
 
 | Area | What it does |
 | --- | --- |
 | Step grid (display) | Drag to change a value, sweep sideways to draw across steps. Click the number to switch a step on or off. Click the type to choose a filter. Double-click resets a value. Right-click to copy, paste, shift, or apply a value to all steps. |
-| Pink and cyan text (display) | Click to choose: step length, feel, direction, transition, filter character and so on |
+| Pink and cyan text (display) | Click to choose: step length (31 values from 8 bars to 1/64, T is a triplet, D is dotted), direction, transition, filter character and so on |
 | Milk bottles | One for each step. The milk stands as high as the cutoff and shakes when the step plays. Resonance makes bubbles, drive makes strawberry milk, a muted step is an empty bottle. |
 | MILK | Turns the bottles off. The cutoff then runs through the bar as one line. Steps, position and values stay, and so does the sound. Saved with the project, new instances start with your last choice. |
 | Level display | IN after the Input knob, OUT at the end. One bar is 2 dB, pink starts at 0 dB. |
@@ -47,7 +47,7 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 | Off Steps | What you hear when a step is off, skipped by probability, or its gate has closed: **Dry**, **Silence** or **Hold** (filter stays where it was, gates are ignored) |
 | Start | **Song Position** keeps the pattern locked to the bars. **Step 1 On Play** begins at step 1 when you press play and runs on through loops. |
 | Transition, Glide time | Instant, Smooth (eased, up to half a step) or Glide (straight line, up to the whole step) |
-| Host Sync | Up: follows the song, and Rate sets the step length. Down: runs freely, and Rate sets the speed. |
+| Host Sync / Free | Lever up: follows the song, and Rate sets the step length. Down: runs freely, and Rate sets the speed. |
 | Edit A / Edit B | Chooses the pattern you see. **Morph** decides which one you hear. |
 | Randomize, Amount | One button for new patterns. Choose a style on the display, or let **Surprise Me** decide. Amount 100 %: completely new. Lower: your pattern stays and is varied. Each result gets its own name, which Save suggests as the preset name. |
 | Mini display | The step that the knobs below it edit: number, pattern, filter type, on or muted. The arrows move to the next step. |
@@ -56,18 +56,22 @@ Everything that has a value is shown on the display. Point at a knob to see its 
 | MOD | Opens **MILK-SHAKE**, the modulation section on the right |
 | - SIZE + | Window size. New instances open at 90 % (1116 x 812); a click on the word returns to it. The size is saved with the project. |
 | Seed, Lock | The same seed and style always give the same pattern. Lock keeps the seed. |
-| HQ | Finer sound, see below. Off in new instances and old projects. Presets leave it alone. |
+| Quality | WHOLE is the normal sound, CREAM the finest, see below. New instances start with WHOLE. Presets leave it alone. |
+| Curved arrows | At the top right of the display: UNDO and REDO for knobs, steps, presets, Randomize and MILK-SHAKE, 100 steps. |
+| COPYCOW badge | Point at it: below is a small board with name and version, a switch (CLEAN, ANALOG, BARN FIND) and NOISE. Saved with the project, not in presets. |
 | Safety | On from the start. Rounds off peaks above 0 dB. Its lamp glows while it is on and flashes when it catches one. |
 | All steps | Cutoff, Resonance and Drive move all steps together. Made for automation. |
 
-### HQ
+### Quality: CREAM
+
+Called HQ up to 1.13. The parameter is still `hq`: off is WHOLE, on is CREAM.
 
 - The filter runs at 352.8 kHz or more: 8x oversampling at 44.1 and 48 kHz, 4x at 88.2 and 96 kHz, 2x at 176.4 and 192 kHz.
 - The ladder saturates in each of its four stages (after Huovilainen, DAFx 2004). Its coefficients are solved so that the resonance stays on the cutoff: in the tests the peak is at most 40 cents low, and closer near full resonance.
 - Resonance stops just below self-oscillation, so it always dies away.
 - Clean stays clean. Warm adds even harmonics, Acid has a sharp peak, thinner bass and an 18 dB slope, Grit clips hard. This works even with Drive at 0.
 - Loudness is matched to normal quality: over 140 presets the mean difference is 0.2 dB, the largest 2.2 dB.
-- Latency at 48 kHz: 65 samples instead of 49. Live compensates for it. HQ is not automatable, because switching changes the latency.
+- Latency at 48 kHz: 65 samples instead of 49. Live compensates for it. It is not automatable, because switching changes the latency.
 
 ### MILK-SHAKE
 
@@ -78,7 +82,8 @@ Eight modulators move the knobs for you. A cyan arc around a knob shows where it
 - **Target:** Cutoff, Resonance, Drive, Morph, Glide Time, Release, Mix, Output, Input, Rate, Swing, Length, and RATE and DEPTH of all eight modulators, its own included. Rate, Swing and Length change only between two steps. While Length moves, the pattern starts over with every bar.
 - **DEPTH:** middle = no effect.
 - **ON:** switches a modulator off and on. Its settings stay. If it has no effect yet, the click starts it at +40 %.
-- **MAP:** click it, then the knob that should move. Hold Shift to add more knobs. Esc or a click elsewhere cancels.
+- **MAP:** click it, then the knob that should move. Hold Shift to add more knobs. Esc or a click elsewhere cancels. White means it is being moved already, click it again to let go.
+- **X** next to MAP clears only this modulator.
 - **GRID:** all modulators (columns) and all targets (rows). Click a field to add it, drag up or down, double-click for 0.
 - **RANDOM** mixes a new shake, **CLEAR** turns everything off. The big RANDOMIZE button leaves MILK-SHAKE alone.
 
@@ -96,15 +101,30 @@ A red light next to the COPYCOW badge comes on when there is a newer version. Cl
 
 ## Not included or different from the brief
 
-- **Single step values are not host parameters.** That would add over 200 entries to Live's list. Automate Morph and the All Steps knobs instead. All 26 global controls (not HQ) and all MILK-SHAKE settings are automatable.
+- **Single step values are not host parameters.** That would add over 200 entries to Live's list. Automate Morph and the All Steps knobs instead. All global controls (not Quality) and all MILK-SHAKE settings are automatable.
 - **Randomize cannot be triggered by automation.** It is a button, and undoable.
 - **Character Generator and Stitch are part of Randomize** since version 1.1: the characters are styles, and Stitch is what happens when Amount is below 100 %. Limiting it to a section of steps was dropped.
-- **Undo covers patterns,** not global knobs or MILK-SHAKE.
 - **Copy protection, notarisation and a Windows build** were not requested and are not included.
+
+## CPU
+
+Checked once on 2026-12-30, percent of one core at 48 kHz, 256 samples, on the Linux test machine (`FilterFarmTests --cpu`):
+
+| | 1.13.0 | 1.14.0 |
+| --- | --- | --- |
+| WHOLE, start preset | 2.3 | 2.1 |
+| WHOLE, average over a third of the presets | 2.5 | 2.3 |
+| CREAM, start preset | 7.0 | 6.3 |
+
+The filter settings (`tan`, `exp`, `pow`) are only worked out while cutoff, resonance or drive move; every bit of the sound is the same as before. The rest is oversampling. WHOLE is far below 5 percent, so there is no SKIM. Nothing left to do here.
+
+## Step length
+
+`stepLength` (new in 1.14, version hint 5) holds the 31 values from `Source/Core/StepNotes.h`. The old parameters `division` and `feel` are no longer on the device, but they still work: when automation in an older project moves one of them, it takes over until `stepLength` is touched. Project files have `version="4"`; older ones and older presets are converted when they load. MILK-SHAKE on RATE halves and doubles the step as before.
 
 ## Testing
 
-161 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs all of them except the interface ones on a Mac, then checks the Audio Unit (`aufx Flfm Cpcw`) with Apple's `auval`. If anything fails, there is no installer.
+182 automated checks cover filter response, stability, host sync, loops, tempo changes, probability, click-free changes, generators, project recall, presets, memory use in the audio thread, modulation and the interface. They pass on Linux, as does pluginval at strictness level 5 on the Linux VST3. `scripts/build_mac.sh` runs all of them except the interface ones on a Mac, then checks the Audio Unit (`aufx Flfm Cpcw`) with Apple's `auval`. If anything fails, there is no installer.
 
 `FilterFarmTests --look folder` runs only the interface checks and saves screenshots. `FilterFarmTests --pictures folder` makes the pictures in `docs/screenshots`.
 
@@ -112,7 +132,7 @@ A red light next to the COPYCOW badge comes on when there is a newer version. Cl
 
 ## Design
 
-In the DAW and as a file the plugin is called `CC FILTER-FARM` (since 1.5.2; before that `COPYCOW FILTER-FARM`). Its plugin code, bundle ID and parameter IDs are unchanged, so older projects find it. Remove the old file, or the plugin shows up twice. Pointing at the plaque shows name and version.
+In the DAW and as a file the plugin is called `CC FILTER-FARM` (since 1.5.2; before that `COPYCOW FILTER-FARM`). Its plugin code, bundle ID and parameter IDs are unchanged, so older projects find it. Remove the old file, or the plugin shows up twice. Pointing at the plaque uncovers the board with name and version (`Source/UI/hood.h`, `hoodsound.h`, shared by all plugins, never changed here).
 
 The footer has SIZE (window size), LOOKS (1 painted metal, 2 wood, 3 cowhide with leather) and MOD (opens MILK-SHAKE). Look and window size are saved with the project, never in presets, and are not host parameters. Looks switch at once. New instances start with the last look. A missing or unknown look means metal.
 

@@ -15,7 +15,7 @@ public:
 
     void start (int m)
     {
-        mod = m; over = -1;
+        mod = m; over = -1; overClear = false;
         setVisible (m >= 0);
         if (m >= 0) { toFront (false); if (isShowing()) grabKeyboardFocus(); repaint(); }
     }
@@ -64,32 +64,50 @@ public:
             const bool own = t < fs::kNumOwnTargets;
             const float size = 2 * r + (own ? 12.0f : 3.0f);                             // the drawer has less room
             const auto ring = juce::Rectangle<float> (size, size).withCentre (c);
-            const auto colour = (have >> t) & 1 ? theme::yellow : theme::neonGlow;
-            if (t == over) { g.setColour (colour.withAlpha (0.2f)); g.fillEllipse (ring); }
-            g.setColour (colour.withAlpha (0.3f)); g.drawEllipse (ring, own ? 8.0f : 5.0f);
-            g.setColour (colour);                  g.drawEllipse (ring, t == over ? 4.0f : 2.5f);
+            const bool mine = (have >> t) & 1;                                           // white: this one is being moved already
+            const auto colour = mine ? juce::Colours::white : theme::neonGlow;
+            if (mine || t == over) { g.setColour (colour.withAlpha (mine ? 0.3f : 0.2f)); g.fillEllipse (ring); }
+            g.setColour (colour.withAlpha (mine ? 0.5f : 0.2f));                 g.drawEllipse (ring, (mine ? 11.0f : 6.0f) * (own ? 1.0f : 0.6f));
+            g.setColour (colour.withAlpha (mine || t == over ? 1.0f : 0.75f));   g.drawEllipse (ring, mine ? (own ? 4.5f : 3.5f) : t == over ? 4.0f : 2.0f);
         }
 
         auto line = theme::screenArea.toFloat().removeFromBottom (30.0f);
         g.setColour (theme::barDark); g.fillRect (line);
         line = line.reduced (14, 0);
         g.setFont (theme::lcd (20));
-        g.setColour (theme::yellow);   g.drawText ("MOD " + juce::String (mod + 1), line, juce::Justification::centredLeft, false);
-        g.setColour (theme::neon);     g.drawText (over >= 0 ? juce::String (fs::kTargetNames[over]) : juce::String ("CLICK THE KNOB IT SHOULD MOVE"), line.withTrimmedLeft (62), juce::Justification::centredLeft, false);
+        juce::String moved; int count = 0;
+        for (int t = 0; t < fs::kNumTargets; ++t) if (((have >> t) & 1) != 0 && ++count <= 3) moved << (moved.isEmpty() ? "MOVES " : ", ") << fs::kTargetNames[t];
+        if (count > 3) moved << " +" << (count - 3);
+        const bool taken = over >= 0 && ((have >> over) & 1) != 0;
+        g.setColour (juce::Colours::white); g.drawText ("MOD " + juce::String (mod + 1), line, juce::Justification::centredLeft, false);
+        g.setColour (taken || (over < 0 && count > 0) ? juce::Colours::white : theme::neon);
+        g.drawText (over >= 0 ? juce::String (fs::kTargetNames[over]) + (taken ? ", CLICK TO LET GO" : "") : count > 0 ? moved : juce::String ("CLICK THE KNOB IT SHOULD MOVE"), line.withTrimmedLeft (62), juce::Justification::centredLeft, false);
+        if (count > 0)
+        {
+            const auto c = clearArea();
+            g.setColour (overClear ? juce::Colours::white : theme::pinkText); g.fillRoundedRectangle (c, 4);
+            g.setColour (theme::screen); g.drawText ("CLEAR", c, juce::Justification::centred, false);
+            line.removeFromRight (c.getWidth() + 14);
+        }
         g.setColour (theme::pinkText); g.drawText ("SHIFT ADDS   ESC CANCELS", line, juce::Justification::centredRight, false);
     }
-    void mouseMove (const juce::MouseEvent& e) override { hover (targetAt (e.position)); }
+    void mouseMove (const juce::MouseEvent& e) override { const bool c = onClear (e.position); if (c != overClear) { overClear = c; repaint(); } hover (c ? -1 : targetAt (e.position), c); }
     void mouseExit (const juce::MouseEvent&) override   { hover (-1); }
     void mouseDown (const juce::MouseEvent& e) override
     {
+        if (onClear (e.position)) { overClear = false; proc.clearMod (mod); repaint(); return; }
         const int t = targetAt (e.position);
         const bool add = e.mods.isShiftDown();
+        if (t >= 0 && ((assigned() >> t) & 1) != 0) { proc.releaseTarget (mod, t); repaint(); return; }      // clicked again: let go, and stay here
         if (t >= 0) proc.assignTarget (mod, t, add);
         if (t < 0 || ! add) { if (onEnd) onEnd(); }
         else repaint();
     }
 
+    /** CLEAR at the end of the line, only while there is something to clear. */
+    static juce::Rectangle<float> clearArea() { return theme::screenArea.toFloat().removeFromBottom (30.0f).removeFromRight (76.0f).reduced (6, 5); }
 private:
+    bool onClear (juce::Point<float> p) const { return mod >= 0 && clearArea().expanded (4).contains (p) && assigned() != 0; }
     int assigned() const
     {
         const auto s = proc.modulation().slot[mod];
@@ -97,13 +115,14 @@ private:
         for (int t = 0; t < fs::kNumTargets; ++t) if (std::abs (milkshake::amount (s, t)) > 0.004f) bits |= 1 << t;
         return bits;
     }
-    void hover (int t)
+    void hover (int t, bool hand = false)
     {
-        if (t == over) return;
+        if (hand) setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        if (t == over) { if (! hand && t < 0) setMouseCursor (juce::MouseCursor::NormalCursor); return; }
         over = t;
-        setMouseCursor (t >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+        setMouseCursor (t >= 0 || hand ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
         repaint();
     }
     FilterFarmProcessor& proc;
-    int over = -1, shown = 0;
+    int over = -1, shown = 0; bool overClear = false;
 };

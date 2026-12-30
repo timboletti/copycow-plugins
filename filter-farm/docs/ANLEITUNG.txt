@@ -1,4 +1,4 @@
-COPYCOW FILTER-FARM 1.13.0
+COPYCOW FILTER-FARM 1.14.0
 Cultivate Your Groove
 
 16-Step-Filter-Sequencer als Effekt (VST3 und AU, macOS ab 11, Apple Silicon und
@@ -6,7 +6,7 @@ Intel). Jeder Step hat eigenen Cutoff, Resonanz, Filtertyp, Drive, Wahrscheinlic
 und Gate.
 
 INSTALLIEREN
-"CC FILTER-FARM 1.13.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC FILTER-FARM 1.14.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 FILTER-FARM steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
@@ -19,18 +19,25 @@ Presetname anklicken und aussuchen.
 REGLER BEDIENEN
 Hoch und runter ziehen. Doppelklick stellt zurueck, Rechtsklick tippt einen Wert ein.
 Der Wert des Reglers unter der Maus steht oben rechts im Display.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner. Der
+gewaehlte Regler leuchtet rot.
 
 
 DISPLAY, OBERE ZEILE
-< PRESET >        Name anklicken oeffnet die Liste mit den Presets, die Pfeile blaettern
+< > PRESET        Name anklicken oeffnet die Liste mit den Presets, die Pfeile blaettern
 SAVE / OPEN       eigenes Preset speichern / Presetdatei oeffnen
-UNDO / REDO       Aenderungen an Muster A und B zurueck und wieder vor
 HEAR A / HEAR B   dreht MORPH ganz auf Muster A oder B
+QUALITY           WHOLE ist der normale Klang. CREAM ist feiner (bis 1.13 hiess es HQ):
+                  8-fache Abtastung, und der Ladder-Filter saettigt in jeder Stufe. Clean,
+                  Warm, Acid und Grit klingen deutlich verschieden. Gleich laut, braucht aber
+                  mehr Rechenleistung. Presets lassen es stehen, das Projekt merkt es sich
 rechts            Spielposition oder der Wert unter der Maus
+Pfeile            ganz rechts, zwei gebogene: die letzte Aenderung zurueck oder wieder vor, bis
+                  zu 100 Schritte. Gilt fuer Regler, Steps, Presets, RANDOMIZE und MILK-SHAKE
 
 DISPLAY, ZWEITE ZEILE (anklicken und waehlen)
-STEP         Laenge eines Steps, 1/1 bis 1/32
-FEEL         Straight, Triplet (triolisch), Dotted (punktiert)
+STEP         Laenge eines Steps, 31 Werte von 8 Takten (8 BARS) bis 1/64.
+             T = triolisch, D = punktiert, dazu krumme wie 5/8 und 7/16
 DIRECTION    Forward, Reverse, Ping Pong, Random, Drunk (torkelt)
 START        Song Position: fest am Takt. Step 1 On Play: beginnt bei Step 1 und laeuft
              ueber Loops hinweg weiter, krumme Laengen verschieben sich dann
@@ -67,10 +74,6 @@ DISPLAY, UNTERE ZEILE
 EDIT A / EDIT B   welches Muster man sieht und bearbeitet
 COPY > B          kopiert das bearbeitete Muster auf das andere
 SWAP              tauscht A und B
-HQ                feinerer Klang: 8-fache Abtastung, und der Ladder-Filter saettigt in jeder
-                  Stufe. Clean, Warm, Acid und Grit klingen deutlich verschieden. Gleich laut
-                  wie ohne HQ, braucht aber mehr Rechenleistung. Bleibt beim Presetwechsel
-                  stehen und wird im Projekt gespeichert
 RANDOMIZE         Stil fuer den Knopf RANDOMIZE: Surprise Me, Subtle, Groove, Rhythmic,
                   Minimal, Hypnotic, Liquid, Acid, Broken, Industrial, Experimental, Chaos
 SEED / LOCK       gleiche Zahl und gleicher Stil ergeben immer dasselbe Muster, LOCK haelt
@@ -98,8 +101,9 @@ CUTOFF, RESONANCE, DRIVE, PROBABILITY, GATE   die Werte dieses Steps
 REGLER: CLOCK
 RUN           startet und stoppt den Sequencer
 RESET         macht die aktuelle Position zu Step 1
-HOST SYNC     oben: folgt dem Song. Unten: laeuft frei
-RATE          mit HOST SYNC die Steplaenge, sonst das Tempo in Steps pro Sekunde
+HOST SYNC     Hebel oben: folgt dem Song
+FREE          Hebel unten: laeuft frei
+RATE          mit HOST SYNC die Steplaenge, dasselbe wie STEP im Display. Mit FREE das Tempo in Steps pro Sekunde
 SWING         50 % = gerade, 75 % = am staerksten
 LENGTH        Zahl der Steps, 1 bis 16
 GLIDE TIME    Anteil des Steps, den der Uebergang dauert
@@ -117,9 +121,17 @@ FUSSZEILE
 SIZE - +      Fenstergroesse von 50 bis 150 %, Klick auf das Wort = 90 %
 LOOKS 1 2 3   Metall, Holz, Kuhfell
 MOD           klappt MILK-SHAKE nach rechts auf
-Zeigt man auf die Plakette oben rechts, erscheint die Version. Leuchtet daneben eine rote
+Leuchtet neben der Plakette eine rote
 Lampe, gibt es eine neuere: anklicken zeigt die Neuerungen. Nachgeschaut wird hoechstens
 einmal am Tag, Rechtsklick auf die Plakette schaltet das ab.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein wenig ungenau, wie gute alte Hardware
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Der Klang kommt dabei bis zu 18 ms spaeter
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Die Platine wird im Projekt gespeichert. Presets und RANDOMIZE lassen sie stehen.
 
 
 MILK-SHAKE, DIE MODULATION
@@ -141,11 +153,13 @@ DEPTH     Staerke, Mitte = keine Wirkung
 ON        schaltet den Modulator aus und ein, die Einstellungen bleiben. Hat er noch keine
           Wirkung, startet ihn der Klick mit +40 %
 MAP       anklicken, dann den Regler, der sich bewegen soll. Mit Umschalttaste kommen
-          weitere dazu, Esc oder ein Klick daneben bricht ab
+          weitere dazu, Esc oder ein Klick daneben bricht ab. Weiss = bewegt er schon,
+          noch einmal anklicken laesst los
+X         neben MAP: leert nur diesen Modulator
 GRID      Tabelle: Spalten sind die Modulatoren, Zeilen die Ziele. Feld anklicken = dazu,
           ziehen = Staerke, Doppelklick = 0
 RANDOM    mischt 2 bis 5 Modulatoren
-CLEAR     setzt alle Staerken auf 0
+CLEAR     leert alle acht
 Der grosse Knopf RANDOMIZE laesst MILK-SHAKE in Ruhe.
 
 
@@ -153,7 +167,6 @@ GUT ZU WISSEN
 Eigene Presets liegen in Library/Audio/Presets/COPYCOW/FILTER-FARM im Benutzerordner.
 Automatisieren in Ableton: am Geraet auf Konfigurieren klicken und den Regler bewegen.
 Einzelne Stepwerte lassen sich nicht automatisieren, dafuer MORPH und ALL STEPS nehmen.
-UNDO gilt fuer die Muster, nicht fuer Regler und MILK-SHAKE.
 Zeigt man kurz auf ein Bedienelement, steht dort auf Englisch, was es macht.
 Fenstergroesse, Look und MILK werden im Projekt gespeichert, nicht in Presets.
 

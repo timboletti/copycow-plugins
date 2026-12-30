@@ -3,6 +3,7 @@
 #include "Filter.h"
 #include "Sequencer.h"
 #include "ModTargets.h"
+#include "StepNotes.h"
 
 namespace fs
 {
@@ -14,7 +15,6 @@ struct EngineParams
 {
     bool run = true, freeRunning = false, restartOnPlay = false, skipMuted = false;
     float freeRateHz = 4.0f;
-    int   division = 4; double feel = 1.0;      // step length: 4 / 2^division beats, times feel
     SequencerSettings seq;
     Transition transition = Transition::Smooth;
     float glide = 0.5f;            // fraction of the step used for the transition
@@ -105,6 +105,8 @@ private:
     Voice glideFrom, base, target;      // step values before modulation
     float targetGate = 1.0f, gate = 1.0f, restDry = 1.0f;
     Voice smooth;                       // after modulation, de-clicked
+    /** The expensive part of the filter settings, kept while cutoff, resonance and drive stand still. */
+    struct Known { float cutoff = -1, maxHz = -1, resonance = -1, minK = -1, drive = -1, g = 0, k = 1, bpGain = 1, driveGain = 1, driveComp = 1; LadderTuning tuned { 0, 0 }; bool hq = false; } known;
     float effectiveMorph = 0.0f;
     float inGain = 1.0f, outGain = 1.0f, mix = 1.0f, bypassFade = 0.0f, safety = 1.0f;
 

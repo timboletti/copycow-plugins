@@ -7,6 +7,7 @@
 #include <functional>
 #include <map>
 #include <set>
+#include <ctime>
 #include <thread>
 
 static thread_local bool watchHeap = false;
@@ -133,7 +134,7 @@ static void testFilter()
     for (double sr : { 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 })
         for (int c = 0; c < 4; ++c)
         {
-            Rig r (sr, 300); r.set ("character", (float) c); r.set ("division", 5); r.set ("safety", 0); r.set ("transition", (float) (c % 3));
+            Rig r (sr, 300); r.set ("character", (float) c); r.set ("stepLength", 27); r.set ("safety", 0); r.set ("transition", (float) (c % 3));
             r.p.patterns.set (0, fs::randomize (fs::RandomStyle::Chaotic, (uint64_t) c + 1));
             r.set ("resOffset", 100); { auto m = r.p.modulation(); m.slot[3].target = fs::mtCutoff; m.slot[3].depth = 1; m.slot[3].sync = false; m.slot[3].rate = 0.95f; m.slot[4].shape = milkshake::Follow; m.slot[4].target = fs::mtDrive; m.slot[4].depth = 1; r.p.setModulation (m); }
             auto b = noise (sr, 2.0, 4.0f); r.run (b); ok &= finite (b); worst = std::max (worst, b.getMagnitude (0, b.getNumSamples()));
@@ -225,9 +226,23 @@ static void testSequencer()
     { auto r = rig(); r->host.playing = false; r->set ("sync", 1); r->set ("freeRate", 10); auto v = stepsHeard (*r, 1.02); check (v.size() >= 10 && v.size() <= 11, "Free mode runs without transport (10 Hz: " + juce::String ((int) v.size()) + " steps per second)"); }
     { auto r = rig(); r->set ("run", 0); auto v = stepsHeard (*r, 0.5); check (v.size() == 1, "Run off stops the sequencer"); }
     { auto r = rig(); stepsHeard (*r, 0.7); r->p.engine.requestReset(); auto v = stepsHeard (*r, 0.01); check (v[0] == 0, "Reset makes the current position step 1"); }
-    for (auto [d, f, expect] : { std::tuple { 2, 0, 1.0 }, { 3, 1, 1.0 / 3 }, { 3, 2, 0.75 }, { 5, 0, 0.125 }, { 0, 0, 4.0 } })
-    { auto r = rig(); r->host.bpm = 960; r->set ("division", (float) d); r->set ("feel", (float) f); auto v = stepsHeard (*r, 0.5 * expect / 1.0 + 0.002);
-      check (v.size() == 9, "Division " + juce::String (expect, 3) + " beats per step"); }
+    for (int note = 0; note < fs::kNumStepNotes; ++note)
+    {
+        const double expect = fs::kStepBeats[note]; auto r = rig(); r->host.bpm = expect > 1 ? 1900 : 480; r->set ("stepLength", (float) note); const auto v = stepsHeard (*r, 8 * expect * 60 / r->host.bpm + 0.002);
+        if (v.size() != 9 || note % 6 == 0) check (v.size() == 9, juce::String ("Step length ") + fs::kStepNames[note] + ": " + juce::String (expect, 3) + " beats");
+    }
+    {   // automation of DIVISION and FEEL in a project from before 1.14
+        bool all = true, rate = true; for (int d = 0; d < 6; ++d) for (int f = 0; f < 3; ++f)
+        {
+            const double expect = fs::oldStepBeats (d, f); all &= std::abs (fs::kStepBeats[fs::stepNoteFor (expect)] - expect) < 1e-12;
+            for (int o = -100; o <= 100; ++o) { const float off = (float) o * 0.01f; const int v = (int) std::lround (juce::jlimit (0.0f, 1.0f, (float) d / 5.0f + off) * 5.0f); rate &= fs::shakenStep (expect, off) == fs::oldStepBeats (v, f); }
+        }
+        check (all, "Every step length of 1.13 is in the new list, bit for bit"); check (rate, "MILK-SHAKE on RATE lands on the same steps as in 1.13");
+        auto r = rig(); r->host.bpm = 480; r->set ("stepLength", 24); stepsHeard (*r, 0.01); r->set ("division", 3); r->set ("feel", 1); const auto v = stepsHeard (*r, 8.0 / 3 * 60 / 480 + 0.002); r->set ("stepLength", 17); const auto w = stepsHeard (*r, 8 * 60.0 / 480 + 0.002);
+        check (v.size() == 9 && w.size() == 9, "Old automation of DIVISION and FEEL still works, STEP takes over when it is touched");
+        Rig a; auto xml = a.p.toXml (false); xml->setAttribute ("version", 3); auto* q = xml->getChildByName ("PARAMS"); q->removeAttribute ("stepLength"); q->setAttribute ("division", 2); q->setAttribute ("feel", 2); Rig b; b.p.fromXml (*xml, false); Rig c; c.p.fromXml (*xml, true);
+        const auto note = [] (Rig& x) { return juce::String (fs::kStepNames[(int) x.p.apvts.getRawParameterValue ("stepLength")->load()]); }; check (note (b) == "1/4D" && note (c) == "1/4D", "Projects and presets from 1.13 open with the right step length");
+    }
 
     // Skip muted steps
     const auto mute = [] (Rig& r, std::initializer_list<int> off) { for (int pat = 0; pat < 2; ++pat) for (int i : off) { auto st = r.p.patterns.get (pat, i - 1); st.enabled = false; r.p.patterns.set (pat, i - 1, st); } };
@@ -368,7 +383,7 @@ static void testNewTargets()
     struct Heard { double at; int step; };
     const auto listen = [] (int target, int shape, float beats, float depth, int block, bool free = false, bool extraDice = false)
     {
-        Rig r (48000, block); fs::Step st; r.flat (st); r.set ("division", 4); r.set ("length", target == fs::mtLength ? 9 : 16); r.set ("sync", free ? 1.0f : 0.0f); r.set ("freeRate", 8);
+        Rig r (48000, block); fs::Step st; r.flat (st); r.set ("stepLength", 24); r.set ("length", target == fs::mtLength ? 9 : 16); r.set ("sync", free ? 1.0f : 0.0f); r.set ("freeRate", 8);
         auto s = r.p.modulation(); s.slot[0].target = target; s.slot[0].shape = shape; s.slot[0].rate = rateForBeats (beats); s.slot[0].depth = depth; if (extraDice) s.slot[0].shape = Dice;
         r.p.setModulation (s); r.restart(); r.host.ppq = 0; std::vector<Heard> v; int last = -1; Buf q (2, block); juce::MidiBuffer m;
         for (int k = 0; k * block < 48000 * 16; ++k) { q.clear(); r.p.processBlock (q, m); const int now = r.p.engine.display.step; if (now != last) v.push_back ({ r.host.ppq, last = now }); r.host.ppq += block * 120 / (60 * 48000.0); }
@@ -441,7 +456,41 @@ static void testState()
     }
     check (bad.isEmpty(), "Every preset sounds, on A and on B; level on drums " + juce::String (lo, 1) + " to " + juce::String (hi, 1) + " dB. " + bad.joinIntoString (", "));
     { const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("fs test.filterfarm"); Rig s; s.p.presets.load (3); s.set ("glide", 33); check (s.p.presets.save (f), "User preset saved"); Rig t; check (t.p.presets.loadFile (f) && near (s.p.patterns.get (0), t.p.patterns.get (0)) && std::abs (t.p.apvts.getRawParameterValue ("glide")->load() - 33) < 0.01f, "User preset loads back identically"); f.deleteFile(); }
-    { Rig u; const auto before = u.p.patterns.get (0); u.p.randomizePattern(); const auto after = u.p.patterns.get (0); u.p.undo(); const bool x = u.p.patterns.get (0) == before; u.p.redo(); check (x && u.p.patterns.get (0) == after && ! (after == before), "Undo and redo"); }
+    {   // UNDO and REDO
+        const auto wait = [] { juce::MessageManager::getInstance()->runDispatchLoopUntil (450); };
+        Rig u; const auto all = [&u] { juce::String t; for (auto* q : u.p.getParameters()) t << q->getValue() << " "; for (int k = 0; k < 32; ++k) { const auto x = u.p.patterns.get (k / 16, k % 16); t << x.cutoff << x.type << (int) x.enabled << " "; } return t + u.p.presets.currentName() + juce::String (u.p.hood.mode.load()); };
+        const auto turn = [&u] (const char* id, float v) { auto* q = u.p.apvts.getParameter (id); q->beginChangeGesture(); q->setValueNotifyingHost (q->convertTo0to1 (v)); q->endChangeGesture(); };
+        wait(); u.p.history.reset(); const bool empty = ! u.p.history.canUndo() && ! u.p.history.canRedo(); std::vector<juce::String> was { all() };
+        u.p.presets.load (12); wait(); was.push_back (all()); u.p.randomizePattern(); wait(); was.push_back (all()); turn ("mix", 40); wait(); was.push_back (all()); u.p.setModulation (fs::randomModulation (8)); wait(); was.push_back (all()); u.p.hood.mode = 2; u.p.patternChanged(); wait(); was.push_back (all());
+        bool back = empty, forth = true; juce::StringArray names; for (int k = 4; k >= 0; --k) { names.add (u.p.undo()); back &= all() == was[(size_t) k]; } back &= ! u.p.history.canUndo() && u.p.undo().isEmpty(); for (int k = 1; k < 6; ++k) { u.p.redo(); forth &= all() == was[(size_t) k]; }
+        check (back && forth, "UNDO and REDO: preset, RANDOMIZE, knob, MILK-SHAKE and board, one step each (" + names.joinIntoString (", ") + ")");
+        u.set ("mix", 10); wait(); const bool quiet = u.p.redo().isEmpty(); u.p.history.reset(); u.set ("mix", 20); wait(); const bool automation = ! u.p.history.canUndo(); turn ("mix", 60); wait(); juce::MemoryBlock m; u.p.getStateInformation (m); u.p.setStateInformation (m.getData(), (int) m.getSize());
+        check (quiet && automation && ! u.p.history.canUndo(), "Automation is no step, a loaded project starts with an empty list");
+    }
+}
+
+static void testBoard()
+{
+    section ("Board under the plaque");
+    const double sr = 48000; Rig r (sr, 300); r.p.presets.load (3); auto src = drums (sr, 8); { const auto n = sine (110, sr, 8, 0.12f); for (int c = 0; c < 2; ++c) src.addFrom (c, 0, n, c, 0, n.getNumSamples()); }
+    const auto go = [&] (int mode, float hiss, const Buf& in) { r.p.hood.mode = mode; r.p.hood.noise = hiss; r.host.ppq = 0; r.restart(); Buf b (in); r.run (b); return b; }; const auto level = [] (const Buf& b) { return db (rmsTail (b)); };
+    const auto clean = go (0, 0, src); const int c0 = heapCalls;
+    for (int m : { 1, 2 }) { const auto y = go (m, 0, src); const float d = level (y) - level (clean); check (std::abs (d) < 2.5f && finite (y) && y.getMagnitude (0, y.getNumSamples()) < 1.6f, juce::String (copycow::Hood::modeName (m)) + " stays about as loud (" + juce::String (d, 1) + " dB)"); }
+    Buf still (src); still.clear(); { const auto y = go (2, 1, still); check (y.getMagnitude (0, y.getNumSamples()) < 1e-5f, "NOISE is silent without music"); }
+    { r.set ("bypass", 1); const auto a = go (0, 0, src), b = go (2, 1, src); float d = 0; for (int i = (int) sr; i < a.getNumSamples(); ++i) d = std::max (d, std::abs (a.getSample (0, i) - b.getSample (0, i))); check (d == 0, "ON off: the board is off too"); r.set ("bypass", 0); }
+    {   // no rumble below 25 Hz, and the bass stays
+        const auto part = [&] (const Buf& b, double f) { double re = 0, im = 0; const int n0 = (int) (2 * sr), n1 = (int) (7 * sr); for (int i = n0; i < n1; ++i) { const double w = 0.5 - 0.5 * std::cos (6.283185307 * (i - n0) / (n1 - n0)); re += w * b.getSample (0, i) * std::cos (6.283185307 * f * i / sr); im += w * b.getSample (0, i) * std::sin (6.283185307 * f * i / sr); } return 4 * std::sqrt (re * re + im * im) / (n1 - n0); };
+        FilterFarmProcessor::LowCut cut; cut.prepare (sr); const auto thru = [&] (double f) { Buf b = sine (f, sr, 8); cut.prepare (sr); cut.run (b.getWritePointer (0), b.getWritePointer (1), b.getNumSamples(), true); return db ((float) (part (b, f) / 0.25)); };
+        const float low = thru (8), bass = thru (50), kick = thru (80); check (low < -18 && bass > -0.5f && kick > -0.2f, "Low cut behind the board: 8 Hz " + juce::String (low, 1) + " dB, 50 Hz " + juce::String (bass, 2) + " dB, 80 Hz " + juce::String (kick, 2) + " dB");
+    }
+    {   // switching does not click, whatever the block size
+        Rig q (sr, 128); q.flat ([] { fs::Step s; s.cutoff = 1; s.resonance = 0; return s; }()); auto b = sine (220, sr, 3, 0.4f); q.run (b, [&] (int at) { const int k = at / 9600; q.p.hood.mode = k % 3; q.p.hood.noise = 0; }); float jump = 0; for (int i = 4800; i < b.getNumSamples() - 1; ++i) jump = std::max (jump, std::abs (b.getSample (0, i + 1) - 2 * b.getSample (0, i) + b.getSample (0, i - 1))); check (jump < 0.02f, "Switching the board does not click (" + juce::String (jump, 4) + ")");
+    }
+    check (heapCalls == c0, "The board needs no memory in the audio thread");
+    {   // saved with the project, not with presets
+        Rig a; a.p.hood.mode = 2; a.p.hood.noise = 0.4f; juce::MemoryBlock m; a.p.getStateInformation (m); a.p.presets.load (5); a.p.randomizePattern(); const bool stays = a.p.hood.mode == 2 && a.p.hood.noise > 0.39f; Rig b; b.p.setStateInformation (m.getData(), (int) m.getSize()); const bool back = b.p.hood.mode == 2 && std::abs (b.p.hood.noise - 0.4f) < 1e-4f;
+        auto old = a.p.toXml (false); old->getChildByName ("EDITOR")->removeAttribute ("hoodMode"); old->getChildByName ("EDITOR")->removeAttribute ("hoodNoise"); b.p.fromXml (*old, false); check (stays && back && b.p.hood.mode == 0 && b.p.hood.noise == 0 && ! a.p.toXml (true)->toString().contains ("hood"), "Board: saved in the project, left alone by presets and RANDOMIZE, CLEAN in older projects");
+    }
 }
 
 static void testRealtime()
@@ -488,7 +537,7 @@ static void testEditor (const juce::String& folder)
     grid->mouseDown (mouse (from, from)); for (int k = 1; k <= 3; ++k) grid->mouseDrag (mouse (from + (to - from) * ((float) k / 3), from)); grid->mouseUp (mouse (to, from));
     bool rising = true; const auto p = r.p.patterns.get (0); for (size_t i = 1; i < 10; ++i) rising &= p[i].cutoff > p[i - 1].cutoff; check (rising && r.p.selectedStep == 9, "One sweep draws a cutoff ramp across ten steps");
     const bool was = p[4].enabled; juce::Point<float> head { x (4), 10 }; grid->mouseDown (mouse (head, head)); grid->mouseUp (mouse (head, head)); check (r.p.patterns.get (0, 4).enabled != was && r.p.selectedStep == 4, "Clicking a number switches the step and selects it");
-    r.p.undo(); r.p.undo(); const auto q = r.p.patterns.get (0); const auto oldName = r.p.presets.currentName(); for (int k = 0; k < 3; ++k) buttons["Randomize"]->onClick(); const auto funky = r.p.presets.currentName(); check (! (q == r.p.patterns.get (0)) && funky != oldName, "Randomize button, new name: " + funky); r.p.undo(); r.p.undo(); r.p.undo(); check (q == r.p.patterns.get (0) && r.p.presets.currentName() == oldName, "Three Randomize actions undone, name included");
+    { const auto z = r.p.patterns.get (0); pump (450); r.p.undo(); check (! (z == r.p.patterns.get (0)), "UNDO takes back what was drawn"); } const auto q = r.p.patterns.get (0); const auto oldName = r.p.presets.currentName(); for (int k = 0; k < 3; ++k) { buttons["Randomize"]->onClick(); pump (450); } const auto funky = r.p.presets.currentName(); check (! (q == r.p.patterns.get (0)) && funky != oldName, "Randomize button, new name: " + funky); r.p.undo(); r.p.undo(); r.p.undo(); check (q == r.p.patterns.get (0) && r.p.presets.currentName() == oldName, "Three Randomize actions undone, name included");
     const auto value = [&] (const char* id) { return r.p.apvts.getRawParameterValue (id)->load(); };
     const auto press = [&] (const char* n) { auto* t = buttons[n]; t->setToggleState (! t->getToggleState(), juce::dontSendNotification); t->onClick(); };
     press ("On"); const bool off = value ("bypass") > 0.5f; press ("On"); press ("Skip Muted"); const bool skip = value ("skipMuted") > 0.5f; press ("Skip Muted"); press ("Host Sync"); const bool freeRun = value ("sync") > 0.5f; press ("Host Sync");
@@ -516,21 +565,24 @@ static void testEditor (const juce::String& folder)
         r.set ("skipMuted", 0); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer-table", 1.5f); click (30, 14); for (int k = 0; k < 70; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer", 1.5f); click (110, rowAt (0, 78)); pump (40); shot ("drawer-pick", 1.0f); click (210, 14); click (200, rowAt (0, 55)); pump (40); shot ("drawer-times", 1.0f); click (210, 14);
         {   // ON and MAP
             MapLayer* map = nullptr; for (auto* c : content->getChildren()) if (auto* m = dynamic_cast<MapLayer*> (c)) map = m;
-            const auto keyOn = [&] (int m) { click (20, rowAt (m, 78)); }; const auto keyMap = [&] (int m) { click (57, rowAt (m, 78)); };
+            const auto keyOn = [&] (int m) { click (20, rowAt (m, 78)); }; const auto keyMap = [&] (int m) { click (50, rowAt (m, 78)); };
             const auto press2 = [&] (juce::Point<float> at, bool shift) { const auto now = juce::Time::getCurrentTime(); const juce::ModifierKeys k (juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0)); map->mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, k, 1.0f, 0, 0, 0, 0, map, map, now, at, now, 1, false)); };
             const auto backup = r.p.modulation(); keyOn (2); const bool off1 = ! r.p.modsOn()[2]; pump (80); shot ("drawer-off", 1.0f); keyOn (2); check (off1 && r.p.modsOn()[2], "ON switches a modulator off and on, its settings stay");
             r.p.setModulation (fs::defaultModulation()); keyOn (5); const bool wakes = r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f; keyOn (5); const bool thenOff = ! r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f; r.p.setModulation (fs::defaultModulation()); keyOn (5); check (wakes && thenOff && r.p.modsOn()[5] && std::abs (r.p.modulation().slot[5].depth - 0.4f) < 0.01f, "ON without effect starts at +40 %, with effect it only switches");
             r.p.setModulation (fs::defaultModulation()); for (int k = 0; k < 60; ++k) { auto bb = drums (48000, 0.033); r.run (bb); pump (34); } shot ("drawer-idle", 1.0f);
-            bool each = true, shifted = true, front = true; juce::StringArray missed;
+            bool each = true, shifted = true, front = true, released = true; juce::StringArray missed;
             for (int m = 0; m < 8; ++m) for (int t = 0; t < fs::kNumTargets; ++t)
             {
                 r.p.setModulation (fs::defaultModulation()); r.p.setModOn (m, false);
                 keyMap (m); const auto at = map->spot (t).first; front &= content->getComponentAt (at) == map;
                 press2 (at, false); const auto s1 = r.p.modulation().slot[m]; if (s1.target != t || std::abs (s1.depth - 0.4f) > 0.01f || ! r.p.modsOn()[(size_t) m] || map->mod >= 0 || map->isVisible()) { each = false; missed.add (juce::String (m + 1) + fs::kTargetNames[t]); }
                 const int more = (t + 3) % fs::kNumTargets; keyMap (m); press2 (map->spot (more).first, true); const auto s2 = r.p.modulation().slot[m]; shifted &= s2.target == t && std::abs (s2.extra[more] - 0.4f) < 0.01f && map->mod == m;
-                press2 (map->spot (more).first, false); const auto s3 = r.p.modulation().slot[m]; shifted &= s3.target == more && std::abs (s3.extra[more]) < 0.001f;
+                press2 (map->spot (more).first, false); auto s3 = r.p.modulation().slot[m]; released &= s3.target == t && std::abs (s3.extra[more]) < 0.001f && map->mod == m; press2 (at, false); released &= ! fs::isActive (r.p.modulation().slot[m]) && map->mod == m;
+                press2 (map->spot (more).first, false); s3 = r.p.modulation().slot[m]; shifted &= s3.target == more && std::abs (s3.extra[more]) < 0.001f && map->mod < 0;
             }
-            check (each && front, "MAP reaches all " + juce::String (fs::kNumTargets) + " targets from all 8 modulators " + missed.joinIntoString (" ")); check (shifted, "MAP with Shift adds, a new main target does not count twice");
+            check (each && front, "MAP reaches all " + juce::String (fs::kNumTargets) + " targets from all 8 modulators " + missed.joinIntoString (" ")); check (shifted, "MAP with Shift adds, a new main target does not count twice"); check (released, "MAP on a white target lets go of it and stays on");
+            { r.p.setModulation (fs::randomModulation (8)); auto z = r.p.modulation(); z.slot[0].extra[3] = 0.3f; z.slot[1].extra[2] = 0.5f; z.slot[1].depth = 0.5f; r.p.setModulation (z); click (75, rowAt (0, 78)); const auto a = r.p.modulation(); keyMap (1); press2 (MapLayer::clearArea().getCentre(), false); const auto b = r.p.modulation(); const bool stays = map->mod == 1; keyMap (1);
+              check (! fs::isActive (a.slot[0]) && a.slot[0].target == z.slot[0].target && a.slot[0].shape == z.slot[0].shape && fs::isActive (a.slot[1]) && ! fs::isActive (b.slot[1]) && stays, "X and CLEAR empty one modulator, the others stay"); }
             r.p.setModulation (backup); const auto same = [&] { const auto z = r.p.modulation(); bool k = true; for (int m = 0; m < 8; ++m) k &= z.slot[m].target == backup.slot[m].target && std::abs (z.slot[m].depth - backup.slot[m].depth) < 0.001f; return k; };
             keyMap (2); const bool began = map->mod == 2; ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); const bool esc = map->mod < 0; keyMap (2); keyMap (2); const bool twice = map->mod < 0; keyMap (2); press2 ({ 600, 60 }, false); const bool beside = map->mod < 0;
             keyMap (2); const bool drawerFree = content->getComponentAt (1350, 400) != map && content->getComponentAt (700, 700) == map; check (began && esc && twice && beside && drawerFree && same(), "MAP ends with Esc, a second click or a click elsewhere, without changing anything");
@@ -577,17 +629,32 @@ static void testEditor (const juce::String& folder)
         r.p.setMilk (before); r.p.milk = true;
     }
     {   // the milk bottles
-        r.set ("direction", 0); r.set ("division", 3); r.set ("length", 16); r.set ("morph", 0); r.set ("skipMuted", 0); r.set ("bypass", 0); r.set ("cutoffOffset", 0); r.set ("driveOffset", 0); r.set ("resOffset", 0);
+        r.set ("direction", 0); r.set ("stepLength", 21); r.set ("length", 16); r.set ("morph", 0); r.set ("skipMuted", 0); r.set ("bypass", 0); r.set ("cutoffOffset", 0); r.set ("driveOffset", 0); r.set ("resOffset", 0);
         auto pt = r.p.patterns.get (0); for (size_t i = 0; i < 16; ++i) { pt[i] = {}; pt[i].cutoff = 0.15f + 0.055f * (float) i; pt[i].resonance = (float) i / 15; pt[i].drive = i > 11 ? 0.8f : 0; pt[i].type = i == 3 ? 2 : i == 6 ? 1 : 0; } pt[5].enabled = pt[10].enabled = false; r.p.patterns.set (0, pt); r.p.patterns.set (1, pt); ed->setSize (1240, 902);
         const auto play = [&] (int ticks, std::function<void()> each) { for (int k = 0; k < ticks; ++k) { auto bb = drums (48000, 0.034); r.run (bb); pump (34); if (each) each(); } };
         play (60, {}); std::array<float, 16> top {}; int most = 0; play (140, [&] { int moving = 0; for (int i = 0; i < 16; ++i) { top[(size_t) i] = std::max (top[(size_t) i], grid->shake (i)); moving += grid->shake (i) > 0.2f; } most = std::max (most, moving); });
         int played = 0; for (int i = 0; i < 16; ++i) played += top[(size_t) i] > 0.7f; check (played == 14 && top[5] < 0.01f && top[10] < 0.01f, "Bottles shake when their step plays, muted ones stay still"); check (most <= 4, "Only the latest bottles move (" + juce::String (most) + " at most)"); shot ("milk");
-        r.set ("division", 5); play (40, {}); shot ("milk-fast"); r.set ("division", 4); auto other = pt; for (auto& st : other) st.cutoff = 0.5f; r.p.patterns.set (1, other); r.set ("morph", 60); play (12, {}); shot ("milk-morph"); r.set ("morph", 0);
+        r.set ("stepLength", 27); play (40, {}); shot ("milk-fast"); r.set ("stepLength", 24); auto other = pt; for (auto& st : other) st.cutoff = 0.5f; r.p.patterns.set (1, other); r.set ("morph", 60); play (12, {}); shot ("milk-morph"); r.set ("morph", 0);
         r.host.playing = false; play (90, {}); float rest = 0; for (int i = 0; i < 16; ++i) rest = std::max (rest, grid->shake (i)); check (rest == 0.0f, "Stopped: all bottles stand still"); shot ("milk-still"); r.host.playing = true;
     }
-    {   // plaque
-        auto* at = content->getComponentAt (1085, 59); auto* tip = dynamic_cast<juce::TooltipClient*> (at); check (tip != nullptr && tip->getTooltip() == "FILTER-FARM " JucePlugin_VersionString, "Plaque shows " + (tip != nullptr ? tip->getTooltip() : juce::String ("nothing")));
+    {   // the board under the plaque, arrow keys, UNDO, preset arrows
+        auto& fe = dynamic_cast<FilterFarmEditor&> (*ed); auto& bd = fe.hood; r.p.modOpen = false; pump (100); ed->setSize (1240, 902); r.p.setLook (0); pump (450);
+        const auto hit = [&] (juce::Component* c, juce::Point<float> at, juce::Point<float> to, int mods = juce::ModifierKeys::leftButtonModifier) { const auto now = juce::Time::getCurrentTime(); auto src = juce::Desktop::getInstance().getMainMouseSource(); c->mouseDown ({ src, at, mods, 1.0f, 0, 0, 0, 0, c, c, now, at, now, 1, false }); if (to != at) c->mouseDrag ({ src, to, mods, 1.0f, 0, 0, 0, 0, c, c, now, at, now, 1, true }); c->mouseUp ({ src, to, mods, 1.0f, 0, 0, 0, 0, c, c, now, at, now, 1, to != at }); };
+        const bool closed = ! bd.isVisible(); bd.open(); const juce::Point<float> per ((float) bd.getWidth() / bd.width, (float) bd.getHeight() / bd.height); const auto on = [&] (float px, float py) { return juce::Point<float> (px * per.x, py * per.y); };
+        hit (&bd, on (169, 95), on (169, 95)); const int m1 = r.p.hood.mode; hit (&bd, on (388, 50), on (388, 50).translated (0, -85)); const float n1 = r.p.hood.noise; shot ("board", 2.0f); bd.close();
+        check (closed && bd.getWidth() == 230 && bd.getHeight() == 66 && m1 == 1 && std::abs (n1 - 0.5f) < 0.03f && ! bd.isVisible(), "Board under the plaque: switch and NOISE react"); r.p.hood.mode = 0; r.p.hood.noise = 0;
         check (r.p.getName() == "CC FILTER-FARM", "Name in the DAW: " + r.p.getName());
+
+        const auto knob = [&] (const char* n) { Knob* k = nullptr; for (auto* c : content->getChildren()) if (auto* z = dynamic_cast<Knob*> (c)) if (z->name == n) k = z; return k; }; const auto key = [&] (int code, int mods = 0) { return fe.arrows.keyPressed (juce::KeyPress (code, juce::ModifierKeys (mods), 0), nullptr); }; const int up = juce::KeyPress::upKey, down = juce::KeyPress::downKey;
+        fe.arrows.select (nullptr); const bool notMine = ! key (up); r.set ("mix", 50); r.set ("stepLength", 24); r.set ("sync", 0); r.p.selectedStep = 2; pump (100); fe.arrows.select (knob ("Mix")); key (up); const float a1 = value ("mix"); key (down, juce::ModifierKeys::shiftModifier); const float a2 = value ("mix"); shot ("arrow-keys"); fe.arrows.select (knob ("Step")); key (up); const int st = (int) value ("stepLength");
+        const float c0 = r.p.patterns.get (0, 2).cutoff; fe.arrows.select (knob ("Step Cutoff")); key (up); const float c1 = r.p.patterns.get (0, 2).cutoff;
+        check (notMine && std::abs (a1 - 51) < 0.01f && std::abs (a2 - 50.9f) < 0.01f && st == 25 && c1 > c0 && ! key (juce::KeyPress::spaceKey) && ! key (juce::KeyPress::leftKey) && ! key (up, juce::ModifierKeys::commandModifier), "Arrow keys: 1 %, with Shift 0.1 %, STEP moves on by one note, all other keys go to the DAW");
+        fe.arrows.select (nullptr); pump (450); r.p.history.reset(); fe.arrows.select (knob ("Mix")); for (int k = 0; k < 5; ++k) key (up); pump (800); buttons["Undo"]->onClick(); check (std::abs (value ("mix") - 50.9f) < 0.02f && ! r.p.history.canUndo(), "Fast arrow keys are one step for UNDO"); fe.arrows.select (nullptr);
+        PresetField* pf2 = nullptr; for (auto* c : content->getChildren()) if (auto* z = dynamic_cast<PresetField*> (c)) pf2 = z; const auto l = buttons["<"]->getBounds();
+        juce::Rectangle<int> nx; for (auto* c : content->getChildren()) if (auto* z = dynamic_cast<juce::TextButton*> (c)) if (z->getButtonText() == ">" && z->getY() < 200) nx = z->getBounds();
+        juce::ignoreUnused (l); juce::Rectangle<int> pv; for (auto* c : content->getChildren()) if (auto* z = dynamic_cast<juce::TextButton*> (c)) if (z->getButtonText() == "<" && z->getY() < 200) pv = z->getBounds();
+        check (nx.getX() - pv.getRight() <= 2 && pf2->getX() >= nx.getRight() && buttons["Redo"]->getRight() == grid->getRight(), "Preset arrows side by side, the name behind them, UNDO and REDO at the far right");
+        press ("Quality"); const bool cream = value ("hq") > 0.5f; press ("Quality"); check (cream && value ("hq") < 0.5f, "QUALITY switches between WHOLE and CREAM");
     }
     {   // preset list
         r.p.setLook (0); ed->setSize (1240, 902); pump (450); PresetBrowser* br = nullptr; Field* pf = nullptr; for (auto* c : content->getChildren()) { if (auto* x2 = dynamic_cast<PresetBrowser*> (c)) br = x2; if (auto* f2 = dynamic_cast<PresetField*> (c)) pf = f2; }
@@ -659,7 +726,7 @@ static void testHq()
         float worst = 0; bool ok = true;
         for (double sr : { 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (int c = 0; c < 4; ++c) for (int k = 0; k < 3; ++k)
         {
-            Rig r (sr, k == 1 ? 37 : 300); r.set ("hq", 1); r.set ("character", (float) c); r.set ("division", 5); r.set ("safety", 0); r.set ("transition", (float) k); r.set ("resOffset", 100);
+            Rig r (sr, k == 1 ? 37 : 300); r.set ("hq", 1); r.set ("character", (float) c); r.set ("stepLength", 27); r.set ("safety", 0); r.set ("transition", (float) k); r.set ("resOffset", 100);
             auto pat = fs::randomize (fs::RandomStyle::Chaotic, (uint64_t) (c + 4 * k) + 1); if (k > 0) for (auto& s : pat) s.type = 4; r.p.patterns.set (0, pat);
             auto m = fs::randomModulation ((uint64_t) (c + 7 * k) + 3); m.slot[3].shape = milkshake::Random; m.slot[3].target = fs::mtCutoff; m.slot[3].depth = 1; m.slot[3].sync = false; m.slot[3].rate = 1.0f; r.p.setModulation (m);
             auto b = noise (sr, 1.5, 4.0f, c + k); r.run (b); ok &= finite (b); worst = std::max (worst, b.getMagnitude (0, b.getNumSamples()));
@@ -731,7 +798,7 @@ static void takePictures (const juce::File& folder)
         for (int k = 0; k < (open ? 130 : 90); ++k) { auto b = drums (48000, 0.033); r.run (b); juce::MessageManager::getInstance()->runDispatchLoopUntil (34); }
         const auto f = folder.getChildFile (name); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), o);
     };
-    r.set ("division", 3);
+    r.set ("stepLength", 21);
     take ("metall.png"); r.p.look = 1; take ("holz.png"); r.p.look = 2; take ("fell.png");
     r.p.look = 0; r.p.milk = false; take ("no_milk.png"); r.p.milk = true;
     r.p.modOpen = true; take ("milkshake.png", true);
@@ -869,12 +936,26 @@ static void takeUpdatePictures (const juce::File& folder)
     r.p.editorBeingDeleted (ed.get()); ed.reset();
 }
 
+/** CPU load at 48 kHz in percent of one core: start preset, silence and the most expensive preset. */
+static void cpu()
+{
+    const auto cost = [] (Rig& r, const Buf& src) { double best = 1e9; for (int k = 0; k < 4; ++k) { Buf b (src); const auto t = juce::Time::getMillisecondCounterHiRes(); r.run (b); best = std::min (best, juce::Time::getMillisecondCounterHiRes() - t); } return best / (10.0 * src.getNumSamples() / 48000.0); };
+    const auto src = drums (48000, 4); Buf still (src); still.clear();
+    for (int hq : { 0, 1 })
+    {
+        double top = 0, sum = 0; juce::String name; int count = 0; { Rig r (48000, 256); r.set ("hq", (float) hq); r.restart(); std::cout << (hq ? "HQ  " : "    ") << "start " << juce::String (cost (r, src), 2) << " %, silence " << juce::String (cost (r, still), 2) << " %"; }
+        Rig r (48000, 256); for (int i = 0; i < (int) r.p.presets.entries().size(); i += 3) { r.p.presets.load (i); r.set ("hq", (float) hq); r.restart(); const auto c = cost (r, src); sum += c; ++count; if (c > top) { top = c; name = r.p.presets.currentName(); } }
+        std::cout << ", presets " << juce::String (sum / count, 2) << " % on average, most " << juce::String (top, 2) << " % (" << name << ")" << std::endl;
+    }
+}
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
     if (argc > 4 && juce::String (argv[1]) == "--preset-project") return presetProject (juce::String (argv[2]) == "save", juce::File::getCurrentWorkingDirectory().getChildFile (argv[3]), argv[4]);
     if (argc > 2 && juce::String (argv[1]) == "--update-lamp") { takeUpdatePictures (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     if (argc > 1 && juce::String (argv[1]) == "--hashes") return hashes();
+    if (argc > 1 && juce::String (argv[1]) == "--cpu") { cpu(); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--compare") { dumpCompare (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--presets") { dumpPresets (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--levels") { dumpLevels (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
@@ -883,11 +964,11 @@ int main (int argc, char** argv)
     if (argc > 4 && juce::String (argv[1]) == "--project") { const auto cwd = juce::File::getCurrentWorkingDirectory(); projectFile (juce::String (argv[2]) == "save", cwd.getChildFile (argv[3]), cwd.getChildFile (argv[4])); return 0; }
     if (argc > 2 && juce::String (argv[1]) == "--demo") { renderDemo (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2])); return 0; }
     const auto finish = [] { std::cout << "\n" << checks - failures << " of " << checks << " checks passed" << std::endl; return failures == 0 ? 0 : 1; };
-    if (argc > 1 && juce::String (argv[1]) == "--state") { testState(); return finish(); }
+    if (argc > 1 && juce::String (argv[1]) == "--state") { testState(); testBoard(); return finish(); }
     if (argc > 1 && juce::String (argv[1]) == "--shake") { testMilkshake(); testNewTargets(); testOldModulation(); return finish(); }
     if (argc > 1 && juce::String (argv[1]) == "--hq") { testHq(); return finish(); }
     if (argc > 2 && juce::String (argv[1]) == "--look") { testEditor (argv[2]); return finish(); }      // interface only
-    testFilter(); testHq(); testRouting(); testSequencer(); testClicks(); testGenerators(); testMilkshake(); testNewTargets(); testOldModulation(); testState(); testRealtime();
+    testFilter(); testHq(); testRouting(); testSequencer(); testClicks(); testGenerators(); testMilkshake(); testNewTargets(); testOldModulation(); testState(); testBoard(); testRealtime();
     if (argc > 1 && juce::String (argv[1]) == "--sound") return finish();                                // everything but the interface, for the build on the Mac
     testEditor (argc > 1 ? argv[1] : "");
     return finish();

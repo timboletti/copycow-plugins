@@ -223,6 +223,11 @@ public:
 
     static constexpr float textSize = 20.0f;
     juce::Font getComboBoxFont (juce::ComboBox&) override { return theme::lcd (textSize); }
+    juce::PopupMenu::Options getOptionsForComboBoxPopupMenu (juce::ComboBox& box, juce::Label& label) override
+    {
+        const auto o = juce::LookAndFeel_V4::getOptionsForComboBoxPopupMenu (box, label);
+        return box.getNumItems() > 16 ? o.withMinimumNumColumns (3) : o;               // the step lengths
+    }
     juce::Font getPopupMenuFont() override { return theme::lcd (20.0f); }
     juce::Font getTextButtonFont (juce::TextButton&, int) override { return theme::lcd (textSize); }
 

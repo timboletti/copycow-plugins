@@ -2,12 +2,13 @@
 #include "../PluginProcessor.h"
 #include "Theme.h"
 #include "FooterGlyphs.h"
+#include "arrowkeys.h"
 
 /*  Parts of the device. The housing picture already contains knobs, buttons, switches and LEDs with
     their shadows; these components add what moves or lights up, and handle the mouse. */
 
 /** Black knob: only the pointer is drawn and turns, so the light on the knob stays right. */
-class Knob : public juce::Slider
+class Knob : public juce::Slider, public copycow::ArrowTarget
 {
 public:
     Knob (const juce::String& longName, const juce::String& printedLabel, const juce::String& tip = {}) : name (longName), printed (printedLabel)
@@ -23,6 +24,7 @@ public:
         attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, id, *this);
         if (auto* param = p.apvts.getParameter (id))
         {
+            parameter = param;
             setTextValueSuffix (param->getLabel().isEmpty() ? juce::String() : " " + param->getLabel());
             setDoubleClickReturnValue (true, param->convertFrom0to1 (param->getDefaultValue()));
         }
@@ -52,8 +54,16 @@ public:
         const float w = juce::jmax (radius < 24 ? 2.8f : 3.6f, 0.12f * radius);
         juce::Path p;
         p.addRoundedRectangle (-w * 0.5f, -radius * 0.64f, w, radius * 0.35f, w * 0.5f);
-        g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillPath (p, t.translated (0.8f, 1.2f));
-        g.setColour (isEnabled() ? theme::pointer : theme::pointer.withAlpha (0.28f)); g.fillPath (p, t);
+        if (arrowOn)                                                              // chosen for the arrow keys
+        {
+            copycow::ArrowKeys::glowRing (g, centre, radius);
+            p.applyTransform (t); copycow::ArrowKeys::glow (g, p, w);
+        }
+        else
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillPath (p, t.translated (0.8f, 1.2f));
+            g.setColour (isEnabled() ? theme::pointer : theme::pointer.withAlpha (0.28f)); g.fillPath (p, t);
+        }
 
         if (modActive)
         {
@@ -73,12 +83,35 @@ public:
     void mouseDrag (const juce::MouseEvent& e) override { if (! e.mods.isPopupMenu()) juce::Slider::mouseDrag (e); }
     void mouseUp (const juce::MouseEvent& e) override { if (! e.mods.isPopupMenu()) juce::Slider::mouseUp (e); }
 
-    std::function<void (Knob&)> onTypeValue;
+    /** Arrow keys: 1 %, with Shift 0.1 %. What clicks into place moves on by one. */
+    void arrow (int direction, bool fine) override
+    {
+        if (! isEnabled()) return;
+        const int stops = notches ? notches() : 0;
+        if (parameter != nullptr)
+        {
+            const float v = parameter->getValue(), last = (float) (stops - 1);
+            setValue (parameter->convertFrom0to1 (stops > 1 ? juce::jlimit (0.0f, 1.0f, (std::round (v * last) + (float) direction) / last) : copycow::ArrowKeys::next (*parameter, direction, fine)), juce::sendNotificationSync);
+        }
+        else
+        {
+            if (onDragStart) onDragStart();
+            const double s = juce::jmax (fine ? 0.1 : 1.0, getInterval());
+            setValue ((std::round (getValue() / s) + direction) * s, juce::sendNotificationSync);
+            if (onDragEnd) onDragEnd();
+        }
+        if (onArrow) onArrow (*this);
+    }
+    juce::RangedAudioParameter* arrowParameter() override { return parameter; }
+
+    std::function<int()> notches;                    // how many places it clicks into, if the parameter itself has none
+    std::function<void (Knob&)> onTypeValue, onArrow;
     juce::String name, printed;
     float radius = 27.0f;
 private:
     juce::Point<float> centre;
     bool modActive = false; float modPosition = 0.0f;
+    juce::RangedAudioParameter* parameter = nullptr;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
 };
 
@@ -123,7 +156,8 @@ private:
 class LeverSwitch : public juce::Button
 {
 public:
-    LeverSwitch (const juce::String& caption, const juce::String& printedLabel, const juce::String& tip) : juce::Button (caption), printed (printedLabel)
+    /** up and down: what the two positions are called. Only one name: it goes below. */
+    LeverSwitch (const juce::String& caption, const juce::String& printedLabel, const juce::String& tip, const juce::String& up = {}) : juce::Button (caption), printed (printedLabel), printedAbove (up)
     { setClickingTogglesState (true); setTitle (caption); setTooltip (tip); }
     void place (float x, float y) { setBounds (juce::Rectangle<int> (74, 74).withCentre (juce::Point<float> (x, y).roundToInt())); }
     void paintButton (juce::Graphics& g, bool, bool) override
@@ -131,7 +165,7 @@ public:
         if (! getToggleState()) theme::drawState (g, getBounds(), {}, 1.0f);
         if (hasKeyboardFocus (true)) { g.setColour (theme::neon.withAlpha (0.8f)); g.drawEllipse (getLocalBounds().toFloat().withSizeKeepingCentre (62, 62), 1.2f); }
     }
-    juce::String printed;
+    juce::String printed, printedAbove;
 };
 
 /** Small red LED next to the SAFETY lever: glows while the switch is on and lights up fully when it catches a peak. */
@@ -241,6 +275,41 @@ public:
         const float s = at.getWidth() / (float) img.getWidth();
         g.drawImageTransformed (img, juce::AffineTransform::translation (-0.5f * (float) img.getWidth(), -0.5f * (float) img.getHeight()).scaled (s).rotated (juce::MathConstants<float>::halfPi).translated (at.getCentre()));
         if (hasKeyboardFocus (true)) { g.setColour (theme::neon.withAlpha (0.8f)); g.drawEllipse (at.withSizeKeepingCentre (38, 38), 1.2f); }
+    }
+};
+
+/** UNDO or REDO: a curved arrow in a box of its own, 36 x 24, at the right end of the display. Pale when there is nothing to do. */
+class TurnButton : public juce::Button
+{
+public:
+    TurnButton (bool redo, const juce::String& tip) : juce::Button (redo ? "Redo" : "Undo"), forward (redo) { setTitle (getName()); setTooltip (tip); }
+    void setLit (bool b) { if (b != lit) { lit = b; repaint(); } }
+    void paintButton (juce::Graphics& g, bool over, bool) override
+    {
+        g.setColour (lit ? (over ? theme::violet : theme::bar) : theme::barDark.withAlpha (0.7f)); g.fillRect (getLocalBounds());
+        const auto t = juce::AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (getLocalBounds().toFloat().getCentre());
+        juce::Path arc, tip; arc.startNewSubPath (-8, 7.5f); arc.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (lit ? (over ? theme::screen : theme::neon) : theme::pinkText.withAlpha (0.42f));
+        g.strokePath (arc, juce::PathStrokeType (3.2f), t); g.fillPath (tip, t);
+    }
+private:
+    const bool forward; bool lit = false;
+};
+
+/** QUALITY on the display: a word that a click changes. WHOLE is the normal sound, CREAM what HQ was up to 1.13. */
+class QualityField : public juce::Button
+{
+public:
+    QualityField() : juce::Button ("Quality") { setTitle ("Quality"); setTooltip ("Quality. WHOLE is the normal sound. CREAM is the finest and needs more CPU. Presets leave it as it is."); }
+    static const char* word (bool cream)    { return cream ? "CREAM" : "WHOLE"; }
+    static const char* meaning (bool cream) { return cream ? "FINEST, NEEDS MORE CPU" : "NORMAL SOUND"; }
+    void paintButton (juce::Graphics& g, bool over, bool) override
+    {
+        const auto r = getLocalBounds().toFloat();
+        if (over || hasKeyboardFocus (true)) { g.setColour (theme::barDark); g.fillRect (r); }
+        g.setFont (theme::lcd (20.0f));
+        g.setColour (theme::pinkText.withAlpha (0.6f)); g.drawText ("QUALITY", r.withTrimmedLeft (4), juce::Justification::centredLeft, false);
+        g.setColour (theme::neon); g.drawText (word (getToggleState()), r.withTrimmedLeft (68), juce::Justification::centredLeft, false);
     }
 };
 

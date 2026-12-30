@@ -38,6 +38,7 @@ Drawer::Drawer (FilterFarmProcessor& p) : proc (p), screen (p)
             k->attach (p, FilterFarmProcessor::modId (m, depth ? "Depth" : "Rate"));
             if (! depth)
                 k->textFromValueFunction = [this, m] (double v) { auto s = proc.modulation().slot[m]; s.rate = (float) v; return rateLabel (s); };
+            if (! depth) k->notches = [this, m] { return proc.modulation().slot[m].sync ? (int) kNumNotes : 0; };
             if (depth) k->place (depthX, rowY (m) + 36.0f, 24.0f); else k->place (rateX, rowY (m) + 41.0f, 17.0f);
             addAndMakeVisible (*k);
             knobs.push_back (k.get());
@@ -191,7 +192,9 @@ void Drawer::Screen::paintRows (juce::Graphics& g, const Settings& set)
             g.setColour (theme::yellow); g.fillEllipse (juce::Rectangle<float> (6.4f, 6.4f).withCentre (tip));
         }
 
-        text (g, juce::String (m + 1), 10, y + 21, theme::yellow.withAlpha (a), 22);
+        const bool choosing = mapping == m;
+        if (choosing) { g.setColour (juce::Colours::white); g.drawRect (4.0f, y + 1, width - 8, pitch - 2, 2.5f); }
+        text (g, juce::String (m + 1), 10, y + 21, choosing ? juce::Colours::white : theme::yellow.withAlpha (a), 22);
         int more = 0;
         for (int t = 0; t < fs::kNumTargets; ++t) if (t != s.target && std::abs (amount (s, t)) > 0.004f) ++more;
         if (more > 0) text (g, "+" + juce::String (more), 7, y + 58, theme::pinkText.withAlpha (a), 17);
@@ -201,13 +204,20 @@ void Drawer::Screen::paintRows (juce::Graphics& g, const Settings& set)
         if (! dice) text (g, s.sync ? "SYNC" : "FREE", r, y + 40, theme::pinkText.withAlpha (0.8f * a), 17, 2);
         text (g, rateLabel (s), r, y + (dice ? 49.0f : 59.0f), theme::neon.withAlpha (a), 19, 2);
 
-        // One line: ON, MAP, target, shape
-        const juce::Rectangle<float> keyOn (8, y + 69, 28, 18), keyMap (40, y + 69, 34, 18); const float base = y + 83; const bool choosing = mapping == m;
+        // One line: ON, MAP, X, target, shape
+        const juce::Rectangle<float> keyOn (8, y + 69, 25, 18), keyMap (35, y + 69, 30, 18); const float base = y + 83;
         if (on) { g.setColour (theme::bar); g.fillRect (keyOn); } else { g.setColour (theme::raster); g.drawRect (keyOn, 1.0f); }
         text (g, on ? "ON" : "OFF", keyOn.getCentreX(), base, on ? juce::Colours::white : theme::pinkText, 18, 1);
-        if (choosing) { g.setColour (blink < 8 ? theme::pink : theme::bar); g.fillRect (keyMap); } else { g.setColour (theme::violet.withAlpha (a)); g.drawRect (keyMap, 1.0f); }
-        text (g, "MAP", keyMap.getCentreX(), base, choosing ? juce::Colours::white : theme::neon.withAlpha (a), 18, 1);
-        text (g, fs::kTargetNames[s.target], 81, base, (on ? theme::yellow : theme::neon).withAlpha (a), 18);
+        if (choosing) { g.setColour (juce::Colours::white.withAlpha (blink < 8 ? 1.0f : 0.75f)); g.fillRect (keyMap); } else { g.setColour (theme::violet.withAlpha (a)); g.drawRect (keyMap, 1.0f); }
+        text (g, "MAP", keyMap.getCentreX(), base, choosing ? theme::screen : theme::neon.withAlpha (a), 18, 1);
+        if (fs::isActive (s))
+        {
+            const auto box = clearBox (m); const auto c = box.getCentre();
+            g.setColour (box.contains (getMouseXYRelative().toFloat()) ? juce::Colours::white : theme::pinkText); g.drawRect (box, 1.0f);
+            g.drawLine (c.x - 4, c.y - 4, c.x + 4, c.y + 4, 2); g.drawLine (c.x - 4, c.y + 4, c.x + 4, c.y - 4, 2);
+        }
+        const float room = r - theme::textWidth (theme::lcd (18), kShapeNames[s.shape]) - 6 - 88, need = theme::textWidth (theme::lcd (18), fs::kTargetNames[s.target]);
+        text (g, fs::kTargetNames[s.target], 88, base, (on ? theme::yellow : theme::neon).withAlpha (a), need > room ? 18 * room / need : 18.0f);
         text (g, kShapeNames[s.shape], r, base, theme::neon.withAlpha (a), 18, 2);
     }
 }
@@ -280,7 +290,8 @@ juce::String Drawer::Screen::hintAt (juce::Point<float> p) const
         if (proc.modulation().slot[m].shape == Dice) return "Rolls on every step that plays, so it has no speed.";
         return y < 44 ? "SYNC moves in time with the song, FREE runs on its own. Click to switch." : "Its speed. Click for the list of note values.";
     }
-    return p.x < 39 ? "Switches this modulator on or off. All its settings stay." : p.x < 78 ? "Click MAP, then the knob it should move. With Shift you can pick several."
+    if (clearBox (m).contains (p) && fs::isActive (proc.modulation().slot[m])) return "Clears only this modulator. The others stay.";
+    return p.x < 34 ? "Switches this modulator on or off. All its settings stay." : p.x < 66 ? "Click MAP, then the knob it should move. Shift picks several, a white one lets go when you click it."
          : p.x < 156 ? "What this modulator moves. Click to choose something else." : "The shape of the movement. Click to choose another one.";
 }
 
@@ -329,8 +340,9 @@ void Drawer::Screen::mouseDown (const juce::MouseEvent& e)
         else if (y < 44) put (param (m, "Sync"), s.sync ? 0.0f : 1.0f);
         else pick = m * 3 + Times;
     }
-    else if (p.x < 39) proc.clickModOn (m);
-    else if (p.x < 78) { if (onMap) onMap (m); }
+    else if (p.x < 34) proc.clickModOn (m);
+    else if (p.x < 66) { if (onMap) onMap (m); }
+    else if (fs::isActive (s) && clearBox (m).contains (p)) proc.clearMod (m);
     else pick = m * 3 + (p.x < 156 ? Targets : Shapes);
     repaint();
 }

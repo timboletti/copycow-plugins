@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.14.0 (2026-12-30)
+### New
+- 31 step lengths instead of 18, all in one list: from 8 BARS to 1/64T, with odd ones like 5/8 and 7/16. Turn RATE or click STEP on the display
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull. NOISE adds soft hiss that follows the music
+- UNDO and REDO now cover everything: knobs, steps, presets, RANDOMIZE and MILK-SHAKE, up to 100 steps back. They are the two arrows at the top right of the display
+- Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
+- MILK-SHAKE: a small X next to MAP clears just that modulator, and so does CLEAR in the MAP line
+### Changed
+- The clock lever has a name for both positions: HOST SYNC and FREE
+- The arrows for the next and previous preset stay side by side in one place
+- In MAP, white means this knob is already being moved. Click it again to let go
+- HQ is now called QUALITY: WHOLE is the normal sound, CREAM is what HQ was
+- FEEL is gone, because STEP has all triplet and dotted notes. Older projects and presets open with the right length, and their automation still works
+- Needs a little less CPU and sounds the same
+
 ## 1.13.0 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3

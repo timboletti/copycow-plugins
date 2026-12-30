@@ -34,6 +34,7 @@ public:
         void tick (bool dimmed);
         juce::String getTooltip() override { return mapping >= 0 ? juce::String() : hintAt (getMouseXYRelative().toFloat()); }
         juce::String hintAt (juce::Point<float>) const;
+        static juce::Rectangle<float> clearBox (int m) { return { 67, head + pitch * (float) m + 69, 17, 18 }; }      // X next to MAP: clears only this one
         void show (bool asTable, int list = -1) { table = asTable; pick = list; repaint(); }      // list: 3 * modulator + Shapes, Targets or Times
         enum List { Shapes, Targets, Times };
         std::function<void (int)> onMap;
@@ -80,5 +81,5 @@ private:
     Screen screen;
     std::vector<std::unique_ptr<Knob>> owned;
     PushButton random { "Milkshake Random", "RANDOM", "Mixes 2 to 5 fresh movements, mostly in time with the song." };
-    PushButton clear { "Milkshake Clear", "CLEAR", "Stops all movement. Shapes, speeds and targets stay for later." };
+    PushButton clear { "Milkshake Clear", "CLEAR", "Clears all eight. The X next to MAP clears only that one." };
 };

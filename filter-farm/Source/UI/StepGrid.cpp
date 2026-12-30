@@ -340,7 +340,6 @@ void StepGrid::mouseDown (const juce::MouseEvent& e)
     if (e.mods.isPopupMenu()) { showMenu (step, lane); return; }
     if (lane == Head)
     {
-        proc.pushUndo();
         auto s = proc.patterns.get (pattern, step);
         s.enabled = ! s.enabled;
         proc.patterns.set (pattern, step, s);
@@ -357,7 +356,6 @@ void StepGrid::mouseDown (const juce::MouseEvent& e)
             {
                 if (safe == nullptr || r == 0) return;
                 auto& p = safe->proc;
-                p.pushUndo();
                 auto s = p.patterns.get (safe->pattern, step);
                 s.type = r - 1;
                 p.patterns.set (safe->pattern, step, s);
@@ -366,7 +364,6 @@ void StepGrid::mouseDown (const juce::MouseEvent& e)
     }
     else
     {
-        proc.pushUndo();
         dragLane = lane; lastStep = step; lastY = e.y;
         mouseDrag (e);
     }
@@ -453,7 +450,6 @@ void StepGrid::showMenu (int step, int lane)
             auto pat = p.patterns.get (safe->pattern);
             const auto src = pat[(size_t) step];
             if (r == 1) { safe->clipboard = src; return; }
-            p.pushUndo();
             if (r == 2) pat[(size_t) step] = safe->clipboard;
             if (r == 3) for (auto& s : pat) { if (lane == Type) s.type = src.type; else setValue (s, lane, valueOf (src, lane)); }
             if (r == 4) std::rotate (pat.begin(), pat.begin() + 1, pat.end());

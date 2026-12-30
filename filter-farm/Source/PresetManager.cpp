@@ -50,7 +50,6 @@ bool PresetManager::load (int index)
     const char* data = PresetData::getNamedResource (e.resource.toRawUTF8(), size);
     const auto xml = juce::parseXML (juce::String::fromUTF8 (data, size));
     if (xml == nullptr) return false;
-    processor.pushUndo();
     if (! processor.fromXml (*xml, true)) return false;
     setCurrentName (e.name);
     processor.patternChanged();
@@ -61,7 +60,6 @@ bool PresetManager::loadFile (const juce::File& f)
 {
     const auto xml = juce::parseXML (f);
     if (xml == nullptr || ! xml->hasTagName ("FILTERFARM")) return false;
-    processor.pushUndo();
     if (! processor.fromXml (*xml, true)) return false;
     setCurrentName (f.getFileNameWithoutExtension());
     processor.patternChanged();

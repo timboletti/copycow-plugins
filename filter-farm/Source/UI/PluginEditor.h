@@ -4,6 +4,7 @@
 #include "PresetBrowser.h"
 #include "MapLayer.h"
 #include "updatelamp.h"
+#include "hood.h"
 
 class FilterFarmEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -84,8 +85,8 @@ private:
     juce::Component content;
     Housing metal { *this, 0 }, wood { *this, 1 }, fur { *this, 2 };
     theme::LookSwitcher housings;
-    /** The metal plaque: name and version on hover. */
-    struct Plaque : juce::Component, juce::SettableTooltipClient { Plaque() { setTitle ("FILTER-FARM " JucePlugin_VersionString); setTooltip (getTitle()); } } plaque;
+    /** The metal plaque. Pointing at it uncovers the board below, with name and version. */
+    struct Plaque : juce::Component { Plaque() { setTitle ("FILTER-FARM " JucePlugin_VersionString); } } plaque;
     Screen screen { *this };
     Glass glass;
     MiniScreen mini;
@@ -99,16 +100,19 @@ private:
     std::array<MiniButton, theme::numLooks> lookButtons { MiniButton { "Look 1", "Painted metal.", 0, 15.0f }, MiniButton { "Look 2", "Barn wood.", 1, 15.0f }, MiniButton { "Look 3", "Cowhide with leather.", 2, 15.0f } };
     DrawerLever modButton;
     float scaleBeforeOpen = 0.0f, scaleWhenOpened = 0.0f;
-    juce::String message; int messageTicks = 0;
+    juce::String messageName, message; int messageTicks = 0;
+    void say (const juce::String& name, const juce::String& value) { messageName = name; message = value; messageTicks = 45; }
 
     // ---- display, first line
-    juce::TextButton prev { "<" }, next { ">" }, save { "SAVE" }, open { "OPEN" }, undo { "UNDO" }, redo { "REDO" };
-    juce::TextButton toA { "HEAR A" }, toB { "HEAR B" }, hqButton { "HQ" };
+    juce::TextButton prev { "<" }, next { ">" }, save { "SAVE" }, open { "OPEN" };
+    TurnButton undo { false, "Undo: takes back the last change you made, a preset or RANDOMIZE too." }, redo { true, "Redo: brings back what you just took back." };
+    juce::TextButton toA { "HEAR A" }, toB { "HEAR B" };
+    QualityField quality;
     PresetField presetBox { "Preset", "Opens the preset list." };
     PresetBrowser browser;
     MapLayer mapLayer { proc };
     // ---- display, second line
-    Field division { "Step", "How long one step lasts." }, feel { "Feel", "Straight, triplet or dotted steps. Works only with HOST SYNC up." };
+    Field stepLength { "Step", "How long one step lasts, from 8 bars to 1/64. T is a triplet, D is dotted. Works only with HOST SYNC up." };
     Field direction { "Direction", "The order of the steps. Ping Pong runs there and back, Drunk staggers a step ahead or back." };
     Field startFrom { "Start", "Song Position stays locked to the bars. Step 1 On Play starts at step 1 and lets odd lengths keep shifting." };
     Field transition { "Transition", "How the filter moves to the next step. Instant jumps, Smooth rounds the edge, Glide slides as long as GLIDE TIME says." };
@@ -127,7 +131,7 @@ private:
     // ---- plate, row 1
     PushButton run { "Run", "RUN", "Starts and stops the steps. With HOST SYNC up they move only while the song plays." };
     PushButton reset { "Reset", "RESET", "Jumps back to step 1 right now." };
-    LeverSwitch hostSync { "Host Sync", "HOST SYNC", "Up: locked to the song. Down: runs on its own at the speed of RATE." };
+    LeverSwitch hostSync { "Host Sync", "FREE", "Up is HOST SYNC, locked to the song. Down is FREE, it runs on its own at the speed of RATE.", "HOST SYNC" };
     Knob freeRate { "Free Rate", "RATE", "Speed in steps per second, slow on the left, fast on the right." }, stepRate { "Step", "RATE", "How long one step lasts: long on the left, short on the right." };
     Knob swing { "Swing", "SWING", "Delays every second step for a shuffled groove. All the way left is straight." }, length { "Length", "LENGTH", "How many steps the pattern has before it starts again." };
     Knob glide { "Glide Time", "GLIDE TIME", "How long the filter slides into a step. Does nothing while TRANSITION is Instant." };
@@ -164,6 +168,8 @@ private:
     int shownIndex = -1, shownPattern = -1, presetCount = -1;
 
 public:
+    copycow::ArrowKeys arrows;              // arrow up and down for the knob clicked last
+    copycow::Hood hood;                     // the board under the plaque
     copycow::UpdateLamp updates;            // red lamp next to the plaque. Has to stay the last member
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FilterFarmEditor)

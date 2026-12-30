@@ -37,7 +37,7 @@ void Engine::reset()
     wasPlaying = false; first = true; frozen = true;
     freeSteps = 0; tickCounter = 0;
     shaker.prepare (kNumOwnTargets);
-    sinceShake = 0; followPeak = 0.0f; heldValid = false;
+    sinceShake = 0; followPeak = 0.0f; heldValid = false; known = {};
 }
 
 /** Moves the modulators and writes the result into `live`. Untouched targets keep their exact value,
@@ -75,7 +75,11 @@ void Engine::applyModulation (const EngineParams& p, float seconds)
         move (mtRate, std::pow (std::max (0.0f, (p.freeRateHz - 0.1f) / 39.9f), freeSkew), [this] (float v) { live.freeRateHz = 0.1f + 39.9f * std::pow (v, 1.0f / freeSkew); });
     }
     else
-        move (mtRate, (float) p.division / 5.0f, [this] (float v) { live.division = (int) std::lround (v * 5.0f); live.seq.stepBeats = 4.0 / (double) (1 << live.division) * live.feel; });
+    {
+        // The knob runs through a list of note values, so the shaken step is worked out in notes and only shown on the knob
+        if (moves (mtRate)) live.seq.stepBeats = shakenStep (p.seq.stepBeats, shaker.offset (mtRate));
+        display.modded[(size_t) mtRate].store ((float) stepNoteFor (live.seq.stepBeats) / (float) (kNumStepNotes - 1), std::memory_order_relaxed);
+    }
     for (int i = 0; i < milkshake::kMods; ++i) display.modOut[(size_t) i].store (shaker.out[i].load (std::memory_order_relaxed), std::memory_order_relaxed);
 }
 
@@ -200,6 +204,7 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
         hqSvf = HqCharacter::svfMatch (p.character); hqLadder = HqCharacter::ladderMatch (p.character, smooth.resonance);
         if (! first) swapHold = latencies[q] + (int) (0.005 * rate);
     }
+    if (known.hq != hq) { known = {}; known.hq = hq; }
     auto& oversampling = *oversamplers[hq ? 1 : 0];
     const int latency = latencies[hq ? 1 : 0], osFactor = factors[hq ? 1 : 0];
     const auto& shapeOf = hq ? hqCharacter.base : character;
@@ -259,7 +264,7 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
                 heldSeq = seq; heldValid = true;
                 if (moves (mtSwing))  heldSeq.swing = live.seq.swing;
                 if (moves (mtRate) && ! p.freeRunning) heldSeq.stepBeats = live.seq.stepBeats;
-                if (moves (mtLength)) { heldSeq.length = live.seq.length; heldSeq.barBeats = p.freeRunning ? 16.0 : 4.0; }      // starts over with every bar
+                if (moves (mtLength)) { heldSeq.length = live.seq.length; heldSeq.barBeats = p.freeRunning ? 16.0 : heldSeq.stepBeats > 6.0 ? 16.0 * heldSeq.stepBeats : 4.0; }      // starts over with every bar
             }
             newStep = sequencer.advance (seqBeats, shaken ? heldSeq : seq);
             if (newStep)
@@ -303,14 +308,34 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
 
         auto& c = controls[(size_t) i];
         const float r = smooth.resonance, d = smooth.drive;
-        c.g       = std::tan (3.14159265f * std::min (normToHz (smooth.cutoff), maxHz) / osRate);
-        c.k       = 1.4142f * std::exp2 (std::log2 (shapeOf.minK / 1.4142f) * r);
+        // Between two steps nothing moves: then the last result is still right, bit for bit
+        if (! same (known.cutoff, smooth.cutoff) || ! same (known.maxHz, maxHz))
+        {
+            known.cutoff = smooth.cutoff; known.maxHz = maxHz;
+            const float hertz = std::min (normToHz (smooth.cutoff), maxHz);
+            known.g = std::tan (3.14159265f * hertz / osRate);
+            if (hq) known.tuned = LadderTuning::at (hertz, osRate);
+        }
+        if (! same (known.resonance, r) || ! same (known.minK, shapeOf.minK))
+        {
+            known.resonance = r; known.minK = shapeOf.minK;
+            known.k = 1.4142f * std::exp2 (std::log2 (shapeOf.minK / 1.4142f) * r);
+            known.bpGain = std::pow (known.k, 0.65f);
+        }
+        if (! same (known.drive, d))
+        {
+            known.drive = d;
+            known.driveGain = std::exp2 (d * 5.0f);
+            known.driveComp = 1.0f / (1.0f + 2.4f * (1.0f - std::exp (-(known.driveGain - 1.0f) * 0.667f)));
+        }
+        c.g       = known.g;
+        c.k       = known.k;
         c.ladderK = 3.9f * r;
-        c.bpGain  = std::pow (c.k, 0.65f);
+        c.bpGain  = known.bpGain;
         c.comp    = 1.0f / (1.0f + 0.45f * r * r);
         c.driveAmount = std::min (1.0f, d * 8.0f);
-        c.driveGain   = std::exp2 (d * 5.0f);
-        c.driveComp   = 1.0f / (1.0f + 2.4f * (1.0f - std::exp (-(c.driveGain - 1.0f) * 0.667f)));
+        c.driveGain   = known.driveGain;
+        c.driveComp   = known.driveComp;
         c.gate = gate;
         outGain += (live.outputGain - outGain) * cOutNow;
         mix     += (live.mix - mix) * cMixNow;
@@ -319,8 +344,7 @@ void Engine::processChunk (juce::AudioBuffer<float>& buffer, int start, int n, i
         c.mix = smooth.mix;
         if (hq)
         {
-            const auto tuned = LadderTuning::at (std::min (normToHz (smooth.cutoff), maxHz), osRate);
-            c.hqG = tuned.g; c.hqK = tuned.k * hqCharacter.resonance * std::min (1.0f, r);
+            c.hqG = known.tuned.g; c.hqK = known.tuned.k * hqCharacter.resonance * std::min (1.0f, r);
             c.hqSvf = hqSvf; c.hqLadder = hqLadder;
         }
         usesSvf    |= std::abs (c.mix.lp) + std::abs (c.mix.hp) + std::abs (c.mix.bp) > 1.0e-4f;

@@ -5,7 +5,7 @@ const char* const FilterFarmProcessor::ids[kCount] = {
     "run", "reset", "sync", "freeRate", "division", "feel", "swing", "length", "direction", "restart", "transition", "glide",
     "rest", "release", "skipMuted", "morph", "character", "cutoffOffset", "resOffset", "driveOffset",
     "envSens",
-    "input", "output", "mix", "safety", "bypass", "hq" };
+    "input", "output", "mix", "safety", "bypass", "hq", "stepLength" };
 
 static int lookFromNumber (int n) { return n >= 1 && n <= 3 ? n - 1 : 0; }     // stored as 1, 2, 3; more may follow
 
@@ -42,6 +42,7 @@ FilterFarmProcessor::FilterFarmProcessor()
     patterns.set (0, start (fs::CharacterStyle::Groove));
     patterns.set (1, start (fs::CharacterStyle::Liquid));
     apvts.addParameterListener (ids[pHq], this);
+    history.attach (*this, { "reset" }, [this] { return outsideParameters(); }, [this] (const juce::var& v) { bringBack (v); });
 }
 
 FilterFarmProcessor::~FilterFarmProcessor()
@@ -72,8 +73,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout FilterFarmProcessor::createL
     toggle (pReset, "Reset", false);
     choice (pSync, "Clock", { "Host Sync", "Free" }, 0);
     number (pFreeRate, "Free Rate", skewed (0.1f, 40.0f, 5.0f), 4.0f, "Hz", 2);
-    choice (pDivision, "Division", { "1/1", "1/2", "1/4", "1/8", "1/16", "1/32" }, 4);
-    choice (pFeel, "Feel", { "Straight", "Triplet", "Dotted" }, 0);
+    choice (pDivision, "Old Division", { "1/1", "1/2", "1/4", "1/8", "1/16", "1/32" }, 4);
+    choice (pFeel, "Old Feel", { "Straight", "Triplet", "Dotted" }, 0);
     number (pSwing, "Swing", { 50.0f, 75.0f }, 50.0f, "%", 0);
     l.add (std::make_unique<AudioParameterInt> (id (pLength), "Length", 1, 16, 16));
     choice (pDirection, "Direction", { "Forward", "Reverse", "Ping Pong", "Random", "Drunk" }, 0);
@@ -128,6 +129,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout FilterFarmProcessor::createL
     for (int m = 0; m < milkshake::kMods; ++m)
         for (int t = fs::kNumOldTargets; t < fs::kNumTargets; ++t)
             l.add (std::make_unique<AudioParameterFloat> (ParameterID { cellId (m, t), 4 }, "Mod " + String (m + 1) + " > " + fs::kTargetNames[t], NormalisableRange<float> (-1.0f, 1.0f), 0.0f, amount));
+    // New in 1.14: one list of 31 step lengths instead of DIVISION and FEEL. Those two stay for automation in older projects.
+    StringArray lengths; for (auto* n : fs::kStepNames) lengths.add (n);
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { ids[pStep], 5 }, "Step Length", lengths, fs::kDefaultStepNote));
     return l;
 }
 
@@ -138,14 +142,11 @@ fs::EngineParams FilterFarmProcessor::snapshot() const noexcept
     const auto on = [&] (Id i) { return v (i) > 0.5f; };
     const auto pc = [&] (Id i) { return v (i) * 0.01f; };
     const auto db = [&] (Id i) { return juce::Decibels::decibelsToGain (v (i)); };
-    static constexpr double feel[] = { 1.0, 2.0 / 3.0, 1.5 };
 
     fs::EngineParams p;
     p.run = on (pRun);  p.freeRunning = n (pSync) == 1;  p.restartOnPlay = n (pRestart) == 1;
     p.skipMuted = on (pSkip);
     p.freeRateHz = v (pFreeRate);
-    p.division = juce::jlimit (0, 5, n (pDivision)); p.feel = feel[juce::jlimit (0, 2, n (pFeel))];
-    p.seq.stepBeats = 4.0 / (double) (1 << p.division) * p.feel;
     p.seq.swing = pc (pSwing);
     p.seq.length = n (pLength);
     p.seq.direction = (fs::Direction) n (pDirection);
@@ -182,6 +183,16 @@ milkshake::Settings FilterFarmProcessor::modulation() const noexcept
         for (int t = 0; t < fs::kNumTargets; ++t) d.extra[t] = q.cell[(size_t) t]->load (std::memory_order_relaxed);
     }
     return s;
+}
+
+double FilterFarmProcessor::stepBeats() noexcept
+{
+    const auto n = [this] (Id i) { return juce::roundToInt (raw[(size_t) i]->load (std::memory_order_relaxed)); };
+    const int step = juce::jlimit (0, fs::kNumStepNotes - 1, n (pStep)), division = n (pDivision), feel = n (pFeel);
+    if (stepCounts.exchange (false) || step != lastStep) oldAutomation = false;
+    else if (division != lastDivision || feel != lastFeel) oldAutomation = true;
+    lastStep = step; lastDivision = division; lastFeel = feel;
+    return oldAutomation ? fs::oldStepBeats (division, feel) : fs::kStepBeats[step];
 }
 
 std::array<bool, milkshake::kMods> FilterFarmProcessor::modsOn() const noexcept
@@ -221,6 +232,18 @@ void FilterFarmProcessor::assignTarget (int m, int t, bool add)
     setModOn (m, true);
 }
 
+void FilterFarmProcessor::releaseTarget (int m, int t)
+{
+    if (t == modulation().slot[m].target) putParameter (apvts, modId (m, "Depth"), 0.0f);
+    putParameter (apvts, cellId (m, t), 0.0f);
+}
+
+void FilterFarmProcessor::clearMod (int m)
+{
+    putParameter (apvts, modId (m, "Depth"), 0.0f);
+    for (int t = 0; t < fs::kNumTargets; ++t) putParameter (apvts, cellId (m, t), 0.0f);
+}
+
 void FilterFarmProcessor::setModulation (const milkshake::Settings& s)
 {
     const auto put = [this] (const juce::String& id, float value) { putParameter (apvts, id, value); };
@@ -240,6 +263,7 @@ void FilterFarmProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     const bool hq = raw[pHq]->load() > 0.5f;
     engine.prepare (sampleRate, samplesPerBlock, hq);
+    hoodSound.prepare (sampleRate); lowCut.prepare (sampleRate);
     setLatencySamples (engine.latencySamples (hq));
 }
 
@@ -260,6 +284,7 @@ void FilterFarmProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypas
 
     auto p = snapshot();
     p.bypass = p.bypass || forceBypass;
+    p.seq.stepBeats = stepBeats();
 
     const bool resetNow = raw[pReset]->load (std::memory_order_relaxed) > 0.5f;   // automatable: acts on the rising edge
     if (resetNow && ! lastResetParam) engine.requestReset();
@@ -286,17 +311,53 @@ void FilterFarmProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypas
     float peak = 0; for (int ch = 0; ch < std::min (ins, outs); ++ch) peak = std::max (peak, buffer.getMagnitude (ch, 0, n));
     keep (meterIn, peak * juce::Decibels::decibelsToGain (raw[pInput]->load (std::memory_order_relaxed)));
     engine.process (buffer, std::min (ins, outs), p, t, patterns);
-    peak = 0; for (int ch = 0; ch < std::min (ins, outs); ++ch) peak = std::max (peak, buffer.getMagnitude (ch, 0, n));
-    keep (meterOut, peak);
     if (ins == 1 && outs == 2 && buffer.getNumChannels() > 1) buffer.copyFrom (1, 0, buffer, 0, 0, n);
+    useBoard (buffer, std::min (outs, buffer.getNumChannels()), ! p.bypass);
+    peak = 0; for (int ch = 0; ch < std::min (outs, buffer.getNumChannels()); ++ch) peak = std::max (peak, buffer.getMagnitude (ch, 0, n));
+    keep (meterOut, peak);
     for (int ch = outs; ch < buffer.getNumChannels(); ++ch) buffer.clear (ch, 0, n);
+}
+
+/** The board under the plaque: the very last thing. With CLEAN and NOISE at 0 it leaves the signal alone, bit for bit. */
+void FilterFarmProcessor::useBoard (juce::AudioBuffer<float>& buffer, int channels, bool on)
+{
+    if (channels < 1) return;
+    for (int at = 0; at < buffer.getNumSamples(); at += 64)
+    {
+        const int n = std::min (64, buffer.getNumSamples() - at);
+        float *l = buffer.getWritePointer (0, at), *r = channels > 1 ? buffer.getWritePointer (1, at) : nullptr;
+        hoodSound.begin (on ? hood.mode.load (std::memory_order_relaxed) : 0, on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n);
+        hoodSound.wobble (l, r, n);
+        hoodSound.finish (l, r, n);
+        lowCut.run (l, r, n, hoodSound.active());
+    }
+}
+
+void FilterFarmProcessor::LowCut::prepare (double sr) { *this = {}; g = std::tan (juce::MathConstants<double>::pi * 25.0 / sr); fade = (float) (1.0 / (0.03 * sr)); }
+void FilterFarmProcessor::LowCut::run (float* l, float* r, int n, bool on)
+{
+    if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }
+    static constexpr double damp = 1.4142136;
+    float* x[2] = { l, r };
+    for (int j = 0; j < n; ++j)
+    {
+        mix = on ? juce::jmin (1.0f, mix + fade) : juce::jmax (0.0f, mix - fade);
+        for (int c = 0; c < 2; ++c)
+        {
+            if (x[c] == nullptr) continue;
+            double* z = s[c];
+            const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1];
+            z[0] = g * hp + b; z[1] = g * b + lo;
+            x[c][j] += ((float) hp - x[c][j]) * mix;
+        }
+    }
 }
 
 //==============================================================================
 std::unique_ptr<juce::XmlElement> FilterFarmProcessor::toXml (bool asPreset) const
 {
     auto xml = std::make_unique<juce::XmlElement> ("FILTERFARM");
-    xml->setAttribute ("version", 3);
+    xml->setAttribute ("version", 4);
 
     auto* params = xml->createNewChildElement ("PARAMS");
     for (int i = 0; i < kCount; ++i)
@@ -353,6 +414,8 @@ std::unique_ptr<juce::XmlElement> FilterFarmProcessor::toXml (bool asPreset) con
         ed->setAttribute ("look", look.load() + 1);
         ed->setAttribute ("milk", milk.load() ? 1 : 0);
         ed->setAttribute ("uiScale", (double) uiScale.load());
+        ed->setAttribute ("hoodMode", hood.mode.load());
+        ed->setAttribute ("hoodNoise", (double) hood.noise.load());
     }
     return xml;
 }
@@ -364,13 +427,19 @@ bool FilterFarmProcessor::fromXml (const juce::XmlElement& xml, bool asPreset)
     if (const auto* params = xml.getChildByName ("PARAMS"))
         for (int i = 0; i < kCount; ++i)
         {
-            if (i == pReset || (asPreset && (i == pBypass || i == pHq))) continue;
+            if (i == pReset || (asPreset && (i == pBypass || i == pHq || i == pDivision || i == pFeel))) continue;
             auto* p = apvts.getParameter (ids[i]);
-            const float fallback = p->convertFrom0to1 (p->getDefaultValue());
+            float fallback = p->convertFrom0to1 (p->getDefaultValue());
+            if (i == pStep && ! params->hasAttribute (ids[i]))                       // before 1.14: DIVISION times FEEL
+                fallback = (float) fs::stepNoteFor (fs::oldStepBeats (juce::roundToInt (params->getDoubleAttribute (ids[pDivision], 4)), juce::roundToInt (params->getDoubleAttribute (ids[pFeel], 0))));
             const auto value = (float) params->getDoubleAttribute (ids[i], fallback);
             const float norm = p->convertTo0to1 (std::isfinite (value) ? value : fallback);
-            if (std::abs (norm - p->getValue()) > 1.0e-6f) p->setValueNotifyingHost (norm);
+            if (std::abs (norm - p->getValue()) <= 1.0e-6f) continue;
+            if (asPreset) p->beginChangeGesture();                                   // a preset is a step for UNDO, a project is not
+            p->setValueNotifyingHost (norm);
+            if (asPreset) p->endChangeGesture();
         }
+    stepCounts = true;
 
     // Files from before MILKSHAKE have no such section and load with all modulation off.
     auto mods = fs::defaultModulation();
@@ -442,6 +511,9 @@ bool FilterFarmProcessor::fromXml (const juce::XmlElement& xml, bool asPreset)
             milk = ed->getIntAttribute ("milk", 1) != 0;                                   // projects from before 1.11 show the bottles
             const auto size = (float) ed->getDoubleAttribute ("uiScale");
             uiScale = std::isfinite (size) && size > 0.0f ? juce::jlimit (0.5f, 2.0f, size) : 0.0f;
+            hood.mode = juce::jlimit (0, 2, ed->getIntAttribute ("hoodMode"));             // projects from before 1.14: CLEAN
+            const auto hiss = (float) ed->getDoubleAttribute ("hoodNoise");
+            hood.noise = std::isfinite (hiss) ? juce::jlimit (0.0f, 1.0f, hiss) : 0.0f;
         }
     }
     return true;
@@ -452,6 +524,8 @@ void FilterFarmProcessor::getStateInformation (juce::MemoryBlock& dest) { copyXm
 void FilterFarmProcessor::setStateInformation (const void* data, int size)
 {
     if (const auto xml = getXmlFromBinary (data, size)) fromXml (*xml, false);
+    if (juce::MessageManager::existsAndIsCurrentThread()) history.reset();
+    else { loadedElsewhere = true; triggerAsyncUpdate(); }
 }
 
 //==============================================================================
@@ -472,40 +546,49 @@ void FilterFarmProcessor::setMilk (bool b)
     patternChanged();
 }
 
-void FilterFarmProcessor::patternChanged() { updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
-
-void FilterFarmProcessor::pushUndo()
+void FilterFarmProcessor::patternChanged()
 {
-    undoStack.push_back (currentSnapshot());
-    if (undoStack.size() > 100) undoStack.erase (undoStack.begin());
-    redoStack.clear();
+    history.poke();
+    updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
 }
 
-void FilterFarmProcessor::restore (const Snapshot& s)
+juce::var FilterFarmProcessor::outsideParameters() const
 {
-    patterns.set (0, s.patterns.a);
-    patterns.set (1, s.patterns.b);
-    presets.setCurrentName (s.name);
+    juce::MemoryOutputStream o;
+    for (int pat = 0; pat < 2; ++pat)
+        for (int i = 0; i < fs::kNumSteps; ++i)
+        {
+            const auto s = patterns.get (pat, i);
+            o.writeBool (s.enabled); o.writeByte ((char) s.type);
+            for (float v : { s.cutoff, s.resonance, s.drive, s.probability, s.gate }) o.writeFloat (v);
+        }
+    return juce::Array<juce::var> { juce::Base64::toBase64 (o.getData(), o.getDataSize()), presets.currentName(), seed.load(), seedLocked.load(), randomStyle.load(), (double) randomAmount.load(),
+                                    hood.mode.load(), (double) hood.noise.load() };
 }
 
-bool FilterFarmProcessor::undo()
+void FilterFarmProcessor::bringBack (const juce::var& v)
 {
-    if (undoStack.empty()) return false;
-    redoStack.push_back (currentSnapshot());
-    restore (undoStack.back());
-    undoStack.pop_back();
-    patternChanged();
-    return true;
+    juce::MemoryOutputStream raw64;
+    if (! v.isArray() || v.size() < 8 || ! juce::Base64::convertFromBase64 (raw64, v[0].toString())) return;
+    juce::MemoryInputStream in (raw64.getData(), raw64.getDataSize(), false);
+    for (int pat = 0; pat < 2; ++pat)
+        for (int i = 0; i < fs::kNumSteps; ++i)
+        {
+            fs::Step s;
+            s.enabled = in.readBool(); s.type = in.readByte();
+            for (auto* f : { &s.cutoff, &s.resonance, &s.drive, &s.probability, &s.gate }) *f = in.readFloat();
+            patterns.set (pat, i, s);
+        }
+    presets.setCurrentName (v[1].toString());
+    seed = (int) v[2]; seedLocked = (bool) v[3]; randomStyle = (int) v[4]; randomAmount = (float) (double) v[5];
+    hood.mode = (int) v[6]; hood.noise = (float) (double) v[7];
 }
 
-bool FilterFarmProcessor::redo()
+juce::String FilterFarmProcessor::turn (bool forward)
 {
-    if (redoStack.empty()) return false;
-    undoStack.push_back (currentSnapshot());
-    restore (redoStack.back());
-    redoStack.pop_back();
-    patternChanged();
-    return true;
+    const auto what = forward ? history.redo() : history.undo();
+    if (what.isNotEmpty()) updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+    return what == "SETTING" ? juce::String ("PATTERN") : what;
 }
 
 void FilterFarmProcessor::nextSeed()
@@ -515,7 +598,7 @@ void FilterFarmProcessor::nextSeed()
 
 void FilterFarmProcessor::randomizePattern()
 {
-    pushUndo(); nextSeed();
+    nextSeed();
     const auto s = (uint64_t) seed.load();
     patterns.set (editPattern, fs::grow (patterns.get (editPattern), randomStyle, randomAmount, s));
     presets.setCurrentName (juce::String (fs::funkyName (randomStyle, s)));
