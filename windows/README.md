@@ -18,7 +18,7 @@ NOSE-RING zuletzt, es ist ohne JUCE gebaut. OCHS und MILK-BAR brauchen nichts.
 
 ## Danach geht alles von selbst
 
-- **Jede neue Version** (Changelog oder Versionsnummer auf `main`) baut GitHub fuer Windows gleich mit. Dafuer darf der Push kein `[skip ci]` haben.
+- **Jede neue Version** (Changelog oder Versionsnummer auf `main`) baut GitHub fuer Windows gleich mit. Hatte der Push `[skip ci]`, holt der Abgleich es innerhalb etwa einer Stunde nach.
   Schlaegt es fehl, bleibt die alte Windows-Fassung stehen, die Mac-Version ist davon nicht betroffen. Der Chat sieht nach und behebt es.
 - **Homepage:** Der Abgleich setzt auf der Seite des Plugins den Link "Get it for Windows", sobald die Mac-Version dort mindestens genauso neu ist.
   Eine Windows-Fassung ist also nie frueher draussen als die fuer den Mac. Von Hand nichts eintragen.

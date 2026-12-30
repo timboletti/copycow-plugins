@@ -15,7 +15,7 @@
   function fenster(a, id, d) {
     if (!d.win || a.nextElementSibling && a.nextElementSibling.className === 'fenster') return;
     var p = document.createElement('p'), l = document.createElement('a'); p.className = 'fenster'; l.href = d.windatei; l.rel = 'noopener'; l.textContent = 'Get it for Windows';
-    p.appendChild(l); p.appendChild(document.createTextNode(' Version ' + d.win + ', VST3' + (d.winbeta ? ', beta' : ''))); a.insertAdjacentElement('afterend', p);
+    p.appendChild(l); p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode('Version ' + d.win + ', VST3' + (d.winbeta ? ', beta' : ''))); a.insertAdjacentElement('afterend', p);
   }
   /* Kleine Bilder werden beim Drüberfahren groß. Klick oder Tippen hält sie fest, der nächste Klick schließt. */
   var gross = document.createElement('div'), gb = document.createElement('img'), fest = false, uhr; gross.className = 'gross'; gross.appendChild(gb); document.body.appendChild(gross);

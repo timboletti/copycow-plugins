@@ -241,12 +241,21 @@ def windows(seite):
     """Windows-Knopf auf der Homepage: die neueste Windows-Fassung, die nicht weiter ist als die Mac-Fassung dort. Baut windows.yml."""
     import json
     liste = {z.split()[0]: z.split()[1:] for z in open(f'{REPO}/windows/plugins.txt') if z.strip() and z[0] != '#'}
-    r = subprocess.run(['gh', 'api', f"repos/{os.environ.get('GH_REPO', 'timboletti/copycow-plugins')}/releases/tags/windows-test"], capture_output=True, text=True)
-    if r.returncode: return
-    da = {}
-    for a in json.loads(r.stdout)['assets']:
+    W = f"repos/{os.environ.get('GH_REPO', 'timboletti/copycow-plugins')}"
+    def api(*a):
+        r = subprocess.run(['gh', 'api', *a], capture_output=True, text=True); return json.loads(r.stdout or '{}') if r.returncode == 0 else None
+    da, L = {}, api(f'{W}/releases/tags/windows-test')
+    if L is None: return
+    for a in L['assets']:
         m = re.match(r'CC\.(.+?)\.(\d[\d.]*)\.Windows', a['name'])
         if m: da.setdefault(m[1].lower(), {})[m[2]] = a
+    # Fehlt eine Version, etwa weil ein Push [skip ci] hatte: einmal nachbauen. War sie schon dran, muss ein Chat nachsehen
+    fehlt = [p for p in liste if quelle(p) and quelle(p) not in da.get(p, {})]
+    if fehlt and os.environ.get('GITHUB_ACTIONS'):
+        dran = {j['name'] for r in (api(f'{W}/actions/workflows/windows.yml/runs?per_page=25') or {}).get('workflow_runs', []) for j in (api(f"{W}/actions/runs/{r['id']}/jobs") or {}).get('jobs', [])}
+        for p in fehlt:
+            if f'{p} {quelle(p)}' in dran: warne(f'{p} {quelle(p)}: Windows-Bau laeuft noch oder ist fehlgeschlagen, siehe Actions > Windows')
+            else: subprocess.run(['gh', 'api', '-X', 'POST', f'{W}/actions/workflows/windows.yml/dispatches', '-f', 'ref=main', '-f', f'inputs[plugin]={p}']); print(f'Windows-Bau angestossen: {p}')
     d = f'{seite}/js/downloads.js'; s = HP.lies(d); S = HP.stand(seite)
     for p, w in liste.items():
         passt = sorted((v for v in da.get(p, {}) if n(v) <= n(S.get(p, '0'))), key=n)
