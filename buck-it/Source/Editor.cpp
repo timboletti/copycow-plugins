@@ -105,7 +105,7 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
         g.setColour (Colour (0xff3b2f78)); g.fillRect (EX, 121.0f, EW, 2.0f); { Path p; p.startNewSubPath (EX, 206); for (int i = 0; i < B; ++i) p.lineTo (EX + (float) i * 3, 206 - bars[i]); p.lineTo (EX + EW, 206); p.closeSubPath(); g.setColour (c.withAlpha (.22f)); g.fillPath (p); }
         { Tone t; t.set (s, 384000); Path p; for (int i = 0; i <= (int) EW / 2; ++i) { const float x = EX + (float) i * 2; const P q (x, jlimit (38.0f, 206.0f, ey (t.dB (xf (x), 384000)))); if (i) p.lineTo (q); else p.startNewSubPath (q); } g.setColour (s.eq ? c : frame); line (g, p, 3.5f); }
         const float gains[3] = { s.low, s.mid, s.high }; for (int i = 0; i < 3; ++i) { const auto p = eqHandle (i); if (s.eq) dot (g, p); else { g.setColour (cream.withAlpha (.45f)); g.drawEllipse (Rectangle<float> (14, 14).withCentre (p), 3.5f); } text (g, eqNames[i], p.x, 238, s.eq && std::abs (gains[i]) > .05f ? cream : dim, 19, 1); }
-        chip (g, eqChip(), "EQ", s.eq, dim, 20); header (g, turnX - 20, over >= 0 ? String() : "TUNE " + tell (s, Tune, note)); turns (g); if (over >= 0 && Time::getMillisecondCounter() >= msgUntil) text (g, over ? "REDO" : "UNDO", turnX - 20, 28, (over ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (.45f), 24, 2);
+        chip (g, eqChip(), "EQ", s.eq, dim, 20); const float right = turnBox (0).getX() - 18; header (g, right, right - EX - 48, over < 0 ? "TUNE " + tell (s, Tune, note) : over ? String ("REDO") : String ("UNDO"), over < 0 ? pale : mint); turns (g, over);
     }
 
     // Kuh von der Seite, nur ein Ausschnitt: Bauch, Vorderbein und das Hinterbein, das auf jeden Schlag nach unten tritt.

@@ -3,11 +3,13 @@
 ## 1.4.0 (2026-12-30)
 ### New
 - Move the mouse over the COPYCOW badge: there is a small circuit board underneath. CLEAN is the plugin as it is, ANALOG is warmer and a little uneven, BARN FIND wobbles and is out of tune from kick to kick. NOISE adds soft hiss that follows the kick
-- UNDO and REDO, the two small arrows at the top right of the display. They cover knobs, switches, presets and RANDOM, up to 100 steps back
+- UNDO and REDO, the two arrows at the top right of the display. They cover knobs, switches, presets and RANDOM, up to 100 steps back
 - Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
 ### Changed
 - HQ is called QUALITY now: CREAM is what HQ was, WHOLE is the normal sound with less CPU. Your projects keep their setting, and exports use the one you picked
 - The display needs less CPU while nothing is playing
+### Fixed
+- When the audio engine restarts, the first kick no longer carries a trace of an older RUMBLE setting
 
 ## 1.3.0 (2026-12-29)
 ### New
