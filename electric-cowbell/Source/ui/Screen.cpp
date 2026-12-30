@@ -211,7 +211,7 @@ void Screen::typeValue (int index)
 {
     typing = std::make_unique<juce::TextEditor>(); addAndMakeVisible (*typing); typing->toFront (true); touch (index); auto& p = proc.param (index);
     typing->setFont (screenFont (20)); typing->setBounds (channelOf (index) == 1 ? Second + 398 : BellX, 7, BellW, 24); typing->setText (p.getCurrentValueAsText(), false); typing->selectAll(); typing->grabKeyboardFocus();
-    auto close = [this] { juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<Screen> (this)] { if (safe != nullptr) { safe->typing.reset(); safe->repaint(); } }); };
+    const juce::Component::SafePointer<Screen> self (this); auto close = [self] { juce::MessageManager::callAsync ([safe = self] { if (safe != nullptr) { safe->typing.reset(); safe->repaint(); } }); };
     typing->onReturnKey = [this, index, close] { auto& q = proc.param (index); q.beginChangeGesture(); q.setValueNotifyingHost (q.getValueForText (typing->getText())); q.endChangeGesture(); close(); };
     typing->onEscapeKey = close; typing->onFocusLost = close;
 }

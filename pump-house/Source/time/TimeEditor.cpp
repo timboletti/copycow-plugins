@@ -43,7 +43,7 @@ TimeDuckEditor::TimeDuckEditor (TimeDuckProcessor& p)
     addKnob (ids::smooth, "Smooth", "Rounds off hard edges. Turn it up if you hear clicks, down for a hard chop", { 840, row1 }, medium, 4, 0);
     addKnob (ids::lowCut, "Low Cut", "Everything below this stays untouched. All the way left is off", { 120, row2 }, medium, 0, 1);
     addKnob (ids::highCut, "High Cut", "Everything above this stays untouched. At 160 Hz only the bass pumps. All the way right is off", { 264, row2 }, medium, 1, 1);
-    addKnob (ids::output, "Output", "Loudness at the very end. Double-click sets it back to 0", { 696, row2 }, small, 2, 1);
+    addKnob (ids::output, "Output", "Loudness at the very end. Double-click sets it back to 0", { 696, row2 }, tiny, 2, 1);
     addPushButton ("Random", "Rolls a new rhythm with a new name. OUTPUT, SYNC and ON stay as they are", { 480, row2 }, [this] { time.randomise (random); });
 
     addSign ("MOTION", { 24, 408 });

@@ -34,11 +34,20 @@ struct HayEditor::Stage : Screen, SettableTooltipClient
 
     //==========================================================================
     void refresh() { set = proc.settings(); gr = proc.groove(); beat = proc.pattern(); d = 15 / proc.bpmNow.load(); rolling = proc.rolling.load(); seq = proc.on ("seq"); pos = rolling ? proc.songStep.load() : -1; bar = rolling ? (int64) std::floor (pos / 16) : 0; ph = rolling ? (float) (pos - (double) bar * 16) : -1; }
+    // Rueckgaengig und wieder vor, fest ganz rechts oben, gespiegelt zu den Presets (Regel vom 30.12.2026)
+    int over = -1; static Rectangle<float> turnBox (int i) { return { 1110 + 40 * (float) i, 7, 36, 24 }; } int turnAt (Point<float> p) const { for (int i = 0; i < 2; ++i) if (! browser && turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
+    {
+        const Colour key (0xff2b2163); g.setColour (can ? (hover ? mint : key.brighter (.25f)) : key.withAlpha (.7f)); g.fillRect (r); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? (hover ? dark : mint) : pale.withAlpha (.42f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
+    }
+    void mouseMove (const MouseEvent& e) override { over = turnAt (e.position); } void mouseExit (const MouseEvent&) override { over = -1; }
     void tick() override
     {
         const double ms = Time::getMillisecondCounterHiRes(); const float dt = (float) jlimit (0.0, .1, (ms - lastMs) / 1000); lastMs = ms; time += dt; for (auto& a : age) a = jmin (a + dt, 9.0f); refresh();
         { int a, b, c, e; proc.fifo.prepareToRead (proc.fifo.getNumReady(), a, b, c, e); auto take = [&] (int from, int n) { for (int i = from; i < from + n; ++i) { const auto& x = proc.shows[(size_t) i]; age[x.h] = 0; hitVel[x.h] = x.v; if (x.step >= 0) { played[x.h][x.step] = ms; playedVel[x.h][x.step] = x.v; } } }; take (a, b); take (c, e); proc.fifo.finishedRead (b + e); }
-        const float o = age[0], c = age[1], want = jmin (o, c) > 1.2f ? .35f : c <= o ? 1.0f : 0.0f; near += (want - near) * jmin (1.0f, dt * (want > .5f ? 38.0f : 24.0f)); if (ms - peakMs > 70) peaks();
+        const float o = age[0], c = age[1], want = jmin (o, c) > 1.2f ? .35f : c <= o ? 1.0f : 0.0f; nearby += (want - nearby) * jmin (1.0f, dt * (want > .5f ? 38.0f : 24.0f)); if (ms - peakMs > 70) peaks();
         next = 9; if (rolling) for (int64 s = (int64) std::floor (pos); s < (int64) std::floor (pos) + 3; ++s) { Events e; events (beat, gr, s / 16, (int) (s % 16), e); for (auto& x : e) if (! x.echo) { const float w = (float) (((double) (s / 16) * 16 + x.p - pos) * d); if (w > 0) next = jmin (next, w); } }
         for (int i = 0; i < 2; ++i) { const float l = proc.peak[(size_t) i].exchange (0); level[i] += (l - level[i]) * (l > level[i] ? .8f : .18f); }
         const auto m = getMouseXYRelative().toFloat(); setTooltip (browser ? String() : tipAt (m)); setMouseCursor (menu == None && midiChip().contains (m) ? MouseCursor::DraggingHandCursor : MouseCursor::PointingHandCursor);
@@ -47,6 +56,7 @@ struct HayEditor::Stage : Screen, SettableTooltipClient
     {
         if (menu != None && menuBox().contains (p)) return runs() ? "Writes this kind of run right away, so you can compare. The other hat stays" : "Pick a hat. You hear it right away";
         if (p.y < 34 && p.x < nameEnd + 10) return p.x < 32 ? "Previous preset" : p.x < 60 ? "Next preset" : "Opens the preset list. A star means you changed something";
+        if (const int t = turnAt (p); t >= 0) return t ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too.";
         if (cowChip().contains (p)) return "Cow on or off. Off shows both hats as a wave. The sound stays the same"; if (midiChip().contains (p)) return "Drag the beat into your project as MIDI, groove and mood included. Switch SEQ off to play it back"; if (seqChip().contains (p)) return "The step sequencer. Off: only your MIDI notes play. C, F# and G# are the closed hat, D and A# the open one";
         for (int h = 0; h < 2; ++h) { const String n = h ? "closed" : "open"; if (clear (h).contains (p)) return "Clears all steps of the " + n + " hat"; if (style (h).contains (p)) return "Style of the " + n + " hat run. Click to see all of them"; if (busy (h).contains (p)) return "How busy the " + n + " hat run is. Drag right for more hits and rolls"; if (fresh (h).contains (p)) return "Writes a fresh run for the " + n + " hat only. The other hat stays"; if (Rectangle<float> (TX - 6, 40 + 96.0f * (float) h, 16 * TS + 12, 60).contains (p)) return "What the " + n + " hat really plays, bar by bar. Click to hear one hit"; }
         if (p.x < 404 && p.y > 34) return "Hit it"; return {};
@@ -68,7 +78,7 @@ struct HayEditor::Stage : Screen, SettableTooltipClient
     //==========================================================================
     void cymbals (Graphics& g, float x, float y, float width) const
     {
-        const float o = age[0], c = age[1], T = time, V = (float) set.ot, dr = (float) set.drunk, st = (float) set.stoned; const float amp = o < 3 ? std::exp (-o / (.12f + .5f * (float) set.od)) * (near > .8f ? .15f : 1.0f) : 0, gap = 4 + (1 - near) * 20, k = width / 70 * (1.16f - .32f * V), a = std::sin (T * 48) * .06f * amp + std::sin (T * 1.7f) * .17f * dr;
+        const float o = age[0], c = age[1], T = time, V = (float) set.ot, dr = (float) set.drunk, st = (float) set.stoned; const float amp = o < 3 ? std::exp (-o / (.12f + .5f * (float) set.od)) * (nearby > .8f ? .15f : 1.0f) : 0, gap = 4 + (1 - nearby) * 20, k = width / 70 * (1.16f - .32f * V), a = std::sin (T * 48) * .06f * amp + std::sin (T * 1.7f) * .17f * dr;
         auto dome = [&] (float yy, bool up, float rot, float al, float fill, float ox = 0, Colour tone = Colour()) {
             const float q = up ? -1.0f : 1.0f; const auto m = AffineTransform::scale (k).rotated (rot).translated (x + ox, yy); Path p; p.startNewSubPath (-70, 0); p.cubicTo (-46, q * 7, -26, q * 8, -17, q * 9); p.cubicTo (-12, q * 20, 12, q * 20, 17, q * 9); p.cubicTo (26, q * 8, 46, q * 7, 70, 0); p.closeSubPath(); p.applyTransform (m); const bool plain = tone.isTransparent();
             if (fill > 0) { g.setColour (dark.withAlpha (al)); g.fillPath (p); g.setColour (mint.withAlpha (jmin (1.0f, al * fill))); g.fillPath (p); } const float w = 2.4f + (float) set.ol * 2.2f, noise = ((float) set.oc - .35f) / .65f; g.setColour ((plain ? mint : tone).withAlpha (al)); if (noise > 0) { const float dash[2] = { jmax (.5f, 16 - 17 * noise), 4 + noise * 4 }; Path s; PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded).createDashedStroke (s, p, dash, 2); g.fillPath (s); } else line (g, p, w);
@@ -93,10 +103,10 @@ struct HayEditor::Stage : Screen, SettableTooltipClient
             P L[31], R[31]; for (int i = 0; i <= 30; ++i) { const float u = (float) i / 30; const P p = on (u) + P (OX, 0), v = on (jmin (1.0f, u + .01f)) - on (jmax (0.0f, u - .01f)); const float l = jmax (.001f, v.getDistanceFromOrigin()), q = u * (float) (w.size() - 1); const size_t k = jmin (w.size() - 2, (size_t) q); const float ww = mix (w[k], w[k + 1], ease (q - (float) k)); L[i] = p + P (-v.y, v.x) * (ww / l); R[i] = p + P (v.y, -v.x) * (ww / l); }
             Path f; f.startNewSubPath (L[4]); for (int i = 5; i <= 30; ++i) f.lineTo (L[i]); for (int i = 30; i >= 4; --i) f.lineTo (R[i]); f.closeSubPath(); tint (f, .13f); Path e; for (auto* z : { L, R }) { e.startNewSubPath (z[6]); for (int i = 7; i <= 30; ++i) e.lineTo (z[i]); } g.setColour (cream); line (g, e, 4);
         };
-        auto shoe = [&] (float x, float y, float k) { auto claw = [&] (float o) { Path p; p.startNewSubPath (-10 + o, -1); p.cubicTo (-3 + o, 2, 4 + o, 1, 9 + o, -3); p.cubicTo (13 + o, 6, 18 + o, 14, 24 + o, 25); p.lineTo (-14 + o, 25); p.cubicTo (-15 + o, 16, -13 + o, 8, -10 + o, -1); p.closeSubPath(); p.applyTransform (AffineTransform::scale (k).translated (x + OX, y)); return p; }; const auto far = claw (8), front = claw (0); tint (far, .12f); g.setColour (cream); line (g, far, 4); tint (front, .55f, hoof); g.setColour (cream); line (g, front, 4); };
+        auto shoe = [&] (float x, float y, float k) { auto claw = [&] (float o) { Path p; p.startNewSubPath (-10 + o, -1); p.cubicTo (-3 + o, 2, 4 + o, 1, 9 + o, -3); p.cubicTo (13 + o, 6, 18 + o, 14, 24 + o, 25); p.lineTo (-14 + o, 25); p.cubicTo (-15 + o, 16, -13 + o, 8, -10 + o, -1); p.closeSubPath(); p.applyTransform (AffineTransform::scale (k).translated (x + OX, y)); return p; }; const auto away = claw (8), front = claw (0); tint (away, .12f); g.setColour (cream); line (g, away, 4); tint (front, .55f, hoof); g.setColour (cream); line (g, front, 4); };
         leg ({ { 192, 62 + by }, { 194, 108 + by * .6f }, { 191, 146 + by * .3f }, { 193, 182 } }, { 22, 20, 11, 9.5f, 6.5f, 6.5f, 8.5f }); shoe (194, 179, .92f); leg ({ { 80, 60 + by }, { 61, 122 + by * .5f }, { 76, 178 } }, { 35, 30, 15, 10.5f, 7.5f, 7, 9.5f }); shoe (77, 178, .98f);
         // Schwanz: haengt, holt aus, trifft
-        const float act = ease ((1.3f - jmin (a, nx < .3f ? 0.0f : 9.0f)) / .5f), s = jmax (ease (1 - a / .11f), ease (1 - nx / .06f)), sw = std::sin (T * (st > .3f ? .9f : 1.7f)) * (7 + 14 * dr), top = CY - 4 - (1 - near) * 20 * .83f - 12; const P R (OX + 43, 58 + by), E (mix (mix (OX + 14 - sw, OX + 34 + sw * .6f * dr, act), HX + 40, s), mix (mix (148, 78, act), top, s)), c1 (R.x - 24, R.y - mix (4, 13, act)), c2 (E.x + mix (mix (6, -10, act), 26, s), E.y - mix (mix (44, 10, act), 24, s));
+        const float act = ease ((1.3f - jmin (a, nx < .3f ? 0.0f : 9.0f)) / .5f), s = jmax (ease (1 - a / .11f), ease (1 - nx / .06f)), sw = std::sin (T * (st > .3f ? .9f : 1.7f)) * (7 + 14 * dr), top = CY - 4 - (1 - nearby) * 20 * .83f - 12; const P R (OX + 43, 58 + by), E (mix (mix (OX + 14 - sw, OX + 34 + sw * .6f * dr, act), HX + 40, s), mix (mix (148, 78, act), top, s)), c1 (R.x - 24, R.y - mix (4, 13, act)), c2 (E.x + mix (mix (6, -10, act), 26, s), E.y - mix (mix (44, 10, act), 24, s));
         { Path p; p.startNewSubPath (R); p.cubicTo (c1, c2, E); g.setColour (cream); line (g, p, 9); g.setColour (Colour (0xff3a3448)); line (g, p, 3.5f); Path q; q.startNewSubPath (-4, -4); q.cubicTo (-14, 6, -11, 18, -3, 28); q.lineTo (0, 20); q.lineTo (5, 30); q.lineTo (6, 20); q.lineTo (12, 24); q.cubicTo (14, 12, 11, 4, 4, -4); q.closeSubPath(); q.applyTransform (AffineTransform::rotation (std::atan2 (E.y - c2.y, E.x - c2.x) - 1.57f).translated (E)); tint (q, 1, hoof); g.setColour (cream); line (g, q, 3); }
         g.setGradientFill (ColourGradient (dark, 396, 0, dark.withAlpha (0.0f), 366, 0, false)); g.fillRect (364, 32, 42, 196); g.setGradientFill (ColourGradient (dark, 0, 34, dark.withAlpha (0.0f), 0, 52, false)); g.fillRect (200, 30, 206, 24);
     }
@@ -135,7 +145,6 @@ struct HayEditor::Stage : Screen, SettableTooltipClient
         const float move = jmax ((float) set.swirl, (float) gr.graze); if (move > .01f) text (g, "MOVE " + String (kShapes[gr.shape]) + " / " + kRates[gr.rate].name, 430, 27, glow, 21);
         if (ph >= 0) { g.setColour (pink); for (float y : { 41.0f, 137.0f }) g.fillRect (TX + ph * TS - 1.25f, y, 2.5f, 58.0f); }
         box (g, "DRAG MIDI", 669, 9, 94);
-        for (int i = 0; i < 2; ++i) { const float x = i ? 334.0f : 302.0f, s = i ? 1.0f : -1.0f; g.setColour ((i ? proc.canRedo() : proc.canUndo()) ? mint : Colour (0xff3b2f78)); Path a; a.addCentredArc (x, 22, 6.5f, 6.5f, 0, s < 0 ? -pi * .4f : pi * .4f, s < 0 ? pi : -pi, true); g.strokePath (a, PathStrokeType (2.6f)); Path t; t.addTriangle (x + s * 11, 20, x + s * 2.5f, 20, x + s * 7.5f, 12.5f); g.fillPath (t); }   // UNDO, REDO
         box (g, "SEQ", 776, 9, 48, seq);
         for (int h = 0; h < 2; ++h)
         {
@@ -143,7 +152,7 @@ struct HayEditor::Stage : Screen, SettableTooltipClient
             text (g, "BUSY", 594, 118 + o, lilac, 19); for (int i = 0; i < 14; ++i) { const float t = 5 + (float) i * .9f; g.setColour (i < roundToInt (proc.busy[(size_t) h] * 14) ? c : Colour (0xff3b2f78)); g.fillRect (636 + (float) i * 9, 121 + o - t, 6.0f, t); } g.setColour (c); g.fillRoundedRectangle (776, 101 + o, 84, 22, 5); text (g, "NEW RUN", 818, 118 + o, dark, 20, 1);
         }
         for (int i = 0; i < 2; ++i) { const float n = jlimit (0.0f, 21.0f, (Decibels::gainToDecibels (level[i], -90.0f) + 42) / 2); for (int j = 0; j < 21; ++j) { g.setColour ((float) j < n ? (j > 18 ? pink : j > 14 ? yellow : mint) : button); g.fillRect (1114 + (float) i * 38, 188 - (float) j * 7, 32.0f, 5.0f); } }
-        const float top = Decibels::gainToDecibels (jmax (level[0], level[1]), -90.0f); text (g, top < -60 ? String ("-INF DB") : String (top, 1) + " DB", 1149, 215, cream, 19, 1); header (g, 1186, proc.tell (HP::Swing)); if (menu != None) paintMenu (g);
+        const float top = Decibels::gainToDecibels (jmax (level[0], level[1]), -90.0f); text (g, top < -60 ? String ("-INF DB") : String (top, 1) + " DB", 1149, 215, cream, 19, 1); header (g, turnBox (0).getX() - 18, proc.tell (HP::Swing), over < 0 ? String() : over ? "REDO" : "UNDO"); for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? proc.canRedo() : proc.canUndo()); if (menu != None) paintMenu (g);
     }
     // Jeder Schlag dort, wo er wirklich kommt, so lang, wie er klingt
     void beats (Graphics& g, float dim) const
@@ -193,7 +202,7 @@ struct HayEditor::Stage : Screen, SettableTooltipClient
             for (int i = 0; i < menuSize(); ++i) if (menuItem (i).contains (p)) { if (runs()) { proc.style[(size_t) h] = i; proc.run (h, false); say (h, "BUSY " + String (roundToInt (proc.busy[(size_t) h] * 100)) + "%"); if (! proc.rolling.load()) proc.taste(); } else if (layers()) ed.setLayer (menu - Layer1, i < kTypes ? i : -1); else ed.setType (h, i); return; }
             if (menuBox().contains (p)) return; menu = None;
         }
-        if (p.y < 36 && p.x > 286 && p.x < 350) { ed.undo (p.x > 318); return; } if (cowChip().contains (p)) { ed.showCow (proc.cow == 0); return; } if (midiChip().contains (p)) { midi = true; return; } if (seqChip().contains (p)) { const bool on = ! proc.on ("seq"); proc.setParam ("seq", on ? 1.0f : 0.0f); message ("SEQUENCER", on ? "ON" : "OFF, NOTES ONLY"); return; }
+        if (const int t = turnAt (p); t >= 0) { ed.undo (t == 1); return; } if (cowChip().contains (p)) { ed.showCow (proc.cow == 0); return; } if (midiChip().contains (p)) { midi = true; return; } if (seqChip().contains (p)) { const bool on = ! proc.on ("seq"); proc.setParam ("seq", on ? 1.0f : 0.0f); message ("SEQUENCER", on ? "ON" : "OFF, NOTES ONLY"); return; }
         for (int h = 0; h < 2; ++h)
         {
             if (clear (h).contains (p)) { proc.edit ([h] (Pattern& b) { b.c[(size_t) h] = {}; }); message (hatName[h], "CLEARED"); return; } if (style (h).contains (p)) { menu = h ? ClosedRun : OpenRun; return; } if (busy (h).contains (p)) { held = h; setBusy (p.x); return; }
@@ -208,15 +217,16 @@ struct HayEditor::Stage : Screen, SettableTooltipClient
     }
     void mouseUp (const MouseEvent&) override { if (midi) message ("DRAG MIDI", "DRAG ME INTO A TRACK"); midi = false; held = -1; }
 
-    HayEditor& ed; HayProcessor& proc; int menu = None, held = -1; bool midi = false, rolling = false, seq = true; Settings set; Groove gr; Pattern beat; Engine scout; float peak[2][2][1000] = {}; String peakKey; double lastMs = 0, peakMs = 0, pos = -1, d = .125; int64 bar = 0; float ph = -1, time = 0, near = .35f, next = 9, age[2] = { 9, 9 }, hitVel[2] = { 1, 1 }, level[2] = {}; double played[2][16] = {}; float playedVel[2][16] = {};
+    HayEditor& ed; HayProcessor& proc; int menu = None, held = -1; bool midi = false, rolling = false, seq = true; Settings set; Groove gr; Pattern beat; Engine scout; float peak[2][2][1000] = {}; String peakKey; double lastMs = 0, peakMs = 0, pos = -1, d = .125; int64 bar = 0; float ph = -1, time = 0, nearby = .35f, next = 9, age[2] = { 9, 9 }, hitVel[2] = { 1, 1 }, level[2] = {}; double played[2][16] = {}; float playedVel[2][16] = {};
 };
 
 //==============================================================================
 // Eine Reihe mit 16 Tasten. Tippen: an, aus. Hoch und runter ziehen: Lautstaerke. Seitlich: malen oder radieren. Rechtsklick, Shift oder lange halten: Roll
 // Kleiner schwarzer Schieber mit drei Stellungen: welche Hat sich bewegt
-struct HayEditor::Slide : Component, SettableTooltipClient
+struct HayEditor::Slide : Component, SettableTooltipClient, copycow::ArrowTarget
 {
     Slide (HayEditor& e, int i) : ed (e), k (i ? HP::GrazeOn : HP::SwirlOn), name (i ? "GRAZE" : "SWIRL") { setTitle (name + " on which hat"); setTooltip ("Which hat " + name + " moves. Left: 1, the open one. Middle: both. Right: 2, the closed one"); setMouseCursor (MouseCursor::LeftRightResizeCursor); at = (float) ed.proc.pick (k); }
+    void arrow (int d, bool) override { ed.nudged(); set (ed.proc.pick (k) + d); }
     void set (int v) { v = jlimit (0, 2, v); if (v != ed.proc.pick (k)) ed.proc.setKnob (k, (float) v); ed.say (name, ed.proc.tell (k)); }
     void mouseDown (const MouseEvent& e) override { set ((int) (e.position.x / (float) getWidth() * 3)); }
     void mouseDrag (const MouseEvent& e) override { const int v = jlimit (0, 2, (int) std::floor (e.position.x / (float) getWidth() * 3)); if (v != ed.proc.pick (k)) set (v); }
@@ -227,6 +237,7 @@ struct HayEditor::Slide : Component, SettableTooltipClient
         const Rectangle<float> cap (6 + at * 7.5f, 2, 11, 16); g.setColour (Colours::black.withAlpha (.45f)); g.fillRoundedRectangle (cap.expanded (1).translated (1, 1.5f), 3.5f); g.setColour (Colour (0xff08070a)); g.fillRoundedRectangle (cap.expanded (1), 3.5f);
         ColourGradient c (Colour (0xff55535a), 0, 2, Colour (0xff0e0d10), 0, 18, false); c.addColour (.55, Colour (0xff1c1b1f)); g.setGradientFill (c); g.fillRoundedRectangle (cap, 2.5f);
         for (int i = 0; i < 3; ++i) { const float x = cap.getX() + 2 + (float) i * 3; g.setColour (Colours::black.withAlpha (.55f)); g.fillRect (x, cap.getY() + 2, 1.0f, 12.0f); g.setColour (Colours::white.withAlpha (.16f)); g.fillRect (x + 1, cap.getY() + 2, 1.0f, 12.0f); } g.setColour (Colours::white.withAlpha (.35f)); g.fillRect (cap.getX() + 2, cap.getY() + .5f, 7.0f, 1.0f);
+        if (arrowOn) { Path l; l.addRoundedRectangle (cap.getCentreX() - 1, cap.getY() + 2, 2, 12, 1); copycow::ArrowKeys::glow (g, l, 2); }
     }
     HayEditor& ed; const int k; const String name; float at = 1;
 };
@@ -316,10 +327,9 @@ HayEditor::HayEditor (HayProcessor& p) : CowEditor (p, 996, "HAY-HAT", "TSS TSS 
     addPress ({ 150, 821, 76, 80 }, "CHOKE", [this] { const bool on = ! proc.on ("choke"); proc.setParam ("choke", on ? 1.0f : 0.0f); say ("CHOKE", on ? "ON" : "OFF"); }, "Off: both hats ring together. On: the closed hat damps the open one, like a real hi-hat");
     addPress (Rectangle<int> (62, 62).withCentre ({ 922, 869 }), "GO", [this] { proc.setParam ("go", 1); say ("FILL", kFills[proc.pick (HP::FillK)]); }, "Hold it down to play the fill right now", [this] { proc.setParam ("go", 0); });
     addPress (Rectangle<int> (62, 62).withCentre ({ 1074, 869 }), "RANDOM", [this] { proc.randomise(); flash = 7; screen->browser = false; proc.taste(); }, "Rolls the dice. WHAT decides if it changes the beat, the sound or both");
-    finish(); attachLamp (updates, "hay-hat"); attachHood (hood); updates.useHood (hood); addMouseListener (this, true); setWantsKeyboardFocus (true); proc.rest();
+    finish(); attachLamp (updates, "hay-hat"); attachHood (hood); updates.useHood (hood); addMouseListener (this, true); proc.rest();
 }
 void HayEditor::undo (bool redo) { if (wheelAt != 0) proc.settle(); wheelAt = 0; const bool ok = proc.undo (redo); say (redo ? "REDO" : "UNDO", ok ? "DONE" : "NOTHING LEFT"); }
-bool HayEditor::keyPressed (const KeyPress& k) { if (! k.getModifiers().isCommandDown() || CharacterFunctions::toLowerCase ((juce_wchar) k.getKeyCode()) != 'z') return false; if (! busy) undo (k.getModifiers().isShiftDown()); return true; }   // alles andere geht an die DAW weiter, auch die Leertaste
 Component* HayEditor::keysAt (int h) const { return keys[(size_t) h].get(); }
 Component* HayEditor::slides0() const { return slides[0].get(); }
 int& HayEditor::menu() { return stage->menu; }

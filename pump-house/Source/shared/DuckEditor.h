@@ -25,7 +25,7 @@ public:
 
     static constexpr int designWidth = device::width, designHeight = device::height;
     static constexpr int row1 = device::row1, row2 = device::row2;
-    static constexpr int large = 54, medium = 40, small = 29;      // Reglerradien, siehe Design/README.md
+    static constexpr int large = 54, medium = 40, tiny = 29;      // Reglerradien, siehe Design/README.md
 
 protected:
     using APVTS = juce::AudioProcessorValueTreeState;

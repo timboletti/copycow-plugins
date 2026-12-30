@@ -18,7 +18,9 @@ private:
     juce::String knobText (int) const override;
     void tickPanel() override;
     void released (int) override;
-    bool busy = false; juce::uint32 wheelAt = 0; float glow = 0, glowSeen = 0; int struckSeen = 0; bool held = false;
+    void keyed (int) override;
+    float knobStep (int) const override;
+    bool busy = false; juce::uint32 wheelAt = 0; int lastKeyed = -1; float glow = 0, glowSeen = 0; int struckSeen = 0; bool held = false;
 public:
     copycow::Hood hood;
     copycow::UpdateLamp updates;   // muss das letzte Member bleiben

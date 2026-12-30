@@ -40,19 +40,30 @@ Settings RumpProcessor::settings() const
 }
 
 //==============================================================================
-void RumpProcessor::prepareToPlay (double sr, int) { rate = sr; engine.set (settings()); engine.prepare (sr); hoodSound.prepare (sr); rolling = false; setLatencySamples (kLatency); wanted = 0; }
+void RumpProcessor::prepareToPlay (double sr, int) { rate = sr; engine.set (settings()); engine.prepare (sr); hoodSound.prepare (sr); lowCut.prepare (sr); rolling = false; setLatencySamples (kLatency); wanted = 0; }
 bool RumpProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
 // wake: auch ein Sound, der schlaeft, ist zu hoeren. Nur beim Klick auf seine Kuh
 void RumpProcessor::play (float v, int only, bool wake)
 {
     if (only >= 0 && ! wake && row[only].on->load() < .5f) return; engine.trigger (v, only); ++struck; for (int h = 0; h < 3; ++h) if (only < 0 ? row[h].on->load() > .5f : only == h) { force[h] = v; ++hits[h]; }
 }
+// ANALOG, BARN FIND und NOISE machen leises Rumpeln, das vorher nicht da war. 80 Hz mit 12 dB je Oktave: darunter hoert auch die tiefste Snare auf
+void RumpProcessor::LowCut::run (float* l, float* r, int n, bool on)
+{
+    if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+    static constexpr double damp = 1.4142136; float* x[2] = { l, r };
+    for (int j = 0; j < n; ++j)
+    {
+        mix = on ? jmin (1.0f, mix + fade) : jmax (0.0f, mix - fade);
+        for (int c = 0; c < 2; ++c) if (x[c] != nullptr) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; }
+    }
+}
 void RumpProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
 {
     ScopedNoDenormals noDenormals; const int total = audio.getNumSamples(), channels = audio.getNumChannels(); engine.set (settings()); if (total == 0 || channels == 0) { midi.clear(); return; }
     float* l = audio.getWritePointer (0); float* r = channels > 1 ? audio.getWritePointer (1) : nullptr; int at = 0; float spare[256]; { bool go = false; if (auto* ph = getPlayHead()) if (const auto pos = ph->getPosition()) go = pos->getIsPlaying(); rolling = go; }
     if (const int w = wanted.exchange (0); w != 0) { if (w & 8) play (1, -1, false); else for (int h = 0; h < 3; ++h) if (w & (1 << h)) play (1, h, true); }
-    auto run = [&] (int to) { while (at < to) { const int n = r ? to - at : jmin (256, to - at); stretch (engine, hoodSound, hood, l + at, r ? r + at : spare, n); if (! r) for (int i = 0; i < n; ++i) l[at + i] = (l[at + i] + spare[i]) * .5f; at += n; } };
+    auto run = [&] (int to) { while (at < to) { const int n = r ? to - at : jmin (256, to - at); stretch (engine, hoodSound, lowCut, hood, l + at, r ? r + at : spare, n); if (! r) for (int i = 0; i < n; ++i) l[at + i] = (l[at + i] + spare[i]) * .5f; at += n; } };
     for (const auto e : midi)
     {
         const auto m = e.getMessage(); if (! m.isNoteOn()) continue; run (jlimit (at, total, e.samplePosition)); lastMidi = Time::getMillisecondCounter();
@@ -65,18 +76,18 @@ void RumpProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
 
 //==============================================================================
 // Platine unter der Plakette: Leiern auf die Tonhoehe jedes Sounds, Waerme und Rauschen am Ende. Bei CLEAN und NOISE 0 aendert sich kein Bit
-void RumpProcessor::stretch (Engine& e, copycow::HoodSound& h, const copycow::HoodState& st, float* l, float* r, int total)
+void RumpProcessor::stretch (Engine& e, copycow::HoodSound& h, LowCut& low, const copycow::HoodState& st, float* l, float* r, int total)
 {
     const int mode = st.mode.load (std::memory_order_relaxed); const float noise = st.noise.load (std::memory_order_relaxed);
     for (int i = 0; i < total; i += 64)
     {
-        const int n = jmin (64, total - i); h.begin (mode, noise, n); for (int k = 0; k < 3; ++k) e.bendTo (k, mode ? h.cents (k) : 0.0f); e.run (l + i, r + i, n); h.finish (l + i, r + i, n);
+        const int n = jmin (64, total - i); h.begin (mode, noise, n); for (int k = 0; k < 3; ++k) e.bendTo (k, mode ? h.cents (k) : 0.0f); e.run (l + i, r + i, n); h.finish (l + i, r + i, n); low.run (l + i, r + i, n, h.active());
         if (h.active()) for (int k = i; k < i + n; ++k) { l[k] = jlimit (-1.0f, 1.0f, l[k]); r[k] = jlimit (-1.0f, 1.0f, r[k]); }
     }
 }
 AudioBuffer<float> RumpProcessor::render (Settings s, double sr, double seconds, int only, const copycow::HoodState* board) const
 {
-    auto e = std::make_unique<Engine>(); e->set (s); e->prepare (sr); const int n = (int) (sr * seconds); AudioBuffer<float> b (2, n + kLatency); b.clear(); if (board) { copycow::HoodSound h; h.prepare (sr); for (int i = 0; i < 700; ++i) h.begin (board->mode.load(), board->noise.load(), 64); for (int k = 0; k < 3; ++k) e->bendTo (k, board->mode.load() ? h.cents (k) : 0.0f); e->trigger (1, only); stretch (*e, h, *board, b.getWritePointer (0), b.getWritePointer (1), n + kLatency); }
+    auto e = std::make_unique<Engine>(); e->set (s); e->prepare (sr); const int n = (int) (sr * seconds); AudioBuffer<float> b (2, n + kLatency); b.clear(); if (board) { copycow::HoodSound h; h.prepare (sr); for (int i = 0; i < 700; ++i) h.begin (board->mode.load(), board->noise.load(), 64); for (int k = 0; k < 3; ++k) e->bendTo (k, board->mode.load() ? h.cents (k) : 0.0f); e->trigger (1, only); LowCut low; low.prepare (sr); if (h.active()) low.mix = 1; stretch (*e, h, low, *board, b.getWritePointer (0), b.getWritePointer (1), n + kLatency); }
     else { e->trigger (1, only); e->run (b.getWritePointer (0), b.getWritePointer (1), n + kLatency); }
     AudioBuffer<float> o (2, n); for (int c = 0; c < 2; ++c) o.copyFrom (c, 0, b, c, kLatency, n); return o;
 }
@@ -117,8 +128,8 @@ void RumpProcessor::randomise()
     const int w = jlimit (0, (int) kDice - 1, pick ("dice")); auto set = [this] (const String& i, float v) { setParam (i, jlimit (0.0f, 1.0f, v)); }; auto chance = [this] (float p) { return random.nextFloat() < p; };
     if (w == Similar)   // derselbe Schlag, ein bisschen anders
     {
-        auto near = [&] (const String& i, float d) { set (i, value (i) + in (-d, d)); }; for (int h = 0; h < 3; ++h) for (auto* k : { "Tune", "Decay", bodyId (h), edgeId (h) }) near (id (h, k), .09f); for (auto* k : { "snap", "comp", "size", "wide", "clapSpread" }) near (k, .08f);
-        for (auto* k : { "drive", "room" }) if (value (k) > .01f) near (k, .08f); if (value ("snareCut") < .985f) near ("snareCut", .08f); even(); dirty = true; return;   // was aus ist, bleibt aus
+        auto shift = [&] (const String& i, float d) { set (i, value (i) + in (-d, d)); }; for (int h = 0; h < 3; ++h) for (auto* k : { "Tune", "Decay", bodyId (h), edgeId (h) }) shift (id (h, k), .09f); for (auto* k : { "snap", "comp", "size", "wide", "clapSpread" }) shift (k, .08f);
+        for (auto* k : { "drive", "room" }) if (value (k) > .01f) shift (k, .08f); if (value ("snareCut") < .985f) shift ("snareCut", .08f); even(); dirty = true; return;   // was aus ist, bleibt aus
     }
     const bool T = w == Tight, B = w == Big, D = w == Dirty, O = w == Odd; int up[3]; for (auto& x : up) x = chance (B ? .92f : T ? .55f : .7f) ? 1 : 0; while (up[0] + up[1] + up[2] < (B ? 2 : 1)) up[random.nextInt (3)] = 1; int lead; do lead = random.nextInt (3); while (! up[lead]); const float base = O ? in (.1f, .9f) : in (.38f, .62f);
     using V = std::vector<int>; static const V odd[3] = { { 4, 6, 8, 7 }, { 5, 7, 8, 6 }, { 5, 7, 8, 4 } }, clean[3] = { { 0, 1, 2, 3, 4 }, { 0, 1, 2, 3, 6 }, { 0, 1, 2, 4, 8 } }, tight[3] = { { 2, 1, 5 }, { 0, 2, 3, 7 }, { 2, 4, 6 } }; const V* list = O ? odd : w == Clean ? clean : T ? tight : nullptr;

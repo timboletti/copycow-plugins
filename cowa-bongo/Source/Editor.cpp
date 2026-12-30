@@ -9,7 +9,7 @@ const Colour canColour[kCans] = { Colour (0xffff6ba6), Colour (0xffffb35c), Colo
 const Colour milkColour[kFills] = { Colour (0xfff6ecd0), Colour (0xffffd9a0), Colour (0xffffe45c), Colour (0xffffb35c), Colour (0xff9fe9ff) };
 const char* const fillTip[kFills] = { "MILK: round and wet, the classic bongo.", "CREAM: thick, dark and long.", "BUTTER: short and fat, a muted thud.", "CHEESE: woody and full of holes, like a log drum.", "ICE: glassy and bright, rings like a bottle." };
 const Colour bg (0xff08061a), box (0xff1d1645), grey (0xffa79ce0), edge (0xff6f62b0), amber (0xffffb35c);
-constexpr float canX[kCans] = { 74, 234, 394, 554, 714 }, small = .8f; constexpr float SX (int i) { return 394 + (canX[i] - 394) * small; } constexpr float GX (int s) { return 128 + (float) s * 39 + (float) (s >> 2) * 7; } constexpr float GY (int i) { return 402 + (float) i * 25; } constexpr float padW = 112, padY = 236, padH = 70, slideY[3] = { 322, 340, 358 }, fillY = 370; constexpr int slideOf[3] = { Bend, Froth, Loud };
+constexpr float canX[kCans] = { 74, 234, 394, 554, 714 }, tiny = .8f; constexpr float SX (int i) { return 394 + (canX[i] - 394) * tiny; } constexpr float GX (int s) { return 128 + (float) s * 39 + (float) (s >> 2) * 7; } constexpr float GY (int i) { return 402 + (float) i * 25; } constexpr float padW = 112, padY = 236, padH = 70, slideY[3] = { 322, 340, 358 }, fillY = 370; constexpr int slideOf[3] = { Bend, Froth, Loud };
 float hash (int a, int b, int c) { uint32 h = ((uint32) (a + 11) * 374761393u) ^ ((uint32) (b + 7) * 668265263u) ^ ((uint32) (c + 3) * 2246822519u); h = (h ^ (h >> 15)) * 2246822519u; h = (h ^ (h >> 13)) * 3266489917u; return (float) (h ^ (h >> 16)) / 4294967296.0f; }
 float ease (float x) { x = jlimit (0.0f, 1.0f, x); return x * x * (3 - 2 * x); }
 Path roundBox (float x, float y, float w, float h, float r) { Path p; p.addRoundedRectangle (x, y, w, h, r); return p; }
@@ -31,7 +31,7 @@ struct CowaEditor::Stage : Screen
     float level (int i) const { return proc.liveSound (i, Milk); }
     Colour milk (int i) const { return milkColour[proc.fill (i)].interpolatedWith (Colour (150, 200, 60), k.sour * .6f); }
     bool cowOn() const { return proc.cows != 0; }
-    float surface (int i) const { const float l = level (i); return cowOn() ? (275 - l * 74) * small - 4 : mix (202 - l * 142, 216, tip); }
+    float surface (int i) const { const float l = level (i); return cowOn() ? (275 - l * 74) * tiny - 4 : mix (202 - l * 142, 216, tip); }
     String noteName (int i) const { return MidiMessage::getMidiNoteName (proc.note (i), true, true, 3); }
     bool noted() const { return clockNow() < until; }
 
@@ -59,7 +59,7 @@ struct CowaEditor::Stage : Screen
     void paintBarn (Graphics& g, double t)
     {
         for (int i = 0; i < 26; ++i) { const float r = 1 + hash (i, 3, 1); g.setColour ((i % 3 ? cream : violet).withMultipliedAlpha ((.12f + k.spaced * .8f) * (.5f + .5f * std::sin (time * 1.4f + (float) i * 2.3f)))); g.fillEllipse (Rectangle<float> (2 * r, 2 * r).withCentre ({ hash (i, 1, 1) * 740 + 14, 40 + hash (i, 2, 1) * 90 })); }
-        Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::translation (-394, 0).scaled (small).translated (394, -4)); g.setColour (Colour (0xff54479a)); g.fillRect (0, 283, 790, 2); cow (g, t);
+        Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::translation (-394, 0).scaled (tiny).translated (394, -4)); g.setColour (Colour (0xff54479a)); g.fillRect (0, 283, 790, 2); cow (g, t);
         if (proc.calf > 0) { Graphics::ScopedSaveState s (g); g.addTransform (AffineTransform::translation (-394, -284 - std::abs (std::sin (time * 5)) * 5).scaled (.55f).translated (634, 284)); cow (g, t); }
         for (int i = 0; i < kCans; ++i) can (g, i, t); arms (g, t);
         if (tip > .02f) { Path p; p.startNewSubPath (0, 285); for (float x = 0; x <= 790; x += 10) p.lineTo (x, 285 - 11 * tip * jmin (1.0f, x / 60, (790 - x) / 60) - std::sin (x * .05f + time * 5) * 2 * tip); p.lineTo (790, 285); p.closeSubPath(); g.setColour (milk (2).withMultipliedAlpha (.92f)); g.fillPath (p); }

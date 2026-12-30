@@ -10,7 +10,7 @@ public:
     void setType (int h, int i); void setLayer (int layer, int type);   // type -1: aus
     void showCow (bool); void undo (bool redo);
     void mouseDown (const juce::MouseEvent&) override { busy = true; } void mouseUp (const juce::MouseEvent&) override { busy = false; wheelAt = 0; proc.settle(); } void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override { wheelAt = juce::Time::getMillisecondCounter(); }   // hoert auf alles im Fenster mit, fuer UNDO
-    bool keyPressed (const juce::KeyPress&) override;
+    void nudged() override { wheelAt = juce::Time::getMillisecondCounter(); }
     int& menu(); juce::Point<float> menuItem (int) const, menuDone() const;   // welches Menue offen ist und wo seine Tasten liegen
     juce::Component* slides0() const; juce::Component* keysAt (int h) const;
     Stage* stage = nullptr; std::array<std::unique_ptr<Keys>, 2> keys; std::array<std::unique_ptr<Slide>, 2> slides;

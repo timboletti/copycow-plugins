@@ -62,21 +62,24 @@ struct Screen : Component
         g.setColour (dark); g.fillRect (3, 3, SW - 6, h - 6); if (browser) paintBrowser (g); else paintMain (g);
         g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.3f)); for (int y = 3; y < h - 3; y += 3) g.fillRect (3, y, SW - 6, 1);
     }
-    void header (Graphics& g, float right, const String& idle)
+    void header (Graphics& g, float right, float room, const String& idle, Colour idleColour)
     {
         const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 26); text (g, ">", 42, 28, mint, 26); text (g, n, 68, 28, yellow, 24);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
         nameEnd = 68 + widthOf (pixel (24), n);
-        if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 28, rose, 24, 2); } else text (g, idle, right, 28, pale, 22, 2);
+        // Lange Texte werden kleiner, damit sie nicht in den Taster daneben laufen
+        if (Time::getMillisecondCounter() < msgUntil) { const float z = 24 * jmin (1.0f, (room - 10) / jmax (1.0f, widthOf (pixel (24), msgA + msgB))); text (g, msgB, right, 28, mint, z, 2); text (g, msgA, right - 10 - widthOf (pixel (z), msgB), 28, rose, z, 2); }
+        else text (g, idle, right, 28, idleColour, 22 * jmin (1.0f, room / jmax (1.0f, widthOf (pixel (22), idle))), 2);
     }
-    // Rueckgaengig und wieder vor, fest ganz rechts oben, weg von den Presets (Tim, 30.12.2026)
-    static constexpr float turnX = SW - 49;
-    static void turnBack (Graphics& g, float x, bool forward, bool lit)
+    // Rueckgaengig und wieder vor, jeder Pfeil im eigenen Kaestchen, fest ganz rechts oben (Tim, 30.12.2026)
+    static Rectangle<float> turnBox (int i) { return { SW - 96 + 40 * (float) i, 7, 36, 24 }; }
+    static int turnAt (Point<float> p) { for (int i = 0; i < 2; ++i) if (turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
     {
-        const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
-        g.setColour ((lit ? mint : pale).withAlpha (lit ? 1.0f : 0.3f)); g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); g.fillPath (tip);
+        g.setColour (can ? (hover ? pale : Colour (0xff3b2f78)) : Colour (0xff3b2f78).withAlpha (0.5f)); g.fillRoundedRectangle (r, 5); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? (hover ? dark : mint) : pale.withAlpha (0.4f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
     }
-    static int turnAt (Point<float> p) { return p.y < 36 && p.x >= turnX - 13 && p.x < turnX + 39 ? (p.x < turnX + 13 ? 0 : 1) : -1; }
-    void turns (Graphics& g) { for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? base.history.canRedo() : base.history.canUndo()); }
+    void turns (Graphics& g, int over) { for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? base.history.canRedo() : base.history.canUndo()); }
     void turn (int k) { const auto what = k ? base.history.redo() : base.history.undo(); message (k ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); if (getParentComponent()) getParentComponent()->repaint(); }
     static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112, listW = SW - 124; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
     void paintBrowser (Graphics& g)

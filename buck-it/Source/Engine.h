@@ -67,8 +67,8 @@ public:
     }
     void reset()
     {
-        for (auto& l : line) std::fill (l.begin(), l.end(), 0.0f); std::fill (ld, ld + 4, 0.0); std::fill (rq, rq + 4, 0.0); rumbling = false; duck = 0; rz[0] = rz[1] = rz[2] = rz[3] = rz[4] = rz[5] = 0;
-        s = {}; s.out = loud; for (auto& k : s.smooth) k = -1; std::fill (ring.begin(), ring.end(), 0.0); snaps.assign ((size_t) kSnaps, s); head = 0; eqNow = { now.eq ? now.low : 0, now.eq ? now.mid : 0, now.eq ? now.high : 0, std::log (now.midHz) }; dirty = true; tick = 0; outSmooth = s.out;
+        for (auto& l : line) std::fill (l.begin(), l.end(), 0.0f); std::fill (ld, ld + 4, 0.0); std::fill (rq, rq + 4, 0.0); rumbling = false; duck = 0; rum = now.v[Rumble]; rz[0] = rz[1] = rz[2] = rz[3] = rz[4] = rz[5] = 0;
+        s = {}; s.out = loud; for (auto& k : s.smooth) k = -1; std::fill (ring.begin(), ring.end(), 0.0); snaps.assign ((size_t) kSnaps, s); head = 0; eqNow = { now.eq ? now.low : 0, now.eq ? now.mid : 0, now.eq ? now.high : 0, std::log (now.midHz) }; dirty = true; tick = 0; quiet = 0; outSmooth = s.out;
         for (int i = 0; i < ahead; ++i) advance();
     }
     void set (const Settings& n) { const bool hq = n.hq; now = n; loud = n.on ? gainOf (n.v[Out]) * gainOf (n.level) : 0; if (forced == 0 && (hq ? 8 : 4) != os && ! busy()) { setFactor (hq ? 8 : 4); reset(); } dirty = true; }

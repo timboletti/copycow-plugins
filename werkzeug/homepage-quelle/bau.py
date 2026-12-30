@@ -52,7 +52,7 @@ def kopf(titel,besch,seite):
 <body>
 <a class="sprung" href="#inhalt">Skip to content</a>
 <header class="schiene"><a class="logo" href="index.html"><img src="img/logo_dunkel.svg" alt="COPYCOW home" width="150" height="40"></a>
-<nav aria-label="Main" class="hand">{n(('#herd' if seite else 'index.html#herd'),'PLUGINS')}{n(('#install' if seite else 'index.html#install'),'INSTALL')}{n(('#questions' if seite else 'index.html#questions'),'QUESTIONS')}</nav></header>
+<nav aria-label="Main" class="hand">{n(('#herd' if seite else 'index.html#herd'),'PLUGINS')}{n(('#downloads' if seite=='index.html' else 'index.html#downloads'),'DOWNLOADS')}{n(('#install' if seite else 'index.html#install'),'INSTALL')}{n(('#questions' if seite else 'index.html#questions'),'QUESTIONS')}</nav></header>
 <main id="inhalt">'''
 FUSS='''<section class="heu" data-heu hidden><div class="platte schraub"><a class="laden" data-spende href="#" rel="noopener" target="_blank"><span class="taster" aria-hidden="true"></span><span class="lt"><b>Buy the cow some hay</b><small>Donations welcome, on Ko-fi</small></span></a><p>The plugins are free and stay free. If one of them ended up in your track, the cow accepts hay.</p></div></section></main>
 <footer class="fuss platte"><img src="img/logo_dunkel.svg" alt="COPYCOW" width="190" height="50">
@@ -92,6 +92,10 @@ def unterteil(hier=''):
 <details><summary>What are LOOKS 1, 2 and 3?</summary><p>Every device comes in metal, wood and cowhide. It does not change the sound. Press the small buttons at the bottom of the device and the whole page changes clothes too.</p></details>
 <details><summary>A plugin shows up twice in Ableton. Why?</summary><p>There is still an old version with an earlier name in your plug-in folder. Delete the old file, rescan, done.</p></details></div></section>
 '''
+# Die Zeilen der Download-Liste baut seite.js aus den Karten der Herde und downloads.js, hier ist nie etwas nachzutragen
+LISTE='''<section class="liste" id="downloads" hidden><div class="platte schraub">@H@<p>Everything in one place, for when you already know what you want.</p>
+<table><thead class="hand"><tr><th scope="col">NAME</th><th scope="col">WHAT IT IS</th><th scope="col">VERSION</th><th scope="col">MAC</th><th scope="col">WINDOWS</th></tr></thead><tbody id="d-liste"></tbody></table></div></section>
+'''.replace('@H@',H('ALL DOWNLOADS'))
 def startseite():
     # Nur zum Aussuchen: Schild und Herde. Karten und Zahl haelt homepage.py (uebersicht) aktuell
     return kopf('COPYCOW plugins: free-range effects and instruments for Mac','Free plugins by COPYCOW, built like home-made effect boxes. Try online demos right in your browser.','index.html')+f'''
@@ -100,7 +104,7 @@ def startseite():
 <div class="platte spielfuss"><p><b id="s-name"></b><span id="s-art"></span></p><button type="button" class="hand" id="s-neu">NEXT BOX</button><a id="s-mehr" href="#herd">Manual and download</a></div></div>
 <div class="platte intro"><p>COPYCOW is a record label with a cow problem. They stood around the studio, chewed on the cables and had opinions about every kick drum. So we gave them something to do.</p>
 <p>Now they stretch, chop, shake and digest your sound, and some of them even sing. No subscription, no account, no bull. They work for hay.</p></div>
-'''+unterteil().split('</div>\n',1)[1]+FUSS
+'''+unterteil().split('</div>\n',1)[1].replace('<section class="einbau"',LISTE+'<section class="einbau"',1)+FUSS
 def verlauf(id,erst=True):
     # CHANGELOG.md (nur Einträge mit New, Changed, Fixed) und die Übersetzungen aus verlauf.py, höchstens bis zur Version im Drive
     p=f'/home/claude/repo/copycow-plugins/{id}/CHANGELOG.md'; n=lambda v:tuple(int(x) for x in v.split('.')); L={v:(d,[('New',a),('Changed',b),('Fixed',c)]) for v,d,a,b,c in VERLAUF.get(id,[])}

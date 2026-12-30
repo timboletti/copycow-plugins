@@ -5,3 +5,10 @@ herd-again msvc
 deja-moo msvc
 dub-bull msvc
 rumi-nate msvc
+electric-cowbell msvc
+cowa-bongo clang
+rump-shot msvc
+hay-hat msvc
+buck-it msvc
+pump-house msvc
+mouhve-over msvc

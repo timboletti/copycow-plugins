@@ -157,10 +157,10 @@ SoundPicker::SoundPicker()
     setBounds (panel::Lcd[0], panel::Lcd[1], panel::Lcd[2], panel::Lcd[3]); setTitle ("Random sound"); const int n = (int) zap::Sound::Count;
     auto add = [this] (Button& b, const char* t, juce::Rectangle<int> r, const char* tip, std::function<void()> f) { b.setButtonText (t); b.setBounds (r); b.setTooltip (tip); b.onClick = std::move (f); addAndMakeVisible (b); };
     add (prev, "<", { 3, 4, 22, 22 }, "The kind of sound before.", [this, n] { onChange ((now + n - 1) % n); }); add (next, ">", { getWidth() - 25, 4, 22, 22 }, "The next kind of sound.", [this, n] { onChange ((now + 1) % n); });
-    add (name, "", { 28, 4, getWidth() - 56, 22 }, "The kind of sound RANDOM aims for.", [this, n]
+    add (name, "", { 28, 4, getWidth() - 56, 22 }, "The kind of sound RANDOM aims for.", [this, n, self = juce::Component::SafePointer<SoundPicker> (this)]
     {
         juce::PopupMenu m; for (int i = 0; i < n; ++i) m.addItem (i + 1, juce::String (zap::soundName ((zap::Sound) i)).toUpperCase(), true, i == now);
-        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (name), [safe = juce::Component::SafePointer<SoundPicker> (this)] (int r) { if (safe != nullptr && r > 0) safe->onChange (r - 1); });
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (name), [safe = self] (int r) { if (safe != nullptr && r > 0) safe->onChange (r - 1); });
     });
 }
 void SoundPicker::set (int s) { now = s; name.setButtonText (juce::String (zap::soundName ((zap::Sound) s)).toUpperCase().replace ("ELECTRO PERCUSSION", "ELECTRO PERC").replace ("NOISE PERCUSSION", "NOISE PERC")); }

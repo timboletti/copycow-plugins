@@ -1,4 +1,4 @@
-/*  COPYCOW Platine unter der Plakette, das Bild. Fassung 1 (30.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Platine unter der Plakette, das Bild. Fassung 3 (30.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     Maus auf die Plakette: Sie verschwindet sofort, darunter liegt eine gruene Platine mit Name, Version, Schiebeschalter
     CLEAN / ANALOG / BARN FIND und dem Knopf NOISE. Maus weg: Plakette wieder da.
@@ -13,11 +13,12 @@
     withNonParameterStateChanged), und wenn es passt Name und Wert im Display zeigen.                                  */
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "arrowkeys.h"
 #include "hoodsound.h"
 
 namespace copycow
 {
-class Hood : public juce::Component, public juce::TooltipClient, private juce::Timer
+class Hood : public juce::Component, public juce::TooltipClient, public ArrowTarget, private juce::Timer
 {
 public:
     using Changed = std::function<void (const juce::String& name, const juce::String& value)>;
@@ -37,6 +38,8 @@ public:
 
     void setMode (int m)     { m = juce::jlimit (0, 2, m); if (m == state->mode.load()) return; state->mode = m; repaint(); if (changed) changed ("CIRCUIT", modeName (m)); }
     void setNoise (float v)  { v = juce::jlimit (0.0f, 1.0f, v); if (v < 0.005f) v = 0; if (juce::approximatelyEqual (v, state->noise.load())) return; state->noise = v; repaint(); if (changed) changed ("NOISE", v > 0 ? juce::String (juce::roundToInt (v * 100)) + "%" : juce::String ("OFF")); }
+    // Pfeiltasten: was man zuletzt angefasst hat, NOISE oder der Schalter
+    void arrow (int d, bool fine) override { if (knobLast) setNoise (state->noise.load() + (float) d * (fine ? 0.005f : 0.02f)); else setMode (state->mode.load() + d); }
     static const char* modeName (int m) { static const char* const n[] = { "CLEAN", "ANALOG", "BARN FIND" }; return n[juce::jlimit (0, 2, m)]; }
 
     juce::String getTooltip() override
@@ -73,7 +76,7 @@ public:
         ColourGradient metal (Colour (0xffe4e2dc), 0, 39, Colour (0xff77746d), 0, 71, false); metal.addColour (0.5, Colour (0xffa9a69e));
         g.setGradientFill (metal); g.fillRoundedRectangle (32, 39, 274, 32, 4); g.setColour (Colour (0xff4d4a44)); g.drawRoundedRectangle (32, 39, 274, 32, 4, 1); g.setColour (Colour (0xff0b0b0c)); g.fillRoundedRectangle (44, 47, 250, 16, 3);
         const float x = stop (m); g.setColour (Colours::black); g.fillRoundedRectangle (x - 14.5f, 41.5f, 29, 27, 3.5f); g.setColour (Colour (0xff1b1b1f)); g.fillRoundedRectangle (x - 13.5f, 42.5f, 27, 25, 2.5f); g.setColour (Colour (0xff6a6a72)); g.fillRect (x - 12, 43.0f, 24.0f, 2.0f);
-        g.setColour (Colours::black); g.fillRect (x - 8, 49.0f, 2.0f, 13.0f); g.fillRect (x + 6, 49.0f, 2.0f, 13.0f); g.setColour (Colour (0xfff6ecd0)); g.fillRoundedRectangle (x - 1.8f, 45.2f, 3.6f, 19.6f, 1.8f);
+        g.setColour (Colours::black); g.fillRect (x - 8, 49.0f, 2.0f, 13.0f); g.fillRect (x + 6, 49.0f, 2.0f, 13.0f); { Path l; l.addRoundedRectangle (x - 1.8f, 45.2f, 3.6f, 19.6f, 1.8f); if (arrowOn && ! knobLast) ArrowKeys::glow (g, l, 3.6f); else { g.setColour (Colour (0xfff6ecd0)); g.fillPath (l); } }
 
         const Font label (FontOptions (face).withPointHeight (30));
         auto centred = [&] (const String& t, float cx, float base) { GlyphArrangement a; a.addLineOfText (label, t, 0, 0); a.draw (g, AffineTransform::translation (cx - widthOf (label, t) * 0.5f, base)); };
@@ -86,7 +89,7 @@ public:
         const Point<float> c (388, 50); auto turned = [&] (float angle, float from, float to, float w, Colour q) { const float s = std::sin (angle), k = std::cos (angle); Path p; p.startNewSubPath (c.x + s * from, c.y - k * from); p.lineTo (c.x + s * to, c.y - k * to); g.setColour (q); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, w > 3 ? PathStrokeType::rounded : PathStrokeType::butt)); };
         const float left = -2.3561945f, sweep = 4.712389f; for (int i = 0; i < 11; ++i) turned (left + sweep * (float) i / 10, 30, 35, 2.4f, chalk);
         disc (g, c.translated (2, 3), 27, Colours::black.withAlpha (0.5f)); disc (g, c, 27.5f, Colours::black); disc (g, c, 26.5f, Colour (0xff1b1b1f)); disc (g, c, 20, Colour (0xff2c2c32));
-        Path shine; shine.addCentredArc (c.x, c.y, 20, 20, 0, -1.05f, 0, true); g.setColour (Colour (0xff77777f)); g.strokePath (shine, PathStrokeType (2)); turned (left + sweep * d, 8, 24, 4.6f, Colour (0xfff6ecd0));
+        Path shine; shine.addCentredArc (c.x, c.y, 20, 20, 0, -1.05f, 0, true); g.setColour (Colour (0xff77777f)); g.strokePath (shine, PathStrokeType (2)); if (arrowOn && knobLast) { ArrowKeys::glowRing (g, c, 27.5f); Path l; l.addRoundedRectangle (-2.3f, -26.0f, 4.6f, 20.0f, 2.3f); l.applyTransform (AffineTransform::rotation (left + sweep * d).translated (c)); ArrowKeys::glow (g, l, 4.6f); } else turned (left + sweep * d, 8, 24, 4.6f, Colour (0xfff6ecd0));
         g.setColour (chalk); centred ("NOISE", c.x, 105);
     }
 
@@ -94,7 +97,7 @@ public:
     void mouseDown (const juce::MouseEvent& e) override
     {
         if (e.mods.isPopupMenu()) return; const auto p = toBoard (e.position);
-        if (p.x > 344) { grip = Knob; from = e.position; start = state->noise.load(); } else if (p.y > 34 && p.x < 332) { grip = Switch; setMode (stopAt (p.x)); }
+        if (p.x > 344) { grip = Knob; knobLast = true; repaint(); from = e.position; start = state->noise.load(); } else if (p.y > 34 && p.x < 332) { grip = Switch; knobLast = false; repaint(); setMode (stopAt (p.x)); }
     }
     void mouseDrag (const juce::MouseEvent& e) override
     {
@@ -128,7 +131,7 @@ private:
     juce::Point<float> toBoard (juce::Point<float> p) const { return { p.x * width / (float) juce::jmax (1, getWidth()), p.y * height / (float) juce::jmax (1, getHeight()) }; }
 
     juce::Component::SafePointer<juce::Component> badge; juce::Typeface::Ptr face; juce::String name, version; HoodState* state = nullptr; Changed changed;
-    Grip grip = None; juce::Point<float> from; float start = 0; juce::uint32 seen = 0; Door door { *this };
+    Grip grip = None; juce::Point<float> from; float start = 0; juce::uint32 seen = 0; bool knobLast = false; Door door { *this };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Hood)
 };
 }
