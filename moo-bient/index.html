@@ -59,9 +59,9 @@ header{transition:opacity .9s}
 .tv #panel,.tv #fold,.tv #stop{display:none}
 .tv{grid-template-rows:minmax(0,1fr)!important;height:100vh;height:100dvh;overflow:hidden}
 .tv.zen{cursor:none}.tv.zen button{cursor:none}
-.tv header{inset:auto auto var(--ty) 4vw;padding:0;justify-items:start}
-.tv #block{width:calc(216px*var(--tz));text-align:left}.tv header p{font-size:calc(17.9px*var(--tz));margin-top:calc(7px*var(--tz))}
-.tv #brand{left:auto;right:4vw;margin:0;width:calc(120px*var(--tz));bottom:var(--ty);transition:opacity .9s}.tv.zen #brand{opacity:0}
+.tv header{padding:3.2vh 0 0}
+.tv #block{width:calc(216px*var(--tz))}.tv header p{font-size:calc(17.9px*var(--tz));margin-top:calc(7px*var(--tz))}
+.tv #brand{margin:0;transform:translateX(-50%);width:calc(120px*var(--tz));bottom:var(--ty);transition:opacity .9s}.tv.zen #brand{opacity:0}
 .tv #tvb{right:2vw;top:2vh}
 #block{cursor:pointer}
 </style>
@@ -524,7 +524,7 @@ const moos=[0,0,0],herd=[0,1,2].map(()=>({x:-99,y:-99,z:0}));
 const ridge=new Float32Array(97),rough=Float32Array.from({length:97},()=>sr()-.5);
 function size(){const a=$('app').getBoundingClientRect();W=a.width;H=a.height;D=Math.min(1.6,devicePixelRatio||1);const cw=Math.round(W*D),ch=Math.round(H*D);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;bk.width=cw;bk.height=ch;bTick=0}stageH=$('stage').clientHeight;
   const strip=46+28*(1-clamp($('panel').clientHeight/300));$('app').style.setProperty('--dy',(strip-46)/2+'px');base=stageH-strip;const top=$('block').offsetTop+$('block').offsetHeight;const cs=clamp(stageH/700,.62,.86);cowH=46*cs;gapR=32+cowH*.42;mr=Math.min(W*.5-gapR-cowH*1.2,(base-top-gapR-cowH*.6-24)/2,150);mx=W/2;my=top+gapR+cowH*.6+14+mr;my+=clamp((base-my-mr-gapR-cowH*.6)*.2,0,Math.max(0,$('block').offsetTop+8-cowH*.6-14)); // same air above the title as between title and ring
-  if(tv){const z=clamp(H/560,.7,2.6),st=Math.max(56,H*.125);base=H-st;$('app').style.setProperty('--tz',z*.8);$('app').style.setProperty('--ty',st*.2+'px');cowH=46*clamp(H/620,.55,2.2);gapR=cowH*.95;mr=Math.min(base*.235,W*.3);mx=W/2;my=gapR+cowH*1.25+mr}
+  if(tv){const z=clamp(H/560,.7,2.6),st=Math.max(56,H*.125);base=H-st;$('app').style.setProperty('--tz',z*.8);$('app').style.setProperty('--ty',st*.2+'px');cowH=46*clamp(H/620,.55,2.2);gapR=cowH*.95;const hd=$('block').offsetTop+$('block').offsetHeight;mr=Math.min(base*.215,W*.3);mx=W/2;my=hd+gapR+cowH*.62+mr}
   Object.assign($('moon').style,{left:mx+'px',top:my+'px',width:mr*2+'px',height:mr*2+'px'});}
 const ro=new ResizeObserver(size);ro.observe($('app'));ro.observe($('stage'));addEventListener('resize',()=>size());
 const disc=(cx,cy,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(cx,cy,Math.max(0,r),0,7);x.fill()};
@@ -604,7 +604,7 @@ function cows(){const R=mr+gapR,k=cowH/222;if(!still)for(let i=0;i<3;i++){trick[
   for(let i=0;i<3;i++){const a=orbit+i*Math.PI*2/3,m=i===2?Math.sin(clamp(moos[2]/2.5)*Math.PI):0,r=R+rise[i];
     Object.assign(herd[i],{x:mx+Math.cos(a)*r,y:my+Math.sin(a)*r,z:1});
     // doubled: a second calf comes along
-    if(i===0&&twin>.02)flyer(0,a-(way<0?-1:1)*.2,r+cowH*.6*twin,k*.86*twin,0,[255,222,74],.9);
+    if(i===0&&twin>.02)flyer(0,a-(way<0?-1:1)*(tv?.36:.2),r+cowH*(tv?.1:.6)*twin,k*.86*twin,0,[255,222,74],.9);
     flyer(i,a,r,k,m,i===1?upCol:null)}}
 function draw(ms){const dt=Math.min(.1,(ms-last)/1000);if(dt<(still?.25:.03)){return requestAnimationFrame(draw)}last=ms;dtF=dt;if(!still)T+=dt;
   readFeed(.06);
