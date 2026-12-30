@@ -15,3 +15,4 @@ mouhve-over msvc
 fat-cow msvc
 mad-cow msvc
 filter-farm msvc
+cow-lapse msvc
