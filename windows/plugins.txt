@@ -8,3 +8,4 @@ rumi-nate msvc
 electric-cowbell msvc
 cowa-bongo clang
 rump-shot msvc
+hay-hat msvc

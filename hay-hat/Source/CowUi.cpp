@@ -2,7 +2,7 @@
 
 namespace cowui
 {
-struct CowEditor::Knob : Component, SettableTooltipClient
+struct CowEditor::Knob : Component, SettableTooltipClient, copycow::ArrowTarget
 {
     Knob (CowEditor& e, int i) : ed (e), index (i) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (spec().mapName); setTooltip (spec().tip); }
     const KnobSpec& spec() const { return ed.specs[(size_t) index]; }
@@ -14,9 +14,12 @@ struct CowEditor::Knob : Component, SettableTooltipClient
         if (spec().steps > 0)
         {
             const int f = roundToInt (jlimit (0.0f, 1.0f, drawn) * 48), z = spec().strip.getWidth() / 7; const auto b = Rectangle<float> (2 * spec().half, 2 * spec().half).withCentre (mid).toNearestInt();
-            g.setImageResamplingQuality (Graphics::highResamplingQuality); g.setOpacity (1); g.drawImage (spec().strip, b.getX(), b.getY(), b.getWidth(), b.getHeight(), f % 7 * z, f / 7 * z, z, z); return;
+            g.setImageResamplingQuality (Graphics::highResamplingQuality); g.setOpacity (1); g.drawImage (spec().strip, b.getX(), b.getY(), b.getWidth(), b.getHeight(), f % 7 * z, f / 7 * z, z, z);
+            if (arrowOn) { const float hf = spec().half, a = degreesToRadians (-105.0f + 210.0f * (float) f / 48), t = 0.072f * hf; copycow::ArrowKeys::glowRing (g, mid, 1.02f * hf); Path l; l.addRectangle (-t * 0.5f, -0.69f * hf, t, 0.662f * hf); l.applyTransform (AffineTransform::rotation (a).translated (mid)); copycow::ArrowKeys::glow (g, l, t); }   // sitzt auf dem Strich im Bild
+            return;
         }
-        Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); g.setColour (cream); g.fillPath (p, AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * v)).translated (mid));
+        Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); p.applyTransform (AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * v)).translated (mid));
+        if (arrowOn) { copycow::ArrowKeys::glowRing (g, mid, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (cream); g.fillPath (p); }
     }
     void mouseDown (const MouseEvent&) override { held = &param(); start = raw = held->getValue(); lastY = 0; held->beginChangeGesture(); moved = false; tell(); }
     void mouseDrag (const MouseEvent& e) override
@@ -32,6 +35,8 @@ struct CowEditor::Knob : Component, SettableTooltipClient
         auto& p = param(); const int n = spec().steps > 0 ? spec().steps - 1 : spec().snap; if (n > 0) { const auto now = Time::getMillisecondCounter(); if (std::abs (d.deltaY) < 0.02f || now - wheelAt < (spec().steps > 0 ? 250u : 90u)) return; wheelAt = now; }
         p.beginChangeGesture(); set (n > 0 ? (std::round (p.getValue() * (float) n) + (d.deltaY > 0 ? 1.0f : -1.0f)) / (float) n : p.getValue() + d.deltaY * 0.25f); p.endChangeGesture();
     }
+    void arrow (int d, bool fine) override { ed.nudged(); const int n = spec().steps > 0 ? spec().steps - 1 : spec().snap; if (n > 0 && ! (fine && spec().steps == 0)) set ((std::round (param().getValue() * (float) n) + (float) d) / (float) n); else set (copycow::ArrowKeys::next (param(), d, fine)); }
+    RangedAudioParameter* arrowParameter() override { return &param(); }
     // Die Nase dreht sich weich in die neue Stellung
     void glide() { if (spec().steps == 0) return; const float want = param().getValue(); if (std::abs (want - drawn) < 0.002f) { if (! approximatelyEqual (want, drawn)) { drawn = want; repaint(); } return; } drawn += (want - drawn) * 0.45f; repaint(); }
     void set (float v) { v = jlimit (0.0f, 1.0f, v); if (! approximatelyEqual (v, param().getValue())) { param().setValueNotifyingHost (v); ed.proc.dirty = true; ed.touched (spec().id()); } tell(); repaint(); }
@@ -61,7 +66,7 @@ struct CowEditor::Device : Component
 CowEditor::CowEditor (HayProcessor& p, int height, String n, String m, Pictures a) : AudioProcessorEditor (p), proc (p), H (height), title (n), motto (m), pics (a)
 {
     if (proc.look == 0) { ApplicationProperties ap; ap.setStorageParameters (prefs()); proc.look = jlimit (1, 3, ap.getUserSettings()->getIntValue ("look", 1)); }
-    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false); tooltips.setLookAndFeel (&tipLook);
+    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (false, false); tooltips.setLookAndFeel (&tipLook); arrows.attach (*this);
 }
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
 void CowEditor::attachLamp (copycow::UpdateLamp& u, const String& folder) { u.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), folder, title, JucePlugin_VersionString); }

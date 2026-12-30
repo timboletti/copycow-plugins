@@ -103,7 +103,7 @@ Ein kleines Wort im Display, im Code gezeichnet, **nichts neu rendern**. Vor dem
 Ein paar Vergleichsklaenge gehoeren hier dazu, aber nicht alle Presets. Zahlen in die README des Plugins, dann hier austragen,
 auch wenn nichts zu tun war. Kit-Datei `QUALITAET.md`.
 
-Offen: fat-cow, hay-hat, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
+Offen: fat-cow, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
 
 ## Preset-Pfeile direkt nebeneinander
 
@@ -137,7 +137,7 @@ Vorlage: `turnX`, `turnAt`, `turnBack` und `paintMain` in `dub-bull/Source/Edito
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
-Offen: hay-hat, moo-wer, moochla, tri-moo
+Offen: moo-wer, moochla, tri-moo
 
 ## UNDO und REDO groesser und im Kaestchen
 
@@ -149,14 +149,14 @@ Vorlage: `turnBox`, `turnAt` und `turnBack` in `deja-moo/Source/Editor.cpp`. Kit
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
-Offen: cow-lapse, cow-rus, dub-bull, hay-hat, herd-again, moo-wer, moochla, mouhve-over, pump-house, tri-moo
+Offen: cow-lapse, cow-rus, dub-bull, herd-again, moo-wer, moochla, mouhve-over, pump-house, tri-moo
 
 ## Pfeiltasten
 
 Regler anklicken, dann Pfeil hoch und runter, mit Shift feiner. Baustein `arrowkeys.h`, Kit-Datei `BEDIENUNG.md`.
 Der gewaehlte Regler leuchtet rot. Von Tim am 30.12.2026 freigegeben. Vorlage: HERD-AGAIN 1.11.1.
 
-Offen: fat-cow, hay-hat, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
+Offen: fat-cow, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
 
 ## Audio Unit fehlt oder wird nicht streng geprueft
 

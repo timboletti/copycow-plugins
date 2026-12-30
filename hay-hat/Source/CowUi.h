@@ -2,6 +2,7 @@
 #pragma once
 #include <BinaryData.h>
 #include "Processor.h"
+#include "arrowkeys.h"
 #include "hood.h"
 #include "updatelamp.h"
 
@@ -61,10 +62,10 @@ struct Screen : Component
         g.setColour (dark); g.fillRect (3, 3, SW - 6, h - 6); if (browser) paintBrowser (g); else paintMain (g);
         g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.3f)); for (int y = 3; y < h - 3; y += 3) g.fillRect (3, y, SW - 6, 1);
     }
-    void header (Graphics& g, float right, const String& idle)
+    void header (Graphics& g, float right, const String& idle, const String& instead = {})
     {
         const String n = base.presetName + (base.dirty ? "*" : ""); text (g, "<", 14, 27, pale, 26); text (g, ">", 40, 27, pale, 26); text (g, n, 62, 27, cream, 24);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
-        nameEnd = 62 + widthOf (pixel (24), n);
+        nameEnd = 62 + widthOf (pixel (24), n); if (instead.isNotEmpty()) { text (g, instead, right, 27, mint, 24, 2); return; }
         const bool fresh = Time::getMillisecondCounter() < msgUntil; const String a = fresh ? msgA : "SWING", b = fresh ? msgB : idle; text (g, b, right, 27, mint, 24, 2); text (g, a, right - 10 - widthOf (pixel (24), b), 27, pale, 24, 2);
     }
     static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112, listW = SW - 124; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
@@ -112,6 +113,7 @@ public:
     virtual int lights() const = 0;                // aendert sich der Wert, wird neu gezeichnet
     virtual String knobText (int index) const = 0;
     virtual void tickPanel() {}
+    virtual void nudged() {}                      // Pfeiltaste, zaehlt fuer UNDO wie das Mausrad
     virtual void touched (const String&) {}        // ein Regler wurde von Hand bewegt
 
     void setScreen (std::unique_ptr<Screen>, int y);
@@ -135,7 +137,7 @@ public:
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
-    TooltipWindow tooltips { this, 700 };
+    TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = title; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 (2026-12-30)
+### New
+- Click a knob, then use the arrow keys up and down. Hold Shift for fine steps. The knob you picked glows red
+- Now for Windows too, as a VST3 test version
+### Changed
+- UNDO and REDO are bigger and sit at the top right of the display, far away from the presets
+- Cmd+Z always belongs to your DAW now
+- Needs a little less CPU and sounds the same
+
 ## 1.3.3 (2026-12-30)
 ### Changed
 - The low end of BARN FIND, ANALOG and NOISE fades out more gently, so they sound fuller. Still no rumble
