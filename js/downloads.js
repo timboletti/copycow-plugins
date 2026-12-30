@@ -14,7 +14,7 @@ window.COPYCOW_DOWNLOADS = {
   'moochla': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1Zhymyng9qoK9iXzDpxzd9p5D9Q7vvNeZ' },
   'graze': { version: '3.0.0', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY', win: '3.0.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.GRAZE.3.0.0.Windows.Installer.exe', winbeta: 1 },
   'mooseq': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
-  'hay-wire': { version: '1.5.0', datei: 'https://drive.google.com/uc?export=download&id=1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR' },
+  'hay-wire': { version: '1.5.0', datei: 'https://drive.google.com/uc?export=download&id=1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR', win: '1.5.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.HAY-WIRE.1.5.0.Windows.Installer.exe', winbeta: 1 },
   'lactic-acid': { version: '1.9.0', datei: 'https://drive.google.com/uc?export=download&id=1g7ViK3WAawsFeLytl6VO9DDT1aGm0DOP', win: '1.9.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.LACTIC-ACID.1.9.0.Windows.Installer.exe', winbeta: 1 },
   'ochs': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll' },
   'milk-bar': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE' },
