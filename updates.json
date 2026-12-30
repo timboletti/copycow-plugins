@@ -1355,8 +1355,25 @@
    ]
   },
   "herd-again": {
-   "version": "1.9.0",
+   "version": "1.11.1",
    "changes": [
+    {
+     "version": "1.11.1",
+     "new": [
+      "UNDO and REDO, the two small arrows at the top of the display. They cover knobs, switches, presets, RANDOM and MILK-SHAKE, up to 100 steps back",
+      "Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps"
+     ]
+    },
+    {
+     "version": "1.10.0",
+     "new": [
+      "There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull",
+      "NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default, and old projects sound the same"
+     ],
+     "changed": [
+      "The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge"
+     ]
+    },
     {
      "version": "1.9.0",
      "new": [
@@ -1465,33 +1482,6 @@
      "fixed": [
       "PONG: the ball also flies when nothing is playing, and with pads that have no clear attack",
       "Sound unchanged"
-     ]
-    },
-    {
-     "version": "1.0.1",
-     "new": [
-      "Half circles behind every scene: one per echo, on the side where it plays, running outwards. Each one lights up when its echo sounds"
-     ],
-     "changed": [
-      "The display runs at up to 60 frames per second instead of 30",
-      "Cow and ball finish their trip before the next one starts, so they no longer jump back on every note",
-      "Only what you play starts something new on the display. Echoes that run back onto the tape do not",
-      "Pictures glide when you turn a knob, and the torn tape look of DIRT only starts above 50 %",
-      "Sound unchanged"
-     ]
-    },
-    {
-     "version": "1.0.0",
-     "new": [
-      "First version: a dual looping delay with four modes and a scene for each. SKY is dual, PONG bounces, MOON runs A into B, UFO swaps the sides",
-      "PITCH bends the echoes up or down, and the later the echo, the further it goes. SCALE makes little melodies out of it",
-      "LOOP, REVERSE and HALF for each side, plus OVERDUB",
-      "Tape or DIGI: turn TIME on tape and the pitch follows, DIRT is worn tape or bitcrush",
-      "SPEED, SMEAR, DUCK, LAST NOTE and TAPE STOP",
-      "DRUNK, STONED and SPACED OUT, in any combination",
-      "Many presets, RANDOM and the MILK-SHAKE modulation",
-      "Built for sound: pitched echoes stay clean even on held chords, high notes do not fold back, drums keep their punch",
-      "DIRT is a modelled tape with magnetic hysteresis, running at 8x oversampling. No latency on your dry signal"
      ]
     }
    ]
