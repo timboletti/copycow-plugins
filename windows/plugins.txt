@@ -24,3 +24,4 @@ moo-bius msvc
 moo-wer msvc
 lactic-acid msvc
 milky-way clang
+graze msvc
