@@ -9,7 +9,7 @@
 - The clap DECAY gets much shorter, and most presets with it
 - FLAT and FINGERS are warmer and hiss less
 - Nothing plays by itself any more while your song is running
-- Cmd+Z always belongs to your DAW now. UNDO and REDO are the two arrows in the display
+- Cmd+Z always belongs to your DAW now. UNDO and REDO are the two arrows in the display, now easier to see
 - About a fifth less CPU
 - Presets are closer in loudness, the big crowds are no longer too quiet
 - Projects from 1.0.0 are converted when you open them
