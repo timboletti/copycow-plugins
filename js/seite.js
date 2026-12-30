@@ -68,6 +68,26 @@
     demos.forEach(function (i) { document.querySelectorAll('.tier[href="' + i + '.html"] .leder').forEach(function (l) { var s = document.createElement('span'); s.className = 'online'; s.textContent = 'Play it online'; l.appendChild(s); }); });
     klein.addEventListener('change', auf); auf();
   }
+  /* Startseite: Download-Liste. Gruppen, Reihenfolge und Art kommen aus den Karten, Versionen und Dateien aus downloads.js */
+  var dl = document.getElementById('d-liste');
+  if (dl) {
+    var da = {}, neu = function (t, k, x) { var n = document.createElement(t); if (k) n.className = k; if (x) n.textContent = x; return n; };
+    var taste = function (z, k, ziel, wort, klein, name) { var t = neu('td', k), a; if (ziel) { a = neu('a', 'dl', wort); a.href = ziel; a.rel = 'noopener'; a.setAttribute('aria-label', name + ' for ' + wort + (klein ? ', ' + klein : '')); if (klein) a.appendChild(neu('small', '', klein)); } else a = neu('span', 'nein', wort); t.appendChild(a); z.appendChild(t); };
+    document.querySelectorAll('.weide .gruppe').forEach(function (gr) {
+      var kopf = neu('tr', 'k'), kt = neu('th'), zeilen = []; kt.colSpan = 5; kt.scope = 'colgroup'; kt.appendChild(gr.querySelector('.kat').cloneNode(true)); kopf.appendChild(kt);
+      gr.querySelectorAll('a.tier').forEach(function (x) {
+        var id = x.getAttribute('href').replace('.html', ''), d = (window.COPYCOW_DOWNLOADS || {})[id], live = id === 'ochs' || id === 'milk-bar'; if (da[id] || !d || !d.datei) return; da[id] = 1;
+        var z = neu('tr'), n = neu('th', 'name'), l = neu('a', '', x.querySelector('img').alt); n.scope = 'row'; l.href = x.getAttribute('href'); n.appendChild(l); z.appendChild(n);
+        z.appendChild(neu('td', 'art', x.querySelector('.leder b').textContent)); z.appendChild(neu('td', 'v', d.version));
+        taste(z, 'm', d.datei, live ? 'Live device' : 'Mac', '', l.textContent);
+        if (live) taste(z, 'w', '', 'same file'); else taste(z, 'w', d.win && d.windatei, d.win ? 'Windows' : 'soon', d.win ? ((d.win !== d.version ? d.win + ' ' : '') + (d.winbeta ? 'beta' : '')).trim() : '', l.textContent);
+        zeilen.push(z);
+      });
+      if (zeilen.length) { dl.appendChild(kopf); zeilen.forEach(function (z) { dl.appendChild(z); }); }
+    });
+    document.getElementById('downloads').hidden = false;
+    if (location.hash === '#downloads') document.getElementById('downloads').scrollIntoView();
+  }
   C.look(look, true);   // beim Laden nichts speichern, erst wenn jemand einen Look wählt
   document.querySelectorAll('.aelter').forEach(function (a) { a.addEventListener('click', function () { a.previousElementSibling.classList.add('alle'); a.hidden = true; }); });
   addEventListener('pagehide', function () { if (g) g.schalte(false); });
