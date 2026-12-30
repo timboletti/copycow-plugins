@@ -139,7 +139,7 @@ select{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);ba
   <button id="info-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   <h2 id="info-t">Music from your pasture</h2>
   <p>MOO-BIENT plays itself. Time, place, height and weather choose the notes, and the way you hold the phone bends them. By night it is darker and slower than by day.</p>
-  <dl><dt>Tap the moon</dt><dd>a new tune</dd><dt data-a="Poke the picture">Poke a mountain</dt><dd>a new arp, bass or drone, the rest stays</dd><dt data-a="The bars">The calf</dt><dd>brings a second one and doubles the arp</dd><dt data-a="The stair">Pink cow</dt><dd>lifts the arp, always in key</dd><dt data-a="The split disc">The bull</dt><dd data-a="plays a soft chord, a different one each time">moos, a different harmony each time</dd><dt>Cow head, top left</dt><dd>sends the cows away and leaves strips of colour sliding against each other. The strips are the drones, the thin lines the arp, the heavy layers below the bass. The sliced moon shows its real phase</dd><dt>Sun or moon, top left</dt><dd>swaps day and night, in the picture and in the music</dd><dt>Swipe the sky</dt><dd>mixes new colours. Swipe back and the old ones return</dd><dt>Play</dt><dd>a mood for the whole piece, five kinds of melody, and knobs for the build-up, notes, swing, echo and two strange states. Tap a name to reset it</dd><dt>Shake</dt><dd>a new tune, with bells</dd><dt>Turn around</dt><dd>the key walks round the circle of fifths</dd><dt>Lean</dt><dd>darker or brighter mood</dd><dt>Tip sideways</dt><dd>open or rich chords</dd><dt>Upside down</dt><dd>the melody runs backwards</dd><dt>Face down</dt><dd>sleep: only drones and sub</dd></dl>
+  <dl><dt>Tap the moon</dt><dd>a new tune</dd><dt data-a="Poke the picture">Poke a mountain</dt><dd>a new arp, bass or drone, the rest stays</dd><dt data-a="The pill">The calf</dt><dd>brings a second one and doubles the arp</dd><dt data-a="The sail">Pink cow</dt><dd>lifts the arp, always in key</dd><dt data-a="The split disc">The bull</dt><dd data-a="plays a soft chord, a different one each time">moos, a different harmony each time</dd><dt>Cow head, top left</dt><dd>sends the cows away and leaves long strips of colour gliding past each other. The strips are the drones, the thin lines the arp, the two swells below the bass. The moon shows its real phase</dd><dt>Sun or moon, top left</dt><dd>swaps day and night, in the picture and in the music</dd><dt>Swipe the sky</dt><dd>mixes new colours. Swipe back and the old ones return</dd><dt>Play</dt><dd>a mood for the whole piece, five kinds of melody, and knobs for the build-up, notes, swing, echo and two strange states. Tap a name to reset it</dd><dt>Shake</dt><dd>a new tune, with bells</dd><dt>Turn around</dt><dd>the key walks round the circle of fifths</dd><dt>Lean</dt><dd>darker or brighter mood</dd><dt>Tip sideways</dt><dd>open or rich chords</dd><dt>Upside down</dt><dd>the melody runs backwards</dd><dt>Face down</dt><dd>sleep: only drones and sub</dd></dl>
   <p>The picture is the music: the tall mountains at the back are the arp, the slope from the right is the drones, the one from the left the bass, and their height is the volume. Shooting stars are the stardust, more of them under a clear sky or in snow, the aurora is the weather.</p>
   <p>The colour of the moon is the key. Neighbouring keys have neighbouring colours. The little star shows north.</p>
   <p>For the weather your position, rounded to about a kilometre, goes to Open-Meteo. Nothing else leaves the phone.</p>
@@ -486,7 +486,7 @@ let msg='',msgT=0;const tell=m=>{msg=m;clearTimeout(msgT);msgT=setTimeout(()=>ms
 function setCows(v,quietly){herdOn=v;$('cowb').setAttribute('aria-checked',v);if(!guest)try{localStorage.moobientCows=v?'1':'0'}catch{}
   for(const e of document.querySelectorAll('[data-a]')){e.dataset.c??=e.textContent;e.textContent=v?e.dataset.c:e.dataset.a}
   document.querySelector('#on-cow+b').textContent=v?'Cows':'Shapes';$('on-cow').setAttribute('aria-label',(v?'Cows':'Shapes')+' on');$('vol-cow').setAttribute('aria-label',(v?'Cows':'Shapes')+' volume');$('cow').setAttribute('aria-label',v?'Make a cow moo':'Play a shape');
-  swatches();if(!quietly){tell(v?'the cows are back':'no cows, just strips')}}
+  swatches();if(!quietly){tell(v?'the cows are back':'no cows, just colour')}}
 $('cowb').onclick=e=>{e.stopPropagation();setCows(!herdOn)};
 const call=async i=>{if(!playing)await start();if(!still&&!trick[i])trick[i]=1.5;
   if(i===0){cowFx.dbl=!cowFx.dbl;tell(cowFx.dbl?'arp doubled':'arp single',0)}
@@ -693,68 +693,59 @@ function paints_(n){if(paints.has(n))return paints.get(n);const r=rng(hash('pain
   const o={day,night};paints.set(n,o);return o}
 let coat=[];function mixPaint(lit){const a=paints_(palPrev),b=paints_(pal);coat=b.day.map((c,i)=>mixc(mixc(a.night[i],a.day[i],lit),mixc(b.night[i],c,lit),palT))}
 // one composition is a list of numbers, so an old one can flow into a new one
-const NS=9,NC=8;
+const NS=6;
 function compose(){const at=(k,v)=>rng(hash(S.cell+'strip'+k+shuffle+'/'+v)),r=at('drone',vary.drone),a=at('arp',vary.arp),b=at('sub',vary.sub),m=at('moon',0);
-  // strips: thick ones, thin ones, each with a slope, a step that travels and two blocks that slide along
-  const w=Array.from({length:NS},()=>r()<.38?.16+r()*.2:.55+r()*1.3),sum=w.reduce((p,q)=>p+q);let u=0;const strips=[];
-  w.forEach(v=>{strips.push(u/sum,(r()-.5)*.07,r(),(r()-.5)*.075,r(),.1+r()*.42,r(),.05+r()*.2,(r()<.5?-1:1)*(.006+r()*.02));u+=v});
-  const cut=[];{const c=Array.from({length:NC},()=>.35+m()*1.4),q=c.reduce((p,q)=>p+q);let y=0;for(const v of c){cut.push(y/q,(m()-.5)*2,m());y+=v}}
-  const core=[(m()-.5)*.5,(m()-.5)*.5,.42+m()*.22,(m()-.5)*.4,(m()-.5)*.4,.16+m()*.12];
-  const lines=[];for(let i=0;i<5;i++)lines.push(a()*.09,.35+a()*1.1,a(),(a()-.5)*1.5,.05+a()*.2,a()<.4?a()*.4:0);
-  const left=m()<.5,trouble=[left?.04+r()*.16:.8+r()*.16,.1+r()*.12,(r()-.5)*.5, left?.72+r()*.2:.1+r()*.18,.16+r()*.14,.3+r()*.4,(r()-.5)*1.2, r(),.3+r()*.36];
-  const deep=[];for(let i=0;i<3;i++)deep.push((b()-.5)*.07,b(),.02+b()*.05,b()*6,.75+b()*.6);
-  return{strips,cut,core,lines,trouble,deep}}
-let wall=null,wallTo=null,wallKey='',spots={},runs=[],dyes=[];const tips=Array.from({length:5},()=>[0,0]);
-const hitTip=u=>{if(still)return;const i=Math.min(4,u*5|0);tips[i][1]+=3.2*Math.sqrt(mix.arp.vol);if(runs.length<9)runs.push({i,t:0,d:u*97%1<.5?-1:1,h:.6+.6*mix.arp.vol})};
+  // few long strips. Each edge is one slow wave of its own that travels sideways
+  const w=Array.from({length:NS},(_,i)=>i?.45+r()*1.1:1.5),sum=w.reduce((p,q)=>p+q);let u=0;const strips=[];
+  w.forEach(v=>{strips.push(u/sum,(r()-.5)*.16,.012+r()*.05,.5+r()*.7,r()*6.3,(r()<.5?-1:1)*(.05+r()*.09),r()*.35);u+=v});
+  const moon=[(m()-.5)*.44,(m()-.5)*.36,.5+m()*.16,m()*6.3,.36+m()*.3,(m()<.5?-1:1)*(.1+m()*.1)];
+  const lines=[];for(let i=0;i<3;i++)lines.push((a()-.5)*.05,.4+a()*1.1,a()*6.3,.5+a()*.9,.008+a()*.02);
+  const left=m()<.5,trouble=[left?.06+r()*.16:.78+r()*.16,.24+r()*.14,(r()-.5)*.9,.26+r()*.12, left?.74+r()*.16:.1+r()*.16,.05+r()*.06,(r()-.5)*.7];
+  const deep=[];for(let i=0;i<2;i++)deep.push((b()-.5)*.1,.02+b()*.045,b()*6.3,.55+b()*.5);
+  return{strips,moon,lines,trouble,deep}}
+let wall=null,wallTo=null,wallKey='',spots={},runs=[],dyes=[];
+const hitTip=u=>{if(!still&&runs.length<7)runs.push({i:u*3|0,t:0,d:u*97%1<.5?-1:1,h:.6+.6*mix.arp.vol})};
 // the real moon: 0 new, .5 full
 const phase=()=>((Date.now()/864e5-10962.76)/29.530588%1+1)%1;
-const spot=(k,p)=>(spots[k]??=[]).push(p),wrap=v=>((v%1)+1)%1;
-function mural(lit){const key=[S.cell,shuffle,vary.arp,vary.sub,vary.drone].join();if(key!==wallKey){wallKey=key;wallTo=compose();wall??=structuredClone(wallTo)}for(const k in wall)wall[k].forEach((v,i)=>wall[k][i]=lerp(v,wallTo[k][i],still?1:.05));
-  mixPaint(lit);spots={};const C=coat,{drone:rd,sub:rs,arp:ra}=range,sway=clamp(rd.p/20,-1.4,1.4),bass=clamp(rs.p/16,-1.3,1.3),TT=still?0:T,yT=($('block').offsetTop+$('block').offsetHeight+6)/base,Z=clamp(base/420,.7,2);
-  // the strips lie over each other from top to bottom. Behind the title they stay quiet enough to read
-  const calm=[0,1,2,4,3,5],loud=[6,0,10,2,12,8,1,18,13,4,7,9],turn=hash('t'+shuffle+S.cell)%6;
-  const strata=(dx,alt)=>{for(let i=0;i<NS;i++){const[y,tl,s,st,b1,l1,b2,l2,sp]=wall.strips.slice(i*9,i*9+9),Y=y*base*1.02,go=TT*sp*(1+S.move)+sway*.022*(i%2?1:-1)+dx,quiet=(wall.strips[(i+1)*9]??1)<yT+.12||y<yT;
-      const sx=(wrap(s+go*.7)*1.5-.25)*W,e=px=>i?Y+tl*base*(px/W-.5)+st*base*clamp((px-sx)/(26*Z)+.5):-6,slab=(a,b,k)=>{const n=[a];if(sx-14*Z>a&&sx-14*Z<b)n.push(sx-14*Z);if(sx+14*Z>a&&sx+14*Z<b)n.push(sx+14*Z);n.push(b);x.beginPath();for(const q of n)x.lineTo(q,e(q));x.lineTo(b+k,base+30);x.lineTo(a+k,base+30);x.closePath();x.fill()};
-      const c=q=>{const o=quiet?calm[(i*2+q*3+alt+turn)%6]:loud[(i*5+q*4+alt*3+turn)%12],id=i*9+q+alt*3,g=C[o];return css(dyes[id]=dyes[id]?mixc(dyes[id],g,still?1:.09):g)};
-      x.fillStyle=c(0);slab(-60,W+60,0);x.fillStyle=c(1);{const a=(wrap(b1+go)*1.7-.45)*W;slab(a,a+l1*W,18*Z*(i%2?1:-1))}x.fillStyle=c(2);{const a=(wrap(b2-go*1.6)*1.5-.25)*W;slab(a,a+l2*W,-24*Z)}}};
-  x.save();x.beginPath();x.rect(-2,-2,W+4,base+20);x.clip();strata(0,0);
-  // trouble: whatever lies behind it jumps sideways and comes out in other colours
-  const q=wall.trouble,slow=k=>still?0:Math.sin(T*.07+k)*.05,lens=(p,dx,alt)=>{x.save();x.clip(p);strata(dx,alt);x.restore()};
-  {const X=(q[0]+slow(0)+sway*.01)*W,w=q[1]*W,k=q[2]*base,p=new Path2D;p.moveTo(X-w/2+k*.5,-10);p.lineTo(X+w/2+k*.5,-10);p.lineTo(X+w*.32-k*.5,base+20);p.lineTo(X-w*.62-k*.5,base+20);p.closePath();lens(p,.31,1)}
-  {const R=q[4]*Math.min(W*1.3,base),X=(q[3]+slow(2))*W,Y=Math.max((yT+.1)*base+R*.5,q[5]*base+R*.4),p=new Path2D;p.arc(X,Y,R,q[6],q[6]+Math.PI);p.closePath();lens(p,-.24,2)}
-  // the moon, sliced. Every slice slips on its own, arp notes knock them. By day some slices shoot out as rays
-  {const R=mr*.92,pc=((playing&&E?.key)||rootOf())%12,acc=[16,18,10,12][(pc*7%12)%4],set=[[acc,17,acc===18?16:18,20],[17,acc,14,acc]],k=wall.core,all=new Path2D,f=phase();
-    for(let i=0;i<NC;i++){const[y,amp,o]=wall.cut.slice(i*3,i*3+3),y0=my-R+y*R*2,y1=my-R+(wall.cut[(i+1)*3]??1)*R*2,dx=R*(amp*.2*(still?.8:Math.sin(T*(.09+o*.07)+o*6)+.35)+tips[i%5][0]*.17*(i%2?1:-1)+sway*.02*(i%2?-1:1)),P=set[o<.3?1:0],row=new Path2D,ym=(y0+y1)/2,half=Math.sqrt(Math.max(0,R*R-(ym-my)**2)),ray=lit*(i%2?.2+.5*o:0)*R;
-      const X=mx+dx;x.save();x.beginPath();x.rect(X-R*2.2,y0,R*4.4,y1-y0+.6);x.clip();if(ray>1){x.fillStyle=css(C[P[0]]);const m0=lerp(y0,y1,.22),m1=lerp(y0,y1,.78);x.fillRect(X-half-ray*(o>.5?1:.5),m0,half*2+ray*1.5,m1-m0)}
-      disc(X,my,R,css(C[P[0]]));disc(X+k[0]*R*.6,my+k[1]*R*.6,R*k[2]*1.25*(1+.03*bass),css(C[P[1]]));disc(X+(k[0]*.6+k[3]*.5)*R,my+(k[1]*.6+k[4]*.5)*R,R*(k[2]*.66+.05*pulse),css(C[P[2]]));x.fillStyle=css(C[P[3]]);x.beginPath();x.arc(X+(k[0]*.6+k[3]*.5)*R,my+(k[1]*.6+k[4]*.5)*R,R*(k[2]*.66+.05*pulse),k[3]*6+TT*.03,k[3]*6+TT*.03+Math.PI);x.fill();
+const spot=(k,p)=>(spots[k]??=[]).push(p);
+function mural(lit){const key=[S.cell,shuffle,vary.arp,vary.sub,vary.drone].join();if(key!==wallKey){wallKey=key;wallTo=compose();wall??=structuredClone(wallTo)}for(const k in wall)wall[k].forEach((v,i)=>wall[k][i]=lerp(v,wallTo[k][i],still?1:.035));
+  mixPaint(lit);spots={};const C=coat,{drone:rd,sub:rs,arp:ra}=range,sway=clamp(rd.p/20,-1.4,1.4),bass=clamp(rs.p/16,-1.3,1.3),TT=still?0:T,yT=($('block').offsetTop+$('block').offsetHeight+6)/base,Z=clamp(base/420,.7,2),turn=hash('t'+shuffle+S.cell)%6;
+  const calm=[0,1,2,4,3,5],loud=[6,1,10,2,12,8,18,13],dye=(id,o)=>css(dyes[id]=dyes[id]?mixc(dyes[id],C[o],still?1:.05):C[o]);
+  const flow=f=>{const p=new Path2D;p.moveTo(-12,base+40);for(let j=0;j<=40;j++){const v=j/40;p.lineTo(-12+v*(W+24),f(v))}p.lineTo(W+12,base+40);p.closePath();return p};
+  x.save();x.beginPath();x.rect(-2,-2,W+4,base+20);x.clip();x.fillStyle=dye(0,calm[turn]);x.fillRect(-2,-2,W+4,base+20);
+  // two quiet intruders stand between the strips: half a disc, and a leaning bar. The strips in front cover their feet
+  const q=wall.trouble,slow=k=>still?0:Math.sin(T*.05+k)*.07,intrude=n=>{if(n){const X=(q[4]+slow(2))*W,w=q[5]*Math.min(W,base*1.2),k=q[6]*base,p=new Path2D;p.moveTo(X+k*.5-w/2,yT*base+24*Z);p.lineTo(X+k*.5+w/2,yT*base+10*Z);p.lineTo(X-k*.5+w*.7,base);p.lineTo(X-k*.5-w*.7,base);p.closePath();x.fillStyle=dye(21,8);x.fill(p)}
+    else{const R=q[1]*Math.min(W*1.25,base),X=(q[0]+slow(0)+sway*.008)*W;x.beginPath();x.arc(X,Math.max(yT*base+R*.75,q[3]*base+R),R,q[2]-Math.PI,q[2]);x.closePath();x.fillStyle=dye(20,18);x.fill()}};
+  for(let i=1;i<NS;i++){const[y,tl,am,k,ph,sp,o]=wall.strips.slice(i*7,i*7+7),go=ph+TT*sp*(1+S.move)+sway*.09*(i%2?1:-1),Y=Math.max(y,yT*.55+i*.03);
+    x.fillStyle=dye(i,Y<yT+.03?calm[(turn+i*2+(i>2))%6]:loud[(turn+i*3)%8]);x.fill(flow(v=>base*(Y+tl*(v-.5)+am*Math.sin(v*6.3*k+go)+am*o*Math.sin(v*6.3*k*1.9-go*1.4))));if(i===2)intrude(0);if(i===3)intrude(1)}
+  // the moon: whole and calm, two sheets inside, and a single cut along which its halves glide
+  {const R=mr*.94,k=wall.moon,pc=((playing&&E?.key)||rootOf())%12,acc=[16,18,10,12][(pc*7%12)%4],f=phase(),yc=my-R+R*2*k[4],all=new Path2D,part=(X,flip)=>{const a=flip?17:acc,b=flip?acc:17;
+      disc(X,my,R*(1+.012*sway),dye(30+flip,a));disc(X+k[0]*R*.8,my+k[1]*R*.8,R*k[2]*(1+.035*bass),dye(32+flip,b));x.fillStyle=dye(34+flip,acc===18?16:18);x.beginPath();x.arc(X+k[0]*R*.8,my+k[1]*R*.8,R*(k[2]*.56+.05*pulse),k[3]+TT*.04,k[3]+TT*.04+Math.PI);x.fill();
       // tonight's real phase
-      if(lit<.98){const c=Math.cos(f*Math.PI*2),l=f<.5;x.beginPath();x.ellipse(X,my,R+1,R+1,0,-Math.PI/2,Math.PI/2,l);x.ellipse(X,my,Math.abs(c)*R,R+1,0,Math.PI/2,-Math.PI/2,(c>0)===l);x.fillStyle=css(C[14],.5*(1-lit));x.fill()}
-      x.restore();row.rect(X-half,y0,half*2,y1-y0);all.addPath(row)}spot('egg',all)}
-  // arp: five lines. Every note sends a kink along one of them
-  for(let i=0;i<5;i++){const[oy,th,kx,kh,kw,gap_]=wall.lines.slice(i*6,i*6+6),Y=base*(.6+i*.058+oy*.5),t=(1.3+th*3.4)*Z*(.35+.75*ra.h),pts=[[-20,0]],K=[[wrap(kx+TT*.008*(i%2?1:-1))*W,kh*15*Z*(1+tips[i][0]*.5),kw*W*.4+8]];for(const n of runs)if(n.i===i){const u=n.d>0?n.t:1-n.t;K.push([u*1.2*W-W*.1,-n.h*34*Z*Math.sin(Math.PI*Math.min(1,n.t*1.1)),12*Z])}
-    K.sort((p,q)=>p[0]-q[0]);let last=-20;for(const[X,h,w]of K){const a=Math.max(last,X-w);pts.push([a,0],[Math.max(a,X-w*.15),h],[Math.max(a,X+w*.25),h*.92]);last=Math.max(a,X+w*.8);pts.push([last,0])}pts.push([W+20,0]);
-    x.beginPath();for(const[X,h]of pts)x.lineTo(X,Y+h);x.strokeStyle=css(C[[13,20,16,8,18][i]]);x.lineWidth=t;x.lineJoin='miter';x.lineCap='butt';if(gap_>.05)x.setLineDash([W*gap_,W*.03+t]),x.lineDashOffset=-TT*6*(i%2?1:-1);x.stroke();x.setLineDash([]);const h=new Path2D;h.rect(0,Y-11,W,22);spot('arp',h)}
-  // bass: three heavy layers rolling sideways, each with one hard cut
-  for(let i=0;i<3;i++){const[tl,s,am,ph,kk]=wall.deep.slice(i*5,i*5+5),Y=base*(1-[.21,.125,.06][i]*(.45+.7*rs.h))-bass*base*.016*(3-i)/2,sx=(wrap(s+TT*.007*(i%2?-1:1))*1.3-.15)*W,p=new Path2D;p.moveTo(-10,base+30);for(let j=0;j<=48;j++){const X=-10+j/48*(W+20);p.lineTo(X,Y+tl*base*(X/W-.5)+am*base*(1+bass*.4)*Math.sin(X/W*4.4*kk+ph+TT*.13*(i%2?-1:1))+base*.028*clamp((X-sx)/(9*Z)+.5))}p.lineTo(W+10,base+30);p.closePath();x.fillStyle=css(C[9+i]);x.fill(p);if(!i)spot('sub',p)}
-  // one more intruder cuts through the front and moves the bass aside
-  {const X=wrap(q[7]+TT*.004)*W*1.3-W*.15,p=new Path2D,h=q[8]*base*.5;p.moveTo(X,base+20);p.lineTo(X+h*.36,base-h*.55);p.lineTo(X+h*.36+9*Z,base-h*.55);p.lineTo(X+22*Z,base+20);p.closePath();x.fillStyle=css(C[20]);x.fill(p)}
-  // stardust: short dashes that shoot past
-  shoots=shoots.filter(n=>{n.t+=dtF/1.3;if(n.t>=1)return false;const e=1-(1-n.t)**2,z=Math.sin(Math.PI*n.t),l=(26+70*n.y)*Z*z,h=(1.6+3*(n.x*7%1))*Z,X=n.x*W+n.d*W*.34*e,Y=lerp(yT+.04,.72,(n.y*2.3)%1)*base;x.fillStyle=css(C[[20,13,16,8][n.x*40&3]]);x.beginPath();x.moveTo(X,Y);x.lineTo(X+n.d*l,Y);x.lineTo(X+n.d*(l-h*2),Y+h);x.lineTo(X-n.d*h*2,Y+h);x.fill();return true});
+      if(lit<.98){const c=Math.cos(f*Math.PI*2),l=f<.5;x.beginPath();x.ellipse(X,my,R,R,0,-Math.PI/2,Math.PI/2,l);x.ellipse(X,my,Math.abs(c)*R,R,0,Math.PI/2,-Math.PI/2,(c>0)===l);x.fillStyle=css(C[14],.42*(1-lit));x.fill()}all.moveTo(X+R,my);all.arc(X,my,R,0,7)};
+    // by day a wide pale sheet lies behind it: the sun
+    if(lit>.02){x.globalAlpha*=lit;disc(mx,my,R*(1.17+.03*pulse),dye(36,3));x.globalAlpha/=lit}
+    const d=R*k[5]*(still?1:.75+.45*Math.sin(T*.12))+sway*2;x.save();x.beginPath();x.rect(0,my-R*1.5,W,yc-my+R*1.5+.5);x.clip();part(mx-d*.4,0);x.restore();x.save();x.beginPath();x.rect(0,yc,W,R*3);x.clip();part(mx+d*.6,1);x.restore();spot('egg',all)}
+  // arp: three long lines. Every note sends a soft hump along one of them
+  for(let i=0;i<3;i++){const[oy,th,ph,k,am]=wall.lines.slice(i*5,i*5+5),Y=base*(.665+i*.06+oy);x.beginPath();for(let j=0;j<=72;j++){const v=j/72,X=v*W;let y=Y+am*base*Math.sin(v*6.3*k+ph+TT*.16*(i%2?1:-1));for(const n of runs)if(n.i===i){const u=(n.d>0?n.t:1-n.t)*1.2-.1;y-=n.h*24*Z*Math.sin(Math.PI*n.t)**.7*Math.exp(-(((v-u)*W/(17*Z))**2))}x.lineTo(X,y)}
+    x.strokeStyle=dye(40+i,[20,13,16][i]);x.lineWidth=(1.4+th*2.8)*Z*(.35+.75*ra.h);x.lineJoin=x.lineCap='round';x.stroke();const h=new Path2D;h.rect(0,Y-13,W,26);spot('arp',h)}
+  // bass: two heavy swells
+  for(let i=0;i<2;i++){const[tl,am,ph,k]=wall.deep.slice(i*4,i*4+4),Y=1-[.17,.075][i]*(.45+.7*rs.h)-bass*.014*(2-i),p=flow(v=>base*(Y+tl*(v-.5)+am*(1+bass*.35)*Math.sin(v*6.3*k+ph+TT*.11*(i?-1:1))));x.fillStyle=dye(44+i,9+i);x.fill(p);if(!i)spot('sub',p)}
+  // stardust: small rounded dashes that glide past
+  shoots=shoots.filter(n=>{n.t+=dtF/1.6;if(n.t>=1)return false;const e=1-(1-n.t)**2,z=Math.sin(Math.PI*n.t),X=n.x*W+n.d*W*.28*e,Y=lerp(yT+.04,.6,(n.y*2.3)%1)*base;x.strokeStyle=css(C[[20,16,13][n.x*30%3|0]]);x.lineCap='round';x.lineWidth=(2+2.5*(n.x*7%1))*Z*z;x.beginPath();x.moveTo(X,Y);x.lineTo(X+n.d*(14+40*n.y)*Z*z,Y);x.stroke();return true});
   scraps();x.restore();
-  // the ground: one more cut edge
-  x.fillStyle=css(C[14]);x.beginPath();x.moveTo(-4,base-3);x.lineTo(W*.62+sway*6,base-3);x.lineTo(W*.62+16+sway*6,base+3);x.lineTo(W+4,base+3);x.lineTo(W+4,H+4);x.lineTo(-4,H+4);x.fill();
-  x.globalAlpha*=.45;x.fillStyle=paper;x.fillRect(0,0,W,base+3);x.globalAlpha/=.45;
-  runs=runs.filter(n=>(n.t+=dtF/1.7)<1);for(const n of tips){n[1]+=(-70*n[0]-4.5*n[1])*Math.min(dtF,.04);n[0]+=n[1]*Math.min(dtF,.04)}}
-// three loose pieces travel along the strips in place of the herd. They do what the cows do
-function scraps(){const yt=$('block').offsetTop+$('block').offsetHeight+cowH*.8,yb=base*.8,z=cowH*(tv?.6:.66),C=coat;
-  const go=i=>{const t=still?i*9:T*.045+i*4.1;return[W*(.5+.41*Math.sin(t*(1.2+i*.27)+i*2.2)),lerp(yt,yb,.5+.48*Math.sin(t*.31+i*2.1))]};
-  const piece=(i,X,Y,s)=>{const p=trick[i]>0?1-trick[i]/1.5:0,e=p*p*(3-2*p),m=i===2?Math.sin(clamp(moos[2]/2.5)*Math.PI):0,slip=(still?0:Math.sin(T*.6+i))*.12+Math.sin(p*Math.PI)*.9;x.save();x.translate(X,Y);x.rotate(-.06+i*.05);s*=1+m*.5;x.scale(s,s);
-    // each is cut into layers that slip sideways: bars, a stair and a split disc
-    if(i===0)[[-.95,-.42,1.5,.26,17],[-.55,-.1,1.7,.2,8],[-1.1,.16,1.2,.3,16]].forEach(([a,b,w,h,c],n)=>{x.fillStyle=css(C[c]);x.beginPath();const d=slip*(n-1);x.moveTo(a+d,b);x.lineTo(a+w+d,b);x.lineTo(a+w+d-.16,b+h);x.lineTo(a+d-.16,b+h);x.fill()});
-    else if(i===1){const h=cowFx.pit/9;for(let n=0;n<4;n++){x.fillStyle=css(C[[18,9,11,cowFx.pit?16:13][n]]);const y=.55-n*(.3+h*.22),w=1.05+(n%2)*.35,d=slip*(n-1.5)*.6+(n-1.5)*.34;x.beginPath();x.moveTo(-w/2+d,y);x.lineTo(w/2+d,y);x.lineTo(w/2+d-.14,y-.27-h*.2);x.lineTo(-w/2+d+.06,y-.27-h*.2);x.fill()}}
-    else for(let n=0;n<4;n++){x.save();x.beginPath();x.rect(-3,-.9+n*.45,6,.46);x.clip();disc((n%2?1:-1)*(.1+slip*.6+m*.35),0,.9,css(C[n%2?13:19]));x.restore()}
+  x.fillStyle=css(C[14]);x.beginPath();x.moveTo(-4,H+4);for(let j=0;j<=20;j++)x.lineTo(j/20*(W+8)-4,base+3*Math.sin(j/20*4+wall.deep[2]));x.lineTo(W+4,H+4);x.fill();
+  x.globalAlpha*=.45;x.fillStyle=paper;x.fillRect(0,0,W,base+3);x.globalAlpha/=.45;runs=runs.filter(n=>(n.t+=dtF/2.4)<1)}
+// three loose pieces drift along the strips in place of the herd. They do what the cows do
+function scraps(){const yt=$('block').offsetTop+$('block').offsetHeight+cowH*.8,yb=base*.82,z=cowH*(tv?.52:.56),C=coat;
+  const go=i=>{const t=still?i*9:T*.04+i*4.1;return[W*(.5+.41*Math.sin(t*(1.2+i*.27)+i*2.2)),lerp(yt,yb,.5+.48*Math.sin(t*.31+i*2.1))]};
+  const piece=(i,X,Y,s)=>{const p=trick[i]>0?1-trick[i]/1.5:0,e=p*p*(3-2*p),m=i===2?Math.sin(clamp(moos[2]/2.5)*Math.PI):0,slip=(still?0:Math.sin(T*.5+i))*.1+Math.sin(p*Math.PI)*.8;x.save();x.translate(X,Y);x.rotate((still?0:Math.sin(T*.2+i*2)*.25)+(i===1?e*Math.PI*2:0));s*=1+m*.5;x.scale(s,s);
+    // a pill, a sail that grows with the pitch, a disc in two halves
+    if(i===0){x.lineCap='round';for(const[d,y,c]of[[-1,-.24,17],[1,.24,8]]){x.strokeStyle=css(C[c]);x.lineWidth=.48;x.beginPath();x.moveTo(-.8+d*(.22+slip),y);x.lineTo(.8+d*(.22+slip),y);x.stroke()}}
+    else if(i===1){const h=1+cowFx.pit/9*.8;for(const[d,c]of[[1,cowFx.pit?16:11],[-1,cowFx.pit?18:9]]){x.fillStyle=css(C[c]);x.beginPath();x.moveTo(d*.04,-h);x.quadraticCurveTo(d*(1.15+slip*.4),-h*.1,d*.95,.7);x.lineTo(d*.04,.7);x.fill()}}
+    else for(const d of[-1,1]){x.fillStyle=css(C[d<0?19:13]);x.beginPath();x.arc(d*(.14+slip*.6+m*.3),0,.92,d<0?Math.PI:0,d<0?Math.PI*2:Math.PI);x.fill()}
     x.restore()};
-  for(let i=0;i<3;i++){const[X,Y]=go(i);Object.assign(herd[i],{x:X,y:Y,z:1});if(i===0&&twin>.02)piece(0,X+z*1.2*twin,Y+z*1.1*twin,z*.8*twin);piece(i,X,Y,z)}}
+  for(let i=0;i<3;i++){const[X,Y]=go(i);Object.assign(herd[i],{x:X,y:Y,z:1});if(i===0&&twin>.02)piece(0,X+z*1.2*twin,Y+z*1.3*twin,z*.8*twin);piece(i,X,Y,z)}}
 // what lies under the finger, front to back
 function wallAt(px,py){front.save();front.setTransform(1,0,0,1,0,0);let k=null;for(const n of['sub','egg','arp'])if((spots[n]||[]).some(p=>front.isPointInPath(p,px,py))){k=n;break}front.restore();return k}
 let line_='';function caption(){const w=herdOn?'':msg||(playing?'':`tap the ${S.sun>0?'sun':'moon'}`),t=w||'music from your pasture';if(t===line_)return;line_=t;document.querySelector('header p').textContent=t}
