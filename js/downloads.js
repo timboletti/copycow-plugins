@@ -35,5 +35,6 @@ window.COPYCOW_DOWNLOADS = {
   'dub-bull': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1XW1jIWfRv9kvCu1fP2E1LVxTm0mlc8XK' },
   'pan-cow': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1GbcW4dSWS8Qqe1624QagdHhX-GVEqXxY' },
   'moo-bius': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1dUiYLkadddcaOjGVMlGrEMwIeUVm7itP' },
-  'rump-shot': { version: '1.0.1', datei: 'https://drive.google.com/uc?export=download&id=1S7mBog4-L6iqtl9Cqt9v2ihICsfhlnXy' }
+  'rump-shot': { version: '1.0.1', datei: 'https://drive.google.com/uc?export=download&id=1S7mBog4-L6iqtl9Cqt9v2ihICsfhlnXy' },
+  'moo-wer': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1y2omW_WXF_UNBFN90YFmTTENoupfYIAI' }
 };
