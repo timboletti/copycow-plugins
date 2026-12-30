@@ -20,7 +20,7 @@ jobs:
     outputs:
       matrix: ${{ steps.p.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0, filter: 'blob:none', sparse-checkout: "windows\n*/CMakeLists.txt", sparse-checkout-cone-mode: false }
       - id: p
         env: { VORHER: '${{ github.event.before }}', EINS: '${{ inputs.plugin }}' }
@@ -42,12 +42,12 @@ jobs:
       run: { shell: bash }
     env: { P: '${{ matrix.plugin }}', V: '${{ matrix.version }}' }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { sparse-checkout: "windows\n${{ matrix.plugin }}" }
       - name: Bauen
         env:
-          CFLAGS: /utf-8 /bigobj
-          CXXFLAGS: /utf-8 /bigobj /EHsc /D_USE_MATH_DEFINES /DNOMINMAX
+          CFLAGS: -utf-8 -bigobj          # mit Strich, denn aus /utf-8 macht Git Bash einen Pfad
+          CXXFLAGS: -utf-8 -bigobj -EHsc -D_USE_MATH_DEFINES -DNOMINMAX
         run: |
           AUS=(); for t in COW GRAZE HAY ZAP DUCK MOO; do AUS+=("-D${t}_TESTS=OFF"); done
           cmake -S "$P" -B D:/b -A x64 ${{ matrix.compiler == 'clang' && '-T ClangCL' || '' }} "${AUS[@]}" \
@@ -83,7 +83,7 @@ jobs:
             N=$(basename "$f" " $V Windows Installer.exe"); N=${N// /.}
             gh release upload windows-test "$f" --clobber
             gh release view windows-test --json assets --jq '.assets[].name' | tr -d '\r' | while read -r a; do
-              case "$a" in "$N.$V.Windows"*) ;; "$N".[0-9]*) gh release delete-asset windows-test "$a" -y;; esac; done
+              case "$a" in "$N".[0-9]*) echo "$a";; esac; done | sort -V | head -n -4 | while read -r a; do gh release delete-asset windows-test "$a" -y; done   # die letzten vier bleiben
           done
   seite:
     needs: bauen
@@ -91,7 +91,8 @@ jobs:
     runs-on: ubuntu-latest
     concurrency: windows-seite
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { sparse-checkout: windows }
       - run: |
+          gh release view windows-test >/dev/null 2>&1 || exit 0
           python3 windows/liste.py > /tmp/t.md && gh release edit windows-test --notes-file /tmp/t.md

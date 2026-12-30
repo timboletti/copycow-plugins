@@ -2,7 +2,8 @@
 """Text der Seite "windows-test" aus den Installern, die dort liegen."""
 import json, re, subprocess
 A = json.loads(subprocess.run(['gh', 'release', 'view', 'windows-test', '--json', 'assets'], capture_output=True, text=True, check=True).stdout)['assets']
-Z = sorted((m.group(1), m.group(2), a['url'], a['createdAt'][:10]) for a in A if (m := re.match(r'CC\.(.+?)\.(\d[\d.]*)\.Windows', a['name'])))
+Z = {}
+for n, v, u, d in sorted((((m.group(1), m.group(2), a['url'], a['createdAt'][:10]) for a in A if (m := re.match(r'CC\.(.+?)\.(\d[\d.]*)\.Windows', a['name']))), key=lambda z: [int(x) for x in z[1].split('.')]): Z[n] = (n, v, u, d)      # nur die neueste je Plugin
 print('''Test versions for Windows. Not officially released yet, please report anything odd.
 
 **How to install**
@@ -19,4 +20,4 @@ print('''Test versions for Windows. Not officially released yet, please report a
 
 | Plugin | Version | Built | Download |
 |---|---|---|---|''')
-for n, v, u, d in Z: print(f'| {n} | {v} | {d} | [Installer]({u}) |')
+for n, v, u, d in (Z[k] for k in sorted(Z)): print(f'| {n} | {v} | {d} | [Installer]({u}) |')
