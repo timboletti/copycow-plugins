@@ -15,6 +15,7 @@ private:
     timeduck::CurveDisplay display;
     timeduck::RangeDisplay range;
     timeduck::ViewSwitch view;
+    timeduck::MotionSwitch motion;
     bool shownCuts = false, viewReady = false;
     juce::Random random;
     float shownDrop = 0.0f;

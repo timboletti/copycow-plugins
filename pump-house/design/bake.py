@@ -5,6 +5,8 @@ Z=2
 exec(open('layouts.py').read())
 WHITE,BLACK,CREAM='#ffffff','#111111','#f6ecd0'
 LOOKS=(('metal',''),('wood','_holz'),('fur','_fell'))
+import os
+LOOKS=[l for l in LOOKS if os.path.exists(f'f_time{l[1]}_b.png')]      # nur, was schon gerendert ist
 PRE=sys.argv[1] if len(sys.argv)>1 else 'f'        # 'd' = Entwurf in halber Aufloesung
 def svg(p,w,col=None):
     t=open(p).read()
@@ -47,4 +49,4 @@ def build(name,title,sub,labels,cols,out):
         a=np.array(ims['b']); a[...,3]=np.array(m); a[a[...,3]==0]=0; Image.fromarray(a).save(o+'_on.png')
 G,M,K=28,25,22
 R=lambda y,xs,ts:[(x,y,t,s) for x,(t,s) in zip(xs,ts)]
-build('time','titel_time.svg','UDDERLY RHYTHMIC',R(L1,c6,(('AMOUNT',G),('SKEW',G),('RATE',G),('FREE',K),('PHASE',M),('SMOOTH',M)))+[(c6[3],452,'SYNC',K)]+R(L2,c6,(('LOW CUT',M),('HIGH CUT',M),('OUTPUT',K)))+[(c6[4],L2,'RANDOM',K),(c6[5],L2,'ON',K)],(WHITE,BLACK,BLACK),'pump')
+build('time','titel_time.svg','UDDERLY RHYTHMIC',R(L1,c6,(('AMOUNT',G),('SKEW',G),('RATE',G),('FREE',K),('PHASE',M),('SMOOTH',M)))+[(c6[3],R1-62,'SYNC',K)]+R(L2,(c6[0],c6[1],480,c6[4],c6[5]),(('LOW CUT',M),('HIGH CUT',M),('RANDOM',K),('OUTPUT',K),('ON',K))),(WHITE,BLACK,BLACK),'pump')

@@ -43,6 +43,20 @@ void ShapeTabs::paint (Graphics& g)
     }
 }
 
+String ShapeTabs::getTooltip()
+{
+    static const char* const t[] { "PUMP: drops on the beat, then swells back up. The classic pumping.",
+        "HOLD: stays down for a moment before it comes back.",
+        "SINE: soft and round. Quiet on the beat, loudest in between.",
+        "TRIANGLE: like SINE, but straight up and straight down.",
+        "SAW UP: drops on the beat and rises evenly until the next one.",
+        "SAW DOWN: loud on the beat, then fades away.",
+        "SQUARE: a hard gate. First half quiet, second half loud.",
+        "CUSTOM: your own curve. Move a point in the display and you land here." };
+    const auto i = tabAt (getMouseXYRelative());
+    return i >= 0 ? String (t[i]) : String();
+}
+
 void ShapeTabs::mouseDown (const MouseEvent& e)
 {
     const auto i = tabAt (e.getPosition());
@@ -123,20 +137,21 @@ void CurveDisplay::paint (Graphics& g)
     // --- Lautstärke vor und nach dem Ducken, zwei Messfächer je Balken
     constexpr int bars = CurveDucker::numBins / 2;
     const auto w = r.getWidth() / (float) bars;
-    auto drawBars = [&] (const auto& bins, Colour c)
+    auto top = [&] (const auto& bins, int i)
     {
-        RectangleList<float> list;
+        const auto peak = jmax (bins[(size_t) i * 2].load (std::memory_order_relaxed), bins[(size_t) i * 2 + 1].load (std::memory_order_relaxed));
+        const auto h = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (peak, -48.0f) + 48.0f) / 48.0f) * r.getHeight() * 0.85f;
+        return h > 0.5f ? r.getBottom() - h : r.getBottom();
+    };
+    for (int pass = 0; pass < 2; ++pass)               // dunkel nur, was über dem hellen Balken herausschaut
+    {
+        g.setColour (pass == 0 ? colours::barDark.withAlpha (0.75f) : colours::bar);
         for (int i = 0; i < bars; ++i)
         {
-            const auto peak = jmax (bins[(size_t) i * 2].load (std::memory_order_relaxed), bins[(size_t) i * 2 + 1].load (std::memory_order_relaxed));
-            const auto h = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (peak, -48.0f) + 48.0f) / 48.0f) * r.getHeight() * 0.85f;
-            if (h > 0.5f) list.addWithoutMerging ({ r.getX() + w * (float) i + 0.6f, r.getBottom() - h, w - 1.2f, h });
+            const auto after = top (d.after, i), from = pass == 0 ? top (d.before, i) : after, to = pass == 0 ? after : r.getBottom();
+            if (to > from) g.fillRect (Rectangle<float> (r.getX() + w * (float) i + 0.6f, from, w - 1.2f, to - from));
         }
-        g.setColour (c);
-        g.fillRectList (list);
-    };
-    drawBars (d.before, colours::barDark.withAlpha (0.75f));
-    drawBars (d.after, colours::bar);
+    }
 
     // --- Raster: lange Zyklen in Schlägen, kurze in Prozent, frei in Zeit
     const bool sync = processor.state.getRawParameterValue (ids::sync)->load() > 0.5f;
@@ -153,15 +168,23 @@ void CurveDisplay::paint (Graphics& g)
         g.drawText (label, Rectangle<float> (r.getX() + r.getWidth() * (float) i / 4.0f + (i == 0 ? 30.0f : 5.0f), r.getBottom() - 17.0f, 80.0f, 16.0f), Justification::centredLeft, false);
     }
 
-    Path line;
-    const auto steps = roundToInt (r.getWidth());
-    for (int i = 0; i <= steps; ++i)
+    const auto key = curve.toString() + String (phase(), 5) + " " + String (skew(), 5) + " " + String (r.getWidth()) + " " + String (r.getHeight());
+    if (key != lineKey)
     {
-        const auto t = (float) i / (float) steps;
-        const Point<float> p (r.getX() + t * r.getWidth(), inner.getBottom() - heardAt (t) * inner.getHeight());
-        if (i == 0) line.startNewSubPath (p); else line.lineTo (p);
+        lineKey = key;
+        std::vector<Point<float>> points;
+        const auto steps = roundToInt (r.getWidth());
+        for (int i = 0; i <= steps; ++i)
+        {
+            const auto t = (float) i / (float) steps;
+            points.push_back ({ r.getX() + t * r.getWidth(), inner.getBottom() - heardAt (t) * inner.getHeight() });
+        }
+        line = ducks::Drawing::simplified (points);
+        lineDrawing.clear();
+        lineDrawing.stroke (line, 8.0f, colours::glow.withAlpha (0.25f));
+        lineDrawing.stroke (line, 3.0f, colours::curve);
     }
-    ducks::DuckLookAndFeel::strokeGlowing (g, line);
+    lineDrawing.draw (g);
     if (hoverSegment >= 0 || dragSegment >= 0)
     {
         g.setColour (Colours::white.withAlpha (0.7f));
@@ -257,6 +280,7 @@ void CurveDisplay::mouseDrag (const MouseEvent& e)
         }
         curve.movePoint (dragPoint, x,
                          (inner.getBottom() - e.position.y) / inner.getHeight());
+        processor.beginCurveEdit();
         processor.setCustomCurve (curve);
     }
     else if (dragSegment >= 0)
@@ -265,11 +289,12 @@ void CurveDisplay::mouseDrag (const MouseEvent& e)
         const auto& pts = curve.getPoints();
         const auto rising = pts[(size_t) dragSegment + 1].y > pts[(size_t) dragSegment].y;
         curve.setBend (dragSegment, dragStartBend + (dragStartY - e.position.y) / 110.0f * (rising ? 1.0f : -1.0f));
+        processor.beginCurveEdit();
         processor.setCustomCurve (curve);
     }
 }
 
-void CurveDisplay::mouseUp (const MouseEvent&) { dragPoint = dragSegment = -1; }
+void CurveDisplay::mouseUp (const MouseEvent&) { dragPoint = dragSegment = -1; processor.endCurveEdit(); }
 
 void CurveDisplay::mouseDoubleClick (const MouseEvent& e)
 {
@@ -317,6 +342,24 @@ void RangeDisplay::toggleView()
     repaint();
 }
 
+void RangeDisplay::setMoves (bool on)
+{
+    ducks::appearance::chooseMotion (processor.state.state, processor.getName(), on);
+    repaint();
+}
+
+void MotionSwitch::paintButton (Graphics& g, bool over, bool)
+{
+    const auto on = range.moves();
+    g.setFont (look.font (18.0f));
+    g.setColour (over ? Colours::white : on ? colours::value : colours::label);
+    g.drawText ("ANIM", 0, 0, 34, getHeight(), Justification::centredLeft, false);
+    const Rectangle<float> r (38.0f, ((float) getHeight() - 13.0f) * 0.5f, 28.0f, 13.0f);
+    g.setColour (on ? colours::value.withAlpha (0.35f) : colours::barDark); g.fillRoundedRectangle (r, 6.5f);
+    g.setColour (on ? colours::value : colours::label); g.drawRoundedRectangle (r, 6.5f, 1.5f);
+    g.fillEllipse (Rectangle<float> (9, 9).withCentre ({ on ? r.getRight() - 6.5f : r.getX() + 6.5f, r.getCentreY() }));
+}
+
 void ViewSwitch::paintButton (Graphics& g, bool over, bool)
 {
     const auto cuts = range.showsSpectrum();
@@ -341,6 +384,8 @@ void RangeDisplay::update (float seconds)
     flow = gain > lastGain + 0.002f ? 0.08f : jmax (0.0f, flow - seconds);      // Milch fließt, solange es lauter wird
     lastGain = gain;
     time = std::fmod (time + seconds, 1000.0f);
+    repaint();
+    if (! showsSpectrum()) return;                  // die Pumpe braucht kein Spektrum
     const auto n = (int) window.size();
     const auto end = d.scopePosition.load (std::memory_order_acquire);
     for (int i = 0; i < n; ++i)
@@ -357,13 +402,12 @@ void RangeDisplay::update (float seconds)
         const auto tilt = 3.0f * std::log2 (20.0f * std::pow (1000.0f, ((float) b + 0.5f) / numBars) / 1000.0f);
         bars[(size_t) b] = jmax (Decibels::gainToDecibels (peak, -120.0f) + tilt, bars[(size_t) b] - 50.0f * seconds);
     }
-    repaint();
 }
 
 void RangeDisplay::paint (Graphics& g)
 {
     if (showsSpectrum()) paintSpectrum (g);
-    else paintPump (g, getLocalBounds().toFloat(), processor.getDisplay().gain.load(), flow > 0.0f, time);
+    else { const auto gain = processor.getDisplay().gain.load(); paintPump (g, getLocalBounds().toFloat(), gain, flow > 0.0f && moves(), time, moves() ? gain : 0.62f, &barn); }
 }
 
 void RangeDisplay::paintSpectrum (Graphics& g)

@@ -2,6 +2,9 @@
 #include "LookChoice.h"
 #include "LookAndFeel.h"
 #include "Presets.h"
+#include "DeviceSize.h"
+#include "history.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 namespace ducks
@@ -13,14 +16,15 @@ class DuckEditor : public juce::AudioProcessorEditor, private juce::Timer
 public:
     /** off = Gerät mit allem aus, on = dieselbe Ansicht mit allem an, nur an den Schaltstellen deckend. */
     struct HousingImages { juce::Image off, on; };
-    DuckEditor (juce::AudioProcessor&, juce::AudioProcessorValueTreeState&, PresetManager&, std::array<HousingImages, appearance::numLooks>, juce::Point<int> onCentre);
+    DuckEditor (juce::AudioProcessor&, juce::AudioProcessorValueTreeState&, PresetManager&, std::array<HousingImages, appearance::numLooks>, juce::Point<int> onCentre,
+                copycow::HoodState& hoodState, copycow::History& history);
     ~DuckEditor() override;
     void resized() override;
     void refresh (float seconds);          // auch vom Test für Standbilder benutzt
 
-    static constexpr int designWidth = 960, designHeight = 810;
+    static constexpr int designWidth = device::width, designHeight = device::height;
     static constexpr int numLeds = 12;
-    static constexpr int row1 = 504, row2 = 656;
+    static constexpr int row1 = device::row1, row2 = device::row2;
     static constexpr int large = 54, medium = 40, small = 29;      // Reglerradien, siehe Design/README.md
 
 protected:
@@ -32,6 +36,8 @@ protected:
     void addToggle (const char* id, const juce::String& name, const juce::String& tip, juce::Point<int> centre, int upValue);
     /** Roter Taster, der beim Drücken kurz aufleuchtet. */
     void addPushButton (const juce::String& name, const juce::String& tip, juce::Point<int> centre, std::function<void()> onPress);
+    /** Schwarzes Schild oben links auf einer Aluplatte, x und y sind die Ecke der Platte. */
+    void addSign (const juce::String& text, juce::Point<int> plateCorner);
     /** Zwei Regler können sich eine Stelle teilen, sichtbar ist dann immer nur einer. */
     void setKnobVisible (const char* id, bool);
     void setLed (int index, float brightness);
@@ -49,7 +55,7 @@ protected:
     DuckLookAndFeel look;
 
 private:
-    static constexpr int footer = 781;          // Mitte der Fußzeile
+    static constexpr int footer = device::footer;
     struct Housing : juce::Component
     {
         juce::Image image;
@@ -83,6 +89,21 @@ private:
         ArrowButton (bool r) : Button (r ? "Next preset" : "Previous preset"), right (r) {}
         void paintButton (juce::Graphics&, bool, bool) override;
         const bool right;
+    };
+    /** Gebogener Pfeil für Rückgängig und Wiederholen. */
+    struct TurnButton : juce::Button
+    {
+        TurnButton (copycow::History& h, bool f) : Button (f ? "Redo" : "Undo"), history (h), forward (f) {}
+        bool lit() const { return forward ? history.canRedo() : history.canUndo(); }
+        void paintButton (juce::Graphics&, bool, bool) override;
+        copycow::History& history;
+        const bool forward;
+        bool shown = false;
+    };
+    struct Sign : juce::Component
+    {
+        juce::Path text;
+        void paint (juce::Graphics&) override;
     };
     struct NameButton : juce::Button
     {
@@ -141,9 +162,13 @@ private:
     std::vector<std::unique_ptr<Push>> pushButtons;
     ArrowButton previous { false }, next { true };
     NameButton presetButton { look };
+    copycow::History& history;
+    TurnButton undo { history, false }, redo { history, true };
+    std::vector<std::unique_ptr<Sign>> signs;
     juce::String shownPreset, reductionText;
     juce::TextEditor presetName;
     juce::TooltipWindow tooltips { this, 700 };
+    copycow::Hood hood;
     copycow::UpdateLamp updates;               // muss das letzte Member bleiben
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DuckEditor)
 };

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 (2026-12-30)
+
+### New
+
+- Move the mouse over the COPYCOW badge: underneath is a small circuit board with CLEAN, ANALOG, BARN FIND and a NOISE knob. CLEAN is the sound you know
+- Undo and redo arrows in the display. A preset or a RANDOM roll is one step, drawn curves come back too
+- ANIM stops the pump handle and the splashing. The milk level keeps going
+- Every control and every curve shape explains itself when you point at it
+
+### Changed
+
+- The controls sit on their own plates now: MOTION, RANGE, LUCK and MASTER
+- The display needs less CPU and looks the same
+
 ## 0.8.1 (2026-12-30)
 
 ### Fixed

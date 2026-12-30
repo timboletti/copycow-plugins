@@ -5,7 +5,7 @@ if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Aelteste unterstuetzte macOS-Version")
 endif()
 
-project(TimeDuck VERSION 0.8.1 LANGUAGES C CXX)
+project(TimeDuck VERSION 0.9.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()
@@ -38,6 +38,7 @@ endif()
 
 juce_add_binary_data(DuckAssets SOURCES
     Resources/VT323-Regular.ttf
+    Resources/BILLE-Tim-Regular-clean.ttf
     Resources/pump_metal_off.jpg
     Resources/pump_metal_on.png
     Resources/pump_wood_off.jpg
@@ -104,7 +105,7 @@ if(DUCK_TESTS)
     target_sources(DuckTests PRIVATE Tests/Main.cpp Tests/TimeDuckTests.cpp
         ${shared_sources} ${time_sources})
     target_include_directories(DuckTests PRIVATE Source Source/time)
-    target_compile_definitions(DuckTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 COPYCOW_UPDATES_OFF=1)
+    target_compile_definitions(DuckTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 COPYCOW_UPDATES_OFF=1 JUCE_MODAL_LOOPS_PERMITTED=1)
     target_link_libraries(DuckTests PRIVATE DuckAssets
         juce::juce_audio_utils juce::juce_audio_formats juce::juce_dsp
         juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)

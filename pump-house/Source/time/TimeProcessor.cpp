@@ -61,6 +61,16 @@ TimeDuckProcessor::TimeDuckProcessor()
     state.addParameterListener (ids::shape, this);
     ducks::appearance::startWithLastLook (state.state, getName());
     updateCurve();
+    presets.onNameChange = [this] { history.poke(); };
+    history.attach (*this, {}, [this] { return juce::var (juce::Array<juce::var> { presets.currentName(), presets.getExtra(), hood.mode.load(), hood.noise.load() }); },
+                    [this] (const juce::var& v)
+                    {
+                        const auto* a = v.getArray();
+                        if (a == nullptr || a->size() != 4) return;
+                        presets.setExtra ((*a)[1].toString());
+                        state.state.setProperty ("presetName", (*a)[0].toString(), nullptr);
+                        hood.mode = (int) (*a)[2]; hood.noise = (float) (*a)[3];
+                    });
 }
 
 TimeDuckProcessor::~TimeDuckProcessor() { state.removeParameterListener (ids::shape, this); }
@@ -85,11 +95,25 @@ void TimeDuckProcessor::setCustomCurve (const Curve& c)
     auto* p = state.getParameter (ids::shape);
     if (juce::roundToInt (shape->load()) != (int) Shape::custom)
     {
-        p->beginChangeGesture();
+        if (! editingCurve) p->beginChangeGesture();
         p->setValueNotifyingHost (1.0f);
-        p->endChangeGesture();
+        if (! editingCurve) p->endChangeGesture();
     }
     updateCurve();
+    if (! editingCurve) history.poke();
+}
+
+void TimeDuckProcessor::beginCurveEdit()
+{
+    if (std::exchange (editingCurve, true)) return;
+    state.getParameter (ids::shape)->beginChangeGesture();
+}
+
+void TimeDuckProcessor::endCurveEdit()
+{
+    if (! std::exchange (editingCurve, false)) return;
+    state.getParameter (ids::shape)->endChangeGesture();
+    history.poke();
 }
 
 static juce::String funkyName (juce::Random& r)
@@ -163,6 +187,7 @@ bool TimeDuckProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 void TimeDuckProcessor::prepareToPlay (double sampleRate, int)
 {
     engine.prepare (sampleRate);
+    hoodSound.prepare (sampleRate);
     setLatencySamples (0);
 }
 
@@ -191,7 +216,19 @@ void TimeDuckProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypass)
             if (const auto bpm = p->getBpm()) t.bpm = *bpm;
             if (const auto beats = p->getPpqPosition()) { t.beats = *beats; t.valid = true; }
         }
-    engine.process (buffer.getArrayOfWritePointers(), getMainBusNumOutputChannels(), buffer.getNumSamples(), t);
+    const auto channels = juce::jmin (2, getMainBusNumOutputChannels()), samples = buffer.getNumSamples();
+    engine.process (buffer.getArrayOfWritePointers(), channels, samples, t);
+
+    // Platine unter der Plakette. Das Leiern (wobble) bleibt weg, es würde den Takt um bis zu 18 ms verschieben
+    const auto mode = s.bypass ? 0 : hood.mode.load (std::memory_order_relaxed);
+    const auto hiss = s.bypass ? 0.0f : hood.noise.load (std::memory_order_relaxed);
+    if (channels > 0 && (mode != 0 || hiss > 0.0f || hoodSound.active()))
+        for (int i = 0; i < samples; i += 64)
+        {
+            const auto n = juce::jmin (64, samples - i);
+            hoodSound.begin (mode, hiss, n);
+            hoodSound.finish (buffer.getWritePointer (0, i), channels > 1 ? buffer.getWritePointer (1, i) : nullptr, n);
+        }
 }
 
 juce::AudioProcessorEditor* TimeDuckProcessor::createEditor() { return new TimeDuckEditor (*this); }
@@ -201,6 +238,8 @@ void TimeDuckProcessor::getStateInformation (juce::MemoryBlock& dest)
     if (const auto xml = state.copyState().createXml())
     {
         xml->setAttribute ("curve", presets.getExtra());
+        xml->setAttribute ("hoodMode", hood.mode.load());
+        xml->setAttribute ("hoodNoise", hood.noise.load());
         copyXmlToBinary (*xml, dest);
     }
 }
@@ -211,6 +250,9 @@ void TimeDuckProcessor::setStateInformation (const void* data, int size)
     if (xml == nullptr || ! xml->hasTagName (state.state.getType())) return;
     const auto curve = xml->getStringAttribute ("curve");
     xml->removeAttribute ("curve");
-    state.replaceState (juce::ValueTree::fromXml (*xml));
+    const auto saved = juce::ValueTree::fromXml (*xml);
+    state.replaceState (saved);
     presets.setExtra (curve);
+    hood.load (saved);
+    history.reset();
 }

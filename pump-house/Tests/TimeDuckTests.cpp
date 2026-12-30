@@ -1,6 +1,7 @@
 #include "TestTools.h"
 #include "TimeEditor.h"
 #include "PumpScene.h"
+#include <ctime>
 
 using namespace timeduck;
 
@@ -26,6 +27,7 @@ static std::vector<ducks::PresetManager::Factory> formerPresets()
 }
 
 static void mouseTests();
+static void newPartsTests();
 /** Spielt Audio durch die Engine. start = Songposition in Vierteln, block <= 0 heisst zufaellige Blockgroessen. */
 static Audio play (const Audio& in, const Settings& s, double fs, double bpm = 120, double start = 0, int block = 512,
                    const Curve& curve = Curve::forShape (Shape::sawUp), bool playing = true, CurveDucker* reuse = nullptr)
@@ -256,6 +258,7 @@ void timeDuckTests()
         folder.deleteRecursively();
     }
     mouseTests();
+    newPartsTests();
     std::cout << "\nRandom\n";
     {
         TimeDuckProcessor r; juce::Random dice (7); juce::StringArray names; std::map<juce::String, std::pair<float, float>> span; bool ok = true, audible = true, kept = true;
@@ -294,7 +297,7 @@ void timeDuckTests()
         check (! pumpFirst && again.showsSpectrum() == d.showsSpectrum() && ! d.showsSpectrum(), "Schalter PUMP / CUTS schaltet um, die Pumpe reagiert nicht auf die Maus");
         d.toggleView(); q.getStateInformation (kept); other.setStateInformation (kept.getData(), (int) kept.getSize());
         check (again.showsSpectrum(), "   und steht im Projekt");
-        auto milk = [] (float volume) { juce::Image im (juce::Image::ARGB, 252, 151, true); { juce::Graphics g (im); paintPump (g, { 0, 0, 252, 151 }, volume, false, 0); } int c = 0; for (int y = 84; y < 132; ++y) c += im.getPixelAt (172, y).getBrightness() > 0.8f; return c; };
+        auto milk = [] (float volume) { juce::Image im (juce::Image::ARGB, 252, 151, true); { juce::Graphics g (im); paintPump (g, { 0, 0, 252, 151 }, volume, false, 0, volume); } int c = 0; for (int y = 84; y < 132; ++y) c += im.getPixelAt (172, y).getBrightness() > 0.8f; return c; };
         check (milk (0) == 0 && std::abs (milk (0.5f) - 24) < 5 && milk (1) == 48, "Fuellstand der Kanne = Lautstaerke", juce::String (milk (0)) + " / " + juce::String (milk (0.5f)) + " / " + juce::String (milk (1)) + " von 48");
         check (std::abs (q.state.getRawParameterValue (ids::highCut)->load() - 200) < 2, "High Cut im Display ziehen", juce::String (q.state.getRawParameterValue (ids::highCut)->load(), 0) + " Hz");
     }
@@ -374,14 +377,94 @@ static void mouseTests()
     check (p.getCurve().getPoints().size() == 2, "Zweiter Doppelklick loescht weiterhin");
 }
 
+/** Platine, Rueckgaengig und der Schalter ANIM. */
+static void newPartsTests()
+{
+    std::cout << "\nPlatine unter der Plakette\n";
+    auto in = noise (2, 96000, 0.1f, 8); for (int c = 0; c < 2; ++c) { float low = 0; for (int i = 0; i < 96000; ++i) { low += 0.05f * (in.getSample (c, i) - low); in.setSample (c, i, low * 5); } }      // dunkel wie Musik
+    auto run = [&in] (int mode, float hiss, bool off, bool silent) 
+    {
+        TimeDuckProcessor p; FakeHost host; p.setPlayHead (&host); p.hood.mode = mode; p.hood.noise = hiss; if (off) p.state.getParameter (ids::bypass)->setValueNotifyingHost (1);
+        p.setRateAndBufferSizeDetails (48000, 500); p.prepareToPlay (48000, 500); Audio x (in); if (silent) x.clear(); juce::MidiBuffer midi;
+        for (int q = 0; q < x.getNumSamples(); q += 500) { float* m[2] { x.getWritePointer (0, q), x.getWritePointer (1, q) }; Audio b (m, 2, 500); host.beats = q / 24000.0; p.processBlock (b, midi); }
+        return x;
+    };
+    Settings s; s.amount = 0.8f; s.smoothMs = 4; const auto clean = run (0, 0, false, false); const auto l0 = toDb (rms (clean, 0, 24000, 96000));
+    check (maxDiff (clean, play (in, s, 48000, 120, 0, 500, Curve::forShape (Shape::pump))) < 1e-4f, "CLEAN mit NOISE 0 laesst alles, wie es ist");
+    for (int m : { 1, 2 }) { const auto o = run (m, 0, false, false); const auto d = toDb (rms (o, 0, 24000, 96000)) - l0; check (std::abs (d) < 2.5 && maxDiff (o, clean) > 1e-3f, juce::String (copycow::Hood::modeName (m)) + " bleibt gleich laut", dB (d)); }
+    check (maxDiff (run (0, 1, false, false), clean) > 1e-4f && maxDiff (run (0, 1, false, true), Audio (run (0, 0, false, true))) < 1e-6f, "NOISE ist da und schweigt ohne Eingang");
+    check (maxDiff (run (2, 1, true, false), in) < 1e-7f, "ON aus schaltet auch die Platine ab");
+    {
+        // Umschalten im Betrieb darf nicht knacken
+        TimeDuckProcessor p; FakeHost host; p.setPlayHead (&host); p.state.getParameter (ids::amount)->setValueNotifyingHost (0); p.setRateAndBufferSizeDetails (48000, 256); p.prepareToPlay (48000, 256);
+        auto x = sine (2, 96000, 48000, 100, 0.4f); juce::MidiBuffer midi; int k = 0; p.hood.mode = 0;
+        for (int q = 0; q + 256 <= 96000; q += 256, ++k) { if (k % 60 == 30) p.hood.mode = (k / 60) % 3; float* m[2] { x.getWritePointer (0, q), x.getWritePointer (1, q) }; Audio b (m, 2, 256); countAllocations = true; allocations = 0; p.processBlock (b, midi); countAllocations = false; if (allocations) k = 1 << 20; }
+        float step = 0; for (int i = 1; i < 95000; ++i) step = std::max (step, std::abs (x.getSample (0, i) - x.getSample (0, i - 1)));
+        check (k < 1 << 20 && step < 0.02f, "Umschalten knackt nicht und fordert keinen Speicher an", juce::String (step, 4));
+    }
+    TimeDuckProcessor p; p.hood.mode = 2; p.hood.noise = 0.4f; juce::MemoryBlock b; p.getStateInformation (b); p.presets.loadFactory (3); juce::Random dice (4); p.randomise (dice);
+    check (p.hood.mode == 2 && p.hood.noise > 0.39f, "Presets und RANDOM lassen die Platine in Ruhe");
+    { TimeDuckProcessor q; q.setStateInformation (b.getData(), (int) b.getSize()); check (q.hood.mode == 2 && std::abs (q.hood.noise - 0.4f) < 1e-4f, "Die Stellung steht im Projekt");
+      auto xml = juce::AudioProcessor::getXmlFromBinary (b.getData(), (int) b.getSize()); xml->removeAttribute ("hoodMode"); xml->removeAttribute ("hoodNoise"); juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary (*xml, old); q.setStateInformation (old.getData(), (int) old.getSize()); check (q.hood.mode == 0 && q.hood.noise == 0, "Alte Projekte bleiben CLEAN"); }
+
+    std::cout << "\nRueckgaengig und Wiederholen\n";
+    p.hood.mode = 0; p.hood.noise = 0;
+    auto wait = [] { juce::MessageManager::getInstance()->runDispatchLoopUntil (450); };
+    auto all = [&p] { juce::String v; for (auto* q : p.getParameters()) v << juce::String (q->getValue(), 5) << " "; return v + p.getCurve().toString() + p.presets.currentName() + juce::String (p.hood.mode.load()); };
+    p.presets.loadFactory (0); wait(); p.history.reset(); check (! p.history.canUndo() && ! p.history.canRedo(), "Am Anfang gibt es nichts zurueckzunehmen");
+    ducks::DuckLookAndFeel look; CurveDisplay d (p, look); d.setBounds (0, 0, 1028, 318);
+    auto event = [&] (juce::Point<float> at, juce::Point<float> from) { const auto now = juce::Time::getCurrentTime(); return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, juce::MouseInputSource::defaultPressure, 0, 0, 0, 0, &d, &d, now, from, now, 1, at != from); };
+    const auto one = all(); const juce::Point<float> a (814, 9);
+    d.mouseDown (event (a, a)); d.mouseDrag (event ({ 700, 60 }, a)); wait(); wait(); d.mouseDrag (event ({ 600, 120 }, a)); d.mouseUp (event ({ 600, 120 }, a)); d.update(); wait(); const auto two = all();
+    d.mouseDoubleClick (event ({ 300, 60 }, { 300, 60 })); d.update(); wait(); const auto three = all();
+    p.presets.loadFactory (7); wait(); const auto four = all(); p.randomise (dice); wait(); const auto five = all();
+    bool ok = true; for (auto& want : { four, three, two, one }) { p.history.undo(); ok &= all() == want; } check (ok && ! p.history.canUndo(), "Zug mit der Maus, neuer Punkt, Preset und RANDOM sind je ein Schritt, Kurve und Name kommen mit");
+    ok = true; for (auto& want : { two, three, four, five }) { p.history.redo(); ok &= all() == want; } check (ok && ! p.history.canRedo(), "Alles wieder vor");
+    p.history.reset(); p.state.getParameter (ids::amount)->setValueNotifyingHost (0.123f); wait(); check (! p.history.canUndo(), "Automation der DAW zaehlt nicht");
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); std::vector<juce::Component*> found; std::function<void (juce::Component&)> walk = [&] (juce::Component& c) { for (auto* k : c.getChildren()) { found.push_back (k); walk (*k); } }; walk (*e);
+    for (auto* c : found) if (auto* h = dynamic_cast<copycow::Hood*> (c)) { ok = ! h->isVisible(); h->open(); ok &= h->isVisible(); h->setMode (2); wait(); p.history.undo(); check (ok && p.hood.mode == 0, "Platine geht auf, ihr Schalter laesst sich zuruecknehmen"); h->close(); }
+
+    std::cout << "\nHinweise und ANIM\n";
+    juce::StringArray silent; juce::StringArray tooLong;
+    for (auto* c : found) if (dynamic_cast<juce::Button*> (c) != nullptr || dynamic_cast<juce::Slider*> (c) != nullptr) { const auto tip = dynamic_cast<juce::SettableTooltipClient*> (c)->getTooltip(); if (tip.isEmpty()) silent.add (c->getName() + c->getTitle()); if (tip.length() > 120) tooLong.add (tip); }
+    check (silent.isEmpty() && tooLong.isEmpty(), "Jedes Bedienelement hat einen kurzen Hinweis", (silent.joinIntoString (", ") + tooLong.joinIntoString (" | ")));
+    for (auto* c : found) if (c->getName() == "Anim") { auto* k = dynamic_cast<juce::Button*> (c); auto moving = [&p] { return (bool) p.state.state.getProperty ("motion", true); }; ok = moving(); k->onClick(); ok &= ! moving(); juce::MemoryBlock m; p.getStateInformation (m); TimeDuckProcessor q; ok &= ! (bool) q.state.state.getProperty ("motion", true); k->onClick(); q.setStateInformation (m.getData(), (int) m.getSize()); ok &= ! (bool) q.state.state.getProperty ("motion", true) && moving(); check (ok, "ANIM steht im Projekt, neue Instanzen starten mit der letzten Wahl"); }
+}
+
 /** time-render in.wav out.wav preset bpm   |   time-shot out.png preset in.wav bpm */
+static double cpuNow() { return (double) std::clock() / CLOCKS_PER_SEC; }
+/** time-bench: Last in Prozent eines Kerns, Klang und Bild getrennt. Die Zahlen stehen in der README. */
+static int bench()
+{
+    const double fs = 48000; const int n = 48000 * 20; auto in = noise (2, n, 0.1f, 5);
+    struct Case { const char* name; Settings s; Curve c; bool silent; }; Settings d, cuts, skew, both; cuts.lowCutHz = 100; cuts.highCutHz = 5000; skew.skew = 0.4f; both = cuts; both.skew = 0.4f; const auto pump = Curve::forShape (Shape::pump);
+    for (auto& k : { Case { "Default", d, pump, false }, Case { "Skew", skew, pump, false }, Case { "Low Cut und High Cut", cuts, pump, false }, Case { "beides", both, pump, false }, Case { "ohne Eingang", d, pump, true } })
+    {
+        const auto x = k.silent ? Audio (2, n) : in; if (k.silent) const_cast<Audio&> (x).clear(); const juce::ScopedNoDenormals no; double best = 1e9;
+        for (int r = 0; r < 5; ++r) { const auto t0 = cpuNow(); play (x, k.s, fs, 120, 0, 256, k.c); best = std::min (best, cpuNow() - t0); }
+        std::cout << "Klang  " << k.name << ": " << juce::String (best * 100 / 20, 3) << " %" << std::endl;
+    }
+    TimeDuckProcessor p; p.setRateAndBufferSizeDetails (48000, 480); p.prepareToPlay (48000, 480); FakeHost host; p.setPlayHead (&host);
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); juce::Image im (juce::Image::ARGB, e->getWidth() * 2, e->getHeight() * 2, true); juce::MidiBuffer midi;
+    for (bool cutsShown : { false, true })
+    {
+        if (cutsShown) p.state.state.setProperty ("view", "cuts", nullptr);
+        double best = 1e9; for (int r = 0; r < 4; ++r) { double sum = 0; for (int i = 0; i < 60; ++i) { for (int q = 0; q < 2; ++q) { Audio b (2, 480); for (int c = 0; c < 2; ++c) b.copyFrom (c, 0, in, c, i * 1200, 480); host.beats = (i * 1200 + q * 480) / 24000.0; p.processBlock (b, midi); }
+            const auto t0 = cpuNow(); dynamic_cast<ducks::DuckEditor&> (*e).refresh (0.025f); juce::Graphics g (im); g.addTransform (juce::AffineTransform::scale (2.0f)); g.reduceClipRegion (36, 117, 792, 225); e->paintEntireComponent (g, true); sum += cpuNow() - t0; } best = std::min (best, sum / 60); }
+        std::cout << "Bild   " << (cutsShown ? "CUTS" : "PUMP") << ": " << juce::String (best * 1000, 2) << " ms je Bild, " << juce::String (best * 4000, 1) << " % bei 40 Bildern" << std::endl;
+    }
+    return 0;
+}
+
 int timeDuckTool (const juce::StringArray& args)
 {
+    if (args[0] == "time-bench") return bench();
     juce::AudioFormatManager fm; fm.registerBasicFormats();
     const bool shot = args[0] == "time-shot";
     TimeDuckProcessor p; FakeHost host; p.setPlayHead (&host); host.bpm = args[4].getDoubleValue();
     p.setRateAndBufferSizeDetails (48000, 480); p.prepareToPlay (48000, 480);
     p.presets.loadFactory (p.presets.factoryNames().indexOf (formerPresets()[(size_t) (args[shot ? 2 : 3].getIntValue())].name));
+    if (args.contains ("--undo")) { auto* q = p.state.getParameter (ids::amount); for (float v : { 0.9f, 0.8f }) { q->beginChangeGesture(); q->setValueNotifyingHost (v); q->endChangeGesture(); juce::MessageManager::getInstance()->runDispatchLoopUntil (450); } p.history.undo(); }
     if (args.contains ("--random")) { juce::Random dice (args[2].getIntValue()); p.randomise (dice); }
     std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (juce::File (args[shot ? 3 : 1])));
     Audio x (2, (int) r->lengthInSamples); r->read (&x, 0, x.getNumSamples(), 0, true, true);

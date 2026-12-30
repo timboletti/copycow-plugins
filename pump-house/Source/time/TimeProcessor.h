@@ -3,6 +3,8 @@
 #include "CurveDucker.h"
 #include "shared/LookChoice.h"
 #include "shared/Presets.h"
+#include "shared/history.h"
+#include "shared/hoodsound.h"
 
 namespace timeduck
 {
@@ -48,11 +50,16 @@ public:
 
     juce::AudioProcessorValueTreeState state;
     ducks::PresetManager presets;
+    copycow::HoodState hood;                  // Platine unter der Plakette
+    copycow::History history;
 
     /** Aktuell wirksame Kurve, Grundform oder gezeichnet. */
     timeduck::Curve getCurve() const;
     /** Übernimmt eine gezeichnete Kurve und schaltet die Form auf Custom. */
     void setCustomCurve (const timeduck::Curve&);
+    /** Klammert eine Bewegung mit der Maus ein, damit sie ein einziger Schritt zum Zurücknehmen ist. */
+    void beginCurveEdit();
+    void endCurveEdit();
     /** Würfelt einen spielbaren Rhythmus samt Namen. Sync/Free, Output und Bypass bleiben, wie sie sind. */
     void randomise (juce::Random&);
     int getCurveVersion() const noexcept { return curveVersion.load(); }
@@ -64,6 +71,8 @@ private:
     void run (juce::AudioBuffer<float>&, bool forceBypass) noexcept;
 
     timeduck::CurveDucker engine;
+    copycow::HoodSound hoodSound;
+    bool editingCurve = false;
     juce::CriticalSection curveLock;          // nie im Audio-Thread
     timeduck::Curve custom;
     std::atomic<int> curveVersion { 0 };

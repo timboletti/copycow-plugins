@@ -49,6 +49,43 @@ void DuckEditor::ArrowButton::paintButton (Graphics& g, bool over, bool)
     g.fillPath (p);
 }
 
+void DuckEditor::TurnButton::paintButton (Graphics& g, bool over, bool)
+{
+    const auto on = lit();
+    const auto d = forward ? 1.0f : -1.0f, x = (float) getWidth() * 0.5f;
+    Path p; p.startNewSubPath (x - d * 5, 19); p.cubicTo (x - d * 11, 11, x - d * 3, 6, x + d * 6, 9);
+    Path tip; tip.addTriangle (x + d * 9, 10.5f, x + d * 2.5f, 13.5f, x + d * 4, 4);
+    g.setColour (on ? (over ? Colours::white : colours::value) : colours::label.withAlpha (0.45f));
+    g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded));
+    g.fillPath (tip);
+}
+
+void DuckEditor::Sign::paint (Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat().withTrimmedRight (4).withTrimmedBottom (4);
+    g.setColour (Colours::black.withAlpha (0.2f)); g.fillRoundedRectangle (r.translated (1, 2).withTrimmedLeft (-1).expanded (0, 1), 3);
+    g.setColour (Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (r.translated (1, 1.5f), 2);
+    g.setGradientFill (ColourGradient (Colour (0xff2a272d), 0, r.getY(), Colour (0xff131116), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 2);
+    g.setColour (Colours::white.withAlpha (0.18f)); g.fillRect (r.getX() + 1, r.getY(), r.getWidth() - 2, 1.0f);
+    g.setColour (colours::pointer); g.fillPath (text); g.strokePath (text, PathStrokeType (0.5f));
+}
+
+void DuckEditor::addSign (const String& t, Point<int> corner)
+{
+    static const auto face = Typeface::createSystemTypefaceFor (BinaryData::BILLETimRegularclean_ttf, BinaryData::BILLETimRegularclean_ttfSize);
+    const Font f (FontOptions (face).withHeight (18.0f));
+    GlyphArrangement a; float at = 0;
+    for (int i = 0; i < t.length(); ++i) { const auto c = t.substring (i, i + 1); a.addLineOfText (f, c, at, 0); at += GlyphArrangement::getStringWidth (f, c) + 1.5f; }
+    auto s = std::make_unique<Sign>();
+    a.createPath (s->text);
+    const auto b = s->text.getBounds(); const auto w = roundToInt (b.getWidth()) + 22;
+    s->text.applyTransform (AffineTransform::translation ((float) w * 0.5f - b.getCentreX(), 11.5f - b.getCentreY()));
+    s->setInterceptsMouseClicks (false, false);
+    s->setBounds (corner.x + 10, corner.y + 5, w + 4, 27);
+    content.addAndMakeVisible (*s);
+    signs.push_back (std::move (s));
+}
+
 void DuckEditor::NameButton::paintButton (Graphics& g, bool over, bool)
 {
     g.setColour (over ? Colours::white : colours::value);
@@ -93,8 +130,9 @@ void DuckEditor::Screen::paintOverChildren (Graphics& g)
 }
 
 //==============================================================================
-DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::array<HousingImages, appearance::numLooks> images, Point<int> onCentre)
-    : AudioProcessorEditor (p), state (s), presets (m), onLight (*this), screen (*this)
+DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::array<HousingImages, appearance::numLooks> images, Point<int> onCentre,
+                        copycow::HoodState& hoodState, copycow::History& h)
+    : AudioProcessorEditor (p), state (s), presets (m), onLight (*this), screen (*this), history (h)
 {
     setLookAndFeel (&look);
     setOpaque (true);
@@ -124,7 +162,7 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
     addFooterButton ("Larger", "Larger window, as far as it fits the screen", { 124, footer - 17, 32, 34 }, [this] { changeSize (1); });
     addFooterButton ("Size", "Back to standard size", { 40, footer - 17, 50, 34 }, [this] { changeSize (0); });
     for (int i = 0; i < appearance::numLooks; ++i)
-        addFooterButton ("Look " + String (i + 1), appearance::names[i], { 467 + 32 * i, footer - 17, 32, 34 },
+        addFooterButton ("Look " + String (i + 1), "Look: " + appearance::names[i] + ". Changes only what you see, not the sound", { 467 + 32 * i, footer - 17, 32, 34 },
                          [this, i] { appearance::chooseLook (state.state, processor.getName(), i + 1); showLook (i); });
 
     for (int i = 0; i < numLeds; ++i)
@@ -138,7 +176,7 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
     onLight.setLevel (isOn() ? 1.0f : 0.0f);
     content.addAndMakeVisible (onLight);
     onButton.setBounds (Rectangle<int> (76, 76).withCentre (onCentre));
-    onButton.setTooltip ("Lit: the effect is on. Switches without clicks");
+    onButton.setTooltip ("Lit: the effect works. Dark: your sound passes through untouched");
     onButton.onClick = [this]
     {
         auto* bypass = state.getParameter ("bypass");
@@ -154,7 +192,17 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
     previous.onClick = [this] { presets.step (-1); updatePresetName(); };
     next.onClick = [this] { presets.step (1); updatePresetName(); };
     presetButton.onClick = [this] { showPresetMenu(); };
-    presetButton.setTooltip ("Click for all presets and saving");
+    presetButton.setTooltip ("Click for the list of presets and to save your own");
+    previous.setTooltip ("Previous preset");
+    next.setTooltip ("Next preset");
+    undo.setTooltip ("Undo: takes back the last change you made, a preset or RANDOM too.");
+    redo.setTooltip ("Redo: brings back what you just took back.");
+    undo.onClick = [this] { history.undo(); updatePresetName(); };
+    redo.onClick = [this] { history.redo(); updatePresetName(); };
+    undo.setBounds (500, 3, 26, 24);
+    redo.setBounds (526, 3, 26, 24);
+    screen.addAndMakeVisible (undo);
+    screen.addAndMakeVisible (redo);
     screen.addAndMakeVisible (previous);
     screen.addAndMakeVisible (next);
     screen.addAndMakeVisible (presetButton);
@@ -183,6 +231,12 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
    #endif
     const auto name = processor.getName();
     updates.attach (content, badge, screen.getBounds(), look.getTypefaceForFont (look.font (20.0f)), name.toLowerCase(), name, version);
+    hood.attach (content, badge, look.getTypefaceForFont (look.font (20.0f)), name, version, hoodState, [this] (const String&, const String&)
+    {
+        history.poke();
+        processor.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true));
+    });
+    updates.useHood (hood);
 }
 
 DuckEditor::~DuckEditor()

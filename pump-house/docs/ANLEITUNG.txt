@@ -1,15 +1,15 @@
-COPYCOW PUMP-HOUSE 0.8.0
+COPYCOW PUMP-HOUSE 0.9.0
 Udderly Rhythmic
 
 Duckt im Takt nach einer Kurve. Braucht keinen Sidechain und hat keine Latenz.
 
 INSTALLIEREN
-"CC PUMP-HOUSE 0.8.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC PUMP-HOUSE 0.9.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Aus dem Zip statt mit dem Installer: CC PUMP-HOUSE.vst3 nach
 Library/Audio/Plug-Ins/VST3 im Benutzerordner legen (die .component gehoert nach
-Library/Audio/Plug-Ins/Components und wird nur fuer Logic gebraucht).
+Library/Audio/Plug-Ins/Components und wird fuer Logic und GarageBand gebraucht).
 
 SOFORT HOEREN
 CC PUMP-HOUSE auf eine Spur legen und Play druecken.
@@ -48,6 +48,9 @@ Rechts: die Pumpe. Der Fuellstand der Milchkanne zeigt, wie viel Lautstaerke ger
 durchkommt: leer = Stille, voll = unveraendert. Der Schalter
 PUMP / CUTS darunter wechselt zum Spektrum mit dem geduckten Bereich, dort lassen
 sich die gelben Griffe fuer LOW CUT und HIGH CUT ziehen.
+ANIM haelt den Schwengel und das Plaetschern an, der Fuellstand laeuft weiter.
+Die gebogenen Pfeile oben nehmen Aenderungen zurueck und holen sie wieder. Ein Preset
+oder ein Wurf mit RANDOM ist ein Schritt, auch gezeichnete Kurven kommen zurueck.
 Die zwoelf LEDs zeigen, wie stark gerade abgesenkt wird.
 
 FUSSZEILE
@@ -56,7 +59,17 @@ SIZE - und +   Fenstergroesse von 50 bis 150 %, soweit der Bildschirm reicht. Ei
 LOOKS 1 2 3    Metall, Holz, Kuhfell.
 Groesse und Look werden im Projekt gespeichert, nicht in Presets. Sie aendern den
 Klang nicht. Eine MILK-SHAKE-Schublade gibt es in diesem Plugin nicht.
-Mauszeiger ueber der Plakette oben rechts: Name und Version.
+Jedes Bedienelement erklaert sich, wenn die Maus kurz darauf stehen bleibt.
+
+PLATINE
+Maus auf die COPYCOW-Plakette oben rechts: Darunter liegt eine kleine Platine mit Name
+und Version.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer, ein Hauch ungenau
+BARN FIND  dumpf und gesaettigt, wie eine alte Maschine aus der Scheune. Das Leiern
+           anderer COPYCOW-Plugins fehlt hier, sonst saesse der Takt nicht mehr
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Die Stellung steht im Projekt. Presets und RANDOM lassen sie in Ruhe.
 
 UPDATES
 Leuchtet links neben der Plakette eine rote Lampe, gibt es eine neue Version. Ein
