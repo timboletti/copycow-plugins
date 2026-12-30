@@ -108,8 +108,8 @@ Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cow
 ## Preset-Pfeile direkt nebeneinander
 
 **Regel von Tim, 30.12.2026:** Die Pfeile `<` und `>` zum Durchschalten der Presets stehen direkt nebeneinander an einer festen Stelle,
-der Name kommt danach. Nie einen Pfeil hinter den Namen setzen, sonst springt er bei laengeren Namen hin und her. Dasselbe gilt fuer alles, was sonst
-neben dem Namen steht, etwa UNDO und REDO: davor und fest. Dafuer ist kein Mockup noetig. Gilt auch fuer jedes neue Plugin.
+der Name kommt danach. Nie einen der beiden hinter den Namen setzen, sonst springt er bei laengeren Namen hin und her.
+UNDO und REDO gehoeren nicht zwischen `>` und den Namen, vier Pfeile in einer Reihe fand Tim schlecht. Dafuer ist kein Mockup noetig. Gilt auch fuer jedes neue Plugin.
 Vorlage: `header` und `headAt` in `tri-moo/Source/CowUi.h`. Kit-Datei `BEDIENUNG.md`.
 Bei cow-lapse, rumi-nate, mouh-saic, mouhve-over und pump-house springt der Pfeil wirklich, die zuerst. Bei den anderen steht er fest,
 aber der Name steht dazwischen.
@@ -121,9 +121,10 @@ Offen: cow-lapse, electric-cowbell, filter-farm, graze, moo-wer, mouh-saic, mouh
 Zwei kleine gebogene Pfeile im Display, im Code gezeichnet. Ein Preset oder ein Wurf mit RANDOM ist ein Schritt. Fertiger Baustein
 `history.h` aus `herd-again/Source`, nicht selbst nachbauen. Jedes Plugin ueberlegt, was bei ihm dazugehoert: Sequenzen, Kurven und
 Patchkabel muessen mit zurueck. Gibt es schon ein UNDO, nur pruefen, ob es alles abdeckt. Vor dem Einbau Tim ein Bild zeigen.
-**Empfehlung fuer die Stelle (Tim, 30.12.2026, ausgesucht bei TRI-MOO 2.3.0):** kurz hinter dem `>`, vor dem Preset-Namen, fest. Reihenfolge
-von links: `<` `>` UNDO REDO Name. Beim Drueberfahren steht UNDO oder REDO kurz an der Stelle des Namens, blass, wenn es nichts
-zurueckzunehmen gibt. Vorlage: `header` und `headAt` in `tri-moo/Source/CowUi.h`, `turnX`, `turnAt` und `turnBack` in `tri-moo/Source/Stage.h`.
+**Empfehlung fuer die Stelle (Tim, 30.12.2026, ausgesucht bei TRI-MOO 2.3.0):** gleich hinter dem Preset-Namen. Reihenfolge von links:
+`<` `>` Name UNDO REDO. Beim Drueberfahren steht rechts daneben UNDO oder REDO, blass, wenn es nichts zurueckzunehmen gibt. Die beiden
+gehen mit der Laenge des Namens mit, bleiben aber stehen, solange die Maus darauf ist. Vorlage: `turnX`, `turnAt` und `turnBack` in
+`tri-moo/Source/Stage.h`.
 Passt es bei einem Plugin nicht, darf es die Stelle selbst waehlen.
 Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.1.
 
