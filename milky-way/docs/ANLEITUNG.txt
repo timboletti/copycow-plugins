@@ -1,8 +1,8 @@
-COPYCOW MILKY-WAY 1.5.0
+COPYCOW MILKY-WAY 1.6.0
 Pads from outer grass
 
 INSTALLIEREN
-"CC MILKY-WAY 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MILKY-WAY 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-Instrument-Spur anlegen,
@@ -48,6 +48,7 @@ SPACED OUT  alles steigt eine Oktave hoeher, immer weiter, in einen riesigen Rau
 MASTER    Gesamtlautstaerke bis +6 dB, Doppelklick ist 0 dB. Bleibt der Pegel oben rosa,
           etwas zurueckdrehen. Presets und RANDOM lassen MASTER stehen
 TUNE      Tonhoehe in Halbtoenen
+GLIDE     Toene rutschen von den vorigen herueber, auch ganze Akkorde. Ganz links aus
 SAY MOO   einmal muhen, auch ohne Tasten
 HOLD      Toene bleiben stehen. Dieselbe Taste nochmal: dieser Ton geht wieder
 RANDOM    wuerfelt Klang und Namen

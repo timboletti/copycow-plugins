@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.0 (2026-12-30)
+
+### New
+
+- GLIDE: notes slide over from the ones before, from a quick slur to ten seconds. In chords every note takes the shortest way, so the whole pad moves along. Fully left it is off
+
+### Changed
+
+- GLIDE sits next to HOLD, the plates in the top row moved a little to make room
+- Your projects and presets sound the same as before
+
 ## 1.5.0 (2026-12-29)
 
 ### New

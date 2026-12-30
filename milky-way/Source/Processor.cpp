@@ -4,13 +4,13 @@
 using namespace juce;
 using namespace milky;
 
-const StringArray& MilkProcessor::own() { static const StringArray a { "BOW", "BLOW", "STRIKE", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "LIGHT", "DAMP", "SPOT", "MOO", "STRAY", "HERD", "BULL", "SPACE", "LEVEL", "TUNE", "DRUNK", "STONED", "SPACED" }; return a; }
+const StringArray& MilkProcessor::own() { static const StringArray a { "BOW", "BLOW", "STRIKE", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "LIGHT", "DAMP", "SPOT", "MOO", "STRAY", "HERD", "BULL", "SPACE", "LEVEL", "TUNE", "DRUNK", "STONED", "SPACED", "GLIDE" }; return a; }
 // Seit 1.2 einfachere Namen. own() bleibt, denn daraus werden die Kennungen in den Projekten
-const StringArray& MilkProcessor::labels() { static const StringArray a { "BOW", "AIR", "HIT", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "BRIGHT", "MUTE", "COLOR", "MOO", "DRIFT", "WIDE", "SUB", "REVERB", "MASTER", "TUNE", "DRUNK", "STONED", "SPACED OUT" }; return a; }
+const StringArray& MilkProcessor::labels() { static const StringArray a { "BOW", "AIR", "HIT", "TEXTURE", "ATTACK", "RELEASE", "SHAPE", "BRIGHT", "MUTE", "COLOR", "MOO", "DRIFT", "WIDE", "SUB", "REVERB", "MASTER", "TUNE", "DRUNK", "STONED", "SPACED OUT", "GLIDE" }; return a; }
 
 static CowProcessor::Layout makeLayout()
 {
-    using P = CowProcessor; P::Layout l; const float def[kParams] = { .6f, .3f, .15f, .4f, .4f, .5f, .28f, .45f, .25f, .3f, .2f, .35f, .6f, .3f, .55f, .75f, 0, 0, 0, 0 };
+    using P = CowProcessor; P::Layout l; const float def[kParams] = { .6f, .3f, .15f, .4f, .4f, .5f, .28f, .45f, .25f, .3f, .2f, .35f, .6f, .3f, .55f, .75f, 0, 0, 0, 0, 0 };
     for (int k = 0; k < kParams; ++k)
     {
         const String n = k == Level ? String ("LEVEL") : MilkProcessor::labels()[k], name = n.substring (0, 1) + n.substring (1).toLowerCase();

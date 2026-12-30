@@ -27,7 +27,7 @@ struct MilkEditor::Stage : cowui::Screen
         const float dt = 1.0f / 30; if (proc.cows == 0) listen(); t += dt; auto& s = proc.core.shown; open = s.open; saying = s.saying; mooing = s.moo; loud = 0; count = 0; const float herd = v (milky::Stray);
         for (size_t i = 0; i < 8; ++i)
         {
-            auto& c = cows[i]; c.e = s.env[i]; c.gate = s.gate[i]; c.note = s.note[i]; const int st = s.start[i]; loud += c.e; count += c.e > 0.02f && c.gate;
+            auto& c = cows[i]; c.e = s.env[i]; c.gate = s.gate[i]; c.note = s.note[i]; c.slide = s.slide[i]; const int st = s.start[i]; loud += c.e; count += c.e > 0.02f && c.gate;
             if (st != c.start) { c.start = st; if (c.e < 0.3f || c.shownNote != c.note) { float best = -1; for (int k = 0; k < 3; ++k) { if (k == 0 && noteX ((float) c.note) < 480) continue; float near = 999; for (auto& o : cows) if (&o != &c && o.e > 0.05f && o.lane == k) near = juce::jmin (near, std::abs (noteX ((float) o.note) - noteX ((float) c.note))); if (near > best) { best = near; c.lane = k; } } } c.shownNote = c.note; c.spark = 1; }
             c.spark = juce::jmax (0.0f, c.spark - dt * 1.6f);
         }
@@ -109,7 +109,7 @@ struct MilkEditor::Stage : cowui::Screen
         }
         for (auto& c : cows)
         {
-            if (c.e < 0.02f) continue; const float a = lim (c.gate ? 0.3f + c.e : c.e * 1.2f), n = (float) c.note + (float) proc.shownTune(), x = pitchX (n) + std::sin (t * 0.37f + c.p) * 7 * stray, y = yOf (0.12f + 0.68f * c.e);
+            if (c.e < 0.02f) continue; const float a = lim (c.gate ? 0.3f + c.e : c.e * 1.2f), n = (float) c.note + c.slide + (float) proc.shownTune(), x = pitchX (n) + std::sin (t * 0.37f + c.p) * 7 * stray, y = yOf (0.12f + 0.68f * c.e);
             auto post = [&] (float px, float py, Colour col, float w) { g.setColour (col); g.fillRect (px - w * 0.5f, py, w, low - py); }; if (herd > 0.05f) for (float d : { -1.0f, 1.0f }) post (x + d * (3 + 11 * herd), y + 14, (d < 0 ? cowui::rose : Colour (0xff5a9bff)).withAlpha (a * (0.25f + 0.55f * herd)), 1.6f);
             if (bull > 0.02f) { const float bx = pitchX (n - 12); post (bx, yOf (0.1f + 0.5f * c.e * bull), Colour (0xffff8a5c).withAlpha (a * (0.3f + 0.7f * bull)), 3); }
             if (chord) for (int i = 0; i < 5; ++i) { const float s = milky::MilkCore::chordNote (shape, i); if (std::abs (s) > 0.1f) post (pitchX (n + s), y + 30, Colour (0xffc9b2ff).withAlpha (a * 0.7f), 1.6f); }
@@ -138,9 +138,9 @@ struct MilkEditor::Stage : cowui::Screen
             const bool chord = juce::roundToInt (proc.value ("mode")) == milky::Chord; const float shape = v (milky::Shape);
             for (auto& c : cows)
             {
-                if (c.e < 0.02f) continue; static const float lanes[] = { 100, 172, 240 }; const float q = c.gate ? 1 - (1 - c.e) * (1 - c.e) : 1, x = mix (cx + 34, noteX ((float) c.note), q) + std::sin (t * 0.37f + c.p) * 24 * stray, y = mix (cy, lanes[c.lane], q) + std::sin (t * 0.6f + c.p * 2) * (2 + 9 * stray) - (c.gate ? 0 : (1 - c.e) * 36), z = 0.54f * (c.gate ? 0.35f + 0.65f * q : 0.55f + 0.45f * c.e), a = lim (c.gate ? 0.3f + c.e : c.e * 1.2f);
+                if (c.e < 0.02f) continue; static const float lanes[] = { 100, 172, 240 }; const float q = c.gate ? 1 - (1 - c.e) * (1 - c.e) : 1, x = mix (cx + 34, noteX ((float) c.note + c.slide), q) + std::sin (t * 0.37f + c.p) * 24 * stray, y = mix (cy, lanes[c.lane], q) + std::sin (t * 0.6f + c.p * 2) * (2 + 9 * stray) - (c.gate ? 0 : (1 - c.e) * 36), z = 0.54f * (c.gate ? 0.35f + 0.65f * q : 0.55f + 0.45f * c.e), a = lim (c.gate ? 0.3f + c.e : c.e * 1.2f);
                 if (strike > 0.08f && c.spark > 0) { const float tx = v (milky::Texture), u = 1 - c.spark; const int m = 5 + (int) (tx * 9); for (int i = 0; i < m; ++i) { const float an = (float) i * 2.4f + c.p, r = (18 + 34 * u) * (0.7f + 0.3f * std::sin (an * 5)), px = tx > 0.75f ? x + std::sin (an * 3) * 44 : x + std::cos (an) * r, py = tx > 0.75f ? y - 34 + 74 * std::fmod (u * 1.4f + (float) i * 0.13f, 1.0f) : y + std::sin (an) * r * 0.8f, d = tx > 0.75f ? 1.5f : 2.4f; g.setColour (cowui::yellow.withAlpha (lim (c.spark * strike * 1.6f))); g.fillEllipse (px - d, py - d * (tx > 0.75f ? 2.4f : 1), 2 * d, 2 * d * (tx > 0.75f ? 2.4f : 1)); } }
-                if (chord) for (int i = 0; i < 5; ++i) { const float s = milky::MilkCore::chordNote (shape, i); if (std::abs (s) < 0.1f) continue; cow (g, k, mix (x, noteX ((float) c.note + s), q) + 5 * (float) i, y + (i % 2 ? 26.0f : -26.0f) * q, z * 0.55f, c.e, c.p + (float) i, a * 0.75f, false); }
+                if (chord) for (int i = 0; i < 5; ++i) { const float s = milky::MilkCore::chordNote (shape, i); if (std::abs (s) < 0.1f) continue; cow (g, k, mix (x, noteX ((float) c.note + c.slide + s), q) + 5 * (float) i, y + (i % 2 ? 26.0f : -26.0f) * q, z * 0.55f, c.e, c.p + (float) i, a * 0.75f, false); }
                 if (herd > 0.05f) for (float d : { -1.0f, 1.0f }) cow (g, k, x + d * 34 * herd * q, y + 3 * d, z * 0.92f, c.e, c.p + d, a * herd * 0.32f, true);
                 cow (g, k, x, y, z, c.e, c.p, a, false); cowui::text (g, juce::MidiMessage::getMidiNoteName (c.note, true, true, 3), x - 4, y + 38 * z + 20, cowui::yellow.withAlpha (a), 22, 1);
             }
@@ -165,7 +165,7 @@ struct MilkEditor::Stage : cowui::Screen
     void play (int n) { if (held >= 0) proc.keyboard.noteOff (1, held, 0); held = n; if (n >= 0) { proc.keyboard.noteOn (1, n, 0.8f); message ("NOTE", juce::MidiMessage::getMidiNoteName (n, true, true, 3)); } }
     ~Stage() override { play (-1); }
 
-    struct Copy { float e = 0, p = 0, spark = 0; bool gate = false; int note = 0, start = 0, lane = 1, shownNote = -1; };
+    struct Copy { float e = 0, p = 0, spark = 0, slide = 0; bool gate = false; int note = 0, start = 0, lane = 1, shownNote = -1; };
     MilkEditor& ed; MilkProcessor& proc; std::array<Copy, 8> cows; std::array<std::array<float, 4>, 190> stars; std::array<std::array<float, 4>, 90> drops; std::vector<std::array<float, 6>> puffs; juce::Random rnd;
     float t = 12, open = 0, saying = 0, mooing = 0, loud = 0, ux = 185, uy = 177; P mouth { 280, 116 }; int count = 0, held = -1, lastTap = 0;
     static constexpr int fftSize = 8192; juce::dsp::FFT fft { 13 }; std::array<float, fftSize> window {}; std::array<float, fftSize * 2> spec {}; std::array<float, bands> level {}, after {};
