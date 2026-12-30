@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 (2026-12-31)
+### New
+- Move the mouse over the COPYCOW badge: there is a small circuit board underneath. CLEAN is the plugin as it is, ANALOG is warmer and a little uneven, BARN FIND wobbles and sounds dull and out of tune. NOISE adds soft hiss that follows the music
+- UNDO and REDO, the two arrows at the top right of the display. They cover knobs, switches, presets, RANDOM and the routes you paint, up to 100 steps back
+- Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
+### Changed
+- Same sound with about a quarter less CPU
+- Long messages in the display no longer run into the preset name
+
 ## 1.1.0 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3

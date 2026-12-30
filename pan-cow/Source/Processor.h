@@ -2,6 +2,8 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Engine.h"
+#include "history.h"
+#include "hoodsound.h"
 
 class PanProcessor : public juce::AudioProcessor
 {
@@ -45,9 +47,14 @@ public:
     int presetIndex = 0, look = 0, sizePercent = 90, cow = -1;   // cow: 1 zu sehen, 0 draussen, -1 noch nicht gewaehlt
     juce::String presetName; bool dirty = false;
     std::atomic<float> peakL { 0 }, peakR { 0 }, swatted { 0 }; std::atomic<double> beat { 0 }, tempo { 120 }; std::atomic<juce::uint32> beatAt { 0 };   // fuers Display
+    copycow::HoodState hood;      // Schalter und NOISE unter der Plakette, kein Parameter
+    copycow::History history;     // UNDO und REDO, auch fuer gemalte Routen
 private:
+    // Tiefschnitt hinter der Platine: 20 Hz mit sanften 12 dB je Oktave. Laeuft nur, wenn die Platine etwas tut
+    struct LowCut { double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 20 / sr); fade = (float) (1 / (.03 * sr)); } void run (float* l, float* r, int n, bool on); };
+    juce::String route (int) const; void setRoute (int, const juce::String&);
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
     struct FlyParams { std::atomic<float>*path, *time, *width; }; std::array<FlyParams, pan::kFlies> fly; std::atomic<float>*flies, *link, *split, *drunk, *stoned, *spaced, *swat, *sub, *mix, *on;
-    pan::Engine engine; double rate = 48000, freeBeat = 0; juce::Random random;
+    pan::Engine engine; copycow::HoodSound hoodSound; LowCut lowCut; double rate = 48000, freeBeat = 0; juce::Random random;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PanProcessor)
 };

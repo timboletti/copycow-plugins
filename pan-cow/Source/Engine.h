@@ -72,27 +72,33 @@ inline double whereIs (const Settings& s, const Drawings& all, int i, bool right
 }
 
 //==============================================================================
+// Links und rechts als Paar. Der Compiler rechnet beide zugleich, das Ergebnis ist dasselbe wie einzeln
+struct Two { double l = 0, r = 0; };
+inline Two operator+ (Two a, Two b) { return { a.l + b.l, a.r + b.r }; }
+inline Two operator- (Two a, Two b) { return { a.l - b.l, a.r - b.r }; }
+inline Two operator* (double k, Two a) { return { k * a.l, k * a.r }; }
+inline Two operator* (Two a, double k) { return { a.l * k, a.r * k }; }
 // Linkwitz-Riley 4. Ordnung aus zwei Zustandsfiltern, tief + hoch = Allpass
 struct Cross
 {
     void set (double hz, double sr) { g = std::tan (kPi * std::min (hz, sr * 0.45) / sr); h = 1 / (1 + std::sqrt (2.0) * g + g * g); }
-    void reset() { s1 = s2 = s3 = s4 = 0; }
-    struct Pair { double low, high; };
-    Pair split (double x)
+    void reset() { s1 = s2 = s3 = s4 = {}; }
+    struct Pair { Two low, high; };
+    Pair split (Two x)
     {
-        const double R = std::sqrt (2.0), yh = (x - (R + g) * s1 - s2) * h, yb = g * yh + s1, yl = g * yb + s2; s1 = g * yh + yb; s2 = g * yb + yl;
-        const double yh2 = (yl - (R + g) * s3 - s4) * h, yb2 = g * yh2 + s3, yl2 = g * yb2 + s4; s3 = g * yh2 + yb2; s4 = g * yb2 + yl2;
+        constexpr double R = 1.4142135623730951; const double q = R + g; const Two yh = (x - q * s1 - s2) * h, yb = g * yh + s1, yl = g * yb + s2; s1 = g * yh + yb; s2 = g * yb + yl;
+        const Two yh2 = (yl - q * s3 - s4) * h, yb2 = g * yh2 + s3, yl2 = g * yb2 + s4; s3 = g * yh2 + yb2; s4 = g * yb2 + yl2;
         return { yl2, yl - R * yb + yh - yl2 };
     }
-    double all (double x) { const auto p = split (x); return p.low + p.high; }
-    double g = 0, h = 1, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+    Two all (Two x) { const auto p = split (x); return p.low + p.high; }
+    double g = 0, h = 1; Two s1, s2, s3, s4;
 };
-struct Channel   // ein Kanal in fuenf Teilen: SUB und vier Baender. Die Allpaesse halten die Summe flach
+struct Splitter   // beide Kanaele in fuenf Teilen: SUB und vier Baender. Die Allpaesse halten die Summe flach
 {
     void prepare (double sr) { mid.set (kEdges[1], sr); low.set (kEdges[0], sr); high.set (kEdges[2], sr); lowAp.set (kEdges[2], sr); highAp.set (kEdges[0], sr); setSub (80, sr); reset(); }
     void setSub (double hz, double sr) { sub.set (hz, sr); subAp.set (hz, sr); subAp2.set (hz, sr); }
     void reset() { for (auto* c : { &mid, &low, &high, &lowAp, &highAp, &sub, &subAp, &subAp2 }) c->reset(); }
-    void run (double x, double* out)
+    void run (Two x, Two* out)
     {
         const auto m = mid.split (x); const auto a = low.split (lowAp.all (m.low)); const auto b = high.split (subAp2.all (highAp.all (m.high))); const auto s = sub.split (a.low);
         out[0] = s.low; out[1] = s.high; out[2] = subAp.all (a.high); out[3] = b.low; out[4] = b.high;
@@ -114,7 +120,7 @@ class Engine
 public:
     void prepare (double rate)
     {
-        sr = rate; for (auto& c : ch) c.prepare (sr); chunk = 0; k1 = 1 - std::exp (-16 / (0.0045 * sr)); kSwatIn = 1 - std::exp (-16 / (0.02 * sr)); kSwatOut = 1 - std::exp (-16 / (0.22 * sr));
+        sr = rate; bands.prepare (sr); subSet = 0; chunk = 0; k1 = 1 - std::exp (-16 / (0.0045 * sr)); kSwatIn = 1 - std::exp (-16 / (0.02 * sr)); kSwatOut = 1 - std::exp (-16 / (0.22 * sr));
         size = (int) (sr * 2.1) + 8; for (auto& e : echo) e.assign ((size_t) size, 0.0f); at = 0; delay = target = sr * 0.375; other = 0; fade = 1; first = true; hp = lp = {}; send = back = dryWet = 0; swatted = 0; silent = 0;
         kHp = 1 - std::exp (-2 * kPi * 260 / sr); kLp = 1 - std::exp (-2 * kPi * 4200 / sr);
     }
@@ -133,7 +139,7 @@ private:
     void control (const Settings& s, const Drawings& d, double beat, double bpm)
     {
         swatted += ((s.swat ? 1 : 0) - swatted) * (s.swat ? kSwatIn : kSwatOut); if (! s.swat && swatted < 1e-5) swatted = 0; const double hz = subHz (s.sub), stay = hz > 0 ? 1 : 0;
-        if (hz > 0) { subNow = first ? hz : subNow + (hz - subNow) * k1; for (auto& c : ch) c.setSub (subNow, sr); }
+        if (hz > 0) { subNow = first ? hz : subNow + (hz - subNow) * k1; if (! (subNow == subSet)) bands.setSub (subSet = subNow, sr); }
         std::array<Matrix, kFlies> f; const int count = std::max (1, std::min (kFlies, s.flies)); const double mix = s.mix, calm = 1 - swatted;
         for (int i = 0; i < count; ++i)
         {
@@ -156,8 +162,8 @@ private:
     float tap (int c, double t) const { double p = at - t; while (p < 0) p += size; const int i = (int) p; const float x = echo[(size_t) c][(size_t) i], y = echo[(size_t) c][(size_t) ((i + 1) % size)]; return x + (y - x) * (float) (p - i); }
     void tick (float& left, float& right)
     {
-        double a[5], b[5]; ch[0].run (left + 1e-20, a); ch[1].run (right + 1e-20, b); double l = 0, r = 0, el = 0, er = 0;
-        for (int i = 0; i < 5; ++i) { auto& g = gain[i]; for (auto& q : g) q.now += q.step; const double x = a[i] * g[0].now + b[i] * g[1].now, y = a[i] * g[2].now + b[i] * g[3].now; l += x; r += y; if (i) { el += x; er += y; } }
+        Two part[5]; bands.run ({ left + 1e-20, right + 1e-20 }, part); double l = 0, r = 0, el = 0, er = 0;
+        for (int i = 0; i < 5; ++i) { auto& g = gain[i]; for (auto& q : g) q.now += q.step; const double a = part[i].l, b = part[i].r, x = a * g[0].now + b * g[1].now, y = a * g[2].now + b * g[3].now; l += x; r += y; if (i) { el += x; er += y; } }
         send += sendStep; back += backStep; dryWet = std::max (0.0, std::min (1.0, dryWet + wetStep));
         // Jede Wiederholung kommt auf der anderen Seite heraus
         if (send > 1e-6) silent = 0; else if (silent < size * 12) ++silent;
@@ -169,7 +175,7 @@ private:
         left += (float) ((l - left) * dryWet); right += (float) ((r - right) * dryWet);
     }
     struct Glide { double a = 0, b = 0, now = 0, step = 0; };
-    double sr = 48000, k1 = 0.1, kSwatIn = 0.1, kSwatOut = 0.1, swatted = 0, subNow = 80, dryWet = 1, wetStep = 0, send = 0, sendStep = 0, back = 0, backStep = 0, delay = 0, other = 0, target = 0, fade = 1, kHp = 0, kLp = 0;
-    std::array<Channel, 2> ch; Glide gain[5][4]; std::array<std::vector<float>, 2> echo; std::array<double, 2> hp {}, lp {}; int size = 0, at = 0, chunk = 0, silent = 0; bool first = true;
+    double sr = 48000, k1 = 0.1, kSwatIn = 0.1, kSwatOut = 0.1, swatted = 0, subNow = 80, subSet = 0, dryWet = 1, wetStep = 0, send = 0, sendStep = 0, back = 0, backStep = 0, delay = 0, other = 0, target = 0, fade = 1, kHp = 0, kLp = 0;
+    Splitter bands; Glide gain[5][4]; std::array<std::vector<float>, 2> echo; std::array<double, 2> hp {}, lp {}; int size = 0, at = 0, chunk = 0, silent = 0; bool first = true;
 };
 } // namespace pan

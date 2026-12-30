@@ -1,8 +1,8 @@
-COPYCOW PAN-COW 1.1.0
+COPYCOW PAN-COW 1.2.0
 Time flies left and right
 
 INSTALLIEREN
-"CC PAN-COW 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC PAN-COW 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 PAN-COW steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
@@ -49,3 +49,19 @@ Der Schalter COW schickt die Kuh weg, dann sind die Fliegen schlichte Punkte.
 
 PRESETS
 Name im Display anklicken: Presets in sechs Gruppen.
+
+RUECKGAENGIG
+Die zwei Pfeile oben rechts im Display: UNDO und REDO, bis zu 100 Schritte,
+auch fuer Presets, RANDOM und gemalte Wege.
+
+REGLER
+Hoch und runter ziehen, mit Shift feiner. Oder anklicken und mit den Pfeiltasten
+hoch und runter einstellen, mit Shift feiner. Der gewaehlte Regler leuchtet rot.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein bisschen ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf
+NOISE      weiches Rauschen, das der Musik folgt. 0 ist aus
+Presets und RANDOM lassen das in Ruhe.

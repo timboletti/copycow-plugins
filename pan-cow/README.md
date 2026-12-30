@@ -11,4 +11,11 @@ Auto-Panner mit bis zu vier Baendern (VST3 und AU, macOS), ohne MILK-SHAKE. "Tim
 - Im Display ist das Leuchten der wahre Ort. Die Fliegen selbst fliegen bei Runden unter zwei Sekunden in Zeitlupe, sonst wird das Bild hektisch
 - `Source/Presets.h`: Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen. Gemalte Routen stecken im Projekt
 - `Source/CowUi.*`: Geruest aus BUCK-IT
+- Platine unter der Plakette: `hood.h`, `hoodsound.h`, `history.h`, `arrowkeys.h`, `updatelamp.h` sind in allen Plugins gleich, nicht hier aendern. Sie sitzt ganz am Ende, dahinter nimmt `LowCut` alles unter 20 Hz weg, nur wenn sie etwas tut. UNDO kennt auch die gemalten Routen
 - `design/`: Lack Khaki, Holz `zeder`, Fell `longhorn`. `python3 render_device.py layout_geraet.json a metall.png 100 40 [holz|fell]`, mit `b` das Bild mit allen Lampen an (`Assets/an.jpg`)
+
+## CPU
+
+Geprueft am 31.12.2026 (48 kHz, ein Kern, nur der Klang): vier Fliegen mit Echo 0.55 % vorher, 0.43 % jetzt. Links und rechts laufen als Paar durch
+dieselben Filter (`Two`), der SUB-Filter wird nur neu berechnet, wenn er sich bewegt. Gegen die alte Fassung abgezogen: Abweichung 0.
+Kein SKIM, WHOLE, CREAM: Es gibt nichts, was mit mehr Aufwand besser klaenge, und unter einem halben Prozent nichts zu sparen.

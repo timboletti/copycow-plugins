@@ -3,6 +3,8 @@
 #include <BinaryData.h>
 #include <juce_dsp/juce_dsp.h>
 #include "Processor.h"
+#include "arrowkeys.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 namespace cowui
@@ -61,12 +63,25 @@ struct Screen : Component
         g.setColour (dark); g.fillRect (3, 3, SW - 6, h - 6); if (browser) paintBrowser (g); else paintMain (g);
         g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.3f)); for (int y = 3; y < h - 3; y += 3) g.fillRect (3, y, SW - 6, 1);
     }
-    void header (Graphics& g, float right, const String& idle)
+    void header (Graphics& g, float right, const String& idle, Colour idleColour)
     {
         const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 26); text (g, ">", 42, 28, mint, 26); text (g, n, 68, 28, yellow, 24);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
         nameEnd = 68 + widthOf (pixel (24), n);
-        if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 28, rose, 24, 2); } else text (g, idle, right, 28, pale, 22, 2);
+        const float room = right - nameEnd - 20;   // Lange Texte werden kleiner, damit sie nicht in den Namen laufen
+        if (Time::getMillisecondCounter() < msgUntil) { const float z = 24 * jmin (1.0f, (room - 10) / jmax (1.0f, widthOf (pixel (24), msgA + msgB))); text (g, msgB, right, 28, mint, z, 2); text (g, msgA, right - 10 - widthOf (pixel (z), msgB), 28, rose, z, 2); }
+        else text (g, idle, right, 28, idleColour, 22 * jmin (1.0f, room / jmax (1.0f, widthOf (pixel (22), idle))), 2);
     }
+    // Rueckgaengig und wieder vor, jeder Pfeil im eigenen Kaestchen, fest ganz rechts oben (Tim, 30.12.2026)
+    static Rectangle<float> turnBox (int i) { return { SW - 96 + 40 * (float) i, 7, 36, 24 }; }
+    static int turnAt (Point<float> p) { for (int i = 0; i < 2; ++i) if (turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
+    {
+        g.setColour (can ? (hover ? pale : Colour (0xff3b2f78)) : Colour (0xff3b2f78).withAlpha (0.5f)); g.fillRoundedRectangle (r, 5); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? (hover ? dark : mint) : pale.withAlpha (0.4f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
+    }
+    void turns (Graphics& g, int over) { for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? base.history.canRedo() : base.history.canUndo()); }
+    void turn (int k) { const auto what = k ? base.history.redo() : base.history.undo(); message (k ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); if (getParentComponent()) getParentComponent()->repaint(); }
     static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112, listW = SW - 124; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
     void paintBrowser (Graphics& g)
     {
@@ -113,6 +128,7 @@ public:
     virtual String knobText (int index) const = 0;
     virtual bool asleep (int) const { return false; }   // Regler ohne Aufgabe, der Zeiger wird blasser
     virtual void tickPanel() {}
+    virtual float knobStep (int) const { return 0.01f; }   // ein Druck auf die Pfeiltaste
 
     void setScreen (std::unique_ptr<Screen>, int y);
     void addKnob (KnobSpec);
@@ -134,7 +150,7 @@ public:
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
-    TooltipWindow tooltips { this, 700 };
+    TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = title; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

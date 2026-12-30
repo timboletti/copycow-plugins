@@ -47,13 +47,13 @@ struct PanEditor::Stage : Screen, SettableTooltipClient
             mx += v.sx; my += v.sy; ++n;
         }
         if (n) { mx /= (float) n; my /= (float) n; } eye.x += (mx - eye.x) * eased (dt, 0.35); eye.y += ((my - 124) / 60 - eye.y) * eased (dt, 0.35); for (int k = 0; k < 2; ++k) ear[k] += (jlimit (0.0f, 1.0f, (k ? mx : -mx) * 1.2f - 0.2f) * 0.7f - ear[k]) * eased (dt, 0.5);
-        setTooltip (browser || grab >= 0 ? String() : tipAt (getMouseXYRelative().toFloat()));
+        const auto m = getMouseXYRelative().toFloat(); setTooltip (browser || grab >= 0 ? String() : tipAt (m)); over = ! browser && grab < 0 && isMouseOver() ? turnAt (m) : -1;
     }
     static int row (float y) { return 3 - jlimit (0, 3, (int) ((y - 40) / 42)); }
     static bool cowChip (P p) { return p.y > 208 && p.x < 84; }
     String tipAt (P p) const
     {
-        if (p.y < 40) return {}; if (cowChip (p)) return "Cow and flies, or just clean dots"; if (p.y > 208) return {}; const int i = row (p.y); if (p.x < 104 || p.x > 834) return i == 0 ? "The first fly never sleeps" : i < s.flies ? "Send this fly to bed" : "Wake this fly up"; return "Paint a route for this fly: drag left and right";
+        if (const int k = turnAt (p); k >= 0) return k ? "Redo: brings back what you just took back" : "Undo: takes back the last change you made, a preset or RANDOM too"; if (p.y < 40) return {}; if (cowChip (p)) return "Cow and flies, or just clean dots"; if (p.y > 208) return {}; const int i = row (p.y); if (p.x < 104 || p.x > 834) return i == 0 ? "The first fly never sleeps" : i < s.flies ? "Send this fly to bed" : "Wake this fly up"; return "Paint a route for this fly: drag left and right";
     }
 
     //==========================================================================
@@ -114,17 +114,17 @@ struct PanEditor::Stage : Screen, SettableTooltipClient
             if (on) { const bool follows = s.link != Free && i > 0; const auto f = flightOf (s, i, false); icon (g, f, 27, y + 29, c); text (g, follows ? kLinkNames[s.link] : kPathNames[f.path], 46, y + 34, follows ? Colours::white : pale, 17); } else text (g, "ASLEEP", 14, y + 34, pale.withAlpha (a), 17); g.setColour (on ? c : Colour (0xff2b2260)); g.drawRect (8.0f, y, 90.0f, 40.0f, 1.4f);
         }
         { const bool q = proc.cow != 0; const Rectangle<float> r (12, 217, 28, 13); g.setColour (Colour (q ? 0xff14504f : 0xff120e30)); g.fillRoundedRectangle (r, 6.5f); g.setColour (mint); g.drawRoundedRectangle (r, 6.5f, 1.4f); g.setColour (q ? yellow : pale); g.fillEllipse (Rectangle<float> (8.6f, 8.6f).withCentre ({ q ? 33.0f : 19.0f, 223.5f })); text (g, "COW", 47, 229, q ? mint : pale, 19); }
-        StringArray mood; if (s.drunk > 0.01f) mood.add ("DRUNK"); if (s.stoned > 0.01f) mood.add ("STONED"); if (s.spaced > 0.01f) mood.add ("SPACED OUT"); if (s.link != Free && s.flies > 1) mood.add (String ("LINK ") + kLinkNames[s.link]); header (g, 866, ! s.on ? String ("BYPASS") : mood.isEmpty() ? String ("SOBER") : mood.joinIntoString (" + "));
+        StringArray mood; if (s.drunk > 0.01f) mood.add ("DRUNK"); if (s.stoned > 0.01f) mood.add ("STONED"); if (s.spaced > 0.01f) mood.add ("SPACED OUT"); if (s.link != Free && s.flies > 1) mood.add (String ("LINK ") + kLinkNames[s.link]); header (g, turnBox (0).getX() - 18, over >= 0 ? String (over ? "REDO" : "UNDO") : ! s.on ? String ("BYPASS") : mood.isEmpty() ? String ("SOBER") : mood.joinIntoString (" + "), over >= 0 ? mint : pale); turns (g, over);
     }
 
     //==========================================================================
     void add (P p) { line.push_back ({ jlimit (-1.0f, 1.0f, (p.x - CX) / RX), jlimit (-1.0f, 1.0f, (p.y - 61 - 42.0f * (float) (3 - grab)) / 21) }); }
-    void clickMain (const MouseEvent& e) override { const auto p = e.position; if (cowChip (p)) { ed.showCow (proc.cow == 0); return; } if (p.y < 40 || p.y > 208) return; if (p.x < 104 || p.x > 834) { ed.wake (row (p.y)); return; } grab = row (p.y); line.clear(); add (p); }
+    void clickMain (const MouseEvent& e) override { const auto p = e.position; if (const int k = turnAt (p); k >= 0) { turn (k); return; } if (cowChip (p)) { ed.showCow (proc.cow == 0); return; } if (p.y < 40 || p.y > 208) return; if (p.x < 104 || p.x > 834) { ed.wake (row (p.y)); return; } grab = row (p.y); line.clear(); add (p); }
     void mouseDown (const MouseEvent& e) override { grab = -1; Screen::mouseDown (e); }
     void mouseDrag (const MouseEvent& e) override { if (browser || grab < 0) return; add (e.position); repaint(); }
     void mouseUp (const MouseEvent&) override { if (grab >= 0 && line.size() >= 6) { if (proc.setDrawing (grab, line)) message ("FLY " + String (grab + 1), "HAS ITS OWN ROUTE NOW"); } grab = -1; line.clear(); }
 
-    PanEditor& ed; PanProcessor& proc; Settings s; std::array<Voice, 8> voice; std::array<Star, 60> stars; double lastMs = 0; float time = 0, drunk = 0, stoned = 0, spaced = 0, there = 1, ear[2] {}; P eye; int grab = -1; std::vector<P> line;
+    PanEditor& ed; PanProcessor& proc; Settings s; std::array<Voice, 8> voice; std::array<Star, 60> stars; double lastMs = 0; float time = 0, drunk = 0, stoned = 0, spaced = 0, there = 1, ear[2] {}; P eye; int grab = -1, over = -1; std::vector<P> line;
 };
 
 // Pegel links und rechts im eigenen Fenster, die Spitze bleibt kurz stehen
@@ -162,6 +162,7 @@ PanEditor::PanEditor (PanProcessor& p) : CowEditor (p, 779, "PAN-COW", "TIME FLI
     tap (694, 34, "SWAT", [this] { proc.setParam ("swat", 1); say ("SWAT", "ALL TO THE MIDDLE"); }, "Hold it: everything to the middle", [this] { proc.setParam ("swat", 0); say ("SWAT", "MISSED IT"); });
     tap (972, 28, "ON", [this] { const bool now = ! on ("on"); proc.setParam ("on", now ? 1.0f : 0.0f); say ("PAN-COW", now ? "ON" : "OFF"); }, "Switches PAN-COW on and off");
     finish(); attachLamp (updates, "pan-cow");
+    hood.attach (*badge->getParentComponent(), *badge, pixelFace(), "PAN-COW", JucePlugin_VersionString, proc.hood, [this] (const String& a, const String& b) { say (a, b); proc.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
 }
 PanEditor::~PanEditor() {}
 void PanEditor::showCow (bool q) { proc.cow = q ? 1 : 0; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("cow", proc.cow); a.saveIfNeeded(); say ("COW", q ? "IS BACK" : "IS OUT"); }
