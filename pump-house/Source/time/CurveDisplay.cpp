@@ -187,7 +187,11 @@ int CurveDisplay::pointAt (Point<float> p) const
 {
     int best = -1; float distance = 12.0f;
     for (int i = 0; i < (int) curve.getPoints().size(); ++i)
-        if (const auto d = position (i).getDistanceFrom (p); d < distance) { distance = d; best = i; }
+    {
+        // Anfang und Ende lassen sich nur hoch und runter ziehen, liegen sie übereinander, hat der freie Punkt Vorrang
+        const bool fixed = i == 0 || i == (int) curve.getPoints().size() - 1;
+        if (const auto d = position (i).getDistanceFrom (p) + (fixed ? 4.0f : 0.0f); d < distance) { distance = d; best = i; }
+    }
     return best;
 }
 
@@ -215,6 +219,7 @@ void CurveDisplay::mouseDown (const MouseEvent& e)
 {
     dragPoint = pointAt (e.position);
     dragSegment = dragPoint < 0 ? segmentAt (e.position) : -1;
+    if (dragPoint >= 0) dragBeforeStart = std::pow (curve.getPoints()[(size_t) dragPoint].x, std::exp2 (2.0f * skew())) >= phase() - 1.0e-5f;
     if (dragSegment >= 0)
     {
         dragStartBend = curve.getPoints()[(size_t) dragSegment].bend;
@@ -234,7 +239,23 @@ void CurveDisplay::mouseDrag (const MouseEvent& e)
             const auto snapped = std::round (t * 16.0f) / 16.0f;
             if (std::abs (snapped - t) * plot().getWidth() < 7.0f) t = snapped;
         }
-        curve.movePoint (dragPoint, toCurveX (plot().getX() + jlimit (0.0f, 1.0f, t) * plot().getWidth()),
+        // Bei verschobener Phase liegt der Taktanfang mitten im Bild. Der rechte Rand ist dann dieselbe Stelle wie der linke
+        const auto start = 1.0f - phase();
+        const bool shifted = start > 0.001f && start < 0.999f;
+        t = jlimit (0.0f, shifted ? 0.9995f : 1.0f, t);
+        auto x = toCurveX (plot().getX() + t * plot().getWidth());
+        const auto last = (int) curve.getPoints().size() - 2;
+        if (shifted && dragPoint >= 1 && dragPoint <= last)
+        {
+            const bool wasBefore = dragBeforeStart, isBefore = t < start;
+            if (! isBefore && t - start < 1.0e-4f) x = 0.0f;      // genau auf dem Taktanfang
+            if (wasBefore != isBefore)
+            {
+                if (dragPoint == (wasBefore ? last : 1)) { dragPoint = curve.wrapPoint (dragPoint); dragBeforeStart = isBefore; }
+                else x = wasBefore ? 1.0f : 0.0f;             // ein anderer Punkt liegt dazwischen, dort ist Schluss
+            }
+        }
+        curve.movePoint (dragPoint, x,
                          (inner.getBottom() - e.position.y) / inner.getHeight());
         processor.setCustomCurve (curve);
     }
@@ -252,6 +273,7 @@ void CurveDisplay::mouseUp (const MouseEvent&) { dragPoint = dragSegment = -1; }
 
 void CurveDisplay::mouseDoubleClick (const MouseEvent& e)
 {
+    if (e.getNumberOfClicks() > 2) return;             // schnelles Nachfassen löscht den eben gesetzten Punkt nicht
     if (const auto i = pointAt (e.position); i >= 0) curve.removePoint (i);
     else if (frame().contains (e.position))
     {

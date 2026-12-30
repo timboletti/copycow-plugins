@@ -27,6 +27,7 @@ public:
     int addPoint (float x, float y);           // liefert den Index, -1 wenn voll
     void removePoint (int index);              // Endpunkte bleiben
     void movePoint (int index, float x, float y);
+    int wrapPoint (int index);                 // vom Ende an den Anfang oder zurück, liefert den neuen Index
     void setBend (int index, float bend);
 
     juce::String toString() const;

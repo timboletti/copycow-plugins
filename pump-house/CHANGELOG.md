@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.1 (2026-12-30)
+
+### Fixed
+
+- With PHASE turned up, a point no longer jumps away when you drag it across the start of the cycle. It follows the mouse
+- A point sitting right on the start of the cycle can be grabbed and pulled away again
+- A quick extra click after adding a point no longer deletes it
+
 ## 0.8.0 (2026-12-28)
 
 ### New

@@ -5,7 +5,7 @@ if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Aelteste unterstuetzte macOS-Version")
 endif()
 
-project(TimeDuck VERSION 0.8.0 LANGUAGES C CXX)
+project(TimeDuck VERSION 0.8.1 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()

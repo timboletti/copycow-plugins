@@ -343,6 +343,35 @@ static void mouseTests()
     check (std::abs (pt.x - CurveDucker::warp (0.65f, 0.4f)) < 0.01f, "Punkt landet auch mit Skew und Phase unter der Maus");
     drag ({ 412, 220 }, { 452, 100 });
     check (std::abs (p.getCurve().getPoints()[1].x - CurveDucker::warp (0.69f, 0.4f)) < 0.01f, "   und laesst sich dort greifen");
+
+    // Taktanfang mitten im Bild: Der Punkt folgt der Maus darueber hinweg, statt zu einem Nachbarn zu springen
+    auto at = [&] (int i) { const auto u = std::pow (p.getCurve().getPoints()[(size_t) i].x, std::exp2 (2.0f * p.state.getRawParameterValue (ids::skew)->load() * 0.01f)); auto s = u - p.state.getRawParameterValue (ids::phase)->load() * 0.01f; return 12.0f + 1000.0f * (s - std::floor (s + 1e-5f)); };
+    int runs = 0; juce::String wrong;
+    for (float sk : { 0.0f, 40.0f, -30.0f }) for (float ph : { 10.0f, 25.0f, 37.0f, 50.0f, 75.0f, 93.0f }) for (int dir : { 1, -1 })
+    {
+        const auto seam = 12.0f + 1000.0f - 10.0f * ph;
+        const juce::Point<float> from (seam - 30.0f * (float) dir, 130), to (seam + 25.0f * (float) dir, 200);
+        set (ids::shape, 0); set (ids::shape, 3); set (ids::skew, sk); set (ids::phase, ph);
+        d.mouseDoubleClick (event (from, from)); d.update();
+        d.mouseDown (event (from, from));
+        for (int k = 1; k <= 11; ++k) d.mouseDrag (event (from + (to - from) * ((float) k / 11.0f), from));
+        d.mouseUp (event (to, from)); d.update();
+        float best = 1e9f; const auto pts = p.getCurve().getPoints();
+        for (int i = 1; i < (int) pts.size() - 1; ++i) best = std::min (best, std::hypot (at (i) - to.x, 310.0f - 300.0f * pts[(size_t) i].y - to.y));
+        ++runs; if (best > 8 || pts.size() != 4) wrong << " " << sk << "/" << ph << "/" << dir << ":" << best;
+    }
+    check (wrong.isEmpty(), "Punkt ueber den Taktanfang ziehen, wenn die Phase verschoben ist", juce::String (runs) + " Faelle" + wrong);
+    set (ids::skew, 0); set (ids::shape, 0); set (ids::shape, 0); set (ids::phase, 50);      // Pump: Punkte bei 0.06 und 0.8
+    drag ({ 312, 10 }, { 700, 10 });
+    check (std::abs (at (1) - 572) < 1.5f && std::abs (at (2) - 572) < 1.5f, "   ein Nachbarpunkt haelt ihn auf, kein Sprung", juce::String (at (1), 0) + " / " + juce::String (at (2), 0));
+    set (ids::shape, 0); set (ids::shape, 3);
+    drag ({ 12, 10 }, { 510, 310 });                    // Spitze genau auf den festen Punkt am Taktanfang
+    drag ({ 512, 310 }, { 640, 210 });
+    check (std::abs (at (1) - 640) < 8, "Freier Punkt laesst sich wieder vom Taktanfang wegziehen", juce::String (at (1), 0));
+    set (ids::phase, 0); set (ids::shape, 0); set (ids::shape, 4);
+    d.mouseDoubleClick (event ({ 312, 250 }, { 312, 250 }));
+    d.mouseDoubleClick (event ({ 312, 250 }, { 312, 250 }).withNewPosition (juce::Point<float> (314, 249))); d.update();
+    check (p.getCurve().getPoints().size() == 2, "Zweiter Doppelklick loescht weiterhin");
 }
 
 /** time-render in.wav out.wav preset bpm   |   time-shot out.png preset in.wav bpm */

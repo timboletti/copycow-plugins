@@ -58,6 +58,7 @@ private:
     int version = -1;
     int hoverPoint = -1, hoverSegment = -1, dragPoint = -1, dragSegment = -1;
     float dragStartBend = 0, dragStartY = 0;
+    bool dragBeforeStart = false;               // gezogener Punkt liegt im Bild links vom Taktanfang
 };
 
 /** Spektrum mit dem Frequenzbereich, der geduckt wird. Die türkise Linie zeigt live, wie viel dort fehlt.

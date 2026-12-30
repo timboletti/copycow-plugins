@@ -68,6 +68,19 @@ void Curve::movePoint (int i, float x, float y)
         p.x = juce::jlimit (points[(size_t) i - 1].x, points[(size_t) i + 1].x, x);
 }
 
+int Curve::wrapPoint (int i)
+{
+    const auto last = (int) points.size() - 2;          // letzter Punkt vor dem Taktende
+    if (last < 1 || (i != 1 && i != last)) return i;
+    auto p = points[(size_t) i];
+    const auto toStart = last > 1 ? i == last : p.x > 0.5f;
+    p.x = toStart ? 0.0f : 1.0f;
+    points.erase (points.begin() + i);
+    const auto target = toStart ? 1 : last;
+    points.insert (points.begin() + target, p);
+    return target;
+}
+
 void Curve::setBend (int i, float bend)
 {
     if (juce::isPositiveAndBelow (i, (int) points.size() - 1)) points[(size_t) i].bend = juce::jlimit (-1.0f, 1.0f, bend);
