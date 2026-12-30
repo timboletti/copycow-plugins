@@ -47,7 +47,7 @@ public:
     void loadDrum (int can, int n, int offset); void nextDrum (int can, int dir); juce::String saveDrum (int can); bool renameDrum (int can, juce::String); bool deleteDrum (int can);
 
     // --- UNDO: ganze Schnappschuesse aus Reglern, Beats und Drums ---
-    void mark (bool byMouse) override; void settle() override; bool undo (bool redo = false); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); } void forget() { past.clear(); future.clear(); }
+    void mark (bool byMouse) override; void settle() override; void nudge (const void* who) override; void hoodMoved(); bool undo (bool redo = false); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); } void forget() { past.clear(); future.clear(); }
     bool muted (int can) const { return sound[(size_t) can].mute->load() > .5f; }
 
     // --- Beat ---
@@ -67,7 +67,7 @@ public:
     // Was gerade passiert, vom Audio-Thread zur Anzeige
     std::array<cowa::Note, 128> shows {}; juce::AbstractFifo fifo { 128 };
     std::atomic<bool> running { false }; std::atomic<int> shownStep { -1 }, shownBeat { 0 }; std::atomic<float> spilled { 0 }, stepAt { 0 }; std::atomic<double> bpmNow { 120 }, rateNow { 48000 };
-    cowa::Engine engine;
+    cowa::Engine engine; copycow::HoodState hood;      // Schalter und NOISE unter der Plakette, kein Parameter. Presets und RANDOM fassen sie nicht an
 
 private:
     static BusesProperties outputs();
@@ -83,10 +83,11 @@ private:
     struct Can { std::array<std::atomic<float>*, cowa::kAll> d {}, s {}; std::atomic<float>*fill = nullptr, *mute = nullptr; }; std::array<Can, cowa::kCans> sound {};
     std::array<std::atomic<float>*, cowa::kTargets> knobs {}; struct { std::atomic<float>*scale, *key, *beat, *chain, *spill; } p {};
     std::array<juce::String, cowa::kCans> kit; std::vector<Own> shelf; std::atomic<int> sel { 0 };
-    struct Snap { std::vector<float> knobs; cowa::Bank bank; std::array<juce::String, cowa::kCans> kit; juce::String name; int preset = 0; bool operator== (const Snap& o) const { return knobs == o.knobs && bank == o.bank && kit == o.kit; } }; std::vector<Snap> past, future; bool marking = false, held_ = false; Snap photo() const;
+    struct Snap { std::vector<float> knobs; cowa::Bank bank; std::array<juce::String, cowa::kCans> kit; juce::String name; int preset = 0, circuit = 0; float noise = 0; bool operator== (const Snap& o) const { return knobs == o.knobs && bank == o.bank && kit == o.kit && circuit == o.circuit && juce::approximatelyEqual (noise, o.noise); } }; std::vector<Snap> past, future; bool marking = false, held_ = false; Snap photo() const; const void* lastNudge = nullptr; juce::uint32 nudgeAt = 0; int hoodWas = 0; float noiseWas = 0;   // Platine vor der letzten Aenderung
     struct Held { juce::RangedAudioParameter* param; int can, k; float a, b; }; std::vector<Held> held; bool heldSour = false;
     mutable juce::SpinLock lock; cowa::Bank bank, mine; cowa::Beat mum; int mumAt = 0;
     std::array<Tap, 32> taps {}; juce::AbstractFifo tapFifo { 32 };
     std::array<Event, 3072> queue; int queued = 0, order = 0; juce::int64 clock = 0, nextStep = 0; double expected = -1e9, bpm = 120; bool wasPlaying = false, latch = true; int first = 0, length = 1;
+    std::array<copycow::HoodSound, cowa::kCans + 1> circuit; std::array<cowa::LowCut, cowa::kCans + 1> lowCut;   // 0: Hauptausgang, dann die Einzelausgaenge
     float tip = 0; double glugAt = 0; int glugs = 0; bool wasSpilling = false; cowa::Rng chance { 20261229 }; juce::uint32 seeds = 1;
 };

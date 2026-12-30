@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 (2026-12-30)
+### New
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull. Every can drifts on its own and the hits stay in time
+- NOISE on the same board adds a soft hiss that follows the beat and goes quiet in the gaps. It is off at first, and presets and RANDOM leave the board alone
+- Click a knob, a can or a slider in the display and it lights up red, then set it with the up and down arrow keys. Hold SHIFT for finer steps. On a can every press is the next note of your scale
+- MILK-SHAKE: a small X next to MAP clears only that modulator
+### Changed
+- Needs less than half the CPU and sounds the same. When nothing plays it needs almost none
+- UNDO and REDO are bigger and sit at the right edge of the display. They now cover MILK-SHAKE, the mouse wheel and the circuit board too
+- MAP shows in white what a modulator already moves, also in the display. Click a white one again to let it go
+- The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge
+
 ## 1.2.0 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3. Separate outputs for each drum are in the VST3 only

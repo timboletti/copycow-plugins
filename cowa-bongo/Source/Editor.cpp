@@ -24,7 +24,7 @@ float decibels (float v) { return 20 * std::log10 (v + 1.0e-5f); }
 //==============================================================================
 struct CowaEditor::Stage : Screen
 {
-    Stage (CowaEditor& e) : Screen (e.cowa, 532, 880), ed (e), proc (e.cowa) { setOpaque (true); setTitle ("Display"); }
+    Stage (CowaEditor& e) : Screen (e.cowa, 532, 880), ed (e), proc (e.cowa) { setOpaque (true); setTitle ("Display"); grip.setInterceptsMouseClicks (false, false); addAndMakeVisible (grip); }
     void message (const String& a, const String& b) { msgA = a; msgB = b; until = clockNow() + 1.7; }
 
     // Farbe und Fuellstand
@@ -42,7 +42,7 @@ struct CowaEditor::Stage : Screen
         int a, b, c, d; proc.fifo.prepareToRead (proc.fifo.getNumReady(), a, b, c, d); for (int i = a; i < a + b; ++i) seen (proc.shows[(size_t) i], t); for (int i = c; i < c + d; ++i) seen (proc.shows[(size_t) i], t); proc.fifo.finishedRead (b + d);
         for (size_t i = 0; i < 2; ++i) { const float p = proc.engine.peak[i].exchange (0); peak[i] += (p - peak[i]) * (p > peak[i] ? .9f : .16f); }
         for (auto& q : drops) { q.vy += 520 * dt; q.x += q.vx * dt; q.y += q.vy * dt; } drops.erase (std::remove_if (drops.begin(), drops.end(), [] (const Drop& q) { return q.y > 284; }), drops.end()); if (! cowOn()) drops.clear();
-        eye += ((float) (watching - 2) * .5f - eye) * jmin (1.0f, dt * 9); const auto m = getMouseXYRelative().toFloat(); setMouseCursor (chipAt (m) == 4 ? MouseCursor::DraggingHandCursor : MouseCursor::PointingHandCursor);
+        eye += ((float) (watching - 2) * .5f - eye) * jmin (1.0f, dt * 9); const auto m = getMouseXYRelative().toFloat(); turn = browser || ! isMouseOver() ? -1 : turnAt (m); setMouseCursor (chipAt (m) == 4 ? MouseCursor::DraggingHandCursor : MouseCursor::PointingHandCursor);
     }
     void seen (const Note& n, double t)
     {
@@ -130,7 +130,7 @@ struct CowaEditor::Stage : Screen
         for (int i = 0; i < kCans; ++i)
         {
             const float x = SX (i), y = jlimit (58.0f, 206.0f, surface (i)); const bool hot = t - shot[i].at < .12; const Path p = roundBox (x - 23, y - 10, 46, 20, 10); g.setColour (hot ? Colours::white : bg); g.fillPath (p); g.setColour (canColour[i]); line (g, p, 2); text (g, noteName (i), x, y + 6, hot ? bg : Colours::white, 20, 1);
-            for (float d : { -1.0f, 1.0f }) { Path a; a.addTriangle (x - 6, y + d * 14, x + 6, y + d * 14, x, y + d * 20); g.setColour (bg); line (g, a, 3); g.setColour (canColour[i]); g.fillPath (a); }
+            for (float d : { -1.0f, 1.0f }) { Path a; a.addTriangle (x - 6, y + d * 14, x + 6, y + d * 14, x, y + d * 20); g.setColour (bg); line (g, a, 3); if (chosen (Pitch, i)) copycow::ArrowKeys::glow (g, a, 3); else { g.setColour (canColour[i]); g.fillPath (a); } }
         }
     }
     void side_ (Graphics& g)   // A bis D und der COW-Schalter
@@ -153,8 +153,8 @@ struct CowaEditor::Stage : Screen
             const float x = SX (i) - padW / 2, hit = (float) std::exp (-(t - shot[i].at) * 8) * shot[i].v; const Colour c = canColour[i].withMultipliedAlpha (proc.muted (i) ? .35f : 1.0f); const bool act = drag == Pad && moved && (all || index == i); g.setColour (Colour (0xff120d30).interpolatedWith (canColour[i], hit * .16f)); g.fillRoundedRectangle (x, padY, padW, padH, 8);
             { Graphics::ScopedSaveState s (g); g.reduceClipRegion (Rectangle<float> (x, padY, padW, padH).toNearestInt()); g.addTransform (AffineTransform::translation (x, padY)); g.setColour (c.interpolatedWith (Colours::white, hit * .7f)); g.strokePath (wave (i, { proc.liveSound (i, Hard), proc.liveSound (i, Bend), proc.liveSound (i, Decay), proc.liveSound (i, Froth), proc.side (i, Loud, 0), (float) proc.fill (i) }, hit > .1f ? (int) (t * 24) & 255 : 0), PathStrokeType (1.7f)); }
             const auto h = handle (i, proc.side (i, Decay, w), proc.side (i, Hard, w)), live = handle (i, proc.liveSound (i, Decay), proc.liveSound (i, Hard)); if (act) { g.setColour (Colours::white.withAlpha (.25f)); g.fillRect (h.x - .5f, padY, 1.0f, padH); g.fillRect (x, h.y - .5f, padW, 1.0f); }
-            if (live.getDistanceFrom (h) > 1.5f) { g.setColour (mint); g.fillPath (oval (live.x, live.y, 3, 3)); } g.setColour (bg); g.fillPath (oval (h.x, h.y, 6.5f, 6.5f)); g.setColour (Colours::white); g.fillPath (oval (h.x, h.y, 4.3f, 4.3f));
-            for (int k = 0; k < 3; ++k) { const float y = slideY[k], v = proc.side (i, slideOf[k], w), l = proc.liveSound (i, slideOf[k]), z = k ? x : x + padW / 2, q = x + v * padW; g.setColour (Colour (0xff2a2160)); g.fillRoundedRectangle (x, y - 2, padW, 4, 2); g.setColour (c); g.fillRoundedRectangle (jmin (q, z), y - 2, std::abs (q - z), 4, 2); if (! k) { g.setColour (edge); g.fillRect (z - .7f, y - 5, 1.4f, 10.0f); } if (std::abs (l - v) > .01f) { g.setColour (mint); g.fillPath (oval (x + l * padW, y, 3, 3)); } g.setColour (Colours::white); g.fillRoundedRectangle (x + v * (padW - 5), y - 6, 5, 12, 2); }
+            if (live.getDistanceFrom (h) > 1.5f) { g.setColour (mint); g.fillPath (oval (live.x, live.y, 3, 3)); } g.setColour (bg); g.fillPath (oval (h.x, h.y, 6.5f, 6.5f)); if (chosen (Pad, i)) copycow::ArrowKeys::glow (g, oval (h.x, h.y, 4.3f, 4.3f), 4); else { g.setColour (Colours::white); g.fillPath (oval (h.x, h.y, 4.3f, 4.3f)); }
+            for (int k = 0; k < 3; ++k) { const float y = slideY[k], v = proc.side (i, slideOf[k], w), l = proc.liveSound (i, slideOf[k]), z = k ? x : x + padW / 2, q = x + v * padW; g.setColour (Colour (0xff2a2160)); g.fillRoundedRectangle (x, y - 2, padW, 4, 2); g.setColour (c); g.fillRoundedRectangle (jmin (q, z), y - 2, std::abs (q - z), 4, 2); if (! k) { g.setColour (edge); g.fillRect (z - .7f, y - 5, 1.4f, 10.0f); } if (std::abs (l - v) > .01f) { g.setColour (mint); g.fillPath (oval (x + l * padW, y, 3, 3)); } if (chosen (Slide, i, k)) copycow::ArrowKeys::glow (g, roundBox (x + v * (padW - 5), y - 6, 5, 12, 2), 4); else { g.setColour (Colours::white); g.fillRoundedRectangle (x + v * (padW - 5), y - 6, 5, 12, 2); } }
             const Colour m = milkColour[proc.fill (i)]; const String n = kFillNames[proc.fill (i)]; const Path b = roundBox (x, fillY, padW, 20, 5); g.setColour (box); g.fillPath (b); g.setColour (edge); line (g, b, 1.6f); text (g, "<", x + 9, fillY + 15, grey, 18, 1); text (g, ">", x + padW - 9, fillY + 15, grey, 18, 1); text (g, n, SX (i) + 6, fillY + 15.5f, m, 19, 1);
             const float px = SX (i) - widthOf (pixel (19), n) / 2 - 5, y = fillY; Path d; d.startNewSubPath (px, y + 4); d.cubicTo (px + 1.5f, y + 7.5f, px + 4.5f, y + 9, px + 4.5f, y + 12); d.addCentredArc (px, y + 12, 4.5f, 4.5f, 0, pi * .5f, pi * 1.5f); d.cubicTo (px - 4.5f, y + 9, px - 1.5f, y + 7.5f, px, y + 4); d.closeSubPath(); g.setColour (m); g.fillPath (d);
         }
@@ -189,7 +189,7 @@ struct CowaEditor::Stage : Screen
                 for (int j = 0; j < q.n; ++j) { const float u = x + (float) j * (w_ + 2); g.setColour (c); g.fillRoundedRectangle (u, y + 21 - h_, w_, h_, q.n > 1 ? 2.0f : 4.0f); if (q.v > 1) { g.setColour (Colours::white.withAlpha (off ? .3f : .8f)); g.fillRect (u + 2, y + 2, w_ - 4, 3.0f); } }
             }
         }
-        const String names[5] = { "SWING " + String (roundToInt (proc.value ("swing") * 100)), String (kKeyNames[roundToInt (proc.value ("key"))]) + " " + kScale[proc.scale()].name, "NEW BEAT", "CLEAR", "" }; for (int i = 0; i < 2; ++i) { g.setColour (edge); g.drawRoundedRectangle (782 + (float) i * 45, GY (4), 41, 21, 5, 2); text (g, i ? "MIDI" : "WAV", 802.5f + (float) i * 45, GY (4) + 15.5f, cream, 18, 1); } for (int i = 0; i < 4; ++i) { if (i == 1 && choosing) { g.setColour (purple); g.fillRoundedRectangle (782, GY (i), 86, 21, 5); } g.setColour (edge); g.drawRoundedRectangle (782, GY (i), 86, 21, 5, 2); text (g, names[i], 825, GY (i) + 15.5f, cream, 18, 1); }
+        const String names[5] = { "SWING " + String (roundToInt (proc.value ("swing") * 100)), String (kKeyNames[roundToInt (proc.value ("key"))]) + " " + kScale[proc.scale()].name, "NEW BEAT", "CLEAR", "" }; for (int i = 0; i < 2; ++i) { g.setColour (edge); g.drawRoundedRectangle (782 + (float) i * 45, GY (4), 41, 21, 5, 2); text (g, i ? "MIDI" : "WAV", 802.5f + (float) i * 45, GY (4) + 15.5f, cream, 18, 1); } for (int i = 0; i < 4; ++i) { if (i == 1 && choosing) { g.setColour (purple); g.fillRoundedRectangle (782, GY (i), 86, 21, 5); } const bool lit = i == 0 && chosen (Swinging, 0); if (lit) { g.setColour (Colour (copycow::ArrowKeys::shine).withAlpha (.35f)); g.drawRoundedRectangle (782, GY (i), 86, 21, 5, 6); } g.setColour (lit ? Colour (copycow::ArrowKeys::core) : edge); g.drawRoundedRectangle (782, GY (i), 86, 21, 5, 2); text (g, names[i], 825, GY (i) + 15.5f, cream, 18, 1); }
     }
     Rectangle<float> keyBox (int i) const { return { 176 + (float) i * 49, 419, 45, 32 }; } Rectangle<float> scaleBox (int i) const { return { 176 + (float) i * 98, 473, 94, 32 }; }
     void scales (Graphics& g)
@@ -203,13 +203,34 @@ struct CowaEditor::Stage : Screen
     }
     void top (Graphics& g, double)
     {
-        header (g);
-        if (proc.calf) { text (g, "CALF " + String (proc.calf), 726, 27, yellow, 24, 2); for (int i = 0; i < 2; ++i) { g.setColour (i ? rose : mint); g.fillRoundedRectangle (i ? 812.0f : 742.0f, 7, 56, 25, 5); text (g, i ? "BACK" : "KEEP", i ? 840.0f : 770.0f, 26, bg, 21, 1); } return; }
-        for (int i = 0; i < 2; ++i) { const float x = i ? 334.0f : 302.0f, s = i ? 1.0f : -1.0f; g.setColour (i ? proc.canRedo() ? mint : edge : proc.canUndo() ? mint : edge); Path a; a.addCentredArc (x, 22, 6.5f, 6.5f, 0, s < 0 ? -pi * .4f : pi * .4f, s < 0 ? pi : -pi, true); g.strokePath (a, PathStrokeType (2.6f)); Path t; t.addTriangle (x + s * 11, 20, x + s * 2.5f, 20, x + s * 7.5f, 12.5f); g.fillPath (t); }
-        const bool m = noted(); const String a = m ? msgA : "SHIFT", b = m ? msgB : "ALL FIVE"; text (g, b, 868, 27, mint, 24, 2); text (g, a, 854 - widthOf (pixel (24), b), 27, grey, 24, 2);
+        header (g); const bool can[2] = { proc.canUndo(), proc.canRedo() }; for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, turn == i, can[i]);
+        if (proc.calf) { text (g, "CALF " + String (proc.calf), 640, 27, yellow, 24, 2); for (int i = 0; i < 2; ++i) { g.setColour (i ? rose : mint); g.fillRoundedRectangle (i ? 720.0f : 656.0f, 7, 56, 25, 5); text (g, i ? "BACK" : "KEEP", i ? 748.0f : 684.0f, 26, bg, 21, 1); } return; }
+        const bool m = noted(); if (! m && turn >= 0) { text (g, turn ? "REDO" : "UNDO", endX, 27, can[turn] ? mint : grey, 24, 2); return; } const String a = m ? msgA : "SHIFT", b = m ? msgB : "ALL FIVE"; text (g, b, endX, 27, mint, 24, 2); text (g, a, endX - 14 - widthOf (pixel (24), b), 27, grey, 24, 2);
     }
 
+    // UNDO und REDO am rechten Rand, gespiegelt zu den Preset-Pfeilen. Links daneben die Meldungen
+    static constexpr float endX = 776; static Rectangle<float> turnBox (int i) { return { 794 + 40 * (float) i, 7, 36, 24 }; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
+    {
+        g.setColour (can ? (hover ? mint : purple.withAlpha (.75f)) : box); g.fillRoundedRectangle (r, 5); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+        Path a, tip_; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip_.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f); g.setColour (can ? (hover ? bg : mint) : grey.withAlpha (.42f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip_, t);
+    }
+    static int turnAt (Point<float> p) { for (int i = 0; i < 2; ++i) if (turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
+
     //==============================================================================
+    // Pfeiltasten im Display: sie bewegen, was man zuletzt angefasst hat. Mit SHIFT angefasst sind es alle fuenf
+    struct Grip : Component, copycow::ArrowTarget { explicit Grip (Stage& s) : stage (s) {} void arrow (int d, bool fine) override { stage.step (d, fine); } Stage& stage; };
+    bool chosen (int kind, int can, int k = -1) const { return grip.arrowOn && pick == kind && (kind == Swinging || pickAll || pickCan == can) && (k < 0 || pickSlide == k); }
+    void choose() { pick = drag; pickCan = index; pickSlide = slide; pickAll = all; MessageManager::callAsync ([me = SafePointer<Stage> (this)] { if (me != nullptr) me->ed.arrows.select (&me->grip); }); }
+    void step (int d, bool fine)
+    {
+        const float by = (float) d * (fine ? .001f : .01f); proc.nudge (&grip);
+        if (pick == Swinging) { proc.setParam ("swing", jlimit (0.0f, 1.0f, (std::round (proc.value ("swing") * (fine ? 1000.0f : 100.0f)) + (float) d) / (fine ? 1000.0f : 100.0f))); proc.dirty = true; message ("SWING", String (proc.value ("swing") * 100, fine ? 1 : 0) + "%"); return; }
+        const int k = pick == Pitch ? Milk : pick == Pad ? Hard : slideOf[pickSlide]; const int old = proc.note (pickCan); proc.grab (pickAll ? -1 : pickCan, { k });
+        if (k == Milk && proc.scale() != kFree) { for (int j = 1; j <= 100 && proc.note (pickCan) == old; ++j) proc.turnBy (k, (float) (d * j) * .01f); } else proc.turnBy (k, by);   // die Toene rasten auf der Leiter: ein Druck ist ein Ton
+        proc.release(); if (k == Milk) message ("PITCH", noteName (pickCan)); else message (k == Loud ? "LEVEL" : kTargetNames[k], reading (pickCan, k)); index = pickCan; listen();
+    }
+
     int canAt (Point<float> p) const { if (p.y < 38 || p.y > 226) return -1; for (int i = 0; i < kCans; ++i) if (std::abs (p.x - SX (i)) < 54) return i; return -1; }
     int rowAt (Point<float> p) const { const int i = (int) std::floor ((p.y - 400) / 25); return p.y >= 400 && i < kCans ? i : -1; }
     int stepAt (float x) const { for (int s = 0; s < kSteps; ++s) if (x >= GX (s) - 2 && x < GX (s) + 37) return s; return -1; }
@@ -217,7 +238,7 @@ struct CowaEditor::Stage : Screen
     static bool in (Point<float> p, float x, float y, float w_, float h_) { return Rectangle<float> (x, y, w_, h_).contains (p); }
     String tipMain (Point<float> p) override
     {
-        if (proc.calf && p.y < 36 && p.x > 740) return p.x < 805 ? "Keeps the calf as your new beat." : "Sends the calf away and brings your own beat back."; if (p.y < 36) return p.x > 286 && p.x < 350 ? (p.x < 318 ? "Undo. Takes back whatever you did last, RANDOM and CLEAR too." : "Redo.") : p.x > 740 ? "Hold SHIFT while you drag and all five drums move together. Their differences stay." : "";
+        if (const int k = turnAt (p); k >= 0) return k ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (proc.calf && p.y < 36 && p.x > 650) return p.x < 716 ? "Keeps the calf as your new beat." : "Sends the calf away and brings your own beat back."; if (p.y < 36) return p.x > 610 ? "Hold SHIFT while you drag and all five drums move together. Their differences stay." : "";
         if (choosing && in (p, 126, 398, 648, 129)) return p.y < 457 ? "The key everything is tuned to." : "Every can snaps to this scale, so all five always fit together. FREE lets any pitch through.";
         if (p.x < 46) { if (p.y > 40 && p.y < 176) return "Four beats. Click for another one, it starts with the next bar. Drag over several to play them in a row."; if (p.y > 178 && p.y < 220) return "Sends the cow and her cans away. You get a clean view of pitch, hits and noise."; if (rowAt (p) >= 0) return "Mutes this can."; }
         if (canAt (p) >= 0) return "Click to play it. Drag up or down for the pitch."; if (p.y > padY && p.y < 394) { if (p.x > 716) return p.y < fillY - 4 ? String ("The drum you touched last.") : p.x < 782 ? String ("Saves this drum for all your songs. You can type a name right away.") : proc.ownDrum (proc.selected()) ? String ("Takes this drum off your list. The sound stays in this song.") : String(); if (unitAt (p.x) >= 0) return p.y < padY + padH ? "The sound of this drum. Drag to the right for longer, up for harder. Click to hear it." : slideAt (p.y) == 0 ? "Left: the pitch falls like on a bongo. Right: it rises like a water drop. The middle is off." : slideAt (p.y) == 1 ? "Foam: mixes in noise. Left is pure tone, the middle is a snare, far right only hiss." : slideAt (p.y) == 2 ? "How loud this drum is." : fillTip[proc.fill (unitAt (p.x))]; } if (p.x > 790 && p.y < 226) return "Output level.";
@@ -229,26 +250,27 @@ struct CowaEditor::Stage : Screen
     {
         const auto p = e.position; from = p; drag = Nothing; moved = false; all = e.mods.isShiftDown(); const int row = rowAt (p); if (name) named (proc.selected(), true);
         if (choosing) { for (int i = 0; i < 12; ++i) if (keyBox (i).contains (p)) { proc.mark (false); proc.setParam ("key", (float) i); proc.dirty = true; proc.audition (0); return; } for (int i = 0; i < kScales; ++i) if (scaleBox (i).contains (p)) { proc.mark (false); proc.setParam ("scale", (float) i); proc.dirty = true; proc.audition (1); return; } choosing = false; if (in (p, 126, 398, 648, 129) || chipAt (p) == 1) return; }
-        if (proc.calf && p.y < 36 && p.x > 740) { const bool keep = p.x < 805; proc.wean (keep); message ("CALF", keep ? "KEPT" : "GONE"); return; } if (p.y < 36) { if (p.x > 286 && p.x < 350) { const bool redo = p.x > 318; message (redo ? "REDO" : "UNDO", proc.undo (redo) ? "DONE" : "NOTHING LEFT"); } return; }
+        if (const int t = turnAt (p); t >= 0) { message (t ? "REDO" : "UNDO", proc.undo (t == 1) ? "DONE" : "NOTHING LEFT"); ed.redraw(); return; }
+        if (proc.calf && p.y < 36 && p.x > 650) { const bool keep = p.x < 716; proc.wean (keep); message ("CALF", keep ? "KEPT" : "GONE"); return; } if (p.y < 36) return;
         if (p.y >= padY && p.y < 394)
         {
             if (p.x > 716) { const int s = proc.selected(); if (p.y < fillY - 2) return; if (p.x < 782) { const auto n = proc.saveDrum (s); if (n.isEmpty()) message ("DRUM", "COULD NOT BE SAVED"); else { message ("SAVED", n); naming (s); } } else if (p.x < 856 && proc.ownDrum (s)) { const auto n = proc.drumName (s); if (proc.deleteDrum (s)) message (n, "DELETED"); } return; }
-            const int i = unitAt (p.x); if (i < 0) return; proc.select (i); index = i; if (p.y < padY + padH) { drag = Pad; proc.mark (true); proc.knock (i, jlimit (.4f, 1.0f, .8f)); return; }
-            if (const int k = slideAt (p.y); k >= 0) { drag = Slide; slide = k; proc.mark (true); proc.grab (all ? -1 : i, { slideOf[k] }); level0 = proc.side (i, slideOf[k], proc.sour()); slideTo (p.x); return; }
+            const int i = unitAt (p.x); if (i < 0) return; proc.select (i); index = i; if (p.y < padY + padH) { drag = Pad; choose(); proc.mark (true); proc.knock (i, jlimit (.4f, 1.0f, .8f)); return; }
+            if (const int k = slideAt (p.y); k >= 0) { drag = Slide; slide = k; choose(); proc.mark (true); proc.grab (all ? -1 : i, { slideOf[k] }); level0 = proc.side (i, slideOf[k], proc.sour()); slideTo (p.x); return; }
             if (p.y >= fillY - 2) { proc.mark (false); proc.setFill (all ? -1 : i, (proc.fill (i) + (p.x < SX (i) - padW / 2 + 24 ? kFills - 1 : 1)) % kFills); message (all ? String ("ALL FIVE") : proc.drumName (i), kFillNames[proc.fill (i)]); proc.audition (i); } return;
         }
         if (p.x < 46 && p.y > 40 && p.y < 176) { drag = Chain; pattern = jlimit (0, 3, (int) ((p.y - 42) / 33)); proc.setChain (pattern, 1); if (proc.calf) proc.wean (true); return; }
         if (in (p, 4, 178, 44, 42)) { ed.setCows (! cowOn()); return; }
         if (row >= 0 && p.x < 34) { const String id = "mute" + String (row + 1); const bool on = proc.muted (row); proc.mark (false); proc.setParam (id, on ? 0.0f : 1.0f); proc.dirty = true; message (proc.drumName (row), on ? "BACK" : "MUTED"); return; }
         if (row >= 0 && p.x < 120 && (p.x < 54 || p.x > 100)) { proc.select (row); proc.nextDrum (row, p.x < 54 ? -1 : 1); message ("DRUM", proc.drumName (row)); return; }
-        if (const int c = canAt (p) >= 0 ? canAt (p) : row >= 0 && p.x < 120 ? row : -1; c >= 0) { drag = Pitch; index = c; inRow = row >= 0; proc.select (c); proc.mark (true); level0 = proc.side (c, Milk, proc.sour()); note0 = proc.note (c); proc.knock (c, inRow ? .8f : jlimit (.5f, 1.0f, .55f + std::abs (p.x - SX (c)) / 45 * .65f)); return; }
+        if (const int c = canAt (p) >= 0 ? canAt (p) : row >= 0 && p.x < 120 ? row : -1; c >= 0) { drag = Pitch; index = c; inRow = row >= 0; proc.select (c); choose(); proc.mark (true); level0 = proc.side (c, Milk, proc.sour()); note0 = proc.note (c); proc.knock (c, inRow ? .8f : jlimit (.5f, 1.0f, .55f + std::abs (p.x - SX (c)) / 45 * .65f)); return; }
         if (const int s = stepAt (p.x); row >= 0 && s >= 0 && p.x < 780)
         {
             drag = Cell_; beat = proc.shownBeat.load(); index = row; stepIndex = s; mode = 0; proc.mark (true); was = proc.beat (beat).c[row][s]; proc.edit (beat, [&] (Beat& b) { auto& q = b.c[row][s]; q.v = (uint8_t) ((q.v + 1) % 3); if (! q.v) q.n = 1; put = q.v; }); if (put) proc.audition (row, put > 1 ? 1.0f : .6f); return;
         }
         switch (chipAt (p))
         {
-            case 0: drag = Swinging; proc.mark (true); level0 = proc.value ("swing"); proc.apvts.getParameter ("swing")->beginChangeGesture(); break; case 1: choosing = true; break; case 2: proc.newBeat(); message ("NEW BEAT", "FRESH FROM THE COW"); break; case 3: proc.mark (false); proc.calf = 0; proc.edit (proc.shownBeat.load(), [] (Beat& b) { b = Beat(); }); message ("BEAT", "EMPTY"); break; case 4: drag = p.x < 825 ? Wav : Midi; message (drag == Wav ? "DRAG WAV" : "DRAG MIDI", "TO A TRACK"); break; default: break;
+            case 0: drag = Swinging; choose(); proc.mark (true); level0 = proc.value ("swing"); proc.apvts.getParameter ("swing")->beginChangeGesture(); break; case 1: choosing = true; break; case 2: proc.newBeat(); message ("NEW BEAT", "FRESH FROM THE COW"); break; case 3: proc.mark (false); proc.calf = 0; proc.edit (proc.shownBeat.load(), [] (Beat& b) { b = Beat(); }); message ("BEAT", "EMPTY"); break; case 4: drag = p.x < 825 ? Wav : Midi; message (drag == Wav ? "DRAG WAV" : "DRAG MIDI", "TO A TRACK"); break; default: break;
         }
     }
     void slideTo (float x) { const int k = slideOf[slide]; float v = jlimit (0.0f, 1.0f, (x - SX (index) + padW / 2) / padW); if (k == Bend && std::abs (v - .5f) < .04f) v = .5f; proc.turnBy (k, v - level0); }
@@ -277,12 +299,16 @@ struct CowaEditor::Stage : Screen
     }
 
     CowaEditor& ed; CowaProcessor& proc; struct { float sour, drunk, stoned, spaced; } k {}; struct Hit_ { double at = -9; float v = 0; } shot[kCans]; struct Arm { float x, y; int can; double at = -9; } arm[2] { { 200, 128, 1 }, { 588, 128, 3 } }; struct Drop { float x, y, vx, vy, r; Colour c; }; std::vector<Drop> drops; Random dice { 7 };
-    float time = 1.2f, tip = 0, peak[2] {}, eye = 0, level0 = 0; double last = clockNow(), until = 0; int side = 0, watching = 2, drag = Nothing, index = 0, stepIndex = 0, beat = 0, mode = 0, pattern = 0, note0 = 0; bool moved = false, inRow = false, choosing = false, all = false; int slide = 0; double heard = 0; struct Wave { std::array<float, 6> v { -1 }; int noise = -1; Path p; } waves[kCans]; std::unique_ptr<TextEditor> name; uint8_t put = 0; Cell was; Point<float> from; String msgA, msgB;
+    float time = 1.2f, tip = 0, peak[2] {}, eye = 0, level0 = 0; double last = clockNow(), until = 0; int side = 0, watching = 2, drag = Nothing, index = 0, stepIndex = 0, beat = 0, mode = 0, pattern = 0, note0 = 0; bool moved = false, inRow = false, choosing = false, all = false; int slide = 0; double heard = 0; struct Wave { std::array<float, 6> v { -1 }; int noise = -1; Path p; } waves[kCans]; std::unique_ptr<TextEditor> name; uint8_t put = 0; Grip grip { *this }; int turn = -1, pick = Nothing, pickCan = 0, pickSlide = 0; bool pickAll = false; Cell was; Point<float> from; String msgA, msgB;
 };
 void CowaEditor::say (const String& a, const String& b) { if (stage != nullptr) stage->message (a, b); }
 int CowaEditor::screenTarget (Point<float> p) const
 {
     if (stage->chipAt (p) == 0) return TSwing; if (p.x > 46 && p.x < 716 && p.y > 36 && p.y < 230) return TMilk; const int i = stage->unitAt (p.x), k = stage->slideAt (p.y); return i < 0 ? -1 : p.y >= padY && p.y < padY + padH ? (p.x < SX (i) ? (int) THard : (int) TDecay) : k == 0 ? (int) TBend : k == 1 ? (int) TFroth : -1;
+}
+std::vector<Rectangle<float>> CowaEditor::screenAreas (int t) const
+{
+    std::vector<Rectangle<float>> r; if (t == TSwing) r.push_back ({ 782, GY (0), 86, 21 }); for (int i = 0; i < kCans; ++i) { const float x = SX (i) - padW / 2; if (t == TMilk) r.push_back (proc.cows != 0 ? Rectangle<float> (SX (i) - 43, 126, 86, 100) : Rectangle<float> (SX (i) - 50, 44, 100, 176)); if (t == THard || t == TDecay) r.push_back (Rectangle<float> (t == THard ? x : SX (i), padY, padW / 2, padH).reduced (1.5f)); if (t == TBend || t == TFroth) r.push_back ({ x - 3, slideY[t == TFroth] - 7.5f, padW + 6, 15 }); } return r;
 }
 
 //==============================================================================
@@ -299,6 +325,7 @@ CowaEditor::CowaEditor (CowaProcessor& p) : CowEditor (p, 885, "COWA-BONGO", "BA
     addPress (round (535), "BREED", [this] { cowa.breed(); pressed[0] = 6; stage->browser = false; }, "Your beat gets a calf: almost the same, a few hits different. Press again for another one, then KEEP it or go BACK.");
     addPress (round (614), "RANDOM", [this] { if (ModifierKeys::getCurrentModifiers().isShiftDown()) { cowa.randomiseCan (cowa.selected()); say ("RANDOM", cowa.drumName (cowa.selected())); } else cowa.randomise(); pressed[1] = 6; stage->browser = false; }, "New sounds, notes and beat. With SHIFT only the drum you touched last. LEVEL and MILK-SHAKE stay, UNDO brings everything back.");
     finish(); attachLamp (updates, "cowa-bongo");
+    hood.attach (*badge->getParentComponent(), *badge, pixelFace(), "COWA-BONGO", JucePlugin_VersionString, p.hood, [this] (const String& a, const String& b) { say (a, b); cowa.hoodMoved(); }); updates.useHood (hood);
 }
 CowaEditor::~CowaEditor() { stopTimer(); cowa.release(); if (cowa.value ("spill") > .5f) cowa.setParam ("spill", 0); }
 

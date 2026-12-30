@@ -80,15 +80,22 @@ bool CowaProcessor::deleteDrum (int can) { readShelf(); const int i = drumIndex 
 
 //==============================================================================
 // UNDO
-CowaProcessor::Snap CowaProcessor::photo() const { Snap s; for (auto* q : getParameters()) s.knobs.push_back (q == apvts.getParameter ("spill") ? 0.0f : q->getValue()); { const SpinLock::ScopedLockType l (lock); s.bank = bank; } s.kit = kit; s.name = presetName; s.preset = presetIndex; return s; }
+CowaProcessor::Snap CowaProcessor::photo() const { Snap s; for (auto* q : getParameters()) s.knobs.push_back (q == apvts.getParameter ("spill") ? 0.0f : q->getValue()); { const SpinLock::ScopedLockType l (lock); s.bank = bank; } s.kit = kit; s.name = presetName; s.preset = presetIndex; s.circuit = hood.mode.load(); s.noise = hood.noise.load(); return s; }
 void CowaProcessor::mark (bool byMouse)
 {
-    if (marking || ! MessageManager::existsAndIsCurrentThread()) return; auto s = photo(); held_ = byMouse; if (! past.empty() && past.back() == s) { if (! byMouse) future.clear(); return; } past.push_back (std::move (s)); if (past.size() > 60) past.erase (past.begin()); if (! byMouse) future.clear();
+    lastNudge = nullptr; if (marking || ! MessageManager::existsAndIsCurrentThread()) return; auto s = photo(); held_ = byMouse; if (! past.empty() && past.back() == s) { if (! byMouse) future.clear(); return; } past.push_back (std::move (s)); if (past.size() > 60) past.erase (past.begin()); if (! byMouse) future.clear();
+}
+void CowaProcessor::nudge (const void* who) { const auto t = Time::getMillisecondCounter(); if (who != lastNudge || t - nudgeAt > 700) mark (false); lastNudge = who; nudgeAt = t; }
+// Die Platine meldet sich erst, nachdem sie sich geaendert hat. Der Schnappschuss davor bekommt deshalb ihre alte Stellung
+void CowaProcessor::hoodMoved()
+{
+    const auto t = Time::getMillisecondCounter(); if (lastNudge != &hood || t - nudgeAt > 700) { auto s = photo(); s.circuit = hoodWas; s.noise = noiseWas; past.push_back (std::move (s)); if (past.size() > 60) past.erase (past.begin()); future.clear(); }
+    lastNudge = &hood; nudgeAt = t; hoodWas = hood.mode.load(); noiseWas = hood.noise.load(); updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
 }
 void CowaProcessor::settle() { if (! held_) return; held_ = false; if (! past.empty() && past.back() == photo()) past.pop_back(); else future.clear(); }
 bool CowaProcessor::undo (bool redo)
 {
-    auto &from = redo ? future : past, &to = redo ? past : future; const auto now = photo(); while (! from.empty() && from.back() == now) from.pop_back(); if (from.empty()) return false; const Snap s = from.back(); from.pop_back(); to.push_back (now); marking = true; release(); calf = 0;
+    auto &from = redo ? future : past, &to = redo ? past : future; const auto now = photo(); while (! from.empty() && from.back() == now) from.pop_back(); if (from.empty()) return false; const Snap s = from.back(); from.pop_back(); to.push_back (now); marking = true; lastNudge = nullptr; hood.mode = hoodWas = s.circuit; hood.noise = noiseWas = s.noise; release(); calf = 0;
     const auto& all = getParameters(); for (int i = 0; i < all.size(); ++i) if (all[i] != apvts.getParameter ("spill") && ! approximatelyEqual (all[i]->getValue(), s.knobs[(size_t) i])) { all[i]->beginChangeGesture(); all[i]->setValueNotifyingHost (s.knobs[(size_t) i]); all[i]->endChangeGesture(); }
     { const SpinLock::ScopedLockType l (lock); bank = s.bank; } kit = s.kit; presetName = s.name; presetIndex = s.preset; if (! running.load()) shownBeat.store (chainStart()); marking = false; touched(); return true;
 }
@@ -98,7 +105,10 @@ int CowaProcessor::note (int can) const { const int k = roundToInt (p.key->load(
 //==============================================================================
 void CowaProcessor::prepareToPlay (double sr, int)
 {
-    rate = sr; rateNow.store (sr); engineMod.prepare (numOwn, pitchTarget); chunkPos = 0; envelope = 0; engine.prepare (sr); queued = 0; order = 0; clock = 0; expected = -1e9; wasPlaying = false; tip = 0; glugs = 0; glugAt = 0; wasSpilling = false; chance = Rng (20261229); seeds = 1; current.fill (0); spilled.store (0);
+    rate = sr; rateNow.store (sr); engineMod.prepare (numOwn, pitchTarget); chunkPos = 0; envelope = 0; engine.prepare (sr); for (auto& c : lowCut) c.prepare (sr);
+    // Jeder Einzelausgang braucht sein eigenes Rauschen, sonst zaehlt es sich im Mixer zusammen. Dafuer laeuft der Zufall verschieden weit vor
+    for (size_t i = 0; i < circuit.size(); ++i) { auto& c = circuit[i]; c.prepare (sr); std::array<float, 64> a {}, b {}; auto spin = [&] (float x) { c.begin (0, x, 64); c.finish (a.data(), b.data(), 64); a.fill (0); b.fill (0); }; for (size_t k = 0; k < i * 60; ++k) spin (.01f); for (int k = 0; c.active() && k < 5000; ++k) spin (0); }
+    queued = 0; order = 0; clock = 0; expected = -1e9; wasPlaying = false; tip = 0; glugs = 0; glugAt = 0; wasSpilling = false; chance = Rng (20261229); seeds = 1; current.fill (0); spilled.store (0);
     { const SpinLock::ScopedLockType l (lock); mine = bank; }
 }
 void CowaProcessor::push (Tap t) { int a, b, c, d; tapFifo.prepareToWrite (1, a, b, c, d); if (b > 0) taps[(size_t) a] = t; tapFifo.finishedWrite (b); }
@@ -163,6 +173,8 @@ void CowaProcessor::processBlock (AudioBuffer<float>& whole, MidiBuffer& midi)
         }
         if (chunkPos == 0) { envelope *= fall; engineMod.process (32.0 / rate, m, { playing, here, bpm }, envelope); for (int t = 0; t < numOwn; ++t) offsets[(size_t) t].store (current[(size_t) t] = engineMod.offset (t), std::memory_order_relaxed); }
         spill (n); if (playing) { schedule (here, perSample, n); }
+        const int mode = hood.mode.load (std::memory_order_relaxed); const float hiss = hood.noise.load (std::memory_order_relaxed); auto& board = circuit[0]; board.begin (mode, hiss, n);
+        for (int c = 0; c < kCans; ++c) { const float q = board.cents (c); engine.lean[(size_t) c] = std::abs (q) < 1.0e-4f ? 1.0f : std::exp2 (q / 1200); }   // jede Kanne leiert fuer sich, die Schlaege bleiben puenktlich
         cowa::Bus bus; bus.punch = now (TPunch); bus.room = now (TRoom); const float v = now (TLevel); bus.level = v < .01f ? 0 : v / .75f * (v / .75f);
         for (int done = 0; done < n;)
         {
@@ -170,9 +182,12 @@ void CowaProcessor::processBlock (AudioBuffer<float>& whole, MidiBuffer& midi)
             if (until > 0) { float* aux[kCans][2] {}; if (split) for (int c = 0; c < kCans; ++c) for (int s = 0; s < 2; ++s) aux[c][s] = out[c][s] ? out[c][s] + at + done : nullptr; engine.run (l.data(), r.data(), until, bus, split ? aux : nullptr); audio.copyFrom (0, at + done, l.data(), until); if (audio.getNumChannels() > 1) audio.copyFrom (1, at + done, r.data(), until); else audio.addFrom (0, at + done, r.data(), until); done += until; clock += until; }
             while (queued > 0 && queue[0].at <= clock && done < n) { const auto q = queue[0].n; std::pop_heap (queue.begin(), queue.begin() + queued); --queued; fire (q); }
         }
+        // Platine und Tiefschnitt, jeder Ausgang fuer sich
+        { const bool two = audio.getNumChannels() > 1; float *a = audio.getWritePointer (0, at), *b = two ? audio.getWritePointer (1, at) : nullptr; if (! two) FloatVectorOperations::multiply (a, .5f, n); board.finish (a, b, n); lowCut[0].run (a, b, n, board.active()); }
+        if (split) for (int c = 0; c < kCans; ++c) if (out[c][0] != nullptr) { auto& q = circuit[(size_t) c + 1]; q.begin (mode, hiss, n); q.finish (out[c][0] + at, out[c][1] + at, n); lowCut[(size_t) c + 1].run (out[c][0] + at, out[c][1] + at, n, q.active()); }
         chunkPos = (chunkPos + n) & 31; at += n;
     }
-    expected = playing ? ppq + total * perSample : -1e9; if (audio.getNumChannels() == 1) audio.applyGain (.5f); midi.clear();
+    expected = playing ? ppq + total * perSample : -1e9; midi.clear();
 }
 
 //==============================================================================
@@ -213,12 +228,12 @@ void CowaProcessor::applyPreset (int i)
 void CowaProcessor::saveExtra (ValueTree& s) const
 {
     const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { String t; for (auto& row : bank[(size_t) k].c) for (auto& x : row) t << String::charToString ((juce_wchar) charOf (x)); s.setProperty ("beat" + String::charToString ((juce_wchar) ('A' + k)), t, nullptr); }
-    for (int c = 0; c < kCans; ++c) s.setProperty ("drum" + String (c + 1), kit[(size_t) c], nullptr); s.setProperty ("selected", sel.load(), nullptr);
+    for (int c = 0; c < kCans; ++c) s.setProperty ("drum" + String (c + 1), kit[(size_t) c], nullptr); s.setProperty ("selected", sel.load(), nullptr); hood.save (s);
 }
 void CowaProcessor::loadExtra (const ValueTree& s)
 {
     release(); calf = 0; { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { const String t = s["beat" + String::charToString ((juce_wchar) ('A' + k))].toString(); if (t.length() == kCans * kSteps) for (int i = 0; i < kCans * kSteps; ++i) bank[(size_t) k].c[i / kSteps][i % kSteps] = cellOf ((char) t[i]); } }
-    for (int c = 0; c < kCans; ++c) kit[(size_t) c] = s["drum" + String (c + 1)].toString().substring (0, 8); past.clear(); future.clear(); readShelf(); sel.store (jlimit (0, kCans - 1, (int) s.getProperty ("selected", 0))); setParam ("spill", 0); if (! running.load()) shownBeat.store (chainStart());
+    for (int c = 0; c < kCans; ++c) kit[(size_t) c] = s["drum" + String (c + 1)].toString().substring (0, 8); past.clear(); future.clear(); lastNudge = nullptr; hood.load (s); hoodWas = hood.mode.load(); noiseWas = hood.noise.load(); readShelf(); sel.store (jlimit (0, kCans - 1, (int) s.getProperty ("selected", 0))); setParam ("spill", 0); if (! running.load()) shownBeat.store (chainStart());
 }
 
 //==============================================================================

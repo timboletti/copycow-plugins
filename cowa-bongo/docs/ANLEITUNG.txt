@@ -1,8 +1,8 @@
-COPYCOW COWA-BONGO 1.2.0
+COPYCOW COWA-BONGO 1.3.0
 Bang the herd
 
 INSTALLIEREN
-"CC COWA-BONGO 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COWA-BONGO 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, COWA-BONGO steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -30,7 +30,7 @@ SAVE speichert die Drum, die man zuletzt angefasst hat (steht rechts), fuer alle
 Danach kann man gleich einen Namen tippen, Enter behaelt ihn. DELETE nimmt sie wieder von der Liste.
 
 ZURUECK
-Die zwei Pfeile oben: UNDO und REDO, auch fuer RANDOM, CLEAR und Presets.
+Die zwei Pfeile oben rechts im Display: UNDO und REDO, auch fuer RANDOM, CLEAR, Presets, MILK-SHAKE und die Platine.
 
 DER BEAT
 Klick            Schlag, lauter Schlag, aus. Laute Schlaege klingen auch haerter und laenger
@@ -67,9 +67,21 @@ Can 1 bis Can 5, Monitor auf In. Diese Drum fehlt dann im Hauptausgang, ihr Raum
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler, die Milch, das Klangbild oder einen Schieber.
+Weiss heisst: das bewegt dieser Modulator schon. Noch einmal anklicken laesst es wieder los.
+Das kleine X neben MAP leert nur diesen Modulator, der Knopf CLEAR unten alle acht.
 Jeder Schlag holt sich seinen eigenen Wert. HIT und DICE reagieren auf jeden Schlag.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner. Was gewaehlt ist, leuchtet rot.
+Das geht auch im Display: bei der Milch ist ein Druck der naechste Ton der Leiter, beim Klangbild wird es haerter oder weicher.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Jede Kanne eiert fuer sich, die Schlaege bleiben puenktlich
+NOISE      weiches Rauschen, das dem Beat folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
 
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.

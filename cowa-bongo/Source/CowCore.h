@@ -57,7 +57,7 @@ public:
     virtual juce::String presetTitle (int) const = 0;
     virtual void applyPreset (int) = 0;
     virtual void randomise() = 0;
-    virtual void mark (bool) {} virtual void settle() {}                      // UNDO: mark vor einer Aenderung (true: per Maus, dann beendet settle sie)
+    virtual void mark (bool) {} virtual void settle() {} virtual void nudge (const void*) {}                      // UNDO: mark vor einer Aenderung (true: per Maus, dann beendet settle sie). nudge: wie mark, aber schnelle Schritte am selben Regler zaehlen als einer (Pfeiltasten, Mausrad)
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual void convert (juce::ValueTree&) {}                               // alte Projekte umschreiben, bevor sie geladen werden
@@ -93,7 +93,8 @@ public:
         }
         return m;
     }
-    void clearMods() { for (int s = 0; s < 8; ++s) { setParam ("mod" + juce::String (s + 1) + "Depth", 0); setParam ("mod" + juce::String (s + 1) + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); } }
+    void clearMod (int s) { const juce::String id = "mod" + juce::String (s + 1); setParam (id + "Depth", 0); setParam (id + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); }
+    void clearMods() { for (int s = 0; s < 8; ++s) clearMod (s); }
     // meist gerade und Triolen, jeder vierte Wurf etwas Krummes
     double syncBeats() { static const double plain[] = { 32, 16, 8, 4, 3, 2, 1.5, 4.0 / 3, 1, 0.75, 2.0 / 3, 0.5, 1.0 / 3, 0.25 }, odd[] = { 12, 6, 5, 3.5, 2.5, 1.75, 1.25, 0.875, 0.375 }; return random.nextInt (4) == 0 ? odd[random.nextInt (9)] : plain[random.nextInt (14)]; }
     void randomiseMods()

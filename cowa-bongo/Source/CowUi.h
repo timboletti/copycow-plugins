@@ -4,6 +4,8 @@
 #include <BinaryData.h>
 #include "CowCore.h"
 #include "updatelamp.h"
+#include "arrowkeys.h"
+#include "hood.h"
 
 namespace cowui
 {
@@ -117,6 +119,7 @@ public:
     virtual String knobText (int index) const = 0;
     virtual void tickPanel() {}
     virtual int screenTarget (Point<float>) const { return -1; }   // bei MAP: worauf ein Klick ins Display zeigt
+    virtual std::vector<Rectangle<float>> screenAreas (int) const { return {}; }   // und wo dieses Ziel im Display liegt
 
     void setScreen (std::unique_ptr<Screen>, int y);
     void addKnob (KnobSpec);
@@ -127,7 +130,7 @@ public:
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     virtual void say (const String& a, const String& b) = 0;   // kurze Meldung
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); proc.dirty = true; say (name, on ? "OFF" : "ON"); }
-    void setMapping (int slot); void assign (int target, bool add);
+    void setMapping (int slot); void assign (int target, bool add); void clearSlot (int slot);
     void setCows (bool); void setLook (int); void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;
@@ -139,7 +142,7 @@ public:
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
-    TooltipWindow tooltips { this, 700 };
+    TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }
