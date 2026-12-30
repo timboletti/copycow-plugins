@@ -4,7 +4,7 @@
 ### New
 - MILK-SHAKE shows clearly what a modulator already moves: while you use MAP it glows white, everything else stays green. The modulator you are working on is framed in white too
 - Click a white one again and the modulator lets go of it
-- CLEAR for a single modulator: CLEAR X under its curve, or CLEAR in the display while you use MAP
+- CLEAR for a single modulator: the X next to MAP, or CLEAR in the display while you use MAP
 - There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
 - NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default, and old projects sound the same
 - Click a knob, a fader or a slider next to the ring and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps

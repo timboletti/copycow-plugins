@@ -148,7 +148,7 @@ struct CowEditor::Drawer : Component
         explicit Panel (Drawer& d) : drawer (d), gr ((PH - head - 5) / (float) d.total()) { setMouseCursor (MouseCursor::PointingHandCursor); }
         static constexpr float PW = 230, PH = 768, head = 28, gg = 74, gc = (PW - gg - 3) / 8;   // gg, gc, gr: Tabelle
         enum List { Shapes, Targets, Times }; int count() const { return pick % 3 == Targets ? drawer.total() : pick % 3 == Times ? milkshake::kNumNotes : (int) milkshake::kNumShapes; }
-        static constexpr float cx0 = 28, cx1 = 160, cy = 30, amp = 22, low = 70;   // Kurve und Unterkante des oberen Teils einer Zeile
+        static constexpr float cx0 = 28, cx1 = 160, cy = 36, amp = 28, low = 68;   // Kurve und Unterkante des oberen Teils einer Zeile
         float row() const { return jmin (36.0f, (PH - 40) / (float) ((count() + 1) / 2)); }   // Zeile in der Auswahl
         int pickAt (Point<float> p) const { const float ph = row(); return p.y < 34 ? -1 : (int) ((p.y - 34) / ph) * 2 + (p.x > PW * 0.5f ? 1 : 0); }
 
@@ -159,7 +159,7 @@ struct CowEditor::Drawer : Component
             if (grid) return p.y < head ? (p.x < gg ? "Back to the eight modulators." : "Each column is one modulator. Click to pick another shape.") : p.x < gg ? "What can be moved." : "Drag up or down: how far this modulator moves it. Double-click clears it.";
             if (p.y < head) return p.x > PW - 60 ? "Shows every modulator and every target in one table." : ""; const int s = (int) ((p.y - head) / pitch); if (s > 7) return {}; const float y = p.y - head - (float) s * pitch;
             if (active (m.slot[s]) && clearAt (s).contains (p)) return "Clears only this modulator. The others stay."; if (y < low) { if (p.x < cx1 + 6) return String (shapes[m.slot[s].shape]) + " The bright curve is what it does, the dim one its full shape. Click for more shapes."; if (y < 24) return "How far it moves the target. Click for the table with all targets."; if (m.slot[s].shape == milkshake::Dice) return "Rolls on every note, so it has no speed."; return y < 43 ? "SYNC follows the song, FREE does not. Click to switch." : "Its speed. Click for the list of all note values."; }
-            return p.x < 39 ? "This modulator on or off." : p.x < 78 ? "Click MAP, then click the knob or slider you want to move. White ones are taken, click again to let go. Shift adds more, Esc cancels." : p.x < 156 ? "What it moves. Click to pick something else." : "Its shape. Click to pick another one.";
+            return p.x < 33 ? "This modulator on or off." : p.x < 66 ? "Click MAP, then click the knob or slider you want to move. White ones are taken, click again to let go. Shift adds more, Esc cancels." : p.x < 156 ? "What it moves. Click to pick something else." : "Its shape. Click to pick another one.";
         }
         void paint (Graphics& g) override
         {
@@ -200,12 +200,12 @@ struct CowEditor::Drawer : Component
                 text (g, String (s + 1), tx - 1, y + 21, picked ? Colours::white : yellow.withAlpha (al), 22); if (picked) { g.setColour (Colours::white); g.drawRect (4.0f, y + 1, PW - 8, pitch - 2, 2.5f); } int more = 0; for (int t = 0; t < drawer.total(); ++t) if (t != q.target && std::abs (milkshake::amount (q, t)) > 0.004f) ++more; if (more) text (g, "+" + String (more), 7, y + 60, rose, 17);
                 const int depth = roundToInt (q.depth * 100) * q.range; text (g, (depth > 0 ? "+" : "") + String (depth) + "%", PW - 9, y + 20, rose.withAlpha (al), 19, 2);
                 char b[32]; milkshake::rateText (q.rate, q.sync, q.shape, b, 32); const bool dice = q.shape == milkshake::Dice; if (! dice) text (g, q.sync ? "SYNC" : "FREE", PW - 9, y + 39, rose.withAlpha (0.8f * al), 17, 2); text (g, b, PW - 9, y + (dice ? 48 : 58), mint.withAlpha (al), 19, 2);
-                if (active (q)) { const auto c = clearAt (s); g.setColour (c.contains (getMouseXYRelative().toFloat()) ? Colours::white : rose); const float x = c.getRight() - 7, m2 = c.getCentreY(); g.drawLine (x - 4, m2 - 4, x + 4, m2 + 4, 2); g.drawLine (x - 4, m2 + 4, x + 4, m2 - 4, 2); text (g, "CLEAR", x - 9, m2 + 5, c.contains (getMouseXYRelative().toFloat()) ? Colours::white : rose, 17, 2); }
                 // eine Zeile: ON, MAP, Ziel, Form
-                const Rectangle<float> bOn (8, y + 71, 28, 18), bMap (40, y + 71, 34, 18); const bool mapping = drawer.ed.mapping == s; const float by = y + 85;
+                const Rectangle<float> bOn (7, y + 71, 25, 18), bMap (35, y + 71, 29, 18); const bool mapping = drawer.ed.mapping == s; const float by = y + 85;
                 g.setColour (isOn ? purple : Colour (0xff3b2f78)); if (isOn) g.fillRect (bOn); else g.drawRect (bOn, 1.0f); text (g, isOn ? "ON" : "OFF", bOn.getCentreX(), by, isOn ? Colours::white : Colour (0xff9a8fd0), 18, 1);
                 if (mapping) { g.setColour (Colours::white.withAlpha (Time::getMillisecondCounter() / 300 % 2 ? 1.0f : 0.75f)); g.fillRect (bMap); } else { g.setColour (violet); g.drawRect (bMap, 1.0f); } text (g, "MAP", bMap.getCentreX(), by, mapping ? dark : mint, 18, 1);
-                text (g, drawer.proc.targets[q.target], 81, by, (isOn ? yellow : mint).withAlpha (al), 18); text (g, milkshake::kShapeNames[q.shape], PW - 9, by, mint.withAlpha (al), 18, 2);
+                if (active (q)) { const auto c = clearAt (s); const bool over = c.contains (getMouseXYRelative().toFloat()); g.setColour (over ? Colours::white : rose); g.drawRect (c, 1.0f); const float x = c.getCentreX(), m2 = c.getCentreY(); g.drawLine (x - 4, m2 - 4, x + 4, m2 + 4, 2); g.drawLine (x - 4, m2 + 4, x + 4, m2 - 4, 2); }
+                const float room = PW - 9 - widthOf (pixel (18), milkshake::kShapeNames[q.shape]) - 6 - 88, need = widthOf (pixel (18), drawer.proc.targets[q.target]); text (g, drawer.proc.targets[q.target], 88, by, (isOn ? yellow : mint).withAlpha (al), need > room ? 18 * room / need : 18); text (g, milkshake::kShapeNames[q.shape], PW - 9, by, mint.withAlpha (al), 18, 2);
             }
         }
         // Tabelle: Spalten sind die Modulatoren, Zeilen die Ziele. Balken steigen oder fallen wie beim Ziehen
@@ -225,7 +225,7 @@ struct CowEditor::Drawer : Component
                 }
             }
         }
-        static Rectangle<float> clearAt (int s) { return { cx1 - 58, head + (float) s * pitch + 56, 62, 14 }; }   // CLEAR X unter der Kurve: nur diesen Modulator leeren
+        static Rectangle<float> clearAt (int s) { return { 67, head + (float) s * pitch + 71, 17, 18 }; }   // X neben MAP: nur diesen Modulator leeren
         static bool active (const milkshake::Slot& q) { for (int t = 0; t < milkshake::kMaxTargets; ++t) if (std::abs (milkshake::amount (q, t)) > 0.004f) return true; return false; }
 
         void mouseDown (const MouseEvent& e) override
@@ -255,8 +255,8 @@ struct CowEditor::Drawer : Component
             const int s = (int) ((y - head) / pitch); if (s > 7) return; const float ry = y - head - (float) s * pitch;
             const bool dice = m.slot[s].shape == milkshake::Dice; if (active (m.slot[s]) && clearAt (s).contains (e.position)) { drawer.ed.clearSlot (s); return; }
             if (ry < low) { if (x < cx1 + 6) pick = s * 3 + Shapes; else if (ry < 24) grid = true; else if (dice) {} else if (ry < 43) proc.setParam (id (s, Sync), m.slot[s].sync ? 0.0f : 1.0f); else pick = s * 3 + Times; }
-            else if (x < 39) { const bool idle = ! active (m.slot[s]); if (idle) proc.setParam (id (s, Depth), 0.4f); proc.setParam ("mod" + String (s + 1) + "On", proc.modOn (s) && ! idle ? 0.0f : 1.0f); }
-            else if (x < 78) drawer.ed.setMapping (drawer.ed.mapping == s ? -1 : s); else pick = s * 3 + (x < 156 ? Targets : Shapes);
+            else if (x < 33) { const bool idle = ! active (m.slot[s]); if (idle) proc.setParam (id (s, Depth), 0.4f); proc.setParam ("mod" + String (s + 1) + "On", proc.modOn (s) && ! idle ? 0.0f : 1.0f); }
+            else if (x < 66) drawer.ed.setMapping (drawer.ed.mapping == s ? -1 : s); else pick = s * 3 + (x < 156 ? Targets : Shapes);
             repaint();
         }
         void mouseDrag (const MouseEvent& e) override { if (drag && (moved || std::abs (e.getDistanceFromDragStartY()) > 2)) { moved = true; drag->setValueNotifyingHost (std::round (jlimit (0.0f, 1.0f, start - (float) e.getDistanceFromDragStartY() / 180.0f) * 200.0f) / 200.0f); repaint(); } }
@@ -284,7 +284,7 @@ struct CowEditor::Drawer : Component
             auto* k = minis.add (new Mini (*this, s, w)); addAndMakeVisible (k); const float cx = w == Rate ? 295.0f : 349.0f, cy = rowY (s) + (w == Rate ? 49.0f : 39.0f);
             k->setBounds (Rectangle<float> (cx - k->radius, cy - k->radius, 2 * k->radius, 2 * k->radius).toNearestInt());
         }
-        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 356 : 158) - 22, 873, 44, 44); p->setTooltip (b ? "Clears all eight. CLEAR X under a curve clears only that one." : "Rolls new modulations."); }
+        for (int b = 0; b < 2; ++b) { auto* p = presses.add (new Press (b ? "Clear" : "Random", [this, b] { if (b) proc.clearMods(); else proc.randomiseMods(); flash[b] = 6; repaint(); })); addAndMakeVisible (p); p->setBounds ((b ? 356 : 158) - 22, 873, 44, 44); p->setTooltip (b ? "Clears all eight. The X next to MAP clears only that one." : "Rolls new modulations."); }
     }
     void tell (int s, int what)
     {

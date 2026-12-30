@@ -82,7 +82,7 @@ MILK-SHAKE
 MOD unten rechts klappt die Schublade auf: acht Modulatoren, die Regler fuer dich bewegen.
 MAP anklicken, dann das, was sich bewegen soll: Schieber, Regler, die Staerke der Kabel oder die
 Schieber am Ring (dafuer SEQ einschalten). Was er schon bewegt, leuchtet weiss. Noch einmal anklicken
-laesst es wieder los, mit Shift kommen weitere dazu. Leeren: CLEAR X unter der Kurve oder CLEAR im
+laesst es wieder los, mit Shift kommen weitere dazu. Leeren: das X neben MAP oder CLEAR im
 Display fuer einen Modulator, der Knopf CLEAR unten fuer alle acht. DEPTH sagt wie weit, RATE wie schnell. SYNC laeuft mit dem
 Song, FREE nicht. Leichtes Zittern: MAP auf TUNE, FREE, etwa 5 Hz und nur 1 bis 3 % DEPTH.
 Ein neues Preset stellt die Modulatoren zurueck.

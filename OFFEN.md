@@ -54,8 +54,8 @@ Von Tim am 30.12.2026 gewuenscht. Bei MAP war schlecht zu sehen, was schon zugew
 - Der Modulator, der gerade zuweist, hat in der Schublade einen weissen Rahmen, seine Taste MAP ist weiss mit dunkler Schrift.
 - In der Zeile am Display steht, was er bewegt (`MOD 1  MOVES FOLD, TONE +2`).
 - **Klick auf ein weisses Ziel laesst es wieder los**, der Modus bleibt an.
-- **CLEAR fuer nur einen Modulator:** `CLEAR X` direkt unter seiner Kurve in der Schublade (nicht auf der Kurve, Tim, 30.12.2026),
-  dazu CLEAR in der Zeile am Display, solange MAP an ist. Nur sichtbar, wenn es etwas zu leeren gibt.
+- **CLEAR fuer nur einen Modulator:** ein kleines `X` in einem Kaestchen direkt rechts neben ON und MAP (Tim, 30.12.2026, nicht auf
+  der Kurve und nicht als Wort darunter), dazu CLEAR in der Zeile am Display, solange MAP an ist. Nur sichtbar, wenn es etwas zu leeren gibt.
   Setzt DEPTH und alle Zusatzziele auf 0 und den Schieber auf 100 %. Der Knopf CLEAR unten leert weiter alle acht.
 
 Nichts neu rendern, alles im Code gezeichnet. Kein Mockup noetig. Vorlage: MOOCHLA 1.4.0, `moochla/Source/CowUi.cpp`: `MapLayer`,
