@@ -10,6 +10,7 @@
 using Audio = juce::AudioBuffer<float>;
 extern int failures, checks, allocations;
 extern bool countAllocations;
+extern std::function<void()> beforePicture;       // laeuft kurz vor dem Bild, damit die Pegel stehen
 
 inline void check (bool ok, const juce::String& what, const juce::String& measured = {})
 {

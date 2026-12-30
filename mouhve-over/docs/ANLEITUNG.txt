@@ -1,16 +1,16 @@
-COPYCOW MOUHVE-OVER 0.8.0
+COPYCOW MOUHVE-OVER 0.9.0
 Stop fighting start mixing
 
 Senkt auf einer Spur nur die Frequenzen ab, in denen gerade ein anderes Signal Platz
 braucht. Gedacht zum Mischen, 43 ms Latenz (Ableton gleicht sie aus).
 
 INSTALLIEREN
-"CC MOUHVE-OVER 0.8.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOUHVE-OVER 0.9.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Aus dem Zip statt mit dem Installer: CC MOUHVE-OVER.vst3 nach
 Library/Audio/Plug-Ins/VST3 im Benutzerordner legen (die .component gehoert nach
-Library/Audio/Plug-Ins/Components und wird nur fuer Logic gebraucht).
+Library/Audio/Plug-Ins/Components und wird fuer Logic und GarageBand gebraucht).
 
 SOFORT HOEREN
 1. CC MOUHVE-OVER auf die Spur legen, die Platz machen soll, z. B. Bass.
@@ -19,7 +19,8 @@ SOFORT HOEREN
 
 BEDIENUNG
 Regler hoch und runter ziehen, Doppelklick stellt zurueck. Ein Klick auf den Wert
-im Display erlaubt die Eingabe, z. B. 1.2k oder 80 ms. Alle Regler lassen sich
+im Display erlaubt die Eingabe, z. B. 1.2k oder 80 ms. Regler anklicken, dann
+Pfeiltaste hoch oder runter: 1 %, mit Umschalt 0,1 %. Der gewaehlte Regler leuchtet rot. Alle Regler lassen sich
 automatisieren.
 
 REGLER
@@ -42,10 +43,14 @@ Helle Linie       Sidechain
 Zaun              32 Latten ueber den ganzen Frequenzbereich. Sie sinken, wo
                   abgesenkt wird, und leuchten dabei pink, auch wenn auf der eigenen
                   Spur gerade nichts klingt
-Tuerkis           aktuelle Absenkung, Skala in dB rechts, groesster Wert oben rechts
+Tuerkis           aktuelle Absenkung, Skala in dB rechts, groesster Wert unten bei DUCK
 Gelbe Griffe      LOW CUT und HIGH CUT, direkt ziehbar
 Pinke Griffe      PROTECT-Bereich
-Die zwoelf LEDs zeigen, in welchem Frequenzbereich gerade abgesenkt wird.
+Pegel ganz rechts  SC ist der Sidechain, L und R die eigene Spur. Pink ist, was
+                  gerade weggeduckt wird
+ANIM laesst den Zaun stillstehen, die tuerkise Linie zeigt die Absenkung weiter.
+Die gebogenen Pfeile ganz rechts oben nehmen Aenderungen zurueck und holen sie wieder.
+Ein Preset ist ein Schritt.
 
 FUSSZEILE
 SIZE - und +   Fenstergroesse von 50 bis 150 %, soweit der Bildschirm reicht. Ein
@@ -53,7 +58,17 @@ SIZE - und +   Fenstergroesse von 50 bis 150 %, soweit der Bildschirm reicht. Ei
 LOOKS 1 2 3    Metall, Holz, Kuhfell.
 Groesse und Look werden im Projekt gespeichert, nicht in Presets. Sie aendern den
 Klang nicht. Eine MILK-SHAKE-Schublade gibt es in diesem Plugin nicht.
-Mauszeiger ueber der Plakette oben rechts: Name und Version.
+Jedes Bedienelement erklaert sich, wenn die Maus kurz darauf stehen bleibt.
+
+PLATINE
+Maus auf die COPYCOW-Plakette oben rechts: Darunter liegt eine kleine Platine mit Name
+und Version.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer, ein Hauch ungenau
+BARN FIND  dumpf und gesaettigt, wie eine alte Maschine aus der Scheune. Das Leiern
+           anderer COPYCOW-Plugins fehlt hier, sonst stimmte das Timing nicht mehr
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Die Stellung steht im Projekt. Presets lassen sie in Ruhe.
 
 UPDATES
 Leuchtet links neben der Plakette eine rote Lampe, gibt es eine neue Version. Ein

@@ -8,7 +8,7 @@ namespace ducks
     Fehlt der Look oder ist er unbekannt, gilt 1. Neue Instanzen starten mit dem zuletzt gewählten Look. */
 namespace appearance
 {
-    inline const juce::Identifier look { "look" }, size { "windowSize" };
+    inline const juce::Identifier look { "look" }, size { "windowSize" }, motion { "motion" };
     inline constexpr int numLooks = 3;
     inline const juce::StringArray names { "Metal", "Wood", "Cowhide" };
     inline constexpr int standardSize = 90;       // so öffnen alle COPYCOW-Plugins, siehe DESIGN.md
@@ -26,6 +26,13 @@ namespace appearance
             .getChildFile ("COPYCOW").getChildFile (plugin + " look.txt");
        #endif
     }
+    inline juce::File motionMemory (const juce::String& plugin) { const auto f = memory (plugin); return f.getSiblingFile (f.getFileNameWithoutExtension() + " anim.txt"); }
+    inline void chooseMotion (juce::ValueTree s, const juce::String& plugin, bool on)
+    {
+        s.setProperty (motion, on, nullptr);
+        const auto f = motionMemory (plugin);
+        if (f.getParentDirectory().createDirectory()) f.replaceWithText (on ? "on" : "off");
+    }
     inline int valid (int n) { return n >= 1 && n <= numLooks ? n : 1; }
     inline int getLook (const juce::ValueTree& s)
     {
@@ -35,6 +42,7 @@ namespace appearance
     inline void startWithLastLook (juce::ValueTree s, const juce::String& plugin)
     {
         s.setProperty (look, valid (memory (plugin).loadFileAsString().getIntValue()), nullptr);
+        s.setProperty (motion, motionMemory (plugin).loadFileAsString().trim() != "off", nullptr);
     }
     inline void chooseLook (juce::ValueTree s, const juce::String& plugin, int n)
     {

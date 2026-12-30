@@ -1,4 +1,4 @@
-# CC MOUHVE-OVER 0.8.0
+# CC MOUHVE-OVER 0.9.0
 
 Spektraler Sidechain-Ducker für macOS (VST3 und AU, Apple Silicon und Intel). Senkt nur die Frequenzen ab, die sich mit dem Sidechain überschneiden.
 
@@ -7,7 +7,7 @@ Spektraler Sidechain-Ducker für macOS (VST3 und AU, Apple Silicon und Intel). S
 - Bedienung: `docs/ANLEITUNG.txt`
 - Aufbau und Klangverarbeitung: `docs/TECHNIK.md`
 - Bauen und installieren: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
-- `Source/space`: das Plugin, `Source/shared`: Oberfläche und Presets, gleich wie in `pump-house`. Änderungen dort in beiden Ordnern machen
+- `Source/space`: das Plugin, `Source/shared`: Oberfläche und Presets, gleich wie in `pump-house`. Änderungen dort in beiden Ordnern machen. Maße des Geräts stehen in `Source/space/DeviceSize.h`
 - `Tests`: Testprogramm, läuft beim Bauen mit
 - `design`: Skripte für die Gerätebilder
 
@@ -17,6 +17,14 @@ Früher SPACE DUCK und MOOVE OVER. Im Code heißt es weiter SpaceDuck. Parameter
 
 - 43 ms Latenz, die DAW gleicht sie beim Mischen aus
 - Unter etwa 60 Hz ist die Frequenzauflösung begrenzt
+
+## Platine unter der Plakette
+
+Das Leiern (`wobble`) fehlt hier absichtlich, es würde das Timing um bis zu 18 ms verschieben. BARN FIND klingt deshalb dumpf und gesättigt, aber nicht verstimmt.
+
+## CPU
+
+@CPU@
 
 ## Lizenzen
 

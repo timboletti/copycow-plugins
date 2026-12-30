@@ -1,7 +1,11 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Parameters.h"
+#include "shared/BoardLowCut.h"
+#include "shared/Meter.h"
 #include "shared/Presets.h"
+#include "shared/history.h"
+#include "shared/hoodsound.h"
 
 class SpaceDuckProcessor : public juce::AudioProcessor
 {
@@ -38,6 +42,9 @@ public:
 
     juce::AudioProcessorValueTreeState state;
     ducks::PresetManager presets;
+    copycow::HoodState hood;                  // Platine unter der Plakette
+    copycow::History history;
+    ducks::LevelTap levels;                   // für die Pegelanzeige
     spaceduck::DisplayData& getDisplay() noexcept { return engine.display; }
     bool isSidechainConnected() const;
 
@@ -46,6 +53,8 @@ private:
 
     spaceduck::ParameterReader reader { state };
     spaceduck::SpectralDucker engine;
+    copycow::HoodSound hoodSound;
+    ducks::BoardLowCut boardLowCut;
     juce::AudioProcessorParameter* bypassParameter = nullptr;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceDuckProcessor)
 };

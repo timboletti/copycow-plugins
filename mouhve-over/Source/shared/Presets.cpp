@@ -62,7 +62,7 @@ juce::StringArray PresetManager::userNames() const
 }
 
 juce::String PresetManager::currentName() const { return state.state.getProperty ("presetName", "Default"); }
-void PresetManager::setCurrentName (const juce::String& n) { state.state.setProperty ("presetName", n, nullptr); }
+void PresetManager::setCurrentName (const juce::String& n) { state.state.setProperty ("presetName", n, nullptr); if (onNameChange) onNameChange(); }
 
 void PresetManager::apply (const Values& values, const juce::String& extra)
 {

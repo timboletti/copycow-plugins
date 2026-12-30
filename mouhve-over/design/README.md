@@ -13,9 +13,10 @@ Quelle des Looks: COPYCOW-Designkit. Nur nötig, wenn sich Regler, Farbe, Titel 
     python3 bake.py                                       # schreibt moove_*, nach Resources kopieren
 
 - `*_off.jpg`: Gerät mit allem aus, Kippschalter oben, samt Titel, Beschriftung und Plakette
-- `*_on.png`: Taster und LEDs an, Schalter unten, sonst durchsichtig
+- `*_on.png`: Taster an, Schalter unten, sonst durchsichtig
 - Fußzeile: SIZE und LOOKS samt Zeichen auf den Tastern sind Teil der Bilder, der gewählte Look ist schon rot. `Heavitas.ttf` muss dafür neben `bake.py` liegen
-- `band` in `layouts.py`: Bei `b` wird nur der Streifen mit LEDs, Tastern und Schaltern gerechnet
+- `band` in `layouts.py`: Bei `b` wird nur der Streifen mit Tastern und Schaltern gerechnet
 - Positionen und Reglergrößen in `layouts.py` müssen zu den Editoren in `Source/` passen. Groß 54, mittel 40, klein 29
+- Die schwarzen Schilder auf den Platten zeichnet das Plugin selbst (`addSign`), sie sind nicht im Bild
 - Titel: fertige Pfade (`titel_space.svg`)
 - Rechenzeit: knapp 5 Minuten je Bild auf 2 Kernen

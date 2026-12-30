@@ -1,6 +1,8 @@
 #include "TestTools.h"
 #include "plugin/PluginProcessor.h"
 #include "gui/PluginEditor.h"
+#include <ctime>
+#include <set>
 
 using namespace spaceduck;
 
@@ -419,9 +421,75 @@ static int screenshot (const juce::StringArray& args)
             editor->refresh (512.0f / 48000.0f);
         }
     }
+    if (args.contains ("--signal")) beforePicture = [&]
+    {
+        juce::AudioFormatManager fm; fm.registerBasicFormats(); std::unique_ptr<juce::AudioFormatReader> m (fm.createReaderFor (juce::File (args[3]))), s (fm.createReaderFor (juce::File (args[4])));
+        juce::MidiBuffer midi; const auto stop = (int) (args[5].getDoubleValue() * 48000) / 512 * 512;
+        for (int pos = std::max (0, stop - 512 * 60); pos < stop; pos += 512) { Audio x (2, 512), y (2, 512), b (4, 512); m->read (&x, 0, 512, pos, true, true); s->read (&y, 0, 512, pos, true, true); for (int c = 0; c < 2; ++c) { b.copyFrom (c, 0, x, c, 0, 512); b.copyFrom (c + 2, 0, y, c, 0, 512); } p.processBlock (b, midi); editor->refresh (512.0f / 48000.0f); }
+    };
     if (args.contains ("--off")) p.state.getParameter (ids::bypass)->setValueNotifyingHost (1);
     writeSnapshot (*editor, args, juce::File (args[1]));
     return 0;
+}
+
+/** Platine, Rueckgaengig, Pfeile, Pegel und der Schalter ANIM. */
+static double cpuNow() { return (double) std::clock() / CLOCKS_PER_SEC; }
+static void newPartsTests()
+{
+    std::cout << "\nPlatine unter der Plakette\n";
+    auto in = noise (4, 96000, 0.1f, 8); for (int c = 0; c < 4; ++c) { float low = 0; for (int i = 0; i < 96000; ++i) { low += 0.05f * (in.getSample (c, i) - low); in.setSample (c, i, low * 5); } }      // dunkel wie Musik
+    auto run = [&in] (int mode, float hiss, bool off, bool silent)
+    {
+        SpaceDuckProcessor p; p.enableAllBuses(); p.hood.mode = mode; p.hood.noise = hiss; if (off) p.state.getParameter (ids::bypass)->setValueNotifyingHost (1);
+        p.setRateAndBufferSizeDetails (48000, 500); p.prepareToPlay (48000, 500); Audio x (in); if (silent) x.clear(); juce::MidiBuffer midi;
+        for (int q = 0; q < x.getNumSamples(); q += 500) { float* m[4]; for (int c = 0; c < 4; ++c) m[c] = x.getWritePointer (c, q); Audio b (m, 4, 500); p.processBlock (b, midi); }
+        Audio out (2, 96000); for (int c = 0; c < 2; ++c) out.copyFrom (c, 0, x, c, 0, 96000); return out;
+    };
+    auto worst = [] (const Audio& a, const Audio& b) { float d = 0; for (int c = 0; c < 2; ++c) for (int i = 0; i < a.getNumSamples(); ++i) d = std::max (d, std::abs (a.getSample (c, i) - b.getSample (c, i))); return d; };
+    const auto clean = run (0, 0, false, false), silence = run (0, 0, false, true), passed = run (0, 0, true, false); const auto l0 = toDb (rms (clean, 0, 24000, 96000));
+    for (int m : { 1, 2 }) { const auto o = run (m, 0, false, false); const auto d = toDb (rms (o, 0, 24000, 96000)) - l0; check (std::abs (d) < 2.5 && worst (o, clean) > 1e-3f, juce::String (copycow::Hood::modeName (m)) + " bleibt gleich laut", dB (d)); }
+    check (worst (run (0, 1, false, false), clean) > 1e-4f && worst (run (0, 1, false, true), silence) < 1e-6f, "NOISE ist da und schweigt ohne Eingang");
+    check (worst (run (2, 1, true, false), passed) == 0.0f, "ON aus schaltet auch die Platine ab");
+    SpaceDuckProcessor p; p.enableAllBuses(); p.hood.mode = 2; p.hood.noise = 0.4f; juce::MemoryBlock b; p.getStateInformation (b); p.presets.loadFactory (3); check (p.hood.mode == 2 && p.hood.noise > 0.39f, "Presets lassen die Platine in Ruhe");
+    { SpaceDuckProcessor q; q.setStateInformation (b.getData(), (int) b.getSize()); check (q.hood.mode == 2 && std::abs (q.hood.noise - 0.4f) < 1e-4f, "Die Stellung steht im Projekt");
+      auto xml = juce::AudioProcessor::getXmlFromBinary (b.getData(), (int) b.getSize()); xml->removeAttribute ("hoodMode"); xml->removeAttribute ("hoodNoise"); juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary (*xml, old); q.setStateInformation (old.getData(), (int) old.getSize()); check (q.hood.mode == 0 && q.hood.noise == 0, "Alte Projekte bleiben CLEAN"); }
+
+    std::cout << "\nRueckgaengig, Pfeile und Pegel\n";
+    p.hood.mode = 0; p.hood.noise = 0; auto wait = [] { juce::MessageManager::getInstance()->runDispatchLoopUntil (450); };
+    auto all = [&p] { juce::String v; for (auto* q : p.getParameters()) v << juce::String (q->getValue(), 5) << " "; return v + p.presets.currentName() + juce::String (p.hood.mode.load()); };
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); std::vector<juce::Component*> found; std::function<void (juce::Component&)> walk = [&] (juce::Component& c) { for (auto* k : c.getChildren()) { found.push_back (k); walk (*k); } }; walk (*e);
+    auto* device = dynamic_cast<ducks::DuckEditor*> (e.get()); auto button = [&] (const char* n) { for (auto* c : found) if (c->getName() == n) return c; return (juce::Component*) nullptr; };
+    p.presets.loadFactory (0); wait(); p.history.reset(); const auto one = all(); bool ok = ! p.history.canUndo();
+    p.presets.loadFactory (7); wait(); const auto two = all(); auto* q = p.state.getParameter (ids::attack); q->beginChangeGesture(); q->setValueNotifyingHost (0.7f); q->endChangeGesture(); wait(); const auto three = all();
+    p.history.undo(); ok &= all() == two; p.history.undo(); ok &= all() == one && ! p.history.canUndo(); p.history.redo(); p.history.redo(); ok &= all() == three; check (ok, "Preset und Regler sind je ein Schritt, der Name kommt mit");
+    for (auto* c : found) if (auto* h = dynamic_cast<copycow::Hood*> (c)) { h->open(); h->setMode (2); wait(); p.history.undo(); check (p.hood.mode == 0, "Auch die Platine laesst sich zuruecknehmen"); h->close(); }
+    std::set<int> left, right; int longest = 0; for (int i = 0; i < (int) p.presets.getFactory().size(); ++i) { p.presets.loadFactory (i); device->refresh (0.01f); left.insert (button ("Previous preset")->getX()); right.insert (button ("Next preset")->getX()); longest = std::max (longest, button ("Presets")->getRight()); }
+    check (left.size() == 1 && right.size() == 1 && longest + 60 < button ("Undo")->getX() && button ("Redo")->getRight() == 870, "Preset-Pfeile stehen fest links, Rueckgaengig fest ganz rechts");
+    for (auto* c : found) if (auto* s = dynamic_cast<juce::Slider*> (c); s != nullptr && s->getTitle() == "Mix") { auto* m = p.state.getParameter (ids::mix); m->setValueNotifyingHost (0.5f); copycow::ArrowKeys keys; keys.attach (*e); keys.select (s); keys.keyPressed (juce::KeyPress (juce::KeyPress::upKey), nullptr); keys.keyPressed (juce::KeyPress (juce::KeyPress::downKey, juce::ModifierKeys::shiftModifier, 0), nullptr); check (std::abs (m->getValue() - 0.509f) < 0.0015f, "Pfeiltasten: 1 %, mit Shift 0,1 %", juce::String (m->getValue(), 3)); keys.select (nullptr); }
+    { SpaceDuckProcessor l; l.enableAllBuses(); l.setRateAndBufferSizeDetails (48000, 512); l.prepareToPlay (48000, 512); juce::MidiBuffer midi; Audio x (4, 512); for (int c = 0; c < 4; ++c) juce::FloatVectorOperations::fill (x.getWritePointer (c), c == 0 ? 0.5f : c == 1 ? 0.25f : 0.8f, 512); l.processBlock (x, midi); check (std::abs (l.levels.before[0].load() - 0.5f) < 1e-6f && std::abs (l.levels.before[1].load() - 0.25f) < 1e-6f && std::abs (l.getDisplay().sidechainPeak.load() - 0.8f) < 1e-5f, "Pegel links, rechts und Sidechain getrennt"); }
+
+    std::cout << "\nHinweise und ANIM\n";
+    juce::StringArray wrong; for (auto* c : found) if (dynamic_cast<juce::Button*> (c) != nullptr || dynamic_cast<juce::Slider*> (c) != nullptr) { const auto tip = dynamic_cast<juce::SettableTooltipClient*> (c)->getTooltip(); if (tip.isEmpty() || tip.length() > 120) wrong.add (c->getName() + c->getTitle()); }
+    check (wrong.isEmpty(), "Jedes Bedienelement hat einen kurzen Hinweis", wrong.joinIntoString (", "));
+    { auto* k = dynamic_cast<juce::Button*> (button ("Anim")); const auto was = ducks::MotionSwitch::moves (p.state); k->onClick(); juce::MemoryBlock m; p.getStateInformation (m); SpaceDuckProcessor fresh; ok = was && ! ducks::MotionSwitch::moves (p.state) && ! ducks::MotionSwitch::moves (fresh.state); k->onClick(); fresh.setStateInformation (m.getData(), (int) m.getSize()); check (ok && ! ducks::MotionSwitch::moves (fresh.state) && ducks::MotionSwitch::moves (p.state), "ANIM steht im Projekt, neue Instanzen starten mit der letzten Wahl"); }
+}
+
+/** bench: Last in Prozent eines Kerns, Klang und Bild getrennt. Die Zahlen stehen in der README. */
+static int bench()
+{
+    SpaceDuckProcessor p; p.enableAllBuses(); p.setRateAndBufferSizeDetails (48000, 480); p.prepareToPlay (48000, 480); const auto in = noise (4, 48000 * 4, 0.1f, 5); juce::MidiBuffer midi; const juce::ScopedNoDenormals no;
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); juce::Image im (juce::Image::ARGB, e->getWidth() * 2, e->getHeight() * 2, true); double sound = 1e9, picture = 1e9;
+    for (int r = 0; r < 4; ++r)
+    {
+        double a = 0, d = 0; int n = 0;
+        for (int i = 0; i + 960 <= in.getNumSamples(); i += 960, ++n)
+        {
+            for (int h = 0; h < 2; ++h) { Audio b (4, 480); for (int c = 0; c < 4; ++c) b.copyFrom (c, 0, in, c, i + h * 480, 480); const auto t = cpuNow(); p.processBlock (b, midi); a += cpuNow() - t; }
+            const auto t = cpuNow(); dynamic_cast<ducks::DuckEditor&> (*e).refresh (0.02f); juce::Graphics g (im); g.addTransform (juce::AffineTransform::scale (2.0f)); g.reduceClipRegion (36, 117, 792, 225); e->paintEntireComponent (g, true); d += cpuNow() - t;
+        }
+        sound = std::min (sound, a / 4 * 100); picture = std::min (picture, d / n);
+    }
+    std::cout << "Klang: " << juce::String (sound, 2) << " %   Bild: " << juce::String (picture * 1000, 2) << " ms, " << juce::String (picture * 4000, 1) << " % bei 40 Bildern" << std::endl; return 0;
 }
 
 void spaceDuckTests()
@@ -442,6 +510,7 @@ void spaceDuckTests()
         const auto at = [&] (float hz) { return q.getDisplay().reductionDb[(size_t) (std::log (hz / DisplayData::minHz) / std::log (DisplayData::maxHz / DisplayData::minHz) * (DisplayData::numPoints - 1))].load(); };
         check (at (1000) > 12 && at (100) < 1 && out < 1e-6f, "Zaun sinkt allein durch den Sidechain, auch wenn die eigene Spur stumm ist", dB (at (1000)) + " bei 1 kHz, " + dB (at (100)) + " bei 100 Hz");
     }
+    newPartsTests();
     editorTests (*e, p.state, { { "Protect", ids::protect }, { "Auto Gain", ids::autoGain } });
 }
-int spaceDuckTool (const juce::StringArray& args) { return args[0] == "render" ? renderFiles (args) : screenshot (args); }
+int spaceDuckTool (const juce::StringArray& args) { return args[0] == "bench" ? bench() : args[0] == "render" ? renderFiles (args) : screenshot (args); }

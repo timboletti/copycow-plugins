@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_dsp/juce_dsp.h>
 #include "shared/LookAndFeel.h"
+#include "shared/MotionSwitch.h"
 #include "plugin/PluginProcessor.h"
 
 namespace spaceduck
@@ -18,6 +19,7 @@ public:
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
+    juce::String getTooltip() override;
 
     static constexpr int numPickets = 32;
     /** Absenkung in dB, bei der der Zaun ganz unten ist. Waechst mit Amount, damit auch kleine Bewegungen zu sehen sind. */
@@ -50,15 +52,4 @@ private:
     float dragStartHz = 0, dragStartLow = 0, dragStartHigh = 0;
 };
 
-class LevelMeter : public juce::Component
-{
-public:
-    LevelMeter (SpaceDuckProcessor& p, ducks::DuckLookAndFeel& l) : processor (p), look (l) {}
-    void update (float seconds);
-    void paint (juce::Graphics&) override;
-private:
-    SpaceDuckProcessor& processor;
-    ducks::DuckLookAndFeel& look;
-    float level = -90.0f, hold = -90.0f, holdAge = 0.0f;
-};
 }

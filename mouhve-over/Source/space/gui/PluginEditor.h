@@ -12,8 +12,8 @@ private:
 
     SpaceDuckProcessor& space;
     spaceduck::SpectrumDisplay display;
-    spaceduck::LevelMeter meter;
-    std::array<float, numLeds> ledLevel {};
+    ducks::Meter meter { look, { "SC", "L", "R" } };
+    ducks::MotionSwitch motion { state, look };
     float shownReduction = 0.0f;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceDuckEditor)
 };

@@ -5,6 +5,8 @@ Z=2
 exec(open('layouts.py').read())
 WHITE,BLACK,CREAM='#ffffff','#111111','#f6ecd0'
 LOOKS=(('metal',''),('wood','_holz'),('fur','_fell'))
+import os
+LOOKS=[l for l in LOOKS if os.path.exists(f'f_space{l[1]}_b.png')]      # nur, was schon gerendert ist
 PRE=sys.argv[1] if len(sys.argv)>1 else 'f'        # 'd' = Entwurf in halber Aufloesung
 def svg(p,w,col=None):
     t=open(p).read()
@@ -47,4 +49,4 @@ def build(name,title,sub,labels,cols,out):
         a=np.array(ims['b']); a[...,3]=np.array(m); a[a[...,3]==0]=0; Image.fromarray(a).save(o+'_on.png')
 G,M,K=28,25,22
 R=lambda y,xs,ts:[(x,y,t,s) for x,(t,s) in zip(xs,ts)]
-build('space','titel_space.svg','STOP FIGHTING START MIXING',R(L1,c5,(('AMOUNT',G),('ATTACK',G),('RELEASE',G),('LOW CUT',M),('HIGH CUT',M)))+R(L2,c5,(('MIX',K),('OUTPUT',K),('PROTECT',K),('AUTO GAIN',K),('ON',K))),(WHITE,WHITE,BLACK),'moove')
+build('space','titel_space.svg','STOP FIGHTING START MIXING',R(L1,top,(('AMOUNT',G),('ATTACK',G),('RELEASE',G),('LOW CUT',M),('HIGH CUT',M)))+R(L2,low,(('PROTECT',K),('MIX',K),('OUTPUT',K),('AUTO GAIN',K),('ON',K))),(WHITE,WHITE,BLACK),'moove')

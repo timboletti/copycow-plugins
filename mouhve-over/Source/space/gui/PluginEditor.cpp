@@ -12,43 +12,44 @@ SpaceDuckEditor::SpaceDuckEditor (SpaceDuckProcessor& p)
                                                 juce::ImageCache::getFromMemory (BinaryData::moove_wood_on_png, BinaryData::moove_wood_on_pngSize) },
                     DuckEditor::HousingImages { juce::ImageCache::getFromMemory (BinaryData::moove_fur_off_jpg, BinaryData::moove_fur_off_jpgSize),
                                                 juce::ImageCache::getFromMemory (BinaryData::moove_fur_on_png, BinaryData::moove_fur_on_pngSize) } },
-                  { 832, row2 }),
-      space (p), display (p, look), meter (p, look)
+                  { 824, row2 }, p.hood, p.history),
+      space (p), display (p, look)
 {
-    display.setBounds (0, headerHeight + 1, 846, readoutTop - headerHeight - 1);
-    meter.setBounds (852, headerHeight + 4, 20, readoutTop - headerHeight - 5);
+    display.setBounds (0, headerHeight + 1, 800, readoutTop - headerHeight - 1);
+    meter.setBounds (810, headerHeight + 7, 60, readoutTop - headerHeight - 9);
+    meter.setTooltip ("SC is the sidechain, L and R your track. Pink is what gets ducked away right now. Yellow is close to the limit");
+    motion.setBounds (800, 228, 72, 21);
+    motion.setTooltip ("Lets the fence stand still. The turquoise line keeps showing the ducking. The sound stays the same");
     getScreen().addAndMakeVisible (display);
     getScreen().addAndMakeVisible (meter);
+    getScreen().addAndMakeVisible (motion);
 
-    addKnob (ids::amount, "Amount", "How deep the main signal ducks, up to 30 dB", { 128, row1 }, large, 0, 0);
-    addKnob (ids::attack, "Attack", "How fast the ducking starts", { 304, row1 }, large, 1, 0);
-    addKnob (ids::release, "Release", "How fast the signal comes back", { 480, row1 }, large, 2, 0);
-    addKnob (ids::lowCut, "Low Cut", "No ducking below this frequency", { 656, row1 }, medium, 3, 0);
-    addKnob (ids::highCut, "High Cut", "No ducking above this frequency", { 832, row1 }, medium, 4, 0);
-    addKnob (ids::mix, "Mix", "Blend between ducked and untouched signal", { 128, row2 }, small, 0, 1);
-    addKnob (ids::output, "Output", "Output level", { 304, row2 }, small, 1, 1);
-    addToggle (ids::protect, "Protect", "Excludes a frequency range from ducking. Drag the range in the display", { 480, row2 }, 1);
-    addToggle (ids::autoGain, "Auto Gain", "Slowly makes up for the average level lost, up to 6 dB", { 656, row2 }, 1);
+    addKnob (ids::amount, "Amount", "How far your track steps back where it clashes with the sidechain. 100 % is up to 30 dB, 0 is off", { 120, row1 }, large, 0, 0);
+    addKnob (ids::attack, "Attack", "How fast your track makes room. Short for drums, longer if it sounds choppy", { 296, row1 }, large, 1, 0);
+    addKnob (ids::release, "Release", "How fast your track comes back. Short pumps, long stays smooth", { 472, row1 }, large, 2, 0);
+    addKnob (ids::lowCut, "Low Cut", "Everything below this stays untouched. All the way left is off", { 672, row1 }, medium, 3, 0);
+    addKnob (ids::highCut, "High Cut", "Everything above this stays untouched. All the way right is off", { 840, row1 }, medium, 4, 0);
+    addKnob (ids::mix, "Mix", "Left is your track untouched, right is fully ducked", { 368, row2 }, small, 0, 1);
+    addKnob (ids::output, "Output", "Loudness at the very end. Double-click sets it back to 0", { 520, row2 }, small, 1, 1);
+    addToggle (ids::protect, "Protect", "Up: a range you pick never ducks, like a voice. Drag the pink range in the display", { 136, row2 }, 1);
+    addToggle (ids::autoGain, "Auto Gain", "Up: slowly makes up for the loudness you lose, up to 6 dB", { 672, row2 }, 1);
+
+    addSign ("DUCKING", { 24, 408 });
+    addSign ("RANGE", { 576, 408 });
+    addSign ("SAFE", { 24, 620 });
+    addSign ("MASTER", { 256, 620 });
     update (0.0f);
 }
 
 void SpaceDuckEditor::update (float seconds)
 {
     display.update (seconds);
-    meter.update (seconds);
     auto& d = space.getDisplay();
     const auto now = isOn() ? d.maxReductionDb.load (std::memory_order_relaxed) : 0.0f;
     shownReduction = juce::jmax (now, shownReduction - 30.0f * seconds);
     setReduction (shownReduction > 0.05f ? "-" + juce::String (shownReduction, 1) + " dB" : juce::String ("0.0 dB"));
 
-    // Jede LED steht für ein Zwölftel des Frequenzbereichs, 10 dB leuchten voll
-    for (int i = 0; i < numLeds; ++i)
-    {
-        float deepest = 0.0f;
-        for (int k = i * DisplayData::numPoints / numLeds; k < (i + 1) * DisplayData::numPoints / numLeds; ++k)
-            deepest = juce::jmax (deepest, d.reductionDb[(size_t) k].load (std::memory_order_relaxed));
-        auto& l = ledLevel[(size_t) i];
-        l = juce::jmax (deepest / 10.0f, l - 5.0f * seconds);
-        setLed (i, l);
-    }
+    const auto sidechain = d.sidechainPeak.exchange (0.0f, std::memory_order_relaxed);
+    meter.push (0, sidechain, sidechain, seconds);
+    for (int c = 0; c < 2; ++c) meter.push (c + 1, space.levels.before[(size_t) c].exchange (0.0f), space.levels.after[(size_t) c].exchange (0.0f), seconds);
 }

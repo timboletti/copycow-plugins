@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0 (2026-12-30)
+
+### New
+
+- Move the mouse over the COPYCOW badge: underneath is a small circuit board with CLEAN, ANALOG, BARN FIND and a NOISE knob. CLEAN is the sound you know
+- Undo and redo arrows in the display. A preset is one step
+- Click a knob, then use the up and down keys. Hold Shift for finer steps. The knob you picked glows red
+- ANIM lets the fence stand still. The turquoise line keeps showing the ducking
+- Every control explains itself when you point at it
+
+### Changed
+
+- A level meter in the display replaces the row of lamps: the sidechain, left and right. Pink shows what gets ducked away
+- The preset arrows stay where they are, so you can click through without moving the mouse
+- The controls sit on their own plates now: DUCKING, RANGE, SAFE and MASTER
+
 ## 0.8.0 (2026-12-28)
 
 ### New

@@ -15,6 +15,15 @@ SpaceDuckProcessor::SpaceDuckProcessor()
 {
     bypassParameter = state.getParameter (spaceduck::ids::bypass);
     ducks::appearance::startWithLastLook (state.state, getName());
+    presets.onNameChange = [this] { history.poke(); };
+    history.attach (*this, {}, [this] { return juce::var (juce::Array<juce::var> { presets.currentName(), hood.mode.load(), hood.noise.load() }); },
+                    [this] (const juce::var& v)
+                    {
+                        const auto* a = v.getArray();
+                        if (a == nullptr || a->size() != 3) return;
+                        state.state.setProperty ("presetName", (*a)[0].toString(), nullptr);
+                        hood.mode = (int) (*a)[1]; hood.noise = (float) (*a)[2];
+                    });
 }
 
 bool SpaceDuckProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -31,6 +40,8 @@ void SpaceDuckProcessor::prepareToPlay (double sampleRate, int)
 {
     engine.setSettings (reader.read());
     engine.prepare (sampleRate);
+    hoodSound.prepare (sampleRate);
+    boardLowCut.prepare (sampleRate);
     setLatencySamples (engine.getLatencySamples());
 }
 
@@ -53,6 +64,8 @@ void SpaceDuckProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypass
     engine.setSettings (settings);
 
     auto main = getBusBuffer (buffer, false, 0);
+    const auto channels = juce::jmin (2, main.getNumChannels()), samples = buffer.getNumSamples();
+    levels.measure (levels.before, main, channels, samples);
     if (isSidechainConnected())
     {
         const auto sc = getBusBuffer (buffer, true, 1);
@@ -63,6 +76,21 @@ void SpaceDuckProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypass
     {
         engine.process (main.getArrayOfWritePointers(), main.getNumChannels(), nullptr, 0, buffer.getNumSamples());
     }
+
+    // Platine unter der Plakette. Das Leiern (wobble) bleibt weg, es würde das Timing um bis zu 18 ms verschieben
+    const auto mode = settings.bypass ? 0 : hood.mode.load (std::memory_order_relaxed);
+    const auto hiss = settings.bypass ? 0.0f : hood.noise.load (std::memory_order_relaxed);
+    if (channels > 0 && (mode != 0 || hiss > 0.0f || hoodSound.active() || boardLowCut.active()))
+        for (int i = 0; i < samples; i += 64)
+        {
+            const auto n = juce::jmin (64, samples - i);
+            auto* left = main.getWritePointer (0, i);
+            auto* right = channels > 1 ? main.getWritePointer (1, i) : nullptr;
+            hoodSound.begin (mode, hiss, n);
+            hoodSound.finish (left, right, n);
+            boardLowCut.process (left, right, n, mode != 0 || hiss > 0.0f || hoodSound.active());
+        }
+    levels.measure (levels.after, main, channels, samples);
 }
 
 void SpaceDuckProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&) { run (b, false); }
@@ -72,7 +100,12 @@ juce::AudioProcessorEditor* SpaceDuckProcessor::createEditor() { return new Spac
 
 void SpaceDuckProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
-    if (const auto xml = state.copyState().createXml()) copyXmlToBinary (*xml, dest);
+    if (const auto xml = state.copyState().createXml())
+    {
+        xml->setAttribute ("hoodMode", hood.mode.load());
+        xml->setAttribute ("hoodNoise", hood.noise.load());
+        copyXmlToBinary (*xml, dest);
+    }
 }
 
 void SpaceDuckProcessor::setStateInformation (const void* data, int size)
@@ -80,5 +113,8 @@ void SpaceDuckProcessor::setStateInformation (const void* data, int size)
     const auto xml = getXmlFromBinary (data, size);
     if (xml == nullptr || ! xml->hasTagName (state.state.getType())) return;
 
-    state.replaceState (juce::ValueTree::fromXml (*xml));
+    const auto saved = juce::ValueTree::fromXml (*xml);
+    state.replaceState (saved);
+    hood.load (saved);
+    history.reset();
 }

@@ -7,6 +7,7 @@ int failures = 0, checks = 0;
 // Zaehlt Allokationen des Audio-Threads. Alles laeuft hier in einem Thread.
 bool countAllocations = false;
 int allocations = 0;
+std::function<void()> beforePicture;
 void* operator new (std::size_t n)
 {
     if (countAllocations) ++allocations;
@@ -65,14 +66,15 @@ void editorTests (juce::AudioProcessorEditor& editor, juce::AudioProcessorValueT
         // Look und Groesse: stehen im Projekt, nicht in Parametern oder Presets
         namespace ap = ducks::appearance; auto& proc = state.processor; auto& tree = state.state;
         auto press = [&] (const juce::String& n) { for (auto* b : buttons) if (b->getName() == n) { b->onClick(); return true; } return false; };
-        const auto before = snapshot(); bool ok = ap::getLook (tree) == 1 && ap::getSize (tree) == 90 && editor.getWidth() == 864 && editor.getHeight() == 729;
+        auto tall = [] (int size) { return juce::roundToInt ((float) (ducks::DuckEditor::designHeight * size) * 0.01f); };
+        const auto before = snapshot(); bool ok = ap::getLook (tree) == 1 && ap::getSize (tree) == 90 && editor.getWidth() == 864 && editor.getHeight() == tall (90);
         for (int n : { 2, 3, 1, 3 }) { ok &= press ("Look " + juce::String (n)) && ap::getLook (tree) == n; device.refresh (0.1f); device.refresh (1.0f); }
         check (ok && changed (before).isEmpty(), "Oeffnet mit 90 %. LOOKS 1 2 3 schaltet das Aussehen und keinen Parameter");
         ok = false; for (auto* c : editor.getChildComponent (0)->getChildren()) if (auto* t = dynamic_cast<juce::TooltipClient*> (c); t != nullptr && c->getName() == "Badge") ok = t->getTooltip().startsWith (proc.getName() + " ") && c->isVisible();
         check (ok, "Plakette zeigt Name und Version");
-        ok = press ("Smaller") && ap::getSize (tree) == 80 && editor.getWidth() == 768 && editor.getHeight() == 648;
+        ok = press ("Smaller") && ap::getSize (tree) == 80 && editor.getWidth() == 768 && editor.getHeight() == tall (80);
         for (int k = 0; k < 9; ++k) press ("Smaller");
-        ok &= ap::getSize (tree) == 50 && editor.getWidth() == 480; press ("Size"); ok &= ap::getSize (tree) == 90 && editor.getHeight() == 729; press ("Larger"); ok &= ap::getSize (tree) == 100 && editor.getHeight() == 810;
+        ok &= ap::getSize (tree) == 50 && editor.getWidth() == 480; press ("Size"); ok &= ap::getSize (tree) == 90 && editor.getHeight() == tall (90); press ("Larger"); ok &= ap::getSize (tree) == 100 && editor.getHeight() == tall (100);
         for (int k = 0; k < 9; ++k) press ("Larger");
         const auto largest = ap::getSize (tree); press ("Size"); press ("Smaller");
         check (ok && changed (before).isEmpty(), "SIZE geht in Stufen, Klick auf SIZE stellt 90 % ein", "groesste Stufe auf diesem Bildschirm " + juce::String (largest) + " %");
@@ -143,12 +145,17 @@ void writeSnapshot (juce::AudioProcessorEditor& e, const juce::StringArray& args
 {
     auto press = [&] (const juce::String& n) { for (auto* c : e.getChildComponent (0)->getChildren()) if (c->getName() == n) dynamic_cast<juce::Button*> (c)->onClick(); };
     if (args.contains ("--cuts")) for (auto* c : e.getChildComponent (0)->getChildren()) for (auto* k : c->getChildren()) if (k->getName() == "View") dynamic_cast<juce::Button*> (k)->onClick();
+    if (args.contains ("--still")) for (auto* c : e.getChildComponent (0)->getChildren()) for (auto* k : c->getChildren()) if (k->getName() == "Anim") dynamic_cast<juce::Button*> (k)->onClick();
+    if (args.contains ("--key")) { std::vector<juce::Slider*> dials; collect (e, dials); dynamic_cast<copycow::ArrowTarget*> (dials[0])->arrowOn = true; }
+    std::vector<copycow::Hood*> boards; collect (e, boards);
+    if (args.contains ("--board")) { boards[0]->open(); boards[0]->setMode (1); boards[0]->setNoise (0.4f); }
     if (args.contains ("--full")) press ("Larger");       // 100 % statt 90 %
     if (args.contains ("--wood")) press ("Look 2");
     if (args.contains ("--fur")) press ("Look 3");
     for (int i = 0; i < 2; ++i) dynamic_cast<ducks::DuckEditor&> (e).refresh (args.contains ("--fade") ? 0.075f : 1.0f);
     if (args.contains ("--small")) e.setSize (e.getWidth() * 6 / 10, e.getHeight() * 6 / 10);
     for (int i = 0; i < 20; ++i) dynamic_cast<ducks::DuckEditor&> (e).refresh (args.contains ("--off") ? 0.025f : 0.0f);
+    if (beforePicture) beforePicture();
     if (args.contains ("--menu"))
     {
         std::vector<juce::Button*> all; collect (e, all);

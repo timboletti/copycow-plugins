@@ -108,7 +108,8 @@ void SpectrumDisplay::paint (Graphics& g)
     // --- Zaun: Querlatten, davor 32 Latten über den ganzen Frequenzbereich
     const auto redPath = curve (red, redY);
     const auto step = r.getWidth() / (float) numPickets;
-    auto redAt = [&] (float x) { return red[(size_t) jlimit (0, (int) red.size() - 1, roundToInt ((x - r.getX()) / r.getWidth() * (float) (red.size() - 1)))]; };
+    const bool moving = ducks::MotionSwitch::moves (processor.state);      // aus: der Zaun steht still, die Linie zeigt weiter die Absenkung
+    auto redAt = [&] (float x) { return ! moving ? 0.0f : red[(size_t) jlimit (0, (int) red.size() - 1, roundToInt ((x - r.getX()) / r.getWidth() * (float) (red.size() - 1)))]; };
     auto tipAt = [&] (float x) { return redY (redAt (x)) + 8.0f; };
     for (auto share : { 0.36f, 0.74f })
     {
@@ -291,30 +292,18 @@ void SpectrumDisplay::mouseUp (const MouseEvent&)
     repaint();
 }
 
-void LevelMeter::update (float seconds)
+String SpectrumDisplay::getTooltip()
 {
-    const auto peak = processor.getDisplay().sidechainPeak.exchange (0.0f, std::memory_order_relaxed);
-    const auto db = Decibels::gainToDecibels (peak, -90.0f);
-    level = jmax (db, level - 40.0f * seconds);
-    holdAge += seconds;
-    if (db >= hold) { hold = db; holdAge = 0.0f; }
-    else if (holdAge > 1.2f) hold = jmax (level, hold - 30.0f * seconds);
-    repaint();
-}
-
-void LevelMeter::paint (Graphics& g)
-{
-    auto r = getLocalBounds().toFloat();
-    const auto label = r.removeFromBottom (18.0f);
-    auto y = [&] (float db) { return jmap (jlimit (-60.0f, 6.0f, db), -60.0f, 6.0f, r.getBottom(), r.getY()); };
-    g.setColour (colours::barDark.withAlpha (0.55f));
-    g.fillRect (r);
-    g.setColour (colours::value.withAlpha (0.8f));
-    g.fillRect (r.withTop (y (jmin (level, 0.0f))));
-    if (level > 0.0f) { g.setColour (colours::hot); g.fillRect (r.withTop (y (level)).withBottom (y (0.0f))); }
-    if (hold > -59.0f) { g.setColour (colours::point); g.fillRect (r.getX(), y (hold), r.getWidth(), 2.0f); }
-    g.setColour (colours::label);
-    g.setFont (look.font (16.0f));
-    g.drawText ("SC", label, Justification::centred, false);
+    if (drag != none) return {};
+    switch (handleAt (getMouseXYRelative().toFloat()))
+    {
+        case low:         return "LOW CUT: everything left of this line stays untouched. Drag it";
+        case high:        return "HIGH CUT: everything right of this line stays untouched. Drag it";
+        case protectLow:
+        case protectHigh: return "PROTECT: edge of the range that never ducks. Drag it";
+        case protectBody: return "PROTECT: this range never ducks. Drag it sideways to move it";
+        case none:        break;
+    }
+    return "Thin bright line: the sidechain. Turquoise and the fence sink where your track makes room for it";
 }
 }

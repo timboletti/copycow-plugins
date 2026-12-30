@@ -21,6 +21,7 @@ public:
 
     // Optional: Daten, die keine Parameter sind
     std::function<juce::String()> getExtra;
+    std::function<void()> onNameChange;      // auch wenn ein Preset sonst nichts ändert
     std::function<void (const juce::String&)> setExtra;
 
     juce::StringArray factoryNames() const;
