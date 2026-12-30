@@ -212,7 +212,7 @@ MooEditor::~MooEditor() { stopTimer(); }
 void MooEditor::button (Rectangle<int> r, const String& n, std::function<void()> f) { addPress (r, n, std::move (f), tipFor (n)); }
 void MooEditor::setZone (int z) { proc.setParam ("twist", (float) z / 3); proc.dirty = true; say ("TWIST", kZones[z]); }
 // Lampen ueber SPEED: ein Klick dreht die Richtung um oder haelt an
-void MooEditor::setWay (int i) { const float v = proc.value ("speed"), far = std::abs (v - 0.5f) < 0.02f ? 0.12f : std::abs (v - 0.5f); proc.setParam ("speed", i == 1 ? 0.5f : i == 0 ? 0.5f - far : 0.5f + far); proc.dirty = true; say ("SPEED", speedText (mooProc.settings(), mooProc.bpmNow.load())); }
+void MooEditor::setWay (int i) { const float v = proc.value ("speed"), away = std::abs (v - 0.5f) < 0.02f ? 0.12f : std::abs (v - 0.5f); proc.setParam ("speed", i == 1 ? 0.5f : i == 0 ? 0.5f - away : 0.5f + away); proc.dirty = true; say ("SPEED", speedText (mooProc.settings(), mooProc.bpmNow.load())); }
 float MooEditor::zoneLight (int i) const { return jlimit (0.0f, 1.0f, 1 - std::abs (proc.value ("twist") * 3 - (float) i)); }
 int MooEditor::lights() const { int l = 0; for (int i = 0; i < 4; ++i) l = l * 12 + roundToInt (zoneLight (i) * 10); for (auto* id : { "sync", "on" }) l = l * 2 + (proc.value (id) > 0.5f ? 1 : 0); return l; }
 String MooEditor::knobText (int i) const

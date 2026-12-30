@@ -124,11 +124,11 @@ public:
 
 private:
     struct Chan { std::array<double, 8> z {}, a {}; Hilbert::State h; Tape comb, loop, space; double ph = 0, inc = 0, d = 0, f0 = -1, open = -1, lp = 0, dcX = 0, dcY = 0, outX = 0, outY = 0; };
-    struct Smooth { double twist = 0, hz = 0, most = 5, fb = 0, wide = 0, note = 60, far = 0.31, still = 0, follow = 0, wob = 0, dep = 0, drunk = 0, stoned = 0, spaced = 0; };
+    struct Smooth { double twist = 0, hz = 0, most = 5, fb = 0, wide = 0, note = 60, away = 0.31, still = 0, follow = 0, wob = 0, dep = 0, drunk = 0, stoned = 0, spaced = 0; };
 
     void want (const Settings& s, double bpm, double beat, bool playing, int n)
     {
-        goal.twist = zone (s); goal.hz = shiftHz (s, bpm); goal.most = shiftMost (s); goal.fb = s.v[Feedback]; goal.wide = s.v[Wide]; goal.note = noteOf (s); goal.far = spacedSeconds (s, bpm); goal.still = swing (s) == 0 ? 1 : 0; goal.follow = s.v[Follow]; goal.wob = wanderHz (s, bpm); goal.dep = wanderDepth (s);
+        goal.twist = zone (s); goal.hz = shiftHz (s, bpm); goal.most = shiftMost (s); goal.fb = s.v[Feedback]; goal.wide = s.v[Wide]; goal.note = noteOf (s); goal.away = spacedSeconds (s, bpm); goal.still = swing (s) == 0 ? 1 : 0; goal.follow = s.v[Follow]; goal.wob = wanderHz (s, bpm); goal.dep = wanderDepth (s);
         goal.drunk = s.v[Drunk]; goal.stoned = s.v[Stoned]; goal.spaced = s.v[Spaced]; mixGoal = s.on ? s.v[Mix] : 0; ringGoal = (1 + 0.35 * cow::clamp (goal.twist - 2, 0, 1)) * std::pow (1 - std::pow (goal.fb * 0.92, 2), 0.25);   // viel Rueckkopplung wird sonst zu laut
         if (fresh) { now = goal; mix = mixGoal; ringGain = ringGoal; fresh = false; }
         // Im Takt und beim Abspielen haengen langsame Umlaeufe an der Songposition: dieselbe Stelle klingt jedes Mal gleich
@@ -138,7 +138,7 @@ private:
     void coef()   // alle 16 Samples
     {
         const double fast = 1 - std::exp (-16 / (0.012 * sr)), slow = 1 - std::exp (-16 / (0.06 * sr)); auto go = [] (double& a, double b, double k) { a += (b - a) * k; if (std::abs (b - a) < 1.0e-9) a = b; };
-        go (now.twist, goal.twist, fast); go (now.hz, goal.hz, fast); go (now.most, goal.most, fast); go (now.fb, goal.fb, fast); go (now.wide, goal.wide, fast); go (now.note, goal.note, fast); go (now.far, goal.far, slow); go (now.still, goal.still, slow); go (now.follow, goal.follow, fast); go (now.wob, goal.wob, fast); go (now.dep, goal.dep, fast); go (now.drunk, goal.drunk, slow); go (now.stoned, goal.stoned, slow); go (now.spaced, goal.spaced, slow);
+        go (now.twist, goal.twist, fast); go (now.hz, goal.hz, fast); go (now.most, goal.most, fast); go (now.fb, goal.fb, fast); go (now.wide, goal.wide, fast); go (now.note, goal.note, fast); go (now.away, goal.away, slow); go (now.still, goal.still, slow); go (now.follow, goal.follow, fast); go (now.wob, goal.wob, fast); go (now.dep, goal.dep, fast); go (now.drunk, goal.drunk, slow); go (now.stoned, goal.stoned, slow); go (now.spaced, goal.spaced, slow);
         const double T = now.twist, u = std::min (1.0, T), dl = T < 1 ? T : std::max (0.0, 2 - T), sh = cow::clamp (T - 1, 0, 1), rg = std::max (0.0, T - 2), tone = 440 * std::pow (2.0, (now.note - 69) / 12); t += 16 / sr; q = 1 - rg; warm = 1 - sh;
         hold = now.still * q; fb = now.fb * 0.945 * (1 - now.spaced * 0.3);
         // STONED haengt immer wieder fest, wird dumpfer, und bei RING sackt der Ton ab
@@ -168,7 +168,7 @@ private:
             const size_t lanes = split ? 3 : 2;
             for (size_t i = 0; i < lanes; ++i)
             {
-                auto& c = ch[i]; double v = x[i][k]; if (fb > 1.0e-6) v += fb * std::tanh (c.loop.read (ld - 1) * 1.5) / 1.5; if (now.spaced > 1.0e-4) v += now.spaced * 0.62 * std::tanh (ch[i ? 0 : 1].space.read (now.far * sr * (i ? 1.5 : 1)));   // SPACED OUT: springt auf die andere Seite und laeuft neu durch
+                auto& c = ch[i]; double v = x[i][k]; if (fb > 1.0e-6) v += fb * std::tanh (c.loop.read (ld - 1) * 1.5) / 1.5; if (now.spaced > 1.0e-4) v += now.spaced * 0.62 * std::tanh (ch[i ? 0 : 1].space.read (now.away * sr * (i ? 1.5 : 1)));   // SPACED OUT: springt auf die andere Seite und laeuft neu durch
                 v = tube (v, warm); for (size_t j = 0; j < 8; ++j) { const double y = c.a[j] * v + c.z[j]; c.z[j] = v - c.a[j] * y; v = j & 1 ? soft (y) : y; }
                 c.comb.put (v); if (c.d > 1.0e-6) v = c.comb.read (c.d);
                 double I, Q; hil.tick (c.h, v, I, Q); c.ph += c.inc; c.ph -= std::floor (c.ph); double si, co; turn (c.ph, si, co); const double y1 = I * co + q * Q * si, y = y1 + (v - y1) * hold; c.lp += (y - c.lp) * lk;
