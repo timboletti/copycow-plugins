@@ -9,3 +9,4 @@ electric-cowbell msvc
 cowa-bongo clang
 rump-shot msvc
 hay-hat msvc
+buck-it msvc
