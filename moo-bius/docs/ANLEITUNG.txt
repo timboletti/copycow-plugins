@@ -1,8 +1,8 @@
-COPYCOW MOO-BIUS 1.4.0
+COPYCOW MOO-BIUS 1.5.0
 What goes around cows around
 
 INSTALLIEREN
-"CC MOO-BIUS 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOO-BIUS 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 im Effekt-Slot unter Audio Units, COPYCOW. Auf einer Monospur in Logic "Mono->Stereo"
 waehlen, sonst bleibt es mono. TUNE mit MIDI-Noten spielen geht nur in der VST3.
@@ -17,7 +17,8 @@ Bleibt die Maus kurz auf einem Regler, Taster oder im Display stehen, erscheint 
 DIE HAUPTREGLER
 TWIST      Drehschalter: PHASE, FLANGE, SHIFT, RING. Ein Klick springt weiter, Ziehen rastet,
            mit Shift gezogen geht es stufenlos dazwischen
-SPEED      Mitte steht still, rechts steigt es, links faellt es.
+SPEED      Mitte steht still, rechts steigt es, links faellt es. Der Lampenkranz zeigt, wie weit
+           und wohin, darin wandert je Umlauf ein heller Punkt nach aussen
            Bei SHIFT ist das die Verschiebung, bei RING wandert damit der Ton
 FEEDBACK   von dezent bis singend
 MIX        Anteil des Effekts. PHASE und FLANGE sind in der Mitte am staerksten
@@ -36,13 +37,20 @@ SPACED OUT Wiederholungen springen auf die andere Seite und laufen neu durch den
 
 SCHALTER UND TASTER
 PHASE, FLANGE, SHIFT, RING   ein Klick auf Lampe oder Name springt direkt dorthin
-DOWN, STILL, UP   Lampen ueber SPEED, blinken einmal je Umlauf. Ein Klick dreht die
-           Richtung um oder haelt an
+DOWN, STILL, UP   am Kranz um SPEED. Ein Klick dreht die Richtung um oder haelt an
 SYNC       SPEED und die Wiederholungen von SPACED OUT im Takt des Songs
 RANDOM     neuer Sound
 ON         Effekt an und aus
 
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine.
+CLEAN      wie bisher
+ANALOG     waermer und nicht ganz gleichmaessig
+BARN FIND  leiert, verstimmt sich und klingt dumpf
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt
+
 IM DISPLAY
+Die zwei Pfeile rechts oben nehmen die letzte Aenderung zurueck und bringen sie wieder.
 Quer ziehen dreht TWIST, hoch und runter ziehen dreht SPEED.
 Ein Klick auf einen der vier Namen springt in die Zone.
 Rechts stehen die wandernden Kerben, ab SHIFT die verschobenen Toene.
@@ -67,12 +75,15 @@ MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade rechts auf. Acht Modulatoren bewegen die Regler von selbst.
 Die Kurve zeigt matt die ganze Form und hell das, was am Regler ankommt.
 MAP anklicken, dann einen Regler. Mit Shift kommen weitere dazu, Esc bricht ab.
+Weiss ist, was der Modulator schon bewegt. Ein Klick darauf laesst es wieder los.
+Das kleine X neben MAP leert nur diesen Modulator, CLEAR unten alle acht.
 Auch RATE und DEPTH aller acht Modulatoren in der Schublade lassen sich so bewegen.
 Ein Klick auf die Zeit oeffnet die Liste mit 30 Notenwerten, GRID zeigt alles in einer Tabelle.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
 Der Schieber neben DEPTH verstaerkt den Modulator bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Einen Regler anklicken, dann leuchtet er und geht auch mit den Pfeiltasten hoch und runter, mit Shift feiner.
 
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.

@@ -16,8 +16,10 @@ private:
     juce::String knobText (int) const override;
     void tickPanel() override;
     void button (juce::Rectangle<int>, const juce::String& name, std::function<void()>);
-    float zoneLight (int) const; void setWay (int);
-    MooProcessor& mooProc; std::unique_ptr<Meter> meter; float way[3] {}, lap = 0;   // way: die Lampen DOWN, STILL, UP
+    float zoneLight (int) const; void setWay (int); void tickRing (const moo::Settings&);
+    MooProcessor& mooProc; std::unique_ptr<Meter> meter; float lap = 0;
 public:
+    static constexpr int kRing = 15; std::array<float, kRing> ring {};   // der Lampenkranz um SPEED, 7 ist STILL
+    copycow::Hood hood;            // Platine unter der Plakette
     copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };

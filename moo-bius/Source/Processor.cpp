@@ -15,11 +15,13 @@ MooProcessor::MooProcessor() : CowProcessor (makeLayout(), "MOOBIUS", own())
 {
     for (int k = 0; k < kKnobs; ++k) p.knob[(size_t) k] = apvts.getRawParameterValue (knobId (k)); auto raw = [this] (const char* id) { return apvts.getRawParameterValue (id); };
     p.sync = raw ("sync"); p.on = raw ("on"); loadPreset (0);
+    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }); },
+                    [this] (const var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 5) { presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
 }
 Settings MooProcessor::settings (const float* o) const
 {
     Settings s; for (size_t k = 0; k < kKnobs; ++k) s.v[k] = jlimit (0.0f, 1.0f, p.knob[k]->load() + (o ? o[k] : 0.0f)); auto on = [] (const std::atomic<float>* a) { return a->load() > 0.5f; };
-    s.sync = on (p.sync); s.on = on (p.on);
+    s.sync = on (p.sync); s.on = on (p.on); s.hood = hood.mode.load (std::memory_order_relaxed); s.noise = hood.noise.load (std::memory_order_relaxed);
     if (const int k = playedNote(); k >= 0) { s.key = k; s.bend = bend.load() + (o ? o[Tune] * (kHighest - kLowest) : 0.0f); } return s;
 }
 void MooProcessor::midiEvent (const MidiMessage& m)

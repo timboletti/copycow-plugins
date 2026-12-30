@@ -1,6 +1,8 @@
 #pragma once
 #include "CowCore.h"
 #include "Engine.h"
+#include "history.h"
+#include "hood.h"
 
 class MooProcessor : public CowProcessor
 {
@@ -29,9 +31,13 @@ public:
     void randomise() override;
     bool calmTarget (int t) const override { return t == moo::Mix || t == moo::Feedback || t >= moo::Drunk; }
     void convert (juce::ValueTree&) override;
+    void saveExtra (juce::ValueTree& t) const override { hood.save (t); }
+    void loadExtra (const juce::ValueTree& t) override { hood.load (t); }
+    void setStateInformation (const void* d, int n) override { CowProcessor::setStateInformation (d, n); history.reset(); }
     juce::AudioProcessorEditor* createEditor() override;
 
     moo::Engine engine; std::atomic<double> bpmNow { 120 };
+    copycow::HoodState hood; copycow::History history;   // Platine unter der Plakette, UNDO und REDO
 private:
     struct { std::array<std::atomic<float>*, moo::kKnobs> knob; std::atomic<float>*sync, *on; } p;
     std::atomic<int> key { -1 }; std::atomic<float> playedAt { -1 }, bend { 0 };   // playedAt: Stellung von TUNE, als die Note kam
