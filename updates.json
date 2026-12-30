@@ -2036,8 +2036,20 @@
    ]
   },
   "hay-hat": {
-   "version": "1.3.1",
+   "version": "1.3.3",
    "changes": [
+    {
+     "version": "1.3.3",
+     "changed": [
+      "The low end of BARN FIND, ANALOG and NOISE fades out more gently, so they sound fuller. Still no rumble"
+     ]
+    },
+    {
+     "version": "1.3.2",
+     "fixed": [
+      "BARN FIND, ANALOG and NOISE no longer add low rumble. Everything that leaves HAY-HAT stays above about 1000 Hz now"
+     ]
+    },
     {
      "version": "1.3.1",
      "changed": [
@@ -2256,8 +2268,25 @@
    ]
   },
   "rump-shot": {
-   "version": "1.0.0",
+   "version": "1.0.1",
    "changes": [
+    {
+     "version": "1.0.1",
+     "new": [
+      "Move the mouse over the COPYCOW badge: underneath is a small circuit board with CLEAN, ANALOG and BARN FIND, plus a NOISE knob. BARN FIND wobbles the pitch, but every hit stays on time",
+      "All eighteen claps in one menu, SYNTH on the left, HUMAN on the right"
+     ],
+     "changed": [
+      "SYNC is now LOOSE and turns the natural way: far left all hands hit at once, to the right they fall apart",
+      "The clap DECAY gets much shorter, and most presets with it",
+      "FLAT and FINGERS are warmer and hiss less",
+      "Nothing plays by itself any more while your song is running",
+      "Cmd+Z always belongs to your DAW now. UNDO and REDO are the two arrows in the display, now easier to see",
+      "About a fifth less CPU",
+      "Presets are closer in loudness, the big crowds are no longer too quiet",
+      "Projects from 1.0.0 are converted when you open them"
+     ]
+    },
     {
      "version": "1.0.0",
      "new": [
