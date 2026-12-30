@@ -56,19 +56,23 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
     P eqHandle (int i) const { return { fx (i == 0 ? 46 : i == 1 ? s.midHz : 9500), ey (i == 0 ? s.low : i == 1 ? s.mid : s.high) }; }
     Colour col() const { return circuitColour[s.circuit]; }
     static constexpr float chipY = 221;
-    static Rectangle<float> keysChip() { return { 372, chipY, 54, 23 }; } static Rectangle<float> dragChip() { return { 440, chipY, 88, 23 }; } static Rectangle<float> hqChip() { return { END - 40, 9, 40, 23 }; } static Rectangle<float> cowChip() { return { 8, 219, 76, 26 }; } static Rectangle<float> eqChip() { return { EX, 9, 40, 23 }; }
+    static Rectangle<float> keysChip() { return { 372, chipY, 54, 23 }; } static Rectangle<float> dragChip() { return { 440, chipY, 88, 23 }; } static Rectangle<float> hqChip() { return { END - 106, 9, 106, 23 }; } static Rectangle<float> cowChip() { return { 8, 219, 76, 26 }; } static Rectangle<float> eqChip() { return { EX, 9, 40, 23 }; }
 
     //==========================================================================
-    void tick() override
+    bool tick() override
     {
         const double ms = Time::getMillisecondCounterHiRes(), dt = jlimit (0.0, .1, (ms - lastMs) / 1000); lastMs = ms; time += (float) dt; age += dt; s = proc.settings(); note = proc.shownNote(); const float want = proc.cow ? 1.0f : 0.0f; if (std::abs (inside - want) > .001f) { inside = want > inside ? jmin (want, inside + (float) dt * 2.4f) : jmax (want, inside - (float) dt * 2.4f); layout(); }
         if (const int h = proc.hits.load(); h != seen) { seen = h; age = 0; } String sig; for (auto v : s.v) sig << String (v, 4) << ","; sig << s.circuit << "," << String (note, 2);
         if (sig != drawnFor && ms - waveMs > 60) { waveMs = ms; drawnFor = sig; wave(); } spectrum();
-        const auto m = getMouseXYRelative().toFloat(); setTooltip (browser ? String() : tipAt (m)); setMouseCursor (dragChip().contains (m) ? MouseCursor::DraggingHandCursor : MouseCursor::PointingHandCursor);
+        const auto m = getMouseXYRelative().toFloat(); setTooltip (browser ? String() : tipAt (m)); setMouseCursor (dragChip().contains (m) ? MouseCursor::DraggingHandCursor : MouseCursor::PointingHandCursor); over = browser ? -1 : isMouseOver() ? turnAt (m) : -1;
+        // Nur neu zeichnen, wenn sich etwas bewegt: nach einem Schlag jedes Bild, die ruhig stehende Kuh halb so oft, sonst nur bei Aenderungen
+        bool move = age < 2.6 || (proc.cow && age < 4) || std::abs (inside - want) > .0001f || Time::getMillisecondCounter() < msgUntil + 100 || grab >= 0; for (auto b : bars) move = move || b > 0;
+        String key; key << sig << s.low << "," << s.mid << "," << s.midHz << "," << s.high << (s.eq ? "e" : "") << (s.hq ? "h" : "") << (proc.keysOn() ? "k" : "") << over << (proc.history.canUndo() ? "u" : "") << (proc.history.canRedo() ? "r" : "") << proc.presetName << (proc.dirty ? "*" : "") << (browser ? "b" : "") << waveMs; if (key != painted) { painted = key; move = true; }
+        return move || (proc.cow && ! browser && (++frames & 1) == 0);
     }
     String tipAt (P p) const
     {
-        if (keysChip().contains (p)) return "Your notes set the pitch, overlapping notes glide. Off: every note plays TUNE"; if (dragChip().contains (p)) return "Drag this kick into your project as a 24 bit WAV"; if (hqChip().contains (p)) return "8 times oversampling for the cleanest highs, 4 times when off to save CPU. WAV files always get 16"; if (eqChip().contains (p)) return "Equalizer on or off";
+        if (keysChip().contains (p)) return "Your notes set the pitch, overlapping notes glide. Off: every note plays TUNE"; if (dragChip().contains (p)) return "Drag this kick into your project as a 24 bit WAV"; if (hqChip().contains (p)) return "Quality. WHOLE is the normal sound, CREAM has the finest highs and needs more CPU. WAV files are always finer than both"; if (const int k = turnAt (p); k >= 0) return k ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (eqChip().contains (p)) return "Equalizer on or off";
         if (cowChip().contains (p)) return "Sends the cow out, or back in. The wave gets the space"; if (p.y < 36) return {}; if (proc.cow && p.x < 222) return "Kick it"; if (p.x > GX && p.x < END && p.y < 214) return p.getDistanceFrom (handle (0)) < p.getDistanceFrom (handle (1)) ? "Drag the left point: SNAP and SWEEP. Click to kick" : "Drag the right point: DECAY and TUNE. Click to kick"; if (p.x > EX) return "Drag the points, double click resets"; return {};
     }
     void wave()
@@ -96,12 +100,12 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
         Path area; for (int i = 0; i <= N; ++i) { const P q (GX + GW * (float) i / N, 122 - high[i] * 74); if (i) area.lineTo (q); else area.startNewSubPath (q); } for (int i = N; i >= 0; --i) area.lineTo (GX + GW * (float) i / N, 122 - low[i] * 74); area.closeSubPath(); g.setColour (c.withAlpha (.26f)); g.fillPath (area);
         if (age < 2) { Graphics::ScopedSaveState save (g); g.reduceClipRegion ((int) GX, 34, jmax (0, (int) (tx (age) - GX)), 186); g.setColour (c.withAlpha (.45f * jlimit (0.0f, 1.0f, 1.4f - (float) age * 1.6f))); g.fillPath (area); }
         const double end = ends(); { Path p; bool first = true; for (float x = GX; x <= tx (end); x += 1.5f) { const P q (x, jmax (38.0f, ny (semis (xt (x))))); if (first) p.startNewSubPath (q); else p.lineTo (q); first = false; } g.setColour (cream); line (g, p, 3.5f); } for (int i = 0; i < 2; ++i) dot (g, handle (i));
-        text (g, msText (end), END, 238, dim, 19, 2); chip (g, keysChip(), "KEYS", proc.keysOn(), dim, 20); chip (g, dragChip(), "DRAG WAV", false, cream, 19); chip (g, hqChip(), "HQ", proc.value ("hq") > .5f, dim, 20);
+        text (g, msText (end), END, 238, dim, 19, 2); chip (g, keysChip(), "KEYS", proc.keysOn(), dim, 20); chip (g, dragChip(), "DRAG WAV", false, cream, 19); { const bool fine = proc.value ("hq") > .5f; const auto k = hqChip(); text (g, "QUALITY", k.getX(), 27, dim, 17); text (g, fine ? "CREAM" : "WHOLE", k.getRight(), 28, fine ? c : cream, 22, 2); }
         // EQ
         g.setColour (Colour (0xff3b2f78)); g.fillRect (EX, 121.0f, EW, 2.0f); { Path p; p.startNewSubPath (EX, 206); for (int i = 0; i < B; ++i) p.lineTo (EX + (float) i * 3, 206 - bars[i]); p.lineTo (EX + EW, 206); p.closeSubPath(); g.setColour (c.withAlpha (.22f)); g.fillPath (p); }
         { Tone t; t.set (s, 384000); Path p; for (int i = 0; i <= (int) EW / 2; ++i) { const float x = EX + (float) i * 2; const P q (x, jlimit (38.0f, 206.0f, ey (t.dB (xf (x), 384000)))); if (i) p.lineTo (q); else p.startNewSubPath (q); } g.setColour (s.eq ? c : frame); line (g, p, 3.5f); }
         const float gains[3] = { s.low, s.mid, s.high }; for (int i = 0; i < 3; ++i) { const auto p = eqHandle (i); if (s.eq) dot (g, p); else { g.setColour (cream.withAlpha (.45f)); g.drawEllipse (Rectangle<float> (14, 14).withCentre (p), 3.5f); } text (g, eqNames[i], p.x, 238, s.eq && std::abs (gains[i]) > .05f ? cream : dim, 19, 1); }
-        chip (g, eqChip(), "EQ", s.eq, dim, 20); header (g, EX + EW, "TUNE " + tell (s, Tune, note));
+        chip (g, eqChip(), "EQ", s.eq, dim, 20); header (g, turnX - 20, over >= 0 ? String() : "TUNE " + tell (s, Tune, note)); turns (g); if (over >= 0 && Time::getMillisecondCounter() >= msgUntil) text (g, over ? "REDO" : "UNDO", turnX - 20, 28, (over ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (.45f), 24, 2);
     }
 
     // Kuh von der Seite, nur ein Ausschnitt: Bauch, Vorderbein und das Hinterbein, das auf jeden Schlag nach unten tritt.
@@ -143,7 +147,7 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
     //==========================================================================
     void clickMain (const MouseEvent& e) override
     {
-        const auto p = e.position; grab = -1; if (keysChip().contains (p)) { ed.toggle ("keys", "KEYS", "ON", "OFF"); return; } if (cowChip().contains (p)) { ed.showCow (! proc.cow); return; } if (hqChip().contains (p)) { ed.toggle ("hq", "HQ", "8X", "4X"); return; } if (eqChip().contains (p)) { ed.toggle ("eqOn", "EQ", "ON", "OFF"); return; } if (dragChip().contains (p)) { grab = 9; message ("DRAG WAV", "TO A TRACK"); return; }
+        const auto p = e.position; grab = -1; if (const int k = turnAt (p); k >= 0) { turn (k); return; } if (keysChip().contains (p)) { ed.toggle ("keys", "KEYS", "ON", "OFF"); return; } if (cowChip().contains (p)) { ed.showCow (! proc.cow); return; } if (hqChip().contains (p)) { ed.toggle ("hq", proc.value ("hq") < .5f ? "CREAM" : "WHOLE", "FINEST, MORE CPU", "NORMAL SOUND"); return; } if (eqChip().contains (p)) { ed.toggle ("eqOn", "EQ", "ON", "OFF"); return; } if (dragChip().contains (p)) { grab = 9; message ("DRAG WAV", "TO A TRACK"); return; }
         moved = false; if (p.y < 36) return; if (proc.cow && p.x < 220) { proc.hit(); return; }
         if (p.x > EX - 16) { if (! s.eq) { proc.setParam ("eqOn", 1); s.eq = true; } int b = 0; auto far = [&] (int i) { const auto q = eqHandle (i); return std::hypot (q.x - p.x, (q.y - p.y) * .5f); }; for (int i = 1; i < 3; ++i) if (far (i) < far (b)) b = i; grab = 2 + b; begin (0, eqIds[b]); if (b == 1) begin (1, "eqMidHz"); from = s; sayEq (b); return; }
         if (p.x > GX - 10 && p.x < END + 8 && p.y < 216) { auto far = [&] (int i) { const auto q = handle (i); return std::hypot (q.x - p.x, (q.y - p.y) * .6f); }; grab = far (0) < far (1) ? 0 : 1; begin (0, grab ? "decay" : "snap"); begin (1, grab ? "tune" : "sweep"); from = s; }
@@ -155,7 +159,7 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
     void mouseDrag (const MouseEvent& e) override
     {
         const auto d = e.getOffsetFromDragStart().toFloat(); if (browser || grab < 0) return; if (std::abs (d.x) + std::abs (d.y) > 3) moved = true; if (! moved) return;
-        if (grab == 9) { if (std::abs (d.x) + std::abs (d.y) > 6) { grab = -1; const auto f = proc.writeWav(); if (f.existsAsFile()) { message ("WAV", "IN YOUR MUSIC FOLDER"); DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this); } else message ("WAV", "COULD NOT BE SAVED"); } return; }
+        if (grab == 9) { if (std::abs (d.x) + std::abs (d.y) > 6) { grab = -1; const auto f = proc.writeWav(); if (f.existsAsFile()) { message ("WAV", "IN MUSIC FOLDER"); DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this); } else message ("WAV", "COULD NOT BE SAVED"); } return; }
         if (grab > 1) { const int b = grab - 2; float g0 = (b == 0 ? from.low : b == 1 ? from.mid : from.high) - d.y / 4.6f; if (std::abs (g0) < .35f) g0 = 0; move (0, jlimit (-15.0f, 15.0f, g0)); if (b == 1) move (1, jlimit (120.0f, 7500.0f, from.midHz * (float) std::pow (16000.0 / 30, d.x / EW))); sayEq (b); return; }
         const bool side = std::abs (d.x) > std::abs (d.y); int k; if (grab) { move (0, jlimit (0.0f, 1.0f, from.v[Decay] + d.x / 240)); const float q = jlimit (0.0f, 1.0f, from.v[Tune] - d.y / 42); move (1, e.mods.isShiftDown() ? q : std::round (q * kTuneRange) / kTuneRange); k = side ? Decay : Tune; } else { move (0, jlimit (0.0f, 1.0f, from.v[Snap] + d.x / 125)); move (1, jlimit (0.0f, 1.0f, from.v[Sweep] - d.y / 130)); k = side ? Snap : Sweep; }
         static const char* const n[] = { "TUNE", "SWEEP", "DECAY", "SNAP" }; message (n[k], tell (proc.settings(), k, proc.tuneNote()));
@@ -163,7 +167,7 @@ struct BuckEditor::Stage : Screen, SettableTooltipClient
     void mouseUp (const MouseEvent&) override { for (auto*& h : held) { if (h) h->endChangeGesture(); h = nullptr; } if (grab == 0 || grab == 1) { if (moved) proc.audition(); else proc.hit(); } grab = -1; }
     void mouseDoubleClick (const MouseEvent& e) override { if (browser || e.position.x < EX - 16 || e.position.y < 40) return; int b = 0; for (int i = 1; i < 3; ++i) if (std::abs (eqHandle (i).x - e.position.x) < std::abs (eqHandle (b).x - e.position.x)) b = i; proc.setParam (eqIds[b], 0); proc.dirty = true; sayEq (b); }
 
-    BuckEditor& ed; BuckProcessor& proc; Settings s, from; double note = 31, lastMs = 0, waveMs = 0, age = 9; float time = 0; int seen = 0, grab = -1, scopeSeen = -1; String drawnFor; RangedAudioParameter* held[2] {};
+    BuckEditor& ed; BuckProcessor& proc; Settings s, from; double note = 31, lastMs = 0, waveMs = 0, age = 9; float time = 0; int over = -1; uint32 frames = 0; String painted; int seen = 0, grab = -1, scopeSeen = -1; String drawnFor; RangedAudioParameter* held[2] {};
     float GX = 236, GW = 404, inside = 1; bool moved = false; float low[N + 1] {}, high[N + 1] {}, bars[B] {}, data[8192] {}; dsp::FFT fft; dsp::WindowingFunction<float> window;
 };
 
@@ -200,6 +204,7 @@ BuckEditor::BuckEditor (BuckProcessor& p) : CowEditor (p, 925, "BUCK-IT", "LOW E
     addPress (Rectangle<int> (70, 70).withCentre ({ 872, 789 }), "RANDOM", [this] { proc.randomise(); flash = 7; screen->browser = false; proc.audition(); }, "Rolls a new kick of the kind the wheel points at");
     addPress (Rectangle<int> (70, 70).withCentre ({ 1094, 789 }), "ON", [this] { const bool now = proc.value ("on") < .5f; proc.setParam ("on", now ? 1.0f : 0.0f); say ("BUCK-IT", now ? "ON" : "OFF"); }, "Switches BUCK-IT on and off. Off is silence");
     finish(); attachLamp (updates, "buck-it");
+    hood.attach (*badge->getParentComponent(), *badge, pixelFace(), "BUCK-IT", JucePlugin_VersionString, proc.hood, [this] (const String& a, const String& b) { say (a, b); proc.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
 }
 BuckEditor::~BuckEditor() {}
 void BuckEditor::setCircuit (int c) { proc.setParam ("circuit", (float) c); proc.dirty = true; say ("CIRCUIT", kCircuitNames[c]); proc.audition(); }
@@ -214,4 +219,5 @@ void BuckEditor::paintPanel (Graphics& g)
     for (int i = 0; i < kDice; ++i) { const auto a = diceLamp (i); if (i == dice()) light (g, Rectangle<float> (14, 14).withCentre (a), 1, true, 7); handText (g, kDiceNames[i], a.x + 16, a.y, 17, 0, ink, .5f); }
     if (flash > 0) light (g, Rectangle<float> (54, 54).withCentre ({ 872, 789 }), 1, true, 9); if (proc.value ("on") > .5f) light (g, Rectangle<float> (54, 54).withCentre ({ 1094, 789 }), 1, true, 9); handText (g, "RANDOM", 872, 855, 22, 1, ink); handText (g, "ON", 1094, 855, 25, 1, ink);
 }
+float BuckEditor::knobStep (int i) const { return specs[(size_t) i].snap > 0 ? 1.0f / (float) specs[(size_t) i].snap : 0.01f; }   // TUNE: ein Halbton, mit Shift ein Zehntel
 void BuckEditor::tickPanel() { if (meter) meter->tick (proc.peak.exchange (0)); }

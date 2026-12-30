@@ -75,6 +75,7 @@ public:
     bool busy() const { return s.v.alive || std::abs (s.boom[0]) + std::abs (s.boom[1]) > 1e-4 || rumbling; }
     int factor() const { return os; }
     double lastGr() const { return s.gr; }
+    double lean = 1;                                          // Verstimmung aus der Platine als Faktor, genau 1 heisst aus
 
     // Gilt fuer das naechste Sample, das process liefert
     void trigger (double note, float velocity) { rewind(); start (note, velocity); for (int i = 0; i < ahead; ++i) advance(); }
@@ -145,7 +146,7 @@ private:
             go (eqNow.a, now.eq ? now.low : 0, .01); go (eqNow.b, now.eq ? now.mid : 0, .01); go (eqNow.c, now.eq ? now.high : 0, .01); go (eqNow.d, std::log (now.midHz), .0005);
             Settings q; q.low = (float) eqNow.a; q.mid = (float) eqNow.b; q.high = (float) eqNow.c; q.midHz = (float) std::exp (eqNow.d); tone.set (q, fs); toneOut.set (q, sr); eqUsed = q.low != 0 || q.mid != 0 || q.high != 0; if (! eqUsed) for (auto& z : s.z) z = 0; if (still) dirty = false;
         }
-        auto& v = s.v; if (v.alive) { if (v.want > 0) { v.f0 += (v.want - v.f0) * (1 - std::exp (-1 / (.03 * sr))); if (std::abs (v.want - v.f0) < .002) { v.f0 = v.want; v.want = 0; } } s.bf = v.f0; }
+        auto& v = s.v; if (v.alive) { if (v.want > 0) { v.f0 += (v.want - v.f0) * (1 - std::exp (-1 / (.03 * sr))); if (std::abs (v.want - v.f0) < .002) { v.f0 = v.want; v.want = 0; } } s.bf = v.f0 * lean; }
         if (const double d = s.smooth[0]; d != dvFor) { dvFor = d; dv[0] = std::tanh (d * .22); dv[1] = std::tanh (d * .12); dv[2] = -1 / std::tanh (.55 + .55 * (1 + d * 1.6));
             auto rest = [] (double u) { return u > 0 ? u / std::sqrt (1 + u * u) : tanhq (u); }; dv[3] = (rest (-(rest (d * .22) - dv[0]) * (1 + d * 1.6) + d * .12) - dv[1]) * dv[2]; }   // Ruhespannung, sonst knackst der Anfang leise
         s.out += (loud - s.out) * .002; const double B = s.smooth[1]; if (B != boomFor || s.bf != noteFor) { boomFor = B; noteFor = s.bf; const double o = 2 * kPi * s.bf / fs, r = std::exp (-6.9 / ((.22 + 1.3 * B) * fs)); bc = std::cos (o) * r; bs = std::sin (o) * r; bg = (1 - r) * 2 * B * (2.2 + 2.6 * B); }
@@ -174,7 +175,7 @@ private:
             v.e2 = c == Rubber ? std::exp (-t / (.04 + v.t60 * .1)) : 0;
             if (c == Skin) { static const double mt[5] = { .075, .05, .042, .032, .026 }; for (int i = 0; i < 5; ++i) v.ma[i] *= std::exp (-8 / fs / (mt[i] * (1.25 - .7 * S))); }
         }
-        const double am = v.am, f = (v.f + .5 * v.df) * v.f0 / fs; double x = 0; const auto sn = [] (double p) { return sine (p); }; auto turn = [] (double& p, double d) { const double now = p; p += d; if (p >= 1) p -= 1; else if (p < 0) p += 1; return now; };
+        const double am = v.am, f = (v.f + .5 * v.df) * v.f0 * lean / fs; double x = 0; const auto sn = [] (double p) { return sine (p); }; auto turn = [] (double& p, double d) { const double now = p; p += d; if (p >= 1) p -= 1; else if (p < 0) p += 1; return now; };
         switch (c)
         {
             case Skin:   // Kreismembran mit ihren Eigentoenen, dazu die Luft im Kessel. Das Fell verklingt mit dem Bauch, sonst wuerde es bei kurzem DECAY abgeschnitten
@@ -213,7 +214,7 @@ private:
     // Ein Transistor schliesst zu Beginn einen Widerstand kurz: hoeherer Ton, mehr Anschlag. Unter einer Diodenstrecke leitet er spaeter wieder etwas: der Ton seufzt.
     double moo (Voice& v, double t)
     {
-        const double w0 = 2 * kPi * v.f0;
+        const double w0 = 2 * kPi * v.f0 * lean;
         if (v.n == 1) { const double k = .0012 + v.snap * .15, u = std::pow (2.0, v.st * .36 / 12), q = std::sin (w0 * u * k) / u, r = std::cos (w0 * u * k); v.kick = 1.0 / std::sqrt (q * q + r * r); }
         const double u = v.f, below = -v.c1 - .30, leak = below > 0 ? below / (.12 + below) : 0, w2 = w0 * w0 * u * u * (1 + v.shape * 1.1 * leak), al = t < v.hold ? .3 : 6.9 / v.t60, h = 1 / fs, T = .0011;
         const double push = t < T ? .5 - .5 * std::cos (2 * kPi * t / T) : 0; v.c2 += h * (push * v.kick * w0 * 2 / T - w2 * v.c1 - 2 * al * v.c2); v.c1 += h * v.c2;
@@ -224,7 +225,7 @@ private:
     {
         if (a.n == 1) a.bright = 4 * a.f0 * std::pow (2.0, (.35 + .65 * a.click) * 9);
         const double dt = a.shape * std::max (0.0, 1 - 8 * a.f0 / 48000); a.pn += (rnd (a.seed) * .5 * noise - a.pn) * hk[0] * 2;
-        if (t < .0013) a.ph = .25; else { a.ph += std::min (.5, (a.f + .5 * a.df) * a.f0 / fs); a.ph -= std::floor (a.ph); } if (t > .001) a.te *= 1 - 1 / (.005 * fs); a.tl += (a.te - a.tl) * hk[1]; a.bl += (a.am - a.bl) * hk[1];
+        if (t < .0013) a.ph = .25; else { a.ph += std::min (.5, (a.f + .5 * a.df) * a.f0 * lean / fs); a.ph -= std::floor (a.ph); } if (t > .001) a.te *= 1 - 1 / (.005 * fs); a.tl += (a.te - a.tl) * hk[1]; a.bl += (a.am - a.bl) * hk[1];
         double u = a.ph + a.pn * dt; u -= std::floor (u); const double tr = (u < .5 ? u : 1 - u) * 4 - 1, si = 2 * tr / (1 + std::abs (tr)), body = si + (1 - dt) * (std::sin (2 * kPi * (u + .75)) - si), z = (body - .6) * a.bl, vca = 3 * z / (2 + std::abs (z)) + a.bl * .3;
         const double e = (t < .001 ? 0 : 1) - a.k1; a.k1 += e * (e > 0 ? hk[2] : hk[1]); a.k2 += (a.k1 - a.k2) * hk[3]; a.n1 += (rnd (a.seed) * .5 * noise + .5 - a.n1) * hk[4] * 2; a.n2 += (a.n1 - a.n2) * hk[5];
         const double x = -vca - ((a.k1 - a.k2) * 1.3 + (a.n1 - a.n2)) * a.tl * a.click * 1.5; a.tone += (x - a.tone) * std::min (1.0, a.bright / fs); return a.tone * .86;

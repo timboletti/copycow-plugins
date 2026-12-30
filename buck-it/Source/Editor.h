@@ -17,7 +17,9 @@ private:
     int lights() const override { return (circuit() * kDice + dice()) * 2 + (proc.value ("on") > 0.5f ? 1 : 0); }
     juce::String knobText (int) const override;
     void tickPanel() override;
+    float knobStep (int) const override;
     std::unique_ptr<Meter> meter;
 public:
+    copycow::Hood hood;            // Platine unter der Plakette
     copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };

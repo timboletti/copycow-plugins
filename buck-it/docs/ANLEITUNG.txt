@@ -1,8 +1,8 @@
-COPYCOW BUCK-IT 1.3.0
+COPYCOW BUCK-IT 1.4.0
 Low end to die for
 
 INSTALLIEREN
-"CC BUCK-IT 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC BUCK-IT 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, BUCK-IT steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -62,12 +62,22 @@ Mitte       linker Punkt: SNAP und SWEEP. Rechter Punkt: DECAY und TUNE
 KEYS        an: die Noten bestimmen die Tonhoehe, ueberlappende Noten gleiten. Gut fuer 808-Baesse
 DRAG WAV    in ein Projekt ziehen: die Kick als WAV mit 24 Bit.
             Die Dateien liegen in Musik/COPYCOW/BUCK-IT
-HQ          8-fache Abtastrate, aus sind es 4-fache und noch weniger CPU. DRAG WAV rechnet immer mit
-            16-facher. Beim Exportieren in der DAW ist HQ immer an
+QUALITY     WHOLE ist der normale Klang (4-fache Abtastrate), CREAM der feinste (8-fache) und braucht mehr CPU.
+            Beim Exportieren gilt, was eingestellt ist. DRAG WAV rechnet immer mit 16-facher
+Pfeile oben rechts  UNDO und REDO, bis zu 100 Schritte, auch fuer Presets und RANDOM
 EQ          drei Baender. Punkte ziehen, Doppelklick stellt zurueck
 Presets     < und > stehen fest vor dem Namen und blaettern, Klick auf den Namen oeffnet alle 92
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner. Der gewaehlte Regler leuchtet rot.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert und ist verstimmt, jeder Schlag ein bisschen anders. Der Anschlag bleibt puenktlich
+NOISE      weiches Rauschen, das der Kick folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert. DRAG WAV nimmt es mit.
 
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.

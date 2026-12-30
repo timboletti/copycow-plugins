@@ -22,15 +22,17 @@ BuckProcessor::BuckProcessor() : AudioProcessor (BusesProperties().withOutput ("
     auto raw = [this] (const char* id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
     for (int k = 0; k < kKnobs; ++k) knob[(size_t) k] = raw (knobId (k)); circuit = raw ("circuit"); low = raw ("eqLow"); mid = raw ("eqMid"); midHz = raw ("eqMidHz"); high = raw ("eqHigh"); eq = raw ("eqOn"); hq = raw ("hq"); keys = raw ("keys"); level = raw ("level"); on = raw ("on");
     loadPreset (0);
+    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }); },
+                    [this] (const var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 5) { presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
 }
 Settings BuckProcessor::settings() const
 {
     Settings s; for (size_t k = 0; k < kKnobs; ++k) s.v[k] = jlimit (0.0f, 1.0f, knob[k]->load()); s.circuit = jlimit (0, (int) kCircuits - 1, roundToInt (circuit->load()));
-    s.low = low->load(); s.mid = mid->load(); s.midHz = midHz->load(); s.high = high->load(); s.eq = eq->load() > 0.5f; s.hq = hq->load() > 0.5f || isNonRealtime(); s.level = level->load(); s.on = on->load() > 0.5f; return s;
+    s.low = low->load(); s.mid = mid->load(); s.midHz = midHz->load(); s.high = high->load(); s.eq = eq->load() > 0.5f; s.hq = hq->load() > 0.5f; s.level = level->load(); s.on = on->load() > 0.5f; return s;
 }
 
 //==============================================================================
-void BuckProcessor::prepareToPlay (double sr, int) { rate = sr; engine.set (settings()); engine.prepare (sr); engine.set (settings()); numHeld = 0; done = wanted.load(); peak = 0; }
+void BuckProcessor::prepareToPlay (double sr, int) { rate = sr; engine.set (settings()); engine.prepare (sr); engine.set (settings()); hoodSound.prepare (sr); lowCut.prepare (sr); makeUp = {}; engine.lean = 1; numHeld = 0; done = wanted.load(); peak = 0; }
 bool BuckProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
 void BuckProcessor::play (double n, float velocity) { if (on->load() < 0.5f) return; engine.trigger (n, velocity); ++hits; }
 
@@ -46,26 +48,51 @@ void BuckProcessor::note (const MidiMessage& m)
     else if (m.isNoteOff()) { int j = 0; for (int i = 0; i < numHeld; ++i) if (held[(size_t) i] != m.getNoteNumber()) held[(size_t) j++] = held[(size_t) i]; numHeld = j; }
     else if (m.isAllNotesOff() || m.isAllSoundOff()) numHeld = 0;
 }
+void BuckProcessor::LowCut::run (float* l, float* r, int n, bool on)
+{
+    if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+    static constexpr double damp = 1.4142136; float* x[2] = { l, r };
+    for (int j = 0; j < n; ++j)
+    {
+        mix = on ? jmin (1.0f, mix + fade) : jmax (0.0f, mix - fade);
+        for (int c = 0; c < 2; ++c) if (x[c] != nullptr) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; }
+    }
+}
+static double leanOf (const copycow::HoodSound& h) { const float c = h.cents (0); return approximatelyEqual (c, 0.0f) ? 1.0 : std::pow (2.0, c / 1200.0); }
 void BuckProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
 {
     ScopedNoDenormals noDenormals; const int total = audio.getNumSamples(), channels = audio.getNumChannels(); engine.set (settings());
     if (total == 0 || channels == 0) { for (const auto e : midi) note (e.getMessage()); midi.clear(); return; }
     float* l = audio.getWritePointer (0); float* r = channels > 1 ? audio.getWritePointer (1) : nullptr; if (const int w = wanted.load(); w != done) { done = w; play (shownNote(), 1); }
-    int at = 0; auto run = [&] (int to) { if (to > at) { engine.process (l + at, r ? r + at : nullptr, to - at); at = to; } };
-    for (const auto e : midi) { run (jlimit (at, total, e.samplePosition)); note (e.getMessage()); } run (total); midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total);
+    // In Stuecken von 64: erst sagt die Platine, wie verstimmt es ist, dann spielt die Kick, dann kommen Waerme und Rauschen
+    auto next = midi.cbegin(); const auto last = midi.cend();
+    for (int from = 0; from < total; from += 64)
+    {
+        const int n = jmin (64, total - from), end = from + n; const bool live = on->load() > 0.5f; hoodSound.begin (live ? hood.mode.load (std::memory_order_relaxed) : 0, live ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n);
+        engine.lean = leanOf (hoodSound); int at = from; auto run = [&] (int to) { if (to > at) { engine.process (l + at, r ? r + at : nullptr, to - at); at = to; } };
+        for (; next != last && ((*next).samplePosition < end || end == total); ++next) { run (jlimit (at, end, (*next).samplePosition)); note ((*next).getMessage()); } run (end);
+        hoodSound.finish (l + from, r ? r + from : nullptr, n); makeUp.run (l + from, r ? r + from : nullptr, n, live ? hood.mode.load (std::memory_order_relaxed) : 0, rate.load()); lowCut.run (l + from, r ? r + from : nullptr, n, hoodSound.active());
+    }
+    midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total);
     const float m = audio.getMagnitude (0, 0, total); if (m > peak.load()) peak = m; int p = scopeAt.load(); for (int i = 0; i < total; ++i) { scope[(size_t) p].store (l[i], std::memory_order_relaxed); p = (p + 1) & 4095; } scopeAt = p;
 }
 
 //==============================================================================
-std::vector<float> BuckProcessor::renderKick (double sr, int factor, double seconds, bool bare) const
+std::vector<float> BuckProcessor::renderKick (double sr, int factor, double seconds, bool bare, bool board) const
 {
     Engine e; auto s = settings(); s.level = .75f; s.on = true; if (bare) { s.v[Rumble] = s.v[Vary] = 0; s.v[Out] = .75f; s.eq = false; } e.set (s); e.prepare (sr, factor); e.set (s); std::vector<float> out ((size_t) (sr * seconds)); std::array<float, 256> skip {};
-    for (int i = 0; i < (bare ? 1 : (int) (sr / 25600) + 1); ++i) e.process (skip.data(), nullptr, 256); e.trigger (shownNote(), 1); const int n = (int) out.size(); for (int at = 0; at < n; at += 256) { if (at > 2048 && ! e.busy()) break; e.process (out.data() + at, nullptr, jmin (256, n - at)); }
+    for (int i = 0; i < (bare ? 1 : (int) (sr / 25600) + 1); ++i) e.process (skip.data(), nullptr, 256); const int n = (int) out.size();
+    if (board && (hood.mode.load() || hood.noise.load() > 0))   // wie im Plugin, mit einer Sekunde Vorlauf, damit das Leiern schon laeuft
+    {
+        copycow::HoodSound h; LowCut cut; MakeUp up; h.prepare (sr); cut.prepare (sr); for (int i = 0; i < (int) sr; i += 64) { std::fill (skip.begin(), skip.end(), 0.0f); h.begin (hood.mode.load(), hood.noise.load(), 64); h.finish (skip.data(), nullptr, 64); up.run (skip.data(), nullptr, 64, hood.mode.load(), sr); cut.run (skip.data(), nullptr, 64, h.active()); }
+        e.lean = leanOf (h); e.trigger (shownNote(), 1); for (int at = 0; at < n; at += 64) { const int m = jmin (64, n - at); h.begin (hood.mode.load(), hood.noise.load(), m); e.lean = leanOf (h); e.process (out.data() + at, nullptr, m); h.finish (out.data() + at, nullptr, m); up.run (out.data() + at, nullptr, m, hood.mode.load(), sr); cut.run (out.data() + at, nullptr, m, true); } return out;
+    }
+    e.trigger (shownNote(), 1); for (int at = 0; at < n; at += 256) { if (at > 2048 && ! e.busy()) break; e.process (out.data() + at, nullptr, jmin (256, n - at)); }
     return out;
 }
 File BuckProcessor::writeWav() const
 {
-    const double sr = rate.load(); auto x = renderKick (sr, 16, 8, false); size_t n = x.size(); while (n > 64 && std::abs (x[n - 1]) < 1.0e-4f) --n; const size_t fade = jmin (n, (size_t) (sr * 0.005)); for (size_t i = 0; i < fade; ++i) x[n - 1 - i] *= (float) i / (float) fade; if (n < 65) return {};
+    const double sr = rate.load(); auto x = renderKick (sr, 16, 8, false, true); size_t n = x.size(); while (n > 64 && std::abs (x[n - 1]) < 1.0e-4f) --n; const size_t fade = jmin (n, (size_t) (sr * 0.005)); for (size_t i = 0; i < fade; ++i) x[n - 1 - i] *= (float) i / (float) fade; if (n < 65) return {};
     // Im Musikordner, damit Projekte die Datei auch morgen noch finden
     const String name = File::createLegalFileName (presetName + " " + MidiMessage::getMidiNoteName (roundToInt (shownNote()), true, true, 3)); const auto f = File::getSpecialLocation (File::userMusicDirectory).getChildFile ("COPYCOW/BUCK-IT").getNonexistentChildFile (name, ".wav", false);
     if (f.getParentDirectory().createDirectory().failed()) return {}; auto os = f.createOutputStream(); if (os == nullptr) return {}; WavAudioFormat w; std::unique_ptr<AudioFormatWriter> wr (w.createWriterFor (os.get(), sr, 1, 24, {}, 0)); if (wr == nullptr) return {}; os.release();
@@ -116,13 +143,13 @@ void BuckProcessor::randomise()
 //==============================================================================
 void BuckProcessor::getStateInformation (MemoryBlock& data)
 {
-    auto s = apvts.copyState(); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
+    auto s = apvts.copyState(); hood.save (s); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
 }
 void BuckProcessor::setStateInformation (const void* data, int size)
 {
     auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return; auto s = ValueTree::fromXml (*xml); apvts.replaceState (s);
     presetName = s.getProperty ("presetName", "KICK").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern koennen sich aendern
-    dirty = s.getProperty ("dirty", false); cow = jlimit (-1, 1, (int) s.getProperty ("cow", -1)); look = jlimit (0, 3, (int) s.getProperty ("look", 1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90));
+    dirty = s.getProperty ("dirty", false); cow = jlimit (-1, 1, (int) s.getProperty ("cow", -1)); look = jlimit (0, 3, (int) s.getProperty ("look", 1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90)); hood.load (s); history.reset();
 }
 AudioProcessorEditor* BuckProcessor::createEditor() { return new BuckEditor (*this); }
 AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new BuckProcessor(); }
