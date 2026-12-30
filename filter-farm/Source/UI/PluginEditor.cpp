@@ -73,8 +73,9 @@ FilterFarmEditor::FilterFarmEditor (FilterFarmProcessor& p) : AudioProcessorEdit
     open.onClick = [this]
     {
         chooser = std::make_unique<juce::FileChooser> ("Open preset", PresetManager::userFolder(), "*.filterfarm");
+        const SafePointer<FilterFarmEditor> safe (this);              // outside the inner function, or Microsoft's compiler takes the wrong `this`
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-            [safe = SafePointer<FilterFarmEditor> (this)] (const juce::FileChooser& c)
+            [safe] (const juce::FileChooser& c)
             { if (safe != nullptr && c.getResult().existsAsFile()) safe->proc.presets.loadFile (c.getResult()); });
     };
     open.setTooltip ("Opens a preset file from your disk.");
