@@ -527,8 +527,15 @@
    ]
   },
   "moochla": {
-   "version": "1.4.0",
+   "version": "1.4.1",
    "changes": [
+    {
+     "version": "1.4.1",
+     "changed": [
+      "The sequencer is easier to find: a big SEQUENCER button at the top of the display, right above the place where the ring opens. It replaces the small SEQ switch in the corner",
+      "UNDO and REDO are bigger, each in its own box, and sit at the top right, away from the presets"
+     ]
+    },
     {
      "version": "1.4.0",
      "new": [
