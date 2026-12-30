@@ -61,7 +61,7 @@ Von Tim am 30.12.2026 gewuenscht. Bei MAP war schlecht zu sehen, was schon zugew
 Nichts neu rendern, alles im Code gezeichnet. Kein Mockup noetig. Vorlage: MOOCHLA 1.4.0, `moochla/Source/CowUi.cpp`: `MapLayer`,
 `Mini::paint`, `Panel::paintNormal`, `clearAt`, `assign`, `clearSlot`, dazu `clearMod` in `Processor.cpp`.
 
-Offen: cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pitch-fork, pump-house, rumi-nate, tri-moo
+Offen: cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pitch-fork, pump-house, rumi-nate
 
 ## COW-Schalter ohne geoeffnetes Fenster (Fehler, gefunden bei DEJA-MOO 1.3.0)
 

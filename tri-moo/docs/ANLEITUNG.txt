@@ -64,6 +64,8 @@ im Ableton-Projekt mitgespeichert.
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade rechts auf. MAP anklicken, dann einen Regler.
+Weiss leuchtet, was dieser Modulator schon bewegt. Noch ein Klick darauf laesst es wieder los.
+CLEAR X unter einer Kurve leert nur diesen Modulator, der Knopf CLEAR unten alle acht.
 Auf die Zeit klicken oeffnet die Liste aller Notenwerte. Der Schieber neben DEPTH verstaerkt bis auf 400 %.
 Jeder Modulator kann auch RATE und DEPTH von jedem anderen bewegen. GRID zeigt alles als Tabelle.
 BULL HIT, COW HIT und CALF HIT sind Huellkurven, die jeder Schlag dieser Kuh ausloest.

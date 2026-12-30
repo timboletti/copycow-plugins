@@ -4,6 +4,8 @@
 
 ### New
 - MILK-SHAKE can turn the SOUND wheels. Every new note picks up the sound the wheel is on at that moment, notes that are still ringing keep theirs. Try DICE on it for a different sound with every note
+- MILK-SHAKE shows clearly what a modulator already moves: while you use MAP it glows white, everything else stays green. Click a white one again and the modulator lets go of it
+- CLEAR for a single modulator: CLEAR X under its curve, or CLEAR in the display while you use MAP
 - There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
 - NOISE on the same board adds a soft hiss that follows the music and goes quiet in the gaps. It is off at first, and presets and RANDOM leave the board alone
 - UNDO and REDO, the two small arrows next to the preset name. They cover knobs, switches, presets, RANDOM, MILK-SHAKE and DX7 banks, up to 100 steps back
