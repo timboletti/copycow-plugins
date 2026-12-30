@@ -10,3 +10,11 @@ Synthesizer mit drei Stimmen (VST3 und AU, macOS). BULL, COW und CALF spielen je
 - `Source/Processor.cpp`: Parameter und Presets
 - `Source/Stage.h`: Display. `Source/Cow*`: Geruest, stammt aus FAT-COW
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit
+- Platine unter der Plakette: `hood.h`, `hoodsound.h`, `arrowkeys.h` und `updatelamp.h` stammen aus HERD-AGAIN, nicht hier aendern. Geleiert wird je Stimme ueber die Tonhoehe (`hood.cents`)
+
+## CPU
+
+Geprueft am 30.12.2026 fuer 2.3.0, ein Kern bei 48 kHz: beim Spielen 1,0 bis 3,0 %, ohne Noten 0,6 % (vorher 1,1 %).
+Stimmen, die seit einer halben Sekunde still sind, schlafen bis zum naechsten Anschlag, und DRIVE auf 0 rechnet keine Kennlinie.
+Wegen frei laufender Phasen und Zufall laesst sich das nach einer Pause nicht auf null abziehen: Lautheit bei 52 von 55 Presets auf 0,5 dB
+gleich, bei den drei verrauschten so verschieden wie sonst zwei Noten. Kein SKIM und kein CREAM: unter 5 %, und der Klangkern laeuft ohnehin fest mit 48 kHz.

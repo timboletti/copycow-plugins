@@ -12,7 +12,7 @@ TriEditor::TriEditor (TriProcessor& p) : CowEditor (p, 924, "TRI-MOO", "THREE IS
     {
         const float x = middle[c]; const String cow = kCowNames[c];
         auto add = [&] (const char* label, const char* id, float dx, float y, float r, float ly, float font, int target, const char* tip = "") { KnobSpec k { [label] { return String (label); }, [c, id] { return TriProcessor::cid (c, id); }, x + dx, y, r, ly, font, target < 0 ? -1 : c * kPerCow + target, cow + " " + label }; k.tip = [tip] { return String (tip); }; return k; };
-        KnobSpec wheel { [] { return String ("SOUND"); }, [c] { return TriProcessor::soundId (c); }, x - 158, 534, 25, 583, 16.5f, -1, cow + " SOUND" };
+        KnobSpec wheel { [] { return String ("SOUND"); }, [c] { return TriProcessor::soundId (c); }, x - 158, 534, 25, 583, 16.5f, kSoundTarget + c, cow + " SOUND" };
         wheel.changed = [this, c] { stage->spin (c, 1000000); tri.hear (c); redraw(); }; wheel.dropped = [this, c] { stage->spin (c, 1100); }; wheel.clicked = [this, c] { stage->openSounds (c); }; wheel.tip = [this, c] { return String (tips::sound[soundOf (c)].what) + " Turn for another sound, click for the list."; }; addKnob (wheel);
         const char* label[] = { "HARMO", "TIMBRE", "MORPH" }; const char* id[] = { "Harmo", "Timbre", "Morph" }; const float dx[] = { -90, -28, 34 };
         for (int k = 0; k < 3; ++k)
@@ -36,6 +36,7 @@ TriEditor::TriEditor (TriProcessor& p) : CowEditor (p, 924, "TRI-MOO", "THREE IS
     addPress ({ 971, 757, 64, 64 }, "Random", [this] { proc.randomise(); flash = 6; stage->closeAll(); }, "Rolls three new sounds. Cows with LOCK stay as they are, and so does MASTER."); addPress ({ 445, 34, 390, 52 }, "Level", [this] { say ("LOUDEST", loudest < 0.001f ? String ("SILENT") : String (Decibels::gainToDecibels (loudest), 1) + " DB"); loudest = 0; }, "How loud TRI-MOO is, left and right. Click for the loudest peak so far."); addPress ({ 1180, 757, 64, 64 }, "On", [this] { toggle ("on", "TRI-MOO"); }, "Turns TRI-MOO on or off.");
     finish();
     updates.attach (*badge->getParentComponent(), *badge, { 43, 133, 1194, 290 }, pixelFace(), "tri-moo", "TRI-MOO", JucePlugin_VersionString);
+    hood.attach (*badge->getParentComponent(), *badge, pixelFace(), "TRI-MOO", JucePlugin_VersionString, p.hood, [this] (const String& a, const String& b) { say (a, b); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
 }
 int TriEditor::lights() const { int v = roundToInt (proc.value ("mode")) | (proc.value ("on") > 0.5f ? 8 : 0); for (int c = 0; c < 3; ++c) v |= (proc.value (TriProcessor::cid (c, "On")) > 0.5f ? 16 << c : 0) | roundToInt (proc.value (TriProcessor::soundId (c))) << (10 + 5 * c); return v; }
 String TriEditor::knobText (int i) const
@@ -51,7 +52,7 @@ void TriEditor::paintPanel (Graphics& g)
     for (int c = 0; c < 3; ++c)
     {
         const float x = middle[c]; const int s = roundToInt (proc.value (TriProcessor::soundId (c)));
-        for (int k = 0; k < kSounds; ++k) { const float a = degreesToRadians (-135.0f + 270.0f * (float) k / 23); const Point<float> m (x - 158, 534); g.setColour (k == s ? Colour (0xffe0140a) : ink); g.drawLine (Line<float> (m.getPointOnCircumference (29.5f, a), m.getPointOnCircumference (34.0f, a)), k == s ? 3.0f : k % 6 ? 1.4f : 2.6f); }
+        for (int k = 0; k < kSounds; ++k) { const float a = degreesToRadians (-135.0f + 270.0f * (float) k / 23); const Point<float> m (x - 158, 534); const bool live = k == heard[c]; g.setColour (k == s ? Colour (0xffe0140a) : live ? Colour (0xff00a88c) : ink); g.drawLine (Line<float> (m.getPointOnCircumference (29.5f, a), m.getPointOnCircumference (34.0f, a)), k == s || live ? 3.0f : k % 6 ? 1.4f : 2.6f); }
         for (int k = 0; k < 2; ++k) light (g, { x - 67 + 186 * (float) k, 474, 16, 16 }, jlimit (0.0f, 1.0f, led[c] * 1.3f - (float) k * 0.3f), true, 8);
         if (proc.value (TriProcessor::cid (c, "On")) > 0.5f) light (g, { x - 181, 611, 46, 46 }, 1, true, 10);
         handText (g, "ON", x - 158, 681, 19, 1, ink); tag (g, kCowNames[c], x - 191, 461);
@@ -78,5 +79,6 @@ void TriEditor::tickPanel()
     if (tri.engine.tooLoud.exchange (false)) hot = 30; else if (hot > 0) --hot;
     for (int k = 0; k < 2; ++k) { const float v = tri.engine.meter[(size_t) k].exchange (0); loudest = jmax (loudest, v); const float want = jlimit (0.0f, 1.0f, (Decibels::gainToDecibels (v, -60.0f) + 42) / 42); meter[k] += (want - meter[k]) * (want > meter[k] ? 0.8f : 0.2f); top[k] = jmax (meter[k], top[k] - 0.008f); }
     { auto n = [] (float v) { return roundToInt (v * 47); }; const std::array<int, 5> now { n (meter[0]), n (meter[1]), n (top[0]), n (top[1]), hot > 0 }; if (now != bars) { bars = now; redraw ({ 445, 34, 390, 52 }); } }
+    for (int c = 0; c < 3; ++c) if (const int now = tri.moved (kSoundTarget + c) ? tri.engine.heard[(size_t) c].load() : -1; now != heard[c]) { heard[c] = now; redraw ({ (int) middle[c] - 196, 496, 76, 76 }); }   // tuerkiser Strich am Rad: dieser Klang spielt gerade
     for (int c = 0; c < 3; ++c) { const float v = jlimit (0.0f, 1.0f, tri.engine.sounding[(size_t) c].load() * 1.6f); if (std::abs (v - led[c]) > 0.04f || (v < 0.02f && led[c] >= 0.02f)) { led[c] = v < 0.02f ? 0 : v; redraw ({ (int) middle[c] - 78, 463, 224, 36 }); } }
 }

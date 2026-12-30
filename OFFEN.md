@@ -61,7 +61,7 @@ nichts nachbauen und nicht je Plugin aendern. Standard ist CLEAN mit NOISE 0, al
 Kein Mockup noetig, sie sieht ueberall gleich aus. Reine MIDI-Plugins brauchen sie nicht.
 Einbau, auch wo das Leiern hingehoert: Kit-Datei `PLATINE.md`. Vorlage: HERD-AGAIN 1.10.0.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot, tri-moo
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot
 
 ## CPU pruefen, dann vielleicht SKIM, WHOLE, CREAM
 
@@ -73,7 +73,7 @@ Ein kleines Wort im Display, im Code gezeichnet, **nichts neu rendern**. Vor dem
 Ein paar Vergleichsklaenge gehoeren hier dazu, aber nicht alle Presets. Zahlen in die README des Plugins, dann hier austragen,
 auch wenn nichts zu tun war. Kit-Datei `QUALITAET.md`.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot, tri-moo
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot
 
 ## Rueckgaengig und Wiederholen
 

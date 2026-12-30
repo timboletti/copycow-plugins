@@ -8,7 +8,7 @@ static const char* const knobNames[kPerCow] = { "Tune", "Harmo", "Timbre", "Morp
 static String shown (int k) { return k == Aux ? String ("Blend") : String (knobNames[k]); }
 const StringArray& TriProcessor::own()
 {
-    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (int k = 0; k < kPerCow; ++k) s.add (String (c) + " " + shown (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); for (auto* c : kCowNames) s.add (String (c) + " PAN"); s.add ("WIDE"); for (auto* c : kCowNames) s.add (String (c) + " ATTACK"); s.add ("COW CHASE"); s.add ("CALF CHASE"); s.add ("MASTER"); for (auto* m : kMoodNames) s.add (m); jassert (s.size() == kTargets); return s; }(); return a;
+    static const StringArray a = [] { StringArray s; for (auto* c : kCowNames) for (int k = 0; k < kPerCow; ++k) s.add (String (c) + " " + shown (k).toUpperCase()); s.add ("FILTER"); s.add ("DRIVE"); for (auto* c : kCowNames) s.add (String (c) + " PAN"); s.add ("WIDE"); for (auto* c : kCowNames) s.add (String (c) + " ATTACK"); s.add ("COW CHASE"); s.add ("CALF CHASE"); s.add ("MASTER"); for (auto* m : kMoodNames) s.add (m); for (auto* c : kCowNames) s.add (String (c) + " SOUND"); jassert (s.size() == kTargets); return s; }(); return a;
 }
 
 static CowProcessor::Layout makeLayout()
@@ -77,7 +77,7 @@ void TriProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             engineMod.process (2.0 * trimoo::Engine::chunk / rate, m, { playing, ppq + at * perSample, bpm }, jmin (1.0f, envelope));
             for (int t = 0; t < numOwn; ++t) offsets[(size_t) t].store (current[(size_t) t] = engineMod.offset (t), std::memory_order_relaxed);
         }
-        engine.process (l, r, n, s, current.data()); for (int c = 0; c < 3; ++c) if (engine.fresh[c]) engineMod.hit (c);
+        engine.hood.begin (s.on ? hood.mode.load (std::memory_order_relaxed) : 0, s.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n); engine.process (l, r, n, s, current.data()); engine.hood.finish (l, r, n); for (int c = 0; c < 3; ++c) if (engine.fresh[c]) engineMod.hit (c);
         envelope = jmax (engine.level(), envelope * fall);
         if (stereo) { audio.copyFrom (0, at, l, n); audio.copyFrom (1, at, r, n); } else for (int i = 0; i < n; ++i) audio.setSample (0, at + i, 0.7071f * (l[i] + r[i]));
         chunkPos = (chunkPos + n) % trimoo::Engine::chunk; at += n;
@@ -101,16 +101,16 @@ String TriProcessor::patchName (int bank, float harmo) const { const int i = jli
 
 void TriProcessor::saveExtra (ValueTree& s) const
 {
-    if (moves >= 0) s.setProperty ("moves", moves, nullptr); s.setProperty ("format", 4, nullptr); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
+    if (moves >= 0) s.setProperty ("moves", moves, nullptr); s.setProperty ("format", 5, nullptr); hood.save (s); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
     for (int c = 0; c < 3; ++c) { s.removeProperty ("slot" + String (c + 1), nullptr); if (bankText[(size_t) c].isNotEmpty()) s.setProperty ("dx7_" + String (c + 1), bankText[(size_t) c], nullptr); }
 }
-// Projekte bis 2.1.0: die drei Stimmungen gab es noch nicht. Projekte bis 2.0.1: 16 statt 30 Notenwerte, NEXT RATE und NEXT DEPTH statt aller acht, und AUX hiess bis 1.4.0 so
+// Projekte bis 2.2.0: SOUND war noch kein Ziel. Projekte bis 2.1.0: die drei Stimmungen gab es noch nicht. Projekte bis 2.0.1: 16 statt 30 Notenwerte, NEXT RATE und NEXT DEPTH statt aller acht, und AUX hiess bis 1.4.0 so
 void TriProcessor::convert (ValueTree& s)
 {
-    const int format = s.getProperty ("format", 1); if (format >= 4) return; constexpr int oldOwn = 30, own210 = 36;
+    const int format = s.getProperty ("format", 1); if (format >= 5) return; constexpr int oldOwn = 30, own210 = 36, own220 = 39;
     auto at = [&s] (const String& id) { return s.getChildWithProperty ("id", id); }; auto put = [&] (const String& id, float v) { auto c = at (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
-    for (auto* id : kMoodIds) put (id, 0);
-    if (format == 3) { for (int k = 0; k < 8; ++k) if (auto c = at ("mod" + String (k + 1) + "Target"); c.isValid()) if (const int t = roundToInt ((float) c["value"]); t >= own210) c.setProperty ("value", (float) (t + numOwn - own210), nullptr); return; }   // RATE und DEPTH rutschen hinter die Stimmungen
+    if (format < 4) for (auto* id : kMoodIds) put (id, 0);
+    if (const int was = format == 4 ? own220 : own210; format >= 3) { for (int k = 0; k < 8; ++k) if (auto c = at ("mod" + String (k + 1) + "Target"); c.isValid()) if (const int t = roundToInt ((float) c["value"]); t >= was) c.setProperty ("value", (float) (t + numOwn - was), nullptr); return; }   // RATE und DEPTH rutschen hinter die neuen Ziele
     for (int k = 0; k < 8; ++k)
     {
         const String id = "mod" + String (k + 1); const int next = (k + 1) % 8;
@@ -123,7 +123,7 @@ void TriProcessor::convert (ValueTree& s)
 }
 void TriProcessor::loadExtra (const ValueTree& s)
 {
-    moves = jlimit (-1, 1, (int) s.getProperty ("moves", -1));
+    moves = jlimit (-1, 1, (int) s.getProperty ("moves", -1)); hood.load (s);
     if (const auto one = s.getChildWithProperty ("id", "chase"); one.isValid() && (int) s.getProperty ("format", 1) < 2) { setParam ("chase2", (float) one.getProperty ("value")); for (int c = 0; c < 3; ++c) setParam (cid (c, "Attack"), 0); }   // Projekte bis 1.4.1
     for (int c = 0; c < 3; ++c)
     {

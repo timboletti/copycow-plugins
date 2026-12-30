@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.0 (2026-12-30)
+
+### New
+- MILK-SHAKE can turn the SOUND wheels. Every new note picks up the sound the wheel is on at that moment, notes that are still ringing keep theirs. Try DICE on it for a different sound with every note
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
+- NOISE on the same board adds a soft hiss that follows the music and goes quiet in the gaps. It is off at first, and presets and RANDOM leave the board alone
+
+### Changed
+- Needs about half the CPU while nothing is playing
+- The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge
+
 ## 2.2.0 (2026-12-29)
 
 ### New

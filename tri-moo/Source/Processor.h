@@ -20,7 +20,8 @@ public:
     void applyPreset (int) override;
     void randomise() override;
     bool calmTarget (int t) const override { return t < 24 && (t % 8 == trimoo::Tune || t % 8 == trimoo::Decay); }
-    bool skipTarget (int t) const override { return (t < 24 && t % 8 == trimoo::Level) || t == trimoo::kMasterTarget; }
+    bool skipTarget (int t) const override { return (t < 24 && t % 8 == trimoo::Level) || t == trimoo::kMasterTarget || t >= trimoo::kSoundTarget; }
+    bool moved (int target) const { for (auto& m : mods) if (m.on->load() > 0.5f && std::abs (m.extra[(size_t) target]->load() + (juce::roundToInt (m.target->load()) == target ? m.depth->load() : 0.0f)) > 0.004f) return true; return false; }   // haengt ein Modulator daran?
     void convert (juce::ValueTree&) override;
     void saveExtra (juce::ValueTree&) const override;
     void loadExtra (const juce::ValueTree&) override;
@@ -34,7 +35,7 @@ public:
     void hear (int cow) { engine.preview[(size_t) cow].fetch_add (1); }       // Klang einmal anspielen
     void bankTouched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
-    trimoo::Engine engine;
+    trimoo::Engine engine; copycow::HoodState hood;                            // hood: Schalter und NOISE unter der Plakette, kein Parameter
     int moves = -1;                                                           // Schieber COWS im Display: Kuehe zu sehen. -1 = letzte Wahl nehmen
     juce::MidiKeyboardState keyboard;                                         // Tasten im Display
 private:

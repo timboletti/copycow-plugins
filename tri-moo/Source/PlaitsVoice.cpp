@@ -48,15 +48,16 @@ struct PlaitsVoice::Core
     static void operator delete (void* p) { std::free (p); }
     alignas (16) char memory[32768]; plaits::Voice voice; plaits::Patch patch; plaits::Modulations mods; plaits::Voice::Frame frames[block];
     Resampler resampler; float ready[block] {}; int readyAt = block; double rate = 48000;
-    int trigger = 0; float accent = 0.8f, gain = 0, gate = 0, env = 0, dcIn = 0, dcOut = 0, follow = 0; double sub = 0; bool held = false, high = false, down = false, rising = false; float rise = 1, amp = 1; int engine = -1;
+    int trigger = 0; float accent = 0.8f, gain = 0, gate = 0, env = 0, dcIn = 0, dcOut = 0, follow = 0; double sub = 0; bool held = false, high = false, down = false, rising = false; float rise = 1, amp = 1; int engine = -1, quiet = 0;   // quiet: so viele Bloecke ist schon nichts mehr zu hoeren
 
     void init()
     {
         std::memset (memory, 0, sizeof (memory)); stmlib::BufferAllocator a (memory, sizeof (memory)); voice.Init (&a); std::memset (&patch, 0, sizeof (patch)); std::memset (&mods, 0, sizeof (mods));
-        readyAt = block; trigger = 0; gain = gate = env = dcIn = dcOut = follow = 0; sub = 0; held = high = down = rising = false; rise = amp = 1; engine = -1;
+        readyAt = block; trigger = 0; gain = gate = env = dcIn = dcOut = follow = 0; sub = 0; held = high = down = rising = false; rise = amp = 1; engine = -1; quiet = 0;
     }
     void fill (const VoiceControls& c)
     {
+        if (trigger || high || held || rising) quiet = 0; else if (quiet >= 2000) { std::fill (ready, ready + block, 0.0f); readyAt = 0; return; }   // seit einer halben Sekunde still: schlafen bis zum naechsten Anschlag, das spart den Kern
         const bool holding = c.decay >= hold; patch.engine = c.engine; patch.harmonics = c.harmonics; patch.timbre = c.timbre; patch.morph = c.morph; patch.lpg_colour = c.colour; patch.decay = holding ? 0.5f : c.decay; patch.note = c.note; mods.note = 0;
         // ATTACK: Note blendet ein, solange wartet das Ausklingen. Klingt noch etwas, geht es vorher in 3 ms weg
         const float swell = attackSeconds (c.attack), step = block / (float) coreRate, amp0 = amp; const bool wait = trigger && swell > 0 && amp > 0;
@@ -80,7 +81,7 @@ struct PlaitsVoice::Core
             const float e = env + (next - env) * (float) (i + 1) / block, x = (o + (a - o) * c.aux) * t * (voice.enveloped() ? e : 1.0f);
             dcOut = x - dcIn + 0.9985f * dcOut; dcIn = x; ready[i] = dcOut * (amp0 + (amp - amp0) * (float) (i + 1) / block);
         }
-        env = next; readyAt = 0;
+        env = next; readyAt = 0; float top = 0; for (float x : ready) top = std::max (top, std::abs (x)); quiet = top < 1.0e-5f ? quiet + 1 : 0;
     }
 };
 

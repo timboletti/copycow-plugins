@@ -153,7 +153,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     //==========================================================================
     void paintPanelOf (Graphics& g, int c, const Settings& all)
     {
-        using namespace cowui; const auto& s = all.cow[c]; const int sound = s.sound; const float X = (float) panelX[c]; const Colour cl = col (c); const bool ribbon = ribbonCow == c && Time::getMillisecondCounter() < ribbonUntil;
+        using namespace cowui; const auto& s = all.cow[c]; const int live = proc.moved (trimoo::kSoundTarget + c) ? proc.engine.heard[(size_t) c].load() : -1, sound = live >= 0 && ! (ribbonCow == c && Time::getMillisecondCounter() < ribbonUntil) ? live : s.sound; const float X = (float) panelX[c]; const Colour cl = col (c); const bool ribbon = ribbonCow == c && Time::getMillisecondCounter() < ribbonUntil;
         paintScene (g, c, s, sound);
         { const String n = trimoo::kSoundNames[sound]; const float w = widthOf (pixel (24), n) + 62; nameW[c] = w; g.setColour (night); g.fillRect (X + 5, 47.0f, w, 25.0f); g.setColour (Colour (0xff6a58c4)); g.drawRect (X + 5, 47.0f, w, 25.0f, 1.0f); icon (g, sound, X + 20, 59.5f, 0.72f, cl, false); text (g, n, X + 38, 67, Colours::white, 24); Path tr; tr.addTriangle (X + w - 14, 56, X + w - 2, 56, X + w - 8, 64); g.setColour (cl); g.fillPath (tr); }
         auto tag = [&] (const String& n, float y, bool on, float x = PW - 52, float w = 47) { g.setColour (on ? cl : night.withAlpha (0.92f)); g.fillRect (X + x, y, w, 19.0f); text (g, n, X + x + w / 2, y + 15, on ? dark : Colour (0xffd0c7f7), 19, 1); };

@@ -15,7 +15,7 @@
 
 namespace milkshake {
 
-constexpr int kMods = 8, kMaxOwn = 40, kMaxTargets = kMaxOwn + 2 * kMods;   // own targets first, then RATE of 1 to 8, then DEPTH of 1 to 8 (version 1 only had NEXT RATE and NEXT DEPTH)
+constexpr int kMods = 8, kMaxOwn = 44, kMaxTargets = kMaxOwn + 2 * kMods;   // own targets first, then RATE of 1 to 8, then DEPTH of 1 to 8 (version 1 only had NEXT RATE and NEXT DEPTH)
 
 enum Shape { Sine, Triangle, SawUp, SawDown, Square, Random, Wander, Follow, Hit, Dice, HitBull, HitCow, HitCalf, kNumShapes };
 inline const char* const kShapeNames[kNumShapes] = {"SINE","TRIANGLE","SAW UP","SAW DOWN","SQUARE","RANDOM","WANDER","FOLLOW","HIT","DICE","BULL HIT","COW HIT","CALF HIT"};   // TRI-MOO: Huellkurve je Kuh

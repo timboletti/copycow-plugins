@@ -404,6 +404,6 @@ void CowEditor::timerCallback()
         const int t = k->spec().target; bool on = false; if (t >= 0) for (int q = 0; q < 8; ++q) if (proc.modOn (q) && std::abs (milkshake::amount (m.slot[q], t)) > 0.004f) on = true;
         const float v = k->now(), o = t >= 0 ? proc.liveOffset (t) : 0; if (! approximatelyEqual (k->last, v) || on != k->modulated || (on && std::abs (o - k->shown) > 0.002f)) { k->last = v; k->modulated = on; k->shown = o; k->repaint(); }
     }
-    tickPanel(); drawer->tick(); screen->tick(); screen->repaint();
+    tickPanel(); drawer->tick(); screen->tick(); if (isShowing()) screen->repaint();
 }
 } // namespace cowui

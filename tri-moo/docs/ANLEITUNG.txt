@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 2.2.0
+COPYCOW TRI-MOO 2.3.0
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 2.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 2.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, TRI-MOO steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -63,13 +63,23 @@ MOD unten rechts klappt die Schublade rechts auf. MAP anklicken, dann einen Regl
 Auf die Zeit klicken oeffnet die Liste aller Notenwerte. Der Schieber neben DEPTH verstaerkt bis auf 400 %.
 Jeder Modulator kann auch RATE und DEPTH von jedem anderen bewegen. GRID zeigt alles als Tabelle.
 BULL HIT, COW HIT und CALF HIT sind Huellkurven, die jeder Schlag dieser Kuh ausloest.
+Auch SOUND laesst sich mappen: Jede neue Note nimmt den Klang, bei dem das Rad gerade steht. Was noch
+klingt, behaelt seinen. Mit der Form DICE kommt bei jeder Note ein anderer.
 Das Ziel COLOR macht den Ausklang heller oder dunkler.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Jede Kuh leiert fuer sich
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
+
 UPDATES
-Leuchtet die Lampe neben der COPYCOW-Plakette rot, gibt es eine neue Version. Klick auf Lampe oder
-Plakette zeigt die Neuerungen. TRI-MOO schaut hoechstens einmal am Tag nach und laedt nichts selbst.
+Leuchtet die Lampe neben der COPYCOW-Plakette rot, gibt es eine neue Version. Ein Klick auf
+die Lampe zeigt die Neuerungen. TRI-MOO schaut hoechstens einmal am Tag nach und laedt nichts selbst.
 Abschalten: Rechtsklick auf die Plakette.
 
 LIZENZEN
