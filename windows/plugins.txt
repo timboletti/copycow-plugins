@@ -21,3 +21,4 @@ mouh-saic clang
 pan-cow msvc
 
 moo-bius msvc
+moo-wer msvc
