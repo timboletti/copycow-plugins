@@ -1,0 +1,35 @@
+// The circuit board under the COPYCOW badge: same look and behaviour as hood.h in the other plugins, drawn without JUCE. Included by editor.cpp.
+// Drawing units 457 x 129 on the badge of 230 x 66 points.
+static const char* const kCircuit[3]={"CLEAN","ANALOG","BARN FIND"};
+static float boardStop(int i){ return 64.f+105*i; }
+void Editor::drawBoard(){ Layer& l=layers[LB]; if(l.hidden) return; const int w=l.w*2,h=l.h*2; const Layer& p=layers[0]; for(int y=0;y<h;y++) memcpy(&l.px[(size_t)y*w],&p.px[(size_t)(y+l.y*2)*p.w*2+l.x*2],(size_t)w*4);
+  const float kx=w/457.f, ky=h/129.f, k=(kx+ky)/2; const int m=h_->hood.mode; const float d=h_->hood.noise; const C chalk{0xf3,0xef,0xe2},black{10,10,11}; auto mixc=[](C a,C b,float t){ t=min(1.f,max(0.f,t)); return C{(int)(a.r+(b.r-a.r)*t),(int)(a.g+(b.g-a.g)*t),(int)(a.b+(b.b-a.b)*t)}; };
+  auto round=[&](float x,float y,float W,float H2,float r,auto col,float a){ for(int j=max(0,(int)(y*ky)-1);j<min(h,(int)((y+H2)*ky)+2);j++) for(int i=max(0,(int)(x*kx)-1);i<min(w,(int)((x+W)*kx)+2);i++){ const float X=(i+.5f)/kx,Y=(j+.5f)/ky, qx=fabsf(X-x-W/2)-W/2+r, qy=fabsf(Y-y-H2/2)-H2/2+r, s=hypotf(max(qx,0.f),max(qy,0.f))+min(max(qx,qy),0.f)-r; const C c=col(X,Y); blend(l.px[(size_t)j*w+i],c.r,c.g,c.b,a*min(1.f,max(0.f,.5f-s*k))); } };
+  auto flat=[](C c){ return [c](float,float){ return c; }; }; auto bar=[&](float x,float y,float W,float H2,C c,float a){ round(x,y,W,H2,0,flat(c),a); }; auto disc=[&](float x,float y,float r,C c,float a){ round(x-r,y-r,2*r,2*r,r,flat(c),a); };
+  auto stick=[&](float ax,float ay,float bx,float by,float W,C c,float a){ capsule(l,ax*kx,ay*ky,bx*kx,by*ky,W*k/2,c,a); }; auto wd=[&](const char* t,float z){ return text(l,t,0,0,z*k,chalk,1,false)/kx; }; auto put=[&](const char* t,float x,float y,float z,C c,float a){ text(l,t,x*kx,y*ky,z*k,c,a); };
+  round(1,1,455,127,15,flat(black),1); round(7,7,443,115,8,[&](float x,float y){ return mixc({0x14,0x57,0x3f},{0x0b,0x3a,0x2a},((x-7)*443+(y-7)*115)/(443.f*443+115*115)); },1);
+  const C trace{0x2f,0x8f,0x68}; const float ta=.6f, nameEnd=31+wd("NOSE-RING",25), textEnd=nameEnd+11+wd("V" NR_VERSION,25); const bool part=textEnd<230;
+  if(part){ bar(textEnd+5,19,231-textEnd,2.2f,trace,ta); bar(268,19,44,2.2f,trace,ta); } else if(textEnd<300) bar(textEnd+5,19,307-textEnd,2.2f,trace,ta);
+  for(auto& t:{Rcf{338,19,32,2},{30,114,300,2},{418,55,28,2},{325,38,2,8},{12,39,12,2},{23,39,2,67}}) bar(t.x,t.y,t.w,t.h,trace,ta);
+  for(auto& c:{Rcf{17,17,0,0},{440,17,0,0},{17,112,0,0},{440,112,0,0}}){ disc(c.x,c.y,5.5f,{0xd9,0xa4,0x3a},1); disc(c.x,c.y,2.6f,black,1); }
+  put("NOSE-RING",31,28,25,chalk,1); put("V" NR_VERSION,nameEnd+11,28,25,{0xff,0xe4,0x5c},1); if(part){ round(240,14,28,12,5,flat({0xc8,0xa8,0x78}),1); for(float x:{246.f,253.f,260.f}) bar(x-1.3f,14,2.6f,12,{0x8a,0x2b,0x1a},1); }
+  const C lit[3]={{0x3d,0xff,0x6e},{0xff,0xd0,0x2e},{0xff,0x2e,0x1e}}; disc(326,23,14,lit[m],.32f); disc(326,23,7.5f,lit[m],1); disc(324,21,2.2f,{255,255,255},.7f);
+  disc(326,55,7.5f,{0x12,0x28,0x3d},1); if(d>0){ const float a=.25f+.75f*d; disc(326,55,15,{0x3a,0xa8,0xff},.36f*a); disc(326,55,7.5f,{0x5c,0xc0,0xff},a); } disc(324,53,2.2f,{255,255,255},.45f);
+  round(31,38,276,34,5,flat({0x4d,0x4a,0x44}),1); round(32,39,274,32,4,[&](float,float y){ const float t=(y-39)/32; return t<.5f?mixc({0xe4,0xe2,0xdc},{0xa9,0xa6,0x9e},t*2):mixc({0xa9,0xa6,0x9e},{0x77,0x74,0x6d},t*2-1); },1); round(44,47,250,16,3,flat({11,11,12}),1);
+  const C hot{0xff,0x2a,0x1a},core{0xff,0x6a,0x55},cream{0xf6,0xec,0xd0}; const float x=boardStop(m); round(x-14.5f,41.5f,29,27,3.5f,flat({0,0,0}),1); round(x-13.5f,42.5f,27,25,2.5f,flat({0x1b,0x1b,0x1f}),1); bar(x-12,43,24,2,{0x6a,0x6a,0x72},1); bar(x-8,49,2,13,{0,0,0},1); bar(x+6,49,2,13,{0,0,0},1);
+  if(sel_==kHoodSwitch) for(int i=8;i>0;i--) stick(x,47,x,63,3.6f+i*1.5f,hot,.035f+.01f*(8-i)); stick(x,47,x,63,3.6f,sel_==kHoodSwitch?core:cream,1);
+  for(int i=0;i<3;i++){ const float a=i==m?1.f:.72f; if(i<2){ put(kCircuit[i],boardStop(i)-wd(kCircuit[i],30)/2,98,30,chalk,a); continue; } const float u=wd("BARN",30),v=wd("FIND",30),all=u+5+v; put("BARN",boardStop(2)-all/2,98,30,chalk,a); put("FIND",boardStop(2)+all/2-v,98,30,chalk,a); }
+  const float cx=388,cy=50; auto turned=[&](float a,float r0,float r1,float W,C c,float al){ stick(cx+sinf(a)*r0,cy-cosf(a)*r0,cx+sinf(a)*r1,cy-cosf(a)*r1,W,c,al); }; const float left=-2.3561945f,sweep=4.712389f; for(int i=0;i<11;i++) turned(left+sweep*i/10,31,34,2.4f,chalk,1);
+  disc(cx+2,cy+3,27,{0,0,0},.5f); disc(cx,cy,27.5f,{0,0,0},1); disc(cx,cy,26.5f,{0x1b,0x1b,0x1f},1); disc(cx,cy,20,{0x2c,0x2c,0x32},1); for(int i=0;i<12;i++){ const float a=-1.05f+i*1.05f/12,b=a+1.05f/12; stick(cx+sinf(a)*20,cy-cosf(a)*20,cx+sinf(b)*20,cy-cosf(b)*20,2,{0x77,0x77,0x7f},1); }
+  const float a=left+sweep*d; if(sel_==kHoodNoise){ glowRing(l,cx*kx,cy*ky,27.5f*k); for(int i=8;i>0;i--) turned(a,8,24,4.6f+i*1.5f,hot,.035f+.01f*(8-i)); } turned(a,8,24,4.6f,sel_==kHoodNoise?core:cream,1);
+  put("NOISE",cx-wd("NOISE",30)/2,105,30,chalk,1); l.dirty=true; }
+bool Editor::onBadge(float x,float y){ const Layer& l=layers[LB]; return x>=l.x&&x<l.x+l.w&&y>=l.y&&y<l.y+l.h; }
+void Editor::openBoard(bool on){ Layer& l=layers[LB]; if(l.hidden==!on) return; l.hidden=!on; hoodT_=0; if(!on&&(sel_==kHoodSwitch||sel_==kHoodNoise)) select(-1); if(on) drawBoard(); }
+void Editor::hoodChanged(const char* what,const string& value){ h_->history.poke(); h_->extraChanged(); msg_=string(what)+" "+value; msgT_=1.6f; touched_=-1; drawBoard(); }
+void Editor::setCircuit(int m){ m=min(2,max(0,m)); if(m==h_->hood.mode) return; h_->hood.mode=m; hoodChanged("CIRCUIT",kCircuit[m]); }
+void Editor::setNoise(float v){ v=min(1.f,max(0.f,v)); if(v<.005f) v=0; if(v==h_->hood.noise) return; h_->hood.noise=v; char b[16]; snprintf(b,16,"%d%%",(int)lroundf(v*100)); hoodChanged("NOISE",v>0?b:"OFF"); }
+void Editor::boardDown(float x,float y,int clicks){ if(layers[LB].hidden){ openBoard(true); return; } const float X=(x-layers[LB].x)*457/layers[LB].w, Y=(y-layers[LB].y)*129/layers[LB].h;
+  if(X>344){ want_=kHoodNoise; if(clicks==2) setNoise(0); drag_=kHoodNoise; kind_=6; lx_=x; ly_=y; acc_=h_->hood.noise; } else if(Y>34&&X<332){ want_=kHoodSwitch; drag_=kHoodSwitch; kind_=6; setCircuit((int)lroundf((X-64)/105)); } }
+void Editor::boardDrag(float x,float y,bool fine){ if(drag_==kHoodSwitch) setCircuit((int)lroundf(((x-layers[LB].x)*457/layers[LB].w-64)/105)); else { acc_=min(1.f,max(0.f,acc_+((x-lx_)-(y-ly_))/(fine?850.f:170.f))); lx_=x; ly_=y; setNoise(acc_); } }
+string Editor::boardHint(float x,float y){ const float X=(x-layers[LB].x)*457/layers[LB].w, Y=(y-layers[LB].y)*129/layers[LB].h; if(layers[LB].hidden||(X<=344&&(Y<34||X>332))) return ""; if(X>344) return "Soft tape hiss that follows the music and goes quiet in the gaps. 0 is off. Double-click sets it back.";
+  static const char* const t[3]={"The plugin as it is, nothing added.","Warmer and a little uneven, like good old hardware.","Wobbly, out of tune and dull, like a machine that slept in a barn for years."}; return t[min(2,max(0,(int)lroundf((X-64)/105)))]; }

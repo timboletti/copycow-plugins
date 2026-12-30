@@ -21,7 +21,7 @@ jobs:
       matrix: ${{ steps.p.outputs.matrix }}
     steps:
       - uses: actions/checkout@v5
-        with: { fetch-depth: 0, filter: 'blob:none', sparse-checkout: "windows\n*/CMakeLists.txt", sparse-checkout-cone-mode: false }
+        with: { fetch-depth: 0, filter: 'blob:none', sparse-checkout: "windows\n*/CMakeLists.txt\n*/src/version.h", sparse-checkout-cone-mode: false }
       - id: p
         env: { VORHER: '${{ github.event.before }}', EINS: '${{ inputs.plugin }}' }
         run: |
@@ -49,6 +49,10 @@ jobs:
           CFLAGS: -utf-8 -bigobj          # mit Strich, denn aus /utf-8 macht Git Bash einen Pfad
           CXXFLAGS: -utf-8 -bigobj -EHsc -D_USE_MATH_DEFINES -DNOMINMAX
         run: |
+          if [ '${{ matrix.compiler }}' = zig ]; then      # ohne JUCE und ohne CMake (nose-ring): eigenes Bauskript
+            python -m pip install -q --disable-pip-version-check --require-hashes --only-binary=:all: -r "$P/scripts/ziglang.txt"
+            mkdir -p D:/vst3 D:/fertig; bash "$P/scripts/build_windows.sh" D:/vst3; exit
+          fi
           AUS=(); for t in COW GRAZE HAY ZAP DUCK MOO; do AUS+=("-D${t}_TESTS=OFF"); done
           cmake -S "$P" -B D:/b -A x64 ${{ matrix.compiler == 'clang' && '-T ClangCL' || '' }} "${AUS[@]}" \
             -DCOPYCOW_BUILD_TESTS=OFF -DPITCHFORK_BUILD_TESTS=OFF -DFS_BUILD_TESTS=OFF \

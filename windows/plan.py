@@ -6,6 +6,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def liste(text): return {z.split()[0]: (z.split() + ['msvc'])[1] for z in text.splitlines() if z.strip() and not z.startswith('#')}
 def git(*a): return subprocess.run(['git', '-C', R, *a], capture_output=True, text=True).stdout
 def version(p):
+    if not os.path.exists(f'{R}/{p}/CMakeLists.txt'): return re.search(r'"(\d+\.\d+\.\d+)"', open(f'{R}/{p}/src/version.h').read()).group(1)      # nose-ring, ohne JUCE
     v = re.search(r'^\s*project\s*\(\s*\w+\s+VERSION\s+([\d.]+)', open(f'{R}/{p}/CMakeLists.txt').read(), re.M); return v.group(1)
 if __name__ == '__main__':
     vorher, nachher, eins = (sys.argv[1:] + ['', '', ''])[:3]; L = liste(open(f'{R}/windows/plugins.txt').read())

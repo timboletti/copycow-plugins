@@ -104,8 +104,9 @@ done
 echo "== Tests =="
 HOST=$(uname -m); [ "$HOST" = arm64 ] && HOST=aarch64
 "$PY" -m ziglang c++ -target $HOST-macos.11.0 $TESTFLAGS test/ui113.cpp src/editor.cpp src/engine.cpp src/presets.cpp $RINGS -o "$BUILD/test/ui"
+"$PY" -m ziglang c++ -target $HOST-macos.11.0 $TESTFLAGS test/neu116.cpp src/editor.cpp src/engine.cpp src/presets.cpp $RINGS -o "$BUILD/test/neu"
 "$PY" -m ziglang c++ -target $HOST-macos.11.0 $TESTFLAGS test/plugin.cpp -o "$BUILD/test/plugin"
-(cd "$BUILD/test" && ./ui)
+(cd "$BUILD/test" && ./ui && ./neu)
 "$BUILD/test/plugin" "$C/MacOS/$NAME"
 "$PY" -m ziglang c++ -target $HOST-macos.11.0 $TESTFLAGS test/au.cpp -o "$BUILD/test/au"
 "$BUILD/test/au" "$K/MacOS/$NAME" "$C/MacOS/$NAME"

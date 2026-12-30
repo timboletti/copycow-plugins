@@ -6,7 +6,7 @@
 // Included by editor.cpp, inside its anonymous namespace (uses Layer, C, blend, capsule).
 struct Bull {
   float ang=0,vel=0,age=9,t=0,jaw=0; int side=1,hits=0; float v[16], stoned=0, spaced=0; bool first=true;
-  static constexpr float S=1.82f, OY=24, CX=1328, RX_=530, RY_=116;                                   // drawing units to pixels, space above, middle of the head, where the ring hangs
+  static constexpr float S=1.62f, OY=32, CX=1254, RX_=530, RY_=116;                                   // drawing units to pixels, space above, middle of the head, where the ring hangs
   static bool onRing(float x,float y){ return hypotf(x-CX/2,y-(RY_+24+OY)*S/2)<30; }                   // in points inside the display
   void hit(){ vel+=side*5.5f; side=-side; age=0; hits++; }
   // want: the 16 base parameters, normalised, with modulation
@@ -20,10 +20,10 @@ struct Bull {
   static vector<P> path(const char* s,const M& m){ vector<P> o; float cx=0,cy=0,fx=0,fy=0; char k=0; auto num=[&]{ while(*s==' ') s++; char* e; float v=strtof(s,&e); s=e; return v; }; auto put=[&](float x,float y,bool st){ float X,Y; m.at(x,y,X,Y); o.push_back({X,Y,st}); };
     while(*s){ if(*s==' '){ s++; continue; } if(isalpha((unsigned char)*s)) k=*s++; if(k=='Z'){ put(fx,fy,false); k=0; continue; } float x=num(),y=num();
       if(k=='M'){ put(x,y,true); fx=x; fy=y; k='L'; } else if(k=='L') put(x,y,false); else if(k=='C'){ float x2=num(),y2=num(),x3=num(),y3=num(); for(int i=1;i<=12;i++){ float u=i/12.f,v=1-u; put(v*v*v*cx+3*v*v*u*x+3*v*u*u*x2+u*u*u*x3,v*v*v*cy+3*v*v*u*y+3*v*u*u*y2+u*u*u*y3,false); } x=x3; y=y3; } cx=x; cy=y; } return o; }
-  static void area(Layer& l,const vector<P>& p,C c,float a){ const int w=l.w*2,h=l.h*2; float y0=1e9f,y1=-1e9f; for(auto& q:p){ y0=min(y0,q.y); y1=max(y1,q.y); } static thread_local vector<float> cov; cov.assign(w+2,0); vector<float> xs;
-    for(int y=max(0,(int)floorf(y0));y<=min(h-1,(int)y1);y++){ fill(cov.begin(),cov.end(),0.f); for(int k=0;k<4;k++){ float yy=y+(k+.5f)/4; xs.clear(); for(size_t i=0;i<p.size();i++){ const P&A=p[i],&B=p[(i+1)%p.size()]; if((A.y<=yy)!=(B.y<=yy)) xs.push_back(A.x+(yy-A.y)*(B.x-A.x)/(B.y-A.y)); } sort(xs.begin(),xs.end());
+  static void area(Layer& l,const vector<P>& p,C c,float a){ const int w=l.w*2,h=l.h*2; float y0=1e9f,y1=-1e9f,xa=1e9f,xb=-1e9f; for(auto& q:p){ xa=min(xa,q.x); xb=max(xb,q.x); y0=min(y0,q.y); y1=max(y1,q.y); } static thread_local vector<float> cov,xs; cov.assign(w+2,0); const int c0=min(w,max(0,(int)xa-1)),c1=max(c0,min(w,(int)xb+2));
+    for(int y=max(0,(int)floorf(y0));y<=min(h-1,(int)y1);y++){ fill(cov.begin()+c0,cov.begin()+min(w+2,c1+1),0.f); for(int k=0;k<4;k++){ float yy=y+(k+.5f)/4; xs.clear(); for(size_t i=0;i<p.size();i++){ const P&A=p[i],&B=p[(i+1)%p.size()]; if((A.y<=yy)!=(B.y<=yy)) xs.push_back(A.x+(yy-A.y)*(B.x-A.x)/(B.y-A.y)); } sort(xs.begin(),xs.end());
         for(size_t i=0;i+1<xs.size();i+=2){ float u=max(0.f,xs[i]),v=min((float)w,xs[i+1]); if(v<=u) continue; int ia=(int)u,ib=(int)v; if(ia==ib) cov[ia]+=v-u; else { cov[ia]+=ia+1-u; for(int x=ia+1;x<ib;x++) cov[x]+=1; cov[ib]+=v-ib; } } }
-      for(int x=0;x<w;x++) if(cov[x]>0) blend(l.px[(size_t)y*w+x],c.r,c.g,c.b,a*min(1.f,cov[x]/4)); } }
+      for(int x=c0;x<c1;x++) if(cov[x]>0) blend(l.px[(size_t)y*w+x],c.r,c.g,c.b,a*min(1.f,cov[x]/4)); } }
   static void line(Layer& l,const vector<P>& p,float r,C c,float a){ for(size_t i=1;i<p.size();i++) if(!p[i].start) capsule(l,p[i-1].x,p[i-1].y,p[i].x,p[i].y,r,c,a); }
   static void dot(Layer& l,const M& m,float x,float y,float r,C c,float a=1){ float X,Y; m.at(x,y,X,Y); capsule(l,X,Y,X,Y,r*S,c,a); }
   static void hoop(Layer& l,float x,float y,float r,float w,C c,float a){ const int W=l.w*2,H=l.h*2; float o=r+w+1; for(int j=max(0,(int)(y-o));j<min(H,(int)(y+o+2));j++) for(int i=max(0,(int)(x-o));i<min(W,(int)(x+o+2));i++){ float d=fabsf(hypotf(i+.5f-x,j+.5f-y)-r); if(d<w+1) blend(l.px[(size_t)j*W+i],c.r,c.g,c.b,a*min(1.f,max(0.f,w+.5f-d))); } }

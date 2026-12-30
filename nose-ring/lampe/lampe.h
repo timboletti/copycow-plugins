@@ -6,3 +6,4 @@ struct LampRect { float x, y, w, h; };
 typedef void* (*LampCreate)(void* nsView, const void* font, size_t fontBytes, const char* version, LampRect badge, LampRect display);
 typedef void (*LampLayout)(void* lamp, LampRect badge, LampRect display);
 typedef void (*LampDestroy)(void* lamp);
+typedef void (*LampMenu)(void* lamp);      // Rechtsklick auf die Plakette: Menue fuers Nachschauen

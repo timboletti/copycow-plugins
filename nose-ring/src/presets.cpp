@@ -5,10 +5,7 @@
 #include <cstring>
 #include <cmath>
 #include <strings.h>
-#include <dirent.h>
-#include <pwd.h>
-#include <sys/stat.h>
-#include <unistd.h>
+#include "files.h"
 using namespace std;
 // most of them, one line each: category, name, then the values that differ from the defaults as id:value (0..10000)
 struct More{ int cat; const char* name; const char* v; };
@@ -50,23 +47,27 @@ const vector<Preset>& factoryPresets(){
     addMore(o); return o; }();
   return r; }
 int catStart(int c){ int n=0; for(auto& p:factoryPresets()) n+=p.cat<c; return n; }
-string presetDir(){ const char* h=getenv("HOME"); if(!h||!*h){ passwd* p=getpwuid(getuid()); h=p?p->pw_dir:"/tmp"; } return string(h)+"/Library/Audio/Presets/COPYCOW/NOSE RING"; }
-static void mk(const string& d){ for(size_t i=1;i<=d.size();i++) if(i==d.size()||d[i]=='/') mkdir(d.substr(0,i).c_str(),0755); }
+string presetDir(){ return presetRoot(); }
+#if defined(_WIN32)
+static const char kNotInNames[]="/:\\<>\"|?*";
+#else
+static const char kNotInNames[]="/:\\";
+#endif
 static string key(int id){ string s=kParams[id].name; for(char& c:s) c=(char)tolower(c); return s; }
 static string oldKey(int id){ string s=kBase[id].name; for(char& c:s) c=(char)tolower(c); return s; }   // NEXT RATE and NEXT DEPTH
 static const char kExt[]=".nosering";
-vector<Preset> userPresets(){ vector<Preset> r; string d=presetDir(); DIR* q=opendir(d.c_str()); if(!q) return r;
-  while(dirent* e=readdir(q)){ string n=e->d_name; size_t L=sizeof kExt-1; if(n[0]=='.'||n.size()<=L||n.size()-L>31||n.compare(n.size()-L,L,kExt)) continue; FILE* f=fopen((d+"/"+n).c_str(),"r"); if(!f) continue;
+vector<Preset> userPresets(){ vector<Preset> r; string d=presetDir(); 
+  for(const string& n:listFolder(d)){ size_t L=sizeof kExt-1; if(n[0]=='.'||n.size()<=L||n.size()-L>31||n.compare(n.size()-L,L,kExt)) continue; FILE* f=openFile(d+"/"+n,"r"); if(!f) continue;
     char l[128]; Preset p; p.name=n.substr(0,n.size()-L); p.factory=false; bool ok=fgets(l,128,f)&&!strncmp(l,"NOSERING_PRESET",15); const int ver=ok?atoi(l+15):0; for(int i=0;i<kNumParams;i++) p.v[i]=ver<3&&i<kBaseParams?kBase[i].defFx:kParams[i].defFx;
     while(ok&&fgets(l,128,f)){ char* eq=strchr(l,'='); if(!eq) continue; *eq=0; for(int i=0;i<kNumParams;i++) if(inPreset(i)&&(key(i)==l||(ver<3&&i<kBaseParams&&oldKey(i)==l))){ long x=strtol(eq+1,nullptr,10); p.v[i]=x<0?0:x>100000?1:x/100000.f; } }
     fclose(f); if(ok&&ver<2) upgradeFourMods(p.v); if(ok&&ver<3) convertOld(p.v); if(ok) r.push_back(p); if(r.size()>=2000) break; }
-  closedir(q); sort(r.begin(),r.end(),[](const Preset&a,const Preset&b){ return strcasecmp(a.name.c_str(),b.name.c_str())<0; }); return r; }
-string cleanName(const string& s){ string o; for(unsigned char c:s) if(c>=32&&c!=127&&c!='/'&&c!=':'&&c!='\\') o+=(char)c; size_t a=o.find_first_not_of(" ."); if(a==string::npos) return ""; o=o.substr(a);
+  sort(r.begin(),r.end(),[](const Preset&a,const Preset&b){ return strcasecmp(a.name.c_str(),b.name.c_str())<0; }); return r; }
+string cleanName(const string& s){ string o; for(unsigned char c:s) if(c>=32&&c!=127&&!strchr(kNotInNames,c)) o+=(char)c; size_t a=o.find_first_not_of(" ."); if(a==string::npos) return ""; o=o.substr(a);
   if(o.size()>31){ size_t n=31; while(n&&((unsigned char)o[n]&0xC0)==0x80) n--; o.resize(n); } while(!o.empty()&&o.back()==' ') o.pop_back(); return o; }
-bool savePreset(const string& n,const float* v){ if(n.empty()) return false; string d=presetDir(); mk(d); string p=d+"/"+n+kExt, t=p+".tmp"; FILE* f=fopen(t.c_str(),"w"); if(!f) return false; fprintf(f,"NOSERING_PRESET 3\n"); for(int i=0;i<kNumParams;i++) if(inPreset(i)&&(i<pCell||(i>=pOn&&i<pCell2)||fabsf(v[i]-.5f)>.001f)) fprintf(f,"%s=%ld\n",key(i).c_str(),lroundf(v[i]*100000));
-  bool ok=!ferror(f); ok=fclose(f)==0&&ok; if(ok) ok=rename(t.c_str(),p.c_str())==0; if(!ok) unlink(t.c_str()); return ok; }
-bool deletePreset(const string& n){ return unlink((presetDir()+"/"+n+kExt).c_str())==0; }
-int loadCase(){ int v=0; if(FILE* f=fopen((presetDir()+"/.housing").c_str(),"r")){ if(fscanf(f,"%d",&v)!=1) v=0; fclose(f); } return v>=0&&v<3?v:0; }
-void saveCase(int c){ mk(presetDir()); if(FILE* f=fopen((presetDir()+"/.housing").c_str(),"w")){ fprintf(f,"%d\n",c); fclose(f); } }
-bool loadBull(){ int v=1; if(FILE* f=fopen((presetDir()+"/.bull").c_str(),"r")){ if(fscanf(f,"%d",&v)!=1) v=1; fclose(f); } return v!=0; }
-void saveBull(bool on){ mk(presetDir()); if(FILE* f=fopen((presetDir()+"/.bull").c_str(),"w")){ fprintf(f,"%d\n",on?1:0); fclose(f); } }
+bool savePreset(const string& n,const float* v){ if(n.empty()) return false; string d=presetDir(); makeFolder(d); string p=d+"/"+n+kExt, t=p+".tmp"; FILE* f=openFile(t,"w"); if(!f) return false; fprintf(f,"NOSERING_PRESET 3\n"); for(int i=0;i<kNumParams;i++) if(inPreset(i)&&(i<pCell||(i>=pOn&&i<pCell2)||fabsf(v[i]-.5f)>.001f)) fprintf(f,"%s=%ld\n",key(i).c_str(),lroundf(v[i]*100000));
+  bool ok=!ferror(f); ok=fclose(f)==0&&ok; if(ok) ok=renameFile(t,p); if(!ok) removeFile(t); return ok; }
+bool deletePreset(const string& n){ return removeFile(presetDir()+"/"+n+kExt); }
+int loadCase(){ int v=0; if(FILE* f=openFile(presetDir()+"/.housing","r")){ if(fscanf(f,"%d",&v)!=1) v=0; fclose(f); } return v>=0&&v<3?v:0; }
+void saveCase(int c){ makeFolder(presetDir()); if(FILE* f=openFile(presetDir()+"/.housing","w")){ fprintf(f,"%d\n",c); fclose(f); } }
+bool loadBull(){ int v=1; if(FILE* f=openFile(presetDir()+"/.bull","r")){ if(fscanf(f,"%d",&v)!=1) v=1; fclose(f); } return v!=0; }
+void saveBull(bool on){ makeFolder(presetDir()); if(FILE* f=openFile(presetDir()+"/.bull","w")){ fprintf(f,"%d\n",on?1:0); fclose(f); } }

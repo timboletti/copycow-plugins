@@ -23,10 +23,10 @@ int main(int n,char** a){ @autoreleasepool { if(n<3) return 2; [NSApplication sh
     PClassInfo ci; f->getClassInfo(k,&ci); IComponent* c=0; f->createInstance(ci.cid,IComponent::iid,(void**)&c); c->initialize(nullptr); IEditController* e=0; c->queryInterface(IEditController::iid,(void**)&e); IPlugView* v=e->createView(ViewType::kEditor); ViewRect r; v->getSize(&r); const double W=r.getWidth(), H=r.getHeight(), s=W/960;
     NSWindow* w=[[NSWindow alloc] initWithContentRect:NSMakeRect(40,40,W,H) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO]; [w setReleasedWhenClosed:NO]; [w orderFront:nil]; NSView* p=[w contentView]; CK(v->attached((__bridge void*)p,kPlatformTypeNSView)==kResultOk); warten(.6);
     NSView* nv=[[p subviews] firstObject]; NSArray* sub=[nv subviews]; CK([sub count]==3); if([sub count]!=3){ v->removed(); break; } NSView *pl=sub[0],*la=sub[1],*li=sub[2]; if(!k&&!mal) for(NSView* q in sub) NSLog(@"%@ versteckt %d",NSStringFromRect([q frame]),[q isHidden]);
-    CK(fabs([pl frame].origin.x-690*s)<=1&&fabs(H-NSMaxY([pl frame])-26*s)<=1); CK(fabs([li frame].origin.x-40*s)<=1&&fabs(H-NSMaxY([li frame])-130*s)<=1&&fabs([li frame].size.width-880*s)<=1); CK([la isHidden]==!neu&&[li isHidden]);
+    CK(fabs([pl frame].origin.x-690*s)<=1&&fabs(H-NSMaxY([pl frame])-26*s)<=1); CK(fabs([li frame].origin.x-40*s)<=1&&fabs(H-NSMaxY([li frame])-130*s)<=1&&fabs([li frame].size.width-880*s)<=1); CK(![la isHidden]&&[li isHidden]&&[pl isHidden]);   // die Lampe ist immer da, die Plakette gehoert der Platine
     const NSPoint lp=NSMakePoint(NSMidX([la frame]),NSMidY([la frame])), pp=NSMakePoint(NSMidX([pl frame]),NSMidY([pl frame]));
-    if(neu){ if(!k&&!mal) bild(p,[NSString stringWithFormat:@"%s/lampe.jpg",a[2]]); klick(w,lp); CK(![li isHidden]); if(!k&&!mal) bild(p,[NSString stringWithFormat:@"%s/liste.jpg",a[2]]); klick(w,pp); CK([li isHidden]); klick(w,pp); CK(![li isHidden]); klick(w,lp); CK([li isHidden]); }
-    else { klick(w,pp); CK([li isHidden]); }
+    if(neu){ if(!k&&!mal) bild(p,[NSString stringWithFormat:@"%s/lampe.jpg",a[2]]); klick(w,lp); CK(![li isHidden]); if(!k&&!mal) bild(p,[NSString stringWithFormat:@"%s/liste.jpg",a[2]]); klick(w,pp); CK(![li isHidden]); klick(w,lp); CK([li isHidden]); }
+    else { klick(w,lp); CK([li isHidden]); klick(w,pp); CK([li isHidden]); }
     // andere Fenstergroesse: alles wandert mit
     ViewRect g(0,0,(int32)lround(W*1.1),(int32)lround(H*1.1)); [w setContentSize:NSMakeSize(g.right,g.bottom)]; v->onSize(&g); warten(.2); CK(fabs([pl frame].origin.x-690*s*1.1)<=1.5&&fabs(g.bottom-NSMaxY([pl frame])-26*s*1.1)<=1.5);
     // die Regler darunter gehoeren weiter dem Plugin: Klick auf STRUCTURE trifft die eigene Ansicht

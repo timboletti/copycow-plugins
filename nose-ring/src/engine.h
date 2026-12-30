@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cmath>
+#include <vector>
 #include "params.h"
 #include "rings/dsp/part.h"
 #include "rings/dsp/onset_detector.h"
@@ -14,6 +15,7 @@ class Engine {
   static const int kScope=4096;
   void prepare(double sampleRate, bool synth);
   void reset();
+  float detune=0;                        // semitones, from the board under the badge (ANALOG and BARN FIND)
   int latency() const { return latency_; }
   void noteOn(float midiNote, float velocity);
   void pluck();
@@ -36,6 +38,8 @@ class Engine {
   int64_t inPos_=0, blk_=0;                 // host samples received, rings blocks done
   float inBuf_[N], dryL_[N], dryR_[N], wetL_[N], wetR_[N];
   const float* p_=nullptr;
+  // sample rates other than 48 kHz: the filters repeat after a few hundred samples, so they are worked out once
+  struct Taps{ int first=0; std::vector<float> h; }; std::vector<Taps> tIn_,tOut_; int64_t rate_=0; void makeTaps(); float cg_[3]={-1,0,1};      // gains of wet and dry for the last MIX
   rings::Part part_; rings::OnsetDetector onset_; uint16_t reverb_[32768];
   rings::Patch patch_{}; float sDrunkS_=0,sDrunkB_=0,sDrunkP_=0;
   float gate_=0, inEnv_=0; int inhibit_=0, hitWait_=0;

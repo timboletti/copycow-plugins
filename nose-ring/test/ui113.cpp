@@ -82,10 +82,10 @@ int main() {
     h.v[modId(s, mDepth)] = .5f; h.v[cellId(s, 2)] = .8f; on(s); CHECK(h.v[onId(s)] == 0 && h.v[modId(s, mDepth)] == .5f); h.v[onId(s)] = 1; h.v[cellId(s, 2)] = .5f;
   }
   // the bull: a click on his ring plucks, the rest of him does nothing
-  milkshake(); h.hit.clear(); ed.mouseDown(704, 279, 1, false); CHECK(h.v[pPluck] == 1); ed.mouseUp(); CHECK(h.v[pPluck] == 0 && h.hit == std::set<int>{pPluck}); h.hit.clear(); dn(704, 190); dn(640, 200); CHECK(h.hit.empty());
+  milkshake(); h.hit.clear(); ed.mouseDown(667, 269, 1, false); CHECK(h.v[pPluck] == 1); ed.mouseUp(); CHECK(h.v[pPluck] == 0 && h.hit == std::set<int>{pPluck}); h.hit.clear(); dn(667, 190); dn(640, 200); CHECK(h.hit.empty());
   { for (int s = 0; s < kMods; s++) h.v[onId(s)] = 0; float base[16] = {0}; base[pTune] = .5f; base[pStructure] = .1f; base[pBright] = .5f; base[pDamping] = .4f; base[pPosition] = .5f; base[pMix] = 1; base[pSource] = 1; base[pLevel] = .667f; base[pBend] = .5f;
     struct { int id; float v; } T[] = {{-1,0},{pTune,0},{pTune,1},{pStructure,1},{pBright,0},{pBright,1},{pDamping,1},{pPosition,0},{pPosition,.9f},{pMix,.1f},{pMode,.2f},{pMode,.4f},{pMode,.6f},{pMode,.8f},{pMode,1},{pPoly,1},{pAuto,.25f},{pAuto,1},{pDrunk,1},{pDrive,1},{pLevel,0},{pLevel,1},{pSource,0},{pBypass,1}};
-    int n = 0; for (auto& q : T) { for (int i = 0; i < 16; i++) h.v[i] = base[i]; if (q.id >= 0) h.v[q.id] = q.v; run(30); ed.mouseDown(704, 279, 1, false); run(1); ed.mouseUp(); run(5); snprintf(f, 32, "k%02d.raw", n++); dump(f); } }
+    int n = 0; for (auto& q : T) { for (int i = 0; i < 16; i++) h.v[i] = base[i]; if (q.id >= 0) h.v[q.id] = q.v; run(30); ed.mouseDown(667, 269, 1, false); run(1); ed.mouseUp(); run(5); snprintf(f, 32, "k%02d.raw", n++); dump(f); } }
   milkshake(); run(3); dn(900, 787);
   // ON/OFF survives in a user preset
   { float v[kNumParams]; memcpy(v, h.v, sizeof v); v[onId(3)] = 0; CHECK(savePreset("OnOff", v)); for (auto& p : userPresets()) if (p.name == "OnOff") { CHECK(p.v[onId(3)] == 0 && p.v[onId(4)] == 1); } deletePreset("OnOff"); }
@@ -95,11 +95,11 @@ int main() {
     for (int i = 0; i < 300; i++) { T.ppq = i * .02; if (i % 50 == 0) { x.noteOn(48, .8f); y.noteOn(48, .8f); } x.process(0, 0, l1, r1, 480, p, T); y.process(0, 0, l2, r2, 480, q, T); for (int k = 0; k < 480; k++) { d += fabs(l1[k] - l2[k]); s += fabs(l2[k]); } }
     CHECK(d == 0 && s > 1); }
   // BULL switch: other picture, same parameters, remembered
-  { milkshake(); float v0[kNumParams]; memcpy(v0, h.v, sizeof v0); CHECK(h.bull()); run(20); dump("b_an.raw"); dn(40 + 510, 145); CHECK(!h.bull() && !loadBull()); run(20); dump("b_aus.raw"); h.hit.clear(); dn(704, 279); CHECK(h.hit.empty()); CHECK(!memcmp(v0, h.v, sizeof v0)); dn(40 + 510, 145); CHECK(h.bull() && loadBull()); }
+  { milkshake(); float v0[kNumParams]; memcpy(v0, h.v, sizeof v0); CHECK(h.bull()); run(20); dump("b_an.raw"); dn(40 + 510, 145); CHECK(!h.bull() && !loadBull()); run(20); dump("b_aus.raw"); h.hit.clear(); dn(667, 269); CHECK(h.hit.empty()); CHECK(!memcmp(v0, h.v, sizeof v0)); dn(40 + 510, 145); CHECK(h.bull() && loadBull()); }
   // hints: after 0.7 s at rest, gone after a click, one for everything that can be used
   { Layer& t2 = ed.layers[Editor::LH]; run(80); ed.point(198, 456, true); run(10); CHECK(t2.hidden); run(15); CHECK(!t2.hidden); dump2(ed, "h1.raw"); dn(198, 300); CHECK(t2.hidden); ed.point(198, 456, true); run(30); CHECK(!t2.hidden); ed.point(20, 20, true); CHECK(t2.hidden);
     for (auto& k : K) { ed.point(k.x, k.y, true); run(24); CHECK(!t2.hidden); CHECK(t2.x >= 0 && t2.x + t2.w <= Editor::W && t2.y + t2.h <= Editor::H); }
-    for (auto& k : std::initializer_list<XY>{{728,458},{884,458},{778,660},{884,660},{900,200},{550,145},{430,145},{310,145},{130,145},{55,145},{500,303},{704,279},{65,787},{108,787},{140,787},{483,787},{515,787},{547,787},{900,787}}) { ed.point(k.x, k.y, true); run(24); if (t2.hidden) printf("no hint at %g %g\n", k.x, k.y); CHECK(!t2.hidden && t2.x + t2.w <= Editor::W && t2.y + t2.h <= Editor::H); }
+    for (auto& k : std::initializer_list<XY>{{728,458},{884,458},{778,660},{884,660},{900,200},{550,145},{430,145},{310,145},{130,145},{55,145},{500,303},{667,269},{65,787},{108,787},{140,787},{483,787},{515,787},{547,787},{900,787}}) { ed.point(k.x, k.y, true); run(24); if (t2.hidden) printf("no hint at %g %g\n", k.x, k.y); CHECK(!t2.hidden && t2.x + t2.w <= Editor::W && t2.y + t2.h <= Editor::H); }
     ed.point(884, 787, true); run(24); dump2(ed, "h2.raw"); ed.point(0, 0, false); }
   printf(bad ? "%d PROBLEMS\n" : "ui 1.6 ok\n", bad); return bad;
 }

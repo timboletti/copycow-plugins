@@ -5,8 +5,8 @@ struct Badge : juce::Component, juce::SettableTooltipClient {};
 int main (int, char** a)
 {
     juce::ScopedJuceInitialiser_GUI init; juce::MemoryBlock f; juce::File (a[2]).loadFileAsData (f);
-    juce::Component content; content.setSize (960, 734); Badge badge; badge.setBounds (690, 26, 230, 66); content.addAndMakeVisible (badge);
-    copycow::UpdateLamp u; u.attach (content, badge, { 40, 130, 880, 182 }, juce::Typeface::createSystemTypefaceFor (f.getData(), f.getSize()), "nose-ring", "NOSE-RING", a[3]);
+    juce::Component content; content.setSize (960, 816); Badge badge; badge.setBounds (690, 26, 230, 66); content.addAndMakeVisible (badge);
+    copycow::UpdateLamp u; u.attach (content, badge, { 40, 130, 804, 182 }, juce::Typeface::createSystemTypefaceFor (f.getData(), f.getSize()), "nose-ring", "NOSE-RING", a[3]); badge.setVisible (false);
     printf ("Update: %d, Hinweis: %s\n", u.hasUpdate(), badge.getTooltip().toRawUTF8());
     for (int i = 0; i < 2; ++i)
     {

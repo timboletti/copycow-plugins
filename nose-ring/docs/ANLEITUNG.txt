@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.15.0
+COPYCOW NOSE-RING 1.16.0
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.15.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.16.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei, unter
 Audio Units, COPYCOW: CC NOSE-RING im Effekt-Slot, CC NOSE-RING SYNTH als Instrument.
 Auf einer Monospur in Logic "Mono->Stereo" waehlen, sonst bleibt es mono. Blockiert macOS den Installer: Systemeinstellungen,
@@ -48,6 +48,21 @@ die gespielte Note. In der DAW heisst der Schalter "MIDI Note", Presets aendern 
 ALLE REGLER BEDIENEN
 Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stellt
 zurueck. Der Wert steht beim Drehen im Display.
+PFEILTASTEN: Regler anklicken, er leuchtet rot. Pfeil hoch und runter stellt ihn um 1 % weiter, mit
+Umschalt um 0,1 %. Was rastet, geht eine Stufe weiter, TUNE einen Halbton. Ein Klick daneben hebt
+die Auswahl auf.
+UNDO und REDO: die zwei gebogenen Pfeile oben rechts im Display. Sie nehmen zurueck, was du am Plugin
+geaendert hast. Ein Preset oder RANDOM ist ein Schritt. Automation der DAW zaehlt nicht.
+
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Es leiert der Resonator, dein eigener Sound
+           bleibt gerade, und die Anschlaege bleiben puenktlich
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
 
 
 BODY (der Klangkoerper)
@@ -169,7 +184,7 @@ Ist das Plugin aus, schlaeft er. Was MILK-SHAKE bewegt, bewegt sich auch am Bull
 
 
 PRESETS
-Presetname anklicken oeffnet die Liste, die Pfeile blaettern. Ein * am Namen heisst, du
+Presetname anklicken oeffnet die Liste, die zwei Pfeile links davon blaettern. Ein * am Namen heisst, du
 hast etwas veraendert. Zwoelf Kategorien:
   DRUMS, BELLS, PLUCKS, STRINGS, DRONES, CHORDS, BASS, FM, RHYTHM, SPACE, WOBBLE, FREAKY
 Die Liste bleibt beim Anklicken offen, damit du durchhoeren kannst. CLOSE schliesst sie.
@@ -181,8 +196,8 @@ MY PRESETS
 
 
 UPDATE-LAMPE
-Gibt es eine neuere Version, leuchtet links neben der COPYCOW-Plakette eine rote Lampe.
-Ein Klick auf Lampe oder Plakette zeigt, was neu ist. DOWNLOAD oeffnet die Homepage, LATER
+Links neben der COPYCOW-Plakette sitzt eine kleine Lampe. Dunkel heisst, alles ist aktuell.
+Leuchtet sie rot, gibt es eine neuere Version. Ein Klick auf die Lampe zeigt, was neu ist. DOWNLOAD oeffnet die Homepage, LATER
 blendet die Lampe bis zur naechsten Version aus. Installiert wird nichts von selbst.
 Nachgeschaut wird hoechstens einmal am Tag. Rechtsklick auf die Plakette schaltet das ab.
 
@@ -194,8 +209,6 @@ LOOKS 1 2 3
   Metall, Holz, Kuhfell.
 MOD
   Hebel rechts = MILK-SHAKE ist offen, rechts neben dem Geraet.
-COPYCOW-Logo
-  Maus darueber zeigt die Versionsnummer.
 
 
 MILK-SHAKE, DIE MODULATION
@@ -232,15 +245,18 @@ ON
   startet der erste Klick ihn mit +40 %.
 MAP
   Anklicken und dann einen leuchtenden Regler: schon ist er das Ziel. Auch RATE und DEPTH
-  in der Schublade leuchten. Mit Umschalt kommen
-  weitere dazu. Esc oder ein Klick daneben bricht ab.
+  in der Schublade leuchten. Weiss heisst: den bewegt dieser Modulator schon, ein Klick laesst ihn
+  wieder los. Tuerkis kann er noch bewegen. Mit Umschalt kommen weitere dazu. Esc oder ein Klick
+  daneben beendet es.
+X
+  Leert nur diesen Modulator: DEPTH, alle Ziele und den Schieber.
 GRID
   Tabelle mit allen Modulatoren (Spalten) und Zielen (Zeilen). Feld anklicken fuegt ein Ziel hinzu, ziehen
   aendert die Staerke, Doppelklick stellt auf 0. BACK fuehrt zurueck.
 RANDOM
   Wuerfelt zwei bis fuenf Modulatoren.
 CLEAR
-  Stellt alle Staerken auf 0.
+  Leert alle acht Modulatoren.
 
 
 LIZENZEN

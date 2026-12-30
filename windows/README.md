@@ -14,7 +14,7 @@ Tim kann Windows nicht testen, das macht ein Kollege.
    Testseite. Tim den Link geben: https://github.com/timboletti/copycow-plugins/releases/tag/windows-test
 
 Reihenfolge nach Kategorien (Tim, 30.12.2026): erst DELAYS AND REVERB, dann DRUMS, DUCKERS und DISTORTION, SOUND BENDERS, SYNTHS, SEQUENCERS.
-NOSE-RING zuletzt, es ist ohne JUCE gebaut. OCHS und MILK-BAR brauchen nichts.
+NOSE-RING ist ohne JUCE gebaut: Zeile `nose-ring zig`, GitHub ruft dort `nose-ring/scripts/build_windows.sh` auf (Fenster in `src/native_view_win.h`, noch ohne Update-Lampe). OCHS und MILK-BAR brauchen nichts.
 
 ## Danach geht alles von selbst
 

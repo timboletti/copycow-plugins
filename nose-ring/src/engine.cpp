@@ -50,8 +50,13 @@ void Engine::prepare(double sr,bool synth){
   sr_=sr; synth_=synth; r_=sr/48000.; native_=fabs(r_-1)<1e-9;
   if(native_){ hwIn_=hwOut_=0; latency_=24; }
   else { hwIn_=kHW*max(1.,r_); hwOut_=kHW*max(1.,1./r_); latency_=(int)ceil(hwIn_+hwOut_*r_+24*r_)+3; }
-  reset();
+  makeTaps(); reset();
 }
+void Engine::makeTaps(){ tIn_.clear(); tOut_.clear(); rate_=(int64_t)llround(sr_); if(native_||fabs(sr_-(double)rate_)>1e-9) return; int64_t a=rate_,b=48000; while(b){ const int64_t t=a%b; a=b; b=t; } const int64_t nIn=48000/a, nOut=rate_/a; if(nIn>1000||nOut>1000) return;
+  auto make=[&](std::vector<Taps>& o,int64_t n,double step,double hw,double sc){ o.resize(n); for(int64_t k=0;k<n;k++){ const double t=k*step, base=floor(t+1e-9); const int64_t c0=(int64_t)ceil(t-hw), c1=(int64_t)floor(t+hw); o[k].first=(int)(c0-(int64_t)base); for(int64_t c=c0;c<=c1;c++) o[k].h.push_back((float)(kern.at((c-t)*sc)*sc)); } };
+  make(tIn_,nIn,rate_/48000.,hwIn_,1./max(1.,r_)); make(tOut_,nOut,48000./rate_,hwOut_,min(1.,r_)); }
+// buffer of N samples, taps from index first on. Samples before the start count as silence, the buffer holds zeros there
+static float fir(const float* b,int64_t first,const std::vector<float>& h,int64_t M){ const int n=(int)h.size(); const int64_t s=first&M; float q[4]={0,0,0,0}, x=0; int i=0; if(s+n<=M+1){ const float* p=b+s; for(;i+4<=n;i+=4) for(int k=0;k<4;k++) q[k]+=p[i+k]*h[i+k]; for(;i<n;i++) x+=p[i]*h[i]; } else for(;i<n;i++) x+=b[(first+i)&M]*h[i]; return x+q[0]+q[1]+q[2]+q[3]; }
 void Engine::reset(){
   agC_[0]=1-expf(-6.2831853f*70/(float)sr_); agC_[1]=1-expf(-6.2831853f*1500/(float)sr_);
   inPos_=blk_=0; memset(inBuf_,0,sizeof inBuf_); memset(dryL_,0,sizeof dryL_); memset(dryR_,0,sizeof dryR_);
@@ -126,6 +131,7 @@ void Engine::ringsBlock(){
   for(int i=0;i<24;i++){
     double t=(blk_*24+i)*r_; float x=0;
     if(native_) x=inBuf_[(int64_t)(t+.5)&M];
+    else if(!tIn_.empty()){ const int64_t k=blk_*24+i; const Taps& f=tIn_[k%(int64_t)tIn_.size()]; x=fir(inBuf_,k*rate_/48000+f.first,f.h,M); }
     else { double sc=1./max(1.,r_); int64_t c0=(int64_t)ceil(t-hwIn_), c1=(int64_t)floor(t+hwIn_); if(c0<0)c0=0;
       for(int64_t c=c0;c<=c1;c++) x+=inBuf_[c&M]*kern.at((c-t)*sc); x*=(float)sc; }
     if(!isfinite(x)) x=0;
@@ -172,6 +178,7 @@ void Engine::ringsBlock(){
   ps.tonic=tuneNote(pm_[pTune]); ps.note=note_+pitchDrunk_+stepTune_; ps.fm=(pm_[pBend]-.5f)*4;
   if(wide_) ps.tonic=min(108-ps.note,max(-ps.note,ps.tonic));   // a long sweep stops at the end instead of jumping back an octave
   if(const float st=pm_[pStoned]; st>0) ps.fm=max(-3.f,ps.fm-st*(2.4f*(expf(-stAge_/5)-expf(-stAge_/.7f))+.12f*(1-cosf(6.2831853f*stWow_))));
+  if(detune!=0) ps.fm=min(4.f,max(-4.f,ps.fm+detune));
   float top=ps.tonic+ps.note; while(top>108){ ps.note-=12; top-=12; } while(top<0){ ps.note+=12; top+=12; }
   float ch=patch_.structure*(rings::kNumChords-1); chord_=min(10,max(0,(int)(ch+(ch>chord_?-.1f:.1f)+.5f))); ps.chord=chord_;
   shownNote.store(top,memory_order_relaxed);
@@ -186,7 +193,7 @@ void Engine::ringsBlock(){
     // polyphonic: voices alternate between the outputs; narrow them a little so nothing sits hard on one side
     if(poly_>1){ float a=l,b=r; l=a*.85f+b*.4f; r=b*.85f+a*.4f; }
     drv_+=(pm_[pDrive]-drv_)*.004f;
-    { float g=1.5f+30.f*drv_*drv_, b=.35f*drv_, mk2=.4f/(tanhf(g*.4f)), k2=min(1.f,drv_*6.f), a=saturate(0,l,g,b)*mk2, c=saturate(1,r,g,b)*mk2; l+=(a-l)*k2; r+=(c-r)*k2; }
+    if(drv_!=0){ float g=1.5f+30.f*drv_*drv_, b=.35f*drv_, mk2=.4f/(tanhf(g*.4f)), k2=min(1.f,drv_*6.f), a=saturate(0,l,g,b)*mk2, c=saturate(1,r,g,b)*mk2; l+=(a-l)*k2; r+=(c-r)*k2; }
     // safety: untouched up to full scale, then bends softly and never passes 1.8
     { auto sf=[](float x){ float a=fabsf(x); return a<=1?x:copysignf(1+.8f*tanhf((a-1)/.8f),x); }; l=sf(l); r=sf(r); }
     if(pm_[pSpaced]>0||eOn_) echo(l,r,pm_[pSpaced]);
@@ -235,10 +242,11 @@ void Engine::process(const float* inL,const float* inR,float* oL,float* oR,int n
     float wl=0,wr=0,dl=0,drr=0;
     if(q>=0){ dl=dryL_[q&M]; drr=dryR_[q&M];
       if(native_){ wl=wetL_[q&M]; wr=wetR_[q&M]; }
+      else if(!tOut_.empty()){ const Taps& f=tOut_[q%(int64_t)tOut_.size()]; const int64_t b=q*48000/rate_+f.first; wl=fir(wetL_,b,f.h,M); wr=fir(wetR_,b,f.h,M); }
       else { double c=q/r_, sc=min(1.,r_); int64_t a=(int64_t)ceil(c-hwOut_), b=(int64_t)floor(c+hwOut_); if(a<0)a=0;
         for(int64_t k=a;k<=b;k++){ float h=kern.at((k-c)*sc); wl+=wetL_[k&M]*h; wr+=wetR_[k&M]*h; } wl*=(float)sc; wr*=(float)sc; } }
     mix_+=(pm_[pMix]-mix_)*ks; gain_+=(gt_-gain_)*ks; on_+=(ot-on_)*ks;
-    float gw=sinf(mix_*1.5707963f), gd=cosf(mix_*1.5707963f); if(synth_) gd=0;
+    if(cg_[0]!=mix_){ cg_[0]=mix_; cg_[1]=sinf(mix_*1.5707963f); cg_[2]=cosf(mix_*1.5707963f); } float gw=cg_[1], gd=cg_[2]; if(synth_) gd=0;
     float byp=synth_?0:1;
     if(!synth_){ const bool ag=p[pAgc]>=.5f&&ot>0; if(ag||ag_!=1.f){ if(ag) autoGain(dl,drr,dl*gd+wl*gw,drr*gd+wr*gw); else { agT_=1; agAge_=0; agIn_=agOut_=0; if(fabsf(ag_-1)<5e-4f){ ag_=1; autoDb=0; } } ag_+=((ag?agT_:1.f)-ag_)*ks*.12f; if(ag_>1){ const float m=max(fabsf(dl*gd+wl*gw),fabsf(drr*gd+wr*gw)); if(m*ag_>.9f){ ag_=max(1.f,.9f/m); agT_=min(agT_,ag_); } }   // lifting never makes new peaks
       if((i&63)==0&&ag_!=1.f) autoDb.store(20*log10f(ag_),memory_order_relaxed); } }

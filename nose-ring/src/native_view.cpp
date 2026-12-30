@@ -3,7 +3,9 @@
 #include "version.h"
 #include <cstring>
 #include <cstdio>
-#if !defined(__APPLE__)
+#if defined(_WIN32)
+#include "native_view_win.h"
+#elif !defined(__APPLE__)
 bool nativeViewSupported(const char*){ return false; } void* nativeViewCreate(void*,Editor*,int,int,float){ return nullptr; } void nativeViewDestroy(void*){} void nativeViewResize(void*,int,int,float){}
 #else
 // AppKit through the Objective-C runtime; everything is looked up at run time.
@@ -21,9 +23,9 @@ template<class R=id,class... A> R send(id o,const char* s,A... a){ return ((R(*)
 struct NV: NativeUi { Editor* ed; id view,timer,sub[Editor::kLayers]; bool hid[Editor::kLayers]; id field=nullptr; void* lamp=nullptr; double s=1,vh=Editor::H; float ft[4]={0}; Rc rect(double x,double y,double w,double h){ return Rc{{x*s,vh-(y+h)*s},{w*s,h*s}}; } void place(); void tips(); LampRect lampRect(double x,double y,double w,double h){ Rc r=rect(x,y,w,h); return {(float)r.o.x,(float)r.o.y,(float)r.s.w,(float)r.s.h}; } float screenWidth() override; void focus(bool on) override;
   void openText(float x,float y,float w,float h,const char* t) override; std::string text() override; void closeText() override; void showFolder(const char* p) override; };
 // The update lamp lives in a small library next to the plugin (lampe/). Without it the plugin works as before, just without the lamp.
-LampCreate lampCreate; LampLayout lampLayout; LampDestroy lampDestroy;
+LampCreate lampCreate; LampLayout lampLayout; LampDestroy lampDestroy; LampMenu lampMenu;
 bool lampReady(){ static int ok=-1; if(ok>=0) return ok; ok=0; Dl_info d; if(!dladdr((void*)&lampReady,&d)||!d.dli_fname) return false; std::string p=d.dli_fname; size_t k=p.rfind("/MacOS/"); if(k==std::string::npos) return false; void* h=dlopen((p.substr(0,k)+"/Frameworks/updatelamp.dylib").c_str(),RTLD_NOW|RTLD_LOCAL); if(!h) return false;
-  lampCreate=(LampCreate)dlsym(h,"lampCreate"); lampLayout=(LampLayout)dlsym(h,"lampLayout"); lampDestroy=(LampDestroy)dlsym(h,"lampDestroy"); return ok=lampCreate&&lampLayout&&lampDestroy; }
+  lampCreate=(LampCreate)dlsym(h,"lampCreate"); lampLayout=(LampLayout)dlsym(h,"lampLayout"); lampDestroy=(LampDestroy)dlsym(h,"lampDestroy"); lampMenu=(LampMenu)dlsym(h,"lampMenu"); return ok=lampCreate&&lampLayout&&lampDestroy&&lampMenu; }
 NV* self(id v){ void* p=nullptr; getI(v,"nv",&p); return (NV*)p; }
 id str(const char* s){ return send(getClass("NSString"),"stringWithUTF8String:",s); }
 void upload(NV* n){ id ct=getClass("CATransaction"); send<void>(ct,"begin"); send<void>(ct,"setDisableActions:",(signed char)1);
@@ -46,8 +48,7 @@ float NV::screenWidth(){ id win=send(view,"window"), sc=win?send(win,"screen"):n
   r=send<Rc>(sc,"visibleFrame");
 #endif
   return (float)r.s.w; }
-void NV::tips(){ send<void>(view,"removeAllToolTips"); 
-  if(lamp) return; static id ver=nullptr; if(!ver) ver=send(str("NOSE-RING " NR_VERSION),"retain"); ((long(*)(id,SEL,Rc,id,void*))msg)(view,sel_("addToolTipRect:owner:userData:"),rect(690,26,230,66),ver,nullptr); }
+void NV::tips(){ send<void>(view,"removeAllToolTips"); }
 void NV::focus(bool on){ id win=send(view,"window"); if(!win) return; if(on){ send<void>(win,"makeKeyWindow"); send<signed char>(win,"makeFirstResponder:",view); } else if(send(win,"firstResponder")==view) send<signed char>(win,"makeFirstResponder:",(id)nullptr); }
 void NV::place(){ tips(); id ct=getClass("CATransaction"); send<void>(ct,"begin"); send<void>(ct,"setDisableActions:",(signed char)1); for(int i=0;i<Editor::kLayers;i++){ Layer& l=ed->layers[i]; send<void,Rc>(sub[i],"setFrame:",rect(l.x,l.y,l.w,l.h)); } send<void>(ct,"commit"); if(field){ send<void,Rc>(field,"setFrame:",rect(ft[0],ft[1],ft[2],ft[3])); send<void>(field,"setFont:",displayFont(28*s)); } if(lamp) lampLayout(lamp,lampRect(690,26,230,66),lampRect(40,130,804,182)); }
 std::string NV::text(){ if(!field) return ""; id s=send(field,"stringValue"); const char* c=s?send<const char*>(s,"UTF8String"):nullptr; return c?c:""; }
@@ -55,12 +56,14 @@ void NV::closeText(){ if(!field) return; id f=field; field=nullptr; id win=send(
 void NV::showFolder(const char* p){ std::string d=p; for(size_t i=1;i<=d.size();i++) if(i==d.size()||d[i]=='/') mkdir(d.substr(0,i).c_str(),0755); id s=str(p); if(!s) return; id u=send(getClass("NSURL"),"fileURLWithPath:",s); send<signed char>(send(getClass("NSWorkspace"),"sharedWorkspace"),"openURL:",u); }
 void entered(id v,SEL,id){ if(NV* n=self(v)) n->ed->submitName(); }
 signed char yes(id,SEL){ return 1; } signed char yes1(id,SEL,id){ return 1; } signed char no(id,SEL){ return 0; }
-void down(id v,SEL,id e){ if(NV* n=self(v)){ P p=pos(v,e); n->ed->mouseDown(p.x,p.y,(int)send<long>(e,"clickCount"),fine(e)); } }
+// a right click on the badge: the switch for looking up updates
+void right(id v,SEL,id e){ if(NV* n=self(v)){ P p=pos(v,e); if(n->lamp&&n->ed->onBadge(p.x,p.y)) lampMenu(n->lamp); } }
+void down(id v,SEL s,id e){ if(NV* n=self(v)){ P p=pos(v,e); if(n->lamp&&n->ed->onBadge(p.x,p.y)&&(send<unsigned long>(e,"modifierFlags")&(1ul<<18))){ right(v,s,e); return; } n->ed->mouseDown(p.x,p.y,(int)send<long>(e,"clickCount"),fine(e)); } }
 void drag(id v,SEL,id e){ if(NV* n=self(v)){ P p=pos(v,e); n->ed->mouseDrag(p.x,p.y,fine(e)); } }
 void up(id v,SEL,id){ if(NV* n=self(v)) n->ed->mouseUp(); }
 void whl(id v,SEL,id e){ if(NV* n=self(v)){ P p=pos(v,e); double d=send<double>(e,"scrollingDeltaY"); if(!send<signed char>(e,"hasPreciseScrollingDeltas")) d*=4; n->ed->wheel(p.x,p.y,(float)d,fine(e)); } }
-signed char wantsKeys(id v,SEL){ NV* n=self(v); return n&&n->ed->mapping(); }
-void keyd(id v,SEL,id e){ NV* n=self(v); if(n&&n->ed->mapping()&&send<unsigned short>(e,"keyCode")==53){ n->ed->endMap(); return; } id nx=send(v,"nextResponder"); if(nx) send<void>(nx,"keyDown:",e); }
+signed char wantsKeys(id v,SEL){ NV* n=self(v); return n&&(n->ed->mapping()||n->ed->selected()); }
+void keyd(id v,SEL,id e){ NV* n=self(v); if(n&&n->ed->mapping()&&send<unsigned short>(e,"keyCode")==53){ n->ed->endMap(); return; } if(n){ const int k=send<unsigned short>(e,"keyCode"); const unsigned long m=send<unsigned long>(e,"modifierFlags"); if((k==126||k==125)&&!(m&(7ul<<18))&&n->ed->arrow(k==126?1:-1,m&(1ul<<17))) return; } id nx=send(v,"nextResponder"); if(nx) send<void>(nx,"keyDown:",e); }
 // hover hints: only while the mouse rests over this window, no button is down and nothing covers it
 void hints(NV* n){ id win=send(n->view,"window"); if(!win||n->field){ n->ed->point(0,0,false); return; } P w=send<P>(win,"mouseLocationOutsideOfEventStream"), p=send<P,P,id>(n->view,"convertPoint:fromView:",w,nullptr); const double x=p.x/n->s,y=(n->vh-p.y)/n->s; bool in=x>=0&&x<(n->ed->open()?Editor::WO:Editor::W)&&y>=0&&y<n->vh/n->s;
   if(in){ id ev=getClass("NSEvent"); in=send<unsigned long>(ev,"pressedMouseButtons")==0; if(in){ P g=send<P>(ev,"mouseLocation"); in=send<long,P,long>(getClass("NSWindow"),"windowNumberAtPoint:belowWindowWithWindowNumber:",g,0)==send<long>(win,"windowNumber"); } } n->ed->point((float)x,(float)y,in); }
@@ -72,7 +75,7 @@ bool load(){ static int ok=-1; if(ok>=0) return ok; ok=0; dlopen("/usr/lib/libob
   void** nm=sym<void**>("kCGColorSpaceSRGB"); cs=nm?csCreate(*nm):nullptr; if(!cs) cs=csRGB(); if(!cs) return false;
   char cn[64]; snprintf(cn,64,"CopycowNoseRingView_%lx",(unsigned long)(uintptr_t)&viewClass); viewClass=allocPair(getClass("NSView"),cn,0); if(!viewClass) return false;
   addI(viewClass,"nv",sizeof(void*),3,"^v"); auto m=[](const char* s,void* f,const char* t){ addM(viewClass,sel_(s),f,t); };
-  m("mouseDown:",(void*)down,"v@:@"); m("mouseDragged:",(void*)drag,"v@:@"); m("mouseUp:",(void*)up,"v@:@"); m("scrollWheel:",(void*)whl,"v@:@"); m("nrText:",(void*)entered,"v@:@"); m("nrTick:",(void*)tick,"v@:@"); m("acceptsFirstResponder",(void*)wantsKeys,"c@:"); m("keyDown:",(void*)keyd,"v@:@"); m("acceptsFirstMouse:",(void*)yes1,"c@:@"); m("isOpaque",(void*)yes,"c@:"); m("mouseDownCanMoveWindow",(void*)no,"c@:");
+  m("mouseDown:",(void*)down,"v@:@"); m("mouseDragged:",(void*)drag,"v@:@"); m("mouseUp:",(void*)up,"v@:@"); m("rightMouseDown:",(void*)right,"v@:@"); m("scrollWheel:",(void*)whl,"v@:@"); m("nrText:",(void*)entered,"v@:@"); m("nrTick:",(void*)tick,"v@:@"); m("acceptsFirstResponder",(void*)wantsKeys,"c@:"); m("keyDown:",(void*)keyd,"v@:@"); m("acceptsFirstMouse:",(void*)yes1,"c@:@"); m("isOpaque",(void*)yes,"c@:"); m("mouseDownCanMoveWindow",(void*)no,"c@:");
   regPair(viewClass); ok=1; return true; }
 }
 bool nativeViewSupported(const char* t){ return t&&!strcmp(t,"NSView"); }

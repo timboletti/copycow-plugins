@@ -250,6 +250,8 @@ BADGE=('UNDER THE BADGE',[('CLEAN, ANALOG, BARN FIND','Move the mouse over the C
 QUAL=lambda t:('QUALITY',[('WHOLE','The normal sound'),('CREAM',t),('Presets and RANDOM','Leave QUALITY as it is')])
 A['fat-cow']['teile']+=[QUAL('Finer sound, with DIODE as a modelled circuit and TAPE as a modelled tape. Needs more CPU'),BADGE]
 A['mad-cow']['teile']+=[QUAL('Cleaner DIRT and ZAP. Needs more CPU'),BADGE]
+HAND=('SECOND THOUGHTS',[('UNDO and REDO','The two arrows at the top right of the display. They take back presets and RANDOM too'),('Arrow keys','Click a knob, then up and down. With Shift in finer steps')])
+A['nose-ring']['teile']+=[HAND,BADGE]
 A['filter-farm']['teile'].append(('AND MORE',[('QUALITY','In the display. WHOLE is the normal sound. CREAM is finer, and Clean, Warm, Acid and Grit differ much more. Needs more CPU'),('UNDO and REDO','The two arrows in the display, up to 100 steps'),('COPYCOW badge','Point at it: a small circuit board with CLEAN, ANALOG, BARN FIND and NOISE'),('Arrow keys','Click a knob, then up and down. Shift goes finer')]))
 def neu(id,**a): next(g for g in G if g['id']==id).update(a)
 neu('graze',lang='A cow stands on a piece of land with 64 planted fields, and each field is a drum pattern. Techno grows cabbage, house grows tulips, hip-hop grows grass. Pick four of the 16 genres, drag the cow around or let her wander, and the beat goes where she goes. GRAZE plays its own 808 and 909 sounds or sends MIDI to your Drum Rack or a TR-8S.')

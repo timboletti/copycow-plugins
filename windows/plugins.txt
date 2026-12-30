@@ -1,4 +1,4 @@
-# Plugins, die es auch fuer Windows gibt. Eine Zeile je Plugin: Ordnername, dahinter der Compiler (msvc oder clang).
+# Plugins, die es auch fuer Windows gibt. Eine Zeile je Plugin: Ordnername, dahinter der Compiler (msvc oder clang, zig nur bei nose-ring).
 # Steht ein Plugin hier, baut GitHub seine Windows-Fassung ab jetzt bei jeder neuen Version von selbst mit.
 # clang nur nehmen, wenn msvc am Code scheitert, zum Beispiel an __attribute__. Anleitung: windows/README.md
 herd-again msvc
@@ -25,3 +25,4 @@ moo-wer msvc
 lactic-acid msvc
 milky-way clang
 graze msvc
+nose-ring zig
