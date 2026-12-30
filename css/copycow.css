@@ -216,7 +216,8 @@ dt{font-weight:600}dd{margin:0}
 .verlauf dl>div{grid-template-columns:70px minmax(0,1fr);gap:12px;padding:0;border:0}
 .verlauf dt{color:#ff8dbb}
 .aelter{color:#7dffe6;text-decoration:underline;text-underline-offset:3px;margin-top:4px}.aelter[hidden]{display:none}
-.wahl .links{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0}
+.wahl .fenster{margin:-4px 0 12px;font-size:15px}
+.links{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0}
 .gruppe.strip{grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1}
 .echtbild.milk-bar button{width:1.5%}
 @media(max-width:720px){.gruppe.strip{grid-template-columns:minmax(0,1fr)}.verlauf>li{grid-template-columns:minmax(0,1fr)}.nr{display:flex;gap:10px;align-items:baseline}}

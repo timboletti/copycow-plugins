@@ -8,8 +8,14 @@
 
   function knopf(a, id) {
     var d = (window.COPYCOW_DOWNLOADS || {})[id] || {}, b = a.querySelector('b'), s = a.querySelector('small'); a.dataset.laden = id;
-    if (d.datei) { a.href = d.datei; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = 'Version ' + d.version + '<br>Free, ' + (id === 'ochs' || id === 'milk-bar' ? 'Max for Live' : 'Mac only'); }
+    if (d.datei) { a.href = d.datei; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = 'Version ' + d.version + '<br>Free, ' + (id === 'ochs' || id === 'milk-bar' ? 'Max for Live' : 'for Mac'); fenster(a, id, d); }
     else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); b.textContent = 'Coming soon'; s.textContent = 'Still out on the meadow'; }
+  }
+  /* Zweiter Link unter dem Download, wenn es eine Windows-Fassung gibt (win in downloads.js, trägt der Abgleich ein) */
+  function fenster(a, id, d) {
+    if (!d.win || a.nextElementSibling && a.nextElementSibling.className === 'fenster') return;
+    var p = document.createElement('p'), l = document.createElement('a'); p.className = 'fenster'; l.href = d.windatei; l.rel = 'noopener'; l.textContent = 'Get it for Windows';
+    p.appendChild(l); p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode('Version ' + d.win + ', VST3' + (d.winbeta ? ', beta' : ''))); a.insertAdjacentElement('afterend', p);
   }
   /* Kleine Bilder werden beim Drüberfahren groß. Klick oder Tippen hält sie fest, der nächste Klick schließt. */
   var gross = document.createElement('div'), gb = document.createElement('img'), fest = false, uhr; gross.className = 'gross'; gross.appendChild(gb); document.body.appendChild(gross);
