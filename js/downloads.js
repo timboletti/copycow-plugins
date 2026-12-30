@@ -20,7 +20,7 @@ window.COPYCOW_DOWNLOADS = {
   'milk-bar': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE' },
   'pitch-fork': { version: '1.14.0', datei: 'https://drive.google.com/uc?export=download&id=13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd' },
   'filter-farm': { version: '1.14.0', datei: 'https://drive.google.com/uc?export=download&id=15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4' },
-  'cow-lapse': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1kwV5otU_TH2abNY3dKpT1NzRAUM5Tist' },
+  'cow-lapse': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1kwV5otU_TH2abNY3dKpT1NzRAUM5Tist', win: '1.3.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.COW-LAPSE.1.3.0.Windows.Installer.exe', winbeta: 1 },
   'mouh-saic': { version: '1.8.0', datei: 'https://drive.google.com/uc?export=download&id=1p7WavWMk_rCLMwkwg9Lyh27TE9gFHvvh' },
   'cow-rus': { version: '1.6.0', datei: 'https://drive.google.com/uc?export=download&id=1UnEz_2mzhvqy55KqBKMbjJwOeGcT8VcQ' },
   'herd-again': { version: '1.12.0', datei: 'https://drive.google.com/uc?export=download&id=1oGZM2lp9VBCJCQ1qVYAoGpI3YygIRCne', win: '1.12.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.HERD-AGAIN.1.12.0.Windows.Installer.exe', winbeta: 1 },
