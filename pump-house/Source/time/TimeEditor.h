@@ -15,9 +15,9 @@ private:
     timeduck::CurveDisplay display;
     timeduck::RangeDisplay range;
     timeduck::ViewSwitch view;
-    timeduck::MotionSwitch motion;
+    ducks::MotionSwitch motion { state, look };
     bool shownCuts = false, viewReady = false;
     juce::Random random;
-    float shownDrop = 0.0f;
+    ducks::Meter meter { look, { "L", "R" } };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TimeDuckEditor)
 };

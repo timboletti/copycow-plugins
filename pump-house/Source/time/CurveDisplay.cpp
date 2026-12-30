@@ -342,24 +342,6 @@ void RangeDisplay::toggleView()
     repaint();
 }
 
-void RangeDisplay::setMoves (bool on)
-{
-    ducks::appearance::chooseMotion (processor.state.state, processor.getName(), on);
-    repaint();
-}
-
-void MotionSwitch::paintButton (Graphics& g, bool over, bool)
-{
-    const auto on = range.moves();
-    g.setFont (look.font (18.0f));
-    g.setColour (over ? Colours::white : on ? colours::value : colours::label);
-    g.drawText ("ANIM", 0, 0, 34, getHeight(), Justification::centredLeft, false);
-    const Rectangle<float> r (38.0f, ((float) getHeight() - 13.0f) * 0.5f, 28.0f, 13.0f);
-    g.setColour (on ? colours::value.withAlpha (0.35f) : colours::barDark); g.fillRoundedRectangle (r, 6.5f);
-    g.setColour (on ? colours::value : colours::label); g.drawRoundedRectangle (r, 6.5f, 1.5f);
-    g.fillEllipse (Rectangle<float> (9, 9).withCentre ({ on ? r.getRight() - 6.5f : r.getX() + 6.5f, r.getCentreY() }));
-}
-
 void ViewSwitch::paintButton (Graphics& g, bool over, bool)
 {
     const auto cuts = range.showsSpectrum();

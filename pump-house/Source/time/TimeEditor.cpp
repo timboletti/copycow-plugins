@@ -13,11 +13,14 @@ TimeDuckEditor::TimeDuckEditor (TimeDuckProcessor& p)
                     DuckEditor::HousingImages { juce::ImageCache::getFromMemory (BinaryData::pump_fur_off_jpg, BinaryData::pump_fur_off_jpgSize),
                                                 juce::ImageCache::getFromMemory (BinaryData::pump_fur_on_png, BinaryData::pump_fur_on_pngSize) } },
                   { 840, row2 }, p.hood, p.history),
-      time (p), tabs (*p.state.getParameter (ids::shape), look), display (p, look), range (p, look), view (range, look), motion (range, look)
+      time (p), tabs (*p.state.getParameter (ids::shape), look), display (p, look), range (p, look), view (range, look)
 {
     tabs.setBounds (0, headerHeight + 1, 880, 23);
-    display.setBounds (0, headerHeight + 24, 616, readoutTop - headerHeight - 24);
-    range.setBounds (628, headerHeight + 24, 252, readoutTop - headerHeight - 24);
+    display.setBounds (0, headerHeight + 24, 588, readoutTop - headerHeight - 24);
+    range.setBounds (596, headerHeight + 24, 222, readoutTop - headerHeight - 24);
+    meter.setBounds (830, headerHeight + 7, 38, readoutTop - headerHeight - 9);
+    meter.setTooltip ("Level of the left and right output. Pink is what gets ducked away right now. Yellow is close to the limit");
+    getScreen().addAndMakeVisible (meter);
     getScreen().addAndMakeVisible (tabs);
     getScreen().addAndMakeVisible (display);
     getScreen().addAndMakeVisible (range);
@@ -26,7 +29,7 @@ TimeDuckEditor::TimeDuckEditor (TimeDuckProcessor& p)
     view.setBounds (724, 228, 144, 21);
     view.setTooltip ("Shows the pump, or the frequency range with its yellow handles");
     getScreen().addAndMakeVisible (view);
-    motion.setBounds (640, 228, 72, 21);
+    motion.setBounds (746, 32, 72, 21);
     motion.setTooltip ("Stops the pump handle and the splashing. The milk level and the curve keep going. The sound stays the same");
     getScreen().addAndMakeVisible (motion);
 
@@ -43,10 +46,10 @@ TimeDuckEditor::TimeDuckEditor (TimeDuckProcessor& p)
     addKnob (ids::output, "Output", "Loudness at the very end. Double-click sets it back to 0", { 696, row2 }, small, 2, 1);
     addPushButton ("Random", "Rolls a new rhythm with a new name. OUTPUT, SYNC and ON stay as they are", { 480, row2 }, [this] { time.randomise (random); });
 
-    addSign ("MOTION", { 24, 430 });
-    addSign ("RANGE", { 24, 642 });
-    addSign ("LUCK", { 368, 642 });
-    addSign ("MASTER", { 600, 642 });
+    addSign ("MOTION", { 24, 408 });
+    addSign ("RANGE", { 24, 620 });
+    addSign ("LUCK", { 368, 620 });
+    addSign ("MASTER", { 600, 620 });
     update (0.0f);
 }
 
@@ -65,9 +68,7 @@ void TimeDuckEditor::update (float seconds)
     const auto db = juce::Decibels::gainToDecibels (gain, -60.0f);
     setReduction (db > -0.05f ? juce::String ("0.0 dB") : db <= -59.9f ? juce::String ("SILENT") : juce::String (db, 1) + " dB");
 
-    // Die Reihe zeigt, wie weit die Lautstärke gerade abgesenkt ist
-    shownDrop = juce::jmax (1.0f - gain, shownDrop - 6.0f * seconds);
-    for (int i = 0; i < numLeds; ++i) setLed (i, shownDrop * (float) numLeds - (float) i);
+    for (int c = 0; c < 2; ++c) meter.push (c, time.levels.before[(size_t) c].exchange (0.0f), time.levels.after[(size_t) c].exchange (0.0f), seconds);
 
     const auto sync = state.getRawParameterValue (ids::sync)->load() > 0.5f;
     setKnobVisible (ids::division, sync);

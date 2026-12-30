@@ -2,6 +2,7 @@
 #include "TimeProcessor.h"
 #include "shared/LookAndFeel.h"
 #include "PumpScene.h"
+#include "shared/MotionSwitch.h"
 #include "shared/ParameterTools.h"
 #include <juce_dsp/juce_dsp.h>
 
@@ -76,8 +77,7 @@ public:
     void update (float seconds);
     bool showsSpectrum() const { return processor.state.state.getProperty ("view").toString() == "cuts"; }
     void toggleView();
-    bool moves() const { return (bool) processor.state.state.getProperty (ducks::appearance::motion, true); }   // Schalter ANIM
-    void setMoves (bool);
+    bool moves() const { return ducks::MotionSwitch::moves (processor.state); }   // Schalter ANIM
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override { hover = -1; }
@@ -106,17 +106,6 @@ private:
     PumpDrawing barn;                        // Scheune und Pumpe, die sich nicht bewegen
     int hover = -1, drag = -1;
     float lastGain = 1.0f, flow = 0.0f, time = 0.0f;
-};
-
-/** ANIM: hält Schwengel und Wellen an, der Füllstand läuft weiter. */
-class MotionSwitch : public juce::Button
-{
-public:
-    MotionSwitch (RangeDisplay& r, ducks::DuckLookAndFeel& l) : Button ("Anim"), range (r), look (l) { onClick = [this] { range.setMoves (! range.moves()); repaint(); }; }
-    void paintButton (juce::Graphics&, bool over, bool down) override;
-private:
-    RangeDisplay& range;
-    ducks::DuckLookAndFeel& look;
 };
 
 /** Kleiner Umschalter PUMP | CUTS im Display. */

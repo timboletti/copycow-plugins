@@ -7,6 +7,7 @@ int failures = 0, checks = 0;
 // Zaehlt Allokationen des Audio-Threads. Alles laeuft hier in einem Thread.
 bool countAllocations = false;
 int allocations = 0;
+std::function<void()> beforePicture;
 void* operator new (std::size_t n)
 {
     if (countAllocations) ++allocations;
@@ -154,6 +155,7 @@ void writeSnapshot (juce::AudioProcessorEditor& e, const juce::StringArray& args
     for (int i = 0; i < 2; ++i) dynamic_cast<ducks::DuckEditor&> (e).refresh (args.contains ("--fade") ? 0.075f : 1.0f);
     if (args.contains ("--small")) e.setSize (e.getWidth() * 6 / 10, e.getHeight() * 6 / 10);
     for (int i = 0; i < 20; ++i) dynamic_cast<ducks::DuckEditor&> (e).refresh (args.contains ("--off") ? 0.025f : 0.0f);
+    if (beforePicture) beforePicture();
     if (args.contains ("--menu"))
     {
         std::vector<juce::Button*> all; collect (e, all);

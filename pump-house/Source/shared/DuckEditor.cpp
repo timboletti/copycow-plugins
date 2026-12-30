@@ -101,13 +101,10 @@ void DuckEditor::Screen::paint (Graphics& g)
     g.fillRect (0, readoutTop, getWidth(), 1);
 
     g.setFont (editor.look.font (20.0f));
-    const auto w = GlyphArrangement::getStringWidthInt (editor.look.font (20.0f), editor.reductionText);
-    auto right = Rectangle<int> (0, 0, getWidth() - 16, headerHeight);
-    g.setColour (colours::value);
-    g.drawText (editor.reductionText, right.removeFromRight (w + 2), Justification::centredRight, false);
-    right.removeFromRight (7);
     g.setColour (colours::name);
-    g.drawText ("DUCK", right, Justification::centredRight, false);
+    g.drawText ("DUCK", device::duckX, device::duckY, 40, 20, Justification::centredLeft, false);
+    g.setColour (colours::value);
+    g.drawText (editor.reductionText, device::duckX + 40, device::duckY, 90, 20, Justification::centredLeft, false);
     if (editor.undo.isOver() || editor.redo.isOver())
     {
         const auto& b = editor.undo.isOver() ? editor.undo : editor.redo;
@@ -171,13 +168,6 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
         addFooterButton ("Look " + String (i + 1), "Look: " + appearance::names[i] + ". Changes only what you see, not the sound", { 467 + 32 * i, footer - 17, 32, 34 },
                          [this, i] { appearance::chooseLook (state.state, processor.getName(), i + 1); showLook (i); });
 
-    for (int i = 0; i < numLeds; ++i)
-    {
-        leds[(size_t) i] = std::make_unique<Sprite> (*this);
-        leds[(size_t) i]->place ({ 62 + 76 * i, 413 }, 20);
-        content.addAndMakeVisible (*leds[(size_t) i]);
-    }
-
     onLight.place (onCentre, 56);      // Ausschnitte dürfen sich nicht überlappen, sonst scheint der Nachbar durch
     onLight.setLevel (isOn() ? 1.0f : 0.0f);
     content.addAndMakeVisible (onLight);
@@ -207,8 +197,8 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
     redo.onClick = [this] { history.redo(); updatePresetName(); };
     previous.setBounds (10, 3, 24, 24);           // bleiben stehen, damit man durchklicken kann
     next.setBounds (34, 3, 24, 24);
-    undo.setBounds (turnRight - 48, 3, 26, 24);         // am Rand der großen Anzeige, die Spitze schließt mit ihr ab
-    redo.setBounds (turnRight - 22, 3, 26, 24);
+    undo.setBounds (screen.getWidth() - 62, 3, 26, 24);      // ganz außen, weit weg von den Preset-Pfeilen
+    redo.setBounds (screen.getWidth() - 36, 3, 26, 24);
     screen.addAndMakeVisible (undo);
     screen.addAndMakeVisible (redo);
     screen.addAndMakeVisible (previous);
@@ -376,8 +366,6 @@ void DuckEditor::changeSize (int direction)
             if (designHeight * target / 100 > d->userBounds.getHeight() || designWidth * target / 100 > d->userBounds.getWidth()) return;
     setSize (roundToInt ((float) designWidth * (float) target * 0.01f), roundToInt ((float) designHeight * (float) target * 0.01f));
 }
-
-void DuckEditor::setLed (int i, float b) { leds[(size_t) i]->setLevel (isOn() ? b : 0.0f); }
 
 void DuckEditor::refresh (float seconds)
 {

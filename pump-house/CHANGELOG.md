@@ -13,6 +13,7 @@
 ### Changed
 
 - The preset arrows stay where they are, so you can click through without moving the mouse
+- A level meter in the display replaces the row of lamps. Pink shows what gets ducked away
 - The controls sit on their own plates now: MOTION, RANGE, LUCK and MASTER
 - The display needs less CPU and looks the same
 

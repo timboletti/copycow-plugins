@@ -1,8 +1,9 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
-#include "BoardLowCut.h"
 #include "CurveDucker.h"
 #include "shared/LookChoice.h"
+#include "shared/BoardLowCut.h"
+#include "shared/Meter.h"
 #include "shared/Presets.h"
 #include "shared/history.h"
 #include "shared/hoodsound.h"
@@ -53,6 +54,7 @@ public:
     ducks::PresetManager presets;
     copycow::HoodState hood;                  // Platine unter der Plakette
     copycow::History history;
+    ducks::LevelTap levels;                   // für die Pegelanzeige
 
     /** Aktuell wirksame Kurve, Grundform oder gezeichnet. */
     timeduck::Curve getCurve() const;
@@ -73,7 +75,7 @@ private:
 
     timeduck::CurveDucker engine;
     copycow::HoodSound hoodSound;
-    timeduck::BoardLowCut boardLowCut;
+    ducks::BoardLowCut boardLowCut;
     bool editingCurve = false;
     juce::CriticalSection curveLock;          // nie im Audio-Thread
     timeduck::Curve custom;

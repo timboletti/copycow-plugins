@@ -1,6 +1,7 @@
 #pragma once
 #include "LookChoice.h"
 #include "LookAndFeel.h"
+#include "Meter.h"
 #include "Presets.h"
 #include "DeviceSize.h"
 #include "history.h"
@@ -9,7 +10,7 @@
 
 namespace ducks
 {
-/** Das COPYCOW-Gerät, das beide Plugins teilen: Gehäusebild, Regler, Schalter, LEDs und Display mit Presets.
+/** Das COPYCOW-Gerät, das beide Plugins teilen: Gehäusebild, Regler, Schalter und Display mit Presets.
     Beschriftung, Titel und Logo sind Teil der Bilder, siehe Design/README.md. */
 class DuckEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -23,7 +24,6 @@ public:
     void refresh (float seconds);          // auch vom Test für Standbilder benutzt
 
     static constexpr int designWidth = device::width, designHeight = device::height;
-    static constexpr int numLeds = 12;
     static constexpr int row1 = device::row1, row2 = device::row2;
     static constexpr int large = 54, medium = 40, small = 29;      // Reglerradien, siehe Design/README.md
 
@@ -40,7 +40,6 @@ protected:
     void addSign (const juce::String& text, juce::Point<int> plateCorner);
     /** Zwei Regler können sich eine Stelle teilen, sichtbar ist dann immer nur einer. */
     void setKnobVisible (const char* id, bool);
-    void setLed (int index, float brightness);
     void setReduction (const juce::String& text) { reductionText = text; }
     bool isOn() const { return state.getRawParameterValue ("bypass")->load() < 0.5f; }
 
@@ -99,7 +98,6 @@ private:
         copycow::History& history;
         const bool forward;
     };
-    static constexpr int turnRight = device::turnRight;
     struct Sign : juce::Component
     {
         juce::Path text;
@@ -160,7 +158,6 @@ private:
     struct Badge : juce::Component, juce::SettableTooltipClient {} badge;
     std::vector<std::unique_ptr<Switch>> footerButtons;
     bool ready = false;
-    std::array<std::unique_ptr<Sprite>, numLeds> leds;
     Sprite onLight;
     Switch onButton { "On" };
     Screen screen;

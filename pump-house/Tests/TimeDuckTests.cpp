@@ -431,11 +431,19 @@ static void newPartsTests()
     std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); std::vector<juce::Component*> found; std::function<void (juce::Component&)> walk = [&] (juce::Component& c) { for (auto* k : c.getChildren()) { found.push_back (k); walk (*k); } }; walk (*e);
     for (auto* c : found) if (auto* h = dynamic_cast<copycow::Hood*> (c)) { ok = ! h->isVisible(); h->open(); ok &= h->isVisible(); h->setMode (2); wait(); p.history.undo(); check (ok && p.hood.mode == 0, "Platine geht auf, ihr Schalter laesst sich zuruecknehmen"); h->close(); }
 
+    std::cout << "\nPegelanzeige\n";
+    {
+        TimeDuckProcessor q; FakeHost host; q.setPlayHead (&host); q.setRateAndBufferSizeDetails (48000, 480); q.prepareToPlay (48000, 480); juce::MidiBuffer midi; q.state.getParameter (ids::amount)->setValueNotifyingHost (1);
+        Audio x (2, 480); for (int i = 0; i < 480; ++i) { x.setSample (0, i, 0.5f); x.setSample (1, i, 0.25f); } host.beats = 0.03; q.processBlock (x, midi);
+        const float l = q.levels.before[0].exchange (0), r = q.levels.before[1].exchange (0), after = q.levels.after[0].exchange (0);
+        check (std::abs (l - 0.5f) < 1e-6f && std::abs (r - 0.25f) < 1e-6f && after < 0.1f && ducks::Meter::lit (-90) == 0 && ducks::Meter::lit (0) == 29 && ducks::Meter::lit (6) == 30, "Links und rechts getrennt, vor und nach dem Ducken", juce::String (l, 2) + " / " + juce::String (r, 2) + " / " + juce::String (after, 3));
+    }
+
     std::cout << "\nPfeile\n";
     {
         auto* device = dynamic_cast<ducks::DuckEditor*> (e.get()); auto button = [&] (const char* n) { for (auto* c : found) if (c->getName() == n) return c; return (juce::Component*) nullptr; };
         std::set<int> left, right; int widest = 0; for (int i = 0; i < (int) p.presets.getFactory().size(); ++i) { p.presets.loadFactory (i); device->refresh (0.01f); left.insert (button ("Previous preset")->getX()); right.insert (button ("Next preset")->getX()); widest = std::max (widest, button ("Redo")->getRight()); ok &= button ("Undo")->getX() >= button ("Presets")->getRight() + 60; }
-        check (ok && left.size() == 1 && right.size() == 1 && widest == 606, "Preset-Pfeile stehen bei jedem Namen an derselben Stelle, Rueckgaengig fest am Ende des Spektrums", juce::String (widest));
+        check (ok && left.size() == 1 && right.size() == 1 && widest == 870, "Preset-Pfeile stehen bei jedem Namen an derselben Stelle, Rueckgaengig fest ganz rechts", juce::String (widest));
         p.presets.loadFactory (0); device->refresh (0.01f);
         for (auto* c : found) if (auto* s = dynamic_cast<juce::Slider*> (c); s != nullptr && (s->getTitle() == "Amount" || s->getTitle() == "Rate") && s->isVisible())
         {
@@ -504,6 +512,11 @@ int timeDuckTool (const juce::StringArray& args)
     if (shot)
     {
         if (args.contains ("--off")) p.state.getParameter (ids::bypass)->setValueNotifyingHost (1);
+        beforePicture = [&]
+        {
+            const auto end = 48000 * 3;
+            for (int q = end - 48000 / 2; q < end; q += 480) { float* m[2] { x.getWritePointer (0, q), x.getWritePointer (1, q) }; r->read (&x, q, 480, q, true, true); Audio b (m, 2, 480); host.beats = q * host.bpm / (60 * 48000.0); p.processBlock (b, midi); editor->refresh (0.01f); }
+        };
         writeSnapshot (*editor, args, f);
         return 0;
     }

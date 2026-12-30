@@ -50,9 +50,10 @@ durchkommt: leer = Stille, voll = unveraendert. Der Schalter
 PUMP / CUTS darunter wechselt zum Spektrum mit dem geduckten Bereich, dort lassen
 sich die gelben Griffe fuer LOW CUT und HIGH CUT ziehen.
 ANIM haelt den Schwengel und das Plaetschern an, der Fuellstand laeuft weiter.
-Die gebogenen Pfeile oben am Ende des Spektrums nehmen Aenderungen zurueck und holen sie wieder. Ein Preset
+Die gebogenen Pfeile ganz rechts oben nehmen Aenderungen zurueck und holen sie wieder. Ein Preset
 oder ein Wurf mit RANDOM ist ein Schritt, auch gezeichnete Kurven kommen zurueck.
-Die zwoelf LEDs zeigen, wie stark gerade abgesenkt wird.
+Ganz rechts steht der Pegel, links und rechts getrennt. Pink ist, was gerade
+weggeduckt wird. DUCK bei den Werten nennt die Absenkung in dB.
 
 FUSSZEILE
 SIZE - und +   Fenstergroesse von 50 bis 150 %, soweit der Bildschirm reicht. Ein

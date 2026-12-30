@@ -218,6 +218,7 @@ void TimeDuckProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypass)
             if (const auto beats = p->getPpqPosition()) { t.beats = *beats; t.valid = true; }
         }
     const auto channels = juce::jmin (2, getMainBusNumOutputChannels()), samples = buffer.getNumSamples();
+    levels.measure (levels.before, buffer, channels, samples);
     engine.process (buffer.getArrayOfWritePointers(), channels, samples, t);
 
     // Platine unter der Plakette. Das Leiern (wobble) bleibt weg, es würde den Takt um bis zu 18 ms verschieben
@@ -233,6 +234,7 @@ void TimeDuckProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypass)
             hoodSound.finish (left, right, n);
             boardLowCut.process (left, right, n, mode != 0 || hiss > 0.0f || hoodSound.active());
         }
+    levels.measure (levels.after, buffer, channels, samples);
 }
 
 juce::AudioProcessorEditor* TimeDuckProcessor::createEditor() { return new TimeDuckEditor (*this); }

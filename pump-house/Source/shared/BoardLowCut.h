@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace timeduck
+namespace ducks
 {
 /** Sanfter Tiefschnitt hinter der Platine, 12 dB je Oktave bei 20 Hz. Die Platine macht leises Rumpeln, das vorher nicht da war.
     Läuft nur mit, wenn die Platine etwas tut, und blendet weich ein. CLEAN mit NOISE 0 bleibt Bit für Bit gleich. */
