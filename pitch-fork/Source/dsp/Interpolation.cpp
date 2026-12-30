@@ -6,6 +6,13 @@ static double bessel0 (double x) { double s = 1, t = 1; for (int k = 1; k < 30; 
 
 SincReader::SincReader() : table ((size_t) (banks * (phases + 1) * taps))
 {
+    for (int k = 0; k < banks; ++k)
+    {   // groesstes Verhaeltnis, fuer das die Bank k noch gilt
+        float e = std::exp2 ((float) k * 0.25f);
+        while (std::ceil (4.0f * std::log2 (e)) > (float) k) e = std::nextafter (e, 0.0f);
+        while (std::ceil (4.0f * std::log2 (std::nextafter (e, 100.0f))) <= (float) k) e = std::nextafter (e, 100.0f);
+        edge[k] = e;
+    }
     constexpr double pi = 3.14159265358979323846;
     for (int k = 0; k < banks; ++k)
         for (int p = 0; p <= phases; ++p)

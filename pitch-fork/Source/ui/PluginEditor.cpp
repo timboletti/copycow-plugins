@@ -11,7 +11,8 @@ hw::Knob& PitchForkEditor::knob (const char* pid, const String& name, const Stri
     return *k;
 }
 void PitchForkEditor::toggle (const char* pid, float up, const String& tip) { content.addAndMakeVisible (toggles.add (new hw::Toggle (proc.state, pid, up, tip))); }
-void PitchForkEditor::touch (hw::Knob& k, const String& name, int s) { if (s > 0) { touched = &k; touchedName = name; } else if (touched == &k) touched = nullptr; turning = s == 2; }
+void PitchForkEditor::touch (hw::Knob& k, const String& name, int s) { if (s > 0) { touched = &k; touchedName = name; boardName = {}; } else if (touched == &k) touched = nullptr; turning = s >= 2; keyed = s == 3 ? 45 : 0; }
+void PitchForkEditor::showValue (const String& n, const String& v) { touched = nullptr; boardName = n; boardValue = v; keyed = 45; }
 TextButton& PitchForkEditor::key (const String& text, int x, int w, const String& tip, const char* style)
 {
     auto* b = lcdButtons.add (new TextButton (text)); b->setTooltip (tip); b->setComponentID (style); b->setBounds (x, 4, w, 24); display.addAndMakeVisible (b); return *b;
@@ -94,9 +95,8 @@ PitchForkEditor::PitchForkEditor (PitchForkProcessor& p)
         display.addAndMakeVisible (more); more.setBounds (940, 292, 74, 24); more.onClick = [this] { setMoreOpen (! page.isVisible()); };
         display.addAndMakeVisible (readout); readout.setBounds (x, 288, 932 - x, 32);
     }
-    key ("<", 6, 18, "Previous preset", "arrow").onClick = [this] { stepPreset (-1); };
-    presetName = &key ("", 26, 144, "Choose a preset", "value"); presetName->onClick = [this] { showPresetMenu(); };
-    key (">", 172, 18, "Next preset", "arrow").onClick = [this] { stepPreset (1); };
+    key ("<", 6, 18, "Previous preset", "arrow").onClick = [this] { stepPreset (-1); }; key (">", 26, 18, "Next preset", "arrow").onClick = [this] { stepPreset (1); };
+    presetName = &key ("", 46, 148, "Choose a preset", "value"); presetName->onClick = [this] { showPresetMenu(); };
     key ("SAVE", 200, 42, "Save as your own preset").onClick = [this] { askPresetName(); };
     static const char* toolNames[] = { "POINT", "DRAW", "STEPS" }; static const char* toolTips[] = { "Place and drag points, bend lines", "Draw the curve freehand", "Paint steps on the grid" };
     for (int i = 0; i < 3; ++i) { auto& b = key (toolNames[i], 262 + i * 54, 50, toolTips[i]); tools[i] = &b; b.setRadioGroupId (77); b.setClickingTogglesState (true); b.onClick = [this, i] { if (tools[i]->getToggleState()) curve.setTool ((CurveEditor::Tool) i); }; }
@@ -110,7 +110,7 @@ PitchForkEditor::PitchForkEditor (PitchForkProcessor& p)
     content.addAndMakeVisible (scan); scan.setBounds (0, 0, baseW, baseH);
     content.addChildComponent (overlay); overlay.setBounds (0, 0, widthFor (true), baseH);
     drawer.screen.onMapping = [this] { if (const int m = drawer.screen.mapping(); m >= 0) { refreshFields(); overlay.begin (m); } else overlay.setVisible (false); };
-    overlay.onDone = [this] { drawer.screen.setMapping (-1); };
+    overlay.onDone = [this] { drawer.screen.setMapping (-1); }; drawer.screen.onCleared = [this] { overlay.repaint(); };
 
     for (auto* pid : watched) proc.state.addParameterListener (pid, this);
     proc.addChangeListener (this);
@@ -120,6 +120,8 @@ PitchForkEditor::PitchForkEditor (PitchForkProcessor& p)
     setResizable (true, true);
     setScale (fittingScale ((float) proc.editorSize.x / baseW, proc.shakeOpen));
     updates.attach (content, badge, display.getBounds(), look.getTypefaceForFont (CopycowLook::font (19)), "pitch-fork", "PITCH-FORK", JucePlugin_VersionString);
+    hood.attach (content, badge, look.getTypefaceForFont (CopycowLook::font (19)), "PITCH-FORK", JucePlugin_VersionString, proc.hood, [this] (const String& n, const String& v) { showValue (n, v); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); });
+    updates.useHood (hood); arrows.attach (*this);
 }
 
 PitchForkEditor::~PitchForkEditor()
@@ -212,8 +214,10 @@ void PitchForkEditor::updateLights()
     meter.tick (proc.meterIn.exchange (0), proc.meterOut.exchange (0)); more.set (page.isVisible(), page.busy());
     // Bei LINK steht FORMANT auf PITCH plus dem eigenen Abstand
     const float gap = proc.state.getParameter (id::formant)->getValue() - .5f; linked->setExtra (gap);
+    if (keyed > 0 && --keyed == 0) { boardName = {}; turning = false; if (touched != nullptr && ! touched->isMouseOver()) touched = nullptr; }
     if (touched != nullptr && ! touched->isVisible()) touched = nullptr;
-    if (touched == nullptr) readout.show ({}, {}, false);
+    if (boardName.isNotEmpty()) readout.show (boardName, boardValue, true);
+    else if (touched == nullptr) readout.show ({}, {}, false);
     else if (touched == linked) { const float st = raw (id::range) + raw (id::formant); readout.show ("FORMANT", (st > 0 ? "+" : "") + String (st, std::abs (st - std::round (st)) < .05f ? 0 : 1) + " st", turning); }
     else readout.show (touchedName, lcd::shown (*proc.state.getParameter (touched->getComponentID())), turning);
 

@@ -1,5 +1,7 @@
 #pragma once
 #include "Presets.h"
+#include "hoodsound.h"
+#include "RumbleCut.h"
 
 class PitchForkProcessor final : public juce::AudioProcessor, public juce::ChangeBroadcaster, private juce::Timer
 {
@@ -43,10 +45,11 @@ public:
     // MILKSHAKE
     void randomiseShake();
     void clearShake();
+    void clearMod (int modulator);                          // nur einer: alle Staerken 0, Schieber auf 100 %
     pitchfork::CoreParams currentParams() const;
     bool modOn (int modulator) const { return reader.modOn (modulator); }
-    /** Weist Modulator 0 bis 7 ein Ziel zu. add: zusaetzlich zum bisherigen. */
-    void mapTarget (int modulator, int target, bool add);
+    /** Weist Modulator 0 bis 7 ein Ziel zu. add: zusaetzlich zum bisherigen. Bewegt er es schon, laesst er es wieder los (dann false). */
+    bool mapTarget (int modulator, int target, bool add);
     void readShake (milkshake::Settings& s) const { reader.readShake (s); }
     /** Look: 1 Metall, 2 Holz, 3 Kuhfell. Steht im Projekt, ist aber weder Parameter noch Teil der Presets. */
     static constexpr int numLooks = 3;
@@ -68,6 +71,7 @@ public:
 
     juce::AudioProcessorValueTreeState state;
     pitchfork::PitchForkCore core;
+    copycow::HoodState hood;    // Platine unter der Plakette: je Instanz, kein Parameter
     juce::Point<int> editorSize { 864, 693 };
 
 private:
@@ -76,6 +80,7 @@ private:
     void storeCurve (pitchfork::Curve);
 
     pitchfork::ParameterReader reader;
+    copycow::HoodSound hoodSound; pitchfork::RumbleCut rumble;
     std::atomic<double> beatsPerBar { 4.0 };
     mutable juce::CriticalSection curveLock;   // nur zwischen Nicht-Audio-Threads
     pitchfork::Curve curve;

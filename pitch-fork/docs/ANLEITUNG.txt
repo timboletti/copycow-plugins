@@ -1,11 +1,11 @@
-COPYCOW PITCH-FORK 1.14.0
+COPYCOW PITCH-FORK 1.15.0
 Pitch happens
 
 Rhythmischer Pitch-Effekt: Eine Kurve bewegt die Tonhöhe im Takt.
 VST3 und AU für macOS, Apple-Chips und Intel.
 
 INSTALLIEREN
-"CC PITCH-FORK 1.14.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
+"CC PITCH-FORK 1.15.0 Installer.pkg" öffnen, danach die Plug-ins in der DAW neu
 scannen lassen. Blockiert macOS den Installer: Systemeinstellungen, Datenschutz &
 Sicherheit, ganz unten "Trotzdem öffnen" (je nach Version "Dennoch öffnen").
 
@@ -17,7 +17,8 @@ GRUNDSÄTZLICHES
 Vorne am Gerät sitzt, was man ständig dreht. Was man einmal einstellt, liegt in der
 Leiste unten im Display, der Rest auf der Seite MORE. Name und Wert des Reglers unter
 der Maus stehen unten im Display. Doppelklick auf einen Regler stellt ihn zurück,
-Rechtsklick lässt dich eine Zahl eintippen.
+Rechtsklick lässt dich eine Zahl eintippen. Oder anklicken und mit den Pfeiltasten hoch und
+runter einstellen, mit Shift feiner. Der gewählte Regler leuchtet rot.
 
 DAS DISPLAY
 < und >        Vorheriges und nächstes Preset
@@ -141,7 +142,9 @@ ON             Modulator aus und an, Einstellungen bleiben stehen. Steht DEPTH a
                startet der Klick mit +40 %.
 MAP            Danach einen leuchtenden Regler anklicken, er wird das Ziel. Klick in die
                Kurve = PITCH. Weitere Ziele liegen auf der Seite MORE. Umschalt nimmt
-               Ziele dazu, Esc bricht ab.
+               Ziele dazu, Esc bricht ab. Weiß umrandet ist, was er schon bewegt: noch
+               einmal klicken lässt es los. CLEAR oben im Display leert den Modulator.
+X              Leert nur diesen einen Modulator. Das X ist nur da, wenn er etwas bewegt.
 GRID           Tabelle: Spalten sind die Modulatoren, Zeilen die Ziele. Klick ins leere
                Feld = +40 %, ziehen ändert, Umschalt ist feiner, Doppelklick löscht.
 RANDOM         Mischt 2 bis 5 Modulatoren neu, GAIN bleibt außen vor
@@ -150,9 +153,17 @@ CLEAR          Alle Stärken auf null, alle Schieber auf 100 %. Formen, Tempi un
 HIT und DICE lösen am Anfang jedes Kurvendurchlaufs aus, mit RETRIGGER auf Audio bei
 jedem erkannten Anschlag.
 
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN          Das Plugin, wie es ist
+ANALOG         Wärmer und ein bisschen ungenau
+BARN FIND      Leiert, ist verstimmt und klingt dumpf
+NOISE          Weiches Rauschen, das der Musik folgt. 0 ist aus
+Presets, RANDOMIZE und MILK-SHAKE lassen das in Ruhe.
+
 UPDATES
 Leuchtet die Lampe neben der COPYCOW-Plakette rot, gibt es eine neue Version. Ein Klick
-zeigt die Neuerungen. Nachgeschaut wird höchstens einmal am Tag, Rechtsklick auf die Plakette
+auf die Lampe zeigt die Neuerungen. Nachgeschaut wird höchstens einmal am Tag, Rechtsklick auf die Plakette
 schaltet das ab.
 
 TAPE-STOP

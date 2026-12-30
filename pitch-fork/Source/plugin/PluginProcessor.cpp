@@ -24,13 +24,13 @@ CoreParams PitchForkProcessor::currentParams() const { return reader.read (beats
 
 void PitchForkProcessor::prepareToPlay (double sr, int)
 {
-    core.prepare (sr, currentParams());
+    core.prepare (sr, currentParams()); hoodSound.prepare (sr); rumble.prepare (sr);
     { const ScopedLock sl (curveLock); core.curveQueue.write (curve); }
     prepared = true;
     setLatencySamples (core.currentLatency());
 }
 
-void PitchForkProcessor::reset() { if (prepared) core.reset(); }
+void PitchForkProcessor::reset() { if (prepared) { core.reset(); hoodSound.prepare (getSampleRate()); rumble.prepare (getSampleRate()); } }   // gleich gross, holt keinen Speicher
 
 bool PitchForkProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 {
@@ -62,7 +62,14 @@ void PitchForkProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer&)
         }
     auto peak = [&buffer, n] (std::atomic<float>& a, int chans) { float v = a.load (std::memory_order_relaxed); for (int c = 0; c < chans; ++c) v = jmax (v, buffer.getMagnitude (c, 0, n)); a.store (v, std::memory_order_relaxed); };
     peak (meterIn, jmin (2, outs));
-    core.process (buffer.getArrayOfWritePointers(), jmin (2, outs), n, currentParams(), t);
+    const auto params = currentParams(); core.process (buffer.getArrayOfWritePointers(), jmin (2, outs), n, params, t);
+    // Platine: ganz am Ende und auf alles, weil das Plugin selbst die Tonhoehe bewegt. ON aus schaltet auch sie aus
+    const int board = params.bypass ? 0 : hood.mode.load (std::memory_order_relaxed); const float hiss = params.bypass ? 0.0f : hood.noise.load (std::memory_order_relaxed);
+    for (int pos = 0; pos < n; pos += 64)
+    {
+        const int m = jmin (64, n - pos); float* l = buffer.getWritePointer (0, pos); float* r = outs > 1 ? buffer.getWritePointer (1, pos) : nullptr;
+        hoodSound.begin (board, hiss, m); hoodSound.wobble (l, r, m); hoodSound.finish (l, r, m); rumble.run (l, r, m, hoodSound.active());
+    }
     peak (meterOut, jmin (2, outs));
     freePpq = t.ppq + n * t.bpm / 60.0 / getSampleRate();
 }
@@ -106,23 +113,28 @@ void PitchForkProcessor::chooseLook (int n) { look = validLook (n); if (lookFile
 //==============================================================================
 void PitchForkProcessor::clearShake()
 {
-    for (int m = 1; m <= milkshake::kMods; ++m) { setParam (id::mod (m, "Depth"), 0); setParam (id::mod (m, "Range"), 0); for (int t = 0; t < kAllTargets; ++t) setParam (id::modTo (m, t), 0); }
+    for (int m = 0; m < milkshake::kMods; ++m) clearMod (m);
+}
+void PitchForkProcessor::clearMod (int modulator)
+{
+    const int m = modulator + 1; setParam (id::mod (m, "Depth"), 0); setParam (id::mod (m, "Range"), 0); for (int t = 0; t < kAllTargets; ++t) setParam (id::modTo (m, t), 0);
 }
 
-void PitchForkProcessor::mapTarget (int modulator, int target, bool add)
+bool PitchForkProcessor::mapTarget (int modulator, int target, bool add)
 {
     milkshake::Settings all; readShake (all); const auto& s = all.slot[modulator]; const int m = modulator + 1;
+    if (std::abs (milkshake::amount (s, target)) >= .004f) { if (s.target == target) setParam (id::mod (m, "Depth"), 0); setParam (id::modTo (m, target), 0); return false; }
     bool silent = true; for (int t = 0; t < kAllTargets; ++t) silent = silent && std::abs (milkshake::amount (s, t)) < .004f;
     if (add && ! silent)
     {
-        if (std::abs (milkshake::amount (s, target)) < .004f) setParam (s.target == target ? id::mod (m, "Depth") : id::modTo (m, target), .4f);
+        setParam (s.target == target ? id::mod (m, "Depth") : id::modTo (m, target), .4f);
     }
     else
     {
         if (s.target != target) { setParam (id::modTo (m, target), 0); setParam (id::mod (m, "Target"), (float) target); } // sonst zaehlt das neue Hauptziel doppelt
         if (std::abs (s.depth) < .004f) setParam (id::mod (m, "Depth"), .4f);                                             // damit man sofort etwas hoert
     }
-    setParam (id::mod (m, "On"), 1);
+    setParam (id::mod (m, "On"), 1); return true;
 }
 
 void PitchForkProcessor::randomiseShake()
@@ -230,7 +242,7 @@ void PitchForkProcessor::getStateInformation (MemoryBlock& mb)
     t.setProperty ("curve", curveToString (getCurve()), nullptr);
     t.setProperty ("preset", getPresetName(), nullptr);
     t.setProperty ("version", 4, nullptr);
-    t.setProperty ("shakeOpen", shakeOpen, nullptr); t.setProperty ("look", look, nullptr); t.setProperty ("fields", fields, nullptr);
+    t.setProperty ("shakeOpen", shakeOpen, nullptr); t.setProperty ("look", look, nullptr); t.setProperty ("fields", fields, nullptr); hood.save (t);
     for (int m = 1; m <= milkshake::kMods; ++m) t.setProperty ("target" + String (m), state.getParameter (id::mod (m, "Target"))->getCurrentValueAsText(), nullptr); // als Name, falls sich die Liste einmal aendert
     t.setProperty ("w", editorSize.x, nullptr); t.setProperty ("h", editorSize.y, nullptr); t.setProperty ("sizing", 2, nullptr);
     if (auto x = t.createXml()) copyXmlToBinary (*x, mb);
@@ -253,6 +265,7 @@ void PitchForkProcessor::setStateInformation (const void* data, int size)
     }
     if (t.hasProperty ("curve")) storeCurve (curveFromString (t["curve"].toString()));
     { const ScopedLock sl (curveLock); presetName = t.getProperty ("preset", "Init").toString(); }
+    hood.load (t);
     editorSize = { jlimit (480, 1800, (int) t.getProperty ("w", 864)), jlimit (380, 2100, (int) t.getProperty ("h", 693)) };
     if ((int) t.getProperty ("sizing", 1) < 2 && (editorSize.x == 1080 || editorSize.x == 1200)) editorSize = { 864, 693 }; // bis 1.6.2 die Startgroesse, nicht selbst gewaehlt
     shakeOpen = t.getProperty ("shakeOpen", false); look = validLook (t.getProperty ("look", (bool) t.getProperty ("wood", false) ? 2 : 1)); fields = validFields (t.getProperty ("fields", 1));

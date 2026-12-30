@@ -26,7 +26,8 @@ void ShakeScreen::tick (const ms::Settings& s, bool changed)
         wave[(size_t) i][at] = (running ? proc.core.shake.wave[i] : preview.wave[i]).load (std::memory_order_relaxed);
         trace[(size_t) i][at] = on[(size_t) i] ? jlimit (-1.0f, 1.0f, (q.depth < 0 ? -o : o) * (float) q.range) : 0.0f;
     }
-    if (changed || view == View::normal) repaint();
+    if (changed) repaint();
+    else if (view == View::normal) for (int i = 0; i < ms::kMods; ++i) repaint (Rectangle<float> (curveLeft - 4, rowTop (i) + 4, curveRight - curveLeft + 12, 2 * curveReach + 10).toNearestInt());   // sonst bewegen sich nur die Kurven
 }
 
 void ShakeScreen::text (Graphics& g, const String& t, float x, float y, float size, Colour c, Justification j)
@@ -41,7 +42,8 @@ void ShakeScreen::paintNormal (Graphics& g)
 {
     using namespace colours;
     const float w = (float) getWidth(), right = w - 9; const auto r = Justification::centredRight, m = Justification::centred;
-    text (g, "MODULATORS", 10, 15, 19, dot); g.setColour (violetKey); g.fillRect (w - 58, 5.0f, 52.0f, 21.0f); text (g, "GRID", w - 32, 15.5f, 19, curve, m);
+    const auto clip = g.getClipBounds(); const bool whole = clip.getX() < curveLeft - 10 || (float) clip.getRight() > curveRight + 14;   // sonst nur die Kurvenfelder
+    if (whole) text (g, "MODULATORS", 10, 15, 19, dot); g.setColour (violetKey); g.fillRect (w - 58, 5.0f, 52.0f, 21.0f); text (g, "GRID", w - 32, 15.5f, 19, curve, m);
     for (int i = 0; i < ms::kMods; ++i)
     {
         const auto& s = now.slot[i]; const bool lit = on[(size_t) i]; const float a = lit ? 1.0f : .42f, y = rowTop (i);
@@ -58,22 +60,29 @@ void ShakeScreen::paintNormal (Graphics& g)
             const Point<float> q (x, jlimit (mid - curveReach, mid + curveReach, base - sign * wave[(size_t) i][n] * tall)); tip = { x, jlimit (mid - curveReach, mid + curveReach, base - trace[(size_t) i][n] * tall) };
             if (k == 0) { full.startNewSubPath (q); line.startNewSubPath (tip); } else { full.lineTo (q); line.lineTo (tip); } fill.lineTo (tip);
         }
-        fill.lineTo (curveRight, base); fill.closeSubPath(); g.setColour (zero.withAlpha (.55f * a)); g.strokePath (full, PathStrokeType (1.2f));
+        fill.lineTo (curveRight, base); fill.closeSubPath(); g.setColour (zero.withAlpha (.55f * a)); g.strokePath (full, PathStrokeType (1.2f, PathStrokeType::beveled));
         if (lit)
         {
-            g.setColour (curve.withAlpha (.16f)); g.fillPath (fill); g.setColour (curve); g.strokePath (line, PathStrokeType (2.2f, PathStrokeType::curved));
+            g.setColour (curve.withAlpha (.16f)); g.fillPath (fill); g.setColour (curve); g.strokePath (line, PathStrokeType (2.2f, PathStrokeType::beveled));
             g.setColour (dot.withAlpha (.3f)); g.fillEllipse (Rectangle<float> (12, 12).withCentre (tip)); g.setColour (dot); g.fillEllipse (Rectangle<float> (6.4f, 6.4f).withCentre (tip));
         }
-        text (g, String (i + 1), 10, y + 16, 22, dot.withAlpha (a));
+        if (whole) text (g, String (i + 1), 10, y + 16, 22, dot.withAlpha (a));
         int more = 0; for (int t = 0; t < kAllTargets; ++t) if (t != s.target && std::abs (amount (s, t)) >= .004f) ++more; if (more > 0) text (g, "+" + String (more), 7, y + 53, 17, name);
         const int d = roundToInt (s.depth * 100) * s.range; text (g, (d > 0 ? "+" : "") + String (d) + "%", right, y + 16, 19, name.withAlpha (a), r);
         char t[24]; ms::rateText (s.rate, s.sync, s.shape, t, sizeof (t)); const bool dice = s.shape == ms::Dice;
         if (! dice) text (g, s.sync ? "SYNC" : "FREE", right, y + 36, 17, name.withAlpha (.8f * a), r); text (g, t, right, y + (dice ? 44 : 55), 19, curve.withAlpha (a), r);
-        // Eine Zeile: ON, MAP, Ziel, Form
+        if (! whole) continue;
+        // Eine Zeile: ON, MAP, X, Ziel, Form
         const Rectangle<float> bOn (8, y + 75, 28, 18), bMap (40, y + 75, 34, 18); const float by = y + 84.5f; const bool wait = waiting == i;
         g.setColour (lit ? violetKey : grid); if (lit) g.fillRect (bOn); else g.drawRect (bOn, 1.0f); text (g, lit ? "ON" : "OFF", bOn.getCentreX(), by, 18, lit ? Colours::white : violet, m);
-        if (wait) { g.setColour ((tracePos & 8) != 0 ? colours::active : violetKey); g.fillRect (bMap); } else { g.setColour (zero.withAlpha (lit ? 1.0f : .6f)); g.drawRect (bMap, 1.0f); } text (g, "MAP", bMap.getCentreX(), by, 18, wait ? Colours::white : curve.withAlpha (lit ? 1.0f : .6f), m);
-        text (g, kTargetNames[s.target], 81, by, 18, (lit ? dot : curve).withAlpha (a)); text (g, ms::kShapeNames[s.shape], right, by, 18, curve.withAlpha (a), r);
+        if (wait) { g.setColour (Colours::white); g.drawRect (5.0f, y + 3, w - 10, row - 6, 2.0f); g.fillRect (bMap); } else { g.setColour (zero.withAlpha (lit ? 1.0f : .6f)); g.drawRect (bMap, 1.0f); } text (g, "MAP", bMap.getCentreX(), by, 18, wait ? colours::display : curve.withAlpha (lit ? 1.0f : .6f), m);
+        if (active (s))   // X: nur diesen Modulator leeren
+        {
+            const auto c = clearAt (i); g.setColour (overX == i ? Colours::white : name); g.drawRect (c, 1.0f); const float x = c.getCentreX(), z = c.getCentreY();
+            g.drawLine (x - 4, z - 4, x + 4, z + 4, 2); g.drawLine (x - 4, z + 4, x + 4, z - 4, 2);
+        }
+        const auto wide = [] (const char* t) { return GlyphArrangement::getStringWidth (CopycowLook::font (18), t); }; const float need = wide (kTargetNames[s.target]) + wide (ms::kShapeNames[s.shape]), size = 18 * jmin (1.0f, (right - 101 - 8) / need);   // lange Namen etwas kleiner
+        text (g, kTargetNames[s.target], 101, by, size, (lit ? dot : curve).withAlpha (a)); text (g, ms::kShapeNames[s.shape], right, by, size, curve.withAlpha (a), r);
     }
 }
 
@@ -126,21 +135,29 @@ String ShakeScreen::tipAt (Point<float> p) const
     static const char* const own[] = { "Moves the pitch in semitones: a whole octave up and down at 100 %.", "How strongly the curve bends the pitch.", "How round the corners of the curve are.", "How much the curve is warped.", "How much the pitch wanders like an old tape.", "Shifts the curve against the beat.", "Detune between left and right.", "Smaller or bigger voice.", "Saturation.", "Balance of original and pitched signal.", "Output level.", "Length of one pass of the curve.",
         "Fine tuning, up to one semitone.", "All pitch movement at once.", "Small differences from pass to pass.", "Chance of random jumps.", "How slowly the pitch leaves the original note.", "How slowly the pitch returns.", "Stretches the curve, x1 to x8.", "Level that restarts the curve. Only works with RETRIGGER on AUDIO.", "How much later the right side follows.", "Strength of the LFO next to the curve.", "Speed of the LFO next to the curve.", "Staggers and misses the note.", "Late, saggy and dull.", "Octave jumps, left and right drift apart." };
     static_assert (std::size (own) == (size_t) kOwnTargets && std::size (shapes) == (size_t) ms::kNumShapes);
-    if (waiting >= 0) return {};
     auto target = [] (int t) { return t < kOwnTargets ? String (own[t]) : t < tModDepth ? "Speed of modulator " + String (t - tModRate + 1) + "." : "Depth of modulator " + String (t - tModDepth + 1) + "."; };
     if (view == View::picker) { const int i = pickAt (p); return i == -1 ? (p.x > (float) getWidth() - 70 ? "Back without changing anything." : "") : i < 0 ? String() : list == List::time ? "Runs at this speed, in time with the song. T means triplet." : list == List::shape ? String (shapes[i]) : target (i); }
     if (view == View::grid) { int s, t; if (cellAt (p, s, t)) return target (t) + " Drag up or down for modulator " + String (s + 1) + ", double-click clears it."; return p.y < head ? (p.x < gridNames ? "Back to the eight modulators." : "Each column is one modulator. Click to pick another shape.") : isPositiveAndBelow (t, (int) kAllTargets) ? target (t) : String(); }
     if (p.y < head) return p.x > (float) getWidth() - 60 ? "Every modulator and every target in one table." : "";
     const int s = (int) ((p.y - head) / row); if (s >= ms::kMods) return {}; const float y = p.y - rowTop (s); const auto& q = now.slot[s];
+    if (active (q) && clearAt (s).contains (p)) return "Clears only this modulator. The others stay.";
+    if (waiting >= 0) return {};
     if (y < low) return p.x < curveRight + 6 ? String (shapes[q.shape]) + " Bright is what arrives, dim is the full shape. Click for other shapes." : y < 27 ? "How far it moves the target. Click for the table with all targets." : q.shape == ms::Dice ? "Rolls when the curve starts over, so it has no speed." : y < 46 ? "SYNC follows the song, FREE does not. Click to switch." : "Its speed. Click for the list of note values.";
-    return p.x < 39 ? "This modulator on or off. All its settings stay." : p.x < 78 ? "Click MAP, then the knob you want to move. Shift adds more knobs, Esc cancels." : p.x < 156 ? target (q.target) + " Click to pick another target." : "Its shape. Click to pick another one.";
+    return p.x < 39 ? "This modulator on or off. All its settings stay." : p.x < 77 ? "Click MAP, then the knob you want to move. Shift adds more knobs, a second click lets go, Esc cancels." : p.x < 174 ? target (q.target) + " Click to pick another target." : "Its shape. Click to pick another one.";
 }
 
+void ShakeScreen::mouseMove (const MouseEvent& e)
+{
+    int at = -1; if (view == View::normal) for (int i = 0; i < ms::kMods; ++i) if (clearAt (i).contains (e.position)) at = i;
+    if (at != overX) { overX = at; repaint(); }
+}
 void ShakeScreen::setMapping (int m) { if (m == waiting) return; waiting = m; repaint(); if (onMapping) onMapping(); }
 
 void ShakeScreen::mouseDown (const MouseEvent& e)
 {
-    proc.readShake (now); const auto p = e.position; dragging = nullptr; const int was = waiting; setMapping (-1); repaint();
+    proc.readShake (now); const auto p = e.position; dragging = nullptr; const int was = waiting;
+    if (view == View::normal && p.y >= head) if (const int s = (int) ((p.y - head) / row); s < ms::kMods && active (now.slot[s]) && clearAt (s).contains (p)) { proc.clearMod (s); proc.readShake (now); repaint(); if (onCleared) onCleared(); return; }
+    setMapping (-1); repaint();
     auto open = [this] (int slot, List l) { before = view; view = View::picker; pickSlot = slot; list = l; };
     if (view == View::picker)
     {
@@ -172,8 +189,8 @@ void ShakeScreen::mouseDown (const MouseEvent& e)
         if (! idle || ! was2) proc.setParam (id::mod (s + 1, "On"), was2 ? 0.0f : 1.0f);
         on[(size_t) s] = proc.modOn (s);
     }
-    else if (p.x < 78) { if (was != s) setMapping (s); }
-    else open (s, p.x < 156 ? List::target : List::shape);
+    else if (p.x < 77) { if (was != s) setMapping (s); }
+    else open (s, p.x < 174 ? List::target : List::shape);
     proc.readShake (now);
 }
 
@@ -211,7 +228,7 @@ void ShakeRange::paint (Graphics& g)
     auto bar = [&g] (float cx, float a, float b, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (cx - r, a - r, 2 * r, b - a + 2 * r, r); };
     bar (x + .7f, end, bottom, 4.3f, Colours::white.withAlpha (.35f)); bar (x, end, bottom, 4, Colour (0xff161518)); for (int i = 0; i < 4; ++i) bar (x, bottom - notch * (float) i, bottom - notch * (float) i, .9f, Colour (0xff8a8890));
     auto cap = [&g] (float cx, float cy, float w, float h, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (cx - w * .5f, cy - h * .5f, w, h, r); };
-    cap (x + 1, y + 1.5f, 15, 11, 4.5f, Colours::black.withAlpha (.35f)); cap (x, y, 15, 10.5f, 4.5f, Colour (0xff0c0c0e)); cap (x, y - .5f, 13, 8, 3.5f, Colour (0xff4a4950)); cap (x, y + .7f, 12.5f, 6.5f, 3, Colour (0xff2b2a2f)); cap (x, y, 7.5f, 1.8f, .9f, colours::pointer);
+    cap (x + 1, y + 1.5f, 15, 11, 4.5f, Colours::black.withAlpha (.35f)); cap (x, y, 15, 10.5f, 4.5f, Colour (0xff0c0c0e)); cap (x, y - .5f, 13, 8, 3.5f, Colour (0xff4a4950)); cap (x, y + .7f, 12.5f, 6.5f, 3, Colour (0xff2b2a2f)); if (arrowOn) { Path p; p.addRoundedRectangle (x - 3.75f, y - .9f, 7.5f, 1.8f, .9f); copycow::ArrowKeys::glow (g, p, 1.8f); } else cap (x, y, 7.5f, 1.8f, .9f, colours::pointer);
     const auto img = ImageCache::getFromMemory (BinaryData::prozent_png, BinaryData::prozent_pngSize); g.setOpacity (1); g.setImageResamplingQuality (Graphics::highResamplingQuality);
     g.drawImageTransformed (img.getClippedImage ({ 0, 28 * value(), 64, 28 }), AffineTransform::scale (.5f).translated (x - 16, bottom + 14)); // die Handschrift hat kein Prozentzeichen
 }
@@ -233,6 +250,9 @@ ShakeDrawer::ShakeDrawer (PitchForkProcessor& p) : panel ({ { { BinaryData::schu
         const Point<float> rate (layout::shakeRateX, rowY (i) + layout::shakeRateY), depth (layout::shakeDepthX, rowY (i) + layout::shakeDepthY);
         addAndMakeVisible (knobs.add (new hw::Knob (proc.state, id::mod (i + 1, "Rate"), rate, layout::shakeRateR, "Speed. SYNC locks it to note values, FREE lets it run on its own. FOLLOW and HIT: how fast it falls back.")));
         addAndMakeVisible (knobs.add (new hw::Knob (proc.state, id::mod (i + 1, "Depth"), depth, layout::shakeDepthR, "How far the target moves. In the middle nothing moves, left of it goes the other way.")));
+        auto* speed = knobs[knobs.size() - 2]; auto* much = knobs.getLast();   // Pfeiltasten: im Takt von Note zu Note
+        speed->step = [this, i, &q = *speed->arrowParameter()] (int d, bool fine) { milkshake::Settings now; proc.readShake (now); const bool notes = now.slot[i].sync; return copycow::ArrowKeys::next (q, d, fine && ! notes, notes ? 1.0f / (ms::kNumNotes - 1) : .01f); };
+        much->step = [&q = *much->arrowParameter()] (int d, bool fine) { return copycow::ArrowKeys::next (q, d, false, fine ? .005f : .01f); };
         for (auto [c, r] : { std::pair (rate, layout::shakeRateR), std::pair (depth, layout::shakeDepthR) }) addChildComponent (arcs.add (new hw::Arc (c, r)));
         addAndMakeVisible (ranges.add (new ShakeRange (proc, i)));
     }
@@ -268,7 +288,7 @@ MapOverlay::MapOverlay (PitchForkProcessor& p) : proc (p)
     setWantsKeyboardFocus (true); setMouseCursor (MouseCursor::PointingHandCursor); setTitle ("Map modulator");
 }
 
-void MapOverlay::begin (int m) { modulator = m; hover = -1; setVisible (true); toFront (false); if (isShowing()) grabKeyboardFocus(); repaint(); }
+void MapOverlay::begin (int m) { modulator = m; hover = -1; overClear = false; setVisible (true); toFront (false); if (isShowing()) grabKeyboardFocus(); repaint(); }
 bool MapOverlay::hitTest (int x, int y) { const auto p = Point<int> (x, y).toFloat(); return ! moreArea.contains (p) && (x < layout::width || targetAt (p) >= 0); }
 
 int MapOverlay::targetAt (Point<float> p) const
@@ -285,21 +305,32 @@ void MapOverlay::paint (Graphics& g)
     auto round = [] (const Spot& s, float gap) { return Rectangle<float> (2 * (s.radius + gap), 2 * (s.radius + gap)).withCentre (s.centre); };
     for (auto& s : spots) if (s.centre.x < layout::width) dim.addEllipse (round (s, s.gap));
     g.setColour (Colours::black.withAlpha (.5f)); g.fillPath (dim);
-    auto ring = [&] (const Path& p, int t, float scale) { const auto c = std::abs (ms::amount (slot, t)) >= .004f ? colours::dot : colours::curveGlow; if (hover == t) { g.setColour (c.withAlpha (.2f)); g.fillPath (p); } g.setColour (c.withAlpha (.3f)); g.strokePath (p, PathStrokeType ((hover == t ? 11.0f : 8.0f) * scale)); g.setColour (c); g.strokePath (p, PathStrokeType (hover == t ? 4.0f : 2.5f)); };
+    // Weiss und dick: bewegt er schon. Tuerkis und duenn: waere moeglich
+    auto ring = [&] (const Path& p, int t, float scale)
+    {
+        const bool mine = std::abs (ms::amount (slot, t)) >= .004f, over = hover == t; const auto c = mine ? Colours::white : colours::curveGlow;
+        if (mine || over) { g.setColour (c.withAlpha (mine ? .3f : .2f)); g.fillPath (p); }
+        g.setColour (c.withAlpha (mine ? .5f : .2f)); g.strokePath (p, PathStrokeType ((mine ? 11.0f : 6.0f) * scale)); g.setColour (c.withAlpha (mine || over ? 1.0f : .75f)); g.strokePath (p, PathStrokeType ((mine ? 4.5f : over ? 4.0f : 2.0f) * (.5f + .5f * scale)));
+    };
     for (auto& s : spots) { Path p; p.addEllipse (round (s, s.gap)); ring (p, s.target, s.gap < 4 ? .7f : 1.0f); }
     if (! page) { Path p; p.addRectangle (screen.withTrimmedTop (32).withTrimmedBottom (33).reduced (3)); ring (p, tPitch, 1); }
     for (auto& f : fields) { Path p; p.addRectangle (f.area); ring (p, f.target, .5f); }
     const auto bar = screen.withHeight (32); g.setColour (violetDark); g.fillRect (bar);
     g.setFont (CopycowLook::font (20)); g.setColour (colours::dot); g.drawText ("MOD " + String (modulator + 1), bar.reduced (12, 0), Justification::centredLeft);
-    g.setColour (colours::curve); g.drawText (hover >= 0 ? String ("-> ") + kTargetNames[hover] + "" : String (page ? "CLICK A GLOWING KNOB OR SLIDER" : "CLICK A GLOWING KNOB. MORE HAS THE REST"), bar.reduced (12, 0).withTrimmedLeft (60), Justification::centredLeft);
-    g.setColour (colours::name); g.drawText ("SHIFT ADDS   ESC CANCELS", bar.reduced (12, 0), Justification::centredRight);
+    String has; int count = 0; for (int t = 0; t < kAllTargets; ++t) if (std::abs (ms::amount (slot, t)) >= .004f && ++count <= 3) has << (has.isEmpty() ? "MOVES " : ", ") << kTargetNames[t]; if (count > 3) has << " +" << (count - 3);
+    const bool taken = hover >= 0 && std::abs (ms::amount (slot, hover)) >= .004f; auto left = bar.reduced (12, 0).withTrimmedLeft (60);
+    g.setColour (taken || (hover < 0 && count > 0) ? Colours::white : colours::curve);
+    g.drawText (hover >= 0 ? String (kTargetNames[hover]) + (taken ? ", CLICK TO LET GO" : "") : count > 0 ? has : String (page ? "CLICK A GLOWING KNOB OR SLIDER" : "CLICK A GLOWING KNOB. MORE HAS THE REST"), left, Justification::centredLeft);
+    auto right = bar.reduced (12, 0); if (count > 0) { const auto c = clearArea(); g.setColour (overClear ? Colours::white : colours::name); g.fillRoundedRectangle (c, 3); g.setColour (colours::display); g.drawText ("CLEAR", c, Justification::centred); right.setRight (c.getX() - 12); }
+    g.setColour (colours::name); g.drawText ("SHIFT ADDS   ESC CANCELS", right, Justification::centredRight);
 }
 
-void MapOverlay::mouseMove (const MouseEvent& e) { if (const int t = targetAt (e.position); t != hover) { hover = t; repaint(); } }
+bool MapOverlay::onClear (Point<float> p) const { ms::Settings all; proc.readShake (all); return clearArea().expanded (4).contains (p) && ShakeScreen::active (all.slot[modulator]); }
+void MapOverlay::mouseMove (const MouseEvent& e) { const bool c = onClear (e.position); if (const int t = c ? -1 : targetAt (e.position); t != hover || c != overClear) { hover = t; overClear = c; repaint(); } }
 void MapOverlay::mouseDown (const MouseEvent& e)
 {
-    const int t = targetAt (e.position); const bool add = e.mods.isShiftDown();
-    if (t >= 0) proc.mapTarget (modulator, t, add);
-    if (t >= 0 && add) repaint(); else if (onDone) onDone();   // mit Umschalt geht es weiter
+    if (onClear (e.position)) { proc.clearMod (modulator); overClear = false; repaint(); return; }
+    const int t = targetAt (e.position); const bool add = e.mods.isShiftDown(), taken = t >= 0 && ! proc.mapTarget (modulator, t, add);
+    if (t >= 0 && (add || taken)) repaint(); else if (onDone) onDone();   // mit Umschalt und nach dem Loslassen geht es weiter
 }
 bool MapOverlay::keyPressed (const KeyPress& k) { if (k != KeyPress::escapeKey) return false; if (onDone) onDone(); return true; }

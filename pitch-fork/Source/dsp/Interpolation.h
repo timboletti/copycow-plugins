@@ -33,16 +33,22 @@ public:
         const auto i = (int64_t) fl;
         const double f = (pos - fl) * phases;
         if (ratio == 1.0f && f == 0.0) return r[i]; // unveraendert durchreichen
-        const int k = ratio <= 1.0f ? 0 : std::min (banks - 1, (int) std::ceil (4.0f * std::log2 (ratio)));
+        const int k = bank (ratio);
         const int p = (int) f; const float t = (float) (f - p);
         const float* a = &table[(size_t) ((k * (phases + 1) + p) * taps)];
         const float* b = a + taps;
-        float s = 0;
-        for (int j = 0; j < taps; ++j) s += r[i - (ahead - 1) + j] * (a[j] + t * (b[j] - a[j]));
-        return s;
+        // Fast immer liegen alle Werte am Stueck im Ring, dann kann der Compiler acht auf einmal rechnen
+        const float* x = &r.data[(size_t) ((i - (ahead - 1)) & r.mask)]; float wrapped[taps];
+        if (((i - (ahead - 1)) & r.mask) + taps > r.mask + 1) { for (int j = 0; j < taps; ++j) wrapped[j] = r[i - (ahead - 1) + j]; x = wrapped; }
+        float s[8] {};
+        for (int j = 0; j < taps; j += 8) for (int m = 0; m < 8; ++m) s[m] += x[j + m] * (a[j + m] + t * (b[j + m] - a[j + m]));
+        return (s[0] + s[1]) + (s[2] + s[3]) + (s[4] + s[5]) + (s[6] + s[7]);
     }
 private:
     SincReader();
+    /** Wie ceil (4 * log2 (ratio)), nur ohne Logarithmus: zaehlt die Grenzen, die unter ratio liegen. */
+    int bank (float ratio) const { int k = 0; while (k < banks - 1 && ratio > edge[k]) ++k; return k; }
+    float edge[banks] {};
     std::vector<float> table;
 };
 } // namespace pitchfork

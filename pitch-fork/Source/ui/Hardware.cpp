@@ -23,9 +23,15 @@ static void drawGlow (Graphics& g, Point<float> c, float r, float alpha)
     g.setGradientFill (grad); g.fillEllipse (Rectangle<float> (2 * r, 2 * r).withCentre (c));
 }
 
+float arrowValue (const RangedAudioParameter& p, int d, bool fine)
+{
+    const auto& id = p.paramID; const float one = id == pitchfork::id::range ? 1.0f / 96 : id == pitchfork::id::formant ? 1.0f / 24 : id == pitchfork::id::seed ? 1.0f / 9998 : .01f;
+    return copycow::ArrowKeys::next (p, d, fine && id != pitchfork::id::range && id != pitchfork::id::seed, one);   // die beiden kennen nur ganze Werte
+}
+
 //==============================================================================
 Knob::Knob (APVTS& s, const char* pid, const char* lid, const String& tip) : Knob (s, pid, { control (lid).x, control (lid).y }, control (lid).r, tip) {}
-Knob::Knob (APVTS& s, const String& pid, Point<float> centre, float r, const String& tip) : Slider (RotaryHorizontalVerticalDrag, NoTextBox), radius (r)
+Knob::Knob (APVTS& s, const String& pid, Point<float> centre, float r, const String& tip) : Slider (RotaryHorizontalVerticalDrag, NoTextBox), param (*s.getParameter (pid)), radius (r)
 {
     setComponentID (pid); setTooltip (tip); setTitle (s.getParameter (pid)->getName (64));
     setRotaryParameters (MathConstants<float>::pi * 1.25f, MathConstants<float>::pi * 2.75f, true);
@@ -39,6 +45,7 @@ void Knob::paint (Graphics& g)
     const auto c = getLocalBounds().toFloat().getCentre(); const float w = jmax (3.6f, .12f * radius), angle = MathConstants<float>::pi * (-.75f + 1.5f * jlimit (0.0f, 1.0f, (float) valueToProportionOfLength (getValue()) + extra));
     Path p; p.addRoundedRectangle (-.5f * w, -.64f * radius - .5f * w, w, .35f * radius + w, .5f * w);
     const float a = isEnabled() ? 1.0f : .35f; const auto t = AffineTransform::rotation (angle);
+    if (arrowOn) { copycow::ArrowKeys::glowRing (g, c, radius); p.applyTransform (t.translated (c)); copycow::ArrowKeys::glow (g, p, w); return; }
     g.setColour (Colours::black.withAlpha (.5f * a)); g.fillPath (p, t.translated (c.x + 1.2f, c.y + 1.4f));
     g.setColour (colours::pointer.withMultipliedAlpha (a)); g.fillPath (p, t.translated (c));
 }

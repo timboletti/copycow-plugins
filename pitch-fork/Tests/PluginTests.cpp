@@ -18,9 +18,58 @@ static void play (PitchForkProcessor& p, Head& h, int blocks, double fs = 48000,
 }
 static void shot (Component& c, const File& f) { auto img = c.createComponentSnapshot (c.getLocalBounds(), true, 2.0f); f.deleteFile(); FileOutputStream o (f); PNGImageFormat().writeImageToStream (img, o); }
 
+static bool all (Component* c, const std::function<bool (Component*)>& f) { if (f (c)) return true; for (auto* d : c->getChildren()) if (all (d, f)) return true; return false; }
+template <class T> static T* seek (Component* c, const String& id = {}) { T* hit = nullptr; all (c, [&] (Component* x) { if (auto* t = dynamic_cast<T*> (x); t != nullptr && (id.isEmpty() || x->getComponentID() == id)) hit = t; return hit != nullptr; }); return hit; }
+
+/** Platine unter der Plakette und Pfeiltasten */
+static void boardAndKeys (const File& dir)
+{
+    const double fs = 48000; const int blocks = 900, n = 480; Head h;
+    auto render = [&] (PitchForkProcessor& p, int mode, float noise, bool silent = false)
+    {
+        p.hood.mode = mode; p.hood.noise = noise; p.setPlayHead (&h); p.setRateAndBufferSizeDetails (fs, n); p.prepareToPlay (fs, n); AudioBuffer<float> out (2, blocks * n); MidiBuffer m; double t = 0;
+        for (int b = 0; b < blocks; ++b)
+        {
+            AudioBuffer<float> a (2, n); for (int i = 0; i < n; ++i, t += 1 / fs) for (int c = 0; c < 2; ++c) { double x = 0; for (double f : { 220.0, 277.2, 329.6 }) for (int k = 1; k < 7; ++k) x += std::sin (MathConstants<double>::twoPi * f * k * t) / k; a.setSample (c, i, silent ? 0.0f : (float) (.1 * x * std::exp (-3 * std::fmod (t, .5)))); }
+            h.ppq = b * n / fs * 2; p.processBlock (a, m); for (int c = 0; c < 2; ++c) out.copyFrom (c, b * n, a, c, 0, n);
+        }
+        return out;
+    };
+    auto far = [] (const AudioBuffer<float>& a, const AudioBuffer<float>& b, int from = 0) { float d = 0; for (int c = 0; c < 2; ++c) for (int i = from; i < a.getNumSamples(); ++i) d = jmax (d, std::abs (a.getSample (c, i) - b.getSample (c, i))); return d; };
+    auto db = [] (const AudioBuffer<float>& a) { return Decibels::gainToDecibels (a.getRMSLevel (0, 48000, a.getNumSamples() - 48000)); };
+    PitchForkProcessor p; p.loadFactoryPreset (3); const auto clean = render (p, 0, 0); expect (far (clean, render (p, 0, 0)) == 0, "CLEAN ist jedes Mal gleich");
+    for (int m : { 1, 2 }) { const auto y = render (p, m, 0); const float d = db (y) - db (clean); expect (std::abs (d) < 2.5f && y.getMagnitude (0, y.getNumSamples()) < 1.5f, String (copycow::Hood::modeName (m)) + " bleibt etwa gleich laut " + String (d, 2) + " dB"); expect (far (y, clean) > .01f, String (copycow::Hood::modeName (m)) + " ist zu hoeren"); }
+    { const auto y = render (p, 2, 1, true); expect (y.getMagnitude (0, y.getNumSamples()) < 1.0e-5f, "NOISE schweigt ohne Musik"); }
+    { p.setParam (id::bypass, 1); const auto a = render (p, 0, 0), b = render (p, 2, 1); expect (far (a, b, 4800) == 0, "ON aus: auch die Platine ist aus"); p.setParam (id::bypass, 0); }
+    {
+        p.hood.mode = 2; p.hood.noise = .4f; MemoryBlock b; p.getStateInformation (b); p.loadFactoryPreset (6); p.randomiseCurve(); p.randomiseShake(); expect (p.hood.mode == 2 && p.hood.noise > .39f, "Presets und Zufall lassen die Platine in Ruhe");
+        PitchForkProcessor q; q.setStateInformation (b.getData(), (int) b.getSize()); expect (q.hood.mode == 2 && std::abs (q.hood.noise - .4f) < 1.0e-4f, "Platine kommt aus dem Projekt zurueck");
+        auto x = AudioProcessor::getXmlFromBinary (b.getData(), (int) b.getSize()); x->removeAttribute ("hoodMode"); x->removeAttribute ("hoodNoise"); MemoryBlock old; AudioProcessor::copyXmlToBinary (*x, old); q.setStateInformation (old.getData(), (int) old.getSize()); expect (q.hood.mode == 0 && q.hood.noise == 0, "Alte Projekte bleiben CLEAN"); p.hood.mode = 0; p.hood.noise = 0;
+    }
+    p.loadFactoryPreset (3); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto* ed = dynamic_cast<PitchForkEditor*> (e.get()); auto* board = seek<copycow::Hood> (ed); auto* badge = seek<hw::Badge> (ed);
+    expect (board != nullptr && ! board->isVisible(), "Platine ist zu"); board->open(); expect (board->isVisible() && board->getBounds() == badge->getBounds() && board->getWidth() == 230 && board->getHeight() == 66, "Platine geht auf, so gross wie die Plakette");
+    for (int m : { 1, 2, 0 }) { board->setMode (m); board->setNoise ((float) m * .4f); ed->updateLights(); shot (*ed, dir.getChildFile ("platine" + String (m) + ".png")); } board->close();
+
+    auto& keys = ed->arrowKeys(); auto press = [&] (int code, int mods = 0) { return keys.keyPressed (KeyPress (code, ModifierKeys (mods), 0), nullptr); }; auto v = [&p] (const String& pid) { return p.state.getRawParameterValue (pid)->load(); };
+    expect (! press (KeyPress::upKey), "Ohne Auswahl gehen Pfeile an die DAW");
+    keys.select (seek<hw::Knob> (ed, id::range)); const float r0 = v (id::range); expect (press (KeyPress::upKey) && v (id::range) == r0 + 1, "PITCH: ein Halbton je Druck"); press (KeyPress::downKey); expect (v (id::range) == r0, "und zurueck");
+    keys.select (seek<hw::Knob> (ed, id::drive)); const float d0 = p.state.getParameter (id::drive)->getValue(); press (KeyPress::upKey); expect (std::abs (p.state.getParameter (id::drive)->getValue() - d0 - .01f) < 1.0e-4f, "DRIVE: 1 % mehr"); press (KeyPress::downKey, ModifierKeys::shiftModifier); expect (std::abs (p.state.getParameter (id::drive)->getValue() - d0 - .009f) < 1.0e-4f, "Mit Shift 0.1 %");
+    expect (! press (KeyPress::spaceKey) && ! press (KeyPress::leftKey) && ! press ('z', ModifierKeys::commandModifier) && ! press (KeyPress::upKey, ModifierKeys::commandModifier), "Leertaste, links und Cmd gehen an die DAW");
+    ed->updateLights(); shot (*ed, dir.getChildFile ("pfeile.png"));
+    keys.select (seek<hw::Knob> (ed, id::rate)); const float t0 = v (id::rate); press (KeyPress::upKey); expect (v (id::rate) == t0 + 1, "RATE rastet eine Stufe weiter");
+    ed->setMoreOpen (true); keys.select (seek<lcd::Bar> (ed, id::seed)); const float s0 = v (id::seed); press (KeyPress::upKey); expect (v (id::seed) == s0 + 1, "SEED: die naechste Nummer"); keys.select (seek<lcd::Bar> (ed, id::humanize)); press (KeyPress::upKey); expect (v (id::humanize) > 0, "Schieber unter MORE"); shot (*ed, dir.getChildFile ("pfeile_more.png")); ed->setMoreOpen (false);
+    ed->setDrawerOpen (true); p.setParam (id::mod (1, "Sync"), 1); keys.select (seek<hw::Knob> (ed, id::mod (1, "Rate"))); const int k0 = milkshake::noteIndex (v (id::mod (1, "Rate"))); press (KeyPress::upKey); expect (milkshake::noteIndex (v (id::mod (1, "Rate"))) == k0 + 1, "MILK-SHAKE RATE geht im Takt von Note zu Note");
+    {   // Laengste Namen neben dem X, dazu ein Modulator beim Zuweisen
+        auto* ss = seek<ShakeScreen> (ed); p.setParam (id::mod (1, "Target"), tSpaced); p.setParam (id::mod (1, "Shape"), 3); p.setParam (id::mod (1, "Depth"), .5f); p.setParam (id::mod (2, "Target"), tModDepth + 7); p.setParam (id::mod (2, "Shape"), 1); p.setParam (id::mod (2, "Depth"), -.4f); p.setParam (id::modTo (2, tModRate + 3), .3f); p.setParam (id::modTo (2, tDrive), .3f); p.setParam (id::modTo (2, tPitch), .3f); p.setParam (id::modTo (2, tDrunk), .3f);
+        ss->setMapping (1); ed->updateLights(); shot (*ed, dir.getChildFile ("zuweisen_shake.png")); ss->setMapping (-1);
+    }
+    auto* range = seek<ShakeRange> (ed); keys.select (range); press (KeyPress::upKey); expect (range->value() == 1, "Schieber eine Stellung weiter"); shot (*ed, dir.getChildFile ("pfeile_shake.png")); keys.select (nullptr); expect (! press (KeyPress::upKey), "Klick daneben hebt die Auswahl auf");
+}
+
 int main (int argc, char** argv)
 {
     ScopedJuceInitialiser_GUI gui;
+    const File dir (argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (argv[1]) : File::getSpecialLocation (File::tempDirectory).getChildFile ("pitchfork_tests")); dir.createDirectory();
     Head head; PitchForkProcessor p; p.setPlayHead (&head);
     p.setRateAndBufferSizeDetails (48000, 512); p.prepareToPlay (48000, 512);
     expect (p.getLatencySamples() == p.core.latencyFor (Quality::balanced), "Latenz gemeldet");
@@ -149,7 +198,7 @@ int main (int argc, char** argv)
                 auto at = [] (const char* pid) { const auto& c = hw::control (pid); return Point<float> (c.x, c.y); };
                 click (col (3, 60)); expect (ss->mapping() == 3 && mo->isVisible(), "Map startet"); hit (at (id::formant), false); expect (ss->mapping() == -1 && ! mo->isVisible() && v (id::mod (4, "Target")) == tFormant && std::abs (v (id::mod (4, "Depth")) - .4f) < 1e-3f, "Map weist Regler zu");
                 click (col (3, 60)); hit (at (id::mix), true); hit (at (id::gain), true); expect (ss->mapping() == 3 && v (id::mod (4, "Target")) == tFormant && std::abs (v (id::modTo (4, tMix)) - .4f) < 1e-3f && std::abs (v (id::modTo (4, tLevel)) - .4f) < 1e-3f, "Umschalt fuegt Ziele hinzu"); hit ({ 1130, 470 }, false); expect (ss->mapping() == -1 && v (id::mod (4, "Target")) == tFormant, "Klick daneben bricht ab");
-                click (col (3, 60)); hit (at (id::mix), false); expect (v (id::mod (4, "Target")) == tMix && v (id::modTo (4, tMix)) == 0 && std::abs (v (id::mod (4, "Depth")) - .4f) < 1e-3f, "Zusatzziel wird Hauptziel, zaehlt nicht doppelt"); click (col (3, 60)); hit ({ 600, 250 }, false); expect (v (id::mod (4, "Target")) == tPitch, "Display ist Pitch");
+                click (col (3, 60)); hit (at (id::mix), false); expect (ss->mapping() == 3 && v (id::mod (4, "Target")) == tFormant && v (id::modTo (4, tMix)) == 0, "Klick auf ein weisses Ziel laesst es los, MAP bleibt an"); hit (at (id::mix), false); expect (ss->mapping() == -1 && v (id::mod (4, "Target")) == tMix && v (id::modTo (4, tMix)) == 0 && std::abs (v (id::mod (4, "Depth")) - .4f) < 1e-3f, "Zusatzziel wird Hauptziel, zaehlt nicht doppelt"); click (col (3, 60)); hit ({ 600, 250 }, false); expect (v (id::mod (4, "Target")) == tPitch, "Display ist Pitch");
                 {   // Alles, was die Tabelle kann, geht auch per Klick
                     std::set<int> reach; click (col (7, 60)); const float dx = (float) layout::width + layout::shakeGap; auto row = [] (int m, float y) { return layout::shakeTop + layout::shakeRow * (float) m + y; }; for (int open = 0; open < 2; ++open) { ed->setMoreOpen (open > 0); for (float y = 0; y < (float) mo->getHeight(); y += 4) for (float x = 0; x < (float) mo->getWidth(); x += 4) if (const int t = mo->targetAt ({ x, y }); t >= 0 && mo->hitTest ((int) x, (int) y)) reach.insert (t); } expect (mo->targetAt ({ 500, 250 }) < 0 || mo->targetAt ({ 500, 250 }) != tPitch, "MORE offen: kein PITCH im Display"); ed->setMoreOpen (false);
                     expect ((int) reach.size() == kAllTargets, "Map erreicht alle Ziele der Tabelle");
@@ -159,6 +208,11 @@ int main (int argc, char** argv)
                 click (col (3, 60)); mo->keyPressed (KeyPress (KeyPress::escapeKey)); expect (ss->mapping() == -1, "Esc bricht ab");
                 expect (PitchForkCore::shakeActive (p.currentParams().shake), "Modulator an"); click (col (3, 20)); expect (! p.modOn (3) && ! PitchForkCore::shakeActive (p.currentParams().shake) && std::abs (v (id::mod (4, "Depth")) - .4f) < 1e-3f, "Aus: wirkt nicht, Einstellungen bleiben");
                 MemoryBlock mb; p.getStateInformation (mb); PitchForkProcessor z; z.setStateInformation (mb.getData(), (int) mb.getSize()); expect (! z.modOn (3) && z.modOn (2), "An/Aus im Projekt gespeichert"); ss->setMapping (-1); click (col (3, 60)); hit (at (id::drive), false); expect (p.modOn (3), "Zuweisen schaltet ein"); click (col (3, 20));
+                {   // X neben MAP und CLEAR in der Zeile: nur dieser eine Modulator
+                    auto quiet = [&] (int m) { milkshake::Settings q; p.readShake (q); return ! ShakeScreen::active (q.slot[m]) && q.slot[m].range == 1; }; p.loadFactoryPreset (4); ss->setMapping (3); hit (at (id::drive), true); hit (at (id::mix), true); hit (at (id::spaced), true); p.setParam (id::mod (4, "Range"), 2); p.setParam (id::mod (2, "Depth"), .3f);
+                    shot (*ed, dir.getChildFile ("zuweisen.png")); expect (! quiet (3), "Modulator 4 bewegt etwas"); hit (mo->clearArea().getCentre(), false); expect (quiet (3) && ! quiet (1) && ss->mapping() == 3, "CLEAR leert nur diesen Modulator, MAP bleibt an"); ss->setMapping (-1);
+                    p.setParam (id::mod (4, "Depth"), .5f); p.setParam (id::modTo (4, tMix), .5f); click (ShakeScreen::clearAt (3).getCentre()); expect (quiet (3) && ! quiet (1) && v (id::mod (4, "Target")) == tDrive, "X leert nur diesen Modulator, Ziel und Form bleiben");
+                }
                 p.loadFactoryPreset (4); expect (p.modOn (3), "Werkspreset schaltet alle ein");
                 click (col (2, 20)); expect (p.modOn (2) && std::abs (v (id::mod (3, "Depth")) - .4f) < 1e-3f, "ON ohne Wirkung startet mit +40 %"); click (col (2, 20)); expect (! p.modOn (2) && std::abs (v (id::mod (3, "Depth")) - .4f) < 1e-3f, "ON mit Wirkung schaltet nur um");
                 p.setParam (id::mod (3, "Depth"), 0); click (col (2, 20)); expect (p.modOn (2) && std::abs (v (id::mod (3, "Depth")) - .4f) < 1e-3f, "Einschalten ohne Wirkung startet mit +40 %"); p.loadFactoryPreset (4);
@@ -194,7 +248,6 @@ int main (int argc, char** argv)
         }
         if (argc > 1)
         {
-            const File dir (File::getCurrentWorkingDirectory().getChildFile (argv[1])); dir.createDirectory();
             auto view = [&] (int preset, const char* name) { p.loadFactoryPreset (preset); head.ppq = 0; play (p, head, 70); std::unique_ptr<AudioProcessorEditor> x (p.createEditor()); pump(); for (int i = 0; i < 20; ++i) dynamic_cast<PitchForkEditor*> (x.get())->updateLights(); shot (*x, dir.getChildFile (name)); };
             view (4, "bounce.png"); p.setParam (id::humanize, 20); p.setParam (id::drift, 15); { std::unique_ptr<AudioProcessorEditor> x (p.createEditor()); auto* pe = dynamic_cast<PitchForkEditor*> (x.get()); pe->setScale (1); pe->setMoreOpen (true); pump(); pe->updateLights(); shot (*x, dir.getChildFile ("more.png")); } set (id::mutate, 0); view (8, "drunken.png"); view (7, "glitch.png");
             p.loadFactoryPreset (11); set (id::mutate, 60); set (id::lfoSync, 1); head.ppq = 0; play (p, head, 70); std::unique_ptr<AudioProcessorEditor> x (p.createEditor()); x->setSize (1500, 1203); pump(); for (int i = 0; i < 20; ++i) dynamic_cast<PitchForkEditor*> (x.get())->updateLights(); shot (*x, dir.getChildFile ("mutate_free.png"));
@@ -232,6 +285,7 @@ int main (int argc, char** argv)
         }
     }
     p.setPlayHead (nullptr);
+    boardAndKeys (dir);
     std::printf ("%d Fehler\n", fails);
     return fails ? 1 : 0;
 }

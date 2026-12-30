@@ -63,7 +63,7 @@ void Bar::paint (Graphics& g)
     text (g, name, top, 18, colours::name.withMultipliedAlpha (a), Justification::centredLeft); text (g, shown (param), top, 18, colours::value.withMultipliedAlpha (a), Justification::centredRight);
     g.setColour (key.withMultipliedAlpha (a)); g.fillRect (0.0f, 25.0f, w, 8.0f); g.setColour (picked.withMultipliedAlpha (a)); g.fillRect (w * jmin (zero, v), 25.0f, w * std::abs (v - zero), 8.0f);
     if (lit) { g.setColour (colours::curveGlow.withAlpha (.6f)); g.fillRect (w * jmin (v, live), 27.0f, w * std::abs (v - live), 4.0f); g.setColour (Colour (0xffe8fffa)); g.fillRect (jlimit (0.0f, w - 4, w * live - 2), 24.0f, 4.0f, 10.0f); }
-    g.setColour (colours::value.withMultipliedAlpha (a)); g.fillRect (jlimit (0.0f, w - 4, w * v - 2), 22.0f, 4.0f, 14.0f);
+    const Rectangle<float> grip (jlimit (0.0f, w - 4, w * v - 2), 22, 4, 14); if (arrowOn) { Path p; p.addRectangle (grip); copycow::ArrowKeys::glow (g, p, 4); } else { g.setColour (colours::value.withMultipliedAlpha (a)); g.fillRect (grip); }
 }
 void Bar::mouseDown (const MouseEvent& e)
 {

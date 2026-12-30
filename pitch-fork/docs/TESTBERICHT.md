@@ -1,5 +1,7 @@
 # Testbericht 1.3.0
 
+1.15.0 (31.12.2026): alle Tests neu gelaufen, 486 DSP-Prüfungen und die Plugin-Tests auf zwei Bildschirmgrößen ohne Fehler. 242 Projekte gegen 1.14.0 verglichen, größter Unterschied −122 dB. CPU: siehe README.
+
 1.4.0 und 1.5.0 ändern nur Oberfläche und Presets. Dafür liefen die Plugin-Tests neu, der Rest stammt von 1.3.0. Für 1.5.0 zusätzlich: 17 Projekte und Presets aus 1.4.0 geladen, Ausgang bitgleich. Alle 420 Presets auf Pegel und Wirkung geprüft.
 
 Umgebung: Linux x86-64, Clang 18 und GCC 13. Version 1.0.0 wurde am 25.12.2026 auf macOS gebaut, dort bestanden alle Tests und Apples auval. 1.2.1 wurde dort am 26.12.2026 gebaut, 1.3.0 noch nicht. Das Build-Skript führt dieselben Tests und zusätzlich Apples `auval` auf dem Mac aus.

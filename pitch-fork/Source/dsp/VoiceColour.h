@@ -1,11 +1,24 @@
 #pragma once
 #include <array>
-#include <complex>
 #include <cstdint>
 #include <vector>
 
 namespace pitchfork
 {
+/** Reelle FFT mit halber Laenge, Real- und Imaginaerteil getrennt, damit der Compiler sie vektorisiert. size = Zweierpotenz >= 16.
+    Spektren haben size / 2 + 1 Werte. Allokiert nur in prepare(). */
+class RealFft
+{
+public:
+    void prepare (int size);
+    void forward (const float* x, float* re, float* im);
+    void inverse (const float* re, const float* im, float* x);   // mit 1 / size
+private:
+    void run();                                // re, im sind schon umsortiert
+    int half = 0; std::vector<int> order;
+    std::vector<float> zr, zi, cosine, sine, turnR, turnI;   // cosine und sine: je Stufe am Stueck, turn: Drehung fuer das Auftrennen
+};
+
 /** Verschiebt die Formanten (spektrale Huellkurve) des bereits gepitchten Signals, ohne die Tonhoehe zu aendern.
 
     Arbeitsweise: Alle 5 ms wird aus den letzten 21 ms die Huellkurve per Cepstrum geschaetzt. Daraus entsteht ein
@@ -20,19 +33,19 @@ public:
     /** warp > 1: Formanten hoeher. n <= 64. */
     void process (float* const* io, int n, float warp);
 private:
-    using Cpx = std::complex<float>;
-    void fft (std::vector<Cpx>&, bool inverse) const;
     void design (float warp);
 
     int size = 1024, hop = 256, taps = 256, lifter = 77;
-    std::vector<Cpx> twiddle, a, b;
-    std::vector<int> reversed;
-    std::vector<float> window, env, logGain;
+    RealFft fft;
+    std::vector<float> window, env, logGain, frame, re, im, smoothed;
     std::vector<float> hist[2];     // doppelt geschrieben, damit jedes Fenster am Stueck liegt
-    std::vector<float> now, next;   // Impulsantworten, zeitlich umgedreht
-    int pos = 0, count = 0;
+    std::vector<float> now, next, mixed;   // Impulsantworten, zeitlich umgedreht
+    int pos = 0, count = 0, quiet = 0; // quiet: so viele Samples ist schon Ruhe
     float order = 1, active = 0, fadeInc = 0.001f, lastWarp = 1;
 };
+
+/** Verstaerkung vor der Kennlinie und der Ausgleich danach, gemerkt fuer den Reglerstand at. */
+struct DriveGain { double at = -1, gain = 1, level = 1; void update (double value); };
 
 /** Roehrenartige Saettigung: asymmetrische tanh-Kennlinie mit Antiderivative-Antialiasing.
     Nur der verzerrte Anteil laeuft durch das Antialiasing, leise Hoehen bleiben deshalb unveraendert.
@@ -48,7 +61,7 @@ public:
     double current() const { return value; }
     void jumpTo (double v) { reset(); value = v; }
 private:
-    double smooth = 1, smoothFast = 1, value = 0, dcCoef = 0.999;
+    double smooth = 1, smoothFast = 1, value = 0, dcCoef = 0.999; DriveGain gain;
     struct Channel { double x = 0, F = 0, dcIn = 0, dcOut = 0; } ch[2];
 };
 
@@ -80,7 +93,7 @@ public:
     double current() const { return value; }
     void jumpTo (double v) { value = v; }
 private:
-    double smooth = 1, smoothFast = 1, value = 0, dcCoef = 0.999;
+    double smooth = 1, smoothFast = 1, value = 0, dcCoef = 0.999; DriveGain gain;
     int pos = 0, idle = 0;                              // idle: so viele Samples ist schon Ruhe
     std::array<double, latency> level {}, wet {};
     struct Channel

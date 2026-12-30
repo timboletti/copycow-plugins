@@ -93,10 +93,11 @@ float Fields::hill (int i, float x) const
 void Fields::paintField (Graphics& g, int i) const
 {
     const auto& l = lands[i]; const float w = (float) getWidth(), h = (float) getHeight(); const float step = bouncing() ? 9.0f : 14.0f;
-    auto edge = [&] (float down) { Path p; for (float x = 0; x <= w + step; x += step) { const Point<float> q (x, hill (i, x) + down); if (x == 0) p.startNewSubPath (q); else p.lineTo (q); } return p; };
+    std::array<float, 128> top; int n = 0; for (float x = 0; x <= w + step && n < (int) top.size(); x += step) top[(size_t) n++] = hill (i, x);   // einmal rechnen, fuenfmal zeichnen
+    auto edge = [&] (float down) { Path p; p.preallocateSpace (3 * n + 8); for (int k = 0; k < n; ++k) { const Point<float> q ((float) k * step, top[(size_t) k] + down); if (k == 0) p.startNewSubPath (q); else p.lineTo (q); } return p; };
     Path area = edge (0); area.lineTo (w + step, h); area.lineTo (0, h); area.closeSubPath(); g.setColour (l.earth); g.fillPath (area);
-    g.setColour (l.furrow); for (float d : { 7.0f, 16.0f, 27.0f, 40.0f }) g.strokePath (edge (d), PathStrokeType (1));   // Furchen
-    g.strokePath (edge (0), PathStrokeType (2));
+    g.setColour (l.furrow); for (float d : { 7.0f, 16.0f, 27.0f, 40.0f }) if (*std::min_element (top.begin(), top.begin() + n) + d < h + 1) g.strokePath (edge (d), PathStrokeType (1, PathStrokeType::beveled));   // Furchen, nur wenn etwas davon zu sehen ist
+    g.strokePath (edge (0), PathStrokeType (2, PathStrokeType::beveled));
 }
 
 void Fields::paintBarn (Graphics& g) const

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.15.0 (2026-12-31)
+
+### New
+
+- Move the mouse over the COPYCOW badge: there is a small circuit board underneath. CLEAN is the plugin as it is, ANALOG is warmer and a little uneven, BARN FIND wobbles and sounds dull and out of tune. NOISE adds soft hiss that follows the music
+- Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
+- MILK-SHAKE: a small X next to MAP clears only that modulator
+
+### Changed
+
+- Needs much less CPU and sounds the same, only about a third of it when FORMANT is at work
+- MAP shows what a modulator already moves in white. Click it again to let go, CLEAR in the display empties the modulator
+- The two preset arrows sit right next to each other
+- The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge
+
 ## 1.14.0 (2026-12-29)
 
 ### New

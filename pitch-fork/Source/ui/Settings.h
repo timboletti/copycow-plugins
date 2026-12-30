@@ -32,7 +32,7 @@ private:
 };
 
 /** Schieber der MORE-Seite. Doppelklick stellt zurueck, Klick auf den Wert oeffnet die Eingabe. */
-struct Bar final : juce::Component, juce::SettableTooltipClient
+struct Bar final : juce::Component, juce::SettableTooltipClient, copycow::ArrowTarget
 {
     Bar (APVTS&, const char* paramID, const juce::String& name, const juce::String& tip, bool fromCentre = false);
     void paint (juce::Graphics&) override;
@@ -41,6 +41,8 @@ struct Bar final : juce::Component, juce::SettableTooltipClient
     void mouseUp (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
     void enablementChanged() override { repaint(); }
+    void arrow (int direction, bool fine) override { if (isEnabled()) param.setValueNotifyingHost (hw::arrowValue (param, direction, fine)); }
+    juce::RangedAudioParameter* arrowParameter() override { return isEnabled() ? &param : nullptr; }
     void glow (bool on, float now) { if (on != lit || std::abs (now - live) > .002f) { lit = on; live = now; repaint(); } }
 private:
     void put (float x) { att.setValueAsPartOfGesture (param.convertFrom0to1 (juce::jlimit (0.0f, 1.0f, start + (x - from) / (float) getWidth()))); }

@@ -2,6 +2,7 @@
 #include "CurveEditor.h"
 #include "Milkshake.h"
 #include "Settings.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 class PitchForkEditor final : public juce::AudioProcessorEditor, private juce::ChangeListener, private juce::AudioProcessorValueTreeState::Listener, private juce::AsyncUpdater, private juce::Timer
@@ -19,6 +20,7 @@ public:
     void setMoreOpen (bool);
     void setScale (float);                // 1 = 1200 Punkte breit
     void stepScale (int direction);       // 0 = Standardgroesse 90 %
+    copycow::ArrowKeys& arrowKeys() { return arrows; }   // fuer Tests
 
 private:
     hw::Knob& knob (const char* pid, const juce::String& name, const juce::String& tip, const char* layoutID = nullptr);
@@ -44,7 +46,9 @@ private:
     juce::OwnedArray<hw::Knob> knobs; juce::OwnedArray<hw::Toggle> toggles; hw::Knob* linked = nullptr;   // FORMANT, solange LINK an ist
     hw::LampButton randomize, on; std::unique_ptr<juce::ParameterAttachment> onAtt;
     juce::OwnedArray<lcd::Chip> chips; lcd::MorePage page; lcd::MoreButton more; lcd::Readout readout; lcd::Meter meter;
-    hw::Knob* touched = nullptr; juce::String touchedName; bool turning = false;
+    hw::Knob* touched = nullptr; juce::String touchedName; bool turning = false; int keyed = 0;   // Bilder, die der Wert nach einer Pfeiltaste stehen bleibt
+    juce::String boardName, boardValue;                                                                  // Platine
+    void showValue (const juce::String& name, const juce::String& value);
     hw::Badge badge; hw::Scanlines scan;
     ShakeDrawer drawer; MapOverlay overlay; juce::OwnedArray<hw::Arc> arcs; std::array<std::function<void (bool, float, float)>, pitchfork::kOwnTargets> glow; milkshake::Settings shakeNow;
     static juce::Rectangle<int> mini (int x) { return { x - 16, layout::footerY - 17, 32, 34 }; }
@@ -57,6 +61,7 @@ private:
     float flash = 0; int gridSize = 16;
     std::unique_ptr<juce::AlertWindow> nameWindow;
     juce::TooltipWindow tooltips { this, 700 };
+    copycow::ArrowKeys arrows; copycow::Hood hood;
     copycow::UpdateLamp updates; // immer als letztes
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PitchForkEditor)
 };

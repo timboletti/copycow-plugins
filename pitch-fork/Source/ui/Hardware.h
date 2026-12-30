@@ -3,6 +3,7 @@
 #include "Layout.h"
 #include "LookAndFeel.h"
 #include "../plugin/PluginProcessor.h"
+#include "arrowkeys.h"
 
 /** Bauteile des Geraets. Gehaeuse, Reglerkoerper und Beschriftung stecken im Hintergrundbild,
     hier wird nur gezeichnet, was sich bewegt oder leuchtet. */
@@ -14,14 +15,20 @@ const layout::Sprite& sprite (const juce::String& id);
 juce::Image atlas();
 inline juce::Rectangle<float> rect (const layout::Rect& r) { return { r.x, r.y, r.w, r.h }; }
 
+/** Ein Druck auf die Pfeiltaste: PITCH und FORMANT in Halbtoenen, SEED eine Nummer, sonst 1 %. fein = ein Zehntel davon. */
+float arrowValue (const juce::RangedAudioParameter&, int direction, bool fine);
+
 /** Drehregler: nur der Zeiger dreht sich, das Licht auf der Kappe bleibt stehen. */
-struct Knob final : juce::Slider
+struct Knob final : juce::Slider, copycow::ArrowTarget
 {
     Knob (APVTS&, const char* paramID, const char* layoutID, const juce::String& tip);
     Knob (APVTS&, const juce::String& paramID, juce::Point<float> centre, float radius, const juce::String& tip);
     void paint (juce::Graphics&) override;
     bool hitTest (int, int) override;
-    /** 0 = Maus weg, 1 = Maus darueber, 2 = wird gedreht */
+    void arrow (int direction, bool fine) override { param.setValueNotifyingHost (step != nullptr ? step (direction, fine) : arrowValue (param, direction, fine)); if (onTouch) onTouch (3); }
+    juce::RangedAudioParameter* arrowParameter() override { return &param; }
+    std::function<float (int, bool)> step;    // eigene Schrittweite, z. B. RATE im Takt
+    /** 0 = Maus weg, 1 = Maus darueber, 2 = wird gedreht, 3 = Pfeiltaste */
     std::function<void (int)> onTouch;
     std::function<void()> onType;             // Rechtsklick
     void setExtra (float e) { if (std::abs (e - extra) > 1.0e-4f) { extra = e; repaint(); } }   // Zeiger weiter gedreht als der Parameter (FORMANT bei LINK)
@@ -31,7 +38,7 @@ struct Knob final : juce::Slider
     void mouseExit (const juce::MouseEvent& e) override { Slider::mouseExit (e); if (onTouch) onTouch (0); }
     void mouseDown (const juce::MouseEvent& e) override { if (e.mods.isPopupMenu() && onType) onType(); else Slider::mouseDown (e); }
 private:
-    float radius, extra = 0; std::unique_ptr<APVTS::SliderAttachment> att;
+    juce::RangedAudioParameter& param; float radius, extra = 0; std::unique_ptr<APVTS::SliderAttachment> att;
 };
 
 /** Kippschalter fuer Parameter mit zwei Zustaenden. upValue = normierter Wert bei Hebel oben. */

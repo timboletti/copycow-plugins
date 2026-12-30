@@ -43,7 +43,8 @@
 | Zeit anklicken | Liste mit 30 Notenwerten |
 | Gelben Namen anklicken | Ziel wählen |
 | ON | Modulator aus- und einschalten, Einstellungen bleiben stehen. Ohne Wirkung startet der Klick mit +40 % |
-| MAP | Danach einen leuchtenden Regler anklicken, er wird das Ziel, auch RATE und DEPTH in der Schublade. Klick in die Kurve = Pitch, weitere Ziele auf der Seite MORE. Mit Umschalt kommen weitere Ziele dazu. Esc oder ein Klick daneben bricht ab |
+| MAP | Danach einen leuchtenden Regler anklicken, er wird das Ziel, auch RATE und DEPTH in der Schublade. Klick in die Kurve = Pitch, weitere Ziele auf der Seite MORE. Mit Umschalt kommen weitere Ziele dazu. Weiß umrandet ist, was der Modulator schon bewegt, noch einmal klicken lässt es los. CLEAR oben im Display leert ihn. Esc oder ein Klick daneben bricht ab |
+| X neben MAP | leert nur diesen einen Modulator |
 | GRID | Tabelle: Spalten sind die Modulatoren, Zeilen die Ziele. Klick ins leere Feld = +40 %, ziehen ändert, Umschalt = fein, Doppelklick löscht |
 | RANDOM | mischt 2 bis 5 Modulatoren neu. Regler bleiben stehen, GAIN bleibt außen vor |
 | CLEAR | alle Stärken auf null, alle Schieber auf 100 %. Formen, Tempi und Ziele bleiben |
@@ -55,6 +56,10 @@
 - Steht ein Regler am Anschlag, kann ihn die Modulation nur in eine Richtung bewegen.
 
 **Presets:** Ein Klick auf den Presetnamen öffnet die Presets, nach Kategorien sortiert, die Pfeile blättern durch.
+
+**Pfeiltasten:** Regler oder Schieber anklicken, dann Pfeil hoch und runter, mit Shift feiner. PITCH geht in Halbtönen, RATE im Takt von Note zu Note.
+
+**Unter der Plakette:** Maus auf die COPYCOW-Plakette, darunter liegt eine Platine. CLEAN lässt alles, wie es ist, ANALOG ist wärmer und etwas ungenau, BARN FIND leiert und klingt dumpf. NOISE gibt Rauschen dazu, das der Musik folgt.
 
 **Look:** LOOKS unten in der Mitte wählt 1 Metall, 2 Holz oder 3 Kuhfell. Die Wahl steht im Projekt, neue Instanzen starten mit der letzten Wahl.
 
