@@ -1,0 +1,97 @@
+name: Windows
+# Baut NUR die Windows-Fassungen (Tims Ausnahme vom 30.12.2026). Mac-Fassungen baut weiter nur Tims Mac.
+# Welche Plugins: windows/plugins.txt. Laeuft von selbst, wenn dort eine Zeile dazukommt oder ein Plugin
+# auf der Liste eine neue Version bekommt (CHANGELOG.md oder CMakeLists.txt geaendert). Anleitung: windows/README.md
+on:
+  push:
+    branches: [main]
+    paths: ['windows/plugins.txt', '*/CHANGELOG.md', '*/CMakeLists.txt']
+  workflow_dispatch:
+    inputs:
+      plugin: { description: 'Ordnername, z. B. herd-again', required: true }
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, filter: 'blob:none', sparse-checkout: "windows\n*/CMakeLists.txt", sparse-checkout-cone-mode: false }
+      - id: p
+        env: { VORHER: '${{ github.event.before }}', EINS: '${{ inputs.plugin }}' }
+        run: |
+          M=$(python3 windows/plan.py "$VORHER" "$GITHUB_SHA" "$EINS")
+          echo "$M"; echo "matrix=$M" >> "$GITHUB_OUTPUT"
+  bauen:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.plugin }} ${{ matrix.version }}
+    concurrency: { group: 'windows-${{ matrix.plugin }}', cancel-in-progress: true }
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run: { shell: bash }
+    env: { P: '${{ matrix.plugin }}', V: '${{ matrix.version }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "windows\n${{ matrix.plugin }}" }
+      - name: Bauen
+        env:
+          CFLAGS: /utf-8 /bigobj
+          CXXFLAGS: /utf-8 /bigobj /EHsc /D_USE_MATH_DEFINES /DNOMINMAX
+        run: |
+          AUS=(); for t in COW GRAZE HAY ZAP DUCK MOO; do AUS+=("-D${t}_TESTS=OFF"); done
+          cmake -S "$P" -B D:/b -A x64 ${{ matrix.compiler == 'clang' && '-T ClangCL' || '' }} "${AUS[@]}" \
+            -DCOPYCOW_BUILD_TESTS=OFF -DPITCHFORK_BUILD_TESTS=OFF -DFS_BUILD_TESTS=OFF \
+            '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>'
+          cmake --build D:/b --config Release --parallel
+          mkdir -p D:/vst3 D:/fertig
+          find D:/b -type d -path '*Release/VST3/*.vst3' -prune -exec cp -r {} D:/vst3/ \;
+          ls D:/vst3; [ -n "$(ls D:/vst3)" ]
+      - name: Mit pluginval pruefen
+        run: |
+          curl -fsSL -o D:/pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          unzip -qo D:/pv.zip -d D:/pv
+          for f in D:/vst3/*.vst3; do
+            echo "== $f"; D:/pv/pluginval.exe --strictness-level 5 --timeout-ms 300000 --validate-in-process --validate "$(cygpath -w "$f")"
+          done
+      - name: Installer packen
+        run: |
+          I="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"; [ -f "$I" ] || choco install innosetup -y --no-progress >/dev/null
+          for f in D:/vst3/*.vst3; do
+            N=$(basename "$f" .vst3); mkdir -p "D:/q/$N"; mv "$f" "D:/q/$N/"; K="$P"; case "$N" in *" MIDI") K="$P-midi";; esac
+            MSYS_NO_PATHCONV=1 "$I" /Qp "/DName=$N" "/DVersion=$V" "/DKurz=$K" "/DQuelle=D:\\q\\$N" "/DZiel=D:\\fertig" windows/installer.iss
+          done
+          ls -la D:/fertig
+      - name: Einmal installieren und nachsehen
+        run: |
+          for f in D:/fertig/*.exe; do MSYS_NO_PATHCONV=1 "$f" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART; done
+          ls "/c/Program Files/Common Files/VST3" | tee D:/da.txt; grep -q '^CC ' D:/da.txt
+      - name: Auf die Testseite legen
+        run: |
+          gh release view windows-test >/dev/null 2>&1 || gh release create windows-test --prerelease --latest=false --title "Windows test versions" --notes "..." || true
+          for f in D:/fertig/*.exe; do
+            N=$(basename "$f" " $V Windows Installer.exe"); N=${N// /.}
+            gh release upload windows-test "$f" --clobber
+            gh release view windows-test --json assets --jq '.assets[].name' | tr -d '\r' | while read -r a; do
+              case "$a" in "$N.$V.Windows"*) ;; "$N".[0-9]*) gh release delete-asset windows-test "$a" -y;; esac; done
+          done
+  seite:
+    needs: bauen
+    if: always() && needs.bauen.result != 'skipped'
+    runs-on: ubuntu-latest
+    concurrency: windows-seite
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: windows }
+      - run: |
+          python3 windows/liste.py > /tmp/t.md && gh release edit windows-test --notes-file /tmp/t.md
