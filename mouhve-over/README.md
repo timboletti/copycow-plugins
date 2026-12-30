@@ -24,7 +24,11 @@ Das Leiern (`wobble`) fehlt hier absichtlich, es würde das Timing um bis zu 18 
 
 ## CPU
 
-@CPU@
+Geprüft am 30.12.2026 mit 0.9.0, 48 kHz, Linux, ein Kern. Selbst messen: `DuckTests bench`.
+
+- Klang: 3,5 % eines Kerns. Rund 80 % davon ist die Fourier-Rechnung in JUCEs Ersatzfassung. Auf dem Mac nimmt JUCE dafür Apples Accelerate, dort wird es deutlich weniger sein (nicht gemessen)
+- Der eigene Code ist mit unter 20 % schon klein, daran wurde nichts geändert. Unter 5 % lohnt sich nach `QUALITAET.md` weder SKIM noch CREAM
+- Bild: etwa 3 ms je Bild ohne Grafikkarte
 
 ## Lizenzen
 

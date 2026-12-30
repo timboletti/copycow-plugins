@@ -15,7 +15,7 @@ Pegel laufen weiter. Platz und Form ueberlegt sich jedes Plugin selbst.
 **Erst Tim ein Mockup am echten Geraet zeigen, an und aus, und fragen, ob es so gut ist. Dann einbauen.**
 Kit-Abschnitt: "Schalter fuer Animationen".
 
-Offen: mouh-saic, mouhve-over, pump-house
+Offen: mouh-saic
 
 ## Hinweise beim Drueberfahren
 
@@ -23,7 +23,7 @@ Jedes Bedienelement erklaert beim Hover kurz und auf Englisch, was man hoert. Am
 Vorhandene Hinweise mit pruefen. Tim muss die Texte nicht vorher sehen, nur melden, wenn ein Regler etwas anderes tut,
 als Name oder Anleitung versprechen. Kit-Abschnitt: "Hinweise beim Drueberfahren".
 
-Offen: mouh-saic, mouhve-over, pump-house
+Offen: mouh-saic
 
 ## Zwei Schrauben je Platte, Schilder auf den Platten
 
@@ -32,7 +32,7 @@ Schild, das sagt, wozu sie da ist, und mehr Luft zwischen Schild, Regler und Sch
 gerendert werden. Vorlage: MOO-BIUS 1.2.1, Schild in `CowEditor::tag` (`moo-bius/Source/CowUi.cpp`).
 Aendert sich dabei die Aufteilung, erst Tim ein Mockup zeigen. Kit-Abschnitt: "Schilder auf den Platten".
 
-Offen: mouh-saic, mouhve-over, pump-house
+Offen: mouh-saic
 
 ## MILK-SHAKE nach dem neuen Standard
 
@@ -43,7 +43,7 @@ hinter einer feinen Linie, die kleinen Bleche haben keine Schrauben. **Alte Proj
 `AcidProcessor::convert` (`lactic-acid/Source/Processor.cpp`). Vorlage: `lactic-acid/Source/CowUi.cpp`, `CowCore.h`,
 `milkshake.h`, Layout `lactic-acid/design/layout_schublade.json`. Kit: `MILKSHAKE.md`, Abschnitt "Stand 28.12.2026".
 
-Offen: mouh-saic, pump-house, rumi-nate
+Offen: mouh-saic, rumi-nate
 
 ## MILK-SHAKE: Weiss heisst zugewiesen, CLEAR fuer einen Modulator
 
@@ -61,7 +61,7 @@ Von Tim am 30.12.2026 gewuenscht. Bei MAP war schlecht zu sehen, was schon zugew
 Nichts neu rendern, alles im Code gezeichnet. Kein Mockup noetig. Vorlage: MOOCHLA 1.4.0, `moochla/Source/CowUi.cpp`: `MapLayer`,
 `Mini::paint`, `Panel::paintNormal`, `clearAt`, `assign`, `clearSlot`, dazu `clearMod` in `Processor.cpp`.
 
-Offen: cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pitch-fork, pump-house, rumi-nate
+Offen: cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pitch-fork, rumi-nate
 
 ## COW-Schalter ohne geoeffnetes Fenster (Fehler, gefunden bei DEJA-MOO 1.3.0)
 
@@ -79,7 +79,7 @@ nichts nachbauen und nicht je Plugin aendern. Standard ist CLEAN mit NOISE 0, al
 Kein Mockup noetig, sie sieht ueberall gleich aus. Reine MIDI-Plugins brauchen sie nicht.
 Einbau, auch wo das Leiern hingehoert: Kit-Datei `PLATINE.md`. Vorlage: HERD-AGAIN 1.10.0.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
 
 ## Sanfter Tiefschnitt hinter der Platine
 
@@ -91,7 +91,7 @@ Er laeuft nur mit, wenn die Platine etwas tut, und blendet weich ein. CLEAN mit 
 `hoodsound.h` nicht aendern. Vorlage: `LowCut` in `hay-hat/Source/Processor.h` und `Processor.cpp`, dazu der Test "kommt kein Bass raus".
 Plugins, die die Platine noch bekommen, bauen ihn gleich mit ein.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate, rump-shot
 
 ## CPU pruefen, dann vielleicht SKIM, WHOLE, CREAM
 
@@ -103,7 +103,7 @@ Ein kleines Wort im Display, im Code gezeichnet, **nichts neu rendern**. Vor dem
 Ein paar Vergleichsklaenge gehoeren hier dazu, aber nicht alle Presets. Zahlen in die README des Plugins, dann hier austragen,
 auch wenn nichts zu tun war. Kit-Datei `QUALITAET.md`.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
 
 ## Preset-Pfeile direkt nebeneinander
 
@@ -111,10 +111,10 @@ Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-
 der Name kommt danach. Nie einen der beiden hinter den Namen setzen, sonst springt er bei laengeren Namen hin und her.
 UNDO und REDO gehoeren nicht zwischen `>` und den Namen, vier Pfeile in einer Reihe fand Tim schlecht. Dafuer ist kein Mockup noetig. Gilt auch fuer jedes neue Plugin.
 Vorlage: `header` und `headAt` in `tri-moo/Source/CowUi.h`. Kit-Datei `BEDIENUNG.md`.
-Bei cow-lapse, rumi-nate, mouh-saic, mouhve-over und pump-house springt der Pfeil wirklich, die zuerst. Bei den anderen steht er fest,
+Bei cow-lapse, rumi-nate und mouh-saic springt der Pfeil wirklich, die zuerst. Bei den anderen steht er fest,
 aber der Name steht dazwischen.
 
-Offen: cow-lapse, electric-cowbell, filter-farm, graze, moo-wer, mouh-saic, mouhve-over, nose-ring, pitch-fork, pump-house, rumi-nate
+Offen: cow-lapse, electric-cowbell, filter-farm, graze, moo-wer, mouh-saic, nose-ring, pitch-fork, rumi-nate
 
 ## Rueckgaengig und Wiederholen
 
@@ -124,7 +124,7 @@ Patchkabel muessen mit zurueck. Gibt es schon ein UNDO, nur pruefen, ob es alles
 **Stelle: siehe naechster Abschnitt, ganz rechts oben.**
 Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.1.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
 
 ## UNDO und REDO ganz rechts, weg von den Presets
 
@@ -144,11 +144,11 @@ Offen: hay-hat, herd-again, moo-wer, moochla, rump-shot, tri-moo
 Regler anklicken, dann Pfeil hoch und runter, mit Shift feiner. Baustein `arrowkeys.h`, Kit-Datei `BEDIENUNG.md`.
 Der gewaehlte Regler leuchtet rot. Von Tim am 30.12.2026 freigegeben. Vorlage: HERD-AGAIN 1.11.1.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
 
 ## Audio Unit fehlt oder wird nicht streng geprueft
 
 Jedes Plugin gibt es immer als VST3 und AU, siehe README. NOSE-RING hat noch gar keine AU und ist ohne JUCE gebaut, dort zuerst
-Tim sagen, welcher Weg geht. MOUHVE-OVER hat eine AU, macht den Installer aber auch, wenn `auval` nicht besteht. Vorbild: `pump-house`.
+Tim sagen, welcher Weg geht. Vorbild: `pump-house`.
 
-Offen: mouhve-over, nose-ring
+Offen: nose-ring

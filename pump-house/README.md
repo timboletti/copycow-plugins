@@ -7,7 +7,7 @@ Takt-Ducker mit zeichenbarer Kurve für macOS (VST3 und AU, Apple Silicon und In
 - Bedienung: `docs/ANLEITUNG.txt`
 - Aufbau und Klangverarbeitung: `docs/TECHNIK.md`
 - Bauen und installieren: `scripts/build_mac.sh`, nur verpacken: `scripts/build_mac.sh --no-install`
-- `Source/time`: das Plugin, `Source/shared`: Oberfläche und Presets, gemeinsam mit `mouhve-over`. Dort fehlt noch der Stand von 0.9.0 (Platine, Pfeile, Schilder), beim nächsten Update von `mouhve-over` übernehmen. Maße des Geräts stehen in `Source/time/DeviceSize.h`
+- `Source/time`: das Plugin, `Source/shared`: Oberfläche und Presets, gleich wie in `mouhve-over`. Änderungen dort in beiden Ordnern machen. Maße des Geräts stehen in `Source/time/DeviceSize.h`
 - `Tests`: Testprogramm, läuft beim Bauen mit
 - `design`: Skripte für die Gerätebilder
 
