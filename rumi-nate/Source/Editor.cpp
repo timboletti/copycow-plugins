@@ -299,11 +299,11 @@ void RumiEditor::paintPanel (Graphics& g)
 {
     for (int i = 0; i < 11; ++i) light (g, Rectangle<float> (20, 20).withCentre (lamps[i]), led[i], true, 8);
     if (proc.value ("hold") > 0.5f) light (g, { 922, 504, 80, 80 }, 1, true, 14); if (tipping()) light (g, { 1052, 518, 64, 64 }, 1, true, 12); if (flash > 0) light (g, { 1161, 521, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1179, 741, 54, 54 }, 1, true, 12);
-    constexpr float subSize = 16.5f; auto small = [&g] (const char* t, float x, float y) { handText (g, t, x, y, subSize, 1, ink.withAlpha (0.78f), 0.4f); };
+    constexpr float subSize = 16.5f; auto plain = [&g] (const char* t, float x, float y) { handText (g, t, x, y, subSize, 1, ink.withAlpha (0.78f), 0.4f); };
     for (auto& t : tags) tag (g, t.name, t.x, t.y);
-    for (int i = 0; i < kRooms; ++i) { handText (g, kRoomNames[i], stomachs[i].x, stomachs[i].y, 19, 1, ink); small (i == 0 ? "DEEP SPACE" : i == 1 ? "SPRING" : i == 2 ? "PLATE" : "DIGITAL", stomachs[i].x, stomachs[i].y + 19); }
-    for (auto& s : spots) small (s.sub, s.x, subY[s.y > 700]);
-    handText (g, "HOLD IT IN", 962, nameY[0], 22, 1, ink); small ("FREEZE", 962, subY[0]); handText (g, "TIP THE COW", 1084, nameY[0], 20, 1, ink); small ("TAPE STOP", 1084, subY[0]); handText (g, "RANDOM", 1190, nameY[0], 20, 1, ink); small ("DICE", 1190, subY[0]); handText (g, "ON", 1206, nameY[1], 21, 1, ink);
+    for (int i = 0; i < kRooms; ++i) { handText (g, kRoomNames[i], stomachs[i].x, stomachs[i].y, 19, 1, ink); plain (i == 0 ? "DEEP SPACE" : i == 1 ? "SPRING" : i == 2 ? "PLATE" : "DIGITAL", stomachs[i].x, stomachs[i].y + 19); }
+    for (auto& s : spots) plain (s.sub, s.x, subY[s.y > 700]);
+    handText (g, "HOLD IT IN", 962, nameY[0], 22, 1, ink); plain ("FREEZE", 962, subY[0]); handText (g, "TIP THE COW", 1084, nameY[0], 20, 1, ink); plain ("TAPE STOP", 1084, subY[0]); handText (g, "RANDOM", 1190, nameY[0], 20, 1, ink); plain ("DICE", 1190, subY[0]); handText (g, "ON", 1206, nameY[1], 21, 1, ink);
     handText (g, "DRY", 1019, nameY[1], 21, 2, ink); handText (g, "WET", 1029, nameY[1], 21, 0, ink); g.setColour (ink); g.drawLine (1021.5f, nameY[1] + 8, 1026.5f, nameY[1] - 8, 2.0f);   // die Handschrift hat keinen Schraegstrich
 }
 void RumiEditor::tickPanel()
