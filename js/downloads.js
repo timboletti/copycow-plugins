@@ -12,7 +12,7 @@ window.COPYCOW_DOWNLOADS = {
   'tri-moo': { version: '2.3.0', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO' },
   'milky-way': { version: '1.6.0', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT', win: '1.6.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.MILKY-WAY.1.6.0.Windows.Installer.exe', winbeta: 1 },
   'moochla': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1Zhymyng9qoK9iXzDpxzd9p5D9Q7vvNeZ' },
-  'graze': { version: '3.0.0', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY' },
+  'graze': { version: '3.0.0', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY', win: '3.0.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.GRAZE.3.0.0.Windows.Installer.exe', winbeta: 1 },
   'mooseq': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
   'hay-wire': { version: '1.5.0', datei: 'https://drive.google.com/uc?export=download&id=1YF8O3ho5IJuBlhlAAelFcmO8tkUuehIR' },
   'lactic-acid': { version: '1.9.0', datei: 'https://drive.google.com/uc?export=download&id=1g7ViK3WAawsFeLytl6VO9DDT1aGm0DOP', win: '1.9.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.LACTIC-ACID.1.9.0.Windows.Installer.exe', winbeta: 1 },
