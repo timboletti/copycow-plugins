@@ -1,8 +1,10 @@
 #include <iostream>
 #include <set>
+#include <ctime>
 #include "Clean2x.h"
 #include "Editor.h"
 #include "Stage.h"
+#include "Trim.h"
 using namespace juce;
 using namespace milky;
 static int failures = 0;
@@ -63,6 +65,29 @@ int main (int argc, char** argv)
     {
         const File dir (argv[2]); dir.createDirectory(); const auto s = score (44100, { { 45, 0, 3 }, { 57, 0, 3 }, { 60, 0, 3 }, { 64, 0, 3 }, { 41, 3, 6 }, { 57, 3, 6 }, { 60, 3, 6 }, { 65, 3, 6 }, { 48, 6, 9 }, { 55, 6, 9 }, { 60, 6, 9 }, { 67, 6, 9 }, { 43, 9, 12 }, { 55, 9, 12 }, { 59, 9, 12 }, { 62, 9, 12 } }), one = score (44100, { { 57, 0, 1.5f }, { 69, 1.5f, 3 }, { 64, 3, 4.5f }, { 72, 4.5f, 6 }, { 60, 6, 9 } });
         p.loadPreset (0); const auto slow = score (44100, { { 45, 0, 2 }, { 57, 0, 2 }, { 60, 0, 2 }, { 64, 0, 2 }, { 41, 2, 14 }, { 53, 2, 14 }, { 60, 2, 14 }, { 69, 2, 14 } }); p.loadPreset (0); p.setParam ("glide", 1); wav (dir.getChildFile ("ganz_lang.wav"), run (p, h, 44100, 18, slow, 512), 44100); for (float v : { 0.0f, .3f, .6f, 1.0f }) { p.setParam ("glide", v); wav (dir.getChildFile ("akkorde_" + String (roundToInt (v * 100)) + ".wav"), run (p, h, 44100, 15, s, 512), 44100); wav (dir.getChildFile ("melodie_" + String (roundToInt (v * 100)) + ".wav"), run (p, h, 44100, 12, one, 512), 44100); } return 0;
+    }
+    if (argc > 2 && String (argv[1]) == "roh")   // alle Presets als rohe Zahlen, um zwei Fassungen voneinander abzuziehen
+    {
+        FileOutputStream o { File (String (argv[2])) }; o.setPosition (0); o.truncate();
+        for (int i = 0; i < numKept; ++i) { p.loadPreset (i); const auto a = run (p, h, 48000, 3.5, score (48000, { { 45, .1f, 1.6f }, { 52, .1f, 1.6f }, { 57, .5f, 2 }, { 76, .8f, 1.8f } })); for (int k = 0; k < 2; ++k) o.write (a.getReadPointer (k), (size_t) a.getNumSamples() * 4); } return 0;
+    }
+    if (argc > 1 && String (argv[1]) == "cpu")   // Rechenzeit in Prozent eines Kerns: Klang je Lage, dann ein Bild der Anzeige
+    {
+        auto time = [&] (auto&& f) { auto now = [] { return 1000.0 * (double) std::clock() / CLOCKS_PER_SEC; }; double best = 1.0e9; for (int k = 0; k < (argc > 2 ? 1 : 5); ++k) { const auto t0 = now(); f(); best = jmin (best, now() - t0); } return best; };
+        std::vector<Note> eight, one { { 45, 0, 6 } }, none, tail; for (int i = 0; i < 8; ++i) { eight.push_back ({ 40 + 5 * i, 0, 6 }); tail.push_back ({ 40 + 5 * i, 0, .5f }); }
+        if (argc > 2 && String (argv[2]) == "klang") { for (int m = 0; m < 4; ++m) { p.loadPreset (0); p.setParam ("mode", (float) m); run (p, h, 48000, 2, score (48000, eight)); } return 0; } const bool only = argc > 2; const int reps = only ? String (argv[2]).getIntValue() : 40; if (! only) for (int q : { 0, 60, 120, 180 }) { int at = 0; for (int i = 0; i < numKept; ++i) if (kept[i].grid == q) at = i; p.loadPreset (at); for (float twin : { 0.0f, .5f }) { p.setParam ("herd", twin); std::cout << p.presetName << " herd " << twin << ": 8 Stimmen " << String (time ([&] { run (p, h, 48000, 6, score (48000, eight)); }) / 60, 2) << "  1 Stimme " << String (time ([&] { run (p, h, 48000, 6, score (48000, one)); }) / 60, 2) << "\n"; } }
+        p.loadPreset (0); if (! only) std::cout << "Stille " << String (time ([&] { run (p, h, 48000, 6, score (48000, none)); }) / 60, 2) << "  kurz gespielt, dann 5,5 s nichts " << String (time ([&] { run (p, h, 48000, 6, score (48000, tail)); }) / 60, 2) << "\n";
+        // Anzeige wie auf einem Retina-Schirm: nur das neu gezeichnete Stueck, 30 Bilder je Sekunde
+        p.modOpen = false; p.prepareToPlay (48000, 256); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& me = static_cast<MilkEditor&> (*e);
+        for (int cows : { 1, 0 }) for (bool open : { false, true }) for (bool sound : { false, true })
+        {
+            p.cows = cows; if (p.modOpen != open) { me.toggleDrawer(); } run (p, h, 48000, 2, score (48000, sound ? eight : none)); Image img (Image::ARGB, me.getWidth() * 2, me.getHeight() * 2, true);
+            const int n = reps; for (int warm = 0; warm < 2; ++warm) { Graphics g (img); g.addTransform (AffineTransform::scale (2)); me.paintEntireComponent (g, true); }
+            double a = time ([&] { for (int i = 0; i < n; ++i) { Graphics g (img); g.addTransform (AffineTransform::scale (2)); g.reduceClipRegion (me.getLocalArea (me.screen.get(), me.screen->getLocalBounds().reduced (3))); me.screen->tick(); me.paintEntireComponent (g, true); } }), b = 0;
+            if (open) b = time ([&] { for (int i = 0; i < n; ++i) { Graphics g (img); g.addTransform (AffineTransform::scale (2)); g.reduceClipRegion (me.getLocalBounds().withLeft (me.getWidth() * cowui::W / (cowui::W + cowui::gap + cowui::MW))); me.paintEntireComponent (g, true); } });
+            std::cout << (cows ? "Kuehe" : "ohne Kuehe") << (open ? ", Schublade auf" : "") << (sound ? ", 8 Toene" : ", still") << ": Display " << String (a / n * 3 / me.screen->pace(), 1) << " %  Schublade " << String (b / n * 3, 1) << " %\n";
+        }
+        return 0;
     }
     const bool onlyPictures = argc > 3;
     if (! onlyPictures)
@@ -146,6 +171,21 @@ int main (int argc, char** argv)
 
     // Oberflaeche
     {
+        // Platine unter der Plakette
+        p.loadPreset (0); { auto go = [&] (int m, float v, const std::vector<Note>& n) { p.hood.mode = m; p.hood.noise = v; return run (p, h, sr, 4, score (sr, n)); }; auto level = [&] (const Sound& a) { return toDb (rms (a, 1, 2, sr)); };
+          const std::vector<Note> some { { 45, .05, 3 }, { 57, .05, 3 }, { 64, .05, 3 } }; const auto dry = go (0, 0, some); CHECK (diff (dry, go (0, 0, some)) == 0, "CLEAN ist jedes Mal gleich");
+          for (int m : { 1, 2 }) { const auto y = go (m, 0, some); const double d = level (y) - level (dry); CHECK (std::abs (d) < 2.5 && clean (y) && diff (y, dry) > 0.01f, copycow::Hood::modeName (m) << ": etwa gleich laut (" << d << " dB)"); }
+          CHECK (diff (go (0, 1, some), dry) > 0.001f, "NOISE ist da"); const auto z = go (2, .4f, {}); CHECK (z.getMagnitude (0, z.getNumSamples()) < 1.0e-4f, "NOISE schweigt ohne Noten");
+          LowCut cut; cut.prepare (sr); double in = 0, out = 0; for (int i = 0; i < 96000; ++i) { float a = (float) std::sin (6.2831853 * 32.7 * i / sr), b = a; if (i > 48000) in += a * a; cut.run (&a, &b, 1, true); if (i > 48000) out += a * a; } CHECK (10 * std::log10 (out / in) > -1, "Tiefschnitt laesst das tiefste C stehen (" << 10 * std::log10 (out / in) << " dB)");
+          p.hood.mode = 2; p.hood.noise = .4f; MemoryBlock b; p.getStateInformation (b); p.loadPreset (3); p.randomise(); CHECK (p.hood.mode == 2 && p.hood.noise > .39f, "Presets und RANDOM lassen die Platine in Ruhe"); p.hood.mode = 0; p.hood.noise = 0; p.setStateInformation (b.getData(), (int) b.getSize()); CHECK (p.hood.mode == 2 && std::abs (p.hood.noise - .4f) < 1.0e-4f, "Platine kommt aus dem Projekt zurueck");
+          auto xml = AudioProcessor::getXmlFromBinary (b.getData(), (int) b.getSize()); xml->removeAttribute ("hoodMode"); xml->removeAttribute ("hoodNoise"); MemoryBlock old; AudioProcessor::copyXmlToBinary (*xml, old); p.setStateInformation (old.getData(), (int) old.getSize()); CHECK (p.hood.mode == 0 && p.hood.noise == 0, "alte Projekte bleiben CLEAN"); }
+        // Schlafen: nach langer Stille kommt der naechste Ton genauso
+        { p.loadPreset (0); p.setParam ("space", 0); const auto a = run (p, h, sr, 16, score (sr, { { 57, .1, .5 }, { 57, 14, 15 } })); CHECK (a.getMagnitude ((int) (13 * sr), (int) (.9 * sr)) == 0, "schlaeft bei Stille"); const double x = toDb (rms (a, 14.3, .6, sr)), y = toDb (rms (a, .4, .1, sr)); CHECK (x > -40 && clean (a), "und wacht auf (" << x << ", " << y << " dB)"); }
+        // Rueckgaengig, Wiederholen, CLEAR je Modulator
+        { auto wait = [] { MessageManager::getInstance()->runDispatchLoopUntil (450); }; auto all = [&p] { std::vector<float> v; for (auto* q : p.getParameters()) v.push_back (q->getValue()); return v; }; p.loadPreset (0); wait(); p.history.reset(); CHECK (! p.history.canUndo() && ! p.history.canRedo(), "am Anfang nichts zurueckzunehmen");
+          const auto one = all(); const auto name = p.presetName; p.loadPreset (7); wait(); const auto two = all(); p.randomise(); p.randomiseMods(); wait(); const auto three = all(); CHECK (p.history.undo() == "WHOLE SOUND" && all() == two && p.presetName == p.presetTitle (7), "RANDOM ist ein Schritt"); p.history.undo(); CHECK (all() == one && p.presetName == name, "Preset ist ein Schritt, der Name auch"); p.history.redo(); p.history.redo(); CHECK (all() == three && ! p.history.canRedo(), "REDO bringt alles wieder");
+          p.hood.mode = 2; p.history.poke(); wait(); p.history.undo(); CHECK (p.hood.mode == 0, "auch die Platine"); p.history.reset(); p.setParam ("say", 1); p.setParam ("say", 0); wait(); CHECK (! p.history.canUndo(), "SAY MOO zaehlt nicht"); p.apvts.getParameter ("moo")->setValueNotifyingHost (.123f); wait(); CHECK (! p.history.canUndo(), "Automation der DAW zaehlt nicht");
+          p.clearMods(); p.setParam ("mod1Depth", .5f); p.setParam ("mod2Depth", .5f); p.clearMod (0); CHECK (p.modSettings().slot[0].depth == 0 && p.modSettings().slot[1].depth > .4f, "CLEAR leert nur diesen Modulator"); }
         p.loadPreset (0); p.modOpen = false; p.sizePercent = 90; p.prepareToPlay (sr, 256); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& me = static_cast<MilkEditor&> (*e); CHECK (e->isResizable() && me.getWidth() == 1138, "Fenster startet mit 90 % und laesst sich ziehen");
         click (me.stage, { 700, 150 }, false); Sound b (2, 256); MidiBuffer m; for (int i = 0; i < 100; ++i) { b.clear(); p.processBlock (b, m); } int on = 0; for (auto& g : p.core.shown.gate) on += g; CHECK (on == 1 && b.getMagnitude (0, 256) > 1.0e-5f, "Himmel antippen spielt"); me.stage->play (-1); for (int i = 0; i < 4; ++i) p.processBlock (b, m); on = 0; for (auto& g : p.core.shown.gate) on += g; CHECK (on == 0, "Loslassen laesst los");
         click (me.stage, { 80, 20 }); CHECK (me.stage->browser, "Preset-Liste geht auf"); me.stage->browser = false; { const Component* c = me.stage; juce::ignoreUnused (c); click (me.stage, { 40, 235 }); const bool off = p.cows == 0; MemoryBlock mb; p.getStateInformation (mb); click (me.stage, { 40, 235 }); const bool on2 = p.cows == 1; p.setStateInformation (mb.getData(), (int) mb.getSize()); CHECK (off && on2 && p.cows == 0, "COWS schaltet nur das Bild und steht im Projekt"); me.setCows (true); } me.setMapping (2); me.assign (Moo, false); const auto q = p.modSettings().slot[2]; CHECK (q.target == Moo && q.depth > .3f, "MAP weist MOO zu"); p.clearMods();
@@ -165,6 +205,9 @@ int main (int argc, char** argv)
         p.look = 1; p.loadPreset (at ("PLAIN ORCHESTRA")); shot ("chord.png", 3.2, { 45, 57 }); p.loadPreset (at ("PLAIN THUNDER")); shot ("omen.png", 3.2, { 36, 48, 55 }); p.loadPreset (at ("PLAIN DRIZZLE")); shot ("rain.png", 1.2, { 48, 60, 67, 76 }); shot ("leer.png", 0.6, {}); p.cows = 0; p.loadPreset (at ("PLAIN MOO")); shot ("ohne_kuehe.png", 3.4, { 41, 53, 60, 64, 67 }); p.loadPreset (at ("PLAIN ORCHESTRA")); shot ("ohne_kuehe_chord.png", 3.2, { 45, 57 }); p.cows = 1; p.loadPreset (at ("PLAIN DRIZZLE")); shot ("liste.png", 0.4, {}, [] (MilkEditor& e) { click (e.stage, { 80, 20 }); });
         const auto news = [] (MilkEditor& e) { e.updates.read (R"({"plugins":{"milky-way":{"version":"99.0.0","changes":[{"version":"99.0.0","new":["Test"]}]}}})"); };
         p.look = 1; p.loadPreset (0); shot ("lampe.png", 0.4, {}, news); p.look = 3; shot ("lampe_liste.png", 0.4, {}, [&] (MilkEditor& e) { news (e); e.updates.showPanel (true); }); p.look = 1;
+        p.look = 1; for (int k = 0; k < 2; ++k) { p.loadPreset (at ("PLAIN MILK")); p.history.reset(); shot ("undo" + String (k) + ".png", 1.6, { 45, 57, 64 }, [&p, k] (MilkEditor& e) { if (k) { p.setParam ("moo", .6f); p.dirty = true; e.stage->over = 0; } }); }
+        shot ("platine.png", .4, {}, [] (MilkEditor& e) { e.hood.open(); e.hood.setMode (1); e.hood.setNoise (.4f); }); p.hood.mode = 0; p.hood.noise = 0;
+        p.modOpen = true; p.loadPreset (at ("PLAIN MILK")); p.setParam ("mod1Depth", .5f); p.setParam ("mod1Target", (float) Moo); p.setParam ("mod2Depth", .4f); p.setParam ("mod2Target", (float) Light); shot ("map.png", 1.2, { 45 }, [] (MilkEditor& e) { e.setMapping (0); });
         p.modOpen = true; p.loadPreset (at ("PLAIN MOO")); { struct M { int shape, target; double beats; float depth; }; static const M ms[] = { { milkshake::Sine, Moo, 4, .5f }, { milkshake::Random, Light, .5, -.45f }, { milkshake::Wander, Spot, 2, .5f }, { milkshake::SawDown, Shape, 1.75, .35f }, { milkshake::Hit, Bow, 1, .5f }, { milkshake::Triangle, kParams + 1, 16, .3f }, { milkshake::Square, Herd, 2.0 / 3, 0 }, { milkshake::Follow, Space, 1, 0 } }; for (int i = 0; i < 8; ++i) { const String id = "mod" + String (i + 1); p.setParam (id + "Shape", (float) ms[i].shape); p.setParam (id + "Target", (float) ms[i].target); p.setParam (id + "Sync", i != 2); p.setParam (id + "Rate", i == 2 ? .5f : milkshake::rateForBeats (ms[i].beats)); p.setParam (id + "Depth", ms[i].depth); } p.setParam ("mod3Range", 1); p.setParam ("mod6Range", 2); } p.setParam (p.cellId (0, Light), 0.3f); shot ("milkshake.png", 3.0, { 41, 53, 60, 64, 67 }); p.look = 3; shot ("milkshake_fell.png", 0.4, {}); p.look = 1; shot ("mod_grid.png", 0.5, {}, [] (MilkEditor& e) { Component* c = nullptr; for (int i = 0; i < e.getNumChildComponents(); ++i) if (e.getChildComponent (i)->getWidth() == 424) c = e.getChildComponent (i); for (auto* k : c->getChildren()) if (k->getWidth() == 230) click (k, { 200, 15 }); }); shot ("mod_zeit.png", 0.5, {}, [] (MilkEditor& e) { Component* c = nullptr; for (int i = 0; i < e.getNumChildComponents(); ++i) if (e.getChildComponent (i)->getWidth() == 424) c = e.getChildComponent (i); for (auto* k : c->getChildren()) if (k->getWidth() == 230) click (k, { 205, 83 }); }); shot ("mod_ziel.png", 0.5, {}, [] (MilkEditor& e) { Component* c = nullptr; for (int i = 0; i < e.getNumChildComponents(); ++i) if (e.getChildComponent (i)->getWidth() == 424) c = e.getChildComponent (i); for (auto* k : c->getChildren()) if (k->getWidth() == 230) click (k, { 105, 105 }); });
     }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;

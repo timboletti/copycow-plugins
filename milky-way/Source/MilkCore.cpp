@@ -26,10 +26,10 @@ float toward (float seconds) { return 1 - std::exp (-dt / std::max (1.0e-4f, sec
 struct Resampler
 {
     static constexpr int taps = 32, phases = 256;
-    std::array<float, taps * (phases + 1)> table {}; std::array<std::array<float, 64>, 2> ring {}; unsigned at = 0; double pos = 0, step = 1;
+    std::array<float, taps * (phases + 1)> table {}; std::array<std::array<float, 64>, 2> ring {}; unsigned at = 0; int zeros = taps; double pos = 0, step = 1;
     void prepare (double host)
     {
-        step = kCoreRate / host; for (auto& r : ring) r.fill (0); at = 0; pos = 0; const double cut = 0.46 * std::min (1.0, host / kCoreRate) * 2, pi = 3.14159265358979;
+        step = kCoreRate / host; for (auto& r : ring) r.fill (0); at = 0; zeros = taps; pos = 0; const double cut = 0.46 * std::min (1.0, host / kCoreRate) * 2, pi = 3.14159265358979;
         for (int p = 0; p <= phases; ++p)
         {
             double sum = 0; float* row = &table[(size_t) (p * taps)];
@@ -39,7 +39,8 @@ struct Resampler
     }
     template <typename Source> void next (Source&& source, float& l, float& r)
     {
-        while (pos >= 1) { source (ring[0][at & 63], ring[1][at & 63]); ++at; pos -= 1; }
+        while (pos >= 1) { float &a = ring[0][at & 63], &b = ring[1][at & 63]; source (a, b); zeros = a == 0 && b == 0 ? std::min (taps, zeros + 1) : 0; ++at; pos -= 1; }
+        if (zeros >= taps) { l = r = 0; pos += step; return; }
         const double q = pos * phases; const int i = (int) q; const float f = (float) (q - i), *a = &table[(size_t) (i * taps)], *b = a + taps; l = r = 0;
         for (int k = 0; k < taps; ++k) { const float c = a[k] + (b[k] - a[k]) * f; const auto j = (at - (unsigned) taps + (unsigned) k) & 63; l += ring[0][j] * c; r += ring[1][j] * c; }
         pos += step;
@@ -74,13 +75,13 @@ struct MilkCore::Impl
     float l[kBlock], r[kBlock]; int readyAt = kBlock, counter = 0; double clock = 0; float bendTo = 0, bendNow = 0, wheelTo = 0, wheelNow = 0, mooPhase = 0, sayT = -1, say = 0; bool pedal = false, wasHold = false, wasSay = false, first = true; int solo = -1;
     // Saettigung mit doppelter Abtastrate. Der Klangkern selbst bleibt bei 32 kHz
     using Half = clean2x::HalfBand<31>; struct Clean { Half mooHalf, endHalf; clean2x::Tanh mooSat; clean2x::Excess end; clean2x::Delay<Half::latency> mooDry, endDry; } clean[2]; static constexpr int cleanDelay = 2 * Half::latency;
-    Band form[2][3]; float dcIn[2] {}, dcOut[2] {}, hp[2] {}, dry = 1, wet = 0; Shown* shown = nullptr;
+    const float* lean = nullptr; Band form[2][3]; float dcIn[2] {}, dcOut[2] {}, hp[2] {}, dry = 1, wet = 0; Shown* shown = nullptr;
 
     void init()
     {
         stmlib::Random::Seed (0x21); reverb.Init (memory); std::memset (memory, 0, sizeof (memory));
         for (int i = 0; i < kVoices; ++i) { auto& s = v[i]; s.index = i; s.note = -1; s.active = s.gate = s.down = s.latched = s.restart = false; for (size_t k = 0; k < 8; ++k) s.phase[k] = std::fmod ((float) (i * 8 + (int) k) * 2.399963f, pi2); }
-        readyAt = kBlock; clock = 0; mooPhase = 0; sayT = -1; say = 0; first = true; pedal = wasHold = wasSay = false; bendTo = bendNow = wheelTo = wheelNow = 0; solo = -1; numBefore = numGroup = 0; groupAt = -1; for (auto& s : v) { s.from = 0; s.way = 1; } std::fill (&ear[0][0], &ear[0][0] + 4, 0.0f); listened = window = want = got = 0; gainTo = gainNow = 1; window0 = 1.0e9f; heardMode = -1; for (int k = 0; k < 2; ++k) { clean[k] = Clean(); clean[k].mooSat (0.25f); clean[k].end.soft = 0.26; dcIn[k] = dcOut[k] = hp[k] = 0; for (auto& b : form[k]) b.a = b.b = 0; }
+        readyAt = kBlock; hush = 0; clock = 0; mooPhase = 0; sayT = -1; say = 0; first = true; pedal = wasHold = wasSay = false; bendTo = bendNow = wheelTo = wheelNow = 0; solo = -1; numBefore = numGroup = 0; groupAt = -1; for (auto& s : v) { s.from = 0; s.way = 1; } std::fill (&ear[0][0], &ear[0][0] + 4, 0.0f); listened = window = want = got = 0; gainTo = gainNow = 1; window0 = 1.0e9f; heardMode = -1; for (int k = 0; k < 2; ++k) { clean[k] = Clean(); clean[k].mooSat (0.25f); clean[k].end.soft = 0.26; dcIn[k] = dcOut[k] = hp[k] = 0; for (auto& b : form[k]) b.a = b.b = 0; }
     }
 
     //==============================================================================
@@ -146,6 +147,10 @@ struct MilkCore::Impl
         if (retrigger) for (auto& s : v) if (retrigger >> s.index & 1) { s.gate = ! (lateOff >> s.index & 1); s.velocity = s.wantVelocity; s.amp = 1; s.fade = 1; s.age = 0; s.twinStruck = s.twin; ++counter; s.quiet = 0; if (lateOff >> s.index & 1) s.gate = false; }
         retrigger = lateOff = 0;
 
+        // Kein Ton, kein Muh und auch der Hall seit einer Sekunde unter -120 dB: schlafen, bis wieder jemand spielt
+        const bool asleep = sounding == 0 && sayT < 0 && hush >= 1.0f && glow <= 0 && spaced <= 0.001f;
+        if (! asleep)
+        {
         // Muhen: Formantfilter von M ueber OO nach AH. Ganz aufgedreht bleibt vom geraden Klang nichts uebrig
         float hz[3], a[3]; mouth (open, hz, a); const float q[3] = { lerp (4, 6, moo), lerp (5, 8, moo), lerp (5, 9, moo) }; for (auto& f : form) for (int k = 0; k < 3; ++k) f[k].set (hz[k], q[k]);
         const float dryTo = std::pow (1 - moo, 1.4f), wetTo = std::pow (moo, 0.75f) * lerp (0.52f, 0.68f, open), heat = 2.2f + 1.6f * moo; float* ch[2] = { l, r };
@@ -159,8 +164,11 @@ struct MilkCore::Impl
         moods (drunk, stoned, spaced);
 
         const float sp = now[Space]; reverb.set_diffusion (0.65f); reverb.set_lp (0.72f + 0.2f * now[Light]); reverb.set_input_gain (0.22f); reverb.set_time (std::min (0.985f, 0.40f + 0.57f * std::sqrt (sp) + 0.25f * spaced)); reverb.set_amount (std::min (0.82f, sp * 0.72f + 0.35f * spaced)); reverb.Process (l, r, kBlock);
+        float left = 0; for (int i = 0; i < kBlock; ++i) left = std::max (left, std::max (std::abs (l[i]), std::abs (r[i]))); hush = sounding == 0 && left < 1.0e-6f ? hush + dt : 0;
+        } else { std::fill (l, l + kBlock, 0.0f); std::fill (r, r + kBlock, 0.0f); }
+        float* ch[2] = { l, r };
         master += (c.master - master) * 0.06f; const float out = now[Level] * now[Level] * 1.5f * autoStage (c.set[Level] * c.set[Level] * 1.5f) * master * (c.on ? 1.0f : 0.0f); float top = 0;
-        for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i)
+        if (! asleep) for (int k = 0; k < 2; ++k) for (int i = 0; i < kBlock; ++i)
         {
             float x = ch[k][i]; dcOut[k] = x - dcIn[k] + 0.997f * dcOut[k]; dcIn[k] = x; x = dcOut[k] * (last + (out - last) * (float) (i + 1) / kBlock); top = std::max (top, std::abs (x)); const float cut = clean[k].endHalf.process (x, clean[k].end); x = std::min (0.97f, std::max (-0.97f, clean[k].endDry (x) - cut)); ch[k][i] = std::isfinite (x) ? x : 0.0f;
         }
@@ -204,7 +212,7 @@ struct MilkCore::Impl
     }
     static constexpr float kLoud = 0.0054f;
     float ear[2][2] {}, heardAt[kParams] {}, listened = 0, window = 0, window0 = 1.0e9f, youngest = 1.0e9f, expected = 0, want = 0, got = 0, gainTo = 1, gainNow = 1; int heardMode = -1;
-    float last = 0, master = 1; static void ignore (int) {}
+    float last = 0, master = 1, hush = 0; static void ignore (int) {}
     void publish (Stimme& s, float e) { if (! shown) return; const auto i = (size_t) s.index; shown->note[i].store (s.note, std::memory_order_relaxed); shown->start[i].store (s.stamp, std::memory_order_relaxed); shown->gate[i].store (s.gate && s.active, std::memory_order_relaxed); shown->env[i].store (e, std::memory_order_relaxed); shown->slide[i].store (slideNow (s), std::memory_order_relaxed); }
 
     void voice (Stimme& s, float moo, float open, float tune, float sayBend)
@@ -217,7 +225,7 @@ struct MilkCore::Impl
         // DRUNK trifft den Ton erst daneben, findet ihn und schwankt weiter. STONED leiert und sackt beim Einnicken ab
         const float miss = 1.6f * std::sin ((float) s.stamp * 2.4f + 0.9f) * std::exp (-s.age / 0.28f), reel = drunk * (miss + 0.30f * std::sin (t * 1.7f) + 0.30f * wander (7, 2.1f)), sag = stoned * (0.22f * std::sin (t * 0.55f) - 1.3f * nod());
         s.way = std::min (1.0f, s.way + dt / MilkCore::glideTime (std::max (0.0f, now[Glide])));
-        const float pitch = clamp ((float) s.note + slideNow (s) + tune + bendNow + mooBend + sayBend + reel + sag + stray * 0.10f * wander (0, 0.9f), 0, 120);
+        const float pitch = clamp ((float) s.note + slideNow (s) + tune + bendNow + mooBend + sayBend + reel + sag + stray * 0.10f * wander (0, 0.9f) + lean[s.index], 0, 120);
 
         elements::Patch p {}; p.exciter_envelope_shape = 1; p.envelope = s.env;
         p.exciter_bow_level = now[Bow] * (1 + stray * 0.4f * wander (3, 0.5f)); p.exciter_blow_level = now[Blow] * (1 + stray * 0.4f * wander (4, 0.6f)); p.exciter_strike_level = now[Strike] * 0.8f;   // darueber mischt das Original den rohen Schlag dazu
@@ -244,7 +252,7 @@ struct MilkCore::Impl
         float top = 1.0e-6f; for (int i = 0; i < kBlock; ++i) top = std::max (top, std::max (std::abs (L[i]), std::abs (R[i]))); s.makeup = std::min (s.makeup, 0.75f / top);   // Anschlag nicht lauter als der Ton
         const float g = (0.45f + 0.55f * s.velocity) * s.amp * s.fade * 0.75f, g0 = std::min (was, 0.75f / top) * gBefore (s, g), g1 = s.makeup * g; s.lastGain = g;
         const double inc = 440 * std::pow (2.0, (pitch - 69) / 12) / kCoreRate * (pitch + 0 > 47 ? 0.5 : 1.0); const float bull = now[Bull] * 0.30f * s.env * (0.45f + 0.55f * s.velocity) * s.fade * (s.gate ? 1.0f : s.amp);
-        for (int i = 0; i < kBlock; ++i) { const float f = (float) (i + 1) / kBlock, a = lerp (g0, g1, f); s.sub += inc; if (s.sub >= 1) s.sub -= 1; const float w = std::sin (pi2 * (float) s.sub), b = (w + 0.18f * std::sin (2 * pi2 * (float) s.sub)) * lerp (s.lastBull, bull, f); l[i] += L[i] * a + b; r[i] += R[i] * a + b; }
+        for (int i = 0; i < kBlock; ++i) { const float f = (float) (i + 1) / kBlock, a = lerp (g0, g1, f); s.sub += inc; if (s.sub >= 1) s.sub -= 1; if (bull <= 0 && s.lastBull <= 0) { l[i] += L[i] * a; r[i] += R[i] * a; continue; } const float w = std::sin (pi2 * (float) s.sub), b = (w + 0.18f * std::sin (2 * pi2 * (float) s.sub)) * lerp (s.lastBull, bull, f); l[i] += L[i] * a + b; r[i] += R[i] * a + b; }
         s.lastBull = bull; if (s.gate) { youngest = std::min (youngest, s.age); const float q = (0.45f + 0.55f * s.velocity) * std::max (s.env, now[Strike] > 0.1f && s.mode != Omen ? std::min (1.0f, s.age * 6) * now[Strike] : 0.0f) * s.fade; expected += q * q; }
         const float seen = std::max (s.env, now[Strike] > 0.1f && s.mode != Omen ? std::min (1.0f, s.age * 6) : 0.0f); publish (s, (s.gate ? seen : std::min (seen, s.amp)) * s.fade);
         if (! s.gate && ! s.restart && (s.amp < 0.0008f)) { s.active = false; s.lastBull = s.lastGain = 0; publish (s, 0); } ignore ((int) open);
@@ -252,9 +260,9 @@ struct MilkCore::Impl
     static float gBefore (Stimme& s, float g) { return s.age <= dt * 1.5f ? g : s.lastGain; }
 };
 
-MilkCore::MilkCore() : impl (new Impl) { impl->init(); impl->shown = &shown; }
+MilkCore::MilkCore() : impl (new Impl) { impl->init(); impl->shown = &shown; impl->lean = lean; }
 MilkCore::~MilkCore() = default;
-void MilkCore::prepare (double rate) { impl.reset (new Impl); impl->init(); impl->shown = &shown; impl->resampler.prepare (rate); for (size_t i = 0; i < kVoices; ++i) { shown.env[i] = 0; shown.gate[i] = false; } }
+void MilkCore::prepare (double rate) { impl.reset (new Impl); impl->init(); impl->shown = &shown; impl->lean = lean; impl->resampler.prepare (rate); for (size_t i = 0; i < kVoices; ++i) { shown.env[i] = 0; shown.gate[i] = false; } }
 int MilkCore::latency (double rate) { return (int) std::lround ((Resampler::taps / 2 + Impl::cleanDelay) * rate / kCoreRate); }
 void MilkCore::noteOn (int n, float v) { impl->noteOn (n, v); }
 void MilkCore::noteOff (int n) { impl->noteOff (n); }

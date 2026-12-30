@@ -24,9 +24,10 @@ MilkProcessor::MilkProcessor() : CowProcessor (makeLayout(), "MILKYWAY", own(), 
 {
     for (int k = 0; k < kParams; ++k) { raw[(size_t) k] = apvts.getRawParameterValue (pid (k)); jassert (raw[(size_t) k]); }
     mode = apvts.getRawParameterValue ("mode"); hold = apvts.getRawParameterValue ("hold"); say = apvts.getRawParameterValue ("say"); on = apvts.getRawParameterValue ("on"); autoGain = apvts.getRawParameterValue ("auto"); master = apvts.getRawParameterValue ("master"); loadPreset (0);
+    history.attach (*this, { "say" }, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }); }, [this] (const var& v) { auto* a = v.getArray(); if (a == nullptr || a->size() != 5) return; presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; });
 }
 
-void MilkProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitch); envelope = 0; blocks = 0; current.fill (0); core.prepare (sr); heard = core.started(); setLatencySamples (MilkCore::latency (sr)); }
+void MilkProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitch); envelope = 0; blocks = 0; current.fill (0); core.prepare (sr); hoodSound.prepare (sr); lowCut.prepare (sr); heard = core.started(); setLatencySamples (MilkCore::latency (sr)); }
 
 // Einmal je Block von 16 Samples bei 32 kHz, unabhaengig von der Blockgroesse des Hosts
 Controls MilkProcessor::next()
@@ -54,7 +55,7 @@ void MilkProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             if (e.isNoteOn()) core.noteOn (e.getNoteNumber(), e.getFloatVelocity()); else if (e.isNoteOff()) core.noteOff (e.getNoteNumber()); else if (e.isAllSoundOff()) core.allNotesOff (true); else if (e.isAllNotesOff()) core.allNotesOff (false);
             else if (e.isPitchWheel()) core.bend ((float) (e.getPitchWheelValue() - 8192) / 4096.0f); else if (e.isController() && e.getControllerNumber() == 1) core.wheel ((float) e.getControllerValue() / 127.0f); else if (e.isSustainPedalOn()) core.pedal (true); else if (e.isSustainPedalOff()) core.pedal (false);
         }
-        int n = jmin (64, total - at); if (ev != midi.cend()) n = jmin (n, (*ev).samplePosition - at); core.render (l, r, n, *this); float top = 0; for (int i = 0; i < n; ++i) top = jmax (top, std::abs (l[i]), std::abs (r[i])); envelope = jmax (top, envelope * std::pow (fall, (float) n / 64));
+        int n = jmin (64, total - at); if (ev != midi.cend()) n = jmin (n, (*ev).samplePosition - at); hoodSound.begin (base.on ? hood.mode.load (std::memory_order_relaxed) : 0, base.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n); for (int v = 0; v < kVoices; ++v) core.lean[v] = hoodSound.active() ? 0.01f * hoodSound.cents (v) : 0.0f; core.render (l, r, n, *this); hoodSound.finish (l, r, n); lowCut.run (l, r, n, hoodSound.active()); float top = 0; for (int i = 0; i < n; ++i) top = jmax (top, std::abs (l[i]), std::abs (r[i])); envelope = jmax (top, envelope * std::pow (fall, (float) n / 64));
         if (stereo) { audio.copyFrom (0, at, l, n); audio.copyFrom (1, at, r, n); } else for (int i = 0; i < n; ++i) audio.setSample (0, at + i, 0.5f * (l[i] + r[i])); at += n;
     }
     midi.clear();

@@ -9,3 +9,23 @@ Flaechen-Synthesizer (VST3 und AU, macOS). Pads from outer grass: jeder Ton ist 
 - `Source/updatelamp.h`: Update-Lampe, in allen Plugins dieselbe Datei, nicht aendern
 - `Source/Stage.h`: Display. `Source/Cow*`: Geruest, stammt aus TRI-MOO
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit
+
+## CPU, geprueft am 30.12.2026 fuer 1.7.0
+
+Gemessen mit `CowTests cpu` im Container (Prozent eines Kerns, Bild auf Retina-Groesse mit dem Software-Zeichner), 1.6.0 gegen 1.7.0:
+
+| | vorher | nachher |
+|---|---|---|
+| Fenster offen, Stille | 121 | 10 |
+| Fenster offen, 8 Toene | 110 | 38 |
+| ohne Kuehe, Stille | 58 | 2 |
+| Schublade dazu | 83 bis 126 | 16 |
+| 8 Stimmen TONE, WIDE 50 % | 12 | 8 |
+| Klang bei Stille | 1,7 | 0,3 |
+
+- Das Geraetefoto wurde bei jedem Bild neu verkleinert. Jetzt haelt `cowui::Ready` es fertig in Bildschirmgroesse bereit, unter dem Display wird nichts gezeichnet
+- Klingt nichts, zeichnet das Display 15 statt 30 Bilder je Sekunde, ohne Kuehe 5 (`Stage::pace`)
+- `resonator.cc` rechnet vier Moden auf einmal, `ominous_voice.h` vier Filterwerte (markiert mit `COPYCOW:`)
+- Nach einer Sekunde unter -120 dB schlaeft der Klang bis zur naechsten Note
+- Abzug alt gegen neu ueber alle 90 Presets (`CowTests roh <datei>`): 74 bitgleich, die 16 mit DARK unter -73 dB
+- SKIM, WHOLE, CREAM: nicht noetig, der Klang war nicht das Teure

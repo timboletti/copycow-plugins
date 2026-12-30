@@ -120,8 +120,9 @@ class Resonator {
   
   size_t resolution_;
   
-  stmlib::Svf f_[kMaxModes];
-  stmlib::Svf f_bow_[kMaxBowedModes];
+  // COPYCOW: the modes as plain arrays, four are computed at once. Same result as stmlib::Svf, bit for bit.
+  alignas(16) float g_[kMaxModes], r_[kMaxModes], h_[kMaxModes], s1_[kMaxModes], s2_[kMaxModes];
+  alignas(16) float gb_[kMaxBowedModes], rb_[kMaxBowedModes], hb_[kMaxBowedModes], b1_[kMaxBowedModes], b2_[kMaxBowedModes];
   stmlib::DelayLine<float, kMaxDelayLineSize> d_bow_[kMaxBowedModes];
   
   size_t clock_divider_;

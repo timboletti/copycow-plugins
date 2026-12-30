@@ -39,7 +39,7 @@ public:
     static float glideTime (float v) { return 0.02f + 10 * v * v * std::sqrt (v); }   // Sekunden, links fein, ganz rechts zehn
     static int chordIndex (float shape);
     static void mouth (float open, float* hz, float* gain);   // die drei Vokalberge von MOO: M, OO, AH
-    Shown shown;
+    Shown shown; float lean[kVoices] {};   // Platine: Verstimmung je Stimme in Halbtoenen, bei CLEAN 0
 private:
     struct Impl; std::unique_ptr<Impl> impl;
 };

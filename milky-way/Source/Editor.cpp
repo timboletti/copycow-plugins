@@ -59,6 +59,7 @@ MilkEditor::MilkEditor (MilkProcessor& p) : CowEditor (p, 899, "MILKY-WAY", "PAD
     tap (1, [this] { const bool h = proc.value ("hold") > 0.5f; proc.setParam ("hold", h ? 0.0f : 1.0f); say ("HOLD", h ? "OFF" : "NOTES KEEP FLOATING"); }, "Notes keep going after you let go. Press the same key again to end one.");
     tap (2, [this] { proc.randomise(); flash = 6; stage->browser = false; }, "Rolls a whole new sound."); tap (3, [this] { toggle ("auto", "AUTO GAIN"); }, "Keeps the loudness steady when you change the sound. How hard you play still counts."); tap (4, [this] { toggle ("on", "MILKY-WAY"); }, "Sound on or off.");
     finish(); attachLamp (updates, "milky-way");
+    hood.attach (*badge->getParentComponent(), *badge, pixelFace(), "MILKY-WAY", JucePlugin_VersionString, p.hood, [this] (const String& a, const String& b) { say (a, b); milk.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
 }
 MilkEditor::~MilkEditor() = default;
 int MilkEditor::lights() const { return roundToInt (proc.value ("mode")) | (proc.value ("hold") > 0.5f ? 4 : 0) | (proc.value ("say") > 0.5f ? 8 : 0) | (proc.value ("on") > 0.5f ? 16 : 0) | (proc.value ("auto") > 0.5f ? 32 : 0) | (proc.look << 6); }
