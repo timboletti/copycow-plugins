@@ -379,6 +379,7 @@ HerdEditor::HerdEditor (HerdProcessor& p) : CowEditor (p, 898, "HERD-AGAIN", "YO
     button ({ 882, 473, 92, 92 }, "LOOP", [this] { loopAll(); }); button ({ 990, 473, 92, 92 }, "TAPE STOP", [this] { tapeStop(); }); button ({ 843, 699, 68, 68 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 1020, 699, 68, 68 }, "ON", [this] { toggle ("on", "HERD-AGAIN"); });
     const char* names[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) { const String n (names[i]); const String id (HP::flagId (HP::Drunk + i)); button ({ lever[i].x - 36, lever[i].y - 44, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
     finish(); updates.attach (content(), *badge, screen->getBoundsInParent().reduced (3), pixelFace(), "herd-again", "HERD-AGAIN", JucePlugin_VersionString);
+    hood.attach (content(), *badge, pixelFace(), "HERD-AGAIN", JucePlugin_VersionString, p.hood, [this] (const String& a, const String& b) { say (a, b); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
 }
 HerdEditor::~HerdEditor() { stopTimer(); }
 void HerdEditor::pullForTest (int side, float x, float y) { stage->zone = side; stage->pull[0] = x; stage->pull[1] = y; }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0 (2026-12-30)
+### New
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
+- NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default, and old projects sound the same
+### Changed
+- The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge
+
 ## 1.9.0 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3

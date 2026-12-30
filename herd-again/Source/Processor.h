@@ -12,7 +12,11 @@ public:
     static const char* flagId (int f) { static const char* const id[kFlags] = { "loopA", "loopB", "revA", "revB", "halfA", "halfB", "sync", "link", "overdub", "lastNote", "drunk", "stoned", "spaced", "digi", "tapeStop", "on" }; return id[f]; }
 
     void prepareEngine (double sr) override { engine.prepare (sr); setLatencySamples (0); }
-    void render (float* l, float* r, int n, const float* o) override { engine.process (l, r, n, settings (o), { clockNow.beat, clockNow.bpm }, clockNow.playing); bpmNow.store (clockNow.bpm, std::memory_order_relaxed); }
+    void render (float* l, float* r, int n, const float* o) override
+    {
+        const auto s = settings (o); engine.hood.begin (s.on ? hood.mode.load (std::memory_order_relaxed) : 0, s.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n);
+        engine.process (l, r, n, s, { clockNow.beat, clockNow.bpm }, clockNow.playing); engine.hood.finish (l, r, n); bpmNow.store (clockNow.bpm, std::memory_order_relaxed);
+    }
     herd::Settings settings (const float* offsets = nullptr) const;
     herd::Settings liveSettings() const { float o[herd::kKnobs]; for (int i = 0; i < herd::kKnobs; ++i) o[i] = liveOffset (i); auto s = settings (o); s.nudge = { engine.autoNow[0].load(), engine.autoNow[1].load() }; return s; }
     double getTailLengthSeconds() const override;
@@ -25,9 +29,10 @@ public:
     void convert (juce::ValueTree&) override;
     bool calmTarget (int t) const override { return t == herd::Repeats; }
     bool skipTarget (int t) const override { return t == herd::TimeA || t == herd::TimeB || t == herd::Mix; }
-    void saveExtra (juce::ValueTree& s) const override { if (cows >= 0) s.setProperty ("cows", cows == 1, nullptr); }
-    void loadExtra (const juce::ValueTree& s) override { cows = s.hasProperty ("cows") ? ((bool) s["cows"] ? 1 : 0) : -1; }
+    void saveExtra (juce::ValueTree& s) const override { if (cows >= 0) s.setProperty ("cows", cows == 1, nullptr); hood.save (s); }
+    void loadExtra (const juce::ValueTree& s) override { cows = s.hasProperty ("cows") ? ((bool) s["cows"] ? 1 : 0) : -1; hood.load (s); }
     int cows = -1;   // Kuehe im Display: 1 an, 0 aus, -1 wie zuletzt. Kein Parameter, nicht in Presets
+    copycow::HoodState hood;   // Schalter und NOISE unter der Plakette
     juce::AudioProcessorEditor* createEditor() override;
     herd::Engine engine; std::atomic<double> bpmNow { 120 };
 private:

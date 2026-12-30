@@ -12,3 +12,4 @@ Dual Looping Delay (VST3 und AU, macOS). Vier Modi mit je einer eigenen Szene, d
 - `Source/Cow*`: Geruest aus RUMI-NATE, Schrift hier immer schwarz
 - Kreise ohne Kuehe: `Engine::levels` merkt sich den Pegel auf jedem Band, `Stage::rings` schlaegt fuer jedes Echo die Stelle nach, die es gerade spielt
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit. Holz `laerche` und Fell `grauvieh` stehen in `design/farben.txt`
+- Platine unter der Plakette: Klang `Source/hoodsound.h`, Bild `Source/hood.h`, beide fuer alle Plugins gleich. Hier leiern nur die Echos (`hood.wobble` in `Engine::finish`), Waerme und NOISE liegen auf dem ganzen Ausgang. Stellung steht in `HoodState`, kein Parameter
