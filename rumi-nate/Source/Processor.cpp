@@ -17,11 +17,27 @@ RumiProcessor::RumiProcessor() : CowProcessor (makeLayout(), "RUMINATE", own())
     for (int k = 0; k < rumi::kKnobs; ++k) p.knob[(size_t) k] = apvts.getRawParameterValue (knobId (k));
     p.room = apvts.getRawParameterValue ("room"); p.hold = apvts.getRawParameterValue ("hold"); p.tip = apvts.getRawParameterValue ("tip"); p.on = apvts.getRawParameterValue ("on");
     loadPreset (findPreset ("FRESH ORBIT"));
+    history.attach (*this, { "tip" }, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }); },
+                    [this] (const var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 5) { presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
 }
 rumi::Settings RumiProcessor::settings (const float* o) const
 {
     rumi::Settings s; for (size_t k = 0; k < rumi::kKnobs; ++k) s.v[k] = jlimit (0.0f, 1.0f, p.knob[k]->load() + (o ? o[k] : 0.0f));
-    s.room = jlimit (0, rumi::kRooms - 1, roundToInt (p.room->load())); s.hold = p.hold->load() > 0.5f; s.tip = p.tip->load() > 0.5f; s.on = p.on->load() > 0.5f; return s;
+    s.room = jlimit (0, rumi::kRooms - 1, roundToInt (p.room->load())); s.hold = p.hold->load() > 0.5f; s.tip = p.tip->load() > 0.5f; s.on = p.on->load() > 0.5f; s.hood = hood.mode.load (std::memory_order_relaxed); s.noise = hood.noise.load (std::memory_order_relaxed); return s;
+}
+
+// Projekte bis 1.4.3: MILK-SHAKE hatte 16 Notenwerte, und jeder Modulator bewegte nur den naechsten (NEXT RATE, NEXT DEPTH)
+void RumiProcessor::convert (ValueTree& s)
+{
+    if ((int) s.getProperty ("shake", 1) >= 2) return; auto at = [&s] (const String& id) { return s.getChildWithProperty ("id", id); }; auto get = [&at] (const String& id, float def) { const auto c = at (id); return c.isValid() ? (float) c["value"] : def; };
+    auto put = [&] (const String& id, float v) { auto c = at (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
+    const int oldOwn = at ("level").isValid() ? numOwn : at ("lowcut").isValid() ? rumi::Level : rumi::LowCut;   // LOW CUT und HIGH CUT kamen mit 1.3.0, LEVEL mit 1.4.0
+    for (int m = 0; m < 8; ++m)
+    {
+        const String id = "mod" + String (m + 1); const int next = (m + 1) % 8, t = roundToInt (get (id + "Target", 0)); if (t >= oldOwn) put (id + "Target", (float) (numOwn + next + (t > oldOwn ? 8 : 0)));
+        if (get (id + "Sync", 1) > 0.5f) put (id + "Rate", milkshake::rateFromV1 (get (id + "Rate", 8.0f / 15)));
+        for (int d = 0; d < 2; ++d) { const String old = id + (d ? "ToNEXTDEPTH" : "ToNEXTRATE"); put (cellId (m, numOwn + 8 * d + next), get (old, 0)); if (auto c = at (old); c.isValid()) s.removeChild (c, nullptr); }
+    }
 }
 
 //==============================================================================

@@ -1,4 +1,4 @@
-/*  COPYCOW Update-Lampe, Fassung 2 (28.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Update-Lampe, Fassung 3 (30.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     Schaut hoechstens einmal am Tag auf der Homepage nach, ob es eine neuere Version gibt.
     Die Lampe sitzt immer links neben der COPYCOW-Plakette: dunkel, wenn alles aktuell ist, sonst rot leuchtend.
@@ -11,6 +11,8 @@
     Als LETZTES Member der Editor-Klasse, damit es zuerst abgebaut wird:
         copycow::UpdateLamp updates;
     content = Component, in dem Plakette und Display liegen. badge = Component der Plakette mit dem Versions-Hinweis.
+    Mit Platine unter der Plakette (hood.h) danach noch: updates.useHood (hood);  Dann oeffnet nur noch die Lampe die Neuerungen,
+    der Rechtsklick auf die Platine zeigt weiter den Schalter fuers Nachschauen.
     In Testprogrammen COPYCOW_UPDATES_OFF=1 setzen, dann geht nichts ins Internet.                                    */
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -30,6 +32,7 @@ public:
     ~UpdateLamp() override
     {
         if (badge != nullptr) badge->removeMouseListener (this);
+        if (hood != nullptr) hood->removeMouseListener (this);
         signalThreadShouldExit();
         { const juce::ScopedLock l (lock); if (stream != nullptr) stream->cancel(); }
         stopThread (6000); cancelPendingUpdate();
@@ -56,6 +59,9 @@ public:
         lamp.setBounds (juce::Rectangle<float> (h * 0.84f, h * 0.84f).withCentre ({ (float) plate.getX() - h * 0.41f, (float) plate.getCentreY() }).toNearestInt());
         panel.setBounds (display);
     }
+
+    /** Die Plakette gehoert jetzt der Platine: Linksklick tut hier nichts mehr, Rechtsklick geht auf beiden. */
+    void useHood (juce::Component& board) { hood = &board; board.addMouseListener (this, false); }
 
     bool hasUpdate() const noexcept        { return latest.isNotEmpty(); }
     juce::String latestVersion() const     { return latest; }
@@ -158,7 +164,7 @@ private:
     void mouseUp (const juce::MouseEvent& e) override
     {
         if (! e.mouseWasClicked()) return;
-        if (! e.mods.isPopupMenu()) { showPanel (! panel.isVisible()); return; }
+        if (! e.mods.isPopupMenu()) { if (hood == nullptr) showPanel (! panel.isVisible()); return; }
         juce::PopupMenu m; m.addItem (1, "Look for updates once a day", true, isEnabled());
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (badge.getComponent()), [safe = juce::Component::SafePointer<juce::Component> (&lamp), this] (int r)
         {
@@ -249,7 +255,7 @@ private:
         UpdateLamp& owner; juce::Rectangle<float> download, laterArea, all;
     };
 
-    juce::Component::SafePointer<juce::Component> badge;
+    juce::Component::SafePointer<juce::Component> badge, hood;
     juce::Typeface::Ptr face;
     juce::String slug, name, version, latest;
     juce::Array<Line> lines;

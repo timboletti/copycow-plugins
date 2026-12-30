@@ -2,6 +2,7 @@
 // Rechnen ohne Speicheranforderung. Ereignisse sitzen samplegenau am Songtakt.
 #pragma once
 #include "CowDsp.h"
+#include "hoodsound.h"
 
 namespace rumi {
 
@@ -11,7 +12,7 @@ inline const char* const kRoomNames[kRooms] = { "RUMEN", "RETICULUM", "OMASUM", 
 inline const char* const kRoomKinds[kRooms] = { "DEEP SPACE", "SPRING", "PLATE", "70S DIGITAL" };
 inline const char* const kKnobNames[kKnobs] = { "DRY/WET", "BELLY", "DIGEST", "GAS", "MOOD", "CHEW", "BURP", "MOO", "TAIL FLICK", "HICCUP", "HERD", "NIGHT", "LOW CUT", "HIGH CUT", "LEVEL" };
 
-struct Settings { std::array<float, kKnobs> v {}; int room = 0; bool hold = false, tip = false, on = true; };
+struct Settings { std::array<float, kKnobs> v {}; int room = 0; bool hold = false, tip = false, on = true; int hood = 0; float noise = 0; };   // hood, noise: Platine unter der Plakette
 struct Clock { double beat = 0, bpm = 120; };
 
 inline double decaySeconds (float digest, int room) { static const double k[] = { 1.7, 0.7, 1.0, 1.0 }; return 0.4 * std::pow (60.0, (double) digest) * k[room]; }
@@ -61,7 +62,7 @@ public:
     }
     void start (int newRoom)                                                             // leer beginnen
     {
-        room = newRoom; for (auto& l : line) l.clear(); for (auto& c : pre) c.clear(); for (auto& c : early) c.clear(); for (auto& l : loop[room]) l.r.clear(); for (auto& c : diff[room]) for (auto& a : c) a.r.clear(); if (room == Reticulum) for (auto& c : coil) for (auto& a : c) a.r.clear();
+        room = newRoom; for (auto& w : was) w = {}; for (auto& l : line) l.clear(); for (auto& c : pre) c.clear(); for (auto& c : early) c.clear(); for (auto& l : loop[room]) l.r.clear(); for (auto& c : diff[room]) for (auto& a : c) a.r.clear(); if (room == Reticulum) for (auto& c : coil) for (auto& a : c) a.r.clear();
         lp.fill (0); lo.fill (0); fresh = true; held = false; sweep = pull = 0; quant = 0; for (int c = 0; c < 2; ++c) { cut[c] = cow::Svf(); top[c] = cow::Svf(); in1[c] = in2[c] = cow::Lowpass1(); } for (int i = 0; i < 16; ++i) { cosine[i] = std::cos (i * 2.4); sine[i] = std::sin (i * 2.4); swingI[i] = 0; }
     }
     static int lines (int r) { return r == Abomasum ? 8 : r == Reticulum ? 8 : 16; }
@@ -74,7 +75,8 @@ public:
         for (int i = 0; i < N; ++i)
         {
             const double want = juce::jmin (0.38 * sr, q.time[i] * 0.001 * sr * size); if (! s.hold) { length[i] = want; if (fresh) len[i] = want; } else if (! held) length[i] = std::round (len[i]);
-            const double total = (len[i] + (room == Reticulum ? 0.0244 * (1 + 0.047 * i) * sr : loop[room][i].n)) / sr, g = std::pow (10.0, -3 * total / rt), h = std::pow (10.0, -3 * total * (1 / (rt * hiRatio) - 1 / rt)), b = std::pow (10.0, -3 * total * (1 / (rt * q.bass) - 1 / rt)); loss += 1 - g * g;
+            const double total = (len[i] + (room == Reticulum ? 0.0244 * (1 + 0.047 * i) * sr : loop[room][i].n)) / sr; const bool changed = total != was[i].total || rt != was[i].rt || hiRatio != was[i].hi;   // nur neu rechnen, wenn sich etwas bewegt hat
+            if (changed) was[i] = { total, rt, hiRatio, std::pow (10.0, -3 * total / rt), std::pow (10.0, -3 * total * (1 / (rt * hiRatio) - 1 / rt)), std::pow (10.0, -3 * total * (1 / (rt * q.bass) - 1 / rt)) }; const double g = was[i].g, h = was[i].h, b = was[i].b; loss += 1 - g * g;
             gain[i] += ((s.hold ? 1 : g) - gain[i]) * ease; high[i] += ((s.hold ? 1 : h) - high[i]) * ease; bass[i] += ((s.hold ? 1 : juce::jmin (b, 0.9999 / g)) - bass[i]) * ease; if (s.hold && std::abs (gain[i] - 1) < 1.0e-4) gain[i] = high[i] = bass[i] = 1;
             const double rate = q.rate * (0.6 + 0.8 * std::fmod (i * 0.618, 1.0)) * 2 * cow::pi / sr; turnC[i] = std::cos (rate); turnS[i] = std::sin (rate);
         }
@@ -127,13 +129,28 @@ private:
     }
     template <int N> void net (const float* x, float* y)
     {
-        float v[N]; y[0] = y[1] = 0; swing = depth; glide = 1 / (0.11 * sr); const float in = N == 8 ? 0.5f : 0.3536f, out = N == 8 ? 0.3536f : 0.25f;
-        for (int i = 0; i < N; ++i)
+        // In Schritten ueber alle Leitungen statt Leitung fuer Leitung: dieselben Rechnungen, aber der Prozessor schafft mehrere auf einmal
+        float v[N], a[N], p0[N], p1[N], p2[N], p3[N], fr[N]; double at[N]; y[0] = y[1] = 0; swing = depth; glide = 1 / (0.11 * sr); const float in = N == 8 ? 0.5f : 0.3536f, out = N == 8 ? 0.3536f : 0.25f;
+        if (held) for (int i = 0; i < N; ++i) at[i] = reach (i, 0);
+        else
         {
-            float a = line[i].cubic (reach (i, 0)); static const int pl[16] = { 1, 1, -1, 1, -1, -1, 1, -1, 1, -1, -1, 1, 1, 1, -1, -1 }, pr[16] = { 1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1, -1, 1, 1, -1 }; y[0] += a * (float) pl[i]; y[1] += a * (float) pr[i];
-            lp[i] += (a - lp[i]) * shelf; a = lp[i] + (float) high[i] * (a - lp[i]); lo[i] += (a - lo[i]) * low; a += ((float) bass[i] - 1) * lo[i]; v[i] = loop[room][i].tick (a * (float) gain[i], inner);
+            const double sw = swing, gl = glide; double turned[N]; for (int i = 0; i < N; ++i) { swingI[i] += (sw - swingI[i]) * 0.0006; const double c = cosine[i] * turnC[i] - sine[i] * turnS[i], s = cosine[i] * turnS[i] + sine[i] * turnC[i], e = 1.5 - 0.5 * (c * c + s * s); cosine[i] = c * e; sine[i] = s * e; turned[i] = s; }
+            for (int i = 0; i < N; ++i) { len[i] += (length[i] - len[i]) * gl; at[i] = juce::jmax (3.0, len[i] + swingI[i] * (1 + turned[i])); }
         }
-        for (int h = 1; h < N; h <<= 1) for (int i = 0; i < N; i += h * 2) for (int j = i; j < i + h; ++j) { const float a = v[j], b = v[j + h]; v[j] = a + b; v[j + h] = a - b; }
+        for (int i = 0; i < N; ++i) { const auto& r = line[i]; const int k = (int) at[i], q = r.w - k; const float* m = r.b.data(); fr[i] = (float) (at[i] - k); p0[i] = m[(size_t) ((q + 1) & r.mask)]; p1[i] = m[(size_t) (q & r.mask)]; p2[i] = m[(size_t) ((q - 1) & r.mask)]; p3[i] = m[(size_t) ((q - 2) & r.mask)]; }
+        for (int i = 0; i < N; ++i) { const float c1 = 0.5f * (p2[i] - p0[i]), c2 = p0[i] - 2.5f * p1[i] + 2 * p2[i] - 0.5f * p3[i], c3 = 0.5f * (p3[i] - p0[i]) + 1.5f * (p1[i] - p2[i]); a[i] = ((c3 * fr[i] + c2) * fr[i] + c1) * fr[i] + p1[i]; }
+        static const float pl[16] = { 1, 1, -1, 1, -1, -1, 1, -1, 1, -1, -1, 1, 1, 1, -1, -1 }, pr[16] = { 1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1, -1, 1, 1, -1 }; for (int i = 0; i < N; ++i) { y[0] += a[i] * pl[i]; y[1] += a[i] * pr[i]; }
+        { const float sh = shelf, lw = low; for (int i = 0; i < N; ++i) { float z = a[i]; lp[(size_t) i] += (z - lp[(size_t) i]) * sh; z = lp[(size_t) i] + (float) high[i] * (z - lp[(size_t) i]); lo[(size_t) i] += (z - lo[(size_t) i]) * lw; z += ((float) bass[i] - 1) * lo[(size_t) i]; a[i] = z * (float) gain[i]; } }
+        for (int i = 0; i < N; ++i) v[i] = loop[room][i].tick (a[i], inner);
+        if constexpr (N == 16)   // derselbe Weg in derselben Reihenfolge, als 4 x 4 gelegt, damit je vier auf einmal gehen
+        {
+            float t[4][4], z[4][4]; for (int i = 0; i < 16; ++i) t[i & 3][i >> 2] = v[i];
+            for (int k = 0; k < 4; ++k) { const float a0 = t[0][k] + t[1][k], a1 = t[0][k] - t[1][k], a2 = t[2][k] + t[3][k], a3 = t[2][k] - t[3][k]; t[0][k] = a0 + a2; t[2][k] = a0 - a2; t[1][k] = a1 + a3; t[3][k] = a1 - a3; }
+            for (int i = 0; i < 16; ++i) z[i >> 2][i & 3] = t[i & 3][i >> 2];
+            for (int k = 0; k < 4; ++k) { const float a0 = z[0][k] + z[1][k], a1 = z[0][k] - z[1][k], a2 = z[2][k] + z[3][k], a3 = z[2][k] - z[3][k]; z[0][k] = a0 + a2; z[2][k] = a0 - a2; z[1][k] = a1 + a3; z[3][k] = a1 - a3; }
+            for (int i = 0; i < 16; ++i) v[i] = z[i >> 2][i & 3];
+        }
+        else for (int h = 1; h < N; h <<= 1) for (int i = 0; i < N; i += h * 2) for (int j = i; j < i + h; ++j) { const float a = v[j], b = v[j + h]; v[j] = a + b; v[j + h] = a - b; }
         const float norm = N == 8 ? 0.35355339f : 0.25f; for (int i = 0; i < N; ++i) line[i].put (v[i] * norm + x[i & 1] * ((i >> 1) & 1 ? -in : in)); y[0] *= out; y[1] *= out;
     }
     // Feder: kurzer Umlauf mit vier Allpaessen. Ein Anschlag zieht sie auseinander, dadurch das Boing
@@ -147,6 +164,7 @@ private:
             const float k = 0.35f + 0.6f * inner; for (auto& p : coil[i]) a = p.tick (a, i & 2 ? -k : k); line[i].put (a + (x[c] * 0.8f + x[1 - c] * 0.2f) * (i & 2 ? -0.7f : 0.7f));
         }
     }
+    struct Was { double total = -1, rt = 0, hi = 0, g = 0, h = 0, b = 0; } was[16];
     double pull = 0; double sweepC() const { return 1 - 1 / (0.055 * sr); }
     double sr = 44100, len[16] {}, length[16] {}, gain[16] {}, high[16] {}, bass[16] {}, cosine[16] {}, sine[16] {}, turnC[16] {}, turnS[16] {}, swingI[16] {}, depth = 0, swing = 0, glide = 0.001, feed = 0, sweep = 0, quant = 0, inC = 0.5; 
     float shelf = 0.5f, low = 0.02f, diffusion = 0.5f, inner = 0.4f, earlyGain = 0; int preLen = 1, tap[8] {}; bool fresh = true, held = false;
@@ -154,18 +172,31 @@ private:
 };
 
 //==============================================================================
+// Sanfter Tiefschnitt hinter der Platine, 25 Hz mit 12 dB je Oktave. Laeuft nur mit, wenn sie etwas tut, und blendet weich ein. Vorlage: HAY-HAT
+struct SubCut
+{
+    double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (cow::pi * 25 / sr); fade = (float) (1 / (0.03 * sr)); }
+    void run (float* l, float* r, int n, bool on)
+    {
+        if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+        constexpr double damp = 1.4142136; float* x[2] = { l, r };
+        for (int j = 0; j < n; ++j) { mix = on ? std::min (1.0f, mix + fade) : std::max (0.0f, mix - fade); for (int c = 0; c < 2; ++c) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; } }
+    }
+};
+
 class Engine
 {
 public:
     void prepare (double sampleRate)
     {
-        sr = sampleRate; for (auto& t : tank) t.prepare (sr); for (int c = 0; c < 2; ++c) { herd[c].prepare ((int) (0.06 * sr)); chew[c].prepare ((int) (3.2 * sr)); hic[c].prepare ((int) (2.5 * sr)); night[c].prepare ((int) (8.2 * sr)); burp[c].prepare ((int) (0.8 * sr)); tipR[c].prepare ((int) (0.7 * sr)); dc[c] = 0; dcIn[c] = 0; chewLow[c] = cow::Lowpass1(); burpLow[c] = cow::Svf(); for (auto& f : vowel[c]) f = cow::Svf(); }
-        for (auto& g : am) g.set (0.006, sr); dry.set (0.008, sr); wet.set (0.008, sr); gain.set (0.008, sr); active = 0; tank[0].fade = 0; tank[1].fade = tank[1].fadeTo = 0; first = true; free = 0; lastStep = -1; segLast = 0; segPos = 0; lastSeg = -1; burpPos = -1; tipPos = -1; hicPos = -1; flickPos = 1.0e9; envIn = envSlow = 0; armed = false; quiet = 0; wasTip = false; wasHold = false; sinceHit = 1.0e9; chewLen = chewOld = 0; chewMix = 1; tapPos = 0; for (auto& c : cutF) for (auto& f : c) f = cow::Svf(); levelS = 0; outS = 0; inS = 0; for (int i = 0; i < 4; ++i) herdPhase[i] = i * 1.7;
+        sr = sampleRate; hood.prepare (sr); subCut.prepare (sr); for (auto& t : tank) t.prepare (sr); for (int c = 0; c < 2; ++c) { herd[c].prepare ((int) (0.06 * sr)); chew[c].prepare ((int) (3.2 * sr)); hic[c].prepare ((int) (2.5 * sr)); night[c].prepare ((int) (8.2 * sr)); burp[c].prepare ((int) (0.8 * sr)); tipR[c].prepare ((int) (0.7 * sr)); dc[c] = 0; dcIn[c] = 0; chewLow[c] = cow::Lowpass1(); burpLow[c] = cow::Svf(); for (auto& f : vowel[c]) f = cow::Svf(); }
+        for (auto& g : am) g.set (0.006, sr); dry.set (0.008, sr); wet.set (0.008, sr); gain.set (0.008, sr); active = 0; tank[0].fade = 0; tank[1].fade = tank[1].fadeTo = 0; first = true; cutWas[0] = cutWas[1] = -1; free = 0; lastStep = -1; segLast = 0; segPos = 0; lastSeg = -1; burpPos = -1; tipPos = -1; hicPos = -1; flickPos = 1.0e9; envIn = envSlow = 0; armed = false; quiet = 0; wasTip = false; wasHold = false; sinceHit = 1.0e9; chewLen = chewOld = 0; chewMix = 1; tapPos = 0; for (auto& c : cutF) for (auto& f : c) f = cow::Svf(); levelS = 0; outS = 0; inS = 0; for (int i = 0; i < 4; ++i) herdPhase[i] = i * 1.7;
         burpC.set (2400, sr, 0.9); chewC = cow::Shelf::coef (1500, sr);
     }
     // position: Songposition in Vierteln am Anfang des Stuecks. Steht der Song, laeuft eine eigene Uhr im Tempo weiter
     void process (float* l, float* r, int n, const Settings& s, bool playing, Clock clock)
     {
+        jassert (n <= (int) wetL.size());
         const double inc = clock.bpm / 60 / sr, spb = 60 * sr / clock.bpm; double beat = playing ? clock.beat : free; free = beat + n * inc; const auto& v = s.v;
         // Magen wechseln: der alte klingt aus, der neue beginnt leer
         if (first) { tank[active].start (s.room); tank[active].fade = tank[active].fadeTo = 1; for (int i = 0; i < kKnobs; ++i) am[i].v = amount (s, i); mixTargets (s); dry.v = dryTo; wet.v = wetTo; gain.v = gainTo; first = false; }
@@ -180,6 +211,8 @@ public:
         double chewBeats = 1, best = 1.0e9; for (double b : { 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0 }) if (const double d = std::abs (std::log (b * 60 / clock.bpm / 1.4)); d < best) { best = d; chewBeats = b; }
         const int chewWant = juce::jmin ((int) (3.1 * sr), (int) std::lround (chewBeats * spb)); if (chewLen == 0) chewLen = chewOld = chewWant; else if (std::abs (chewWant - chewLen) > 2 && chewMix >= 1) { chewOld = chewLen; chewLen = chewWant; chewMix = 0; } chewSeconds.store ((float) (chewLen / sr), std::memory_order_relaxed);
         const double vow = 0.5 - 0.5 * std::cos (2 * cow::pi * std::fmod (beat / 8, 1.0)); vowelNow.store ((float) vow, std::memory_order_relaxed); vc[0].set (210 + 310 * vow, sr, 3.2); vc[1].set (560 + 420 * vow, sr, 4.5); vc[2].set (2250 + 250 * vow, sr, 6);
+        static const double herdSpeed[] = { 0.37, 0.53, 0.29, 0.61 }; double hs[4] {}, hc[4] {}, hrs[4] {}, hrc[4] {}; const bool herding = amount (s, Herd) > 0 || am[Herd].v > 0.001;   // am Anfang des Stuecks genau, dazwischen gedreht
+        if (herding) for (int k = 0; k < 4; ++k) { const double w = 2 * cow::pi * herdSpeed[k] / sr; hs[k] = std::sin (herdPhase[k]); hc[k] = std::cos (herdPhase[k]); hrs[k] = std::sin (w); hrc[k] = std::cos (w); }
         const int fadeN = (int) (0.006 * sr); double peakOut = 0, peakIn = 0;
 
         for (int i = 0; i < n; ++i, beat += inc)
@@ -197,8 +230,8 @@ public:
             for (int c = 0; c < 2; ++c) herd[c].put (w[c]);
             if (a[Herd] > 0.001)
             {
-                float side[2] = { 0, 0 }; static const double base[] = { 0.0131, 0.0193, 0.0247, 0.0311 }, speed[] = { 0.37, 0.53, 0.29, 0.61 };
-                for (int k = 0; k < 4; ++k) { herdPhase[k] += 2 * cow::pi * speed[k] / sr; if (herdPhase[k] > 2 * cow::pi) herdPhase[k] -= 2 * cow::pi; const float h = herd[k & 1].linear ((base[k] + 0.0042 * std::sin (herdPhase[k])) * sr); side[k & 1 ? 0 : 1] += h * 0.62f; side[k & 1] += h * (k & 2 ? -0.22f : 0.22f); }
+                float side[2] = { 0, 0 }; static const double base[] = { 0.0131, 0.0193, 0.0247, 0.0311 };
+                for (int k = 0; k < 4; ++k) { herdPhase[k] += 2 * cow::pi * herdSpeed[k] / sr; if (herdPhase[k] > 2 * cow::pi) herdPhase[k] -= 2 * cow::pi; { const double c = hc[k] * hrc[k] - hs[k] * hrs[k]; hs[k] = hs[k] * hrc[k] + hc[k] * hrs[k]; hc[k] = c; } const float h = herd[k & 1].linear ((base[k] + 0.0042 * hs[k]) * sr); side[k & 1 ? 0 : 1] += h * 0.62f; side[k & 1] += h * (k & 2 ? -0.22f : 0.22f); }
                 const float z = (float) a[Herd]; for (int c = 0; c < 2; ++c) w[c] = w[c] * (1 - 0.38f * z) + side[c] * z;
             }
             // MOO: Vokalfilter von M ueber U nach O
@@ -245,24 +278,31 @@ public:
                 const float p = tipR[0].linear (lag), q = tipR[1].linear (lag); w[0] = (float) (p * (1 - pan)); w[1] = (float) (q + p * pan * 0.7); if (++tipPos >= 3.3 * sr) tipPos = -1;
             }
             // LOW CUT und HIGH CUT, 12 dB je Oktave. Die Filter laufen immer mit, darum knackt das Einschalten nicht
-            if ((tapPos & 7) == 0) { cutC[0].set (lowCutHz (a[LowCut]), sr, 0.7071); cutC[1].set (juce::jmin (0.45 * sr, highCutHz (1 - a[HighCut])), sr, 0.7071); }
+            if ((tapPos & 7) == 0 && (a[LowCut] != cutWas[0] || a[HighCut] != cutWas[1])) { cutWas[0] = a[LowCut]; cutWas[1] = a[HighCut]; cutC[0].set (lowCutHz (a[LowCut]), sr, 0.7071); cutC[1].set (juce::jmin (0.45 * sr, highCutHz (1 - a[HighCut])), sr, 0.7071); }
             for (int c = 0; c < 2; ++c) { double p, b, h; cutF[c][0].tick (w[c], cutC[0], p, b, h); w[c] += (float) ((h - w[c]) * juce::jmin (1.0, a[LowCut] * 25)); cutF[c][1].tick (w[c], cutC[1], p, b, h); w[c] += (float) ((p - w[c]) * juce::jmin (1.0, a[HighCut] * 25)); }
             const double m = juce::jmax (std::abs (w[0]), std::abs (w[1])); levelS += (m - levelS) * (m > levelS ? 0.02 : 0.0004);
-            const double d = near (dry, dryTo), z = near (wet, wetTo), q = near (gain, gainTo); l[i] = (float) ((in[0] * d + w[0] * z) * q); r[i] = (float) ((in[1] * d + w[1] * z) * q); peakOut = juce::jmax (peakOut, (double) std::abs (l[i]), (double) std::abs (r[i]));
-            inTap.put (tapPos, (in[0] + in[1]) * 0.5); wetTap.put (tapPos, (w[0] + w[1]) * 0.5); ++tapPos;
+            inTap.put (tapPos, (in[0] + in[1]) * 0.5); wetTap.put (tapPos, (w[0] + w[1]) * 0.5); ++tapPos; wetL[(size_t) i] = w[0]; wetR[(size_t) i] = w[1];
         }
+        // Platine: es leiert nur der Hall, gefaerbt wird die Summe
+        hood.begin (s.on ? s.hood : 0, s.on ? s.noise : 0.0f, n); hood.wobble (wetL.data(), wetR.data(), n);
+        for (int i = 0; i < n; ++i) { const double d = near_ (dry, dryTo), z = near_ (wet, wetTo), q = near_ (gain, gainTo); l[i] = (float) ((l[i] * d + wetL[(size_t) i] * z) * q); r[i] = (float) ((r[i] * d + wetR[(size_t) i] * z) * q); }
+        hood.finish (l, r, n); subCut.run (l, r, n, hood.active()); for (int i = 0; i < n; ++i) peakOut = juce::jmax (peakOut, (double) std::abs (l[i]), (double) std::abs (r[i]));
         inS = juce::jmax (peakIn, inS * std::exp (-n / (0.09 * sr))); inLevel.store ((float) inS, std::memory_order_relaxed); outS = juce::jmax (peakOut, outS * std::exp (-n / (0.09 * sr))); outLevel.store ((float) outS, std::memory_order_relaxed); wetLevel.store (s.on ? (float) levelS : 0.0f, std::memory_order_relaxed); tapNow.store (tapPos, std::memory_order_relaxed);
     }
     // fuer die Anzeige
+    double rate() const { return sr; }
     std::atomic<float> inLevel { 0 }, outLevel { 0 }, wetLevel { 0 }, vowelNow { 0 }, nightPos { 0 }, chewSeconds { 1.5f }, hitSize { 0 }; std::atomic<int> hits { 0 }, burps { 0 }, flicks { 0 }, hiccups { 0 }, nights { 0 }, tipCount { 0 }, tapNow { 0 }; cow::Tap inTap, wetTap;
+    copycow::HoodSound hood; SubCut subCut;
 
 private:
     static double amount (const Settings& s, int k) { const double v = k == HighCut ? 1 - s.v[HighCut] : s.v[(size_t) k]; return v < 0.015 ? 0 : v; }
     void mixTargets (const Settings& s) { const double g = s.on ? s.v[Gulp] : 0; dryTo = g <= 0 ? 1 : std::cos (g * cow::pi / 2); wetTo = g <= 0 ? 0 : std::sin (g * cow::pi / 2); if (g >= 1) dryTo = 0; gainTo = s.on ? std::pow (10.0, levelDb (s.v[Level]) / 20) : 1; }
-    static double near (Glide& g, double to) { if (std::abs (to - g.v) < 1.0e-5) return g.v = to; return g.to (to); }
+    static double near_ (Glide& g, double to) { if (std::abs (to - g.v) < 1.0e-5) return g.v = to; return g.to (to); }
     static float soft (float x) { const float a = std::abs (x); return a < 0.8f ? x : std::copysign (0.8f + 0.7f * std::tanh ((a - 0.8f) / 0.7f), x); }
     double relEnv() const { return 1 - 1 / (0.03 * sr); }
     void startBurp() { if (burpPos >= 0) return; burpPos = 0; burps.fetch_add (1, std::memory_order_relaxed); }
+    double cutWas[2] { -1, -1 };
+    std::array<float, 32> wetL {}, wetR {};
     double sr = 44100, free = 0, dryTo = 1, gainTo = 1, outS = 0, wetTo = 0, envIn = 0, envSlow = 0, sinceHit = 0, flickPos = 1.0e9, chewMix = 1, levelS = 0, inS = 0, chewC = 0.1, herdPhase[4] {}, dc[2] {}, dcIn[2] {}; Glide am[kKnobs], dry, wet, gain; Tank tank[2]; int active = 0, burpPos = -1, tipPos = -1, hicPos = -1, hicLoop = 1000, hicEnd = 0, segPos = 0, segLast = 0, quiet = 0, chewLen = 0, chewOld = 0, tapPos = 0; long long lastStep = -1, lastSeg = -1; bool first = true, armed = false, wasTip = false, wasHold = false;
     Ring herd[2], chew[2], hic[2], night[2], burp[2], tipR[2]; cow::Lowpass1 chewLow[2]; cow::Svf vowel[2][3], burpLow[2], cutF[2][2]; cow::Coef vc[3], burpC, cutC[2];
 };

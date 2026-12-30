@@ -1,6 +1,8 @@
 #pragma once
 #include "CowCore.h"
 #include "Engine.h"
+#include "history.h"
+#include "hood.h"
 
 class RumiProcessor : public CowProcessor
 {
@@ -22,8 +24,13 @@ public:
     void applyPreset (int) override;
     void randomise() override;
     bool calmTarget (int t) const override { return t == rumi::Gulp || t == rumi::Belly || t == rumi::Digest || t == rumi::LowCut || t == rumi::HighCut || t == rumi::Level; }
+    void convert (juce::ValueTree&) override;
+    void saveExtra (juce::ValueTree& t) const override { hood.save (t); }
+    void loadExtra (const juce::ValueTree& t) override { hood.load (t); }
+    void setStateInformation (const void* d, int n) override { CowProcessor::setStateInformation (d, n); history.reset(); }
     juce::AudioProcessorEditor* createEditor() override;
     rumi::Engine engine;
+    copycow::HoodState hood; copycow::History history;   // Platine unter der Plakette, UNDO und REDO
 private:
     struct { std::array<std::atomic<float>*, rumi::kKnobs> knob; std::atomic<float>*room, *hold, *tip, *on; } p;
 };

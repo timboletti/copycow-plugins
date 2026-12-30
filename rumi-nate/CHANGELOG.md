@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.0 (2026-12-30)
+### New
+- UNDO and REDO at the top right: takes back your last changes, presets and RANDOM too
+- Click a knob, it glows red, and the arrow keys turn it. Shift goes finer
+- Rest the mouse on the badge: under the hood a switch makes the reverb CLEAN, ANALOG or BARN FIND, with a knob for NOISE
+- Rest the mouse on a knob or button and its plain name appears below the cow name: BELLY is SIZE, DIGEST is DECAY
+- Switch COWS off and the display shows the reverb itself as a landscape: lows left, highs right, new sound in front, each stomach with its own kind of line
+### Changed
+- MILK-SHAKE opens to the right with tall curves, thirty note values and one row of buttons per modulator. Every modulator can move the speed and depth of every other
+- In MAP white means taken. Click again to let go, and the X clears only that modulator
+- The preset arrows sit side by side and stay put, so you can browse without moving the mouse
+- RANDOM has its own plate called LUCK
+- Smaller screws, LOW CUT and HIGH CUT in one size, and a tidier look without the small print
+- Drag the corner of the window to resize it
+### Fixed
+- A project saved before the window was ever open no longer overrides your COWS setting
+
 ## 1.4.3 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3

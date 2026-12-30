@@ -34,7 +34,7 @@ struct RumiEditor::Xray : Screen
         if (input > 0.004f || tailNow > 0.05f || isMouseOver (true) || Time::getMillisecondCounter() < msgUntil) quietSince = time; asleep += ((time - quietSince > 12 && ! live.hold ? 1.0f : 0.0f) - asleep) * (time - quietSince > 12 ? 0.05f : 0.16f); if (asleep < 0.002f) asleep = 0;
         if (proc.motion) moveBits (dt); else { bits.clear(); puffs.clear(); asleep = 0; quietSince = time; } puffs.erase (std::remove_if (puffs.begin(), puffs.end(), [this] (const Puff& p) { return time - p.t > 4; }), puffs.end());
         if (proc.motion && live.v[Gas] > 0.04f && phase (Tips, 3.3f) < 0 && asleep < 0.1f && puffs.size() < 30 && random.nextFloat() < live.v[Gas] * (0.04f + idle() * 0.4f)) { const auto& o = organ (live.room); puffs.push_back ({ time, o.x + (random.nextFloat() - 0.5f) * o.a * 1.3f, o.y - o.b * 0.4f, 8 + random.nextFloat() * 16 }); }
-        if (tipOff > 0 && --tipOff == 0) proc.setParam ("tip", 0);
+        if (! proc.motion) growField(); if (tipOff > 0 && --tipOff == 0) proc.setParam ("tip", 0);
     }
     void listen (int tap)
     {
@@ -139,8 +139,60 @@ struct RumiEditor::Xray : Screen
     void bubble (Graphics& g, const String& s, float x, float y, float z) const { const float w = widthOf (pixel (z), s) + 16; g.setColour (yellow); g.fillRect (x - w, y - z * 0.8f, w, z * 1.05f); Path p; p.addTriangle (x - 14, y + z * 0.2f, x + 6, y + z * 0.2f + 12, x - 2, y + z * 0.1f); g.fillPath (p); text (g, s, x - w + 8, y, dark, z); }
 
     //==========================================================================
+    // Ohne Kuehe: der Hall als Landschaft. Jede Linie ist ein Augenblick, links Baesse, rechts Hoehen. Neues entsteht vorne in Gelb und zieht nach hinten weg,
+    // darum sieht man Laenge, Echos und Klangfarbe direkt. Jeder Raum hat seine eigene Linie.
+    static constexpr int kBands = 84, kRows = 24, kFrames = 4;
+    using Row = std::array<float, kBands>;
+    void spectrum (const cow::Tap& t, Row& out)
+    {
+        constexpr int n = 4096; const int end = en.tapNow.load(); for (int i = 0; i < n; ++i) fftData[(size_t) i] = t.get (end - n + i) * (0.5f - 0.5f * std::cos (MathConstants<float>::twoPi * (float) i / n)); std::fill (fftData.begin() + n, fftData.end(), 0.0f); fft.performFrequencyOnlyForwardTransform (fftData.data(), true);
+        const float bin = (float) en.rate() / n; for (int b = 0; b < kBands; ++b)
+        {
+            auto hz = [] (float z) { return 45.0f * std::pow (300.0f, z / kBands); }; const float a = hz ((float) b) / bin, c = jmax (a + 1, hz ((float) b + 1) / bin); float m = 0; for (int k = (int) a; k <= (int) c && k < n / 2; ++k) m = jmax (m, fftData[(size_t) k]);
+            const float db = Decibels::gainToDecibels (m * 4 / n, -120.0f) + 3.2f * std::log2 (hz ((float) b) / 1000); out[(size_t) b] = std::pow (jlimit (0.0f, 1.0f, (db + 82) / 57), 1.75f);
+        }
+        Row soft = out; for (int b = 1; b < kBands - 1; ++b) out[(size_t) b] = 0.25f * soft[(size_t) b - 1] + 0.5f * soft[(size_t) b] + 0.25f * soft[(size_t) b + 1];
+    }
+    void growField()
+    {
+        Row now {}, dry {}; if (running && live.on) { spectrum (en.wetTap, now); spectrum (en.inTap, dry); }
+        for (size_t b = 0; b < kBands; ++b) { front[b] += (now[b] - front[b]) * (now[b] > front[b] ? 0.6f : 0.3f); fresh[b] += (dry[b] - fresh[b]) * (dry[b] > fresh[b] ? 0.7f : 0.25f); }
+        if (++rowAge >= kFrames) { rowAge = 0; rowAt = (rowAt + kRows - 1) % kRows; rows[(size_t) rowAt] = front; }
+    }
+    void paintField (Graphics& g) const
+    {
+        const auto& v = live.v; const float deep = 1.1f + v[Belly] * 1.9f, horizon = 104, ground = 256, mid = SW * 0.5f, sky = v[Night]; Graphics::ScopedSaveState save (g); g.reduceClipRegion (4, 36, SW - 8, 228);
+        for (auto& q : stars) { const float w = 1 + q.c * 1.8f; g.setColour (Colour (0xffd9d0ff).withAlpha ((0.16f + 0.6f * sky) * (0.4f + 0.6f * q.a) + high * 0.4f * q.c)); g.fillRect (q.a * (SW - 24) + 10, q.b * 66 + 40, w, w); }
+        const float tp = calm - tippedAt < 3.3f ? (calm - tippedAt) / 3.3f : -1; if (tp >= 0) g.addTransform (AffineTransform::rotation (std::sin (tp * MathConstants<float>::pi) * 0.13f, mid, 200));
+        g.setGradientFill (ColourGradient (tint (0.62f, 0.18f + 0.6f * glow), mid, horizon - 6, tint (0.5f, 0), mid + 460, horizon - 6, true)); g.fillRect (0.0f, 0.0f, (float) SW, horizon + 60);
+        for (int k = kRows - 1; k >= -1; --k)
+        {
+            const float age = k < 0 ? 0 : ((float) k + (float) rowAge / kFrames) / kRows, far = 1 / (1 + age * deep), full = 1 / (1 + deep), z = (far - full) / (1 - full), y = horizon + (ground - horizon) * z, half = 660 * (0.46f + 0.54f * z), high_ = 150 * (0.32f + 0.68f * z), fade = k < 0 ? 1.0f : jlimit (0.0f, 1.0f, (1 - age) * 4.0f) * (0.45f + 0.55f * z);
+            const Row& row = k < 0 ? front : rows[(size_t) ((rowAt + k) % kRows)]; line (g, row, live.room, mid - half, 2 * half, y, high_, z, fade, false);
+        }
+        line (g, fresh, -1, mid - 660, 1320, ground, 150, 1, 1, true);
+    }
+    // room -1: das Signal am Eingang
+    void line (Graphics& g, const Row& a, int room, float x, float w, float y, float h, float z, float fade, bool dry) const
+    {
+        Path p; const float step = w / (kBands - 1); auto edge = [] (int b) { return std::sin (MathConstants<float>::halfPi * jmin (1.0f, jmin ((float) b, (float) (kBands - 1 - b)) / 14)); }; auto up = [&] (int b) { return a[(size_t) b] * edge (b) * h; };
+        // unten Violett, in der Mitte die Farbe von MOOD, die Spitzen hell. Hinten verblasst alles
+        const Colour top = dry ? yellow : Colour (0xffff7fc0).withAlpha (fade), body_ = dry ? yellow : tint (0.7f, fade), low_ = dry ? yellow.withAlpha (0.25f) : violet.withAlpha (0.55f * fade);
+        if (! dry)   // dunkler Hang davor, damit die hinteren Linien verdeckt sind
+        {
+            Path f; f.startNewSubPath (x, y); for (int b = 0; b < kBands; ++b) { float q = up (b); if (room == Abomasum) { q = std::round (q / (7 * z + 1)) * (7 * z + 1); f.lineTo (x + step * ((float) b - 0.5f), y - q); f.lineTo (x + step * ((float) b + 0.5f), y - q); } else f.lineTo (x + step * (float) b, y - q); } f.lineTo (x + w, y); f.closeSubPath();
+            const Colour slope = tint (0.34f, 1).interpolatedWith (dark, 1 - 0.38f * fade).withAlpha (jmin (1.0f, fade * 2.5f)); if (z > 0.72f) g.setGradientFill (ColourGradient (slope, 0, y - h * 0.7f, dark, 0, y - 1, false)); else g.setColour (slope);   // Verlauf nur vorne, wo man ihn sieht: spart Rechenzeit
+            g.fillPath (f);
+        }
+        const float thick = dry ? 2.0f : 0.9f + 1.7f * z; ColourGradient paint (top, 0, y - h * 0.62f, low_, 0, y, false); paint.addColour (0.5, body_); paint.addColour (0.85, body_.interpolatedWith (low_, 0.4f)); g.setGradientFill (paint);
+        if (room == Omasum) { for (int b = 0; b < kBands; ++b) { const float q = up (b); p.addRectangle (x + step * (float) b - thick * 0.5f, y - q, thick, q + 1.2f); } g.fillPath (p); return; }   // Platte: feine Blaetter
+        if (room == Reticulum) { const int n = kBands * 4; for (int i = 0; i <= n; ++i) { const float q = (float) i / 4; const int b = jmin (kBands - 2, (int) q); const float u = up (b) + (up (b + 1) - up (b)) * (q - (float) b), c = q * 2.6f, rr = (1 + 5.5f * jmin (1.0f, u / 18)) * z; const P v (x + step * q + std::cos (c) * rr * 1.1f, y - u + std::sin (c) * rr); if (i) p.lineTo (v); else p.startNewSubPath (v); } stroke (g, p, thick * 0.8f); return; }   // Feder: die Linie ist gewickelt
+        if (room == Abomasum) { const float grid = 7 * z + 1; for (int b = 0; b < kBands; ++b) { const float q = std::round (up (b) / grid) * grid, l = x + step * ((float) b - 0.5f); if (b) p.lineTo (l, y - q); else p.startNewSubPath (l, y - q); p.lineTo (l + step, y - q); } g.strokePath (p, PathStrokeType (thick)); return; }   // Digital: Stufen
+        P last; for (int b = 0; b < kBands; ++b) { const P v (x + step * (float) b, y - up (b)); if (b) p.quadraticTo (last, (last + v) * 0.5f); else p.startNewSubPath (v); last = v; } p.lineTo (last); stroke (g, p, thick);
+    }
     void paintMain (Graphics& g) override
     {
+        if (! proc.motion) { paintField (g); top (g); motionSwitch (g); text (g, "DECAY " + (live.hold ? String ("FOREVER") : seconds()), 18, 282, pale, 20); return; }
         const auto& v = live.v; const float shine = idle(), night = v[Night], nz = night > 0.02f && running ? en.nightPos.load() : 0, inhale = night * jlimit (0.0f, 1.0f, nz) * nz;
         if (proc.motion) { space[0] = std::fmod (space[0] + (0.0004f + shine * 0.0035f), 1.0f); space[1] = std::fmod (space[1] + 0.0018f + shine * 0.012f, 1.0f); }
         const Colour line = mint, skin (0xff0c1430); Path grid; for (float x = 42; x < SW - 8; x += 40) grid.addLineSegment ({ x, 40, x, 262 }, 1); for (float y = 62; y < 262; y += 40) grid.addLineSegment ({ 10, y, SW - 10, y }, 1); g.setColour (Colour (0xff3b2f78).withAlpha (0.4f)); g.fillPath (grid);
@@ -180,10 +232,23 @@ struct RumiEditor::Xray : Screen
             if (asleep > 0.6f) for (int k = 0; k < 3; ++k) { const float q = std::fmod (time * 0.3f + (float) k / 3, 1.0f); text (g, "Z", 176 - q * 46 + std::sin (q * 6) * 5, 170 - q * 90, yellow.withAlpha (std::sin (q * pi) * (asleep - 0.6f) * 2.5f), 20 + q * 16); }
             else if (bu >= 0 && flip == 1) bubble (g, "BURP", 172 - bu * 26, 112 - bu * 30, 24 + std::sin (bu * pi) * 12); else if (hic >= 0) bubble (g, "HIC", 170, 108, 26); else if (live.hold) bubble (g, "HMPF", 170, 108, 24); else if (mooing) bubble (g, "M" + String::repeatedString (vow < 0.4f ? "U" : "O", 2 + roundToInt (vow * 5)), 170, 108, 26);
         }
-        header (g, SW - 18, String (kRoomNames[live.room]) + ", " + kRoomKinds[live.room]); motionSwitch (g); text (g, "DECAY " + (live.hold ? String ("FOREVER") : seconds()), 18, 282, pale, 20);
+        top (g); motionSwitch (g); text (g, "DECAY " + (live.hold ? String ("FOREVER") : seconds()), 18, 282, pale, 20);
     }
     // Kleiner Schieber unten rechts im Display: haelt nur die Deko an
     static Rectangle<float> motionArea() { return { SW - 96.0f, 266, 84, 20 }; }
+    // Kopfzeile: links die Presets, ganz rechts UNDO und REDO, jeder Pfeil in seinem Kasten (Regel vom 30.12.2026)
+    void top (Graphics& g)
+    {
+        const bool what = turnOver >= 0; header (g, turnBox (0).getX() - 18, what ? String (turnOver ? "REDO" : "UNDO") : String (kRoomNames[live.room]) + ", " + kRoomKinds[live.room]);
+        for (int i = 0; i < 2; ++i)
+        {
+            const auto r = turnBox (i); const bool can = i ? proc.history.canRedo() : proc.history.canUndo(), hot = turnOver == i && can; const auto t = AffineTransform::scale (i ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+            g.setColour (hot ? Colour (0xffc9a8ff) : Colour (0xff33265f).withAlpha (can ? 1.0f : 0.65f)); g.fillRect (r); Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+            g.setColour (can ? (hot ? dark : mint) : pale.withAlpha (0.42f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
+        }
+    }
+    static Rectangle<float> turnBox (int i) { return { SW - 86.0f + 40 * (float) i, 7, 36, 24 }; }
+    int turnAt (P p) const { for (int i = 0; i < 2; ++i) if (! browser && turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
     void motionSwitch (Graphics& g) const
     {
         const bool on = proc.motion; const Colour c = on ? mint : pale.withAlpha (0.7f); text (g, "COWS", SW - 48, 282, pale.withAlpha (on ? 0.9f : 0.6f), 18, 2);
@@ -195,16 +260,19 @@ struct RumiEditor::Xray : Screen
         Path p; const int points = 78, step = 11, end = en.tapNow.load() - 4; for (int i = 0; i < points; ++i) { const float z = running ? jlimit (-1.0f, 1.0f, t.get (end - (points - i) * step) * 1.8f) * h * (taper ? 1 - (float) i / 110 : 1) : 0, a = x + w * (float) i / (points - 1); if (i) p.lineTo (a, y - z); else p.startNewSubPath (a, y - z); } g.setColour (c); stroke (g, p, 2);
     }
     //==========================================================================
-    int roomAt (P p) const { if (browser) return -1; p.x -= left; if (asleep < 0.3f && phase (Tips, 3.3f) < 0) for (int i : { 1, 2, 3, 0 }) { const auto& o = organ (i); const float a = (p.x - o.x) / o.a, b = (p.y - o.y) / o.b; if (a * a + b * b < 1.1f) return i; } return -1; }
+    int roomAt (P p) const { if (browser || ! proc.motion) return -1; p.x -= left; if (asleep < 0.3f && phase (Tips, 3.3f) < 0) for (int i : { 1, 2, 3, 0 }) { const auto& o = organ (i); const float a = (p.x - o.x) / o.a, b = (p.y - o.y) / o.b; if (a * a + b * b < 1.1f) return i; } return -1; }
     void clickMain (const MouseEvent& e) override
     {
+        if (const int k = turnAt (e.position); k >= 0) { ed.turn (k == 1); return; }
         if (motionArea().contains (e.position)) { ed.setMotion (! proc.motion); return; }
         const int r = roomAt (e.position); quietSince = time; if (r >= 0) { pick (r); return; }
-        if (e.position.x > 180 + left && e.position.x < 850 + left && e.position.y > 44) tipOver();
+        if (proc.motion && e.position.x > 180 + left && e.position.x < 850 + left && e.position.y > 44) tipOver();
     }
     String tipMain (P p) override
     {
-        if (motionArea().contains (p)) return "Lets the cows move or stand still. Sound, glow and meters go on either way.";
+        if (const int k = turnAt (p); k >= 0) return k ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too.";
+        if (motionArea().contains (p)) return "On you see the cows. Off you see only the sound: the reverb as a landscape.";
+        if (! proc.motion && p.y > 40 && p.y < 262) return "The reverb as a landscape: lows left, highs right. New sound starts in front and drifts away. The yellow line is your input.";
         static const char* rooms[] = { "RUMEN: deep space, huge and soft. Click to choose it.", "RETICULUM: a spring that rattles with every hit. Click to choose it.", "OMASUM: a plate, dense and smooth. Click to choose it.", "ABOMASUM: digital reverb from the 70s, grainy and warm. Click to choose it." };
         if (const int r = roomAt (p); r >= 0) return rooms[r]; if (p.y > 266 && p.x < 260) return "How long the reverb takes to die away.";
         return p.x > 180 + left && p.x < 850 + left && p.y > 44 ? "Your sound goes in at the front and is digested in one of four stomachs. Click the cow and she falls over." : "";
@@ -212,10 +280,11 @@ struct RumiEditor::Xray : Screen
     void pick (int r) { if (proc.value ("hold") > 0.5f && r != roundToInt (proc.value ("room"))) { message ("HOLD IT IN", "RELEASE FIRST"); return; } proc.setParam ("room", (float) r); proc.dirty = true; message (kRoomNames[r], kRoomKinds[r]); }
     bool tipping() const { return phase (Tips, 3.3f) >= 0 || calm - tippedAt < 3.3f; }
     void tipOver() { if (tipping()) return; quietSince = time; proc.setParam ("tip", 1); tipOff = 8; message ("TIPPING", "SORRY COW"); if (! running) { started[Tips] = proc.motion ? time : -99; tippedAt = calm; } }
-    void mouseMove (const MouseEvent& e) override { const int r = roomAt (e.position); if (r != over) { over = r; repaint(); } }
-    void mouseExit (const MouseEvent&) override { over = -1; }
+    void mouseMove (const MouseEvent& e) override { const int r = roomAt (e.position); const int k = turnAt (e.position); if (r != over || k != turnOver) { over = r; turnOver = k; repaint(); } }
+    void mouseExit (const MouseEvent&) override { over = turnOver = -1; }
+    dsp::FFT fft { 12 }; std::array<float, 8192> fftData {}; std::array<Row, kRows> rows {}; Row front {}, fresh {}; int rowAt = 0, rowAge = 0;
     RumiEditor& ed; RumiProcessor& proc; Engine& en; Settings live; std::array<Star, 60> stars; std::vector<Bit> bits; std::vector<Puff> puffs; std::array<int, kEvents> seen {}; Random random; double lastMs = 0;
-    float time = 100, calm = 100, tippedAt = -99, started[kEvents] { -99, -99, -99, -99, -99, -99 }, glow = 0, input = 0, vow = 0, asleep = 0, quietSince = 100, space[2] {}, tailNow = 0, low = 0, high = 0, lp = 0, hp = 0; int lastTap = 0, heardTo = 0, tipOff = 0, over = -1; bool running = false;
+    float time = 100, calm = 100, tippedAt = -99, started[kEvents] { -99, -99, -99, -99, -99, -99 }, glow = 0, input = 0, vow = 0, asleep = 0, quietSince = 100, space[2] {}, tailNow = 0, low = 0, high = 0, lp = 0, hp = 0; int lastTap = 0, heardTo = 0, tipOff = 0, over = -1, turnOver = -1; bool running = false;
 };
 
 //==============================================================================
@@ -260,10 +329,10 @@ struct RumiEditor::Selector : Component, SettableTooltipClient
 #define PIC(n) picture (BinaryData::n##_jpg, BinaryData::n##_jpgSize)
 namespace
 {
-struct Spot { float x, y, r; const char* sub; };   // sub: klein darunter, was der Regler wirklich macht
+struct Spot { float x, y, r; const char* sub; };   // sub: der einfache Name, erscheint nur unter der Maus (nullptr: keiner)
 const float nameY[] = { 621, 823 }, subY[] = { 645, 842 };
-const Spot spots[kKnobs] = { { 1024, 767, 35, "MIX" }, { 454, 540, 54, "SIZE" }, { 594, 540, 54, "DECAY" }, { 718, 550, 40, "DENSITY" }, { 816, 550, 40, "TONE" },
-    { 78, 768, 32, "ECHO" }, { 510, 768, 32, "SWELL" }, { 610, 768, 32, "VOWELS" }, { 278, 768, 32, "GATE" }, { 178, 768, 32, "STUTTER" }, { 710, 768, 32, "DETUNE" }, { 378, 768, 32, "REVERSE" }, { 832, 768, 27, "CUT" }, { 908, 768, 27, "CUT" }, { 1124, 768, 32, "VOLUME" } };
+const Spot spots[kKnobs] = { { 1024, 767, 35, nullptr }, { 446, 540, 54, "SIZE" }, { 580, 540, 54, "DECAY" }, { 700, 550, 40, "DENSITY" }, { 796, 550, 40, "TONE" },
+    { 78, 768, 32, "ECHO" }, { 510, 768, 32, "SWELL" }, { 610, 768, 32, "VOWELS" }, { 278, 768, 32, "GATE" }, { 178, 768, 32, "STUTTER" }, { 710, 768, 32, "DETUNE" }, { 378, 768, 32, "REVERSE" }, { 832, 768, 27, nullptr }, { 908, 768, 27, nullptr }, { 1124, 768, 32, nullptr } };
 const Point<float> lamps[11] = { { 128, 566 }, { 161, 509 }, { 227, 509 }, { 260, 566 }, { 126, 744 }, { 558, 744 }, { 658, 744 }, { 326, 744 }, { 226, 744 }, { 758, 744 }, { 426, 744 } };   // erst die Maegen, dann CHEW bis NIGHT
 const Point<float> stomachs[kRooms] = { { 91, 604 }, { 91, 504 }, { 297, 504 }, { 297, 604 } };
 const char* const hints[kKnobs] = {
@@ -271,7 +340,15 @@ const char* const hints[kKnobs] = {
     "The reverb comes back in time with the song, quieter and darker each time. 0 is off.", "When you stop playing, the reverb swells up once and drops in pitch. 0 is off.", "The cow sings the reverb: it slowly opens and closes its mouth. 0 is off.", "Swishes the reverb away on every offbeat. 0 is off.", "Now and then the reverb gets stuck and stutters in time. More makes it happen more often. 0 is off.", "Several detuned reverbs, spread wide. 0 is off.", "The reverb plays backwards and breathes in towards the beat. 0 is off.",
     "Takes the lows out of the reverb only. All the way left is off.", "Takes the highs out of the reverb only. All the way right is off.", "Volume of everything that comes out, dry and wet. The middle is 0 dB. Presets leave it alone." };
 struct Tag { const char* name; float x, y; };
-const Tag tags[] = { { "STOMACH", 34, 451 }, { "ROOM", 386, 451 }, { "HANDS ON", 898, 451 }, { "IN TIME", 34, 695 }, { "COW", 466, 695 }, { "EQ", 798, 695 }, { "OUTPUT", 974, 695 } };   // 10 und 5 px von der Plattenecke
+const Tag tags[] = { { "STOMACH", 34, 451 }, { "ROOM", 386, 451 }, { "HANDS ON", 878, 451 }, { "LUCK", 1152, 451 }, { "IN TIME", 34, 695 }, { "COW", 466, 695 }, { "EQ", 798, 695 }, { "OUTPUT", 974, 695 } };   // 10 und 5 px von der Plattenecke
+// Reihenfolge der einfachen Namen: alle Regler, dann HOLD IT IN, TIP THE COW, RANDOM, dann die vier Maegen
+struct Plain { const char* text; float x, y; Rectangle<float> area; };   // area: hier muss die Maus sein
+Plain plainName (int i)
+{
+    if (i < kKnobs) { const auto& s = spots[i]; const float y = subY[s.y > 700]; return { s.sub, s.x, y, Rectangle<float>::leftTopRightBottom (s.x - jmax (46.0f, s.r), s.y - s.r, s.x + jmax (46.0f, s.r), y + 10) }; }
+    static const Plain buttons[] = { { "FREEZE", 935, subY[0], { 885, 494, 100, 161 } }, { "TAPE STOP", 1059, subY[0], { 1003, 508, 112, 147 } }, { "DICE", 1199, subY[0], { 1159, 512, 80, 143 } } }; if (i < kKnobs + 3) return buttons[i - kKnobs];
+    static const char* const rooms[] = { "DEEP SPACE", "SPRING", "PLATE", "DIGITAL" }; const int k = i - kKnobs - 3; return { rooms[k], stomachs[k].x, stomachs[k].y + 20, Rectangle<float> (104, 52).withCentre (stomachs[k].translated (0, 9)) };
+}
 }
 RumiEditor::RumiEditor (RumiProcessor& p) : CowEditor (p, 938, "RUMI-NATE", "FOUR STOMACHS NO HURRY", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "RUMI-NATE"), rumiProc (p)
 {
@@ -281,12 +358,14 @@ RumiEditor::RumiEditor (RumiProcessor& p) : CowEditor (p, 938, "RUMI-NATE", "FOU
         const char* name = kKnobNames[k]; static_assert (std::size (spots) == kKnobs); const String id = RumiProcessor::knobId (k); const auto& s = spots[k]; const String label = k == Gulp ? "" : k == LowCut ? "LOW" : k == HighCut ? "HIGH" : name;
         addKnob ({ [label] { return label; }, [id] { return id; }, s.x, s.y, s.r, nameY[s.y > 700], s.r > 50 ? 28.0f : s.r > 39 ? 24.0f : 21.0f, k, name, String (hints[k]) + (k == Gulp ? "" : " Double-click resets it.") });
     }
-    addPress ({ 912, 494, 100, 100 }, "Hold it in", [this] { hold(); }, "Freezes the reverb for as long as you like. What you play next stays dry on top."); addPress ({ 1045, 511, 78, 78 }, "Tip the cow", [this] { xray->tipOver(); }, "The cow falls over and drags the reverb down in pitch. Then she gets up again."); addPress ({ 1155, 515, 70, 70 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }, "Rolls a new reverb: stomach, room and extras. LEVEL and EQ stay."); addPress ({ 1173, 735, 66, 66 }, "On", [this] { toggle ("on", "RUMI-NATE"); }, "Off lets your original sound through, untouched.");
+    addPress ({ 885, 494, 100, 100 }, "Hold it in", [this] { hold(); }, "Freezes the reverb for as long as you like. What you play next stays dry on top."); addPress ({ 1020, 511, 78, 78 }, "Tip the cow", [this] { xray->tipOver(); }, "The cow falls over and drags the reverb down in pitch. Then she gets up again."); addPress ({ 1164, 515, 70, 70 }, "Random", [this] { proc.randomise(); flash = 6; screen->browser = false; }, "Rolls a new reverb: stomach, room and extras. LEVEL and EQ stay."); addPress ({ 1173, 735, 66, 66 }, "On", [this] { toggle ("on", "RUMI-NATE"); }, "Off lets your original sound through, untouched.");
     meter = std::make_unique<Meter> (p.engine); place (*meter, { 1200, 130, 40, 290 }); selector = std::make_unique<Selector> (*this); place (*selector, Rectangle<int> (116, 116).withCentre ({ 194, 566 }));
     for (int i = 0; i < kRooms; ++i) { static const char* what[] = { "Deep space, huge and soft.", "A spring that rattles with every hit.", "A plate, dense and smooth.", "Digital reverb from the 70s, grainy and warm." }; addPress (Rectangle<float> (100, 44).withCentre (stomachs[i].translated (0, 10)).toNearestInt(), kRoomNames[i], [this, i] { xray->pick (i); }, what[i]); addPress (Rectangle<float> (24, 24).withCentre (lamps[i]).toNearestInt(), kRoomNames[i], [this, i] { xray->pick (i); }, what[i]); }
-    selector->setTooltip ("Four stomachs, four rooms. Click for the next one or drag to pick. HOLD IT IN locks it."); finish();
+    selector->setTooltip ("Four stomachs, four rooms. Click for the next one or drag to pick. HOLD IT IN locks it."); finish(); updates.attach (content(), *badge, screen->getBoundsInParent().reduced (3), pixelFace(), "rumi-nate", "RUMI-NATE", JucePlugin_VersionString);
+    hood.attach (content(), *badge, pixelFace(), "RUMI-NATE", JucePlugin_VersionString, p.hood, [this] (const String& a, const String& b) { say (a, b); rumiProc.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
 }
 RumiEditor::~RumiEditor() = default;
+void RumiEditor::turn (bool forward) { const auto what = forward ? rumiProc.history.redo() : rumiProc.history.undo(); say (forward ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); redraw(); }
 void RumiEditor::hold() { const bool h = proc.value ("hold") > 0.5f; proc.setParam ("hold", h ? 0.0f : 1.0f); say ("HOLD IT IN", h ? "RELEASED" : "HMMMPF"); }
 int RumiEditor::lights() const { return (proc.value ("hold") > 0.5f ? 1 : 0) | (proc.value ("on") > 0.5f ? 2 : 0) | (tipping() ? 4 : 0); }
 bool RumiEditor::tipping() const { return xray != nullptr && xray->tipping(); }
@@ -298,20 +377,28 @@ String RumiEditor::knobText (int i) const
 void RumiEditor::paintPanel (Graphics& g)
 {
     for (int i = 0; i < 11; ++i) light (g, Rectangle<float> (20, 20).withCentre (lamps[i]), led[i], true, 8);
-    if (proc.value ("hold") > 0.5f) light (g, { 922, 504, 80, 80 }, 1, true, 14); if (tipping()) light (g, { 1052, 518, 64, 64 }, 1, true, 12); if (flash > 0) light (g, { 1161, 521, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1179, 741, 54, 54 }, 1, true, 12);
-    constexpr float subSize = 16.5f; auto small = [&g] (const char* t, float x, float y) { handText (g, t, x, y, subSize, 1, ink.withAlpha (0.78f), 0.4f); };
+    if (proc.value ("hold") > 0.5f) light (g, { 895, 504, 80, 80 }, 1, true, 14); if (tipping()) light (g, { 1027, 518, 64, 64 }, 1, true, 12); if (flash > 0) light (g, { 1170, 521, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1179, 741, 54, 54 }, 1, true, 12);
     for (auto& t : tags) tag (g, t.name, t.x, t.y);
-    for (int i = 0; i < kRooms; ++i) { handText (g, kRoomNames[i], stomachs[i].x, stomachs[i].y, 19, 1, ink); small (i == 0 ? "DEEP SPACE" : i == 1 ? "SPRING" : i == 2 ? "PLATE" : "DIGITAL", stomachs[i].x, stomachs[i].y + 19); }
-    for (auto& s : spots) small (s.sub, s.x, subY[s.y > 700]);
-    handText (g, "HOLD IT IN", 962, nameY[0], 22, 1, ink); small ("FREEZE", 962, subY[0]); handText (g, "TIP THE COW", 1084, nameY[0], 20, 1, ink); small ("TAPE STOP", 1084, subY[0]); handText (g, "RANDOM", 1190, nameY[0], 20, 1, ink); small ("DICE", 1190, subY[0]); handText (g, "ON", 1206, nameY[1], 21, 1, ink);
+    for (int i = 0; i < kRooms; ++i) handText (g, kRoomNames[i], stomachs[i].x, stomachs[i].y, 19, 1, ink);
+    for (int i = 0; i < kPlain; ++i) if (const auto t = plainName (i); t.text != nullptr && plain[i] > 0.01f) handText (g, t.text, t.x, t.y, 17, 1, ink.withAlpha (0.85f * plain[i]), 0.45f);
+    for (int k : { (int) LowCut, (int) HighCut }) handText (g, "CUT", spots[k].x, nameY[1] + 22, 21, 1, ink);
+    handText (g, "HOLD IT IN", 935, nameY[0], 22, 1, ink); handText (g, "TIP THE COW", 1059, nameY[0], 20, 1, ink); handText (g, "RANDOM", 1199, nameY[0], 20, 1, ink); handText (g, "ON", 1206, nameY[1], 21, 1, ink);
     handText (g, "DRY", 1019, nameY[1], 21, 2, ink); handText (g, "WET", 1029, nameY[1], 21, 0, ink); g.setColour (ink); g.drawLine (1021.5f, nameY[1] + 8, 1026.5f, nameY[1] - 8, 2.0f);   // die Handschrift hat keinen Schraegstrich
 }
 void RumiEditor::tickPanel()
 {
-    if (xray == nullptr) return; const auto& s = xray->live; const auto& v = s.v; const bool on = s.on; const float pi = MathConstants<float>::pi; auto pulse = [&] (int e, float len) { const float p = xray->phase (e, len); return p < 0 ? 0.0f : std::sin (p * pi); };
+    if (xray == nullptr) return;
+    // einfacher Name unter der Maus, beim Drehen bleibt er stehen. Ueber dem Drehschalter zeigen sich alle vier.
+    const bool inside = probe.x >= 0 || isMouseOver (true); const auto at = probe.x >= 0 ? probe : (xray->getMouseXYRelative() + Point<int> (40, screenY)).toFloat(); const bool held = probe.x < 0 && isMouseButtonDown (true), dial = inside && at.getDistanceFrom ({ 194, 566 }) < 56;
+    for (int i = 0; i < kPlain; ++i)
+    {
+        const auto t = plainName (i); if (t.text == nullptr) continue; if (! held) want[i] = inside && (t.area.contains (at) || (dial && i >= kKnobs + 3));
+        const float to = want[i] ? 1.0f : 0.0f, now = std::abs (to - plain[i]) < 0.05f ? to : plain[i] + (to - plain[i]) * 0.45f; if (now != plain[i]) { plain[i] = now; redraw (Rectangle<float> (110, 26).withCentre ({ t.x, t.y }).toNearestInt()); }
+    }
+    const auto& s = xray->live; const auto& v = s.v; const bool on = s.on; const float pi = MathConstants<float>::pi; auto pulse = [&] (int e, float len) { const float p = xray->phase (e, len); return p < 0 ? 0.0f : std::sin (p * pi); };
     if (meter) { meter->setAlpha (on ? 1.0f : 0.35f); meter->tick (xray->running); } if (selector) selector->tick();
-    float want[11]; for (int i = 0; i < kRooms; ++i) want[i] = s.room == i ? 1.0f : 0.0f;
+    float lit[11]; for (int i = 0; i < kRooms; ++i) lit[i] = s.room == i ? 1.0f : 0.0f;
     const float act[7] = { xray->chewing() ? 1.0f : 0.35f, 0.35f + 0.65f * pulse (Xray::Burps, 1.15f), 0.35f + 0.6f * jmin (1.0f, xray->glow * 2) * xray->vow, 0.3f + 0.7f * pulse (Xray::Flicks, 0.45f), 0.3f + 0.7f * pulse (Xray::Hics, 0.4f), 0.4f + 0.6f * xray->glow, 0.3f + 0.7f * (xray->running ? jlimit (0.0f, 1.0f, rumiProc.engine.nightPos.load()) : 0.0f) };
-    for (int i = 0; i < 7; ++i) want[4 + i] = on && v[(size_t) (Chew + i)] > 0.015f ? act[i] : 0;
-    for (int i = 0; i < 11; ++i) if (std::abs (want[i] - led[i]) > 0.03f || (want[i] == 0 && led[i] != 0)) { led[i] = want[i]; redraw (Rectangle<float> (40, 40).withCentre (lamps[i]).toNearestInt()); }
+    for (int i = 0; i < 7; ++i) lit[4 + i] = on && v[(size_t) (Chew + i)] > 0.015f ? act[i] : 0;
+    for (int i = 0; i < 11; ++i) if (std::abs (lit[i] - led[i]) > 0.03f || (lit[i] == 0 && led[i] != 0)) { led[i] = lit[i]; redraw (Rectangle<float> (40, 40).withCentre (lamps[i]).toNearestInt()); }
 }
