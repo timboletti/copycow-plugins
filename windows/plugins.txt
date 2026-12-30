@@ -5,3 +5,4 @@ herd-again msvc
 deja-moo msvc
 dub-bull msvc
 rumi-nate msvc
+electric-cowbell msvc
