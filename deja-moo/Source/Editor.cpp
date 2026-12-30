@@ -162,17 +162,18 @@ struct DejaEditor::Stage : Screen
         if (canvas.getWidth() != w_ || canvas.getHeight() != h_) canvas = Image (Image::RGB, w_, h_, false); { Graphics q (canvas); toCanvas = AffineTransform::translation (-3, -34).scaled ((float) w_ / 966, (float) h_ / 204); q.addTransform (toCanvas); scene (q, real); }
         { Graphics::ScopedSaveState save (g); g.setOpacity (1.0f); g.setImageResamplingQuality (pixels ? Graphics::lowResamplingQuality : Graphics::mediumResamplingQuality); g.drawImage (canvas, Rectangle<float> (3, 34, 966, 204)); }
         for (int k = 0; k < L; ++k) if (! behind (k)) label (g, k);
-        g.setColour (bar); g.fillRect (3, 3, 966, 31); g.fillRect (3, 238, 966, 29); static const char* const says[3] = { "EVERY ECHO IS A NEW THROW", "YOU HAVE HEARD THIS BEFORE", "SAME MARBLES, OTHER ORDER" }; header (g, turnX - 20, over < 0 ? says[zone] : over ? "REDO" : "UNDO", over < 0 ? bright : mint); for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo());
+        g.setColour (bar); g.fillRect (3, 3, 966, 31); g.fillRect (3, 238, 966, 29); static const char* const says[3] = { "EVERY ECHO IS A NEW THROW", "YOU HAVE HEARD THIS BEFORE", "SAME MARBLES, OTHER ORDER" }; header (g, turnBox (0).getX() - 18, over < 0 ? says[zone] : over ? "REDO" : "UNDO", over < 0 ? bright : mint); for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? proc.history.canRedo() : proc.history.canUndo());
         auto button = [&] (const String& n, bool on, Rectangle<float> r) { g.setColour (on ? wall::lilac : offKey); g.fillRect (r); text (g, n, r.getCentreX(), 258, on ? dark : word, 21, 1); }; button ("SYNC", live.sync, keySync); button (notesText (live), kind == Scale || kind == Chord, keyScale); button ("ROLL ALL", false, keyRoll);
         text (g, "DRAG A MARBLE TO TUNE IT. CLICK ROLLS IT. ITS NUMBER MAKES A HOLE", 290, 258, Colour (0xffa99be0), 19);
         const bool c = cows(); text (g, "COW", 910, 258, bright, 21, 2); g.setColour (c ? Colour (0xff1d5a58) : bar); g.fillRoundedRectangle (918, 244.5f, 38, 16, 8); g.setColour (c ? mint : Colour (0xff6d5a9e)); g.drawRoundedRectangle (918, 244.5f, 38, 16, 8, 1.6f); wall::dot (g, c ? 948.0f : 926.0f, 252.5f, 5, c ? mint : Colour (0xff8f7fd0));
     }
     // Rueckgaengig und wieder vor, fest ganz rechts oben, gespiegelt zu den Presets (Regel vom 30.12.2026)
-    static constexpr float turnX = 923; int over = -1; int turnAt (P p) const { return ! browser && p.y < 36 && p.x >= turnX - 13 && p.x < turnX + 39 ? (p.x < turnX + 13 ? 0 : 1) : -1; }
-    static void turnBack (Graphics& g, float x, bool forward, bool lit_)
+    int over = -1; static Rectangle<float> turnBox (int i) { return { 886 + 40 * (float) i, 7, 36, 24 }; } int turnAt (P p) const { for (int i = 0; i < 2; ++i) if (! browser && turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
     {
-        const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
-        g.setColour ((lit_ ? mint : pale).withAlpha (lit_ ? 1.0f : 0.3f)); g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); g.fillPath (tip);
+        g.setColour (can ? (hover ? wall::lilac : offKey.brighter (0.15f)) : offKey.withAlpha (0.7f)); g.fillRect (r); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());   // Taste wie unten, Pfeil als offener Bogen
+        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? (hover ? dark : mint) : word.withAlpha (0.42f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
     }
     void mouseMove (const MouseEvent& e) override { over = turnAt (e.position); } void mouseExit (const MouseEvent&) override { over = -1; }
     static String notesText (const Settings& s) { const String n (kScaleNames[s.scale]); switch (kindOf (s)) { case Free: return "ANY NOTE"; case Scale: return n + " SCALE"; case Chord: return n + " CHORD"; default: return "OCTAVES"; } }

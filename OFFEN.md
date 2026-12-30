@@ -139,6 +139,18 @@ In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen e
 
 Offen: hay-hat, moo-wer, moochla, rump-shot, tri-moo
 
+## UNDO und REDO groesser und im Kaestchen
+
+**Regel von Tim, 30.12.2026, ausgesucht bei DEJA-MOO 1.5.0. Gilt auch fuer jedes neue Plugin.** Die kleinen Pfeile allein hat man kaum erkannt.
+Jeder Pfeil sitzt in einem eigenen Kaestchen, 36 x 24 bei 100 %, 4 Abstand dazwischen, 18 zum Text daneben, und ist kraeftiger gezeichnet.
+Beide sind immer zu sehen: hell heisst, es geht etwas, blass heisst, es gibt gerade nichts. Unter der Maus wird das Kaestchen hell.
+Die Stelle aendert sich nicht, siehe Abschnitt darueber. Nur Code, nichts neu rendern, kein Mockup noetig.
+Vorlage: `turnBox`, `turnAt` und `turnBack` in `deja-moo/Source/Editor.cpp`. Kit-Datei `BEDIENUNG.md`.
+
+In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
+
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, dub-bull, electric-cowbell, filter-farm, hay-hat, herd-again, moo-wer, moochla, mooseq, mouh-saic, mouhve-over, pitch-fork, pump-house, rump-shot, tri-moo
+
 ## Pfeiltasten
 
 Regler anklicken, dann Pfeil hoch und runter, mit Shift feiner. Baustein `arrowkeys.h`, Kit-Datei `BEDIENUNG.md`.
