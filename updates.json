@@ -738,8 +738,22 @@
    ]
   },
   "pitch-fork": {
-   "version": "1.14.0",
+   "version": "1.15.0",
    "changes": [
+    {
+     "version": "1.15.0",
+     "new": [
+      "Move the mouse over the COPYCOW badge: there is a small circuit board underneath. CLEAN is the plugin as it is, ANALOG is warmer and a little uneven, BARN FIND wobbles and sounds dull and out of tune. NOISE adds soft hiss that follows the music",
+      "Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps",
+      "MILK-SHAKE: a small X next to MAP clears only that modulator"
+     ],
+     "changed": [
+      "Needs much less CPU and sounds the same, only about a third of it when FORMANT is at work",
+      "MAP shows what a modulator already moves in white. Click it again to let go, CLEAR in the display empties the modulator",
+      "The two preset arrows sit right next to each other",
+      "The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge"
+     ]
+    },
     {
      "version": "1.14.0",
      "new": [
@@ -841,17 +855,6 @@
      "version": "1.7.1",
      "changed": [
       "The cow is much calmer: it strolls along the curve at its own pace instead of racing across the display with every cycle, and turns around at the edge"
-     ]
-    },
-    {
-     "version": "1.7.0",
-     "new": [
-      "A cow walks along the curve: a calf on high notes, a bull on low ones. It staggers with DRIFT, turns transparent with DRY WET, stands still with FREEZE, grazes during the gaps of EVERY and falls asleep on a tape stop",
-      "RANDOMIZE tosses hay across the display with a pitchfork"
-     ],
-     "changed": [
-      "MILK-SHAKE: only modulators that are switched off are dimmed, all others show their running curve",
-      "MILK-SHAKE: ON starts at +40 % if the modulator has no effect yet"
      ]
     }
    ]
