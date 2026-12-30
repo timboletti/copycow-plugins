@@ -114,7 +114,7 @@ Vorlage: `header` und `headAt` in `tri-moo/Source/CowUi.h`. Kit-Datei `BEDIENUNG
 Bei cow-lapse, rumi-nate, mouh-saic, mouhve-over und pump-house springt der Pfeil wirklich, die zuerst. Bei den anderen steht er fest,
 aber der Name steht dazwischen.
 
-Offen: cow-lapse, electric-cowbell, filter-farm, graze, moo-wer, mouh-saic, mouhve-over, pitch-fork, pump-house, rumi-nate
+Offen: cow-lapse, electric-cowbell, filter-farm, graze, moo-wer, mouh-saic, mouhve-over, nose-ring, pitch-fork, pump-house, rumi-nate
 
 ## Rueckgaengig und Wiederholen
 
