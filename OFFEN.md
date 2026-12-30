@@ -79,7 +79,7 @@ nichts nachbauen und nicht je Plugin aendern. Standard ist CLEAN mit NOISE 0, al
 Kein Mockup noetig, sie sieht ueberall gleich aus. Reine MIDI-Plugins brauchen sie nicht.
 Einbau, auch wo das Leiern hingehoert: Kit-Datei `PLATINE.md`. Vorlage: HERD-AGAIN 1.10.0.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
 ## Sanfter Tiefschnitt hinter der Platine
 
@@ -91,7 +91,7 @@ Er laeuft nur mit, wenn die Platine etwas tut, und blendet weich ein. CLEAN mit 
 `hoodsound.h` nicht aendern. Vorlage: `LowCut` in `hay-hat/Source/Processor.h` und `Processor.cpp`, dazu der Test "kommt kein Bass raus".
 Plugins, die die Platine noch bekommen, bauen ihn gleich mit ein.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot
 
 ## CPU pruefen, dann vielleicht SKIM, WHOLE, CREAM
 
@@ -103,7 +103,7 @@ Ein kleines Wort im Display, im Code gezeichnet, **nichts neu rendern**. Vor dem
 Ein paar Vergleichsklaenge gehoeren hier dazu, aber nicht alle Presets. Zahlen in die README des Plugins, dann hier austragen,
 auch wenn nichts zu tun war. Kit-Datei `QUALITAET.md`.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
 ## Preset-Pfeile direkt nebeneinander
 
@@ -128,14 +128,14 @@ gehen mit der Laenge des Namens mit, bleiben aber stehen, solange die Maus darau
 Passt es bei einem Plugin nicht, darf es die Stelle selbst waehlen.
 Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.1.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
 ## Pfeiltasten
 
 Regler anklicken, dann Pfeil hoch und runter, mit Shift feiner. Baustein `arrowkeys.h`, Kit-Datei `BEDIENUNG.md`.
 Der gewaehlte Regler leuchtet rot. Von Tim am 30.12.2026 freigegeben. Vorlage: HERD-AGAIN 1.11.1.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
 ## Audio Unit fehlt oder wird nicht streng geprueft
 

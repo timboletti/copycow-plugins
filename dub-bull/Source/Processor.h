@@ -1,59 +1,47 @@
-// DUB-BULL, das Plugin: Parameter, Schritte, Presets, Speichern.
+// DUB-BULL, das Plugin: Parameter, Schritte, Presets, Speichern. Das Grundgeruest mit MILK-SHAKE steht in CowCore.h
 #pragma once
-#include <array>
-#include <atomic>
-#include <juce_audio_utils/juce_audio_utils.h>
+#include "CowCore.h"
 #include "Engine.h"
+#include "history.h"
 
-class DubProcessor : public juce::AudioProcessor
+class DubProcessor : public CowProcessor
 {
 public:
     DubProcessor();
-    static const char* knobId (int k) { static const char* const id[dub::kKnobs] = { "horns", "time", "dirt", "moo", "chew", "tail", "drunk", "stoned", "spaced" }; return id[k]; }
+    static const char* knobId (int k) { static const char* const id[dub::kKnobs] = { "horns", "time", "rep", "dirt", "moo", "drunk", "spaced", "glide", "decay", "mix", "level", "length", "chew", "tail", "stoned" }; return id[k]; }
     static const char* moveId (int m) { static const char* const id[dub::kMoves] = { "throw", "ole", "stampede" }; return id[m]; }
+    static const juce::StringArray& own() { static const juce::StringArray a { "HORNS", "TIME", "REPEAT", "DIRT", "MOO", "DRUNK", "SPACED OUT", "GLIDE", "DECAY", "MIX", "LEVEL", "LENGTH" }; return a; }
 
-    void prepareToPlay (double sr, int) override { rate = sr; chunk = 0; engine.prepare (sr); setLatencySamples (engine.latency()); }
-    void releaseResources() override {}
-    bool isBusesLayoutSupported (const BusesLayout& l) const override { const auto o = l.getMainOutputChannelSet(); return (o == juce::AudioChannelSet::stereo() || o == juce::AudioChannelSet::mono()) && l.getMainInputChannelSet() == o; }
-    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void prepareEngine (double sr) override { engine.prepare (sr); setLatencySamples (engine.latency()); }
+    void render (float* l, float* r, int n, const float* o) override { engine.process (l, r, n, settings (o), clockNow.bpm, clockNow.beat, clockNow.playing); bpmNow.store (clockNow.bpm, std::memory_order_relaxed); }
+    dub::Settings settings (const float* offsets = nullptr) const;
+    double getTailLengthSeconds() const override { return 20; }
 
-    dub::Settings settings() const;
-    int pattern (int m) const { return steps[(size_t) m].load(); } void setPattern (int m, int bits) { steps[(size_t) m].store (bits & 0xffff); }
+    uint64_t pattern (int m) const { return steps[(size_t) m].load(); } void setPattern (int m, uint64_t bits) { steps[(size_t) m].store (bits); }
+    float lane (int i) const { return horn[(size_t) i].load(); } void setLane (int i, float v) { horn[(size_t) i].store (juce::jlimit (-1.0f, 1.0f, v)); }   // 0: kein Hit, 0.01: flacher Hit
+    void setLane (const char*); bool laneEmpty() const { for (int i = 0; i < dub::kSteps; ++i) if (lane (i) != 0) return false; return true; }
+    void clearSteps() { setLane (""); for (int m = 0; m < dub::kMoves; ++m) setPattern (m, 0); }
+    int length() const { return dub::lengthOf (value ("length")); } void addBar (int bar);   // bar 0 bis 3: verlaengert bis dahin, neue Takte sind Kopien des letzten
+    void setHits (bool); void hold (int side);                           // side: -1 DARK, 1 THIN, 0 losgelassen
     double tempo() const { return bpmNow.load(); }
     std::atomic<bool> grab { false };                                    // die Hand liegt auf TIME, im Knopf oder im Display
-    void letGo();                                                        // danach rastet TIME auf dem naechsten Notenwert ein, ausser bei FREE
+    void letGo();                                                        // danach rastet TIME auf dem naechsten Notenwert ein
 
-    int numBanks() const; int bankSize (int) const; juce::String bankName (int) const; juce::String presetTitle (int) const;
-    int bankStart (int b) const { int n = 0; for (int i = 0; i < b; ++i) n += bankSize (i); return n; }
-    int numPresets() const { return bankStart (numBanks()); }
-    int bankOf (int i) const { int b = 0; while (b + 1 < numBanks() && i >= bankStart (b + 1)) ++b; return b; }
+    int numBanks() const override; int bankSize (int) const override; juce::String bankName (int) const override; juce::String presetTitle (int) const override;
     bool isPreset (int i) const { return i == presetIndex && presetName == presetTitle (i); }
-    void loadPreset (int); void randomise();
+    void applyPreset (int) override; void randomise() override;
+    bool calmTarget (int t) const override { return t == dub::Rep || t == dub::Dirt; }
+    bool skipTarget (int t) const override { return t == dub::Swing || t == dub::Glide || t == dub::Mix || t == dub::Level || t == dub::Length; }
 
-    void setParam (const juce::String& id, float value);
-    float value (const juce::String& id) const { return apvts.getRawParameterValue (id)->load(); }
-
-    void getStateInformation (juce::MemoryBlock&) override;
-    void setStateInformation (const void*, int) override;
+    void convert (juce::ValueTree&) override; void saveExtra (juce::ValueTree&) const override; void loadExtra (const juce::ValueTree&) override;
+    void setStateInformation (const void* d, int n) override { CowProcessor::setStateInformation (d, n); history.reset(); }
     juce::AudioProcessorEditor* createEditor() override;
-    bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return JucePlugin_Name; }
-    bool acceptsMidi() const override { return false; }
-    bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 20; }
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return "BULL"; }
-    void changeProgramName (int, const juce::String&) override {}
 
-    juce::AudioProcessorValueTreeState apvts; dub::Engine engine;
-    int presetIndex = 0, look = 0, sizePercent = 90, bull = -1;          // bull: 1 zu sehen, 0 weg, -1 wie zuletzt gewaehlt
-    juce::String presetName; bool dirty = false;
+    dub::Engine engine; int bull = -1;                                   // 1 zu sehen, 0 weg, -1 wie zuletzt gewaehlt
+    copycow::HoodState hood; copycow::History history;
 private:
-    float in (float a, float b) { return a + random.nextFloat() * (b - a); }
-    std::array<std::atomic<float>*, dub::kKnobs> knob; std::array<std::atomic<float>*, dub::kMoves> move; std::atomic<float>*seq, *bars, *free, *on;
-    std::array<std::atomic<int>, dub::kMoves> steps {}; std::atomic<double> bpmNow { 120 }; double rate = 48000; int chunk = 0;
-    juce::Random random;
+    juce::String laneText() const; void laneFrom (const juce::String&); static juce::String hex (uint64_t v) { return juce::String::toHexString ((juce::int64) v); }
+    std::array<std::atomic<float>*, dub::kKnobs> knob; std::array<std::atomic<float>*, dub::kMoves> move; std::atomic<float>*seq, *free, *on, *hits, *dark, *thin;
+    std::array<std::atomic<uint64_t>, dub::kMoves> steps {}; std::array<std::atomic<float>, dub::kSteps> horn {}; std::atomic<double> bpmNow { 120 };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DubProcessor)
 };

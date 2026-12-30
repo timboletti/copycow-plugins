@@ -1,64 +1,85 @@
-COPYCOW DUB-BULL 1.0.1
+COPYCOW DUB-BULL 1.1.0
 Charge and repeat
 
 INSTALLIEREN
-"CC DUB-BULL 1.0.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC DUB-BULL 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 DUB-BULL steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT
-Ein Dub-Echo zum Spielen: zwei grosse Regler, drei Schalter und ein kleiner Sequencer,
-der die Schalter im Takt fuer dich umlegt.
+Ein Dub-Echo zum Spielen: TIME, REPEAT und HORNS, dazu ein kleiner Sequencer, der HORNS im Takt fuer dich dreht.
 Bleibt die Maus kurz auf einem Regler, Taster oder im Display stehen, erscheint ein Hinweis.
 
 ECHO
-HORNS      Mitte ist aus. Links wird das Echo dunkel und schwer, rechts duenn und zischelig.
-           Je weiter, desto lauter und laenger, ganz am Rand hoert es nicht mehr auf
 TIME       von 1/64 bis zu einem Takt. Beim Drehen jault der Ton wie auf Band. Loslassen:
            schwingt nach und rastet auf dem naechsten Notenwert ein
-DIRT       jede Wiederholung kommt schmutziger zurueck
-FREE       TIME bleibt genau dort, wo du loslaesst, auch neben dem Takt
-
-MOVES
-THROW      wirft, was gerade spielt, ins Echo. Geht auch, wenn HORNS in der Mitte steht
-OLE        das trockene Signal ist weg, nur das Echo bleibt stehen
-STAMPEDE   das Echo wird mit jedem Schlag doppelt so schnell, bis zum Achtfachen
-           Kurz klicken kippt den Schalter um. Laenger halten: federt beim Loslassen zurueck
-Schritte   klicken oder durchmalen. Ein roter Schritt legt den Schalter im Takt um,
-           solange der Song laeuft
-SEQ        Sequencer an und aus
-BARS       die 16 Schritte dauern 1, 2 oder 4 Takte
-CLEAR      leert alle drei Reihen
-
-FARM
-MOO        schickt die Echos durch eine Kuhkehle, das Maul geht einmal je Echo auf
-CHEW       zerkaut die Echos in Triolen
-TAIL       wedelt sie nach links und rechts
+REPEAT     wie lange jedes Echo klingt. Ganz rechts hoert es nicht mehr auf
+HORNS      die Farbe. Links dunkel und schwer, rechts duenn und zischelig, Mitte neutral
+DARK, THIN solange du drueckst, zieht das Echo innerhalb eines Schlags hinueber und kommt wieder zurueck
+ALWAYS     alles bekommt ein Echo
+HITS       nur was auf einem Hit im Sequencer spielt. DARK, THIN und Drehen an TIME oeffnen es immer
 
 MOOD
-DRUNK      die Echos torkeln hinter dem Takt her und eiern
-STONED     dumpf, spaet, der Ton sackt langsam ab
-SPACED OUT springt auf die andere Seite und verschmiert zur Wolke
+DIRT       jede Wiederholung kommt schmutziger zurueck
+MOO        schickt die Echos durch eine Kuhkehle, das Maul geht einmal je Echo auf
+DRUNK      das Echo torkelt, eiert, sackt ab und haengt hinterher
+SPACED OUT verschmiert zur Wolke und wandert nach links und rechts
+
+HORNS SEQUENCER
+Ein Schritt ist ein Sechzehntel, 16 Schritte sind ein Takt. Er laeuft, solange der Song laeuft.
+Schritt    anklicken setzt einen Hit, hochziehen macht ihn duenn, runterziehen dunkel, noch ein Klick
+           loescht ihn. Flach nimmt er die Farbe von HORNS. Quer ziehen malt
+Laenge     den gelben Griff oben am Ende ziehen, 1 bis 64 Schritte. Ungerade Laengen wandern
+           gegen den Takt
+BARS       zeigt Takt 1 bis 4. Gibt es ihn noch nicht, kommt er als Kopie des letzten dazu
+GLIDE      wie rund HORNS zu einem Hit faehrt. Links springt er
+DECAY      wie lange ein Hit bleibt. Bei HITS auch, wie lange das Echo offen ist
+STAMPEDE   auf roten Schritten wird das Echo mit jedem Schlag doppelt so schnell, bis zum
+           Achtfachen. Die Streifen zeigen das Tempo
+SEQ        Sequencer an und aus
+CLEAR      leert beide Reihen
 
 LUCK UND OUT
 RANDOM     neuer Sound, Schritte inklusive
+MIX        links nur dein Sound, Mitte beides voll, rechts nur das Echo, fuer einen Return
+LEVEL      wie laut das Echo ist
 ON         Effekt an und aus
+MIX und LEVEL bleiben beim Wechseln der Presets stehen.
+
+MILK-SHAKE
+MOD unten rechts klappt die Schublade auf: acht Modulatoren, die Regler fuer dich bewegen.
+MAP anklicken, dann den Regler, der sich bewegen soll, und DEPTH aufdrehen.
+GRID zeigt alle Ziele in einer Tabelle, auch LENGTH. Ein gemalter Hit gewinnt immer.
 
 IM DISPLAY
 Quer ziehen dreht HORNS, hoch und runter TIME, beides zugleich geht auch.
 Jeder Umriss ist ein Echo und leuchtet genau dann, wenn man es hoert.
 BULL links unten schickt den Bullen weg, dann steht dort ein Balken je Echo.
-Das schmale Fenster daneben zeigt den Pegel des Echos, links und rechts.
 Presets: < und > blaettern, Klick auf den Namen oeffnet die Liste.
+Die zwei gebogenen Pfeile hinter dem Namen machen die letzte Aenderung rueckgaengig oder
+wieder gueltig, bis zu 100 Schritte.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Das Leiern hoert man in den Echos
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
+
+PROJEKTE AUS 1.0
+Sie laden weiter und klingen sehr aehnlich, nicht ganz gleich. FREE, OLE, CHEW, TAIL und STONED
+haben keinen Regler mehr, spielen dort aber weiter. CLEAR nimmt auch alte OLE-Schritte weg.
 
 UPDATES
-Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
-Ein Klick darauf zeigt die Neuerungen. DUB-BULL schaut hoechstens einmal am Tag nach,
-Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+Links neben der COPYCOW-Plakette sitzt eine kleine Lampe. Dunkel heisst, alles ist aktuell.
+Leuchtet sie rot, gibt es eine neuere Version, und ein Klick zeigt, was neu ist. DUB-BULL schaut
+hoechstens einmal am Tag nach und installiert nichts selbst. Rechtsklick auf die Plakette schaltet das ab.
 
 LIZENZEN
 JUCE 8 (juce.com), VT323 (SIL Open Font License)

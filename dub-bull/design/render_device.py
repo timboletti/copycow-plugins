@@ -145,7 +145,7 @@ red=(.62,.006,.008,1)
 def glow(s): return P(Base_Color=(.8,.02,.012,1),Roughness=.12,Coat_Weight=1.0,Emission_Color=(1,.012,.006,1),Emission_Strength=s)
 M={'paint':mat('paint',fell if LOOK=='fell' else wood if cfg.get('wood') else paint),'alu':mat('alu',brushed),'leder':mat('leder',leder),'leder2':mat('leder2',lambda nt,p:leder(nt,p,1.9)),'garn':mat('garn',P(Base_Color=(.86,.74,.52,1),Roughness=.75)),'plak':mat('plak',lambda nt,p:(brushed(nt,p),sv(p,Anisotropic=0.0))),'spun':mat('spun',spun((.15,.15,.165,1),.17)),'silver':mat('silver',spun((.82,.81,.79,1),.2)),
  'black':mat('black',P(Base_Color=(.018,.018,.02,1),Metallic=.3,Roughness=.38)),'chrome':mat('chrome',P(Base_Color=(.86,.86,.87,1),Metallic=1.0,Roughness=.09)),
- 'steel':mat('steel',P(Base_Color=(.5,.5,.5,1),Metallic=1.0,Roughness=.28)),'dark':mat('dark',P(Base_Color=(.004,.004,.004,1),Roughness=.7)),
+ 'steel':mat('steel',P(Base_Color=(.5,.5,.5,1),Metallic=1.0,Roughness=.28)),'ivory':mat('ivory',P(Base_Color=(.80,.70,.47,1),Roughness=.32,Coat_Weight=.5)),'dark':mat('dark',P(Base_Color=(.004,.004,.004,1),Roughness=.7)),
  'glass':mat('glass',P(Base_Color=(.003,.003,.006,1),Roughness=.1,Specular_IOR_Level=.18)),
  'red':mat('red',P(Base_Color=red,Roughness=.14,Coat_Weight=1.0)),'redon':mat('redon',glow(.22)),
  'led':mat('led',P(Base_Color=(.16,.004,.004,1),Roughness=.12,Coat_Weight=1.0)),'ledon':mat('ledon',glow(.42)),
@@ -259,6 +259,12 @@ for x,y,*q in cfg.get('toggles',[]):   # 3. Wert: Groesse
     lathe(x,y,R([(.265,.02),(.265,.10),(.235,.125),(.16,.125)]),'chrome',6,zp,ang=20)
     lathe(x,y,R([(.165,.1),(.165,.19),(.15,.205),(.115,.205),(.105,.12),(.004,.11)]),'chrome',96,zp)
     o=lathe(x,y,R([(.05,.05),(.06,.2),(.085,.5),(.092,.58),(.085,.64),(.06,.675),(.03,.69),(.003,.694)]),'chrome',64,zp+.02,ang=80); o.rotation_euler=(math.radians(34 if ON != bool(cfg.get('hoch')) else -34),0,0)   # hoch: bei b zeigt der Hebel nach oben
+for s in cfg.get('slims',[]):   # flaches Display auf einer Platte, schmaler Rand
+    rect(s[0]-6,s[1]-6,s[2]+12,s[3]+12,8,[(0,zp-.01)]+arc(0,zp+.012,.022)+[(.04,zp+.034),(.052,zp+.02),(.058,zp-.01)],'black',cap=False); rect(s[0]-1,s[1]-1,s[2]+2,s[3]+2,3,[(0,zp+.002),(.001,zp+.003)],'glass')
+for x,y,r,c in cfg.get('pushes',[]):   # runder Druckknopf auf der Platte. c: black oder ivory
+    k=r/40; R=lambda L:[(a*k,b*k) for a,b in L]
+    lathe(x,y,R([(.46,0),(.46,.05),(.44,.075),(.40,.08),(.375,.06),(.37,0)]),'chrome',96,zp)
+    lathe(x,y,R([(.355,0),(.355,.17),(.345,.215),(.315,.245),(.25,.262),(.12,.27),(.004,.272)]),c,96,zp,ang=80)
 for x,y,w,h,q in cfg.get('pads',[]):   # Schritt-Tasten, bei b leuchten alle. q: 0 schwarz, 1 grau
     d=-.02 if state=='b' else 0
     rect(x,y,w,h,4,[(0,zp-.01),(0,zp+.012),(.012,zp+.018),(.02,zp+.012)],'dark'); rect(x+2,y+2,w-4,h-4,4,[(0,zp)]+arc(0,zp+.055+d,.028),'redon' if state=='b' else 'padg' if q else 'pads')
