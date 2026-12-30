@@ -180,7 +180,7 @@ dt{font-weight:600}dd{margin:0}
  .klappe summary{padding:22px 44px;flex-wrap:wrap}.klappe summary .hv{width:auto}.klappe summary .hand{order:3;width:100%}.klappe .innen{padding:6px 26px 40px}.leiste .bald{width:72px;height:58px}.leiste .lupe img{height:58px}.leiste b{font-size:23px}.leiste{gap:14px;padding-right:14px}.leiste p{font-size:16px}.teile{columns:1}.tier .leder{min-height:0}
  .schirm{border-width:10px;font-size:22px}
 }
-@media(max-width:430px){.schiene nav a:nth-child(2){display:none}}
+@media(max-width:430px){.schiene }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
 /* Ko-fi: Taster vor dem Fuß, kleiner Lederzettel nach dem Download */
@@ -258,3 +258,21 @@ dt{font-weight:600}dd{margin:0}
 .stall{align-items:start}
 .einzel{padding-bottom:36px}
 .echtbild img{width:100%;border-radius:9px}
+
+/* Startseite: Download-Liste */
+.liste{padding-top:20px;padding-bottom:70px;scroll-margin-top:0}.liste .platte{padding:54px 48px 44px}.liste .platte>p{margin:0 0 20px}
+.liste table{width:100%;border-collapse:collapse;font-size:17px;line-height:1.3}
+.liste thead th{padding:0 16px 0 0;font-weight:400;font-size:21px;text-align:left}
+.liste tbody tr{border-top:1px solid #0003}.liste tbody .k{border:0}.liste .k th{padding:24px 0 10px;text-align:left}.liste .k .kat{margin:0;font-size:21px}
+.liste td,.liste .name{padding:7px 16px 7px 0;text-align:left;vertical-align:middle}.liste .name{font-weight:600;white-space:nowrap}.liste .name a{text-decoration:none}.liste .name a:hover{text-decoration:underline}
+.liste .v{font-variant-numeric:tabular-nums}.liste .m,.liste .w{width:128px;padding-right:0}
+.liste .dl,.liste .nein{display:flex;flex-direction:column;justify-content:center;align-items:center;width:112px;min-height:44px;font-size:16px;line-height:1.15;text-align:center}
+.liste .dl{border-radius:8px;background:linear-gradient(#34323a,#131217);box-shadow:inset 0 1px 0 #fff4,1px 2px 4px #0007;color:#f6ecd0;font-weight:600;text-decoration:none}
+.liste .dl:hover,.liste .dl:active{background:linear-gradient(#d8301c,#8e1206)}.liste .dl small{font-size:13px;font-weight:400}.liste .nein{color:#2c2c2c}
+@media(max-width:720px){
+ nav a[href$="#install"],nav a[href$="#herd"]{display:none}
+ .liste .platte{padding:46px 20px 30px}.liste table,.liste tbody{display:block}.liste thead{display:none}
+ .liste tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:8px;align-items:center;padding:10px 0}.liste tbody .k{display:block;padding:0}
+ .liste td,.liste .name{padding:0}.liste .name{grid-area:1/1}.liste .art{grid-area:2/1;font-size:15px}.liste .v{grid-area:3/1;font-size:15px}
+ .liste .m,.liste .w{width:auto;grid-row:1/4}.liste .m{grid-column:2}.liste .w{grid-column:3}.liste .dl,.liste .nein{width:72px;font-size:14px}.liste .name{font-size:16px;white-space:normal}
+}
