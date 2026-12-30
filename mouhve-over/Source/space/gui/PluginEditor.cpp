@@ -29,8 +29,8 @@ SpaceDuckEditor::SpaceDuckEditor (SpaceDuckProcessor& p)
     addKnob (ids::release, "Release", "How fast your track comes back. Short pumps, long stays smooth", { 472, row1 }, large, 2, 0);
     addKnob (ids::lowCut, "Low Cut", "Everything below this stays untouched. All the way left is off", { 672, row1 }, medium, 3, 0);
     addKnob (ids::highCut, "High Cut", "Everything above this stays untouched. All the way right is off", { 840, row1 }, medium, 4, 0);
-    addKnob (ids::mix, "Mix", "Left is your track untouched, right is fully ducked", { 368, row2 }, small, 0, 1);
-    addKnob (ids::output, "Output", "Loudness at the very end. Double-click sets it back to 0", { 520, row2 }, small, 1, 1);
+    addKnob (ids::mix, "Mix", "Left is your track untouched, right is fully ducked", { 368, row2 }, tiny, 0, 1);
+    addKnob (ids::output, "Output", "Loudness at the very end. Double-click sets it back to 0", { 520, row2 }, tiny, 1, 1);
     addToggle (ids::protect, "Protect", "Up: a range you pick never ducks, like a voice. Drag the pink range in the display", { 136, row2 }, 1);
     addToggle (ids::autoGain, "Auto Gain", "Up: slowly makes up for the loudness you lose, up to 6 dB", { 672, row2 }, 1);
 
