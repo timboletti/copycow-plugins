@@ -87,7 +87,7 @@ public:
         return x + (y - x) * wetNow;
     }
 private:
-    typedef double Pair __attribute__ ((vector_size (16))); struct State { Pair a {}, b {}; };
+    struct State { Pair a {}, b {}; };
     double fs = 96000, wet = 0, wetNow = 0, wetGoal = 0, amount = 0, character = 0, phase = 0, ringStep = 0, a1 = 0, a2 = 0, stages = 2, hold = 1, levels = 128, clock = 1, delay = 100, delayNow = 0, feedback = 0, damp = 0.5, glide = 0.0008, dcStep = 0.0005; int type = -1, write = 0, every = 1, count = 0, reach = 33, spareTime = 0; bool sample = true, started = false, fresh = false;
     std::array<State, 33> ap; std::array<std::array<cow::Svf, 3>, 2> bp; cow::Coef form[3]; std::array<double, 2> held {}; std::array<std::vector<float>, 2> line; std::array<cow::Lowpass1, 2> loop, dcz;
 };
