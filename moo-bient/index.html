@@ -59,9 +59,8 @@ header{transition:opacity .9s}
 #invb .su,.day #invb .mo{display:block}#invb .mo,.day #invb .su{display:none}
 .zen #invb{opacity:0;pointer-events:none}.tv #invb{left:calc(2vw + 48px);top:2vh}
 #stage{touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#play .row{grid-template-columns:104px 1fr;min-height:41px}#play .row button.nm{text-align:left;font-weight:500;min-height:44px}
-#play .md{grid-template-columns:repeat(5,auto);justify-content:space-between;gap:2px}#play .md button{min-height:44px;font-size:15px;color:var(--soft);box-shadow:none}#play .md [aria-checked=true]{color:var(--ink);box-shadow:inset 0 -2px var(--ink)}
-#play .co{grid-template-columns:104px 44px 1fr 44px}#play .co button{min-height:44px;font-size:22px}#sw{display:flex;justify-content:center;gap:6px}#sw i{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}
+#play .row{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:50px}#play .nm{text-align:left;min-height:50px}#play .ch{display:block;padding:9px 0 0}#play .cap{display:flex;gap:9px;align-items:baseline}#play .md{display:flex;justify-content:space-between;gap:2px}#play .md button{min-height:44px;font-size:15px;color:var(--soft)}#play .md [aria-checked=true]{color:var(--ink);box-shadow:inset 0 -2px var(--ink);font-weight:500}
+#play .co{grid-template-columns:minmax(0,1fr) 44px auto 44px;gap:4px}#play .co button{min-height:44px;font-size:22px}#sw{display:flex;justify-content:center;gap:6px}#sw i{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}
 #cowb svg{width:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #cowb .no{display:none}#cowb[aria-checked=false] .no{display:block}#cowb[aria-checked=false] .hd{opacity:.5}
 .zen #cowb{opacity:0;pointer-events:none}.tv #cowb{left:2vw;top:2vh}
@@ -101,6 +100,7 @@ header{transition:opacity .9s}
 #tabs [aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--ink)}
 .rows{height:270px;overflow-y:auto;margin-bottom:max(14px,env(safe-area-inset-bottom))}
 .rows[hidden]{display:none}
+#play{-webkit-mask:linear-gradient(#000 calc(100% - 26px),#0003);mask:linear-gradient(#000 calc(100% - 26px),#0003)}
 .row{display:grid;align-items:center;gap:12px;min-height:45px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 #sound .row{grid-template-columns:44px 92px 1fr}
@@ -139,11 +139,11 @@ select{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);ba
   <button id="info-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   <h2 id="info-t">Music from your pasture</h2>
   <p>MOO-BIENT plays itself. Time, place, height and weather choose the notes, and the way you hold the phone bends them. By night it is darker and slower than by day.</p>
-  <dl><dt>Tap the moon</dt><dd>a new tune</dd><dt>Poke a mountain</dt><dd>a new arp, bass or drone, the rest stays</dd><dt data-a="The circle">The calf</dt><dd>brings a second one and doubles the arp</dd><dt data-a="The triangle">Pink cow</dt><dd>lifts the arp, always in key</dd><dt data-a="The square">The bull</dt><dd data-a="plays a soft chord, a different one each time">moos, a different harmony each time</dd><dt>Cow head, top left</dt><dd>sends the cows away. What stays is made of plain shapes, and it does the same things</dd><dt>Sun or moon, top left</dt><dd>swaps day and night, in the picture and in the music</dd><dt>Swipe the sky</dt><dd>mixes new colours. Swipe back and the old ones return</dd><dt>Play</dt><dd>five ways to play the arp and the bass, a build-up, swing and three moods. Tap a name to reset it</dd><dt>Shake</dt><dd>a new tune, with bells</dd><dt>Turn around</dt><dd>the key walks round the circle of fifths</dd><dt>Lean</dt><dd>darker or brighter mood</dd><dt>Tip sideways</dt><dd>open or rich chords</dd><dt>Upside down</dt><dd>the melody runs backwards</dd><dt>Face down</dt><dd>sleep: only drones and sub</dd></dl>
+  <dl><dt>Tap the moon</dt><dd>a new tune</dd><dt data-a="Poke the picture">Poke a mountain</dt><dd>a new arp, bass or drone, the rest stays</dd><dt data-a="The bars">The calf</dt><dd>brings a second one and doubles the arp</dd><dt data-a="The stair">Pink cow</dt><dd>lifts the arp, always in key</dd><dt data-a="The split disc">The bull</dt><dd data-a="plays a soft chord, a different one each time">moos, a different harmony each time</dd><dt>Cow head, top left</dt><dd>sends the cows away and leaves strips of colour sliding against each other. The strips are the drones, the thin lines the arp, the heavy layers below the bass. The sliced moon shows its real phase</dd><dt>Sun or moon, top left</dt><dd>swaps day and night, in the picture and in the music</dd><dt>Swipe the sky</dt><dd>mixes new colours. Swipe back and the old ones return</dd><dt>Play</dt><dd>a mood for the whole piece, five kinds of melody, and knobs for the build-up, notes, swing, echo and two strange states. Tap a name to reset it</dd><dt>Shake</dt><dd>a new tune, with bells</dd><dt>Turn around</dt><dd>the key walks round the circle of fifths</dd><dt>Lean</dt><dd>darker or brighter mood</dd><dt>Tip sideways</dt><dd>open or rich chords</dd><dt>Upside down</dt><dd>the melody runs backwards</dd><dt>Face down</dt><dd>sleep: only drones and sub</dd></dl>
   <p>The picture is the music: the tall mountains at the back are the arp, the slope from the right is the drones, the one from the left the bass, and their height is the volume. Shooting stars are the stardust, more of them under a clear sky or in snow, the aurora is the weather.</p>
   <p>The colour of the moon is the key. Neighbouring keys have neighbouring colours. The little star shows north.</p>
   <p>For the weather your position, rounded to about a kilometre, goes to Open-Meteo. Nothing else leaves the phone.</p>
-  <p>The TV button at the top right opens the big view. In Chrome on a computer it plays straight on a Chromecast. On a phone, mirror the screen afterwards: AirPlay on an iPhone, Cast or Smart View on Android. You can also open this page with #tv at the end in the browser of a TV; OK starts, the arrows call <span data-a="the shapes">the cows</span>.</p>
+  <p>The TV button at the top right opens the big view. In Chrome on a computer it plays straight on a Chromecast. On a phone, mirror the screen afterwards: AirPlay on an iPhone, Cast or Smart View on Android. You can also open this page with #tv at the end in the browser of a TV; OK starts, the arrows call <span data-a="the loose pieces">the cows</span>.</p>
   <p>Published by <a href="../index.html">Copycow</a>. <a href="../imprint.html">Imprint</a>, <a href="../privacy.html">privacy</a>.</p>
 </dialog>
 <section id="panel">
@@ -205,7 +205,7 @@ const PROG=[[0,3,5,4],[0,5,3,0],[0,2,5,3],[0,4,3,5],[0,3,0,5],[0,5,2,4]];
 // night stays between phrygian and dorian, day between mixolydian and lydian
 const MODES=[{name:'phrygian',sc:[0,1,3,5,7,8,10],fix:{4:3}},{name:'minor',sc:[0,2,3,5,7,8,10],fix:{}},{name:'dorian',sc:[0,2,3,5,7,9,10],fix:{5:6}},
   {name:'mixolydian',sc:[0,2,4,5,7,9,10],fix:{2:0}},{name:'major',sc:[0,2,4,5,7,9,11],fix:{}},{name:'lydian',sc:[0,2,4,6,7,9,11],fix:{3:1}}];
-const mood=()=>{const s=S.sun,home=s>.42?4.6:s>.06?4:s>-.2?2:1,low=s>.06?3:0,high=s>.06?5:s>-.2?3:2;return MODES[Math.round(clamp(home+S.tiltY*2,low,high))]};
+const mood=()=>{if(fx.mood)return MODES[MOOD().m];const s=S.sun,home=s>.42?4.6:s>.06?4:s>-.2?2:1,low=s>.06?3:0,high=s>.06?5:s>-.2?3:2;return MODES[Math.round(clamp(home+S.tiltY*2,low,high))]};
 const day=()=>clamp((S.sun+.15)/.55);
 const KEYS=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 // the place gives the home key; about half the new tunes wander to a neighbour
@@ -214,8 +214,11 @@ const wander=()=>shuffle?[0,0,0,0,7,5,3,9,10][hash('key'+shuffle)%9]:0;
 const rootOf=()=>41+(hash(S.cell)+wander()+S.sector*7)%12;
 const vary={arp:0,sub:0,drone:0};let inv=false,pal=0;try{inv=localStorage.moobientInv==='1';pal=+localStorage.moobientPal||0}catch{}
 // PLAY: the same names as in the plugin. At these values the music is exactly what the pasture makes of it
-const PLAY={sunrise:['Sunrise',.5,'left only drones and bass, right wide awake'],busy:['Busy',.5,'fewer or more notes'],swing:['Swing',0,'every second step comes late'],spaced:['Spaced out',.5,'how long the echoes live'],drunk:['Drunk',0,'timing and tuning stagger'],stoned:['Stoned',0,'duller, and it wobbles like a tired tape']},WAYS=['Classic','Rolling','Answer','Hypno','Wild'];
-const fx={way:0};for(const k in PLAY)fx[k]=PLAY[k][1];
+const PLAY={sunrise:['Sunrise',.5,'only drones, or all awake'],busy:['Busy',.5,'fewer notes or more notes'],swing:['Swing',0,'straight, or with a limp'],spaced:['Spaced out',.5,'echoes: short, or endless'],drunk:['Drunk',0,'notes stagger and slip out of tune'],stoned:['Stoned',0,'muffled, like a wobbly old tape']},WAYS=['Classic','Rolling','Answer','Hypno','Wild'];
+const fx={way:0,mood:0};
+// a mood fixes the scale and bends tempo, chords, density and light. Auto leaves all that to the pasture
+const MOODS=[['Auto','time, weather and your hand decide'],['Happy','major, light on its feet',{m:4,bpm:1.18,dens:.09,light:1.45,len:.85,prog:[[0,3,4,0],[0,4,5,3],[0,3,0,4]]}],['Fun','quick, short and bouncy',{m:3,bpm:1.55,dens:.2,light:1.8,len:.42,prog:[[0,6,3,0],[0,3,0,3],[0,3,6,3]]}],['Dreamy','floating, long and wide',{m:5,bpm:.86,dens:.03,light:1.05,len:1.9,prog:[[0,1,0,1],[0,1,5,1],[0,4,1,0]]}],['Calm','slow, few notes, soft',{m:3,bpm:.72,dens:-.1,light:.75,len:1.5,prog:[[0,3,0,3],[0,3,5,3]]}],['Sad','minor and falling',{m:1,bpm:.76,dens:-.05,light:.62,len:1.35,prog:[[0,6,5,4],[0,5,3,4],[0,3,0,4]]}],['Eerie','dark, something is out there',{m:0,bpm:.7,dens:-.07,light:.42,len:1.6,prog:[[0,1,0,1],[0,1,6,0]]}]],MOOD=()=>MOODS[fx.mood][2];
+const WAYNOTE=['loose and airy, the original','keeps running, small steps','one half asks, the other answers','few notes that circle','big leaps, anything goes'];for(const k in PLAY)fx[k]=PLAY[k][1];
 const dawn=()=>Math.max(0,fx.sunrise*2-1),dim=()=>Math.max(0,1-fx.sunrise*2);
 let herdOn=true;try{herdOn=localStorage.moobientCows!=='0'}catch{}
 // bass lines as [step of 32, degree above the root of the chord]
@@ -226,7 +229,8 @@ function wayTune(w,r,b){const pk=(q,a)=>a[q()*a.length|0],n=w===3?pk(r,[5,7,7,9,
   const B=[[0,0,6,0,12,0,16,0,22,pk(b,[0,4]),28,0],[0,0,8,pk(b,[0,4]),16,pk(b,[4,2]),28,0],[0,0,10,0,20,pk(b,[0,4])],[0,0,pk(b,[6,10]),pk(b,[4,7]),18,pk(b,[2,4,7]),26,pk(b,[0,4])]][w-1],bass=[];for(let i=0;i<B.length;i+=2)bass.push([B[i],B[i+1]]);
   return{bass,bars:n,steps:on.map((o,i)=>({p:o?r()*.19:.42+r()*.9,g:g[i],i:Math.min(5,g[i]>>1),o:0,v:(i%4?.5:.8)+r()*.2}))}}
 const degOf=(st,pool)=>st.g??pool[st.i]+st.o;
-function makeTune(){const base=S.cell+'|'+doy()+'|'+shuffle+(food?'|'+food.seed:''),die=n=>rng(hash(base+'|'+n+vary[n])),r=die('arp'),d=die('drone'),n=[8,12,14,16][r()*4|0];
+function makeTune(){const t=makeTune_();if(fx.mood){const a=MOOD().prog;t.prog=a[hash(S.cell+shuffle+vary.drone+'mood')%a.length]}return t}
+function makeTune_(){const base=S.cell+'|'+doy()+'|'+shuffle+(food?'|'+food.seed:''),die=n=>rng(hash(base+'|'+n+vary[n])),r=die('arp'),d=die('drone'),n=[8,12,14,16][r()*4|0];
   if(fx.way)return{prog:PROG[d()*PROG.length|0],...wayTune(fx.way,r,die('sub'))};
   return{prog:PROG[d()*PROG.length|0],bass:BASS[vary.sub?1+(hash(base)+vary.sub*3)%7:0],bars:n,steps:Array.from({length:n},()=>({p:r(),i:r()*6|0,o:r()<.22?7:0,v:.5+r()*.5}))}}
 
@@ -282,7 +286,7 @@ class Engine{
   }
   sub(t,len,up=0){const f=this.note(this.deg+up,-1),e=this.env(this.group(this.b.sub,'sub'),t,Math.min(.9,len*.25),.5,Math.min(2.2,.6+len*.4),len*.45);const lo=f<41?f*2:f;this.osc('sine',lo,t,t+len+3,e);
     const h=this.c.createGain();h.gain.value=.16;h.connect(e);this.osc('triangle',lo*2,t,t+len+3,h);this.see(t,'sub')}
-  pluck(t,f,v,bend=0){if(fx.drunk)f*=2**((this.r()-.5)*fx.drunk*.05);const back=flipped(),cold=1-clamp((S.temp+2)/24+.4*taste('warm')-.3*taste('wide')),e=this.env(this.arpG,t,back?.3:.014,v*.28,back?.35:1.1+cold*1.2),end=t+3;
+  pluck(t,f,v,bend=0){if(fx.drunk)f*=2**((this.r()-.5)*fx.drunk*.05);const back=flipped(),cold=1-clamp((S.temp+2)/24+.4*taste('warm')-.3*taste('wide')),e=this.env(this.arpG,t,back?.3:.014,v*.28,back?.35:(1.1+cold*1.2)*(MOOD()?.len||1)),end=t+3+(fx.mood?2:0);
     const o=this.osc(cold>.5?'sine':'triangle',f,t,end,e),m=this.c.createGain();
     if(back){m.gain.setValueAtTime(.5,t);m.gain.exponentialRampToValueAtTime(f*(.2+cold),t+.3)}else{m.gain.setValueAtTime(f*(.2+cold*1.3),t);m.gain.exponentialRampToValueAtTime(.5,t+.28)}
     m.connect(o.frequency);const o2=this.osc('sine',f*(cold>.5?3:2),t,end,m);
@@ -316,13 +320,13 @@ class Engine{
     for(const d of[-6,5]){const o=this.osc('sawtooth',f,t,t+len+.1,e,d);o.frequency.setValueAtTime(f*.93,t);o.frequency.linearRampToValueAtTime(f,t+.4);o.frequency.setValueAtTime(f,t+len*.72);o.frequency.linearRampToValueAtTime(f*.94,t+len)}
     this.see(t,'moo')}
   run(until){const c=this.c;if(this.t<c.currentTime)this.t=c.currentTime+.06;while(this.t<until){
-      const t=this.t,night=asleep(),bpm=(48+9*day()+S.move*46+8*taste('dense'))*(night?.72:1),e8=30/bpm,wet=S.sky;
+      const t=this.t,night=asleep(),bpm=(48+9*day()+S.move*46+8*taste('dense'))*(night?.72:1)*(MOOD()?.bpm||1),e8=30/bpm,wet=S.sky;
       if(this.step>=this.next){const len=[24,32,32,40][this.r()*4|0];this.from=this.step;this.next=this.step+len;this.chord(t,e8*len);
         // now and then the herd answers a new chord: mostly one cow, sometimes all three in turn
         if(!night&&mix.cow.on&&this.r()<.5)this.herdMoo(.55,t+e8*(4+(this.r()*8|0)))}
       const k=this.step-this.from;
       const line=this.tune.bass,b=line.findIndex(q=>q[0]===k%32);if(b>=0&&this.next-this.step>=5)this.sub(t,e8*Math.min(15,(line[b+1]?.[0]??32)-line[b][0]-1,this.next-this.step-1),line[b][1]);
-      const n=this.tune.bars,st=this.tune.steps[flipped()?n-1-this.step%n:this.step%n],dens=.2+.13*day()+S.move*.62+.22*taste('dense')+(fx.busy-.5)*(fx.busy<.5?.42:1.1)+dawn()*.18;
+      const n=this.tune.bars,st=this.tune.steps[flipped()?n-1-this.step%n:this.step%n],dens=.2+.13*day()+S.move*.62+.22*taste('dense')+(fx.busy-.5)*(fx.busy<.5?.42:1.1)+dawn()*.18+(MOOD()?.dens||0);
       if(!night){
         if(st.p<dens){const pool=S.tiltX<-.3?[0,4,7,11,4,7]:S.tiltX>.3?[0,2,6,8,4,9]:[0,2,4,7,6,9],o=S.height>1500?2:1;const P=cowFx.pit;const ta=t+(this.step&1?e8*fx.swing*.62:0)+this.r()*(.012+fx.drunk*.11);this.pluck(ta,this.note(this.deg+degOf(st,pool)+P,o),st.v,P);this.see(ta,'arp',st.i/6);
           if(cowFx.dbl){const s2=this.tune.steps[(this.step*3+1)%n];this.pluck(t+e8/2,this.note(this.deg+(s2.g??pool[s2.i])+P,o),st.v*.7,P);this.see(t+e8/2,'arp',s2.i/6)}}
@@ -336,7 +340,7 @@ class Engine{
       this.wp+=e8*(.1+g*.25);const sw=clamp(.5+.36*Math.sin(this.wp)+.2*Math.sin(this.wp*.41+1)),wf=170*2**(sw*(2.6+g*1.9));
       this.wf.frequency.setTargetAtTime(wf,t,.8);this.wg.gain.setTargetAtTime((.03+g*.95)*(.6+gust*.4)*Math.min(1.3,(500/wf)**.45),t,.6);
       this.rg.gain.setTargetAtTime(rain*.03,t,1.5);
-      this.dlp.frequency.setTargetAtTime(clamp((420+1100*clamp(S.sun+.35))*dark*(1+.35*Math.sin(this.step*(.05+g*.12)))*(1+(night?0:S.tiltY*.7))*(1+dawn()*1.1)*(1-dim()*.45),150,3200),t,.9);
+      this.dlp.frequency.setTargetAtTime(clamp((420+1100*clamp(S.sun+.35))*dark*(1+.35*Math.sin(this.step*(.05+g*.12)))*(1+(night?0:S.tiltY*.7))*(1+dawn()*1.1)*(1-dim()*.45)*(MOOD()?.light||1),150,3200),t,.9);
       const h=clamp(clamp(Math.log10(Math.max(1,S.height))/3.6)*.75+(wet==='Fog'?.25:0)+.35*taste('wide'));this.big.gain.setTargetAtTime(.15+h*.75,t,2);this.small.gain.setTargetAtTime(.8-h*.55,t,2);
       if(k===0&&Math.abs(e8*1.5-(this.echo||0))>.08){const tc=this.echo?6:.01;this.echo=e8*1.5;for(const d of[this.d1,this.d2])d.delayTime.setTargetAtTime(this.echo,t,tc)} // rarely and slowly: a moving echo time scratches
       this.arpPan.pan.setTargetAtTime(clamp(S.tiltX,-1,1)*.8,t,.8);
@@ -461,12 +465,7 @@ function drawFeed(){for(const k in FEED){const v=val(k),on=!byHand[k]&&live[k]!=
 for(const t of['sound','play','feed'])$('t-'+t).onclick=()=>{for(const o of['sound','play','feed']){$(o).hidden=o!==t;$('t-'+o).setAttribute('aria-selected',o===t)}};
 
 // cow hide: clean shapes, cut like paper
-// without cows: circles, half moons, triangles, squares and bars, cut out just as clean
-function cuts(){const N=400,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),r=rng(hash(S.cell+'cuts'+shuffle)),pts=[];g.translate(N/2,N/2);g.scale(N/2,N/2);let k=r()*5|0;const turn=(r()*4|0)*Math.PI/4;
-  for(const R of[.36,.25,.22,.15,.13,.09,.08])for(let t=0;t<80;t++){const a=r()*6.283,d=Math.sqrt(r())*(R>.3?.5:.92),X=Math.cos(a)*d,Y=Math.sin(a)*d;if(pts.every(q=>Math.hypot(q[0]-X,q[1]-Y)>(q[2]+R)*1.12+.05)){pts.push([X,Y,R]);g.save();g.translate(X,Y);g.rotate(turn+(r()*4|0)*Math.PI/2);g.beginPath();
-    switch(k++%5){case 0:g.arc(0,0,R*.92,0,7);break;case 1:for(let i=0;i<3;i++)g.lineTo(Math.cos(i*2.0944)*R*1.08,Math.sin(i*2.0944)*R*1.08);break;case 2:g.arc(0,-R*.4,R,0,Math.PI);break;case 3:g.rect(-R*.72,-R*.72,R*1.44,R*1.44);break;default:for(const y of[-.62,-.12,.38])g.rect(-R*.85,y*R,R*1.7,R*.25)}
-    g.fill();g.restore();break}}return c}
-function hide(){if(!herdOn)return cuts();const N=400,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),r=rng(hash(S.cell+'hide'+shuffle)),G=16,lat=Float32Array.from({length:G*G},r);
+function hide(){const N=400,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),r=rng(hash(S.cell+'hide'+shuffle)),G=16,lat=Float32Array.from({length:G*G},r);
   const no=(L,n,u,v)=>{const i=Math.floor(u),j=Math.floor(v);let a=u-i,b=v-j;a=a*a*(3-2*a);b=b*b*(3-2*b);const q=(p,o)=>L[((o%n+n)%n)*n+(p%n+n)%n];return lerp(lerp(q(i,j),q(i+1,j),a),lerp(q(i,j+1),q(i+1,j+1),a),b)};
   // patches placed by hand rule: one large, two middle, some small, each a cluster of soft lobes, never touching
   const pts=[];for(const R of[.4,.29,.25,.17,.14,.11,.09])for(let t=0;t<60;t++){const a=r()*6.283,d=Math.sqrt(r())*(R>.35?.6:.98),X=Math.cos(a)*d,Y=Math.sin(a)*d;if(pts.every(q=>Math.hypot(q.X-X,q.Y-Y)>(q.R+R)*1.22+.05)){
@@ -487,7 +486,7 @@ let msg='',msgT=0;const tell=m=>{msg=m;clearTimeout(msgT);msgT=setTimeout(()=>ms
 function setCows(v,quietly){herdOn=v;$('cowb').setAttribute('aria-checked',v);if(!guest)try{localStorage.moobientCows=v?'1':'0'}catch{}
   for(const e of document.querySelectorAll('[data-a]')){e.dataset.c??=e.textContent;e.textContent=v?e.dataset.c:e.dataset.a}
   document.querySelector('#on-cow+b').textContent=v?'Cows':'Shapes';$('on-cow').setAttribute('aria-label',(v?'Cows':'Shapes')+' on');$('vol-cow').setAttribute('aria-label',(v?'Cows':'Shapes')+' volume');$('cow').setAttribute('aria-label',v?'Make a cow moo':'Play a shape');
-  if(!quietly){reskin();tell(v?'the cows are back':'only shapes now')}}
+  swatches();if(!quietly){tell(v?'the cows are back':'no cows, just strips')}}
 $('cowb').onclick=e=>{e.stopPropagation();setCows(!herdOn)};
 const call=async i=>{if(!playing)await start();if(!still&&!trick[i])trick[i]=1.5;
   if(i===0){cowFx.dbl=!cowFx.dbl;tell(cowFx.dbl?'arp doubled':'arp single',0)}
@@ -499,16 +498,19 @@ let sw0=null,swiped=0;$('stage').addEventListener('pointerdown',e=>{sw0=e.isPrim
 $('stage').addEventListener('pointerup',e=>{if(!sw0)return;const dx=e.clientX-sw0[0],dy=e.clientY-sw0[1];sw0=null;if(Math.abs(dx)>46&&Math.abs(dx)>Math.abs(dy)*1.8){swiped=performance.now();setPal(pal+(dx<0?1:-1))}});
 function setInv(v,quietly){inv=v;$('invb').setAttribute('aria-pressed',v);if(!guest)try{localStorage.moobientInv=v?'1':'0'}catch{}if(!quietly)tell(S.sun>-.05?'good night':'good morning')}
 $('invb').onclick=e=>{e.stopPropagation();setInv(!inv)};
-$('play').innerHTML=`<div class="row md" role="radiogroup" aria-label="How arp and bass play">${WAYS.map((w,i)=>`<button role="radio" data-w="${i}">${w}</button>`).join('')}</div>`+Object.entries(PLAY).map(([k,q])=>`<div class="row"><button class="nm" data-r="${k}" title="${q[2]}. Tap to reset">${q[0]}</button><input type="range" id="fx-${k}" aria-label="${q[0]}: ${q[2]}" min="0" max="1" step=".01"></div>`).join('')+'<div class="row co"><b>Colours</b><button data-p="-1" aria-label="Colours before">&lt;</button><div id="sw"></div><button data-p="1" aria-label="Mix new colours">&gt;</button></div>';
-function drawPlay(){for(const k in PLAY){const i=$('fx-'+k);i.value=fx[k];fill(i)}for(const b of document.querySelectorAll('[data-w]'))b.setAttribute('aria-checked',+b.dataset.w===fx.way);swatches()}
+const chips=(id,lb,a,d)=>`<div class="row ch"><div class="cap"><b>${lb}</b><small id="n-${id}"></small></div><div class="md" role="radiogroup" aria-label="${lb}">${a.map((w,i)=>`<button role="radio" data-${d}="${i}">${w}</button>`).join('')}</div></div>`;
+$('play').innerHTML=chips('mood','Mood',MOODS.map(m=>m[0]),'m')+chips('way','Melody',WAYS,'w')+Object.entries(PLAY).map(([k,q])=>`<div class="row"><button class="nm" data-r="${k}" title="Tap to reset"><b>${q[0]}</b><small>${q[2]}</small></button><input type="range" id="fx-${k}" aria-label="${q[0]}: ${q[2]}" min="0" max="1" step=".01"></div>`).join('')+'<div class="row co"><div><b>Colours</b><small>or swipe across the picture</small></div><button data-p="-1" aria-label="Colours before">&lt;</button><div id="sw"></div><button data-p="1" aria-label="Mix new colours">&gt;</button></div>';
+function drawPlay(){for(const k in PLAY){const i=$('fx-'+k);i.value=fx[k];fill(i)}for(const b of document.querySelectorAll('[data-w]'))b.setAttribute('aria-checked',+b.dataset.w===fx.way);for(const b of document.querySelectorAll('[data-m]'))b.setAttribute('aria-checked',+b.dataset.m===fx.mood);$('n-mood').textContent=MOODS[fx.mood][1];$('n-way').textContent=WAYNOTE[fx.way]+', for arp and bass';swatches()}
 const keepPlay=()=>{if(!guest)try{localStorage.moobientPlay=JSON.stringify(fx)}catch{}};
 function setFx(k,v){if((k==='sunrise'||k==='busy'||k==='spaced')&&Math.abs(v-.5)<.03)v=.5;fx[k]=v;fill($('fx-'+k));E?.setPlay();if(k==='sunrise')E?.setMix(.2);keepPlay()}
+function setMood(m){fx.mood=m;drawPlay();tell(m?'mood '+MOODS[m][0].toLowerCase():'the pasture decides');if(E&&playing)E.rearrange(false);keepPlay()}
 function setWay(w){fx.way=w;drawPlay();if(E&&playing){vary.arp|=0;E.only('arp');E.tune=makeTune()}keepPlay()}
 for(const k in PLAY)$('fx-'+k).oninput=e=>setFx(k,+e.target.value);
-$('play').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.w!=null)setWay(+d.w);else if(d.r){setFx(d.r,PLAY[d.r][1]);drawPlay()}else if(d.p)setPal(pal+ +d.p)};
-try{const q=JSON.parse(localStorage.moobientPlay||'null');if(q){for(const k in PLAY)if(q[k]>=0&&q[k]<=1)fx[k]=+q[k];fx.way=WAYS[q.way]?q.way:0}}catch{}
+$('play').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.m!=null)setMood(+d.m);else if(d.w!=null)setWay(+d.w);else if(d.r){setFx(d.r,PLAY[d.r][1]);drawPlay()}else if(d.p)setPal(pal+ +d.p)};
+try{const q=JSON.parse(localStorage.moobientPlay||'null');if(q){for(const k in PLAY)if(q[k]>=0&&q[k]<=1)fx[k]=+q[k];fx.way=WAYS[q.way]?q.way:0;fx.mood=MOODS[q.mood]?q.mood:0}}catch{}
 $('stage').addEventListener('click',e=>{if(performance.now()-swiped<350){swiped=0;e.stopPropagation();e.preventDefault();return}const b=$('stage').getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top;if(!e.detail||e.target.closest('#block,#stop,#fold,#cowb,#tvb,#invb'))return;
   const i=herd.findIndex(c=>c.z>-.15&&Math.hypot(c.x-px,c.y-py)<Math.max(27,cowH*.8));if(i>=0){e.stopPropagation();return call(i)}
+  if(!herdOn){const k=wallAt(px,py);if(k&&k!=='egg'){e.stopPropagation();return poke(k)}if(!k&&py<base){e.stopPropagation();return poke('drone')}return}
   const n=py<base-ridge[clamp(Math.round(px/W*96),0,96)]&&['sub','drone','arp'].find(k=>seen[k]&&ridgeAt(k,px/W)>Math.max(8,base-py));if(n){e.stopPropagation();poke(n)}},true);
 // a poked mountain dips, swings, takes a new shape and gives its instrument a new line
 async function poke(n){if(!playing)await start();vary[n]++;range[n].v-=still?0:{arp:260,sub:190,drone:150}[n];E.only(n);reshape();tell({arp:'new arp',sub:'new bass',drone:'new drones'}[n])}
@@ -543,8 +545,9 @@ function palette(n){if(!n)return{sky:SKY0,rot:0};const r=rng(hash('palette'+n)),
   return{rot:h0-280,sky:SKY0.map((a,k)=>[a[0],...a.slice(1).map((c,i)=>{const[L,x,y]=lab(c),C=Math.hypot(x,y),day=a[0]>.1?18:0;return oklch(L,C*ch,h0+q[i]*fl+day*fl+(r()-.5)*2)})])}}
 let palA=palette(0),palB=palette(pal),palT=1;const turnHue=c=>{const d=lerp(palA.rot,palB.rot,palT);if(!d)return c;const[L,a,b]=lab(c);return oklch(L,Math.hypot(a,b),Math.atan2(b,a)*180/Math.PI+d)};
 function skyCol(s){if(palT>=1)return skyOf(palB.sky,s);const a=skyOf(palA.sky,s),b=skyOf(palB.sky,s);return a.map((c,i)=>mixc(c,b[i],palT))}
-function setPal(n,quietly){if(n===pal&&quietly!==0)return;palA=palB;palB=palette(n);palT=still?1:0;pal=n;swatches();if(!guest)try{localStorage.moobientPal=n}catch{}if(!quietly)tell(n?'new colours':'the first colours')}
-function swatches(){const c=skyOf(palB.sky,S.sun);$('sw').innerHTML=[0,1,2,3,4].map(i=>`<i style="background:${css(c[i])}"></i>`).join('')}
+let palPrev=pal;
+function setPal(n,quietly){if(n===pal&&quietly!==0)return;palPrev=pal;palA=palB;palB=palette(n);palT=still?1:0;pal=n;swatches();if(!guest)try{localStorage.moobientPal=n}catch{}if(!quietly)tell(n?'new colours':'the first colours')}
+function swatches(){const q=paints_(pal)[S.sun>-.04?'day':'night'],c=herdOn?skyOf(palB.sky,S.sun):[q[0],q[1],q[6],q[9],q[16]];$('sw').innerHTML=[0,1,2,3,4].map(i=>`<i style="background:${css(c[i])}"></i>`).join('')}
 // one band of letters runs round the moon, slower than the cows; it fades before each cow, passes under her and comes out behind
 let hills=[],ringA=0,band='',bandA=0,slots=[],slotKey='';
 function wanted(){const key=KEYS[((playing&&E?.key)||rootOf())%12].replace('♯',' sharp').replace('♭',' flat'),m=((playing&&E?.m)||mood()).name;
@@ -659,28 +662,105 @@ function bull(t,m){const w=still?0:Math.sin(t*2.2),w2=still?0:Math.cos(t*2.2),f=
   x.strokeStyle=c;x.lineWidth=3.6;x.fillStyle='#1c0a24';for(const d of[-1,1]){x.save();x.translate(d*15,-7);x.rotate(d*w*.35);x.beginPath();x.moveTo(0,-4);x.quadraticCurveTo(d*12,-9,d*17,0);x.quadraticCurveTo(d*9,6,0,4);x.closePath();x.fill();x.stroke();x.restore()}
   x.beginPath();x.moveTo(-16,-17);x.lineTo(16,-17);x.lineTo(12,14);x.lineTo(-12,14);x.closePath();x.fill();x.stroke();x.beginPath();x.ellipse(0,15+m*2,16,9.5+m*4,0,0,7);x.fill();x.stroke();disc(-6,14,2.3,c);disc(6,14,2.3,c);if(m>.05){x.fillStyle=c;x.beginPath();x.ellipse(0,20+m*2,6,4*m,0,0,7);x.fill()}
   x.strokeStyle='#ffe45c';x.lineWidth=2.8;x.beginPath();x.arc(0,21+m*4,5.5,-.2,3.34);x.stroke();const bl=!still&&((t+2)%5.1)<.12;for(const e of[-7,7])eyeAt(e,-5,4.6,bl)}
-// plain shapes, flat like the mountains: a circle, a triangle, a square, each with a smaller one cut out
-const poly=(n,R,a=0)=>{x.beginPath();for(let i=0;i<n;i++)x.lineTo(Math.cos(a+i*Math.PI*2/n)*R,Math.sin(a+i*Math.PI*2/n)*R);x.closePath()};
-function shape(i,t,m,col){const c=css(turnHue(col||NEON[i])),s=still?0:Math.sin(t*1.7)*.04;x.scale(1+s,1+s);x.lineJoin='round';x.fillStyle=c;x.strokeStyle=DARK;x.lineWidth=11;
-  if(i===0){disc(0,0,92,DARK);disc(0,0,82,c);x.fillStyle=DARK;x.beginPath();x.arc(0,0,46,t*.5,t*.5+Math.PI);x.fill()}
-  else if(i===1){poly(3,118,-Math.PI/2);x.stroke();x.fill();x.fillStyle=DARK;x.save();x.translate(0,4);poly(3,48,Math.PI/2);x.fill();x.restore()}
-  else{x.rotate((still?0:t*.22)+m*.8);x.scale(1+m*.35,1+m*.35);poly(4,118,Math.PI/4);x.stroke();x.fill();x.save();x.rotate(Math.PI/4*(1+m));poly(4,58,Math.PI/4);x.fillStyle=DARK;x.fill();x.restore();if(m>.05)disc(0,0,20*m,'#ffe45c')}}
 let form=herdOn?1:0;
 function flyer(i,a,R,k,m,col,late=0){const p=trick[i]>0?1-trick[i]/1.5:0,e=p*p*(3-2*p),t=T+i*2.7-late,sway=still?0:Math.sin(T*.8+i*2.1),R2=R+sway*3+(p?Math.sin(p*Math.PI)*cowH*.32:0);
-  x.save();x.translate(mx+Math.cos(a)*R2,my+Math.sin(a)*R2);x.rotate(a+Math.PI/2+(still?0:-Math.cos(T*.8+i*2.1)*.1*way)-e*Math.PI*2*way);{const z=k*(1+.12*m)*Math.abs(form*2-1);x.scale(z*(way<0?-1:1),z)}
-  if(form<.5)shape(i,t,m,col);else if(i===2)bull(t,m);else if(i===0)calf(t,col);else sideCow(i,t,m,col);x.restore();
+  x.save();x.translate(mx+Math.cos(a)*R2,my+Math.sin(a)*R2);x.rotate(a+Math.PI/2+(still?0:-Math.cos(T*.8+i*2.1)*.1*way)-e*Math.PI*2*way);x.scale(k*(1+.12*m)*(way<0?-1:1),k*(1+.12*m));
+  if(i===2)bull(t,m);else if(i===0)calf(t,col);else sideCow(i,t,m,col);x.restore();
   if(m>.02){x.strokeStyle=css(INK,m);x.lineWidth=2.4;x.lineCap='round';const d=(way<0?-1:1)*cowH*1.05/R2,mxx=mx+Math.cos(a+d)*(R2+4),myy=my+Math.sin(a+d)*(R2+4),f=a+Math.PI/2*(way<0?-1:1);for(let q=0;q<2;q++){x.beginPath();x.arc(mxx,myy,4+q*5,f-.7,f+.7);x.stroke()}}}
-function cows(){const R=mr+gapR,k=cowH/222;if(!still)for(let i=0;i<3;i++){trick[i]=Math.max(0,trick[i]-dtF);if(playing&&T>nextTrick[i]){trick[i]=1.5;nextTrick[i]=T+16+i*5+Math.random()*9}}way=still?(flipped()?-1:1):lerp(way,flipped()?-1:1,.05);twin=lerp(twin,+cowFx.dbl,.06);rise[1]=lerp(rise[1],cowFx.pit*1.4,.06);upCol=mixc(upCol,UP[cowFx.pit]||UP[0],still?1:.07);
-  form=still?+herdOn:clamp(form+(herdOn?1:-1)*dtF*2.4);if(palT<1)palT=Math.min(1,palT+dtF*1.5);ringA=lerp(ringA,$('app').classList.contains('zen')?.6:1,.04);
+function herdTime(){const zen=$('app').classList.contains('zen');if(!still)for(let i=0;i<3;i++){trick[i]=Math.max(0,trick[i]-dtF);if(playing&&T>nextTrick[i]){trick[i]=1.5;nextTrick[i]=T+16+i*5+Math.random()*9}}way=still?(flipped()?-1:1):lerp(way,flipped()?-1:1,.05);twin=lerp(twin,+cowFx.dbl,.06);rise[1]=lerp(rise[1],cowFx.pit*1.4,.06);upCol=mixc(upCol,UP[cowFx.pit]||UP[0],still?1:.07);
+  if(palT<1)palT=Math.min(1,palT+dtF*1.5);form=still?+herdOn:clamp(form+(herdOn?1:-1)*dtF*2);ringA=lerp(ringA,zen?.6:1,.04);caption()}
+function cows(){const R=mr+gapR,k=cowH/222;
   ring(R);
   for(let i=0;i<3;i++){const a=orbit+i*Math.PI*2/3,m=i===2?Math.sin(clamp(moos[2]/2.5)*Math.PI):0,r=R+rise[i];
     Object.assign(herd[i],{x:mx+Math.cos(a)*r,y:my+Math.sin(a)*r,z:1});
     // doubled: a second calf comes along
     if(i===0&&twin>.02)flyer(0,a-(way<0?-1:1)*(tv?.36:.2),r+cowH*(tv?.1:.6)*twin,k*.86*twin,0,[255,222,74],.9);
     flyer(i,a,r,k,m,i===1?upCol:null)}}
+/* ---------- without cows: strips of colour that slide against each other, and things that get in their way ---------- */
+// families of colour: light ones, strong ones, dark ones. A swipe picks a family and deals the roles anew
+const PAINT=[[['#cfe3ea','#f3c3b4','#ecd27c','#b7c3ee'],['#2c3fc4','#c92a6b','#1d9aa0','#e6632f'],['#35142f','#15161c','#17304f']],
+  [['#ecd6b2','#c9b4e4','#f7b792','#a9cfc0'],['#2a48bd','#e5432c','#8a8b2c','#b03a77'],['#3a1838','#1b1a26','#2b3016']],
+  [['#b9dcc4','#f6e29a','#efabbb','#f2efe0'],['#12724f','#e2472f','#d08a1d','#3667b0'],['#14233f','#5a1a1f','#0f2f28']],
+  [['#f58a7f','#7cc0ee','#f4ead0','#f8bf45'],['#ee5f2b','#c22b45','#1c6f8f','#4fae62'],['#23262e','#3c1526','#123a49']],
+  [['#f2d9c4','#a8c8a0','#f2a56b','#f1e6a6'],['#a8321e','#386641','#d9632a','#5a4a9c'],['#2f1b14','#1d2a22','#101626']],
+  [['#f0a3a0','#eee0b4','#8fbcd9','#efb545'],['#c8301f','#2c5a41','#e9772f','#2f6f9e'],['#4f2620','#17191d','#223a30']]].map(f=>f.map(g=>g.map(hex)));
+const shade=(c,lo,hi)=>{const[L,a,b]=lab(c);return oklch(clamp(L,lo,hi),Math.hypot(a,b)*(L>hi?.72:1),Math.atan2(b,a)*180/Math.PI)};
+const paints=new Map;
+// roles by day and by night. The ground stays light by day and dark by night, so the lettering can always be read
+function paints_(n){if(paints.has(n))return paints.get(n);const r=rng(hash('paint'+n)),f=PAINT[n?(Math.abs(n)+(n<0?2:0))%PAINT.length:0],mixd=a=>{a=[...a];if(n)for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},l=mixd(f[0]),s=mixd(f[1]),d=mixd(f[2]);
+  const day=[l[0],l[1],l[2],l[0],l[3],l[1], s[0],s[1], d[0],d[1], s[2],l[1],s[3],d[0], l[3], l[2], s[0],l[1],s[2],l[3],d[1],l[2]].map((c,i)=>i<6||i===14?shade(c,.77,1):c);
+  const night=[d[0],s[3],d[1],d[2],s[1],d[0], l[0],s[0], d[1],s[2], s[0],l[1],l[2],s[3], d[1], l[2], s[0],l[1],l[3],s[2],l[0],l[2]].map((c,i)=>i<6?shade(c,.14,.4):i===14?shade(c,.1,.27):c);
+  const o={day,night};paints.set(n,o);return o}
+let coat=[];function mixPaint(lit){const a=paints_(palPrev),b=paints_(pal);coat=b.day.map((c,i)=>mixc(mixc(a.night[i],a.day[i],lit),mixc(b.night[i],c,lit),palT))}
+// one composition is a list of numbers, so an old one can flow into a new one
+const NS=9,NC=8;
+function compose(){const at=(k,v)=>rng(hash(S.cell+'strip'+k+shuffle+'/'+v)),r=at('drone',vary.drone),a=at('arp',vary.arp),b=at('sub',vary.sub),m=at('moon',0);
+  // strips: thick ones, thin ones, each with a slope, a step that travels and two blocks that slide along
+  const w=Array.from({length:NS},()=>r()<.38?.16+r()*.2:.55+r()*1.3),sum=w.reduce((p,q)=>p+q);let u=0;const strips=[];
+  w.forEach(v=>{strips.push(u/sum,(r()-.5)*.07,r(),(r()-.5)*.075,r(),.1+r()*.42,r(),.05+r()*.2,(r()<.5?-1:1)*(.006+r()*.02));u+=v});
+  const cut=[];{const c=Array.from({length:NC},()=>.35+m()*1.4),q=c.reduce((p,q)=>p+q);let y=0;for(const v of c){cut.push(y/q,(m()-.5)*2,m());y+=v}}
+  const core=[(m()-.5)*.5,(m()-.5)*.5,.42+m()*.22,(m()-.5)*.4,(m()-.5)*.4,.16+m()*.12];
+  const lines=[];for(let i=0;i<5;i++)lines.push(a()*.09,.35+a()*1.1,a(),(a()-.5)*1.5,.05+a()*.2,a()<.4?a()*.4:0);
+  const left=m()<.5,trouble=[left?.04+r()*.16:.8+r()*.16,.1+r()*.12,(r()-.5)*.5, left?.72+r()*.2:.1+r()*.18,.16+r()*.14,.3+r()*.4,(r()-.5)*1.2, r(),.3+r()*.36];
+  const deep=[];for(let i=0;i<3;i++)deep.push((b()-.5)*.07,b(),.02+b()*.05,b()*6,.75+b()*.6);
+  return{strips,cut,core,lines,trouble,deep}}
+let wall=null,wallTo=null,wallKey='',spots={},runs=[],dyes=[];const tips=Array.from({length:5},()=>[0,0]);
+const hitTip=u=>{if(still)return;const i=Math.min(4,u*5|0);tips[i][1]+=3.2*Math.sqrt(mix.arp.vol);if(runs.length<9)runs.push({i,t:0,d:u*97%1<.5?-1:1,h:.6+.6*mix.arp.vol})};
+// the real moon: 0 new, .5 full
+const phase=()=>((Date.now()/864e5-10962.76)/29.530588%1+1)%1;
+const spot=(k,p)=>(spots[k]??=[]).push(p),wrap=v=>((v%1)+1)%1;
+function mural(lit){const key=[S.cell,shuffle,vary.arp,vary.sub,vary.drone].join();if(key!==wallKey){wallKey=key;wallTo=compose();wall??=structuredClone(wallTo)}for(const k in wall)wall[k].forEach((v,i)=>wall[k][i]=lerp(v,wallTo[k][i],still?1:.05));
+  mixPaint(lit);spots={};const C=coat,{drone:rd,sub:rs,arp:ra}=range,sway=clamp(rd.p/20,-1.4,1.4),bass=clamp(rs.p/16,-1.3,1.3),TT=still?0:T,yT=($('block').offsetTop+$('block').offsetHeight+6)/base,Z=clamp(base/420,.7,2);
+  // the strips lie over each other from top to bottom. Behind the title they stay quiet enough to read
+  const calm=[0,1,2,4,3,5],loud=[6,0,10,2,12,8,1,18,13,4,7,9],turn=hash('t'+shuffle+S.cell)%6;
+  const strata=(dx,alt)=>{for(let i=0;i<NS;i++){const[y,tl,s,st,b1,l1,b2,l2,sp]=wall.strips.slice(i*9,i*9+9),Y=y*base*1.02,go=TT*sp*(1+S.move)+sway*.022*(i%2?1:-1)+dx,quiet=(wall.strips[(i+1)*9]??1)<yT+.12||y<yT;
+      const sx=(wrap(s+go*.7)*1.5-.25)*W,e=px=>i?Y+tl*base*(px/W-.5)+st*base*clamp((px-sx)/(26*Z)+.5):-6,slab=(a,b,k)=>{const n=[a];if(sx-14*Z>a&&sx-14*Z<b)n.push(sx-14*Z);if(sx+14*Z>a&&sx+14*Z<b)n.push(sx+14*Z);n.push(b);x.beginPath();for(const q of n)x.lineTo(q,e(q));x.lineTo(b+k,base+30);x.lineTo(a+k,base+30);x.closePath();x.fill()};
+      const c=q=>{const o=quiet?calm[(i*2+q*3+alt+turn)%6]:loud[(i*5+q*4+alt*3+turn)%12],id=i*9+q+alt*3,g=C[o];return css(dyes[id]=dyes[id]?mixc(dyes[id],g,still?1:.09):g)};
+      x.fillStyle=c(0);slab(-60,W+60,0);x.fillStyle=c(1);{const a=(wrap(b1+go)*1.7-.45)*W;slab(a,a+l1*W,18*Z*(i%2?1:-1))}x.fillStyle=c(2);{const a=(wrap(b2-go*1.6)*1.5-.25)*W;slab(a,a+l2*W,-24*Z)}}};
+  x.save();x.beginPath();x.rect(-2,-2,W+4,base+20);x.clip();strata(0,0);
+  // trouble: whatever lies behind it jumps sideways and comes out in other colours
+  const q=wall.trouble,slow=k=>still?0:Math.sin(T*.07+k)*.05,lens=(p,dx,alt)=>{x.save();x.clip(p);strata(dx,alt);x.restore()};
+  {const X=(q[0]+slow(0)+sway*.01)*W,w=q[1]*W,k=q[2]*base,p=new Path2D;p.moveTo(X-w/2+k*.5,-10);p.lineTo(X+w/2+k*.5,-10);p.lineTo(X+w*.32-k*.5,base+20);p.lineTo(X-w*.62-k*.5,base+20);p.closePath();lens(p,.31,1)}
+  {const R=q[4]*Math.min(W*1.3,base),X=(q[3]+slow(2))*W,Y=Math.max((yT+.1)*base+R*.5,q[5]*base+R*.4),p=new Path2D;p.arc(X,Y,R,q[6],q[6]+Math.PI);p.closePath();lens(p,-.24,2)}
+  // the moon, sliced. Every slice slips on its own, arp notes knock them. By day some slices shoot out as rays
+  {const R=mr*.92,pc=((playing&&E?.key)||rootOf())%12,acc=[16,18,10,12][(pc*7%12)%4],set=[[acc,17,acc===18?16:18,20],[17,acc,14,acc]],k=wall.core,all=new Path2D,f=phase();
+    for(let i=0;i<NC;i++){const[y,amp,o]=wall.cut.slice(i*3,i*3+3),y0=my-R+y*R*2,y1=my-R+(wall.cut[(i+1)*3]??1)*R*2,dx=R*(amp*.2*(still?.8:Math.sin(T*(.09+o*.07)+o*6)+.35)+tips[i%5][0]*.17*(i%2?1:-1)+sway*.02*(i%2?-1:1)),P=set[o<.3?1:0],row=new Path2D,ym=(y0+y1)/2,half=Math.sqrt(Math.max(0,R*R-(ym-my)**2)),ray=lit*(i%2?.2+.5*o:0)*R;
+      const X=mx+dx;x.save();x.beginPath();x.rect(X-R*2.2,y0,R*4.4,y1-y0+.6);x.clip();if(ray>1){x.fillStyle=css(C[P[0]]);const m0=lerp(y0,y1,.22),m1=lerp(y0,y1,.78);x.fillRect(X-half-ray*(o>.5?1:.5),m0,half*2+ray*1.5,m1-m0)}
+      disc(X,my,R,css(C[P[0]]));disc(X+k[0]*R*.6,my+k[1]*R*.6,R*k[2]*1.25*(1+.03*bass),css(C[P[1]]));disc(X+(k[0]*.6+k[3]*.5)*R,my+(k[1]*.6+k[4]*.5)*R,R*(k[2]*.66+.05*pulse),css(C[P[2]]));x.fillStyle=css(C[P[3]]);x.beginPath();x.arc(X+(k[0]*.6+k[3]*.5)*R,my+(k[1]*.6+k[4]*.5)*R,R*(k[2]*.66+.05*pulse),k[3]*6+TT*.03,k[3]*6+TT*.03+Math.PI);x.fill();
+      // tonight's real phase
+      if(lit<.98){const c=Math.cos(f*Math.PI*2),l=f<.5;x.beginPath();x.ellipse(X,my,R+1,R+1,0,-Math.PI/2,Math.PI/2,l);x.ellipse(X,my,Math.abs(c)*R,R+1,0,Math.PI/2,-Math.PI/2,(c>0)===l);x.fillStyle=css(C[14],.5*(1-lit));x.fill()}
+      x.restore();row.rect(X-half,y0,half*2,y1-y0);all.addPath(row)}spot('egg',all)}
+  // arp: five lines. Every note sends a kink along one of them
+  for(let i=0;i<5;i++){const[oy,th,kx,kh,kw,gap_]=wall.lines.slice(i*6,i*6+6),Y=base*(.6+i*.058+oy*.5),t=(1.3+th*3.4)*Z*(.35+.75*ra.h),pts=[[-20,0]],K=[[wrap(kx+TT*.008*(i%2?1:-1))*W,kh*15*Z*(1+tips[i][0]*.5),kw*W*.4+8]];for(const n of runs)if(n.i===i){const u=n.d>0?n.t:1-n.t;K.push([u*1.2*W-W*.1,-n.h*34*Z*Math.sin(Math.PI*Math.min(1,n.t*1.1)),12*Z])}
+    K.sort((p,q)=>p[0]-q[0]);let last=-20;for(const[X,h,w]of K){const a=Math.max(last,X-w);pts.push([a,0],[Math.max(a,X-w*.15),h],[Math.max(a,X+w*.25),h*.92]);last=Math.max(a,X+w*.8);pts.push([last,0])}pts.push([W+20,0]);
+    x.beginPath();for(const[X,h]of pts)x.lineTo(X,Y+h);x.strokeStyle=css(C[[13,20,16,8,18][i]]);x.lineWidth=t;x.lineJoin='miter';x.lineCap='butt';if(gap_>.05)x.setLineDash([W*gap_,W*.03+t]),x.lineDashOffset=-TT*6*(i%2?1:-1);x.stroke();x.setLineDash([]);const h=new Path2D;h.rect(0,Y-11,W,22);spot('arp',h)}
+  // bass: three heavy layers rolling sideways, each with one hard cut
+  for(let i=0;i<3;i++){const[tl,s,am,ph,kk]=wall.deep.slice(i*5,i*5+5),Y=base*(1-[.21,.125,.06][i]*(.45+.7*rs.h))-bass*base*.016*(3-i)/2,sx=(wrap(s+TT*.007*(i%2?-1:1))*1.3-.15)*W,p=new Path2D;p.moveTo(-10,base+30);for(let j=0;j<=48;j++){const X=-10+j/48*(W+20);p.lineTo(X,Y+tl*base*(X/W-.5)+am*base*(1+bass*.4)*Math.sin(X/W*4.4*kk+ph+TT*.13*(i%2?-1:1))+base*.028*clamp((X-sx)/(9*Z)+.5))}p.lineTo(W+10,base+30);p.closePath();x.fillStyle=css(C[9+i]);x.fill(p);if(!i)spot('sub',p)}
+  // one more intruder cuts through the front and moves the bass aside
+  {const X=wrap(q[7]+TT*.004)*W*1.3-W*.15,p=new Path2D,h=q[8]*base*.5;p.moveTo(X,base+20);p.lineTo(X+h*.36,base-h*.55);p.lineTo(X+h*.36+9*Z,base-h*.55);p.lineTo(X+22*Z,base+20);p.closePath();x.fillStyle=css(C[20]);x.fill(p)}
+  // stardust: short dashes that shoot past
+  shoots=shoots.filter(n=>{n.t+=dtF/1.3;if(n.t>=1)return false;const e=1-(1-n.t)**2,z=Math.sin(Math.PI*n.t),l=(26+70*n.y)*Z*z,h=(1.6+3*(n.x*7%1))*Z,X=n.x*W+n.d*W*.34*e,Y=lerp(yT+.04,.72,(n.y*2.3)%1)*base;x.fillStyle=css(C[[20,13,16,8][n.x*40&3]]);x.beginPath();x.moveTo(X,Y);x.lineTo(X+n.d*l,Y);x.lineTo(X+n.d*(l-h*2),Y+h);x.lineTo(X-n.d*h*2,Y+h);x.fill();return true});
+  scraps();x.restore();
+  // the ground: one more cut edge
+  x.fillStyle=css(C[14]);x.beginPath();x.moveTo(-4,base-3);x.lineTo(W*.62+sway*6,base-3);x.lineTo(W*.62+16+sway*6,base+3);x.lineTo(W+4,base+3);x.lineTo(W+4,H+4);x.lineTo(-4,H+4);x.fill();
+  x.globalAlpha*=.45;x.fillStyle=paper;x.fillRect(0,0,W,base+3);x.globalAlpha/=.45;
+  runs=runs.filter(n=>(n.t+=dtF/1.7)<1);for(const n of tips){n[1]+=(-70*n[0]-4.5*n[1])*Math.min(dtF,.04);n[0]+=n[1]*Math.min(dtF,.04)}}
+// three loose pieces travel along the strips in place of the herd. They do what the cows do
+function scraps(){const yt=$('block').offsetTop+$('block').offsetHeight+cowH*.8,yb=base*.8,z=cowH*(tv?.6:.66),C=coat;
+  const go=i=>{const t=still?i*9:T*.045+i*4.1;return[W*(.5+.41*Math.sin(t*(1.2+i*.27)+i*2.2)),lerp(yt,yb,.5+.48*Math.sin(t*.31+i*2.1))]};
+  const piece=(i,X,Y,s)=>{const p=trick[i]>0?1-trick[i]/1.5:0,e=p*p*(3-2*p),m=i===2?Math.sin(clamp(moos[2]/2.5)*Math.PI):0,slip=(still?0:Math.sin(T*.6+i))*.12+Math.sin(p*Math.PI)*.9;x.save();x.translate(X,Y);x.rotate(-.06+i*.05);s*=1+m*.5;x.scale(s,s);
+    // each is cut into layers that slip sideways: bars, a stair and a split disc
+    if(i===0)[[-.95,-.42,1.5,.26,17],[-.55,-.1,1.7,.2,8],[-1.1,.16,1.2,.3,16]].forEach(([a,b,w,h,c],n)=>{x.fillStyle=css(C[c]);x.beginPath();const d=slip*(n-1);x.moveTo(a+d,b);x.lineTo(a+w+d,b);x.lineTo(a+w+d-.16,b+h);x.lineTo(a+d-.16,b+h);x.fill()});
+    else if(i===1){const h=cowFx.pit/9;for(let n=0;n<4;n++){x.fillStyle=css(C[[18,9,11,cowFx.pit?16:13][n]]);const y=.55-n*(.3+h*.22),w=1.05+(n%2)*.35,d=slip*(n-1.5)*.6+(n-1.5)*.34;x.beginPath();x.moveTo(-w/2+d,y);x.lineTo(w/2+d,y);x.lineTo(w/2+d-.14,y-.27-h*.2);x.lineTo(-w/2+d+.06,y-.27-h*.2);x.fill()}}
+    else for(let n=0;n<4;n++){x.save();x.beginPath();x.rect(-3,-.9+n*.45,6,.46);x.clip();disc((n%2?1:-1)*(.1+slip*.6+m*.35),0,.9,css(C[n%2?13:19]));x.restore()}
+    x.restore()};
+  for(let i=0;i<3;i++){const[X,Y]=go(i);Object.assign(herd[i],{x:X,y:Y,z:1});if(i===0&&twin>.02)piece(0,X+z*1.2*twin,Y+z*1.1*twin,z*.8*twin);piece(i,X,Y,z)}}
+// what lies under the finger, front to back
+function wallAt(px,py){front.save();front.setTransform(1,0,0,1,0,0);let k=null;for(const n of['sub','egg','arp'])if((spots[n]||[]).some(p=>front.isPointInPath(p,px,py))){k=n;break}front.restore();return k}
+let line_='';function caption(){const w=herdOn?'':msg||(playing?'':`tap the ${S.sun>0?'sun':'moon'}`),t=w||'music from your pasture';if(t===line_)return;line_=t;document.querySelector('header p').textContent=t}
 function draw(ms){const dt=Math.min(.1,(ms-last)/1000);if(dt<(still?.25:.03)){return requestAnimationFrame(draw)}last=ms;dtF=dt;if(!still)T+=dt;
   readFeed(.06);
-  if(E)while(E.fx.length&&E.fx[0].t<=E.c.currentTime){const f=E.fx.shift(),on=playing&&mix;if(f.type==='space'){if(on.space?.on)shoots.length<5&&!still&&shoots.push({x:.08+f.x*.84,y:.05+((f.x*7.3)%1)*.42,t:0,d:f.x<.5?-1:1})}else if(f.type==='sub'){sub=1;push('sub',75)}else if(f.type==='arp'){pulse=1;push('arp',62);}else if(f.type==='chord'){chord=1;push('drone',52)}else if(f.type==='flash')flash=1;else if(f.type==='moo')moos[2]=2.5}
+  if(E)while(E.fx.length&&E.fx[0].t<=E.c.currentTime){const f=E.fx.shift(),on=playing&&mix;if(f.type==='space'){if(on.space?.on)shoots.length<5&&!still&&shoots.push({x:.08+f.x*.84,y:.05+((f.x*7.3)%1)*.42,t:0,d:f.x<.5?-1:1})}else if(f.type==='sub'){sub=1;push('sub',75)}else if(f.type==='arp'){pulse=1;push('arp',62);hitTip(f.x);}else if(f.type==='chord'){chord=1;push('drone',52)}else if(f.type==='flash')flash=1;else if(f.type==='moo')moos[2]=2.5}
   if(E&&E.fx.length>1)E.fx.sort((a,b)=>a.t-b.t);
   sub*=Math.exp(-dt*.45);chord*=Math.exp(-dt*.12);pulse*=Math.exp(-dt*3.5);flash*=Math.exp(-dt*3);for(let i=0;i<3;i++)moos[i]=Math.max(0,moos[i]-dt);if(!still)orbit+=dt*(playing?.07+.12*S.move:.04)*way;
   flip=still?+flipped():lerp(flip,+flipped(),.07);dusk=lerp(dusk,+asleep(),.05);
@@ -693,6 +773,9 @@ function draw(ms){const dt=Math.min(.1,(ms-last)/1000);if(dt<(still?.25:.03)){re
   let land=land0;accent=acc;
   // drones: the lower sky takes on the colour of the harmony and lets go again
   if(mix.drone.on&&playing)B=mixc(B,lit>.5?CREAM:tone,(.05+(lit>.5?.4:.2)*chord)*mix.drone.vol);
+  herdTime();
+  for(const n in range){const q=range[n],d=Math.min(dt,.04);q.v+=(-q.k*q.p-q.c*q.v)*d;q.p+=q.v*d;q.h=lerp(q.h,mix[n].on&&!(asleep()&&n==='arp')?.62+.55*mix[n].vol*(n==='arp'?1-dim()*.6:1):.45,.06)}
+  if(form>0){
   // the sky moves slowly, so it is painted on its own layer every other frame
   if(bTick++%2===0){x=behind;x.setTransform(D,0,0,D,0,0);
   const g=x.createLinearGradient(0,0,0,base);g.addColorStop(0,css(A));g.addColorStop(1,css(B));x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle=paper;x.fillRect(0,0,W,base+8);
@@ -709,7 +792,6 @@ function draw(ms){const dt=Math.min(.1,(ms-last)/1000);if(dt<(still?.25:.03)){re
     for(let i=0;i<4;i++){const t=i*Math.PI/2-Math.PI/2,l=i%2?L*.62:L;x[i?'lineTo':'moveTo'](Math.cos(t)*l,Math.sin(t)*l);const m=t+Math.PI/4,n=t+Math.PI/2,l2=i%2?L:L*.62;x.quadraticCurveTo(Math.cos(m)*w*.4,Math.sin(m)*w*.4,Math.cos(n)*l2,Math.sin(n)*l2)}x.fill();x.restore()}
   const up=clamp((Math.log10(Math.max(1,S.height))-1.7)/1.9);
   // three ranges, one per instrument: arp far away and tall, drones in the middle, sub in front. Their height is the volume
-  for(const n in range){const q=range[n],d=Math.min(dt,.04);q.v+=(-q.k*q.p-q.c*q.v)*d;q.p+=q.v*d;q.h=lerp(q.h,mix[n].on&&!(asleep()&&n==='arp')?.62+.55*mix[n].vol:.45,.06)}
   const room=Math.max(30,Math.min(stageH*.38,base-my-mr*.2)),rise1=.62+.38*up,{drone:rd,sub:rs,arp:ra}=range;
   if(!lands)reshape();for(const n in lands)lands[n].forEach((q,i)=>q.forEach((v,j)=>q[j]=lerp(v,goal[n][i][j],still?1:.025)));
   // whatever the volumes: the tallest arp peak always looks out over the slopes in front of it
@@ -717,15 +799,16 @@ function draw(ms){const dt=Math.min(.1,(ms-last)/1000);if(dt<(still?.25:.03)){re
   const cA=apart(hDrone,B),cD=apart(hSub,cA),cS=apart(mixc(hArp,mixc(land0,CREAM,lit),.2),cD);hills=[B,cA,cD,cS];
   layer('arp',aArp,ra.p,css(cA));layer('drone',room*rise1*.74*rd.h,rd.p,css(cD));layer('sub',room*rise1*.63*rs.h,rs.p,css(cS));
   // cows and letters circle on our side, so they pass in front of the mountains
-  cows();
+  cows()}
+  if(form<1){x.globalAlpha=1-form;mural(lit);x.globalAlpha=1}
   // weather, reduced to lines, dots and bands
   if(['Rain','Storm','Snow'].includes(S.sky)){const sn=S.sky==='Snow',wd=S.wind/40;x.fillStyle=css(INK,.7);x.strokeStyle=css(INK,.28);x.lineWidth=1;x.beginPath();for(const f of flakes){f[1]+=still?0:dt*f[2]*(sn?.07:.8);f[0]+=still?0:dt*wd*(sn?.1:.14);if(f[1]>1)f[1]=0;f[0]%=1;const px=f[0]*W,py=f[1]*base;x.moveTo(px,py);if(sn)x.arc(px,py,f[2]*1.6,0,7);else x.lineTo(px-wd*7,py-34*f[2])}sn?x.fill():x.stroke()}
   if(S.sky==='Fog')for(let i=0;i<4;i++){x.fillStyle=css(B,.34);x.fillRect(0,base*(.5+i*.13)+Math.sin(T*.12+i)*8,W,base*.07)}
   if(flash>.03){x.fillStyle=css(INK,flash*.3);x.fillRect(0,0,W,H)}
   // the ground closes the picture
-  horizon();trace();
+  if(form>.5){horizon();trace();
   if(mix.sub.on&&playing)land=mixc(land,tone,.2*sub*mix.sub.vol); // sub: the ground takes colour
-  x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fillStyle=css(apart(land,hills[3],.12));x.fill();
+  x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fillStyle=css(apart(land,hills[3],.12));x.fill()}
   if(dusk>.01){x.fillStyle=`rgba(0,0,0,${dusk})`;x.fillRect(0,0,W,H)}
   requestAnimationFrame(draw)}
 /* ---------- television ---------- */
@@ -748,7 +831,7 @@ $('tvb').onclick=async e=>{e.stopPropagation();if(far){try{far.terminate()}catch
 function fromPhone(m){let d;try{d=JSON.parse(m)}catch{return}
   for(const k in d.feed)if(k in FEED){hand[k]=d.feed[k];byHand[k]=k!=='time'||Math.abs(d.feed.time-now())>.1}
   if(typeof d.inv==='boolean'&&d.inv!==inv)setInv(d.inv);if(Number.isInteger(d.pal)&&d.pal!==pal)setPal(d.pal);
-  if(d.fx&&JSON.stringify(d.fx)!==JSON.stringify(fx)){const w=fx.way;for(const k in PLAY)fx[k]=clamp(+d.fx[k]||0);fx.way=WAYS[d.fx.way]?d.fx.way:0;E?.setPlay();if(fx.way!==w)setWay(fx.way);drawPlay()}
+  if(d.fx&&JSON.stringify(d.fx)!==JSON.stringify(fx)){const w=fx.way,m=fx.mood;for(const k in PLAY)fx[k]=clamp(+d.fx[k]||0);fx.way=WAYS[d.fx.way]?d.fx.way:0;E?.setPlay();if(fx.way!==w)setWay(fx.way);if(MOODS[d.fx.mood]&&d.fx.mood!==m)setMood(d.fx.mood);drawPlay()}
   if(typeof d.herdOn==='boolean'&&d.herdOn!==herdOn)setCows(d.herdOn);const cell=S.cell;readFeed();for(const k in mix)if(d.mix?.[k])Object.assign(mix[k],{on:!!d.mix[k].on,vol:clamp(+d.mix[k].vol||0)});E?.setMix();
   if(d.cow.dbl!==cowFx.dbl||d.cow.pit!==cowFx.pit){Object.assign(cowFx,{dbl:!!d.cow.dbl,pit:+d.cow.pit||0});tell(cowFx.pit?'arp '+STEPS[cowFx.pit]:cowFx.dbl?'arp doubled':'arp single')}
   const tune=(d.shuffle|0)!==shuffle||cell!==S.cell;shuffle=d.shuffle|0;for(const n in vary)if(vary[n]!==(d.vary[n]|0)){vary[n]=d.vary[n]|0;if(!tune&&E&&playing){range[n].v-=still?0:{arp:260,sub:190,drone:150}[n];E.only(n);reshape()}}
@@ -761,9 +844,9 @@ const rx=navigator.presentation?.receiver;if(rx){guest=true;const take=c=>{c.onm
 if(rx||location.hash==='#tv')tvView(true);
 // the arrows and OK of a TV remote, or a keyboard
 addEventListener('keydown',e=>{if(!tv||e.metaKey||e.ctrlKey)return;const k={Enter:()=>$('moon').onclick(),ArrowLeft:()=>call(0),ArrowRight:()=>call(1),ArrowUp:()=>call(2),ArrowDown:()=>poke(['arp','drone','sub'][Math.random()*3|0]),Escape:()=>document.fullscreenElement||guest||leave()}[e.key];if(k){e.preventDefault();stir();k()}},true);
-setCows(herdOn,true);setInv(inv,true);readFeed();drawPlay();size();drawFeed();ui();requestAnimationFrame(draw);
+setInv(inv,true);readFeed();setCows(herdOn,true);drawPlay();size();drawFeed();ui();requestAnimationFrame(draw);
 setInterval(()=>{const c=S.cell;readFeed(0);if(!$('feed').hidden)drawFeed();if(!playing)ui();if(c!==S.cell)newTune()},1000);
-window.__moo={fx,setFx,setWay,setPal,setInv,makeTune,palette,skyOf,lab,gap,get pal(){return pal},get inv(){return inv},get herdOn(){return herdOn},call,get tv(){return tv},get far(){return far},cowFx,vary,mix,get playing(){return playing},S,live,get E(){return E},get food(){return food},get shuffle(){return shuffle},get wake(){return wake?'lock':vid&&!vid.paused?'video':'none'}};
+window.__moo={setMood,wallAt,mood,get spots(){return spots},fx,setFx,setWay,setPal,setInv,makeTune,palette,skyOf,lab,gap,get pal(){return pal},get inv(){return inv},get herdOn(){return herdOn},call,get tv(){return tv},get far(){return far},cowFx,vary,mix,get playing(){return playing},S,live,get E(){return E},get food(){return food},get shuffle(){return shuffle},get wake(){return wake?'lock':vid&&!vid.paused?'video':'none'}};
 }
 </script>
 </body>
