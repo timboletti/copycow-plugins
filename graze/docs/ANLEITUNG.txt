@@ -1,13 +1,13 @@
-COPYCOW GRAZE 2.4.0
+COPYCOW GRAZE 3.0.0
 Let the beat wander
 
-GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber eine Weide mit 64 Feldern, und jedes
-Feld hat sein eigenes Pattern. In den vier Ecken stehen Genres, die du selbst waehlst.
+GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber ein Land mit 64 bepflanzten Feldern, und
+jedes Feld hat sein eigenes Pattern. In den vier Ecken stehen Genres, die du selbst waehlst.
 Der Beat kommt als MIDI heraus und auf Wunsch auch ueber eingebaute 808- und 909-Klaenge.
 
 
 INSTALLIEREN
-"CC GRAZE 2.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC GRAZE 3.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-Instrument-Spur anlegen,
@@ -37,19 +37,20 @@ DIE TR-8S SPIELEN
 
 
 ALLE REGLER BEDIENEN
-Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stellt
+Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Nach einem Klick auf einen
+Regler gehen auch Pfeil hoch und runter, mit Umschalt feiner. Der Regler leuchtet dann rot. Doppelklick stellt
 zurueck. Der Wert steht beim Drehen im Display. Bleibt die Maus kurz stehen, erscheint
 ein Hinweis, was man hoert.
 
 
 PLATTE DRUMS: DIE ELF SPUREN
-HITS, grosse Regler
+HITS
 KICK, SNARE, LO TOM, MID TOM, HI TOM, RIM, CLAP, CL HAT, OP HAT, CRASH, RIDE
-  Wie viel die Spur spielt. Links nichts, Mitte wie auf der Weide zu sehen, rechts viel.
+  Wie viel die Spur spielt. Links nichts, Mitte wie auf dem Feld angebaut, rechts viel.
   Die Reihenfolge ist die der Fader an der TR-8S. CRASH kommt nur alle vier Takte.
   Im EUCLID-Modus: wie viele Schlaege gleichmaessig verteilt werden, z. B. 5/16.
-LEVEL, kleine Regler
-  Lautstaerke der Spur. Mitte ist normal, ganz links aus, ganz rechts +6 dB. Die MIDI-Noten
+LEVEL, die kleinen Schieber im Display neben 808 und 909
+  Lautstaerke der Spur, nach links und rechts ziehen. Mitte ist normal, ganz links aus, ganz rechts +6 dB. Die MIDI-Noten
   werden mit leiser und lauter, das wirkt also auch auf dein Drum Rack und die TR-8S.
   Bleibt bei Presetwechsel und RANDOM so, wie du es gestellt hast.
 LED ueber jedem Regler
@@ -87,9 +88,9 @@ DRUNK
   stolpern doppelt. Die Kuh schwankt, mit WANDER auch ihr Weg.
 STONED
   Der Beat schleppt und vergisst Schlaege, in jeder Runde andere. Die Kick auf der Eins und
-  feste Schritte bleiben immer. Vergessene Schlaege sind im Pattern gestrichelt.
+  feste Schritte bleiben immer. Vergessene Schlaege sind im Pattern welk.
 SPACED OUT
-  Leise Echos fallen drei und sechs Schritte spaeter in die Luecken, im Pattern tuerkis.
+  Leise Echos fallen drei und sechs Schritte spaeter in die Luecken, im Pattern blasse Pflanzen.
   Ab und zu springt der Beat fuer einen Schlag auf ein weit entferntes Feld.
 Dieselbe Stelle im Song klingt trotz allem immer gleich.
 
@@ -107,37 +108,36 @@ ON
   Schaltet GRAZE aus und an.
 
 
-DISPLAY: DIE WEIDE
+DISPLAY: DAS LAND
+Jedes Genre hat seine eigene Pflanze: TECHNO Rotkohl, HOUSE Tulpen, ELECTRO Spargel, TRAP Chili,
+GARAGE Radieschen, JUNGLE Farn, BREAKS Mais, HIPHOP Gras, DUB Pilze, DISCO Pusteblumen, AFRO
+Hirse, DEMBOW Ananas, CUMBIA Kaffee, SAMBA Strelitzien, BOSSA Palmen, 2ND LINE Lilien.
 Kuh ziehen
-  Jedes der 64 Felder ist ein eigenes Pattern. Oben sind sie sparsam, unten voll.
-  Der Beat wechselt auf dem naechsten Schlag: Das leuchtende Feld spielt gerade, das duenn
-  umrandete kommt als naechstes.
+  Jedes der 64 Felder ist ein eigenes Pattern. Hinten sind sie sparsam, vorn voll. Der Beat
+  wechselt auf dem naechsten Schlag. Das hell umrandete Feld spielt gerade.
 Genre in einer Ecke anklicken
-  Waehlt eins von 16: TECHNO, HOUSE, ELECTRO, TRAP, GARAGE, JUNGLE, BREAKS, HIPHOP, DUB,
-  DISCO, AFRO, DEMBOW, CUMBIA, SAMBA, BOSSA, 2ND LINE. Laesst sich automatisieren.
-Dunklere Felder in der Mitte
+  Waehlt eins von 16. Laesst sich automatisieren.
+Felder mit zweierlei Pflanzen
   Grenzland. Dort bringt jede Spur ihr eigenes Genre mit, zum Beispiel die Kick aus TECHNO
   und die Hats aus BREAKS. Oben im Display steht, was gerade zusammenkommt.
-Die Punkte in den Feldern
-  Gelb Kick, rosa Snare und Clap, tuerkis Hats, darunter Toms und Rim.
-Was die Kuh zeigt
-  Sie frisst im Stehen und laeuft, wenn der Beat wandert. Mit DRUNK schwankt sie, mit
-  STONED fallen ihr die Augen zu, mit SPACED OUT kreisen Sterne um sie.
-  Bei jeder Kick geht das Maul auf. Der Ring unter ihr ist pink, solange WANDER an ist.
-KUHKOPF / HEUSTAPEL
-  Zwei kleine Symbole unter der Weide. Kuhkopf: die Kuh grast. Heustapel: keine Tiere, auf jedem Feld
-  stehen Heustapel. Gelb Kick, rosa Snare, Clap, Rim und Toms, tuerkis Hats und Ride. Je
-  hoeher, desto mehr wird dort gespielt. Statt der Kuh ziehst du eine Raute. Der Klang
-  bleibt gleich.
+Was die Kuh macht
+  Sie frisst das Feld ab, auf dem sie steht. Ist sie weg, waechst es nach. Mit DRUNK schwankt
+  sie, mit STONED fallen ihr die Augen zu, mit SPACED OUT kreisen Sterne um sie.
+COW
+  Schalter unter dem Land. Aus: keine Kuh, ein Punkt zeigt den Ort. Der Klang bleibt gleich.
 Gestrichelter Kreis und Linie
   Nur bei WANDER: der Auslauf der Kuh und ihr Weg in den naechsten vier Takten.
 Im EUCLID-Modus
   Elf Ringe, einer je Spur, aussen die Kick. Die Genres haben hier keine Wirkung.
   Kuh nach rechts: Die Spuren verdrehen sich gegeneinander, die Kick bleibt.
-  Kuh nach unten: Toms, Rim, Hats und Ride werden kuerzer und laufen gegeneinander.
+  Kuh nach vorn: Toms, Rim, Hats und Ride werden kuerzer und laufen gegeneinander.
 
 
 DISPLAY: DAS PATTERN
+Rechts waechst das Feld, das gerade spielt, in gross. Jede Trommel ist eine Pflanze: Kick
+Kartoffel, Snare Mohn, Toms Kuerbis, Rim Moehre, Clap Gaensebluemchen, Closed Hat Gras, Open Hat
+Schilf, Crash Sonnenblume, Ride Weizen. Je groesser, desto lauter. Kleine Keime zeigen, wo etwas
+dazukommt, wenn du HITS aufdrehst.
 Schritt kurz anklicken
   Fest an, fest aus, wieder automatisch. Feste Schritte haben einen gelben Rahmen.
 Zeile nach links oder rechts ziehen
@@ -160,6 +160,11 @@ Wie laut die eingebauten Drums sind. Pink ganz oben heisst sehr laut, dann ein p
 zurueckdrehen. Bei MIDI und TR-8S zeigt es, wie stark die Noten sind.
 
 
+GEBOGENE PFEILE GANZ RECHTS OBEN
+UNDO und REDO. Ein Preset oder ein RANDOM ist ein Schritt, auch feste Schritte im Pattern und
+die Platine kommen mit zurueck. Hell heisst, es geht etwas. Bis zu 100 Schritte.
+
+
 PRESETS
 Presetname anklicken oeffnet die Liste, < und > blaettern. Ein * am Namen heisst, du
 hast etwas veraendert. 14 verschieden grosse Gruppen: TECHNO, HOUSE, ELECTRO, GARAGE,
@@ -168,7 +173,7 @@ Das erste Wort sagt, wie es klingt:
   NAKED reduziert, STEADY ausgewogen, ROLLING treibend, SHAKY viele Hats, RINGING viel
   Ride, WOODEN Toms und Rim, LAZY viel Swing, LIMPING krumme Takte, TIPSY Kuh laeuft
   betrunken, STUFFED randvoll.
-Das zweite Wort ist die Weide mit ihren vier Genres.
+Das zweite Wort ist das Land mit ihren vier Genres.
 Ein Preset setzt Genres, 808/909, SHIFT, feste Schritte und MOOD. Spuren an/aus,
 LEVEL, Noten und SOUND bleiben.
 
@@ -179,8 +184,12 @@ MOD
   direkt neben seinen Reglern.
 MAP
   Anklicken, dann einen leuchtenden Regler: Der bewegt sich ab jetzt. Mit Umschalt kommen
-  weitere dazu, Esc bricht ab. Obere Haelfte der Weide: die Kuh laeuft hoch und runter,
-  untere Haelfte: nach links und rechts.
+  weitere dazu, Esc bricht ab. Obere Haelfte des Landes: die Kuh laeuft hoch und runter,
+  untere Haelfte: nach links und rechts. Auch die LEVEL-Schieber gehen.
+  Weiss heisst: bewegt er schon. Ein Klick darauf laesst wieder los. CLEAR oben in der Zeile
+  leert den Modulator.
+X
+  Kleines X neben MAP: leert nur diesen einen Modulator.
   Auch RATE und DEPTH der anderen Modulatoren lassen sich so bewegen.
 RATE
   Tempo, in Notenwerten oder frei in Hertz. Ein Klick auf die Zeit im Display zeigt alle 30
@@ -204,12 +213,30 @@ SIZE - und +
   Fenstergroesse von 50 bis 150 %. Klick auf das Wort SIZE: 90 %.
 LOOKS 1 2 3
   Metall, Holz, Kuhfell.
-COPYCOW-Logo
-  Maus darueber zeigt die Versionsnummer.
+
+
+UNTER DER PLAKETTE: DIE PLATINE
+Maus auf die COPYCOW-Plakette, darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN
+  Ab Werk. Der Klang bleibt genau, wie er ist.
+ANALOG
+  Waermer und ein Hauch ungenau, jede Trommel verstimmt sich ein wenig fuer sich.
+BARN FIND
+  Wie ein Geraet, das zwanzig Jahre in der Scheune stand: dumpfer und leiernd.
+NOISE
+  Weiches Rauschen, das der Lautstaerke folgt und in Pausen schweigt.
+Wirkt nur auf die eingebauten Klaenge, nicht auf MIDI. Presets und RANDOM lassen die Platine
+in Ruhe, das Projekt merkt sie sich.
+
+
+DIE UPDATE-LAMPE
   Die Lampe daneben ist dunkel, solange alles aktuell ist, und leuchtet rot, wenn es eine
-  neuere Version gibt. Klick auf Lampe oder
-  Logo zeigt im Display, was neu ist. GRAZE schaut hoechstens einmal am Tag nach und laedt
-  nichts selbst. Rechtsklick auf das Logo schaltet das ab.
+  neuere Version gibt. Klick darauf zeigt im Display, was neu ist. GRAZE schaut hoechstens einmal am Tag nach und laedt
+  nichts selbst. Rechtsklick auf die Plakette schaltet das ab.
+
+
+PROJEKTE BIS 2.4
+Klingen und spielen genau wie vorher. Nur das Aussehen ist neu.
 
 
 PROJEKTE BIS 2.3
@@ -219,7 +246,7 @@ MILK-SHAKE wird beim Oeffnen auf die neue Schublade umgerechnet.
 
 
 PROJEKTE AUS GRAZE 1.x
-Laden weiter, klingen aber anders: Die Weide ist neu und aus fuenf Spuren wurden elf. PERC
+Laden weiter, klingen aber anders: Das Land ist neu und aus fuenf Spuren wurden elf. PERC
 wird zu RIM, BELL zu RIDE. Noten, feste Schritte und Modulation starten neu.
 
 

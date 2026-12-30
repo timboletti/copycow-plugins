@@ -5,6 +5,8 @@
 #include "Drums.h"
 #include "Engine.h"
 #include "Mod.h"
+#include "history.h"
+#include "hoodsound.h"
 
 class GrazeProcessor : public juce::AudioProcessor
 {
@@ -40,6 +42,7 @@ public:
     milkshake::Settings modSettings (bool forAudio = false) const;   // forAudio: ausgeschaltete zaehlen als 0
     bool modOn (int slot) const { return modParams[(size_t) slot].on->load() > 0.5f; }
     void clearMods();
+    void clearMod (int slot);
     void randomiseMods();
     static juce::String cellId (int slot, int target);
     float liveOffset (int target) const { return modOffsets[(size_t) target].load(); }
@@ -53,7 +56,9 @@ public:
     juce::String presetName;
     bool dirty = false;
     bool modOpen = false;
-    int look = 0, sizePercent = 90, cows = -1;     // cows: 1 = Kuh, 0 = Heu, -1 = letzte Wahl nehmen
+    int look = 0, sizePercent = 90, cows = -1;     // cows: 1 = Kuh, 0 = ohne, -1 = letzte Wahl nehmen
+    copycow::HoodState hood;                       // Schalter und NOISE unter der Plakette, kein Parameter
+    copycow::History history;                      // Rueckgaengig und wieder vor
 
     // --- Anzeige, vom Audio-Thread geschrieben ---
     std::atomic<float> cowX { 0 }, cowY { 1 }, beatX { 0 }, beatY { 1 };   // beat = Feld, das gerade spielt
@@ -70,6 +75,9 @@ public:
     int output() const { return juce::jlimit (0, 2, juce::roundToInt (outMode->load())); }
     bool kit909 (int lane) const { return kits[(size_t) lane]->load() > 0.5f; }
     static constexpr int clipBars = 4;
+
+    // Sanfter Tiefschnitt bei 25 Hz hinter der Platine. Laeuft nur mit, wenn sie etwas tut
+    struct LowCut { double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 25 / sr); fade = (float) (1 / (0.03 * sr)); } void run (float* l, float* r, int n, bool on); };
 
 private:
     struct Event { int samples; int note; float velocity; int lane; int channel; float gain; };   // velocity 0 = Note aus
@@ -94,6 +102,8 @@ private:
     double sampleRate = 44100, expectedPpq = -1.0e9, phase = 0;
     bool wasPlaying = false;
     graze::Drums drums;
+    LowCut lowCut; float gainNow = 1; void barnGain (float* l, float* r, int n, float to);
+    copycow::HoodSound hoodSound;
     juce::Random random;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GrazeProcessor)

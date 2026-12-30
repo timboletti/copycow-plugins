@@ -92,6 +92,13 @@ GrazeProcessor::GrazeProcessor()
     }
     modulator.prepare();
     loadPreset (graze::kStartPreset);   // STEADY BARN
+    auto lockText = [this] { String l; for (auto& c : locks) l << (int) c.load(); return l; };
+    history.attach (*this, { "fill" }, [this, lockText] { return var (Array<var> { presetName, presetIndex, dirty, lockText(), hood.mode.load(), hood.noise.load() }); },
+                    [this] (const var& v)
+                    {
+                        auto* a = v.getArray(); if (a == nullptr || a->size() != 6) return; presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[4]; hood.noise = (float) (*a)[5];
+                        const auto l = (*a)[3].toString(); for (int i = 0; i < jmin (l.length(), graze::kLanes * 16); ++i) locks[(size_t) i] = (int8_t) jlimit (0, 2, (int) (l[i] - '0')); updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+                    });
 }
 
 bool GrazeProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -141,7 +148,12 @@ graze::Settings GrazeProcessor::liveSettings() const
 
 void GrazeProcessor::clearMods()
 {
-    for (int s = 0; s < 8; ++s) { setParam ("mod" + String (s + 1) + "Depth", 0); setParam ("mod" + String (s + 1) + "Range", 0); if (modSettings().slot[s].target == graze::kChaos) setParam ("mod" + String (s + 1) + "Target", (float) graze::kStoned); for (int t = 0; t < graze::kTargets; ++t) setParam (cellId (s, t), 0); }
+    for (int s = 0; s < 8; ++s) clearMod (s);
+}
+
+void GrazeProcessor::clearMod (int s)
+{
+    const String id = "mod" + String (s + 1); setParam (id + "Depth", 0); setParam (id + "Range", 0); if (modSettings().slot[s].target == graze::kChaos) setParam (id + "Target", (float) graze::kStoned); for (int t = 0; t < graze::kTargets; ++t) setParam (cellId (s, t), 0);
 }
 
 void GrazeProcessor::randomiseMods()
@@ -166,7 +178,24 @@ void GrazeProcessor::randomiseMods()
 void GrazeProcessor::prepareToPlay (double sr, int)
 {
     sampleRate = sr; queued = 0; held.fill (0); wasPlaying = false; expectedPpq = -1.0e9; for (int l = 0; l < graze::kLanes; ++l) drums.setLevel (l, levelOf (l));
-    drums.prepare (sr); stepper.restart(); modulator.prepare(); idleSeconds = 0;
+    drums.prepare (sr); hoodSound.prepare (sr); lowCut.prepare (sr); gainNow = hood.mode.load() == 2 ? 1.3f : 1.0f; stepper.restart(); modulator.prepare(); idleSeconds = 0;
+}
+
+void GrazeProcessor::LowCut::run (float* l, float* r, int n, bool on)
+{
+    if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+    static constexpr double damp = 1.4142136; float* x[2] = { l, r };
+    for (int j = 0; j < n; ++j)
+    {
+        mix = on ? jmin (1.0f, mix + fade) : jmax (0.0f, mix - fade);
+        for (int c = 0; c < 2; ++c) if (x[c] != nullptr) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; }
+    }
+}
+
+void GrazeProcessor::barnGain (float* l, float* r, int n, float to)   // BARN FIND nimmt den Drums Hoehen weg und wird leiser, das hier gleicht es aus
+{
+    if (gainNow == to && to == 1.0f) return; const float k = 1.0f - std::exp (-1.0f / (0.03f * (float) getSampleRate()));
+    for (int i = 0; i < n; ++i) { gainNow += (to - gainNow) * k; l[i] *= gainNow; if (r) r[i] *= gainNow; } if (std::abs (gainNow - to) < 1.0e-5f) gainNow = to;
 }
 
 void GrazeProcessor::push (Event e) { if (queued < (int) queue.size()) queue[(size_t) queued++] = e; }
@@ -278,12 +307,19 @@ void GrazeProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
         }
         else if (count > 0 && --count == 0) midi.addEvent (MidiMessage::noteOff (heldChannel[(size_t) e.note], e.note), e.samples);
     };
-    for (int n = 0; n < numSamples; ++n)
+    const int channels = audio.getNumChannels(); auto* left = channels > 0 ? audio.getWritePointer (0) : nullptr; auto* right = channels > 1 ? audio.getWritePointer (1) : nullptr;
+    for (int from = 0; from < numSamples; from += 64)   // Stuecke fuer die Platine unter der Plakette
     {
-        while (next < numDue && due[(size_t) next].samples <= n) fire (due[(size_t) next++]);
-        const float v = drums.next(); if (audible) loud = jmax (loud, std::abs (v));
-        for (int c = 0; c < audio.getNumChannels(); ++c) audio.setSample (c, n, v);
+        const int n = jmin (64, numSamples - from); hoodSound.begin (s.on ? hood.mode.load (std::memory_order_relaxed) : 0, s.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n);
+        for (int l = 0; l < graze::kLanes; ++l) drums.setBend (l, hoodSound.active() ? std::exp2 (hoodSound.cents (l) / 1200.0f) : 1.0f);   // ANALOG und BARN FIND verstimmen jede Trommel fuer sich, der Anschlag bleibt puenktlich
+        for (int i = from; i < from + n; ++i)
+        {
+            while (next < numDue && due[(size_t) next].samples <= i) fire (due[(size_t) next++]);
+            const float v = drums.next(); if (audible) loud = jmax (loud, std::abs (v)); if (left) left[i] = v; if (right) right[i] = v;
+        }
+        if (left) { hoodSound.finish (left + from, right ? right + from : nullptr, n); barnGain (left + from, right ? right + from : nullptr, n, s.on && hood.mode.load (std::memory_order_relaxed) == 2 ? 1.3f : 1.0f); lowCut.run (left + from, right ? right + from : nullptr, n, hoodSound.active()); }
     }
+    while (next < numDue) fire (due[(size_t) next++]);
     if (loud > peak.load()) peak = loud;
 }
 
@@ -329,7 +365,7 @@ void GrazeProcessor::randomise()
 
 void GrazeProcessor::cycleLock (int lane, int step)
 {
-    auto& l = locks[(size_t) (lane * 16 + step)]; l = (int8_t) ((l.load() + 1) % 3); dirty = true;
+    auto& l = locks[(size_t) (lane * 16 + step)]; l = (int8_t) ((l.load() + 1) % 3); dirty = true; history.poke();
     updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
 }
 
@@ -379,7 +415,7 @@ void GrazeProcessor::getStateInformation (MemoryBlock& data)
     auto state = apvts.copyState();
     String l; for (auto& c : locks) l << (int) c.load();
     state.setProperty ("locks", l, nullptr); state.setProperty ("v", 3, nullptr); state.setProperty ("modOpen", modOpen, nullptr); state.setProperty ("preset", presetIndex, nullptr); state.setProperty ("presetName", presetName, nullptr);
-    state.setProperty ("dirty", dirty, nullptr); state.setProperty ("look", look, nullptr); state.setProperty ("size", sizePercent, nullptr); state.setProperty ("cows", cows, nullptr);
+    state.setProperty ("dirty", dirty, nullptr); state.setProperty ("look", look, nullptr); state.setProperty ("size", sizePercent, nullptr); if (cows >= 0) state.setProperty ("cows", cows, nullptr); else state.removeProperty ("cows", nullptr); hood.save (state);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, data);
 }
 
@@ -428,7 +464,8 @@ void GrazeProcessor::setStateInformation (const void* data, int size)
     dirty = state.getProperty ("dirty", false);
     look = jlimit (0, 3, (int) state.getProperty ("look", 1));
     modOpen = state.getProperty ("modOpen", false);
-    cows = jlimit (0, 1, (int) state.getProperty ("cows", 1));
+    cows = state.hasProperty ("cows") && (int) state["cows"] >= 0 ? jlimit (0, 1, (int) state["cows"]) : -1;   // nie geoeffnet: letzte Wahl nehmen
+    hood.load (state); history.reset();
     sizePercent = jlimit (50, 150, (int) state.getProperty ("size", 90));
 }
 

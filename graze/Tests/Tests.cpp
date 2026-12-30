@@ -3,6 +3,7 @@
 #include "Editor.h"
 #include "Processor.h"
 using namespace juce;
+struct GrazeTest { static copycow::Hood& hood (AudioProcessorEditor& e) { return static_cast<GrazeEditor&> (e).hood; } static copycow::ArrowKeys& arrows (AudioProcessorEditor& e) { return static_cast<GrazeEditor&> (e).arrows; } static copycow::UpdateLamp& lamp (AudioProcessorEditor& e) { return static_cast<GrazeEditor&> (e).updates; } };
 
 static int failures = 0;
 static int preset (const char* name) { for (int i = 0; i < graze::kNumPresets; ++i) if (String (graze::kPresets[i].name) == name) return i; jassertfalse; std::cout << "FEHLT " << name << "\n"; ++failures; return 0; }
@@ -32,6 +33,8 @@ static std::vector<Note> run (GrazeProcessor& p, Host& h, double sr, int block, 
     std::stable_sort (out.begin(), out.end(), [] (auto& x, auto& y) { return x.at != y.at ? x.at < y.at : x.note < y.note; });
     return out;
 }
+
+#include "Neu3.h"
 
 int main (int argc, char** argv)
 {
@@ -241,11 +244,11 @@ int main (int argc, char** argv)
         p.look = 1; p.loadPreset (preset ("STEADY BARN")); p.setParam ("lane4", 0); p.setParam ("kit2", 1); prime (1); shot ("aus.png"); p.setParam ("lane4", 1); p.setParam ("x", 0.45f); p.setParam ("y", 0.55f); p.setParam ("drunk", 0); prime (1); shot ("wander_aus.png"); p.setParam ("drunk", 1); prime (22); shot ("metall.png");
         p.setParam ("euclid", 1); p.setParam ("fill", 1); prime (3); shot ("alles_an.png"); p.setParam ("fill", 0);
         p.setParam ("shift2", 2); p.setParam ("shift5", -3); shot ("shift.png", [&] (AudioProcessorEditor& e) { auto* c = e.getChildComponent (0)->getChildComponent (0); const auto src = Desktop::getInstance().getMainMouseSource(); auto ev = [&] (Point<float> a, Point<float> b) { return MouseEvent (src, a, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), b, Time(), 1, true); };
-            const float row = 48 + 2.5f * 298 / 11; const Point<float> a (612, row), b (612 + 2 * 422 / 16.0f, row); c->mouseDown (ev (a, a)); c->mouseDrag (ev (b, a)); c->mouseUp (ev (b, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 3) == 0, "Zeile ziehen verschiebt, ohne einen Schritt festzuhalten");
+            const float row = 50 + 2.5f * 292 / 11; const Point<float> a (660 + 3.5f * 282 / 16, row), b (660 + 5.5f * 282 / 16, row); c->mouseDown (ev (a, a)); c->mouseDrag (ev (b, a)); c->mouseUp (ev (b, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 3) == 0, "Zeile ziehen verschiebt, ohne einen Schritt festzuhalten");
             c->mouseDown (ev (a, a)); c->mouseUp (ev (a, a)); CHECK (p.currentSettings().shift[2] == 2 && p.getLock (2, 3) == 1, "Kurzer Klick haelt weiterhin fest"); p.cycleLock (2, 3); p.cycleLock (2, 3);
-            const bool was = p.kit909 (2); c->mouseDown (ev ({ 506, row }, { 506, row })); CHECK (p.kit909 (2) != was, "Klick auf 808/909 wechselt den Klang des Kanals"); { const Point<float> q (506, row); auto sh = [&] { c->mouseDown (MouseEvent (src, q, ModifierKeys (ModifierKeys::leftButtonModifier | ModifierKeys::shiftModifier), 0, 0, 0, 0, 0, c, c, Time(), q, Time(), 1, false)); int n = 0; for (int l = 0; l < 11; ++l) n += p.kit909 (l); return n; }; const int n1 = sh(), n2 = sh(); CHECK (n1 + n2 == 11 && n1 * n2 == 0, "Umschalt schaltet alle Klaenge um"); } c->mouseMove (ev (a, a)); MessageManager::getInstance()->runDispatchLoopUntil (1700); });
-        p.cows = 1; p.setParam ("euclid", 0); shot ("heu.png", [&] (AudioProcessorEditor& e) { auto* c = e.getChildComponent (0)->getChildComponent (0); const auto src = Desktop::getInstance().getMainMouseSource(); const Point<float> pt (223, 342); c->mouseDown (MouseEvent (src, pt, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), pt, Time(), 1, false)); CHECK (p.cows == 0, "Schieber COW HAY"); });
-        p.setParam ("euclid", 1); shot ("heu_euclid.png"); p.setParam ("euclid", 0); p.cows = 1;
+            const bool was = p.kit909 (2); c->mouseDown (ev ({ 596, row }, { 596, row })); CHECK (p.kit909 (2) != was, "Klick auf 808/909 wechselt den Klang des Kanals"); { const Point<float> q (596, row); auto sh = [&] { c->mouseDown (MouseEvent (src, q, ModifierKeys (ModifierKeys::leftButtonModifier | ModifierKeys::shiftModifier), 0, 0, 0, 0, 0, c, c, Time(), q, Time(), 1, false)); int n = 0; for (int l = 0; l < 11; ++l) n += p.kit909 (l); return n; }; const int n1 = sh(), n2 = sh(); CHECK (n1 + n2 == 11 && n1 * n2 == 0, "Umschalt schaltet alle Klaenge um"); } c->mouseMove (ev (a, a)); MessageManager::getInstance()->runDispatchLoopUntil (1700); });
+        p.cows = 1; p.setParam ("euclid", 0); shot ("ohne_kuh.png", [&] (AudioProcessorEditor& e) { auto* c = e.getChildComponent (0)->getChildComponent (0); const auto src = Desktop::getInstance().getMainMouseSource(); const Point<float> pt (250, 349); c->mouseDown (MouseEvent (src, pt, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), pt, Time(), 1, false)); CHECK (p.cows == 0, "Schalter COW: die Kuh geht"); });
+        p.setParam ("euclid", 1); shot ("ohne_kuh_euclid.png"); p.setParam ("euclid", 0); p.cows = 1;
         {   // Hinweise: jedes Bedienelement hat einen, keiner ist zu lang
             std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); int n = 0, bad = 0; std::function<void (Component*)> walk = [&] (Component* c) { for (auto* k : c->getChildren()) { if (auto* q = dynamic_cast<SettableTooltipClient*> (k)) if (k->getTitle().isNotEmpty()) { ++n; const auto t = q->getTooltip(); if (t.isEmpty() || t.length() > 125) { ++bad; std::cout << "  " << k->getTitle() << ": " << t << "\n"; } } walk (k); } }; walk (e.get());
             p.sizePercent = 90; e.reset (p.createEditor()); for (auto* k : e->getChildren()) if (auto* w = dynamic_cast<TooltipWindow*> (k)) { w->displayTip (e->localPointToGlobal (Point<int> (930, 600)), "How loud RIDE is. Middle is normal, far left is off. MIDI notes get louder and softer too."); break; }
@@ -262,8 +265,8 @@ int main (int argc, char** argv)
             { int legacy = 0; for (auto& q : p.modSettings().slot) legacy += q.target == graze::kChaos; CHECK (legacy == 0, "Kein Modulator zeigt auf das alte CHAOS"); }
             const auto src = Desktop::getInstance().getMainMouseSource(); auto click = [&] (Component* c, float x, float y) { const Point<float> pt (x, y); c->mouseDown (MouseEvent (src, pt, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), pt, Time(), 1, false)); };
             save ("mod_metall.png"); CHECK (live->getWidth() == 1550, "Schublade rechts, Fenster " << live->getWidth()); click (panel, 210, 15); save ("mod_grid.png"); click (panel, 20, 10); click (panel, 100, 28 + 75); save ("mod_ziele.png"); click (panel, 210, 20); click (panel, 210, 28 + 52); save ("mod_zeiten.png"); click (panel, 210, 20);
-            click (panel, 55, 28 + 6 * 88 + 75); save ("mod_map.png"); click (layer, 668, 767); { const auto q7 = p.modSettings().slot[6]; CHECK (q7.target == graze::kStoned && std::abs (q7.depth) > 0.3f && ! layer->isVisible(), "MAP: Klick auf STONED weist zu"); }
-            click (panel, 55, 28 + 7 * 88 + 75); click (layer, 332, 654); CHECK (p.modSettings().slot[7].target == graze::kLevels + 2, "MAP: Klick auf LEVEL von LO TOM weist zu"); click (panel, 55, 28 + 7 * 88 + 75); click (layer, 200, 390); CHECK (p.modSettings().slot[7].target == graze::kCowX, "MAP: Klick auf die Weide weist zu");
+            click (panel, 55, 28 + 6 * 88 + 75); save ("mod_map.png"); click (layer, 688, 735); { const auto q7 = p.modSettings().slot[6]; CHECK (q7.target == graze::kStoned && std::abs (q7.depth) > 0.3f && ! layer->isVisible(), "MAP: Klick auf STONED weist zu"); }
+            click (panel, 55, 28 + 7 * 88 + 75); click (layer, 674, 241); CHECK (p.modSettings().slot[7].target == graze::kLevels + 2, "MAP: Klick auf LEVEL von LO TOM weist zu"); click (panel, 55, 28 + 7 * 88 + 75); click (layer, 296, 390); CHECK (p.modSettings().slot[7].target == graze::kCowX, "MAP: Klick auf die Weide weist zu");
             for (int l : { 2, 3 }) { p.look = l; live.reset(); live.reset (p.createEditor()); save (l == 2 ? "mod_holz.png" : "mod_fell.png"); } live.reset(); p.modOpen = false; p.clearMods();
         }
         p.look = 1; p.loadPreset (preset ("STEADY GALLOP")); p.setParam ("tipsy", 0.5f); p.setParam ("stoned", 0.7f); p.setParam ("spaced", 0.8f); prime (5); shot ("mood.png"); p.loadPreset (preset ("STEADY BARN"));
@@ -279,8 +282,8 @@ int main (int argc, char** argv)
         all (0.5f); a.setParam ("level1", 0); const auto n3 = run (a, k, 48000, 256, 0, 16, o); CHECK (o == 0 && std::none_of (n3.begin(), n3.end(), [] (auto& q) { return q.note == 36; }) && ! n3.empty(), "LEVEL aus nur fuer Kick");
         all (0.5f); CHECK (run (a, k, 48000, 256, 0, 16, o) == n0, "LEVEL Mitte: Noten wie vorher");
         MemoryBlock m; a.getStateInformation (m); auto x = AudioProcessor::getXmlFromBinary (m.getData(), (int) m.getSize()); for (int i = x->getNumChildElements(); --i >= 0;) if (x->getChildElement (i)->getStringAttribute ("id").startsWith ("level")) x->removeChildElement (x->getChildElement (i), true); x->removeAttribute ("cows"); MemoryBlock old; AudioProcessor::copyXmlToBinary (*x, old);
-        GrazeProcessor b; b.setParam ("level3", 0.1f); b.setStateInformation (old.getData(), (int) old.getSize()); bool mid = b.cows == 1; for (int i = 0; i < 11; ++i) mid = mid && approximatelyEqual (b.levelOf (i), 1.0f); CHECK (mid, "Projekt aus 2.2: LEVEL steht in der Mitte, Kuh ist an");
-        b.setParam ("level2", 0.7f); b.cows = 0; b.getStateInformation (m); GrazeProcessor c; c.setStateInformation (m.getData(), (int) m.getSize()); CHECK (std::abs (c.levelOf (1) - 1.4f) < 0.001f && c.cows == 0, "LEVEL und HAY werden gespeichert");
+        GrazeProcessor b; b.setParam ("level3", 0.1f); b.setStateInformation (old.getData(), (int) old.getSize()); bool mid = b.cows == -1; for (int i = 0; i < 11; ++i) mid = mid && approximatelyEqual (b.levelOf (i), 1.0f); CHECK (mid, "Projekt aus 2.2: LEVEL steht in der Mitte, Kuh wie zuletzt gewaehlt");
+        b.setParam ("level2", 0.7f); b.cows = 0; b.getStateInformation (m); GrazeProcessor c; c.setStateInformation (m.getData(), (int) m.getSize()); CHECK (std::abs (c.levelOf (1) - 1.4f) < 0.001f && c.cows == 0, "LEVEL und COW werden gespeichert");
         c.loadPreset (3); c.randomise(); CHECK (std::abs (c.levelOf (1) - 1.4f) < 0.001f, "Presets und RANDOM lassen LEVEL stehen");
         CHECK (GrazeProcessor::levelText (0.5f) == "0 DB" && GrazeProcessor::levelText (1) == "+6.0 DB" && GrazeProcessor::levelText (0) == "OFF", "LEVEL-Anzeige");
     }
@@ -303,5 +306,6 @@ int main (int argc, char** argv)
         const File gold = File (TEST_DIR).getChildFile ("alt_2.3.txt"); StringArray g; g.addLines (gold.loadFileAsString()); int good = 0, cases = 0; for (int i = 0; i + 1 < g.size(); i += 2) { if (g[i].isEmpty()) break; MemoryBlock m; m.fromBase64Encoding (g[i]); GrazeProcessor old; old.setStateInformation (m.getData(), (int) m.getSize()); Host c; String got; for (auto& n : run (old, c, 44100, 512, 0, 32, o)) got << n.at << "," << n.note << "," << n.vel << ";"; ++cases; good += got == g[i + 1]; if (got != g[i + 1]) std::cout << "  Fall " << cases << " weicht ab\n"; } CHECK (cases == 7 && good == cases, "Projekte aus 2.3 spielen Note fuer Note wie vorher (" << good << " von " << cases << ")");
         std::vector<float> peaks; for (int i = 0; i < graze::kNumPresets; i += 7) { a.loadPreset (i); float pk = 0; run (a, k, 44100, 512, 0, 8, o, &pk); peaks.push_back (pk); } std::sort (peaks.begin(), peaks.end()); std::cout << "      Spitzen der Presets: " << peaks.front() << " .. " << peaks[peaks.size() / 2] << " .. " << peaks.back() << "\n";
     }
+    neu3 (argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (String (argv[1])) : File());
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

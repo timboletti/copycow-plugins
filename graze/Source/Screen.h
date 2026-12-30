@@ -1,4 +1,4 @@
-// Display: Weide, Pattern und Presetliste, 960 x 364. Wird nur von Editor.cpp eingebunden.
+// Display: Land, Pattern und Presetliste, 960 x 364. Wird nur von Editor.cpp eingebunden.
 #pragma once
 
 struct GrazeEditor::Screen : Component, TooltipClient
@@ -6,44 +6,45 @@ struct GrazeEditor::Screen : Component, TooltipClient
     explicit Screen (GrazeEditor& e) : ed (e), proc (e.proc) { setMouseCursor (MouseCursor::PointingHandCursor); }
 
     static constexpr int width = 960, height = 364;
-    static constexpr float mx = 18, my = 66, mw = 382, mh = 262, gx = 522, gy = 48, gw = 422, gh = 298, nameX = 412, cw = mw / 8, ch = mh / 8, lh = gh / 11, sw = gw / 16;
+    static constexpr float left = 20, gx = 660, gy = 50, gw = 282, gh = 292, nameX = 520, kitX = 584, faderX = 618, lh = gh / 11, sw = gw / 16;
+    static float baseY (int l) { return gy + (float) (l + 1) * lh - 7; }   // Erde der Spur
 
     void message (const String& a, const String& b) { msgA = a; msgB = b; msgUntil = Time::getMillisecondCounter() + 1600; repaint(); }
 
-    void paint (Graphics& g) override
-    {
-        g.setColour (dark); g.fillRect (3, 3, width - 6, height - 6);
-        if (browser) paintBrowser (g); else paintMain (g);
-        g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.26f));
-        for (int y = 3; y < height - 3; y += 3) g.fillRect (3, y, width - 6, 1);
-    }
-
-    void chip (Graphics& g, float x, float w, const String& t, Colour c = mint)
-    {
-        g.setColour (violet); g.drawRect (x, 12.0f, w, 23.0f, 1.0f); text (g, t, x + w * 0.5f, 29, c, 19, 1);
-    }
+    void paint (Graphics& g) override { g.setColour (dark); g.fillRect (3, 3, width - 6, height - 6); if (browser) paintBrowser (g); else paintMain (g); }
+    void chip (Graphics& g, float x, float w, const String& t, Colour c = mint) { g.setColour (violet); g.drawRoundedRectangle (x, 11.0f, w, 24.0f, 3, 1.0f); text (g, t, x + w * 0.5f, 29, c, 19, 1); }
 
     //==========================================================================
+    // Rueckgaengig und wieder vor, fest ganz rechts oben, gespiegelt zu den Presets (Regel vom 30.12.2026)
+    static Rectangle<float> turnBox (int i) { return { 866 + 40 * (float) i, 11, 36, 24 }; }
+    int turnAt (Point<float> p) const { for (int i = 0; i < 2; ++i) if (! browser && turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
+    {
+        g.setColour (can ? (hover ? mint : Colour (0xff1b4a48)) : Colour (0xff10292f)); g.fillRoundedRectangle (r, 3); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? (hover ? dark : field::milk) : Colour (0xff3b6264)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
+    }
+
     void paintMain (Graphics& g)
     {
-        const auto s = proc.liveSettings(); const bool run = proc.playing.load(); const auto step = proc.playStep.load(); const auto now = Time::getMillisecondCounter();
+        const auto s = proc.liveSettings(); const bool run = proc.playing.load(); const auto step = proc.playStep.load(); const auto now = Time::getMillisecondCounter(); clock = (float) (now % 100000000) / 1000.0f;
         const graze::Pos cow { proc.cowX.load(), proc.cowY.load() }, beat = run ? graze::Pos { proc.beatX.load(), proc.beatY.load() } : cow;
         playing.make (s, beat);
 
-        text (g, "<", mx, 29, mint, 24); text (g, ">", mx + mw, 29, mint, 24, 2);
-        text (g, proc.presetName + (proc.dirty ? " *" : ""), mx + mw * 0.5f, 29, yellow, 22, 1);
-        if (now < msgUntil) { text (g, msgA, nameX, 29, rose, 21); text (g, msgB, nameX + 9 + widthOf (pixel (21), msgA), 29, mint, 21); }
-        else if (hoverLane >= 0) text (g, hoverName ? "ON / OFF   RIGHT CLICK: MORE" : "DRAG = SHIFT  CLICK = LOCK", nameX, 29, rose, 19);
-        else text (g, headline (s), nameX, 29, mint, 21);
-        const char* outs[] = { "SOUND", "MIDI", "TR-8S" }; const int o = proc.output(); chip (g, 752, 84, outs[o], o == 0 ? mint : yellow); chip (g, 846, 98, "DRAG MIDI");
+        text (g, "<", left, 29, mint, 24); text (g, ">", left + 24, 29, mint, 24); text (g, proc.presetName + (proc.dirty ? " *" : ""), left + 50, 29, yellow, 22);
+        if (now < msgUntil) { text (g, msgA, nameX, 29, field::milk, 19); text (g, msgB, nameX + 9 + widthOf (pixel (19), msgA), 29, yellow, 19); }
+        else if (hoverLane >= 0) text (g, hoverName ? "CLICK: ON/OFF   RIGHT: MORE" : "DRAG SHIFTS, CLICK LOCKS", nameX, 29, rose, 18);
+        else text (g, headline (s), nameX, 29, mint, 19);
+        const char* outs[] = { "SOUND", "MIDI", "TR-8S" }; const int o = proc.output(), turn = turnAt (getMouseXYRelative().toFloat()); text (g, outs[o], 736, 29, o == 0 ? rose : yellow, 18, 1); text (g, turn < 0 ? "DRAG MIDI" : turn ? "REDO" : "UNDO", 848, 29, turn < 0 ? rose : mint, 18, 2);
+        for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, turn == i, i ? proc.history.canRedo() : proc.history.canUndo());
 
-        paintMeadow (g, s, cow, beat, now, step, run); paintPattern (g, s, beat, step, run);
+        paintLand (g, s, cow, beat, now, step, run); paintPattern (g, s, beat, step, run);
         if (menu >= 0) paintMenu (g, s);
     }
 
     static String headline (const graze::Settings& s, const String& genres)
     {
-        StringArray t; if (s.tipsy > 0.03f) t.add ("DRUNK"); if (s.stoned > 0.03f) t.add ("STONED"); if (s.spaced > 0.03f) t.add ("SPACED OUT"); if (s.euclid) t.add ("EUCLID"); return t.isEmpty() ? genres : t.joinIntoString (" + ");
+        StringArray t; if (s.tipsy > 0.03f) t.add ("DRUNK"); if (s.stoned > 0.03f) t.add ("STONED"); if (s.spaced > 0.03f) t.add ("SPACED"); if (s.euclid) t.add ("EUCLID"); return t.isEmpty() ? genres : t.joinIntoString (t.size() > 3 ? "+" : " + ");
     }
     String headline (const graze::Settings& s) const { return headline (s, blend (s)); }
 
@@ -55,212 +56,164 @@ struct GrazeEditor::Screen : Component, TooltipClient
         return t;
     }
 
+    float breeze (float x, float y) const { return proc.cows == 0 ? 0.0f : field::wind (x * 1.6f, y, clock) * 0.16f; }   // ohne Kuh steht alles still
+
+    //==========================================================================
+    // Rechts: das Feld, das gerade spielt, gross. Je Schlag eine Pflanze, je lauter, desto hoeher
     void paintPattern (Graphics& g, const graze::Settings& s, graze::Pos beat, int64 step, bool run)
     {
+        const Colour off (0xff3b5e5e); static constexpr float grow[kLanes] = { 1, 1, 1.12f, 0.98f, 0.84f, 1, 0.95f, 0.9f, 0.9f, 1, 1 };
         for (int l = 0; l < kLanes; ++l)
         {
             const int n = graze::laneLength (s, beat, l), cur = graze::wrap (step, n); const auto loop = (int64) std::floor ((double) step / s.steps);
-            const float top = gy + (float) l * lh; const bool live = s.lane[l], nine = proc.kit909 (l); const Colour off (0xff6f6690);
-            text (g, graze::kLaneNames[l], nameX, top + 19, live ? (run && ed.glow[l] > 0.4f ? Colours::white : rose) : off, 18);
-            if (! live) { g.setColour (off); g.fillRect (nameX - 1, top + 13, widthOf (pixel (18), graze::kLaneNames[l]) + 2, 1.6f); }
-            if (s.shift[l]) text (g, shiftText (s.shift[l]), gx - 33, top + 19, Colours::white, 16, 2);
-            text (g, nine ? "909" : "808", gx - 6, top + 19, ! live ? off : nine ? yellow : mint, 16, 2);
-            if (l == hoverLane && ! hoverName) { g.setColour (mint.withAlpha (0.10f)); g.fillRect (gx, top + 1, gw, lh - 2); }
-            const bool moody = live && s.on && (s.stoned > 0 || s.spaced > 0); const int64 round = run ? step - cur : 0;
+            const float y = baseY (l); const bool live = s.lane[l], nine = proc.kit909 (l);
+            text (g, graze::kLaneNames[l], nameX, y, live ? (run && ed.glow[l] > 0.4f ? field::milk : rose) : off, 17); if (! live) { g.setColour (off); g.fillRect (nameX - 1, y - 5, widthOf (pixel (17), graze::kLaneNames[l]) + 2, 1.4f); }
+            text (g, nine ? "909" : "808", kitX, y, ! live ? off : nine ? yellow : mint, 16);
+            if (s.shift[l]) text (g, shiftText (s.shift[l]), gx + gw + 1, y, field::milk, 13);
+            g.setColour (Colour (l % 2 ? 0xff0b1e25 : 0xff0e252c)); g.fillRect (gx, y, gw, 7.0f); g.setColour (field::line); g.fillRect (gx, y, gw, 1.0f);
+            if (l == hoverLane && ! hoverName) { g.setColour (mint.withAlpha (0.08f)); g.fillRect (gx, y - lh + 7, gw, lh); }
+            if (run) { g.setColour (field::milk.withAlpha (0.09f)); g.fillRect (gx + (float) cur * sw, y - lh + 7, sw, lh); }
+            const bool moody = live && s.on && (s.stoned > 0 || s.spaced > 0); const int64 round = run ? step - cur : 0; const float loud = 0.6f + s.level[l] * 0.8f;
             for (int t = 0; t < 16; ++t)
             {
-                const auto o = graze::cellAt (s, playing, beat, l, t, run ? loop : 0);
-                const Rectangle<float> r (gx + (float) t * sw + 1.5f, top + 2.5f, sw - 3, lh - 5);
-                const bool act = run && t == cur, in = t < n, rests = l == graze::kCrash && run && graze::crashRests (s, t, loop); const float al = (in ? 1.0f : 0.2f) * (live ? 1.0f : 0.3f);
-                g.setColour ((act ? Colour (0xff2b1f5c) : t % 4 ? Colour (0xff120e30) : Colour (0xff1f184e)).withMultipliedAlpha (al)); g.fillRect (r);
-                const auto bar = r.withTop (r.getBottom() - jlimit (0.15f, 1.0f, o.v / 9.0f) * r.getHeight());
-                if (const auto m = moody && in ? graze::hitAt (s, playing, beat, l, round + t) : graze::Hit(); m.gone || m.echo)   // MOOD: gestrichelt = vergessen, tuerkis = Echo
+                const auto o = graze::cellAt (s, playing, beat, l, t, run ? loop : 0); const float x = gx + ((float) t + 0.5f) * sw, wave = breeze (x, y);
+                const bool act = run && t == cur, in = t < n, rests = l == graze::kCrash && run && graze::crashRests (s, t, loop); const float al = (in ? 1.0f : 0.18f) * (live ? 1.0f : 0.3f), lit = act && live && ! rests ? ed.glow[l] : 0.0f;
+                auto tall = [&] (float v) { return (10.5f + v) * loud * grow[l]; }; g.setOpacity (1.0f);
+                auto stand = [&] (float v, float alpha) { if (lit > 0.03f) { g.beginTransparencyLayer (alpha); field::drum (g, l, x, y, tall (v), wave * (1 + 1.4f * lit), lit); g.endTransparencyLayer(); } else { g.setOpacity (alpha); shed.draw (g, graze::kGenres + l, x, y, tall (v), wave); } };
+                if (const auto m = moody && in ? graze::hitAt (s, playing, beat, l, round + t) : graze::Hit(); m.gone || m.echo)   // MOOD: verwelkt = vergessen, blass = Echo
                 {
-                    if (m.echo) { g.setColour (act ? pink : Colour (0xff1d8f88)); g.fillRect (r.withTop (r.getBottom() - m.velocity * r.getHeight())); }
-                    else { Path p, q; p.addRectangle (bar.reduced (0.5f)); const float dash[] = { 2.5f, 2.5f }; PathStrokeType (1.2f).createDashedStroke (q, p, dash, 2); g.setColour (Colour (0xff9a6ae8)); g.fillPath (q); }
+                    if (m.echo) stand (m.velocity * 9.0f, 0.45f * al); else { const field::Pen p { g }; const Colour dry = Colour (0xff8c7b6a).withAlpha (0.65f * al); p.blade (x, y, 13, 0.95f, 2.2f, dry); p.blade (x, y, 9, -0.9f, 2, dry); }
                 }
-                else if (o.hit && in)
-                {
-                    const bool hot = act && live && ! rests; g.setColour ((hot ? pink : Colour (0xff7d49cf)).withMultipliedAlpha (al * (rests ? 0.45f : 1.0f))); g.fillRect (bar);
-                    g.setColour ((hot ? Colours::white : mint).withMultipliedAlpha (al * (rests ? 0.45f : 1.0f))); g.fillRect (bar.withHeight (2));
-                }
-                else if (o.v > 2.0f && ! s.euclid) { g.setColour (Colour (0xff3d2f7a).withMultipliedAlpha (al)); g.drawRect (bar, 1.0f); }
-                if (const int k = s.lock[l][t]) { g.setColour (yellow.withMultipliedAlpha (al)); g.drawRect (r, 1.7f); if (k == 2) g.drawLine ({ r.reduced (4).getTopLeft(), r.reduced (4).getBottomRight() }, 1.7f); }
+                else if (o.hit && in) stand (o.v, al * (rests ? 0.45f : 1.0f));
+                else if (o.v > 2.0f && ! s.euclid && s.lock[l][t] != 2) { if (al > 0.9f) field::sprout (g, x, y, wave, (float) (l * 40 + t)); }
+                else { g.setColour (Colour (t % 4 ? 0xff1d3d42 : 0xff38706a).withMultipliedAlpha (al)); g.fillRect (x - 0.7f, y - 3, 1.4f, 3.0f); }
+                if (const int k = s.lock[l][t]) { g.setColour ((k == 1 ? yellow : pink).withMultipliedAlpha (al)); if (k == 1) g.fillRect (x - sw * 0.5f + 2, y + 5, sw - 4, 2.0f); else { g.drawLine (x - 3.5f, y - 10, x + 3.5f, y - 3, 1.6f); g.drawLine (x + 3.5f, y - 10, x - 3.5f, y - 3, 1.6f); } }
             }
         }
     }
 
     //==========================================================================
-    // Jedes Feld zeigt sein eigenes Pattern: gelb Kick, rosa Snare und Clap, tuerkis Hats, unten Toms und Rim
-    // Heu: je Feld drei Stapel, so hoch wie dort gespielt wird. Gelb Kick, rosa Snare, Clap, Rim und Toms, tuerkis Hats und Ride
-    struct Stacks { int n[3] {}; };
-    static Stacks stacksOf (const graze::Settings& s, const graze::Pad& p, int j)
+    // Links: das Land, 64 Felder. Die Pflanze sagt das Genre, ihr Platz den Schlag: hinten Hats, in der Mitte Snare, Clap, Rim und Toms, vorn die Kick
+    Point<float> at (graze::Pos q) const { return field::at (jlimit (0.3f, 7.7f, q.x * 8), jlimit (0.8f, 7.95f, q.y * 8 + 0.4f)); }
+
+    void bakeSoil (const graze::Settings& s)
     {
-        static constexpr int family[kLanes] = { 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2 }; static constexpr float per[3] = { 1.6f, 2.0f, 2.7f }; int hits[3] {}; Stacks o;
-        for (int l = 0; l < kLanes; ++l) if (s.lane[l] && l != graze::kCrash && s.density[l] > 0.03f) for (int t = 0; t < s.steps; ++t) if (const double v = p.v[l][t]; v > 0.6 && v >= graze::limit (j, s.density[l])) ++hits[family[l]];
-        for (int f = 0; f < 3; ++f) o.n[f] = jmin (5, (int) std::ceil ((float) hits[f] / per[f]));
-        return o;
+        if (soil.isValid() && std::equal (s.corner, s.corner + 4, baked)) return;
+        std::copy (s.corner, s.corner + 4, baked); soil = Image (Image::ARGB, 512 * 2, height * 2, true); Graphics g (soil); g.addTransform (AffineTransform::scale (2.0f));
+        for (int j = 0; j < 8; ++j) for (int i = 0; i < 8; ++i) { g.setColour (tone (s, i, j).darker (0.35f)); g.fillPath (field::plot ((float) i, (float) j, 1, 1, 0.035f, 0.056f)); }
     }
-    void drawStacks (Graphics& g, float x, float y, const Stacks& k, const float* hot) const   // hot: 0 bis 1 je Stapel, nullptr = liegt still
+    static Colour tone (const graze::Settings& s, int i, int j) { float c[3] {}; for (int l : { 0, 1, 7, 8 }) { const Colour q (field::crops[s.corner[graze::Pad::from (i, j, l)]].soil); c[0] += q.getFloatRed() * 0.25f; c[1] += q.getFloatGreen() * 0.25f; c[2] += q.getFloatBlue() * 0.25f; } return Colour::fromFloatRGBA (c[0], c[1], c[2], 1); }
+
+    // Ein Feld bepflanzen. lit: leuchtet beim Schlag, nur fuer das Feld, das gerade spielt
+    void plant (Graphics& g, const graze::Settings& s, int i, int j, int bed, int cur, uint32 now)
     {
-        const Colour calm[] = { Colour (0xffa8842a), Colour (0xffa83a72), Colour (0xff188a86) }, bright[] = { yellow, rose, Colour (0xff2df5d0) };
-        for (int f = 0; f < 3; ++f) for (int h = 0; h < k.n[f]; ++h)
+        static constexpr int lanes[3][6] = { { 7, 8, 10, 9, -1, -1 }, { 1, 6, 5, 2, 3, 4 }, { 0, -1, -1, -1, -1, -1 } }; auto& pad = pads[(size_t) (j * 8 + i)]; pad.make (s.corner, i, j);
+        const float cut = eaten[i][j] == 0 ? 1.0f : 1.0f - 0.5f * jlimit (0.0f, 1.0f, 1.0f - (float) (now - eaten[i][j]) / 7000.0f);   // abgefressen, waechst nach
+        for (int t = 0; t < s.steps; ++t)
         {
-            const float X = x + 4 + (float) f * 14, Y = y + ch - 7.5f - (float) h * 5.4f; g.setColour (hot ? bright[f].interpolatedWith (Colours::white, hot[f]) : calm[f]); g.fillRect (X, Y, 12.0f, 4.4f);
-            g.setColour (dark.withAlpha (0.5f)); g.fillRect (X + 3 + (float) (h % 2) * 2, Y + 1, 1.0f, 2.4f); g.fillRect (X + 8 - (float) (h % 2), Y + 1, 1.0f, 2.4f);
+            float v = 0; int lane = -1; for (int l : lanes[bed]) if (l >= 0 && s.lane[l] && s.density[l] > 0.03f) if (const auto o = graze::cellAt (s, pad, {}, l, t, 0); o.hit && o.v > v) { v = o.v; lane = l; }
+            if (lane < 0) continue; const auto p = field::at ((float) i + 0.09f + (float) t * 0.82f / 15, (float) j + 0.34f + (float) bed * 0.285f); const float h = (7.4f + jmin (9.0f, v) * 0.5f) * field::near ((float) j + 0.34f + (float) bed * 0.285f) * cut, w = breeze (p.x, p.y); const int genre = s.corner[graze::Pad::from (i, j, lane)];
+            if (t == cur && ed.glow[lane] > 0.03f) field::crop (g, genre, p.x, p.y, h, w, ed.glow[lane]); else shed.draw (g, genre, p.x, p.y, h, w);
         }
     }
-    void bakeHay (const graze::Settings& s)
+    // Je Reihe ein Streifen, die nicht jedes Bild neu gezeichnet werden. Zwei Reihen je Bild genuegen fuer den Wind
+    struct Strip { Image image; int skip = -2; uint32 key = 0; };
+    static Rectangle<float> stripArea (int j) { const float a = field::at (0, (float) j).y - 24, b = field::at (0, (float) j + 1).y + 3; return { 0, std::floor (a), 512, std::ceil (b) - std::floor (a) }; }
+    void bakeStrip (const graze::Settings& s, int j, int skip, uint32 now)
     {
-        std::array<float, 4 + 2 * kLanes + 1> key {}; for (int i = 0; i < 4; ++i) key[(size_t) i] = (float) s.corner[i]; for (int l = 0; l < kLanes; ++l) { key[(size_t) (4 + l)] = s.density[l]; key[(size_t) (4 + kLanes + l)] = s.lane[l] ? 1.0f : 0.0f; } key.back() = (float) s.steps;
-        if (hay.isValid() && key == hayKey) return;
-        hayKey = key; hay = Image (Image::ARGB, (int) (mw * 2), (int) (mh * 2), true); Graphics g (hay); g.addTransform (AffineTransform::scale (2.0f)); graze::Pad p;
-        for (int j = 0; j < 8; ++j) for (int i = 0; i < 8; ++i)
+        auto& q = strips[j]; const auto r = stripArea (j); if (! q.image.isValid()) q.image = Image (Image::ARGB, 512 * 2, (int) r.getHeight() * 2, true); else q.image.clear (q.image.getBounds());
+        q.skip = skip; Graphics g (q.image); g.addTransform (AffineTransform::translation (0, -r.getY()).scaled (2.0f)); for (int bed = 0; bed < 3; ++bed) for (int i = 0; i < 8; ++i) if (i != skip) plant (g, s, i, j, bed, -1, now);
+    }
+    static uint32 keyOf (const graze::Settings& s) { uint32 k = 17; auto add = [&k] (int v) { k = k * 31 + (uint32) v; }; for (int c : s.corner) add (c); for (int l = 0; l < kLanes; ++l) { add (roundToInt (s.density[l] * 100)); add (s.lane[l]); add (s.shift[l]); for (auto v : s.lock[l]) add (v); } add (s.steps); add (s.fill); return k; }
+
+    void paintLand (Graphics& g, const graze::Settings& live, graze::Pos cow, graze::Pos beat, uint32 now, int64 step, bool run)
+    {
+        auto s = live; s.euclid = false; const int ci = graze::Pad::padIndex (beat.x), cj = graze::Pad::padIndex (beat.y); if (run || proc.cows != 0) eaten[ci][cj] = now; const bool rings = live.euclid, cows = proc.cows != 0; const int cur = run ? graze::wrap (step, s.steps) : -1;
+        bakeSoil (s); g.setImageResamplingQuality (Graphics::highResamplingQuality); if (rings) g.beginTransparencyLayer (0.28f);
+        g.setOpacity (1.0f); g.drawImage (soil, Rectangle<float> (0, 0, 512, (float) height)); if (! rings) { g.setColour (tone (s, ci, cj).brighter (0.18f)); g.fillPath (field::plot ((float) ci, (float) cj, 1, 1, 0.035f, 0.056f)); g.setColour (field::milk); g.strokePath (field::plot ((float) ci, (float) cj, 1, 1), PathStrokeType (1.6f, PathStrokeType::curved)); }
+        if (live.drunk && ! rings) paintWalk (g, live, run);
+        const uint32 key = keyOf (s); const auto spot = at (cow); const float depth = jlimit (0.8f, 7.95f, cow.y * 8 + 0.4f); bool herd = ! cows; const int turns = cows ? 2 : 0; for (int k = 0; k < turns; ++k) strips[(nextStrip + k) % 8].key = 0; nextStrip = (nextStrip + turns) % 8;
+        for (int j = 0; j < 8; ++j)
         {
-            const float x = (float) i * cw, y = (float) j * ch; const bool border = i == 3 || i == 4 || j == 3 || j == 4; p.make (s.corner, i, j);
-            g.setColour (Colour (border ? 0xff120e30 : 0xff1a1442)); g.fillRect (x + 1, y + 1, cw - 2, ch - 2); drawStacks (g, x, y, stacksOf (s, p, j), nullptr);
+            const int skip = j == cj && ! rings ? ci : -1; if (! strips[j].image.isValid() || strips[j].skip != skip || strips[j].key != key) { bakeStrip (s, j, skip, now); strips[j].key = key; }
+            g.setOpacity (1.0f); g.drawImage (strips[j].image, stripArea (j)); if (skip >= 0) for (int bed = 0; bed < 3; ++bed) plant (g, s, ci, j, bed, cur, now);
+            if (! herd && depth < (float) j + 1) { herd = true; paintCow (g, live, spot, depth, now, run); }
         }
+        if (! herd) paintCow (g, live, spot, depth, now, run); if (rings) g.endTransparencyLayer();
+        if (rings) paintRings (g, live, beat, step, run); else { if (! cows) { const auto q = field::at (cow.x * 8, cow.y * 8); const field::Pen p { g }; p.el (q.x, q.y, 6, 6, 0, dark); g.setColour (field::milk); g.drawEllipse (q.x - 6, q.y - 6, 12, 12, 2); p.el (q.x, q.y, 2, 2, 0, field::milk); } for (int n = 0; n < 4; ++n) drawCorner (g, n, live.corner[n], menu == n); }
+        g.setColour (Colour (cows ? 0xff2c7a62 : 0xff1d3d42)); g.fillRoundedRectangle (228, 343, 24, 12, 6); { const field::Pen p { g }; p.el (cows ? 246.0f : 234.0f, 349, 4.2f, 4.2f, 0, cows ? field::milk : rose); } text (g, "COW", 258, 354, cows ? field::milk : rose, 17);
+    }
+    Rectangle<float> viewBox() const { return { 222, 337, 70, 24 }; }
+
+    void paintWalk (Graphics& g, const graze::Settings& s, bool run)   // WANDER: gestrichelt, wie weit sie laeuft, rosa, wo es gleich hingeht
+    {
+        const auto dry = proc.currentSettings(); const float r = jmax (0.2f, dry.range * 0.6f * 8 * (1.4f + 0.6f * dry.roam)); Graphics::ScopedSaveState save (g); g.reduceClipRegion (field::plot (0, 0, 8, 8));
+        Path zone; for (int k = 0; k < 60; ++k) { const float a = (float) k / 60 * 2 * field::pi; const auto p = field::at (dry.x * 8 + std::cos (a) * r, jlimit (-4.0f, 12.0f, dry.y * 8 + std::sin (a) * r)); if (k) zone.lineTo (p); else zone.startNewSubPath (p); } zone.closeSubPath();
+        const float dash[] = { 4, 5 }; Path dashed; PathStrokeType (1.2f).createDashedStroke (dashed, zone, dash, 2); g.setColour (yellow.withAlpha (0.85f)); g.fillPath (dashed);
+        const double rate = graze::wanderRate (s), from = run ? proc.cowPhase.load() : 0.0, q0 = run ? proc.cowPpq.load() : 0.0; Point<float> last;
+        for (int i = 0; i <= 96; ++i) { const double q = i * 16.0 / 96.0; const auto p = at (graze::cowAt (s, s.loop > 0 ? graze::loopPpq (s, q0 + q) * rate : from + q * rate)); if (i) { g.setColour (pink.withAlpha (0.8f * (1.0f - (float) i / 110.0f))); g.drawLine ({ last, p }, 1.8f); } last = p; }
     }
 
-    void bakeMeadow (const graze::Settings& s)
+    // EUCLID: je Trommel ein Ring, ein Umlauf ist ein Durchgang
+    void paintRings (Graphics& g, const graze::Settings& s, graze::Pos beat, int64 step, bool run)
     {
-        if (meadow.isValid() && std::equal (s.corner, s.corner + 4, baked)) return;
-        std::copy (s.corner, s.corner + 4, baked); meadow = Image (Image::ARGB, (int) (mw * 2), (int) (mh * 2), true); Graphics g (meadow); g.addTransform (AffineTransform::scale (2.0f)); graze::Pad p;
-        const int rows[4][2] = { { 0, 0 }, { 1, 6 }, { 7, 8 }, { 2, 5 } };
-        for (int j = 0; j < 8; ++j) for (int i = 0; i < 8; ++i)
+        for (int l = 0; l < kLanes; ++l)
         {
-            const float x = (float) i * cw, y = (float) j * ch, k = (float) j / 7.0f; const bool border = i == 3 || i == 4 || j == 3 || j == 4; p.make (s.corner, i, j);
-            g.setColour (border ? Colour ((uint8) (30 + k * 16), (uint8) (24 + k * 12), (uint8) (72 + k * 26)) : Colour ((uint8) (46 + k * 38), (uint8) (28 + k * 16), (uint8) (92 + k * 48))); g.fillRect (x + 1, y + 1, cw - 2, ch - 2);
-            for (int r = 0; r < 4; ++r) for (int t = 0; t < 16; ++t)
-                if (const double v = jmax (p.v[rows[r][0]][t], p.v[rows[r][1]][t]); v > 0.6 && v >= graze::limit (j, 0.5))
-                { g.setColour ((r == 0 ? yellow : r == 1 ? rose : Colour (0xff2df5d0)).withAlpha (r == 3 ? 0.55f : 0.78f)); g.fillRect (x + 4 + (float) t * (cw - 8) / 16, y + 5 + (float) r * 6, 1.8f, 4.0f); }
-        }
-    }
-
-    Point<float> at (graze::Pos q) const { if (proc.cows == 0) return { mx + jlimit (0.02f, 0.98f, q.x) * mw, my + jlimit (0.03f, 0.97f, q.y) * mh }; return { mx + jlimit (0.07f, 0.93f, q.x) * mw, my + jlimit (0.2f, 0.985f, q.y + 0.10f) * mh }; }
-
-    void paintMeadow (Graphics& g, const graze::Settings& s, graze::Pos cow, graze::Pos beat, uint32 now, int64 step, bool run)
-    {
-        const int ci = graze::Pad::padIndex (beat.x), cj = graze::Pad::padIndex (beat.y), ti = graze::Pad::padIndex (cow.x), tj = graze::Pad::padIndex (cow.y); eaten[ci][cj] = now;
-        if (s.euclid) paintRings (g, s, beat, step, run);
-        else
-        {
-            const bool cows = proc.cows != 0; if (cows) bakeMeadow (s); else bakeHay (proc.currentSettings()); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.setOpacity (1.0f); g.drawImage (cows ? meadow : hay, Rectangle<float> (mx, my, mw, mh));
-            for (int i = 0; i < 8; ++i) for (int j = 0; j < 8; ++j)
+            const int n = graze::laneLength (s, beat, l); const float k = 1 - (float) l * 0.083f, rx = 214 * k, ry = 134 * k; g.setColour (mint.withAlpha (0.22f)); g.drawEllipse (field::middle - rx, 200 - ry, 2 * rx, 2 * ry, 1.0f);
+            for (int t = 0; t < n; ++t)
             {
-                const Rectangle<float> r (mx + (float) i * cw + 1, my + (float) j * ch + 1, cw - 2, ch - 2); const float e = eaten[i][j] == 0 ? 0.0f : jlimit (0.0f, 1.0f, 1.0f - (float) (now - eaten[i][j]) / 6000.0f);
-                if (! cows && i == ci && j == cj)
-                {
-                    float hot[3] {}; if (run) { hot[0] = ed.glow[0]; for (int l = 1; l < 7; ++l) hot[1] = jmax (hot[1], ed.glow[l]); for (int l = 7; l < kLanes; ++l) hot[2] = jmax (hot[2], ed.glow[l]); }
-                    g.setColour (Colour (0xff3a2470)); g.fillRect (r); drawStacks (g, r.getX() - 1, r.getY() - 1, stacksOf (s, playing, cj), hot); g.setColour (yellow); g.drawRect (r, 2.0f);
-                }
-                else if (i == ci && j == cj) { g.setColour (Colour (0xffb45cff).withAlpha (0.42f + 0.33f * (run ? jmin (1.0f, ed.glow[0]) : 0.0f))); g.fillRect (r); g.setColour (yellow); g.drawRect (r, 2.0f); }   // spielt gerade
-                else { if (cows && e > 0) { g.setColour (dark.withAlpha (0.55f * e)); g.fillRect (r); } if (i == ti && j == tj) { g.setColour (yellow.withAlpha (0.6f)); g.drawRect (r, 1.0f); } }                       // kommt als naechstes
-            }
-            for (int n = 0; n < 4; ++n) drawCorner (g, n, graze::kGenreNames[s.corner[n]], menu == n);
-        }
-        if (s.drunk)
-        {
-            const auto dry = proc.currentSettings(); const auto home = at ({ dry.x, dry.y }); const float rx = jmax (8.0f, dry.range * 0.6f * mw * (1.4f + 0.6f * dry.roam)), ry = jmax (8.0f, dry.range * 0.6f * mh * (1.4f + 0.6f * dry.roam));
-            Graphics::ScopedSaveState save (g); g.reduceClipRegion (Rectangle<float> (mx, my, mw, mh).toNearestInt());
-            Path zone; zone.addEllipse (home.x - rx, home.y - ry, 2 * rx, 2 * ry); const float dash[] = { 5, 5 }; Path dashed; PathStrokeType (1.4f).createDashedStroke (dashed, zone, dash, 2); g.setColour (yellow.withAlpha (0.75f)); g.fillPath (dashed);
-            const double rate = graze::wanderRate (s), from = run ? proc.cowPhase.load() : 0.0, q0 = run ? proc.cowPpq.load() : 0.0; Point<float> last;
-            for (int i = 0; i <= 96; ++i)
-            {
-                const double q = i * 16.0 / 96.0; const auto p = at (graze::cowAt (s, s.loop > 0 ? graze::loopPpq (s, q0 + q) * rate : from + q * rate));
-                if (i) { g.setColour (pink.withAlpha (0.8f * (1.0f - (float) i / 110.0f))); g.drawLine ({ last, p }, 1.8f); } last = p;
+                const auto o = graze::cellAt (s, playing, beat, l, t, run ? (int64) std::floor ((double) step / s.steps) : 0); if (! o.hit) continue;
+                const float a = (float) t / (float) n * 2 * field::pi - field::pi * 0.5f; const bool act = run && t == graze::wrap (step, n) && s.lane[l]; const float d = act ? 4.6f : 3.1f; const field::Pen p { g }; p.el (field::middle + std::cos (a) * rx, 200 + std::sin (a) * ry, d, d, 0, (act ? field::milk : l ? mint : yellow).withMultipliedAlpha (s.lane[l] ? 1.0f : 0.25f));
             }
         }
-        if (proc.cows != 0) paintCow (g, s, cow, now, run);
-        else { const auto q = at (cow); Path d; d.addQuadrilateral (q.x, q.y - 7, q.x + 7, q.y, q.x, q.y + 7, q.x - 7, q.y); g.setColour (s.drunk ? pink : Colours::white); g.fillPath (d); g.setColour (dark); g.strokePath (d, PathStrokeType (2)); }
-        paintView (g);
     }
-    // Ansicht wie bei HAY-WIRE: Kuhkopf oder Heustapel, das Gewaehlte leuchtet
-    void paintView (Graphics& g) const
+
+    // Laeuft, wenn sie sich bewegt, sonst steht sie und kaut. Bei jeder Kick geht das Maul auf
+    void paintCow (Graphics& g, const graze::Settings& s, Point<float> spot, float depth, uint32 now, bool run)
     {
-        static const char* face[] = { ".1.......1.", ".11.....11.", "11111111111", "..1.111.1..", "..1111111..", "...11111...", "..2222222..", "..22.2.22..", "...22222..." };
-        for (int i = 0; i < 2; ++i)
+        auto& w = walker; const float dt = w.last == 0 ? 0.0f : jlimit (0.0f, 0.1f, (float) (now - w.last) / 1000.0f); w.last = now; if (w.x < 0) { w.x = spot.x; w.y = spot.y; }
+        const float dx = spot.x - w.x, dy = spot.y - w.y, speed = dt > 0 ? std::sqrt (dx * dx + dy * dy) / dt : 0.0f; w.x = spot.x; w.y = spot.y; const bool moving = speed > 1.5f;
+        w.walk += ((moving ? jlimit (0.4f, 1.0f, speed / 40.0f) : 0.0f) - w.walk) * jmin (1.0f, dt / 0.15f); if (std::abs (dx) > 0.12f) w.face = dx > 0 ? 1.0f : -1.0f; w.step += dt * jlimit (4.0f, 14.0f, 4 + speed * 0.12f) * (moving ? 1.0f : 0.0f);
+        const float wobble = jmax (s.tipsy, s.drunk ? s.roam : 0.0f), lean = run ? std::sin (clock * 2.3f) * 0.16f * wobble : 0.0f; field::CowState o; o.time = clock; o.step = w.step; o.walk = w.walk; o.stoned = s.stoned; o.sing = run ? jmin (1.0f, ed.glow[0]) : 0.0f; o.flip = w.face < 0;
+        { Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (lean, spot.x, spot.y)); field::cow (g, spot.x, spot.y, 0.54f * field::near (depth), o); }
+        if (s.spaced > 0.03f) for (int k = 0; k < 6; ++k)   // Sterne kreisen um sie
         {
-            const bool on = (i == 0) == (proc.cows != 0); const float x = mx + mw * 0.5f - 26.5f + 27.0f * (float) i, y = my + mh + 3; g.setColour (Colour (on ? 0xff5b2f9c : 0xff1b1546)); g.fillRect (x, y, 26.0f, 23.0f); const Colour a = on ? Colours::white : Colour (0xff9d8fdc), b = on ? rose : a;
-            if (i == 0) { for (int r = 0; r < 9; ++r) for (int c = 0; c < 11; ++c) if (const char z = face[r][c]; z != '.') { g.setColour (z == '2' ? b : a); g.fillRect (x + 3.65f + (float) c * 1.7f, y + 3.9f + (float) r * 1.7f, 1.75f, 1.75f); } }
-            else { const int high[] = { 2, 4, 3 }; const Colour tint[] = { yellow, rose, Colour (0xff2df5d0) }; for (int k = 0; k < 3; ++k) for (int h = 0; h < high[k]; ++h) { g.setColour (on ? tint[k] : a); g.fillRect (x + 4 + (float) k * 6.5f, y + 16.5f - (float) h * 4, 5.0f, 3.0f); } }
+            const float a = (run ? clock * 0.9f : 0.0f) + (float) k * 1.047f, X = spot.x + std::cos (a) * 34, Y = spot.y - 22 + std::sin (a) * 12; g.setColour ((k % 2 ? yellow : field::tip).withAlpha (jmin (1.0f, 0.3f + s.spaced) * (0.6f + 0.4f * std::sin ((run ? clock * 5 : 0.0f) + (float) k * 2)))); g.fillRect (X - 0.7f, Y - 3, 1.4f, 6.0f); g.fillRect (X - 3, Y - 0.7f, 6.0f, 1.4f);
         }
+        if (wobble > 0.35f && run && std::fmod (clock, 7.0f) < 0.9f) { const float X = jlimit (50.0f, 460.0f, spot.x + w.face * 34), Y = spot.y - 44; g.setColour (field::milk); g.fillRoundedRectangle (X - 17, Y - 13, 34, 17, 5); text (g, "HIC", X, Y, dark, 17, 1); }   // Schluckauf
     }
-    Rectangle<float> viewBox() const { return { mx + mw * 0.5f - 27, my + mh + 2, 55, 25 }; }
 
     String getTooltip() override
     {
         const auto p = getMouseXYRelative().toFloat(); const bool euclid = proc.currentSettings().euclid; if (isMouseButtonDown()) return {};
-        if (browser) return p.y < 40 && p.x > 820 ? "Back to the meadow." : p.x < 124 ? "Pick a group." : "Click a name to load it.";
-        if (menu >= 0) return {};
-        if (viewBox().contains (p)) return p.x < mx + mw * 0.5f ? "Shows the cow and the patterns. The sound stays the same." : "No cow: the haystacks show how much each field plays. The sound stays the same.";
-        if (! euclid) for (int n = 0; n < 4; ++n) if (cornerBox (n).contains (p)) return "Click to choose the genre for this corner of the meadow.";
-        if (p.y < 40) return p.x < mx + 26 ? "Previous preset." : p.x < mx + mw - 26 ? "Click to open the preset list." : p.x < mx + mw + 10 ? "Next preset." : p.x >= 752 && p.x < 840 ? "SOUND: built-in drums plus MIDI. MIDI: notes only. TR-8S: notes for the Roland on channel 10." : p.x >= 846 ? "Drag it into a clip slot to get four bars as MIDI." : "";
-        if (p.x < mx + mw + 6) return euclid ? "Drag to change the rings: left and right turns them, up and down makes some of them shorter." : "Drag across the fields. Each one plays its own beat, further down is busier. Corners set the genres.";
+        if (browser) return p.y < 40 && p.x > 820 ? "Back to the land." : p.x < 124 ? "Pick a group." : "Click a name to load it.";
+        if (menu >= 0) return p.y < 68 ? String() : "Pick a genre. Each one grows its own plant."; if (const int t = turnAt (p); t >= 0) return t ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too.";
+        if (viewBox().contains (p)) return "Cow on or off. Off, everything stands still. The sound stays the same.";
+        if (! euclid) for (int n = 0; n < 4; ++n) if (cornerBox (n).contains (p)) return "Click to choose the genre that grows in this corner.";
+        if (p.y < 40) return p.x < left + 18 ? "Previous preset." : p.x < left + 44 ? "Next preset." : p.x < 500 ? "Click to open the preset list." : p.x >= 706 && p.x < 766 ? "SOUND: built-in drums plus MIDI. MIDI: notes only. TR-8S: notes for the Roland on channel 10." : p.x >= 766 && p.x < 852 ? "Drag it into a clip slot to get four bars as MIDI." : "";
+        if (p.x < 506) return euclid ? "Drag to change the rings: left and right turns them, up and down makes some of them shorter." : "Click a field or drag the cow. Each field plays its own beat, further down is busier. The plants show the genre.";
         if (p.y < gy || p.y > gy + gh) return {};
-        if (p.x < gx - 32) return "Click: this sound on or off. Right-click: MIDI note, solo and more.";
-        if (p.x < gx) return "Click to switch this sound between 808 and 909. Hold Shift to switch all sounds.";
+        if (p.x < kitX - 4) return "Click: this sound on or off. Right-click: MIDI note, solo and more.";
+        if (p.x < faderX - 6) return "Click to switch this sound between 808 and 909. Hold Shift to switch all sounds.";
         return "Click a step: always on, always off, back to auto. Drag sideways to shift the whole row.";
     }
 
-    void paintRings (Graphics& g, const graze::Settings& s, graze::Pos beat, int64 step, bool run)
-    {
-        for (int i = 0; i < 8; ++i) for (int j = 0; j < 8; ++j) { g.setColour (Colour (0xff140e34)); g.fillRect (mx + (float) i * cw + 1, my + (float) j * ch + 1, cw - 2, ch - 2); }
-        const float ox = mx + mw / 2, oy = my + mh / 2;
-        for (int l = 0; l < kLanes; ++l)
-        {
-            const int n = graze::laneLength (s, beat, l); const float R = 124.0f - (float) l * 10.4f; g.setColour (Colour (0xff4c3b96)); g.drawEllipse (ox - R, oy - R, 2 * R, 2 * R, 1.0f);
-            for (int t = 0; t < n; ++t)
-            {
-                const auto o = graze::cellAt (s, playing, beat, l, t, run ? (int64) std::floor ((double) step / s.steps) : 0); if (! o.hit) continue;
-                const float an = (float) t / (float) n * MathConstants<float>::twoPi - MathConstants<float>::halfPi; const bool act = run && t == graze::wrap (step, n); const float d = act ? 4.8f : 3.2f;
-                g.setColour ((act && s.lane[l] ? pink : mint).withMultipliedAlpha (s.lane[l] ? 1.0f : 0.25f)); g.fillEllipse (ox + std::cos (an) * R - d, oy + std::sin (an) * R - d, 2 * d, 2 * d);
-            }
-        }
-    }
-
-    // Laeuft, wenn sie sich bewegt, und frisst, wenn sie steht. Bei jeder Kick geht das Maul auf.
-    void paintCow (Graphics& g, const graze::Settings& s, graze::Pos cow, uint32 now, bool run)
-    {
-        auto& w = walker; const auto spot = at (cow); const float kx = spot.x, foot = spot.y;
-        const float dt = w.last == 0 ? 0.0f : jlimit (0.0f, 0.1f, (float) (now - w.last) / 1000.0f); w.last = now;
-        if (w.x < 0) { w.x = kx; w.y = foot; }
-        const float dx = kx - w.x, dy = foot - w.y, speed = dt > 0 ? std::sqrt (dx * dx + dy * dy) / dt : 0.0f; w.x = kx; w.y = foot;
-        const bool moving = speed > 1.5f; auto glide = [dt] (float& v, float to, float seconds) { v += (to - v) * jmin (1.0f, dt / seconds); };
-        glide (w.walk, moving ? jlimit (0.35f, 1.0f, speed / 40.0f) : 0.0f, 0.15f); glide (w.graze, moving || draggingCow || s.drunk ? 0.0f : 1.0f, 0.35f);
-        if (std::abs (dx) > 0.12f) w.face = dx > 0 ? 1.0f : -1.0f; w.step += dt * jlimit (4.0f, 16.0f, 4 + speed * 0.12f) * (moving ? 1.0f : 0.0f);
-
-        const float t = (float) (now % 1000000) / 1000.0f, z = 0.42f; const float wobble = jmax (s.tipsy, s.drunk ? s.roam : 0.0f); const bool tipsy = wobble > 0.35f;
-        const float lean = run ? std::sin (t * 2.3f) * 0.2f * wobble : 0.0f;
-        const float rx = 46 * z, ry = 11 * z; g.setColour (dark.withAlpha (0.55f)); g.fillEllipse (kx - rx * 1.15f, foot - ry * 1.3f, rx * 2.3f, ry * 2.6f);
-        g.setColour (s.drunk ? pink : Colour (0xff9a8fd0)); g.drawEllipse (kx - rx, foot - ry, rx * 2, ry * 2, 1.8f);   // pink = WANDER ist an
-        CowPose o; o.time = t; o.step = w.step; o.walk = w.walk; o.graze = w.graze; o.sing = run ? jmin (1.0f, ed.glow[0] * 1.2f) : 0.0f; o.tipsy = tipsy; o.stoned = s.stoned; o.blink = std::fmod (t * 0.7f, 3.0f) < 0.1f; o.col = Colour (0xffc9b3ff); o.fill = Colour (0xff2a1a55);
-        { Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (lean).scaled (w.face * z, z).translated (kx - w.face * 5 * z, foot)); drawCow (g, o); }
-        if (s.spaced > 0.03f) for (int k = 0; k < 6; ++k)   // Sterne kreisen um sie
-        {
-            const float a = (run ? t * 0.9f : 0.0f) + (float) k * 1.047f, X = kx + std::cos (a) * 30, Y = foot - 20 + std::sin (a) * 9; g.setColour ((k % 2 ? yellow : mint).withAlpha (jmin (1.0f, 0.3f + s.spaced) * (0.6f + 0.4f * std::sin ((run ? t * 5 : 0.0f) + (float) k * 2)))); g.fillRect (X - 1, Y - 3, 2.0f, 6.0f); g.fillRect (X - 3, Y - 1, 6.0f, 2.0f);
-        }
-        if (tipsy && run && std::fmod (t, 7.0f) < 0.9f)   // Schluckauf
-        {
-            const float X = jlimit (mx + 20, mx + mw - 20, kx + w.face * 44 * z), Y = jmax (my + 16, foot - 84 * z); g.setColour (cream); g.fillRoundedRectangle (X - 17, Y - 13, 34, 17, 5); text (g, "HIC", X, Y, dark, 17, 1);
-        }
-    }
-
     //==========================================================================
-    Rectangle<float> cornerBox (int n) const { const float w = 96; return { n % 2 ? mx + mw - w : mx, n > 1 ? my + mh + 3 : my - 24, w, 21 }; }
-    Rectangle<float> menuBox() const { const float w = 212, h = 202; return { menu % 2 ? mx + mw - w : mx, menu > 1 ? my + mh - h : my, w, h }; }
-    void drawCorner (Graphics& g, int n, const String& name, bool open)
+    Rectangle<float> cornerBox (int n) const { const float w = 104; const auto p = field::at (n % 2 ? 8.0f : 0.0f, n > 1 ? 8.0f : 0.0f); return { n % 2 ? p.x - w : p.x, n > 1 ? 338.0f : 43.0f, w, 21 }; }
+    static Rectangle<float> menuBox() { return { 20, 40, 476, 318 }; }
+    void drawCorner (Graphics& g, int n, int genre, bool open)
     {
-        const auto b = cornerBox (n); g.setColour (open ? pink : Colour (0xff1b1546)); g.fillRect (b); g.setColour (open ? pink : violet); g.drawRect (b, 1.0f); text (g, name, b.getX() + 7, b.getY() + 16, open ? dark : Colour (0xffe9e2ff), 18);
-        const float x = b.getRight() - 12, y = b.getY() + 9; Path p; p.addTriangle (x - 4, y, x + 4, y, x, y + 5); g.setColour (open ? dark : mint); g.fillPath (p);
+        const auto b = cornerBox (n); const String name (graze::kGenreNames[genre]); const float w = widthOf (pixel (18), name), x = n % 2 ? b.getRight() - w - 14 : b.getX() + 17; g.setOpacity (1.0f); shed.draw (g, genre, n % 2 ? x - 11 : x - 11, b.getY() + 17, 15, 0);
+        text (g, name, x, b.getY() + 16, open ? yellow : field::milk, 18); const float q = x + w + 9, y = b.getY() + 8; Path p; p.addTriangle (q - 4, y, q + 4, y, q, y + 5); g.setColour (mint); g.fillPath (p);
     }
+    static Rectangle<float> menuTile (int i) { const auto b = menuBox(); const float w = b.getWidth() / 4; return { b.getX() + (float) (i % 4) * w + 5, b.getY() + 31 + (float) (i / 4) * 71, w - 10, 65 }; }
     void paintMenu (Graphics& g, const graze::Settings& s)
     {
-        const auto b = menuBox(); g.setColour (Colour (0xff120e30)); g.fillRect (b); g.setColour (pink); g.drawRect (b, 1.5f);
+        const char* where[] = { "TOP LEFT", "TOP RIGHT", "BOTTOM LEFT", "BOTTOM RIGHT" }; const auto b = menuBox(); g.setColour (Colour (0xff0a1c23)); g.fillRoundedRectangle (b, 6); g.setColour (field::line); g.drawRoundedRectangle (b, 6, 1.0f); text (g, "WHAT GROWS " + String (where[menu]) + "?", b.getX() + 12, b.getY() + 21, rose, 17); text (g, "CLOSE", b.getRight() - 12, b.getY() + 21, mint, 17, 2);
         for (int i = 0; i < graze::kGenres; ++i)
         {
-            const Rectangle<float> r (b.getX() + 5 + (i > 7 ? 102.0f : 0.0f), b.getY() + 5 + (float) (i % 8) * 24, 98, 22); const bool on = i == s.corner[menu];
-            if (on) { g.setColour (pink); g.fillRect (r); } text (g, graze::kGenreNames[i], r.getX() + 8, r.getY() + 17, on ? dark : mint, 20);
+            const auto r = menuTile (i); const bool on = i == s.corner[menu]; g.setColour (Colour (field::crops[i].soil).withAlpha (on ? 1.0f : 0.55f)); g.fillRoundedRectangle (r, 4); if (on) { g.setColour (field::milk); g.drawRoundedRectangle (r, 4, 1.5f); } g.setOpacity (1.0f);
+            for (int k = 0; k < 3; ++k) { const float x = r.getCentreX() + (float) (k - 1) * 25; shed.draw (g, i, x, r.getY() + (k == 1 ? 41.0f : 38.0f), 28, breeze (x, r.getY())); } text (g, graze::kGenreNames[i], r.getCentreX(), r.getBottom() - 6, on ? field::milk : Colour (0xffc5d4cc), 17, 1);
         }
     }
 
@@ -273,26 +226,27 @@ struct GrazeEditor::Screen : Component, TooltipClient
         text (g, proc.presetName + (proc.dirty ? " *" : ""), 18, 29, yellow, 22); text (g, String (proc.presetIndex + 1) + "/" + String (graze::kNumPresets), 412, 29, rose, 20); chip (g, 846, 98, "CLOSE");
         for (int i = 0; i < graze::kNumBanks; ++i)
         {
-            const float y = 44.0f + (float) i * 22; if (i == bank) { g.setColour (Colour (0xff5b2f9c)); g.fillRect (12.0f, y, 104.0f, 21.0f); }
+            const float y = 44.0f + (float) i * 22; if (i == bank) { g.setColour (Colour (0xff1f5a52)); g.fillRoundedRectangle (12.0f, y, 104.0f, 21.0f, 3); }
             text (g, graze::kBanks[i], 18, y + 16, i == bank ? Colours::white : rose, 19);
         }
         for (int i = graze::kBankStart[bank]; i < graze::kBankStart[bank + 1]; ++i)
         {
             const int q = (i - graze::kBankStart[bank]) / 3, k = (i - graze::kBankStart[bank]) % 3; const float x = 132 + (float) k * 272, y = 44 + (float) q * 30.8f; const auto& p = graze::kPresets[i]; const bool on = proc.presetName == p.name;
-            if (on) { g.setColour (pink); g.fillRect (x, y, 266.0f, 28.0f); }
-            text (g, p.name, x + 6, y + 20, on ? dark : mint, 20); if (p.kit909) text (g, "909", x + 260, y + 19, on ? dark : Colour (0xff6a5bb0), 15, 2); else text (g, "808", x + 260, y + 19, on ? dark : Colour (0xff6a5bb0), 15, 2);
+            if (on) { g.setColour (mint); g.fillRoundedRectangle (x, y, 266.0f, 28.0f, 3); }
+            text (g, p.name, x + 6, y + 20, on ? dark : mint, 20); if (p.kit909) text (g, "909", x + 260, y + 19, on ? dark : rose, 15, 2); else text (g, "808", x + 260, y + 19, on ? dark : rose, 15, 2);
         }
     }
 
     //==========================================================================
-    void moveCow (Point<float> p) { proc.apvts.getParameter ("x")->setValueNotifyingHost (jlimit (0.0f, 1.0f, (p.x - mx) / mw)); proc.apvts.getParameter ("y")->setValueNotifyingHost (jlimit (0.0f, 1.0f, (p.y - my) / mh)); proc.dirty = true; }
+    void moveCow (Point<float> p) { const auto q = field::inverse (p); proc.apvts.getParameter ("x")->setValueNotifyingHost (jlimit (0.0f, 1.0f, q.x)); proc.apvts.getParameter ("y")->setValueNotifyingHost (jlimit (0.0f, 1.0f, q.y)); proc.dirty = true; }
+    void openBrowser (bool open) { browser = open; for (auto* f : faders) f->setVisible (! open); repaint(); }
 
     void mouseDown (const MouseEvent& e) override
     {
         const auto p = e.position; draggingCow = dragMidi = false;
         if (browser)
         {
-            if (p.y < 40) { if (p.x > 820) browser = false; repaint(); return; }
+            if (p.y < 40) { if (p.x > 820) openBrowser (false); return; }
             if (p.x < 124) bank = jlimit (0, graze::kNumBanks - 1, (int) ((p.y - 44) / 22));
             else { const int c = (int) ((p.x - 132) / 272), q = (int) ((p.y - 44) / 30.8f); const int i = graze::kBankStart[bank] + q * 3 + c; if (p.x >= 132 && p.y >= 44 && c < 3 && i < graze::kBankStart[bank + 1]) proc.loadPreset (i); }
             repaint(); return;
@@ -300,31 +254,31 @@ struct GrazeEditor::Screen : Component, TooltipClient
         const bool euclid = proc.currentSettings().euclid;
         if (menu >= 0)
         {
-            const auto b = menuBox(); const char* where[] = { "TOP LEFT", "TOP RIGHT", "BOTTOM LEFT", "BOTTOM RIGHT" };
-            if (b.contains (p)) { const int i = (p.x > b.getCentreX() ? 8 : 0) + jlimit (0, 7, (int) ((p.y - b.getY() - 5) / 24)); proc.setParam ("corner" + String (menu + 1), (float) i); proc.dirty = true; message (where[menu], graze::kGenreNames[i]); }
+            for (int i = 0; i < graze::kGenres; ++i) if (menuTile (i).expanded (3).contains (p)) { proc.setParam ("corner" + String (menu + 1), (float) i); proc.dirty = true; message (graze::kGenreNames[i], field::crops[i].name); break; }
             menu = -1; repaint(); return;
         }
+        if (const int t = turnAt (p); t >= 0) { const auto what = t ? proc.history.redo() : proc.history.undo(); message (t ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what == "SETTING" ? String ("STEP LOCK") : what); return; }
         if (! euclid) for (int n = 0; n < 4; ++n) if (cornerBox (n).expanded (3).contains (p)) { menu = n; repaint(); return; }
-        if (viewBox().contains (p)) { ed.setCows (p.x < mx + mw * 0.5f); repaint(); return; }
+        if (viewBox().contains (p)) { ed.setCows (proc.cows == 0); repaint(); return; }
         if (p.y < 40)
         {
-            if (p.x < mx + 26) proc.loadPreset (proc.presetIndex - 1);
-            else if (p.x > mx + mw - 26 && p.x < mx + mw + 10) proc.loadPreset (proc.presetIndex + 1);
-            else if (p.x < mx + mw) { bank = graze::kPresets[proc.presetIndex].bank; browser = true; }
-            else if (p.x >= 752 && p.x < 840) { const int o = (proc.output() + 1) % 3; proc.setParam ("out", (float) o); const char* t[] = { "SOUND + MIDI", "MIDI ONLY", "TR-8S, CHANNEL 10" }; message ("OUT", t[o]); }
-            else if (p.x >= 846) { dragMidi = true; message ("DRAG MIDI", "INTO A CLIP SLOT"); }
+            if (p.x < left + 18) proc.loadPreset (proc.presetIndex - 1);
+            else if (p.x < left + 44) proc.loadPreset (proc.presetIndex + 1);
+            else if (p.x < 500) { bank = graze::kPresets[proc.presetIndex].bank; openBrowser (true); }
+            else if (p.x >= 706 && p.x < 766) { const int o = (proc.output() + 1) % 3; proc.setParam ("out", (float) o); const char* t[] = { "SOUND + MIDI", "MIDI ONLY", "TR-8S, CH 10" }; message ("OUT", t[o]); }
+            else if (p.x >= 766 && p.x < 852) { dragMidi = true; message ("DRAG MIDI", "INTO A CLIP"); }
             repaint(); return;
         }
-        if (p.x < mx + mw + 6)
+        if (p.x < 506)
         {
             draggingCow = true; proc.apvts.getParameter ("x")->beginChangeGesture(); proc.apvts.getParameter ("y")->beginChangeGesture(); moveCow (p); return;
         }
         const int l = (int) std::floor ((p.y - gy) / lh); if (l < 0 || l >= kLanes) return;
         if (e.mods.isPopupMenu()) { laneMenu (l); return; }
-        if (p.x < gx) { if (p.x > gx - 32) { if (e.mods.isShiftDown()) allKits (! proc.kit909 (l)); else toggleKit (l); } else toggleLane (l); return; }
-        const int t = (int) ((p.x - gx) / sw);
+        if (p.x < gx - 4) { if (p.x > kitX - 4) { if (e.mods.isShiftDown()) allKits (! proc.kit909 (l)); else toggleKit (l); } else toggleLane (l); return; }
+        const int t = jlimit (0, 15, (int) ((p.x - gx) / sw));
         // erst beim Loslassen entscheiden: kurz geklickt = Schritt festhalten, gezogen = Spur verschieben
-        if (t < 16) { pressLane = l; pressStep = t; shiftStart = shiftOf (l); shifting = false; }
+        pressLane = l; pressStep = t; shiftStart = shiftOf (l); shifting = false;
     }
     void mouseDrag (const MouseEvent& e) override
     {
@@ -347,7 +301,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
         {
             const int l = pressLane, t = pressStep; pressLane = -1;
             if (shifting) proc.apvts.getParameter ("shift" + String (l + 1))->endChangeGesture();
-            else { proc.cycleLock (l, t); const char* n[] = { "AUTO", "LOCK ON", "LOCK OFF" }; message (String (graze::kLaneNames[l]) + " " + String (t + 1), n[proc.getLock (l, t)]); }
+            else { proc.cycleLock (l, t); const char* n[] = { "AUTO", "ALWAYS", "NEVER" }; message (String (graze::kLaneNames[l]) + " " + String (t + 1), n[proc.getLock (l, t)]); }
             shifting = false; repaint(); return;
         }
         if (draggingCow) { proc.apvts.getParameter ("x")->endChangeGesture(); proc.apvts.getParameter ("y")->endChangeGesture(); draggingCow = false; }
@@ -385,7 +339,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
         repaint();
     }
 
-    GrazeEditor& ed; GrazeProcessor& proc; graze::Pad playing; Image meadow, hay; std::array<float, 4 + 2 * kLanes + 1> hayKey {}; int baked[4] = { -1, -1, -1, -1 };
-    struct { float x = -1, y = 0, face = 1, walk = 0, graze = 1, step = 0; uint32 last = 0; } walker;   // Kuh im Display
+    GrazeEditor& ed; GrazeProcessor& proc; graze::Pad playing; std::array<graze::Pad, 64> pads; field::Shed shed; Image soil; Strip strips[8]; int nextStrip = 0; float clock = 0; int baked[4] = { -1, -1, -1, -1 }; std::vector<Component*> faders;
+    struct { float x = -1, y = 0, face = 1, walk = 0, step = 0; uint32 last = 0; } walker;   // Kuh im Display
     uint32 eaten[8][8] {}; uint32 msgUntil = 0; String msgA, msgB; int bank = 1, menu = -1; bool browser = false, draggingCow = false, dragMidi = false, shifting = false, hoverName = false; int hoverLane = -1, pressLane = -1, pressStep = 0, shiftStart = 0;
 };
