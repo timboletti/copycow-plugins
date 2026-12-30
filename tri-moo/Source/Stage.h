@@ -159,24 +159,29 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         auto tag = [&] (const String& n, float y, bool on, float x = PW - 52, float w = 47) { g.setColour (on ? cl : night.withAlpha (0.92f)); g.fillRect (X + x, y, w, 19.0f); text (g, n, X + x + w / 2, y + 15, on ? dark : Colour (0xffd0c7f7), 19, 1); };
         text (g, trimoo::kCowNames[c], X + PW - 10, 64, cl, 20, 2);
         tag ("LOCK", 72, s.lock);
-        if (ribbon) { paintRibbon (g, c, sound); return; }
+        if (ribbon) { paintRibbon (g, c, sound); paintSteps (g, c); return; }
         // Tasten: zwei Oktaven je Kuh. Es leuchtet, was diese Kuh gerade spielt
         const int note = s.on ? proc.engine.playing[(size_t) c].load() : -1, lit = note < 0 ? -1 : note % 24; g.setColour (Colour (0xff0f0b2a)); g.fillRect (X, 197.0f, (float) PW, 90.0f);
         for (int k = 0; k < 14; ++k) { g.setColour (lit == white (k) ? cl : Colour (0xffcfc8ee).withMultipliedAlpha (s.on ? 1.0f : 0.35f)); g.fillRect (keyX (X, k), 206.0f, 16.5f, 48.0f); } for (int k = 0; k < 14; ++k) if (hasBlack (k)) { g.setColour (lit == white (k) + 1 ? pink : dark); g.fillRect (keyX (X, k) + 12, 206.0f, 10.5f, 29.0f); }
-        for (int k = 0; k < 2; ++k)   // links und rechts der Tasten: voriger und naechster Klang
+        paintSteps (g, c);
+        static const char* const area[] = { "LOW KEYS, UP TO B1", "MIDDLE KEYS, C2 TO B3", "HIGH KEYS, FROM C4" }; text (g, ! s.on ? "ASLEEP" : all.mode == trimoo::Stack ? "PLAYS EVERY KEY" : all.mode == trimoo::Pass ? "TAKES TURNS" : area[c], X + PW / 2.0f, 276, cl, 18, 1);
+    }
+    void paintSteps (Graphics& g, int c)
+    {
+        using namespace cowui; const float X = (float) panelX[c]; const Colour cl = col (c);
+        for (int k = 0; k < 2; ++k)   // links und rechts der Tasten: voriger und naechster Klang. Bleiben auch neben dem Klangband stehen
         {
             const float x = X + stepX (k), d = k ? 1.0f : -1.0f; const bool hot = stepOver == c * 2 + k; g.setColour (hot ? Colour (0xff3a2a80) : night); g.fillRect (x - 13, 206.0f, 26.0f, 48.0f); g.setColour (hot ? cl : Colour (0xff6a58c4)); g.drawRect (x - 13, 206.0f, 26.0f, 48.0f, 1.0f);
             Path a; a.startNewSubPath (x - d * 3.5f, 222); a.lineTo (x + d * 3.5f, 230); a.lineTo (x - d * 3.5f, 238); g.setColour (cl); g.strokePath (a, PathStrokeType (2.6f, PathStrokeType::curved, PathStrokeType::rounded));
         }
-        static const char* const area[] = { "LOW KEYS, UP TO B1", "MIDDLE KEYS, C2 TO B3", "HIGH KEYS, FROM C4" }; text (g, ! s.on ? "ASLEEP" : all.mode == trimoo::Stack ? "PLAYS EVERY KEY" : all.mode == trimoo::Pass ? "TAKES TURNS" : area[c], X + PW / 2.0f, 276, cl, 18, 1);
     }
     static float stepX (int k) { return k ? PW - 30.0f : 30.0f; } int stepOver = -1;
     int stepAt (Point<float> p) const { if (view != Main || browser || p.y < 200 || p.y > 260) return -1; for (int c = 0; c < 3; ++c) for (int k = 0; k < 2; ++k) if (std::abs (p.x - (float) panelX[c] - stepX (k)) < 19) return c * 2 + k; return -1; }
-    void step (int c, int d) { setSound (c, (soundOf (c) + d + trimoo::kSounds) % trimoo::kSounds); repaint(); }
+    void step (int c, int d) { setSound (c, (soundOf (c) + d + trimoo::kSounds) % trimoo::kSounds); spin (c, 1100); repaint(); }   // mit Klangband, wie beim Drehen am Rad
     static int white (int k) { const int n[] = { 0, 2, 4, 5, 7, 9, 11 }; return n[k % 7] + 12 * (k / 7); } static bool hasBlack (int k) { return k % 7 != 2 && k % 7 != 6; } static float keyX (float X, int k) { return X + (PW - 14 * 18) / 2.0f + (float) k * 18; }
     void paintRibbon (Graphics& g, int c, int sound)
     {
-        using namespace cowui; const float X = (float) panelX[c]; ribbonAt = ribbonShown == c ? ribbonAt + ((float) sound - ribbonAt) * 0.4f : (float) sound; ribbonShown = c; Graphics::ScopedSaveState save (g); g.reduceClipRegion (panelX[c], 172, PW, 119); g.fillAll (Colour (0xff0b0820)); g.setColour (pink); g.fillRect (X + PW / 2.0f - 46, 174.0f, 92.0f, 113.0f);
+        using namespace cowui; const float X = (float) panelX[c]; ribbonAt = ribbonShown == c ? ribbonAt + ((float) sound - ribbonAt) * 0.4f : (float) sound; ribbonShown = c; Graphics::ScopedSaveState save (g); g.reduceClipRegion (panelX[c], 172, PW, 119); g.fillAll (Colour (0xff0b0820)); g.reduceClipRegion (panelX[c] + 48, 172, PW - 96, 119); g.setColour (pink); g.fillRect (X + PW / 2.0f - 46, 174.0f, 92.0f, 113.0f);
         for (int k = 0; k < 24; ++k) { const float d = (float) k - ribbonAt, x = X + PW / 2.0f + d * 90; if (std::abs (d) > 2.8f) continue; const bool on = k == sound; icon (g, k, x, 220, on ? 1.7f : 1.2f, col (c), on); text (g, trimoo::kSoundNames[k], x, 274, on ? dark : Colour (0xffd9d0ff), 18, 1); }
     }
     void turnBack (Graphics& g, float x, bool forward, bool lit) const
