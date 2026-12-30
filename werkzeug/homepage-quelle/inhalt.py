@@ -333,18 +333,18 @@ A['rump-shot']=dict(start=['Drop CC RUMP-SHOT on a MIDI track and play a note.',
  teile=[('EVERY SOUND', [('TYPE', 'Nine kinds. Click the name in the display to see them all'), ('TUNE and DECAY', 'Pitch and length'), ('VARY', 'Every hit comes out a bit different. At 0 they are all the same'), ('LEVEL', 'How loud this one is'), ('ON', 'Wakes it up or sends it to sleep')]), ('CLAP', [('SYNTH or HUMAN', 'Drum machine or modelled hands. Pick it in the display'), ('HANDS', 'One to eight, CROWD goes up to 32'), ('SYNC', 'Far right they clap as one, left they drift apart'), ('SPREAD', 'Places the hands left and right. Safe in mono')]), ('SNARE AND RIM', [('WIRES', 'Left is just the skin, right is lots of rattle'), ('CRACK', 'How hard the stick hits'), ('HI CUT', 'Takes the top off the snare. Far right it is off'), ('BODY', 'Left thin, right full and woody'), ('CLICK', 'The stick on the rim'), ('LATE', 'The rim comes up to 60 ms later')]), ('ALL THREE', [('SNAP', 'Sharpens the attack'), ('DRIVE', 'Dirt that melts them together'), ('COMP', 'Glues them and lifts the tail'), ('ROOM and SIZE', 'How much room, from tiled parlour to barn'), ('GATE', 'Shuts the room right after the hit'), ('WIDE', 'A second, slightly different hit, one left, one right'), ('WHAT and RANDOM', 'Pick a direction, then roll')]), ('KEYS AND DISPLAY', [('C1, D1, E1', 'Only the clap, only the snare, only the rim'), ('All other keys', 'All three at once'), ('Click a cow', 'Plays just her sound'), ('Drag a wave', 'Sideways makes it late, up and down is the level'), ('HQ', 'Cleaner highs for a bit more CPU. Always on when you export'), ('DRAG WAV', 'Drag it onto a track and you have the hit as a file'), ('COWS', 'Sends them out and the waves get big')])],
  tipp='Drag the clap a little late in its display. The backbeat gets lazier and bigger at once.')
 VER['rump-shot']='1.0.0'; DRIVE['rump-shot']='1S7mBog4-L6iqtl9Cqt9v2ihICsfhlnXy'; DL['rump-shot']=(VER['rump-shot'],'https://drive.google.com/uc?export=download&id='+DRIVE['rump-shot']); FORMAT['rump-shot']='VST3 and AU'
-GRUPPEN=[['buck-it','rump-shot','hay-hat','electric-cowbell','cowa-bongo'],  # Drums
-['lactic-acid','nose-ring','tri-moo','milky-way','moochla'],       # Synths
-['graze','mooseq','hay-wire'],                           # Muster
-['ochs','milk-bar'],                                     # Modulation für Ableton Live
-['pitch-fork','filter-farm','cow-lapse','mouh-saic','nose-ring','cow-rus','pan-cow','moo-bius'],   # Klang verbiegen
-['herd-again','deja-moo','dub-bull','rumi-nate'],        # Raum und Echo
-['pump-house','mouhve-over'],                            # Platz machen
-['fat-cow','mad-cow']]                                   # Dreck
-KAT=['DRUMS','SYNTHS','SEQUENCERS','MAX FOR LIVE','EFFECTS','DELAYS AND REVERB','DUCKERS','DISTORTION']   # Überschrift je Gruppe
+GRUPPEN=[['buck-it','rump-shot','hay-hat','electric-cowbell','cowa-bongo'],
+['lactic-acid','nose-ring','tri-moo','milky-way','moochla'],
+['pitch-fork','filter-farm','cow-lapse','mouh-saic','nose-ring','cow-rus','pan-cow','moo-bius'],
+['herd-again','deja-moo','dub-bull','rumi-nate'],
+['pump-house','mouhve-over'],
+['fat-cow','mad-cow'],
+['graze','mooseq','hay-wire'],
+['ochs','milk-bar']]
+KAT=['DRUMS', 'SYNTHS', 'EFFECTS', 'DELAYS AND REVERB', 'DUCKERS', 'DISTORTION', 'SEQUENCERS', 'MAX FOR LIVE']   # Überschrift je Gruppe
 assert len(KAT)==len(GRUPPEN)
 # Freier Platz für ein angekündigtes Gerät: Gruppe -> (Name, Art, Text)
 BALD={}
 G=[next(g for g in G if g['id']==i) for i in dict.fromkeys(i for r in GRUPPEN for i in r)]
 # Ein Gerät darf in zwei Gruppen stehen, dann mit eigenem Text: (Gruppe, Gerät) -> (Art, Text)
-KARTE={(1,'nose-ring'):('Resonator synth','Strings, tubes and bells, played from your keyboard. Also comes as an effect.'),(4,'nose-ring'):('Resonator','Turns whatever you send in into strings, tubes and bells. Also comes as a synth.')}
+KARTE={(1,'nose-ring'):('Resonator synth','Strings, tubes and bells, played from your keyboard. Also comes as an effect.'),(2,'nose-ring'):('Resonator','Turns whatever you send in into strings, tubes and bells. Also comes as a synth.')}
