@@ -63,6 +63,18 @@ Einbau, auch wo das Leiern hingehoert: Kit-Datei `PLATINE.md`. Vorlage: HERD-AGA
 
 Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
+## Sanfter Tiefschnitt hinter der Platine
+
+ANALOG, BARN FIND und NOISE machen leises Rumpeln bis 20 Hz, das vorher nicht da war (bei HAY-HAT etwa 25 dB unter dem Rest).
+Deshalb ganz am Ende, hinter `finish`, ein sanfter Tiefschnitt mit 12 dB je Oktave. Nicht steiler, sonst klingt es duenn.
+**Die Frequenz richtet sich nach dem Plugin**, sie liegt dort, wo dessen Klang unten von selbst aufhoert: Hats 1000 Hz, Clap und
+Snare tiefer, Kick, Bass und Effekte auf dem ganzen Song hoechstens 20 bis 30 Hz. Dem Nutzsignal darf er nichts wegnehmen.
+Er laeuft nur mit, wenn die Platine etwas tut, und blendet weich ein. CLEAN mit NOISE 0 bleibt Bit fuer Bit gleich.
+`hoodsound.h` nicht aendern. Vorlage: `LowCut` in `hay-hat/Source/Processor.h` und `Processor.cpp`, dazu der Test "kommt kein Bass raus".
+Plugins, die die Platine noch bekommen, bauen ihn gleich mit ein.
+
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot, tri-moo
+
 ## CPU pruefen, dann vielleicht SKIM, WHOLE, CREAM
 
 Einmalig je Plugin, ein Durchgang, soll nicht lange dauern. **Zuerst: Geht derselbe Klang mit weniger CPU?** Messen, das Groesste
