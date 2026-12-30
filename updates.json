@@ -1728,8 +1728,14 @@
    ]
   },
   "fat-cow": {
-   "version": "1.7.0",
+   "version": "1.8.0",
    "changes": [
+    {
+     "version": "1.8.0",
+     "new": [
+      "The cow in the display bends the way your effect bends the sound: FOLD folds her like paper, DIODE cuts her flat, TAPE makes her wobble, OCTAVE gives her two humps, GLUE squashes her. The more FAT, the stronger. The sound is the same as before"
+     ]
+    },
     {
      "version": "1.7.0",
      "new": [
