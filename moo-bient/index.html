@@ -253,7 +253,10 @@ class Engine{
     else if(r<.72){const e=this.env(p,t,.003,.2,.3),o=this.osc('sine',f,t,t+.8,e);o.frequency.setValueAtTime(f*2,t);o.frequency.exponentialRampToValueAtTime(f,t+.05)}
     else{const e=this.env(p,t,.004,.12,.2);const o=this.osc('triangle',f*2,t,t+.7,e);o.frequency.setTargetAtTime(f,t+.03,.06)}
     this.see(t,'space',x)}
-  drop(t){const e=this.env(this.b.air,t,.002,.02+this.r()*.05,.09),f=this.note([0,2,4,6][this.r()*4|0],4);const o=this.osc('sine',f*.8,t,t+.3,e);o.frequency.exponentialRampToValueAtTime(f*1.15,t+.06)}
+  // rain without notes: a tiny dull tick of noise, now and then a soft plop
+  drop(t){const c=this.c,n=c.createBufferSource(),f=c.createBiquadFilter(),p=c.createStereoPanner();n.buffer=this.nb;f.type='bandpass';f.frequency.value=380+this.r()**2*1500;f.Q.value=.9;p.pan.value=this.r()*1.6-.8;
+    n.connect(f);f.connect(this.env(p,t,.003,.1+this.r()*.22,.05+this.r()*.05));p.connect(this.b.air);n.start(t,this.r()*4.5);n.stop(t+.2);
+    if(this.r()<.07){const q=150+this.r()*110,o=this.osc('sine',q,t,t+.3,this.env(p,t,.008,.07,.13));o.frequency.exponentialRampToValueAtTime(q*.72,t+.12)}}
   thunder(t){const n=this.c.createBufferSource(),l=this.c.createBiquadFilter();n.buffer=this.nb;n.loop=true;l.frequency.setValueAtTime(260,t);l.frequency.exponentialRampToValueAtTime(50,t+5);
     n.connect(l);l.connect(this.env(this.b.air,t,.25,1.6,5));n.start(t);n.stop(t+8);this.see(t,'flash')}
   cricket(t){for(let i=0;i<3;i++){const e=this.env(this.b.air,t+i*.045,.006,.012,.04);this.osc('sine',4150,t+i*.045,t+i*.045+.1,e)}}
@@ -285,7 +288,7 @@ class Engine{
       // wind: a resonant band that wanders like an auto filter, wider and faster the harder it blows
       this.wp+=e8*(.1+g*.25);const sw=clamp(.5+.36*Math.sin(this.wp)+.2*Math.sin(this.wp*.41+1)),wf=170*2**(sw*(2.6+g*1.9));
       this.wf.frequency.setTargetAtTime(wf,t,.8);this.wg.gain.setTargetAtTime((.03+g*.95)*(.6+gust*.4)*Math.min(1.3,(500/wf)**.45),t,.6);
-      this.rg.gain.setTargetAtTime(rain*.045,t,1.5);
+      this.rg.gain.setTargetAtTime(rain*.03,t,1.5);
       this.dlp.frequency.setTargetAtTime(clamp((420+1100*clamp(S.sun+.35))*dark*(1+.35*Math.sin(this.step*(.05+g*.12)))*(1+(night?0:S.tiltY*.7)),150,3200),t,.9);
       const h=clamp(clamp(Math.log10(Math.max(1,S.height))/3.6)*.75+(wet==='Fog'?.25:0)+.35*taste('wide'));this.big.gain.setTargetAtTime(.15+h*.75,t,2);this.small.gain.setTargetAtTime(.8-h*.55,t,2);
       if(k===0&&Math.abs(e8*1.5-(this.echo||0))>.08){const tc=this.echo?6:.01;this.echo=e8*1.5;for(const d of[this.d1,this.d2])d.delayTime.setTargetAtTime(this.echo,t,tc)} // rarely and slowly: a moving echo time scratches
