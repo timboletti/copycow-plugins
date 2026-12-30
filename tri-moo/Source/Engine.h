@@ -32,6 +32,22 @@ inline const float kPanHome[kCows] = { 0.5f, 0.38f, 0.62f };
 enum { Drunk, Stoned, Spaced };
 inline const char* const kMoodNames[3] = { "DRUNK", "STONED", "SPACED OUT" }; inline const char* const kMoodIds[3] = { "drunk", "stoned", "spaced" };
 
+// Sanfter Tiefschnitt hinter der Platine, 12 dB je Oktave, nach HAY-HAT. 22 Hz, denn BULL spielt Kick und Bass. Laeuft nur mit, wenn die Platine etwas tut
+struct LowCut
+{
+    double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 22 / sr); fade = (float) (1 / (0.03 * sr)); }
+    void run (float* l, float* r, int n, bool on)
+    {
+        if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+        constexpr double damp = 1.4142136; float* x[2] = { l, r };
+        for (int j = 0; j < n; ++j)
+        {
+            mix = on ? std::min (1.0f, mix + fade) : std::max (0.0f, mix - fade);
+            for (int c = 0; c < 2; ++c) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; }
+        }
+    }
+};
+
 //==============================================================================
 struct CowSettings
 {
@@ -55,12 +71,12 @@ public:
     std::array<std::atomic<int>, kCows> hits {}, playing { -1, -1, -1 }; std::array<std::atomic<float>, kCows> strength {}, sounding {}, echoing {};   // echoing: Echo von SPACED OUT. playing: Taste, die diese Kuh gerade haelt
     std::array<std::atomic<int>, kCows> preview {};       // Oberflaeche zaehlt hoch: Klang einmal anspielen
     std::array<std::atomic<int>, kCows> heard { -1, -1, -1 };   // Klang des letzten Anschlags, MILK-SHAKE kann ihn verschieben
-    copycow::HoodSound hood;                              // Platine unter der Plakette. begin und finish ruft der Prozessor
+    LowCut lowCut; copycow::HoodSound hood;                        // Platine unter der Plakette. begin und finish ruft der Prozessor
     bool fresh[kCows] = {};                               // Anschlag im letzten Stueck, fuer MILK-SHAKE
 
     void prepare (double r)
     {
-        rate = r; hood.prepare (r); for (float& x : roam) x = 0; for (auto& c : cows) { for (auto& v : c.voice) v.prepare (r); c.reset(); }
+        rate = r; hood.prepare (r); lowCut.prepare (r); for (float& x : roam) x = 0; for (auto& c : cows) { for (auto& v : c.voice) v.prepare (r); c.reset(); }
         low[0] = low[1] = band[0] = band[1] = 0; lastIn[0] = lastIn[1] = 0; first = true; peak = 0; line.fill (0); lineAt = 0; swirl = 0; sideLow[0] = sideLow[1] = 0; sWide = 0; for (int i = 0; i < kCows; ++i) seen[i] = preview[(size_t) i];
         for (auto& e : echo) { e.voice.prepare (r); e.life = e.gain = 0; } for (auto& e : queue) e.left = -1; queueAt = 0; for (int k = 0; k < 3; ++k) nudge[k] = sMood[k] = 0; for (int i = 0; i < kCows; ++i) { sway[i][0] = 0.31 * i; sway[i][1] = 0.17 + 0.23 * i; struck[i] = false; } seed = 0x5eed;
     }

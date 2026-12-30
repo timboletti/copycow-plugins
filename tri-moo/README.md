@@ -11,7 +11,7 @@ Synthesizer mit drei Stimmen (VST3 und AU, macOS). BULL, COW und CALF spielen je
 - `Source/Stage.h`: Display. `Source/Cow*`: Geruest, stammt aus FAT-COW
 - `design/`: Layouts fuer `render_device.py` aus dem Design-Kit
 - Rueckgaengig: `history.h` aus HERD-AGAIN, nicht hier aendern. Nimmt auch Preset-Name, Platine und DX7-Baenke mit zurueck
-- Platine unter der Plakette: `hood.h`, `hoodsound.h`, `arrowkeys.h` und `updatelamp.h` stammen aus HERD-AGAIN, nicht hier aendern. Geleiert wird je Stimme ueber die Tonhoehe (`hood.cents`)
+- Platine unter der Plakette: `hood.h`, `hoodsound.h`, `arrowkeys.h` und `updatelamp.h` stammen aus HERD-AGAIN, nicht hier aendern. Geleiert wird je Stimme ueber die Tonhoehe (`hood.cents`). Dahinter ein Tiefschnitt bei 22 Hz (`LowCut`)
 
 ## CPU
 

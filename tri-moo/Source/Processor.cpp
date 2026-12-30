@@ -82,7 +82,7 @@ void TriProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             engineMod.process (2.0 * trimoo::Engine::chunk / rate, m, { playing, ppq + at * perSample, bpm }, jmin (1.0f, envelope));
             for (int t = 0; t < numOwn; ++t) offsets[(size_t) t].store (current[(size_t) t] = engineMod.offset (t), std::memory_order_relaxed);
         }
-        engine.hood.begin (s.on ? hood.mode.load (std::memory_order_relaxed) : 0, s.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n); engine.process (l, r, n, s, current.data()); engine.hood.finish (l, r, n); for (int c = 0; c < 3; ++c) if (engine.fresh[c]) engineMod.hit (c);
+        engine.hood.begin (s.on ? hood.mode.load (std::memory_order_relaxed) : 0, s.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n); engine.process (l, r, n, s, current.data()); engine.hood.finish (l, r, n); engine.lowCut.run (l, r, n, engine.hood.active()); for (int c = 0; c < 3; ++c) if (engine.fresh[c]) engineMod.hit (c);
         envelope = jmax (engine.level(), envelope * fall);
         if (stereo) { audio.copyFrom (0, at, l, n); audio.copyFrom (1, at, r, n); } else for (int i = 0; i < n; ++i) audio.setSample (0, at + i, 0.7071f * (l[i] + r[i]));
         chunkPos = (chunkPos + n) % trimoo::Engine::chunk; at += n;
