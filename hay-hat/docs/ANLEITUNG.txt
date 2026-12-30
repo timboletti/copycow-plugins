@@ -1,8 +1,8 @@
-COPYCOW HAY-HAT 1.2.0
+COPYCOW HAY-HAT 1.3.0
 Tss tss moo
 
 INSTALLIEREN
-"CC HAY-HAT 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HAY-HAT 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, HAY-HAT steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -22,6 +22,7 @@ CUT        nimmt die Hoehen weg, nach links immer dumpfer. Ganz rechts ist es au
 COLOR      links Metall, rechts Rauschen
 DIRT       Zerre, nur offen
 TAK        der Stock auf dem Becken, nur geschlossen
+PAN        links oder rechts, Doppelklick stellt zurueck. Die Layer haben ihren eigenen
 WIDE       eine zweite, leicht andere Hat dazu, eine links, eine rechts. Mono bleibt heil
 LEVEL      Lautstaerke der Hat
 
@@ -38,7 +39,8 @@ DIE TASTEN
 Klick                an, aus
 hoch, runter ziehen  Lautstaerke, ganz oben ist ein Accent
 seitlich ziehen      malen oder radieren
-Rechtsklick, Shift oder lange halten: Roll mit 2, 3 oder 4 Schlaegen
+Kleiner Schalter darunter: durchklicken, 1, 2, 3 oder 4 Schlaege im Step. Die Lichter zeigen, wie viele.
+Rechtsklick darauf geht zurueck. Rechtsklick, Shift oder lange halten auf der Taste geht auch weiter
 
 RUN, IM DISPLAY
 Jede Hat hat ihr eigenes Feld. NEW RUN wuerfelt nur diese Hat, BUSY macht sie dichter,
@@ -83,10 +85,18 @@ Presets    < und > blaettern, Klick auf den Namen oeffnet alle 76
 Presets und RANDOM lassen MOVE, EVERY, CHOKE, LEVEL und SEQ in Ruhe.
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf
+NOISE      weiches Rauschen, das den Hats folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
+
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
 Ein Klick darauf zeigt die Neuerungen. HAY-HAT schaut hoechstens einmal am Tag nach,
-Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
+Rechtsklick auf die Plakette oder die Platine schaltet das ab. Installiert wird nichts von selbst.
 
 LIZENZEN
 JUCE 8 (juce.com), VT323 (SIL Open Font License). Der Klang ist eigener Code.

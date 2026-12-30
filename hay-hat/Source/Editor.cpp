@@ -54,7 +54,7 @@ struct HayEditor::Stage : Screen, SettableTooltipClient
     // Klangbild: beide Hihats werden mit den aktuellen Reglern leise mitgerechnet, Spitzen links und rechts alle 2 ms. Darum sieht man jeden Regler
     void peaks()
     {
-        Settings s = set; s.swirl = s.drunk = s.stoned = 0; s.out = .75; String k; for (double v : { s.ot, s.od, s.oc, s.ox, s.ow, s.ol, s.ct, s.cd, s.cc, s.cx, s.cw, s.cl, s.oq, s.cq }) k << String (v, 3) << ","; for (auto& y : s.ly) k << y.id << "," << String (y.t, 3) << "," << String (y.d, 3) << "," << String (y.c, 3) << "," << String (y.pan, 3) << "," << String (y.l, 3) << "," << String (y.q, 3) << ","; k << s.om << "," << s.cm; peakMs = lastMs; if (k == peakKey) return; peakKey = k; const double sr = 22050; constexpr int n = 44100;
+        Settings s = set; s.swirl = s.drunk = s.stoned = 0; s.out = .75; String k; for (double v : { s.ot, s.od, s.oc, s.ox, s.ow, s.ol, s.ct, s.cd, s.cc, s.cx, s.cw, s.cl, s.oq, s.cq, s.op, s.cp }) k << String (v, 3) << ","; for (auto& y : s.ly) k << y.id << "," << String (y.t, 3) << "," << String (y.d, 3) << "," << String (y.c, 3) << "," << String (y.pan, 3) << "," << String (y.l, 3) << "," << String (y.q, 3) << ","; k << s.om << "," << s.cm; peakMs = lastMs; if (k == peakKey) return; peakKey = k; const double sr = 22050; constexpr int n = 44100;
         std::vector<float> l ((size_t) n), r ((size_t) n); for (int h = 0; h < 2; ++h) { std::fill (l.begin(), l.end(), 0.0f); std::fill (r.begin(), r.end(), 0.0f); scout.p = s; scout.prepare (sr); Hit x; x.h = h; scout.trigger (x); const int end = h && proc.seconds (1) < .5 ? (int) (sr * .8) : n; for (int at = 0; at < end; at += 512) scout.process (l.data() + at, r.data() + at, jmin (512, end - at)); for (int c = 0; c < 2; ++c) for (int i = 0; i < 1000; ++i) { float q = 0; const int a = (int) (i * 44.1) + 23; for (int j = a; j < a + 44 && j < n; ++j) q = jmax (q, std::abs ((c ? r : l)[(size_t) j])); peak[h][c][i] = q; } }
     }
     static float at (const float* p, double t0, double t1) { float q = 0; const int e = jmin (999, jmax ((int) (t0 * 500), (int) (t1 * 500))); for (int i = jmax (0, (int) (t0 * 500)); i <= e; ++i) q = jmax (q, p[i]); return q; }
@@ -234,7 +234,7 @@ struct HayEditor::Keys : Component, SettableTooltipClient, private Timer
 {
     Keys (HayEditor& e, int hat) : ed (e), h (hat) { setMouseCursor (MouseCursor::PointingHandCursor); setTitle (String (hatName[hat]) + " steps"); setTooltip ("Click: on, off. Drag up or down: volume. Drag sideways: paint or erase. Right-click, Shift-click or hold: roll"); }
     static constexpr float top = 5; int stepAt (float x) const { for (int s = 0; s < 16; ++s) if (x >= stepX (s) - 3 && x < stepX (s) + 39) return s; return -1; }
-    bool hitTest (int x, int y) override { return y < 92 && stepAt ((float) x) >= 0; }
+    bool hitTest (int x, int y) override { return y < 112 && stepAt ((float) x) >= 0; }
     void tick()
     {
         beat = ed.proc.pattern(); const auto& st = *ed.stage; const double ms = st.lastMs; const int pos = st.rolling ? (int) st.ph : -1; bool moved = false;
@@ -257,18 +257,20 @@ struct HayEditor::Keys : Component, SettableTooltipClient, private Timer
             // Fenster mit dem Licht, bei Rolls geteilt
             const Rectangle<float> w (r.getX() + 5, r.getY() + 5, 26, 48); g.setColour (Colours::white.withAlpha (.5f)); g.fillRoundedRectangle (w.translated (0, 1), 4); g.setGradientFill (ColourGradient (Colour (0xff0d0709), 0, w.getY(), Colour (0xff241315), 0, w.getBottom(), false)); g.fillRoundedRectangle (w, 4);
             if (lit[s] > .5f) { Graphics::ScopedSaveState save (g); Path k; k.addRoundedRectangle (w, 4); g.reduceClipRegion (k); const auto l = w.withTop (w.getBottom() - lit[s]); const Colour red (0xffff3a1c); g.setColour (red.withAlpha (.16f)); g.fillRect (w); if (c.n > 1) { const float z = 28.0f / (float) c.n; for (int i = 0; i < c.n; ++i) { g.setColour (Colour (0xffff5a30)); g.fillRect (l.getX() + (float) i * z, l.getY(), z - 2, l.getHeight()); } } else { ColourGradient q (c.v >= .995f ? Colour (0xfffff3e6) : Colour (0xffff8a5c), 0, l.getY(), red, 0, l.getBottom(), false); if (c.v >= .995f) q.addColour (.22, Colour (0xffff8a5c)); g.setGradientFill (q); g.fillRect (l); } }
-            g.setColour (Colours::black.withAlpha (.22f)); g.fillRoundedRectangle (r.getX() + 9, r.getBottom() - 15, 18, 2, 1); g.setColour (Colours::white.withAlpha (.45f)); g.fillRect (r.getX() + 9, r.getBottom() - 13, 18.0f, 1.0f); if (flash[s] > .01f) { g.setColour (Colours::white.withAlpha (jmin (1.0f, flash[s] * .55f))); g.fillRoundedRectangle (r, 6); g.setColour (Colours::white.withAlpha (jmin (1.0f, flash[s]))); g.drawRoundedRectangle (r.expanded (1), 7, 2); }
-            handText (g, String (s + 1), stepX (s) + 18, 100, 17, 1, ink, .5f);
+            handText (g, String (s + 1), r.getCentreX(), r.getBottom() - 15, 16, 1, Colour (0xff241a12), .4f); if (flash[s] > .01f) { g.setColour (Colours::white.withAlpha (jmin (1.0f, flash[s] * .55f))); g.fillRoundedRectangle (r, 6); g.setColour (Colours::white.withAlpha (jmin (1.0f, flash[s]))); g.drawRoundedRectangle (r.expanded (1), 7, 2); }
+            // Kleiner Schalter darunter: wie viele Schlaege der Step hat
+            const Rectangle<float> chip (stepX (s), 92.0f + (s == pressed ? 1.0f : 0.0f), 36, 16); g.setColour (Colours::white.withAlpha (.4f)); g.fillRoundedRectangle (chip.expanded (1).withY (92.5f), 5); g.setColour (Colour (0xff08070a)); g.fillRoundedRectangle (chip.expanded (1), 5); ColourGradient q (Colour (0xff37353b), 0, chip.getY(), Colour (0xff0d0c0f), 0, chip.getBottom(), false); q.addColour (.6, Colour (0xff17161a)); g.setGradientFill (q); g.fillRoundedRectangle (chip, 4); g.setColour (Colours::white.withAlpha (.28f)); g.fillRect (chip.getX() + 3, chip.getY(), 30.0f, 1.0f);
+            for (int i = 0; i < 4; ++i) { const Point<float> m (chip.getX() + 7.5f + (float) i * 7, chip.getCentreY()); const bool l = on && i < c.n; if (l) { g.setColour (Colour (0x55ff461e)); g.fillEllipse (Rectangle<float> (9, 9).withCentre (m)); } g.setColour (Colour (l ? 0xffff5a30 : 0xff48434a)); g.fillEllipse (Rectangle<float> (5, 5).withCentre (m)); }
         }
     }
     float vel (int s) const { return ed.proc.pattern().c[(size_t) h][(size_t) s].v; }
     template <typename F> void change (F&& f) { ed.proc.edit ([&] (Pattern& b) { f (b.c[(size_t) h]); }); beat = ed.proc.pattern(); }
     void toggle (int s) { const bool on = vel (s) > 0; change ([&] (auto& r) { r[(size_t) s] = on ? Cell {} : Cell { kNormal, 1, 1 }; }); if (! on) ed.proc.one (h, kNormal); }
-    void roll (int s, int n) { change ([&] (auto& r) { auto& c = r[(size_t) s]; if (c.v <= 0) c.v = kNormal; c.n = n; }); ed.say ("ROLL", n > 1 ? String (n) + " HITS" : String ("OFF")); }
+    void roll (int s, int n) { change ([&] (auto& r) { auto& c = r[(size_t) s]; if (c.v <= 0) c.v = kNormal; c.n = n; }); ed.say ("ROLL", n > 1 ? String (n) + " HITS" : String ("1 HIT")); }
     int rollsOf (int s) const { return ed.proc.pattern().c[(size_t) h][(size_t) s].n; }
     void mouseDown (const MouseEvent& e) override
     {
-        const int s = stepAt (e.position.x); if (s < 0) return; first = -1; if (e.mods.isPopupMenu() || e.mods.isShiftDown()) { roll (s, vel (s) > 0 ? rollsOf (s) % 4 + 1 : 2); return; }
+        const int s = stepAt (e.position.x); if (s < 0) return; first = -1; if (e.position.y > 90) { const int n = rollsOf (s); pressed = s; roll (s, e.mods.isPopupMenu() ? (vel (s) > 0 ? (n + 2) % 4 + 1 : 4) : vel (s) > 0 ? n % 4 + 1 : 2); repaint(); return; } if (e.mods.isPopupMenu() || e.mods.isShiftDown()) { roll (s, vel (s) > 0 ? rollsOf (s) % 4 + 1 : 2); return; }
         first = down = s; was = vel (s); mode = 0; if (was <= 0) toggle (s); startTimer (420); repaint();
     }
     void timerCallback() override { stopTimer(); if (first >= 0 && mode == 0) { mode = 3; roll (first, rollsOf (first) % 4 + 1); } }
@@ -278,8 +280,9 @@ struct HayEditor::Keys : Component, SettableTooltipClient, private Timer
         if (mode == 2) { const float x = jlimit (.15f, 1.0f, (was > 0 ? was : kNormal) + dy / 75), v = x > .94f ? 1 : x; change ([&] (auto& r) { r[(size_t) first].v = v; }); ed.say ("STEP " + String (first + 1), v >= 1 ? String ("ACCENT") : String (roundToInt (v * 100)) + "%"); }
         if (mode == 1) if (const int s = stepAt (e.position.x); s >= 0 && (vel (s) > 0) == (was > 0)) change ([&] (auto& r) { r[(size_t) s] = was > 0 ? Cell {} : Cell { kNormal, 1, 1 }; });
     }
-    void mouseUp (const MouseEvent&) override { stopTimer(); if (first >= 0 && mode == 0 && was > 0) toggle (first); first = down = -1; repaint(); }
-    HayEditor& ed; const int h; Pattern beat, drawn; float lit[16] = {}, seen[16] = {}, flash[16] = {}, was = 0; int first = -1, down = -1, mode = 0;
+    void mouseUp (const MouseEvent&) override { stopTimer(); if (first >= 0 && mode == 0 && was > 0) toggle (first); first = down = pressed = -1; repaint(); }
+    String getTooltip() override { return getMouseXYRelative().y > 90 ? String ("Hits in this step. Click through 1, 2, 3 and 4. Right-click goes back. On an empty step it starts with 2") : SettableTooltipClient::getTooltip(); }
+    HayEditor& ed; const int h; Pattern beat, drawn; float lit[16] = {}, seen[16] = {}, flash[16] = {}, was = 0; int first = -1, down = -1, pressed = -1, mode = 0;
 };
 
 //==============================================================================
@@ -288,12 +291,12 @@ HayEditor::HayEditor (HayProcessor& p) : CowEditor (p, 966, "HAY-HAT", "TSS TSS 
 {
     if (proc.cow < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); proc.cow = a.getUserSettings()->getIntValue ("cow", 1) ? 1 : 0; }
     auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), 130); for (int h = 0; h < 2; ++h) { keys[(size_t) h] = std::make_unique<Keys> (*this, h); place (*keys[(size_t) h], { 535, 408 + 244 * h, 702, 112 }); }
-    auto put = [this] (int k, const char* label, float kx, float ky, float r, float ly, const char* name, const char* tip, int snap = 0, float shift = 0) { const String id = HP::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, 18, name, tip }); specs.back().snap = snap; specs.back().shift = shift; };
+    auto put = [this] (int k, const char* label, float kx, float ky, float r, float ly, const char* name, const char* tip, int snap = 0, float shift = 0) { const String id = HP::knobId (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ly, ky < 740 ? 16.5f : 18.0f, name, tip }); specs.back().snap = snap; specs.back().shift = shift; };
     for (int h = 0; h < 2; ++h)
     {
-        const float y = 457 + 244.0f * (float) h, l = 494 + 244.0f * (float) h; const bool c = h == 1; auto one = [&] (int k, const char* label, float kx, const char* name, const char* tip, float shift = 0) { put (k + (c ? HP::CType : 0), label, kx, y, 22, l, name, tip, 0, shift); };
-        one (HP::OTune, "TUNE", 168, c ? "CLOSED TUNE" : "OPEN TUNE", "Pitch of the hat. The middle is the original tuning"); one (HP::ODecay, "DECAY", 225, c ? "CLOSED DECAY" : "OPEN DECAY", c ? "Length of the closed hat. Far left is just a tick" : "How long the open hat rings out. Far right it swings out long. RIDE rings much longer"); put (c ? HP::CCut : HP::OCut, "CUT", 281, y, 22, l, c ? "CLOSED CUT" : "OPEN CUT", "High cut. Turn left for a darker, duller hat. Far right it is off"); one (HP::OColor, "COLOR", 338, c ? "CLOSED COLOR" : "OPEN COLOR", "Left: metal. Right: airy noise");
-        one (HP::ODirt, c ? "TAK" : "DIRT", 395, c ? "TAK" : "DIRT", c ? "The stick on the hat. More is harder and woodier. 0 is off" : "Drives the open hat, from clean to filthy. The tail stays dense"); one (HP::OWide, "WIDE", 451, c ? "CLOSED WIDE" : "OPEN WIDE", "Adds a second, slightly different hat, one left, one right. Safe in mono. 0 is mono"); one (HP::OLevel, "LEVEL", 508, c ? "CLOSED LEVEL" : "OPEN LEVEL", c ? "How loud the closed hat is" : "How loud the open hat is", -2);
+        const float y = 457 + 244.0f * (float) h, l = 494 + 244.0f * (float) h; const bool c = h == 1; auto one = [&] (int k, const char* label, float kx, const char* name, const char* tip, float shift = 0) { put (k + (c ? HP::CType : 0), label, kx, y, 20, l, name, tip, 0, shift); };
+        one (HP::OTune, "TUNE", 166, c ? "CLOSED TUNE" : "OPEN TUNE", "Pitch of the hat. The middle is the original tuning", -2); one (HP::ODecay, "DECAY", 215, c ? "CLOSED DECAY" : "OPEN DECAY", c ? "Length of the closed hat. Far left is just a tick" : "How long the open hat rings out. Far right it swings out long. RIDE rings much longer"); put (c ? HP::CCut : HP::OCut, "CUT", 263, y, 20, l, c ? "CLOSED CUT" : "OPEN CUT", "High cut. Turn left for a darker, duller hat. Far right it is off"); one (HP::OColor, "COLOR", 312, c ? "CLOSED COLOR" : "OPEN COLOR", "Left: metal. Right: airy noise");
+        one (HP::ODirt, c ? "TAK" : "DIRT", 361, c ? "TAK" : "DIRT", c ? "The stick on the hat. More is harder and woodier. 0 is off" : "Drives the open hat, from clean to filthy. The tail stays dense"); put (c ? HP::CPan : HP::OPan, "PAN", 409, y, 20, l, c ? "CLOSED PAN" : "OPEN PAN", c ? "Places the closed hat left or right. Double click for the centre" : "Places the open hat left or right. Double click for the centre"); one (HP::OWide, "WIDE", 458, c ? "CLOSED WIDE" : "OPEN WIDE", "Adds a second, slightly different hat, one left, one right. Safe in mono. 0 is mono"); one (HP::OLevel, "LEVEL", 507, c ? "CLOSED LEVEL" : "OPEN LEVEL", c ? "How loud the closed hat is" : "How loud the open hat is");
         const String id = HP::knobId (c ? HP::CType : HP::OType); addKnob ({ [] { return String(); }, [id] { return id; }, 98, y - 5, 30, 0, 18, c ? "CLOSED HAT" : "OPEN HAT", "Type of the hat, from 808 and 909 to RIDE. Drag to turn, click to see all of them" }); auto& s = specs.back(); s.strip = picture (BinaryData::nase_png, BinaryData::nase_pngSize); s.steps = kTypes; s.half = 32; s.next = [this, h] { stage->open (Stage::OpenType + h); };
         addPress ({ 58, 482 + 244 * h, 80, 25 }, String (hatName[h]) + " type", [this, h] { stage->open (Stage::OpenType + h); }, "Type of the hat. Click to see all of them");
     }
@@ -313,10 +316,11 @@ HayEditor::HayEditor (HayProcessor& p) : CowEditor (p, 966, "HAY-HAT", "TSS TSS 
     addPress ({ 150, 791, 76, 80 }, "CHOKE", [this] { const bool on = ! proc.on ("choke"); proc.setParam ("choke", on ? 1.0f : 0.0f); say ("CHOKE", on ? "ON" : "OFF"); }, "Off: both hats ring together. On: the closed hat damps the open one, like a real hi-hat");
     addPress (Rectangle<int> (62, 62).withCentre ({ 922, 839 }), "GO", [this] { proc.setParam ("go", 1); say ("FILL", kFills[proc.pick (HP::FillK)]); }, "Hold it down to play the fill right now", [this] { proc.setParam ("go", 0); });
     addPress (Rectangle<int> (62, 62).withCentre ({ 1074, 839 }), "RANDOM", [this] { proc.randomise(); flash = 7; screen->browser = false; proc.taste(); }, "Rolls the dice. WHAT decides if it changes the beat, the sound or both");
-    finish(); attachLamp (updates, "hay-hat"); addMouseListener (this, true); setWantsKeyboardFocus (true); proc.rest();
+    finish(); attachLamp (updates, "hay-hat"); attachHood (hood); updates.useHood (hood); addMouseListener (this, true); setWantsKeyboardFocus (true); proc.rest();
 }
 void HayEditor::undo (bool redo) { if (wheelAt != 0) proc.settle(); wheelAt = 0; const bool ok = proc.undo (redo); say (redo ? "REDO" : "UNDO", ok ? "DONE" : "NOTHING LEFT"); }
 bool HayEditor::keyPressed (const KeyPress& k) { if (! k.getModifiers().isCommandDown() || CharacterFunctions::toLowerCase ((juce_wchar) k.getKeyCode()) != 'z') return false; if (! busy) undo (k.getModifiers().isShiftDown()); return true; }   // alles andere geht an die DAW weiter, auch die Leertaste
+Component* HayEditor::keysAt (int h) const { return keys[(size_t) h].get(); }
 Component* HayEditor::slides0() const { return slides[0].get(); }
 int& HayEditor::menu() { return stage->menu; }
 Point<float> HayEditor::menuItem (int i) const { return stage->menuItem (i).getCentre(); }

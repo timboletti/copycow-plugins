@@ -20,7 +20,7 @@ inline double swirlOf (int on, int h) { static const double k[3][2] = { { 1, 0 }
 struct Layer { int id = 0; double t = .5, d = .5, c = .2, pan = .5, l = 0, q = 1; };   // zweite und dritte Hat auf jedem offenen Schlag. pan: 0 links, 1 rechts. l: LEVEL, 0 = aus. q: CUT, 1 = offen
 struct Settings
 {
-    double ot = .5, od = .55, oc = .1, ox = .5, ow = 0, ol = .75, ct = .5, cd = .2, cc = .3, cx = .6, cw = 0, cl = .75, out = .75, oq = 1, cq = 1;   // o: offen, c: zu | t TUNE, d DECAY, c COLOR, x DIRT/TAK, w WIDE, l LEVEL, q CUT (1 = offen)
+    double ot = .5, od = .55, oc = .1, ox = .5, ow = 0, ol = .75, ct = .5, cd = .2, cc = .3, cx = .6, cw = 0, cl = .75, out = .75, oq = 1, cq = 1, op = .5, cp = .5;   // o: offen, c: zu | t TUNE, d DECAY, c COLOR, x DIRT/TAK, w WIDE, l LEVEL, q CUT (1 = offen), p PAN
     int om = 0, cm = 0, choke = 0, shape = 0, swirlOn = 1;   // swirlOn: 0 nur offen, 1 beide, 2 nur zu
     std::array<Layer, 2> ly {};
     double swirl = 0, li = .125, drunk = 0, stoned = 0;   // li: LFO-Durchlaeufe je Sekunde
@@ -70,7 +70,7 @@ public:
         gc = std::tan (3.141592653589793 * 1000 / sr); const double ms[] = { 6.7, 13.1, 23.9, 8.3, 15.7, 28.1 }; for (int i = 0; i < 6; ++i) tap[i] = (int) (ms[i] * sr / 1000);
         for (int i = 0; i < 4; ++i) cutSet (i, cutTo (i));
         for (auto& v : V) v.dead = true; count = 0; w = 0; dp = 0; seed = 420; lc = 0; lp = ls = wt = da = sa = 0; wz = wb = 1; og = level (p.out); B = LP = 0; SD[0] = SD[1] = 0; quiet = 1 << 30;
-        for (auto& x : rM) x = 0; for (auto& x : rS) x = 0; for (auto& x : DL) x = 0; for (auto& x : DW) x = 0; for (auto& x : Z) x = 0; for (auto& x : hc) x = 0; for (auto& x : PZ) x = 0; for (auto& x : PC) x = 0; lod = p.od; lcd = p.cd; for (int i = 0; i < 2; ++i) { const auto& y = p.ly[(size_t) i]; layD[i] = y.d; LL[i] = level (y.l); place (y.pan, LM[i], LS[i]); }
+        for (auto& x : rM) x = 0; for (auto& x : rS) x = 0; for (auto& x : DL) x = 0; for (auto& x : DW) x = 0; for (auto& x : Z) x = 0; for (auto& x : hc) x = 0; for (auto& x : PZ) x = 0; for (auto& x : PC) x = 0; lod = p.od; lcd = p.cd; for (int i = 0; i < 2; ++i) { const auto& y = p.ly[(size_t) i]; layD[i] = y.d; LL[i] = level (y.l); place (y.pan, LM[i], LS[i]); } for (int i = 0; i < 2; ++i) spot (i ? p.cp : p.op, HM[i], HS[i], HW[i]);
     }
     int voices() const { return count; }
     void stopAll() { for (int i = 0; i < count; ++i) V[(size_t) order[i]].fade = std::exp (-1 / (.004 * fs)); }
@@ -107,14 +107,15 @@ public:
         // DECAY wirkt sofort, auch auf eine Hat, die gerade ausklingt
         if (p.od != lod || p.cd != lcd || p.ly[0].d != layD[0] || p.ly[1].d != layD[1]) { lod = p.od; lcd = p.cd; layD[0] = p.ly[0].d; layD[1] = p.ly[1].d; for (int i = 0; i < count; ++i) { auto& v = V[(size_t) order[i]]; const double d = curve (v.h ? 1 : 0, v.l < 0 ? (v.h ? p.cd : p.od) : p.ly[(size_t) v.l].d) * v.dm; decays (v, d); v.kt = dk (d * 2); const double bd[3] = { .8, .55, .3 }; for (int j = 0; j < 3; ++j) v.bk[j] = dk (d * bd[j]); v.end = std::max (v.end, v.t + d * (v.h ? 1.35 : 2.4) + .03); } }
         double lt[2][3]; for (int i = 0; i < 2; ++i) { lt[i][0] = level (p.ly[(size_t) i].l); place (p.ly[(size_t) i].pan, lt[i][1], lt[i][2]); }
+        double ht[2][3]; for (int i = 0; i < 2; ++i) spot (i ? p.cp : p.op, ht[i][0], ht[i][1], ht[i][2]);
         const double oL = level (p.ol), cL = level (p.cl), o = level (p.out);
         if (count == 0 && quiet > (int) sr) { for (int i = 0; i < n; ++i) L[i] = R[i] = 0; lp += p.li * n / sr; wt += n / sr; og = o; return false; }   // zwischen den Noten kostet es nichts
         for (int i = 0; i < n; ++i)
         {
-            double W = 0; for (int j = 0; j < 2; ++j) { LL[j] += (lt[j][0] - LL[j]) * aLay; LM[j] += (lt[j][1] - LM[j]) * aLay; LS[j] += (lt[j][2] - LS[j]) * aLay; } lp += p.li / sr; wb += (wz - wb) * aWb; if ((lc++ & 7) == 0) control();
+            double W = 0; for (int j = 0; j < 2; ++j) { LL[j] += (lt[j][0] - LL[j]) * aLay; LM[j] += (lt[j][1] - LM[j]) * aLay; LS[j] += (lt[j][2] - LS[j]) * aLay; HM[j] += (ht[j][0] - HM[j]) * aLay; HS[j] += (ht[j][1] - HS[j]) * aLay; HW[j] += (ht[j][2] - HW[j]) * aLay; } lp += p.li / sr; wb += (wz - wb) * aWb; if ((lc++ & 7) == 0) control();
             for (int z = 0; z < 2; ++z)
             {
-                double m = 0, s = 0, m1 = 0, s1 = 0; for (int j = 0; j < count; ++j) { auto& v = V[(size_t) order[j]]; if (v.dead) continue; double y = voice (v) * (v.h ? cL : oL), pn = y * v.pan * .8 * std::min (1.0, v.t / .005); if (v.l >= 0) { y *= LL[v.l]; pn = y * v.pan * .8 * std::min (1.0, v.t / .005) + y * LS[v.l]; y *= LM[v.l]; } W += y * v.wd * .5; if (v.h) { m1 += y; s1 += pn; } else { m += y; s += pn; } }
+                double m = 0, s = 0, m1 = 0, s1 = 0; for (int j = 0; j < count; ++j) { auto& v = V[(size_t) order[j]]; if (v.dead) continue; double y = voice (v) * (v.h ? cL : oL), pn = y * v.pan * .8 * std::min (1.0, v.t / .005); if (v.l >= 0) { y *= LL[v.l]; pn = y * v.pan * .8 * std::min (1.0, v.t / .005) + y * LS[v.l]; y *= LM[v.l]; } else { const int h = v.id; pn = pn * HW[h] + y * HS[h]; y *= HM[h]; } W += y * v.wd * .5 * HW[v.id]; if (v.h) { m1 += y; s1 += pn; } else { m += y; s += pn; } }
                 const double l = phase (0, 0, m + s) + phase (1, 0, m1 + s1), r = phase (0, 1, m - s) + phase (1, 1, m1 - s1); w = (w + 1) & 127; rM[w] = (l + r) * .5; rS[w] = (l - r) * .5;
             }
             for (int j = count; j--;) if (V[(size_t) order[j]].dead) { for (int q = j; q < count - 1; ++q) order[q] = order[q + 1]; --count; }
@@ -147,6 +148,8 @@ private:
     static double curve (int h, double x) { return h ? .02 * std::pow (12.0, x) : .12 * std::pow (16.0, x) * (1 + std::pow (x, 4.0)); }
     // Panorama mit gleicher Leistung, als Mitte und Seite
     static void place (double pan, double& mid, double& side) { const double a = pan * 1.5707963, x = std::cos (a) * 1.4142136, y = std::sin (a) * 1.4142136; mid = (x + y) / 2; side = (x - y) / 2; }
+    // PAN der offenen und der geschlossenen. Je weiter aussen, desto mehr rueckt die Breite aus WIDE zusammen, sonst fehlte ganz aussen die zweite Hat. Mitte ist genau 1
+    static void spot (double pan, double& mid, double& side, double& wide) { mid = 1; side = 0; wide = 1; if (std::abs (pan - .5) < 1e-6) return; place (pan, mid, side); wide = 1 - std::abs (2 * pan - 1); }
     void decays (Voice& v, double d) const { v.k1 = dk (d * (v.h ? .7 : .75) * (v.M == 5 ? .85 : 1)); v.k2 = dk (d * (v.M == 5 ? .95 : 1.1)); v.k3 = dk (d * .6); }
     Voice* take()
     {
@@ -193,6 +196,6 @@ private:
         if (v.fade > 0) { v.k *= v.fade; if (v.k < .0005) v.dead = true; } if (t > v.end) v.dead = true; return y * v.k * v.v;
     }
     double sr = 48000, fs = 96000, step = 1.0 / 96000, hiss = 1, aWb = .01, aGlue = .02, aSlow = .01, aRoom = .45, aOut = .002, aLay = .004, gc = 0, B = 0, LP = 0, og = 1, lod = 0, lcd = 0, lp = 0, ls = 0, wt = 0, wz = 1, wb = 1, da = 0, sa = 0; int32_t seed = 420; uint32_t lc = 0; int w = 0, dp = 0, count = 0, quiet = 1 << 30, tap[6] = {};
-    double QS[4] = { 1, 1, 1, 1 }, QG[4] = {}, QX[4] = { 3.9999, 3.9999, 3.9999, 3.9999 }, layD[2] = {}, LL[2] = {}, LM[2] = { 1, 1 }, LS[2] = {}, hb[T] = {}, rM[128] = {}, rS[128] = {}, SD[2] = {}; std::array<double, kRoom> DL {}, DW {}; std::array<double, 4> hc {}, PC {}; std::array<double, 28> PZ {}; std::array<double, 4> Z {}; std::array<Voice, kVoices> V {}; std::array<int, kVoices> order {};
+    double QS[4] = { 1, 1, 1, 1 }, QG[4] = {}, QX[4] = { 3.9999, 3.9999, 3.9999, 3.9999 }, layD[2] = {}, LL[2] = {}, LM[2] = { 1, 1 }, LS[2] = {}, HM[2] = { 1, 1 }, HS[2] = {}, HW[2] = { 1, 1 }, hb[T] = {}, rM[128] = {}, rS[128] = {}, SD[2] = {}; std::array<double, kRoom> DL {}, DW {}; std::array<double, 4> hc {}, PC {}; std::array<double, 28> PZ {}; std::array<double, 4> Z {}; std::array<Voice, kVoices> V {}; std::array<int, kVoices> order {};
 };
 } // namespace hay

@@ -16,7 +16,7 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
     knob (P::Drunk, "Drunk", 0); knob (P::Stoned, "Stoned", 0); knob (P::Spaced, "Spaced Out", 0); choice (P::FillK, "Fill Type", StringArray (kFills, 5), 0); choice (P::Every, "Fill Every", { "OFF", "8 BARS", "4 BARS", "2 BARS", "BAR" }, 0); flag ("go", "Fill Go", false);
     l.add (std::make_unique<AudioParameterChoice> (ParameterID { "what", 1 }, "Random What", StringArray { "BEAT", "BOTH", "SOUND" }, 1, AudioParameterChoiceAttributes().withAutomatable (false))); knob (P::Level, "Level", .75f); flag ("seq", "Sequencer", true);
     for (int i = 0; i < 2; ++i) { const int o = i * 6; static const char* const n[2][6] = { { "Layer 1 Type", "Layer 1 Tune", "Layer 1 Decay", "Layer 1 Color", "Layer 1 Pan", "Layer 1 Level" }, { "Layer 2 Type", "Layer 2 Tune", "Layer 2 Decay", "Layer 2 Color", "Layer 2 Pan", "Layer 2 Level" } }; choice (P::AType + o, n[i][0], types, i ? 7 : 8); knob (P::ATune + o, n[i][1], .5f); knob (P::ADecay + o, n[i][2], .5f); knob (P::AColor + o, n[i][3], .2f); knob (P::APan + o, n[i][4], i ? .65f : .35f); knob (P::ALevel + o, n[i][5], 0); }
-    knob (P::OCut, "Open Cut", 1); knob (P::CCut, "Closed Cut", 1); knob (P::ACut, "Layer 1 Cut", 1); knob (P::BCut, "Layer 2 Cut", 1); choice (P::SwirlOn, "Swirl Hat", { "OPEN", "BOTH", "CLOSED" }, 1); choice (P::GrazeOn, "Graze Hat", { "OPEN", "BOTH", "CLOSED" }, 1);   // hinten angehaengt, damit die alten Nummern bleiben
+    knob (P::OCut, "Open Cut", 1); knob (P::CCut, "Closed Cut", 1); knob (P::ACut, "Layer 1 Cut", 1); knob (P::BCut, "Layer 2 Cut", 1); choice (P::SwirlOn, "Swirl Hat", { "OPEN", "BOTH", "CLOSED" }, 1); choice (P::GrazeOn, "Graze Hat", { "OPEN", "BOTH", "CLOSED" }, 1); knob (P::OPan, "Open Pan", .5f); knob (P::CPan, "Closed Pan", .5f);   // hinten angehaengt, damit die alten Nummern bleiben
     return l;
 }
 HayProcessor::HayProcessor() : AudioProcessor (BusesProperties().withOutput ("Output", AudioChannelSet::stereo(), true)), apvts (*this, nullptr, "HAYHAT", makeLayout())
@@ -25,7 +25,7 @@ HayProcessor::HayProcessor() : AudioProcessor (BusesProperties().withOutput ("Ou
 }
 Settings HayProcessor::settings() const
 {
-    Settings s; s.ot = raw (OTune); s.od = raw (ODecay); s.oc = raw (OColor); s.ox = raw (ODirt); s.ow = raw (OWide); s.ol = raw (OLevel); s.ct = raw (CTune); s.cd = raw (CDecay); s.cc = raw (CColor); s.cx = raw (CTak); s.cw = raw (CWide); s.cl = raw (CLevel); s.out = raw (Level); s.oq = raw (OCut); s.cq = raw (CCut);
+    Settings s; s.ot = raw (OTune); s.od = raw (ODecay); s.oc = raw (OColor); s.ox = raw (ODirt); s.ow = raw (OWide); s.ol = raw (OLevel); s.ct = raw (CTune); s.cd = raw (CDecay); s.cc = raw (CColor); s.cx = raw (CTak); s.cw = raw (CWide); s.cl = raw (CLevel); s.out = raw (Level); s.oq = raw (OCut); s.cq = raw (CCut); s.op = raw (OPan); s.cp = raw (CPan);
     s.om = typeId (0); s.cm = typeId (1); s.choke = choke->load() > .5f; s.shape = pick (ShapeK); s.swirlOn = pick (SwirlOn); s.swirl = raw (Swirl); s.li = bpmNow.load() / 15 / kRates[pick (RateK)].steps; s.drunk = raw (Drunk); s.stoned = raw (Stoned); for (int i = 0; i < 2; ++i) { const int o = i * 6; s.ly[(size_t) i] = { layerId (i), raw (ATune + o), raw (ADecay + o), raw (AColor + o), raw (APan + o), raw (ALevel + o), raw (ACut + i) }; } return s;
 }
 Groove HayProcessor::groove() const { Groove g; g.swing = raw (Swing); g.human = raw (Human); g.graze = raw (Graze); g.grazeOn = pick (GrazeOn); g.drunk = raw (Drunk); g.stoned = raw (Stoned); g.spaced = raw (Spaced); g.rate = pick (RateK); g.shape = pick (ShapeK); g.fill = pick (FillK); g.every = pick (Every); g.openType = typeId (0); g.choke = choke->load() > .5f; g.held = hold->load() > .5f; return g; }
@@ -35,7 +35,7 @@ String HayProcessor::tell (int k) const
     const float x = raw (k); auto ms = [] (double s) { return s < 1 ? String (roundToInt (s * 1000)) + " MS" : String (s, 2) + " S"; };
     switch (k)
     {
-        case OType: case CType: case AType: case BType: return kType[pick (k)].name; case OTune: case CTune: case ATune: case BTune: { const double q = roundToInt ((x - .5) * 240) / 10.0; return (q > 0 ? "+" : "") + String (q, 1) + " SEMI"; } case ODecay: return ms (lengthOf (0, typeId (0), x)); case CDecay: return ms (lengthOf (1, typeId (1), x)); case ADecay: return ms (layerSeconds (0)); case BDecay: return ms (layerSeconds (1)); case APan: case BPan: { const int q = roundToInt ((x - .5f) * 200); return std::abs (q) < 2 ? String ("CENTER") : (q < 0 ? "L " : "R ") + String (std::abs (q)); }
+        case OType: case CType: case AType: case BType: return kType[pick (k)].name; case OTune: case CTune: case ATune: case BTune: { const double q = roundToInt ((x - .5) * 240) / 10.0; return (q > 0 ? "+" : "") + String (q, 1) + " SEMI"; } case ODecay: return ms (lengthOf (0, typeId (0), x)); case CDecay: return ms (lengthOf (1, typeId (1), x)); case ADecay: return ms (layerSeconds (0)); case BDecay: return ms (layerSeconds (1)); case OPan: case CPan: case APan: case BPan: { const int q = roundToInt ((x - .5f) * 200); return std::abs (q) < 2 ? String ("CENTER") : (q < 0 ? "L " : "R ") + String (std::abs (q)); }
         case OCut: case CCut: case ACut: case BCut: return x > .995f ? String ("OFF") : String (cutHz (x) / 1000, 1) + " KHZ";
         case SwirlOn: case GrazeOn: return StringArray ("OPEN ONLY", "BOTH HATS", "CLOSED ONLY")[pick (k)];
         case OWide: case CWide: return x < .01f ? String ("MONO") : String (roundToInt (x * 100)) + "%"; case OColor: case CColor: case AColor: case BColor: return x < .02f ? String ("METAL") : x > .98f ? String ("NOISE") : String (roundToInt (x * 100)) + "% NOISE"; case Swing: return String (roundToInt (50 + 18 * x)) + "%";
@@ -45,7 +45,7 @@ String HayProcessor::tell (int k) const
 }
 
 //==============================================================================
-void HayProcessor::prepareToPlay (double sr, int) { rate = sr; engine.p = settings(); engine.prepare (sr); queued = 0; mode = 0; preview = 0; previewSeen = 0; rolling = false; hosted = false; for (auto& p : peak) p = 0; const SpinLock::ScopedLockType l (lock); mine = beat; }
+void HayProcessor::prepareToPlay (double sr, int) { rate = sr; engine.p = settings(); engine.prepare (sr); hoodSound.prepare (sr); hoodGain = hood.mode.load() == 2 ? 1.68f : 1.0f; queued = 0; mode = 0; preview = 0; previewSeen = 0; rolling = false; hosted = false; for (auto& p : peak) p = 0; const SpinLock::ScopedLockType l (lock); mine = beat; }
 bool HayProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
 void HayProcessor::fire (const Hit& h, int step) { engine.trigger (h); if (h.echo) return; int a, b, c, d; fifo.prepareToWrite (1, a, b, c, d); if (b > 0) shows[(size_t) a] = { h.h, h.vel, step }; fifo.finishedWrite (b); }
 // Einen halben Schritt voraus, damit DRUNK und HUMAN auch zu frueh kommen duerfen, ohne dass das Plugin Latenz braucht
@@ -88,7 +88,10 @@ void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
         }
         if (best < 0) break; render (when); const auto q = queue[(size_t) best]; queue[(size_t) best] = queue[(size_t) --queued]; fire (q.hit, (int) (((q.src % 16) + 16) % 16));
     }
-    render (total); midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total); expected = pos + total * per; if (want == 2) inner = expected;
+    render (total); for (int i = 0; i < total; i += 64) { const int n = jmin (64, total - i); hoodSound.begin (hood.mode.load (std::memory_order_relaxed), hood.noise.load (std::memory_order_relaxed), n); hoodSound.wobble (l + i, r ? r + i : nullptr, n); hoodSound.finish (l + i, r ? r + i : nullptr, n);
+        // BARN FIND nimmt die Hoehen weg, und Hats bestehen fast nur daraus: 4.5 dB zurueck. Sonst genau 1
+        const float to = hood.mode.load (std::memory_order_relaxed) == 2 ? 1.68f : 1.0f; if (hoodGain != to || to != 1.0f) { float next = hoodGain + (to - hoodGain) * jmin (1.0f, (float) (n / (.05 * rate))); if (std::abs (to - next) < .0005f) next = to; for (int j = 0; j < n; ++j) { const float g = hoodGain + (next - hoodGain) * (float) (j + 1) / (float) n; l[i + j] *= g; if (r) r[i + j] *= g; } hoodGain = next; } }   // Platine unter der Plakette
+    midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total); expected = pos + total * per; if (want == 2) inner = expected;
     if (alive) for (int c = 0; c < 2; ++c) { const float m = audio.getMagnitude (jmin (c, channels - 1), 0, total); if (m > peak[(size_t) c].load()) peak[(size_t) c] = m; }
 }
 void HayProcessor::taste() { if (hosted.load()) return; if (on ("seq")) { ++preview; return; } push ({ Closed, 1 }); push ({ Open, .8f }); }
@@ -127,7 +130,7 @@ void HayProcessor::setParam (const String& id, float v) { if (auto* p = apvts.ge
 void HayProcessor::loadPreset (int i)
 {
     presetIndex = (i % kNumPresets + kNumPresets) % kNumPresets; const auto& q = kPresets[presetIndex]; Pattern p; for (size_t s = 0; s < kSteps; ++s) { p.c[0][s] = cellOf (q.open[s]); p.c[1][s] = cellOf (q.closed[s]); } edit ([&] (Pattern& b) { b = p; });
-    setKnob (OType, (float) q.ot); setKnob (CType, (float) q.ct); for (int k = 0; k < 4; ++k) { setKnob (OTune + k, q.o[k]); setKnob (CTune + k, q.c[k]); } setKnob (OWide, q.ow); setKnob (CWide, q.cw); setKnob (OLevel, .75f); setKnob (CLevel, .75f); for (int k = OCut; k <= BCut; ++k) setKnob (k, 1); setKnob (Swing, q.swing); setKnob (Human, q.human); setKnob (Drunk, q.drunk); setKnob (Stoned, q.stoned); setKnob (Spaced, q.spaced); setKnob (FillK, (float) q.fill); for (int i = 0; i < 2; ++i) { const auto& y = q.ly[i]; const int o = i * 6; setKnob (AType + o, y.l > 0 ? (float) y.type : (float) (i ? 7 : (q.ot + 5) % 9)); setKnob (ATune + o, y.l > 0 ? y.t : .5f); setKnob (ADecay + o, y.l > 0 ? y.d : .5f); setKnob (AColor + o, y.l > 0 ? y.c : .2f); setKnob (APan + o, y.l > 0 ? y.pan : i ? .65f : .35f); setKnob (ALevel + o, y.l); } presetName = q.name; dirty = false;
+    setKnob (OType, (float) q.ot); setKnob (CType, (float) q.ct); for (int k = 0; k < 4; ++k) { setKnob (OTune + k, q.o[k]); setKnob (CTune + k, q.c[k]); } setKnob (OWide, q.ow); setKnob (CWide, q.cw); setKnob (OLevel, .75f); setKnob (CLevel, .75f); for (int k = OCut; k <= BCut; ++k) setKnob (k, 1); setKnob (OPan, .5f); setKnob (CPan, .5f); setKnob (Swing, q.swing); setKnob (Human, q.human); setKnob (Drunk, q.drunk); setKnob (Stoned, q.stoned); setKnob (Spaced, q.spaced); setKnob (FillK, (float) q.fill); for (int i = 0; i < 2; ++i) { const auto& y = q.ly[i]; const int o = i * 6; setKnob (AType + o, y.l > 0 ? (float) y.type : (float) (i ? 7 : (q.ot + 5) % 9)); setKnob (ATune + o, y.l > 0 ? y.t : .5f); setKnob (ADecay + o, y.l > 0 ? y.d : .5f); setKnob (AColor + o, y.l > 0 ? y.c : .2f); setKnob (APan + o, y.l > 0 ? y.pan : i ? .65f : .35f); setKnob (ALevel + o, y.l); } presetName = q.name; dirty = false;
 }
 void HayProcessor::randomise()
 {
@@ -146,7 +149,7 @@ void HayProcessor::randomise()
     {
         setKnob (OType, maybe (.12f) ? 8.0f : (float) random.nextInt (8)); setKnob (CType, (float) random.nextInt (8)); setKnob (OWide, in (0, .8f)); setKnob (CWide, maybe (.5f) ? 0 : in (.1f, .6f)); setKnob (OTune, in (.3f, .7f)); setKnob (ODecay, in (.3f, .8f)); setKnob (OColor, maybe (.7f) ? in (0, .35f) : in (.5f, 1)); setKnob (ODirt, in (.2f, .95f));
         for (int o = 0; o < 12; o += 6) { setKnob (AType + o, (float) random.nextInt (9)); setKnob (ATune + o, in (.35f, .75f)); setKnob (ADecay + o, in (.2f, .7f)); setKnob (AColor + o, in (0, .5f)); setKnob (APan + o, in (.1f, .9f)); setKnob (ALevel + o, maybe (.35f) ? in (.4f, .65f) : 0); }
-        setKnob (CTune, in (.35f, .8f)); setKnob (CDecay, in (.1f, .45f)); setKnob (CColor, maybe (.7f) ? in (0, .4f) : in (.5f, 1)); setKnob (CTak, in (.3f, 1)); for (int k = OCut; k <= BCut; ++k) setKnob (k, maybe (.3f) ? in (.3f, .8f) : 1);
+        setKnob (CTune, in (.35f, .8f)); setKnob (CDecay, in (.1f, .45f)); setKnob (CColor, maybe (.7f) ? in (0, .4f) : in (.5f, 1)); setKnob (CTak, in (.3f, 1)); for (int k = OCut; k <= BCut; ++k) setKnob (k, maybe (.3f) ? in (.3f, .8f) : 1); { const float q = maybe (.3f) ? in (.08f, .25f) * (maybe (.5f) ? 1.0f : -1.0f) : 0; setKnob (OPan, .5f + q); setKnob (CPan, .5f - q); }
     }
     static const char* const a[] = { "DUSTY", "ITCHY", "GOLDEN", "STOLEN", "MIDNIGHT", "NERVOUS", "WET", "CRISPY", "LOUD", "SUNBURNT", "TIPSY", "BORROWED" }; static const char* const b[] = { "HAYSTACK", "PITCHFORK", "TIN ROOF", "MILK CAN", "COWBOY HAT", "STRAW", "BARN CAT", "CHAIN", "CRICKET", "SCARECROW", "FENCE POST", "WEATHERCOCK" }; presetName = String (a[random.nextInt (12)]) + " " + b[random.nextInt (12)]; dirty = false;
 }
@@ -155,11 +158,12 @@ void HayProcessor::randomise()
 void HayProcessor::getStateInformation (MemoryBlock& data)
 {
     auto s = apvts.copyState(); const auto p = pattern(); for (size_t h = 0; h < 2; ++h) { String t; for (auto& c : p.c[h]) t << String (c.v, 9) << "," << c.n << "," << String (c.dec, 9) << ";"; const String k = h ? "closed" : "open"; s.setProperty (k + "Beat", t, nullptr); s.setProperty (k + "Run", style[h], nullptr); s.setProperty (k + "Busy", busy[h], nullptr); s.setProperty (k + "Seed", seed[h], nullptr); }
-    s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); if (cow >= 0) s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
+    hood.save (s); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); if (cow >= 0) s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
 }
 void HayProcessor::setStateInformation (const void* data, int size)
 {
-    auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return; forget = true; auto s = ValueTree::fromXml (*xml); apvts.replaceState (s); for (int k = OCut; k < kKnobs; ++k) if (! s.getChildWithProperty ("id", knobId (k)).isValid()) setKnob (k, 1);   // aeltere Projekte kennen CUT und die Schieber noch nicht
+    auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return; forget = true; auto s = ValueTree::fromXml (*xml); apvts.replaceState (s); for (int k = OCut; k < kKnobs; ++k) if (! s.getChildWithProperty ("id", knobId (k)).isValid()) setKnob (k, k >= OPan ? .5f : 1);   // aeltere Projekte kennen CUT, die Schieber und PAN noch nicht
+    hood.load (s);
     Pattern p = pattern();
     for (size_t h = 0; h < 2; ++h) { const String k = h ? "closed" : "open"; const auto cells = StringArray::fromTokens (s[k + "Beat"].toString(), ";", ""); for (int i = 0; i < jmin (kSteps, cells.size()); ++i) { const auto f = StringArray::fromTokens (cells[i], ",", ""); if (f.size() == 3) p.c[h][(size_t) i] = { jlimit (0.0f, 1.0f, f[0].getFloatValue()), jlimit (1, 4, f[1].getIntValue()), jlimit (.1f, 4.0f, f[2].getFloatValue()) }; } style[h] = jlimit (0, kRuns - 1, (int) s.getProperty (k + "Run", 0)); busy[h] = jlimit (0.0f, 1.0f, (float) s.getProperty (k + "Busy", .6f)); seed[h] = s.getProperty (k + "Seed", 1234); }
     { const SpinLock::ScopedLockType l (lock); beat = p; } setParam ("go", 0);

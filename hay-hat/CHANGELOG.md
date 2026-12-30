@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 (2026-12-30)
+### New
+- PAN for the open and the closed hat. The layers keep their own
+- A little switch under every step: click through 1, 2, 3 or 4 hits. The lights show how many. Right-click goes back
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
+- NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default, and old projects sound the same
+### Changed
+- The step numbers sit on the keys now
+- RANDOM moves the two hats a little apart now and then
+- The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge
+
 ## 1.2.0 (2026-12-29)
 ### New
 - CUT for the open hat, the closed hat and both layers: a steep high cut that takes them from bright to really dull. Far right it is off

@@ -3,12 +3,13 @@
 #include <atomic>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Beat.h"
+#include "hoodsound.h"
 
 class HayProcessor : public juce::AudioProcessor
 {
 public:
-    enum Knob { OType, OTune, ODecay, OColor, ODirt, OWide, OLevel, CType, CTune, CDecay, CColor, CTak, CWide, CLevel, Swing, Human, Swirl, Graze, RateK, ShapeK, Drunk, Stoned, Spaced, FillK, Every, What, Level, AType, ATune, ADecay, AColor, APan, ALevel, BType, BTune, BDecay, BColor, BPan, BLevel, OCut, CCut, ACut, BCut, SwirlOn, GrazeOn, kKnobs };
-    static const char* knobId (int k) { static const char* const id[kKnobs] = { "otype", "otune", "odecay", "ocolor", "odirt", "owide", "olevel", "ctype", "ctune", "cdecay", "ccolor", "ctak", "cwide", "clevel", "swing", "human", "swirl", "graze", "rate", "shape", "drunk", "stoned", "spaced", "fill", "every", "what", "level", "atype", "atune", "adecay", "acolor", "apan", "alevel", "btype", "btune", "bdecay", "bcolor", "bpan", "blevel", "ocut", "ccut", "acut", "bcut", "swirlon", "grazeon" }; return id[k]; }
+    enum Knob { OType, OTune, ODecay, OColor, ODirt, OWide, OLevel, CType, CTune, CDecay, CColor, CTak, CWide, CLevel, Swing, Human, Swirl, Graze, RateK, ShapeK, Drunk, Stoned, Spaced, FillK, Every, What, Level, AType, ATune, ADecay, AColor, APan, ALevel, BType, BTune, BDecay, BColor, BPan, BLevel, OCut, CCut, ACut, BCut, SwirlOn, GrazeOn, OPan, CPan, kKnobs };
+    static const char* knobId (int k) { static const char* const id[kKnobs] = { "otype", "otune", "odecay", "ocolor", "odirt", "owide", "olevel", "ctype", "ctune", "cdecay", "ccolor", "ctak", "cwide", "clevel", "swing", "human", "swirl", "graze", "rate", "shape", "drunk", "stoned", "spaced", "fill", "every", "what", "level", "atype", "atune", "adecay", "acolor", "apan", "alevel", "btype", "btune", "bdecay", "bcolor", "bpan", "blevel", "ocut", "ccut", "acut", "bcut", "swirlon", "grazeon", "opan", "cpan" }; return id[k]; }
     HayProcessor();
 
     void prepareToPlay (double, int) override;
@@ -31,6 +32,7 @@ public:
     void run (int h, bool fresh);                         // nur diese Hat, die andere bleibt
     std::array<int, 2> style { 0, 0 }, seed { 1234, 4321 }; std::array<float, 2> busy { .5f, .7f };
 
+    copycow::HoodState hood;   // Schalter und NOISE unter der Plakette. Kein Parameter, nicht im UNDO
     // --- UNDO: ganze Schnappschuesse. Das Fenster merkt sich dauernd den Stand (rest) und vergleicht nach jeder Bedienung ---
     struct Snap { std::array<float, kKnobs> v {}; bool choke = false, seq = true, dirty = false; hay::Pattern beat; std::array<int, 2> style {}, seed {}; std::array<float, 2> busy {}; juce::String name; int index = 0;
         bool operator== (const Snap& o) const { return v == o.v && choke == o.choke && seq == o.seq && beat == o.beat && style == o.style && seed == o.seed && busy == o.busy && name == o.name; } };
@@ -82,7 +84,7 @@ private:
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
 
     std::array<std::atomic<float>*, kKnobs> knob {}; std::atomic<float>*choke, *hold, *seq;
-    hay::Engine engine; mutable juce::SpinLock lock; hay::Pattern beat, mine; hay::Groove now;
+    hay::Engine engine; copycow::HoodSound hoodSound; float hoodGain = 1; mutable juce::SpinLock lock; hay::Pattern beat, mine; hay::Groove now;
     std::array<Tap, 32> taps {}; juce::AbstractFifo tapFifo { 32 };
     std::array<Due, 1024> queue; int queued = 0; double rate = 48000, expected = 0, inner = 0; juce::int64 nextStep = 0; int mode = 0; std::atomic<int> preview { 0 }; int previewSeen = 0; double previewEnd = 0;   // mode: 0 steht, 1 Song, 2 Kostprobe
     juce::Random random;
