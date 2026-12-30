@@ -2450,8 +2450,18 @@
    ]
   },
   "rump-shot": {
-   "version": "1.0.1",
+   "version": "1.0.2",
    "changes": [
+    {
+     "version": "1.0.2",
+     "new": [
+      "Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps"
+     ],
+     "changed": [
+      "UNDO and REDO are bigger, each in its own box at the top right, away from the presets",
+      "ANALOG, BARN FIND and NOISE no longer add rumble below the sound"
+     ]
+    },
     {
      "version": "1.0.1",
      "new": [
