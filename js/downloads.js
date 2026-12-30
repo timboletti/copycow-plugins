@@ -34,7 +34,7 @@ window.COPYCOW_DOWNLOADS = {
   'hay-hat': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=13x-x0KQdSyRy1WndSOTeMQXSXA5bXka-', win: '1.4.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.HAY-HAT.1.4.0.Windows.Installer.exe', winbeta: 1 },
   'dub-bull': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1XW1jIWfRv9kvCu1fP2E1LVxTm0mlc8XK', win: '1.2.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.DUB-BULL.1.2.0.Windows.Installer.exe', winbeta: 1 },
   'pan-cow': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1GbcW4dSWS8Qqe1624QagdHhX-GVEqXxY' },
-  'moo-bius': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1dUiYLkadddcaOjGVMlGrEMwIeUVm7itP' },
+  'moo-bius': { version: '1.5.0', datei: 'https://drive.google.com/uc?export=download&id=1dUiYLkadddcaOjGVMlGrEMwIeUVm7itP' },
   'rump-shot': { version: '1.0.2', datei: 'https://drive.google.com/uc?export=download&id=1S7mBog4-L6iqtl9Cqt9v2ihICsfhlnXy', win: '1.0.2', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.RUMP-SHOT.1.0.2.Windows.Installer.exe', winbeta: 1 },
   'moo-wer': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1y2omW_WXF_UNBFN90YFmTTENoupfYIAI' }
 };
