@@ -231,8 +231,11 @@ dt{font-weight:600}dd{margin:0}
 /* Startseite: nur Schild und Herde, alles andere steht auf den Plugin-Seiten */
 .herde.landing{padding-top:34px}
 .landing .schild{margin:0 0 34px -10px;transform:rotate(-1.1deg);padding:26px 40px 22px}
-.landing h1{font-size:clamp(33px,5.2vw,72px);margin-bottom:.1em}
-.landing .schild .hand{font-size:clamp(18px,2.35vw,33px);line-height:1.2}
+.landing .schild{--t:min(5.2vw,72px)}  /* Titelgroesse. Die Zeile darunter haengt daran und bleibt immer schmaler als der Titel, auch bei THIRTY-SEVEN */
+.landing h1{font-size:var(--t);margin-bottom:.1em}
+.landing .schild .hand{font-size:calc(var(--t)*.405);line-height:1.2;max-width:calc(var(--t)*12.3)}
+@media(max-width:760px){.landing .schild{--t:6.4vw}}
+@media(max-width:520px){.landing .schild{--t:10.4vw}.landing .schild .hand{max-width:calc(var(--t)*7.1)}}
 .intro{padding:30px 46px 32px;margin-bottom:34px;font-size:20px}
 .intro p{max-width:78ch}.intro p+p{margin-top:12px}
 @media(max-width:720px){.intro{padding:24px 26px 26px;font-size:18px}}
