@@ -3,7 +3,7 @@
 namespace cowui
 {
 namespace tips { const char* const shapes[milkshake::kNumShapes] = { "Smooth up and down.", "Straight up and down.", "Rises, then jumps back.", "Falls, then jumps back.", "Jumps between two values.", "A new random value every round.", "Drifts slowly between random values.", "Follows how loud your sound is.", "Jumps up on every hit in your sound, then falls. RATE sets how fast.", "A new random value on every hit in your sound." }; }
-struct CowEditor::Knob : Component, TooltipClient
+struct CowEditor::Knob : Component, TooltipClient, copycow::ArrowTarget
 {
     Knob (CowEditor& e, int i) : ed (e), index (i) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (spec().mapName); }
     const KnobSpec& spec() const { return ed.specs[(size_t) index]; }
@@ -27,6 +27,9 @@ struct CowEditor::Knob : Component, TooltipClient
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { auto& p = param(); p.beginChangeGesture(); set (p.getValue() + d.deltaY * 0.25f); p.endChangeGesture(); }
     void set (float v) { param().setValueNotifyingHost (jlimit (0.0f, 1.0f, v)); ed.proc.dirty = true; tell(); repaint(); }
     void tell() { ed.say (spec().mapName, ed.knobText (index)); }
+    void arrow (int d, bool fine) override { const float s = ed.knobStep (index); set (copycow::ArrowKeys::next (param(), d, fine && s < 0.02f, s)); }
+    RangedAudioParameter* arrowParameter() override { return &param(); }
+    Rectangle<int> arrowArea() override { return getLocalBounds().toFloat().withSizeKeepingCentre (spec().r * 1.36f, spec().r * 1.36f).toNearestInt(); }   // eng am Rand, damit die Ecken keine Schrift beruehren
     CowEditor& ed; int index; RangedAudioParameter* held = nullptr; float start = 0, last = -1, shown = 0; bool modulated = false;
 };
 
@@ -63,7 +66,7 @@ struct CowEditor::Drawer : Component
     int own() const { return proc.numOwn; } int total() const { return proc.targets.size(); }
 
     //==========================================================================
-    struct Mini : Component, TooltipClient
+    struct Mini : Component, TooltipClient, copycow::ArrowTarget
     {
         Mini (Drawer& d, int s, int w) : drawer (d), slot (s), what (w), radius (w == Rate ? 15.5f : 22.5f), param (*d.proc.apvts.getParameter (id (s, w))) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (id (s, w)); }
         void paint (Graphics& g) override
@@ -88,10 +91,13 @@ struct CowEditor::Drawer : Component
         void mouseDoubleClick (const MouseEvent&) override { if (held) set (param.getDefaultValue()); }
         void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& w) override { param.beginChangeGesture(); set (param.getValue() + w.deltaY * 0.25f); param.endChangeGesture(); }
         void set (float v) { v = jlimit (0.0f, 1.0f, v); if (what == Depth) v = std::round (v * 200.0f) / 200.0f; param.setValueNotifyingHost (v); drawer.proc.dirty = true; repaint(); drawer.tell (slot, what); }
+        // Noten rasten einzeln, DEPTH geht in halben Schritten von -100 bis 100
+        void arrow (int d, bool fine) override { const bool notes = what == Rate && drawer.proc.modSettings().slot[slot].sync; set (copycow::ArrowKeys::next (param, d, fine && what == Rate && ! notes, notes ? 1.0f / 29 : what == Depth && fine ? 0.005f : 0.01f)); }
+        RangedAudioParameter* arrowParameter() override { return &param; }
         Drawer& drawer; int slot, what; float radius; RangedAudioParameter& param; float start = 0, last = -1, shown = 0; bool held = false;
     };
     // Schieber 100 bis 400 %, senkrecht direkt neben DEPTH, weil er DEPTH vervielfacht. Oben ist am staerksten
-    struct Range : Component, SettableTooltipClient
+    struct Range : Component, SettableTooltipClient, copycow::ArrowTarget
     {
         Range (Drawer& d, int s) : drawer (d), param (*d.proc.apvts.getParameter ("mod" + String (s + 1) + "Range")) { setTitle ("Mod " + String (s + 1) + " Range"); setTooltip ("Multiplies DEPTH: up to four times stronger."); setMouseCursor (MouseCursor::PointingHandCursor); }
         static constexpr float bottom = 46, notch = 11;   // Mitte der Stellung 100 %
@@ -105,6 +111,8 @@ struct CowEditor::Drawer : Component
             g.setOpacity (1); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (drawer.numbers, roundToInt (x) - 16, 60, 32, 14, 0, 28 * shown, 64, 28);
         }
         void slide (float y) { set (roundToInt ((bottom - y) / notch)); }
+        void arrow (int d, bool) override { set (value() + d); }
+        RangedAudioParameter* arrowParameter() override { return &param; }
         void mouseDown (const MouseEvent& e) override { param.beginChangeGesture(); if (e.position.y > 56) set ((value() + 1) % 4); else slide (e.position.y); }
         void mouseDrag (const MouseEvent& e) override { if (e.getDistanceFromDragStart() > 3) slide (e.position.y); }
         void mouseUp (const MouseEvent&) override { param.endChangeGesture(); }
@@ -327,7 +335,7 @@ struct CowEditor::MapLayer : Component
 CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures a, Pictures b, String pn) : AudioProcessorEditor (p), proc (p), H (height), title (n), motto (m), prefsName (pn), pics (a), drawerPics (b)
 {
     if (proc.look == 0) { ApplicationProperties ap; ap.setStorageParameters (prefs()); proc.look = jlimit (1, 3, ap.getUserSettings()->getIntValue ("look", 1)); }
-    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (true, true); tooltips.setLookAndFeel (&tipLook);
+    device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (true, true); tooltips.setLookAndFeel (&tipLook); arrows.attach (*this);
 }
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
 void CowEditor::setScreen (std::unique_ptr<Screen> s, int y, float scale) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); if (scale < 1) screen->setTransform (AffineTransform::scale (scale, scale, 40, (float) y)); }

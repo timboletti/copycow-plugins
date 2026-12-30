@@ -2,6 +2,7 @@
 #pragma once
 #include <BinaryData.h>
 #include "CowCore.h"
+#include "arrowkeys.h"
 
 namespace cowui
 {
@@ -116,6 +117,7 @@ public:
     virtual void paintPanel (Graphics&) = 0;       // Beschriftung und Lichter auf der Platte
     virtual int lights() const = 0;                // aendert sich der Wert, wird neu gezeichnet
     virtual String knobText (int index) const = 0;
+    virtual float knobStep (int) const { return 0.01f; }   // ein Druck auf die Pfeiltaste
     virtual void tickPanel() {}
 
     void setScreen (std::unique_ptr<Screen>, int y, float scale = 1);   // scale: kleiner zeichnen, damit daneben Platz fuer ein zweites Display ist
@@ -138,7 +140,7 @@ public:
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
-    TooltipWindow tooltips { this, 700 };
+    TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

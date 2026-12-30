@@ -1,4 +1,4 @@
-/*  COPYCOW Platine unter der Plakette, das Bild. Fassung 1 (30.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Platine unter der Plakette, das Bild. Fassung 2 (30.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     Maus auf die Plakette: Sie verschwindet sofort, darunter liegt eine gruene Platine mit Name, Version, Schiebeschalter
     CLEAN / ANALOG / BARN FIND und dem Knopf NOISE. Maus weg: Plakette wieder da.
@@ -13,11 +13,12 @@
     withNonParameterStateChanged), und wenn es passt Name und Wert im Display zeigen.                                  */
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "arrowkeys.h"
 #include "hoodsound.h"
 
 namespace copycow
 {
-class Hood : public juce::Component, public juce::TooltipClient, private juce::Timer
+class Hood : public juce::Component, public juce::TooltipClient, public ArrowTarget, private juce::Timer
 {
 public:
     using Changed = std::function<void (const juce::String& name, const juce::String& value)>;
@@ -37,6 +38,9 @@ public:
 
     void setMode (int m)     { m = juce::jlimit (0, 2, m); if (m == state->mode.load()) return; state->mode = m; repaint(); if (changed) changed ("CIRCUIT", modeName (m)); }
     void setNoise (float v)  { v = juce::jlimit (0.0f, 1.0f, v); if (v < 0.005f) v = 0; if (juce::approximatelyEqual (v, state->noise.load())) return; state->noise = v; repaint(); if (changed) changed ("NOISE", v > 0 ? juce::String (juce::roundToInt (v * 100)) + "%" : juce::String ("OFF")); }
+    // Pfeiltasten: was man zuletzt angefasst hat, NOISE oder der Schalter
+    void arrow (int d, bool fine) override { if (knobLast) setNoise (state->noise.load() + (float) d * (fine ? 0.005f : 0.02f)); else setMode (state->mode.load() + d); }
+    juce::Rectangle<int> arrowArea() override { const auto r = knobLast ? juce::Rectangle<float> (358, 20, 60, 60) : juce::Rectangle<float> (32, 39, 274, 32); return r.transformedBy (juce::AffineTransform::scale ((float) getWidth() / width, (float) getHeight() / height)).toNearestInt(); }
     static const char* modeName (int m) { static const char* const n[] = { "CLEAN", "ANALOG", "BARN FIND" }; return n[juce::jlimit (0, 2, m)]; }
 
     juce::String getTooltip() override
@@ -94,7 +98,7 @@ public:
     void mouseDown (const juce::MouseEvent& e) override
     {
         if (e.mods.isPopupMenu()) return; const auto p = toBoard (e.position);
-        if (p.x > 344) { grip = Knob; from = e.position; start = state->noise.load(); } else if (p.y > 34 && p.x < 332) { grip = Switch; setMode (stopAt (p.x)); }
+        if (p.x > 344) { grip = Knob; knobLast = true; from = e.position; start = state->noise.load(); } else if (p.y > 34 && p.x < 332) { grip = Switch; knobLast = false; setMode (stopAt (p.x)); }
     }
     void mouseDrag (const juce::MouseEvent& e) override
     {
@@ -128,7 +132,7 @@ private:
     juce::Point<float> toBoard (juce::Point<float> p) const { return { p.x * width / (float) juce::jmax (1, getWidth()), p.y * height / (float) juce::jmax (1, getHeight()) }; }
 
     juce::Component::SafePointer<juce::Component> badge; juce::Typeface::Ptr face; juce::String name, version; HoodState* state = nullptr; Changed changed;
-    Grip grip = None; juce::Point<float> from; float start = 0; juce::uint32 seen = 0; Door door { *this };
+    Grip grip = None; juce::Point<float> from; float start = 0; juce::uint32 seen = 0; bool knobLast = false; Door door { *this };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Hood)
 };
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0 (2026-12-30)
+### New
+- UNDO and REDO, the two small arrows at the top of the display. They cover knobs, switches, presets, RANDOM and MILK-SHAKE, up to 100 steps back
+- Click a knob, then set it with the up and down arrow keys. Hold Shift for finer steps
+
 ## 1.10.0 (2026-12-30)
 ### New
 - There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull

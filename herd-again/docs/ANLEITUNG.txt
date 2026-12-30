@@ -1,8 +1,8 @@
-COPYCOW HERD-AGAIN 1.10.0
+COPYCOW HERD-AGAIN 1.11.0
 You herd it twice
 
 INSTALLIEREN
-"CC HERD-AGAIN 1.10.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HERD-AGAIN 1.11.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 HERD-AGAIN steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
@@ -102,6 +102,8 @@ HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke
 Der Schieber neben DEPTH verstaerkt ihn bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner.
+Die zwei kleinen Pfeile oben im Display machen die letzte Aenderung rueckgaengig oder wieder gueltig, bis zu 100 Schritte.
 
 UNTER DER PLAKETTE
 Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.

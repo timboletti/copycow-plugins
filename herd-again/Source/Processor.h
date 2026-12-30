@@ -1,6 +1,7 @@
 #pragma once
 #include "CowCore.h"
 #include "Engine.h"
+#include "history.h"
 
 class HerdProcessor : public CowProcessor
 {
@@ -30,10 +31,11 @@ public:
     bool calmTarget (int t) const override { return t == herd::Repeats; }
     bool skipTarget (int t) const override { return t == herd::TimeA || t == herd::TimeB || t == herd::Mix; }
     void saveExtra (juce::ValueTree& s) const override { if (cows >= 0) s.setProperty ("cows", cows == 1, nullptr); hood.save (s); }
-    void loadExtra (const juce::ValueTree& s) override { cows = s.hasProperty ("cows") ? ((bool) s["cows"] ? 1 : 0) : -1; hood.load (s); }
+    void loadExtra (const juce::ValueTree& s) override { cows = s.hasProperty ("cows") ? ((bool) s["cows"] ? 1 : 0) : -1; hood.load (s); history.reset(); }
     int cows = -1;   // Kuehe im Display: 1 an, 0 aus, -1 wie zuletzt. Kein Parameter, nicht in Presets
     copycow::HoodState hood;   // Schalter und NOISE unter der Plakette
     juce::AudioProcessorEditor* createEditor() override;
+    copycow::History history;
     herd::Engine engine; std::atomic<double> bpmNow { 120 };
 private:
     struct { std::array<std::atomic<float>*, herd::kKnobs> knob; std::array<std::atomic<float>*, kFlags> flag; std::atomic<float>*mode, *scale; } p;

@@ -47,7 +47,7 @@ int main (int argc, char** argv)
     { double worst = 0; String who; for (int i = 0; i < p.numPresets(); ++i) { p.loadPreset (i); P ("mix", 1); const double m = leak(); if (m > worst) { worst = m; who = p.presetName; } } for (int m = 0; m < kModes; ++m) for (auto* id : { "digi", "drunk", "stoned", "spaced", "lastNote", "loopA", "loopB", "overdub", "revA", "sync", "link" }) { plain (m); P ("mix", 1); P (id, 1); const double q = leak(); if (q > worst) { worst = q; who = String (kModeNames[m]) + " " + id; } P (id, 0); }
       p.loadPreset (0); P ("mix", 1); P ("mod1Shape", (float) milkshake::Square); P ("mod1Rate", milkshake::rateFromV1 (0.9f)); P ("mod1Depth", 1); P ("mod1On", 1); P ("mod1Target", (float) p.targets.indexOf ("MIX")); { const double q = leak(); if (q > worst) { worst = q; who = "MILK-SHAKE auf MIX"; } } p.clearMods();
       CHECK (worst < 1.0e-4, "MIX ganz rechts: kein trockenes Signal (hoechstens " << worst << ", " << who << ")"); }
-    if (argc > 2 && String (argv[2]) == "platine") { File (argv[1]).createDirectory(); failures = 0; hoodTests (p, h, File (argv[1])); return failures; }
+    if (argc > 2 && String (argv[2]) == "platine") { File (argv[1]).createDirectory(); failures = 0; hoodTests (p, h, File (argv[1])); handTests (p, File (argv[1])); return failures; }
     if (argc > 2 && String (argv[2]) == "mix") return failures;
     // Vergleich aller Presets: CowTests <Ordner> presets schreibt je Preset ein grobes Klangbild (24 Baender, 40 ms, beide Seiten)
     if (argc > 2 && String (argv[2]) == "presets")
@@ -226,6 +226,6 @@ pictures:
         for (int l : { 2, 3 }) { p.look = l; shot ("ms" + String (l) + ".png", 0.3, {}, 1); } p.look = 1; shot ("map.png", 0.3, [&] (HerdEditor& e) { e.setMapping (6); });
         { std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& he = static_cast<HerdEditor&> (*e); he.setMapping (6); he.assign (Pitch, false); auto q = p.modSettings().slot[6]; CHECK (q.target == Pitch && q.depth > 0.3f && he.mapping < 0 && p.modOn (6), "MAP weist PITCH zu"); he.setMapping (0); he.assign (kKnobs + 14, false); CHECK (roundToInt (p.value ("mod1Target")) == kKnobs + 14, "MAP: Modulator 1 bewegt DEPTH von 7"); { const int wide = e->getWidth(); he.toggleDrawer(); const int slim = e->getWidth(); he.toggleDrawer(); CHECK (wide - slim == cowui::gap + cowui::MW && e->getWidth() > e->getHeight() * 3 / 2, "Schublade klappt nach rechts (" << slim << " und " << wide << ")"); } p.clearMods(); p.loadPreset (0); auto* s = he.screen.get(); click (s, { 564, 18 }, { 564, 18 }); CHECK (p.value ("mode") == 2, "Modus im Display waehlen"); click (s, { 147, 272 }, { 147, 272 }); CHECK (p.value ("loopA") > 0.5f && p.value ("loopB") < 0.5f, "LOOP A im Display"); click (s, { 767, 272 }, { 767, 272 }); CHECK (p.value ("halfB") > 0.5f && p.value ("loopB") > 0.5f, "HALF startet den Loop"); he.loopAll(); CHECK (p.value ("loopA") < 0.5f && p.value ("halfB") < 0.5f, "LOOP stellt beide ab"); click (s, { 655, 272 }, { 655, 272 }); CHECK (p.value ("scale") == 1, "SCALE schaltet weiter"); } p.modOpen = false;
     }
-    hoodTests (p, h, argc > 1 ? File (String (argv[1])) : File());
+    hoodTests (p, h, argc > 1 ? File (String (argv[1])) : File()); handTests (p, argc > 1 ? File (String (argv[1])) : File());
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

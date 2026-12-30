@@ -14,6 +14,8 @@ HerdProcessor::HerdProcessor() : CowProcessor (makeLayout(), "HERDAGAIN", own())
 {
     for (int k = 0; k < herd::kKnobs; ++k) p.knob[(size_t) k] = apvts.getRawParameterValue (knobId (k)); for (int f = 0; f < kFlags; ++f) p.flag[(size_t) f] = apvts.getRawParameterValue (flagId (f)); p.mode = apvts.getRawParameterValue ("mode"); p.scale = apvts.getRawParameterValue ("scale");
     loadPreset (0);
+    history.attach (*this, { "tapeStop" }, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }); },
+                    [this] (const var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 5) { presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
 }
 herd::Settings HerdProcessor::settings (const float* o) const
 {

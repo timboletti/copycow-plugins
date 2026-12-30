@@ -22,3 +22,23 @@ inline void hoodTests (HerdProcessor& p, Host& h, const File& dir)
     he.updates.read (R"({"plugins":{"herd-again":{"version":"99.0.0","changes":[{"version":"99.0.0","new":["Test"]}]}}})"); click (&b, at (100, 20), at (100, 20)); CHECK (! he.updates.isPanelShowing(), "Klick auf die Platine oeffnet nicht die Neuerungen"); he.updates.showPanel (true); CHECK (he.updates.isPanelShowing(), "Die Lampe zeigt sie weiter");
     b.close(); CHECK (! b.isVisible(), "Platine geht wieder zu"); p.hood.mode = 0; p.hood.noise = 0;
 }
+
+// Pfeiltasten und Rueckgaengig
+inline void handTests (HerdProcessor& p, const File& dir)
+{
+    auto wait = [] { MessageManager::getInstance()->runDispatchLoopUntil (450); }; p.look = 1; p.modOpen = false; p.loadPreset (0); wait(); p.history.reset(); CHECK (! p.history.canUndo() && ! p.history.canRedo(), "Am Anfang gibt es nichts zurueckzunehmen");
+    std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& he = static_cast<HerdEditor&> (*e); auto hit = [&] (float x, float y) { auto* c = he.content().getComponentAt (Point<int> ((int) x, (int) y)); const auto l = c->getLocalPoint (&he.content(), Point<float> (x, y)); click (c, l, l); he.arrows.select (dynamic_cast<copycow::ArrowTarget*> (c) ? c : nullptr); return c; };
+    auto key = [&] (int code, int mods = 0) { return he.arrows.keyPressed (KeyPress (code, ModifierKeys (mods), 0), nullptr); };
+    CHECK (! key (KeyPress::upKey), "Ohne Auswahl gehen Pfeile an die DAW");
+    const float r0 = p.value ("repeats"); hit (562, 519); CHECK (key (KeyPress::upKey) && std::abs (p.value ("repeats") - r0 - 0.01f) < 1.0e-4f, "Pfeil hoch: 1 % mehr"); key (KeyPress::downKey, ModifierKeys::shiftModifier); CHECK (std::abs (p.value ("repeats") - r0 - 0.009f) < 1.0e-4f, "Shift und Pfeil runter: 0.1 % weniger");
+    CHECK (! key (KeyPress::spaceKey) && ! key (KeyPress::leftKey) && ! key ('z', ModifierKeys::commandModifier) && ! key (KeyPress::upKey, ModifierKeys::commandModifier), "Leertaste, links und Cmd gehen an die DAW");
+    if (dir != File()) save (dir.getChildFile ("pfeile.png"), e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f));
+    wait(); wait(); CHECK (p.history.undo() == "REPEATS" && std::abs (p.value ("repeats") - r0) < 1.0e-4f, "UNDO nimmt schnelle Tastendruecke in einem Schritt zurueck"); CHECK (p.history.redo() == "REPEATS" && std::abs (p.value ("repeats") - r0 - 0.009f) < 1.0e-4f, "REDO bringt sie wieder");
+    const float t0 = p.value ("timeA"); hit (282, 519); key (KeyPress::upKey); CHECK (herd::noteOf (p.value ("timeA")) == herd::noteOf (t0) + 1, "TIME geht in SYNC von Note zu Note"); hit (80, 519); key (KeyPress::upKey); CHECK (roundToInt (p.value ("mode")) == 1, "MODE rastet eine Stellung weiter");
+    wait(); wait(); p.history.reset(); auto all = [&p] { std::vector<float> v; for (auto* q : p.getParameters()) v.push_back (q->getValue()); return v; }; const auto one = all(); const auto name = p.presetName; p.loadPreset (7); wait(); const auto two = all(); p.randomise(); p.randomiseMods(); wait(); const auto three = all(); const auto rnd = p.presetName;
+    CHECK (p.history.undo() == "WHOLE SOUND" && all() == two && p.presetName == p.presetTitle (7), "RANDOM ist ein Schritt"); p.history.undo(); CHECK (all() == one && p.presetName == name, "Preset ist ein Schritt, der Name kommt mit"); p.history.redo(); p.history.redo(); CHECK (all() == three && p.presetName == rnd && ! p.history.canRedo(), "Beides wieder vor");
+    he.hood.open(); he.hood.setMode (2); wait(); p.history.undo(); CHECK (p.hood.mode == 0, "Auch die Platine"); he.hood.close();
+    p.history.reset(); p.apvts.getParameter ("mix")->setValueNotifyingHost (0.123f); wait(); CHECK (! p.history.canUndo(), "Automation der DAW zaehlt nicht"); p.setParam ("mix", 0.5f); wait(); MemoryBlock b; p.getStateInformation (b); p.setStateInformation (b.getData(), (int) b.getSize()); CHECK (! p.history.canUndo(), "Ein geladenes Projekt faengt neu an");
+    p.setParam ("mix", 0.6f); wait(); click (he.screen.get(), { 310, 18 }, { 310, 18 }); CHECK (std::abs (p.value ("mix") - 0.5f) < 1.0e-3f, "Klick auf den Pfeil im Display"); if (dir != File()) save (dir.getChildFile ("undo.png"), e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f));
+    p.loadPreset (0); wait(); p.history.reset();
+}
