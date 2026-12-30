@@ -23,9 +23,9 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     void openSounds (int cow) { view = Sounds; which = cow; repaint(); }
     void spin (int cow, int ms) { ribbonCow = cow; ribbonUntil = Time::getMillisecondCounter() + (uint32) ms; view = Main; }
     // Schieber oben rechts: aus blendet die Kuehe und ihre Deko aus. Welle, Tasten und Pegel laufen weiter
-    static bool onSlider (Point<float> p) { return p.y < 36 && p.x > 1070; }
+    static bool onSlider (Point<float> p) { return p.y < 36 && p.x > 996 && p.x < 1106; }
     void slide() { proc.moves = proc.moves ? 0 : 1; ApplicationProperties a; a.setStorageParameters (ed.prefs()); a.getUserSettings()->setValue ("moves", proc.moves != 0); a.saveIfNeeded(); repaint(); }
-    void paintSlider (Graphics& g) { const bool on = proc.moves != 0; const Colour c = on ? cowui::mint : Colour (0xff6a58c4); const Rectangle<float> r (1146, 12.5f, 36, 16); g.setColour (on ? Colour (0xff12403f) : cowui::night); g.fillRoundedRectangle (r, 8); g.setColour (c); g.drawRoundedRectangle (r, 8, 1.5f); g.fillEllipse (on ? r.getRight() - 13.0f : r.getX() + 3.0f, r.getY() + 3, 10, 10); }
+    void paintSlider (Graphics& g) { const bool on = proc.moves != 0; const Colour c = on ? cowui::mint : Colour (0xff6a58c4); const Rectangle<float> r (1062, 12.5f, 36, 16); g.setColour (on ? Colour (0xff12403f) : cowui::night); g.fillRoundedRectangle (r, 8); g.setColour (c); g.drawRoundedRectangle (r, 8, 1.5f); g.fillEllipse (on ? r.getRight() - 13.0f : r.getX() + 3.0f, r.getY() + 3, 10, 10); }
     void tick() override
     {
         const float dt = 1.0f / 30; if (proc.moves) t += dt; else t = 1; const auto s = proc.settings();
@@ -184,13 +184,15 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         using namespace cowui; const float X = (float) panelX[c]; ribbonAt = ribbonShown == c ? ribbonAt + ((float) sound - ribbonAt) * 0.4f : (float) sound; ribbonShown = c; Graphics::ScopedSaveState save (g); g.reduceClipRegion (panelX[c], 172, PW, 119); g.fillAll (Colour (0xff0b0820)); g.reduceClipRegion (panelX[c] + 48, 172, PW - 96, 119); g.setColour (pink); g.fillRect (X + PW / 2.0f - 46, 174.0f, 92.0f, 113.0f);
         for (int k = 0; k < 24; ++k) { const float d = (float) k - ribbonAt, x = X + PW / 2.0f + d * 90; if (std::abs (d) > 2.8f) continue; const bool on = k == sound; icon (g, k, x, 220, on ? 1.7f : 1.2f, col (c), on); text (g, trimoo::kSoundNames[k], x, 274, on ? dark : Colour (0xffd9d0ff), 18, 1); }
     }
-    void turnBack (Graphics& g, float x, bool forward, bool lit) const
+    // UNDO und REDO, fest ganz rechts oben, weit weg von den Presets, jeder Pfeil im eigenen Kaestchen (Tim, 30.12.2026)
+    static Rectangle<float> turnBox (int i) { return { 1116 + 40 * (float) i, 7, 36, 24 }; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
     {
-        const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
-        g.setColour ((lit ? cowui::mint : cowui::pale).withAlpha (lit ? 1.0f : 0.3f)); g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); g.fillPath (tip);
+        using namespace cowui; const Colour key (0xff3a2f86); g.setColour (can ? (hover ? pale : key) : key.withAlpha (0.4f)); g.fillRect (r); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? (hover ? dark : mint) : pale.withAlpha (0.42f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
     }
-    // UNDO und REDO stehen gleich hinter dem Preset-Namen. Ist die Maus darauf, bleiben sie stehen, auch wenn der Name kuerzer wird
-    float turnX = 0; int over = -1; int turnAt (Point<float> p) const { return p.y < 36 && p.x >= turnX - 13 && p.x < turnX + 39 ? (p.x < turnX + 13 ? 0 : 1) : -1; }
+    int over = -1; int turnAt (Point<float> p) const { for (int i = 0; i < 2; ++i) if (! browser && view == Main && turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
     void mouseMove (const MouseEvent& e) override { const int now = browser || view != Main ? -1 : turnAt (e.position); if (const int at = stepAt (e.position); now != over || at != stepOver) { over = now; stepOver = at; repaint(); } } void mouseExit (const MouseEvent&) override { over = stepOver = -1; repaint(); }
     int dxBank() const { const int e = trimoo::kEngineOf[soundOf (which)]; return e >= 2 && e <= 4 ? e - 2 : -1; }
     int soundOf (int c) const { return proc.settings().cow[c].sound; }
@@ -203,7 +205,8 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     void paintMain (Graphics& g) override
     {
         using namespace cowui; if (view == Sounds) { paintSounds (g); return; }
-        const auto s = proc.settings(); header (g, 1136, "COWS"); paintSlider (g); if (const float next = nameEnd + 24; over < 0 || next > turnX) turnX = next; for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo()); if (over >= 0) text (g, over ? "REDO" : "UNDO", turnX + 46, 28, (over ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24);
+        const auto s = proc.settings(); for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? proc.history.canRedo() : proc.history.canUndo());
+        if (over < 0) { header (g, 1052, "COWS"); paintSlider (g); } else { const float x = turnBox (0).getX() - 18; header (g, x, {}); if (Time::getMillisecondCounter() >= msgUntil) text (g, over ? "REDO" : "UNDO", x, 28, (over ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24, 2); }   // unter der Maus macht der Schalter dem Wort Platz
         const char* what[] = { "ALL TOGETHER", "EACH ITS OWN KEYS", "ONE BY ONE" }; text (g, trimoo::kModeNames[s.mode], 594, 28, rose, 24, 2); text (g, what[s.mode], 606, 28, pale, 22); for (int c = 0; c < 3; ++c) paintPanelOf (g, c, s);
         if (dropping) { g.setColour (dark.withAlpha (0.85f)); g.fillRect (3, 38, 1194, 254); text (g, "DROP YOUR DX7 BANK", 600, 170, yellow, 40, 1); }
     }

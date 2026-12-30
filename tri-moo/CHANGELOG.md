@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.1 (2026-12-31)
+
+### Changed
+- With DECAY all the way up, every sound that holds now rings out for several seconds after you let go. Only STRINGS did that before. Songs and presets that use it get a longer tail, turn DECAY down for a shorter one
+- UNDO and REDO are bigger, each in its own box, and sit in the top right corner of the display, away from the presets
+- The COWS switch moved a little to the left to make room
+
 ## 2.3.0 (2026-12-30)
 
 ### New

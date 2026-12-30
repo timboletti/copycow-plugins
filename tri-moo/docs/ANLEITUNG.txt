@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 2.3.0
+COPYCOW TRI-MOO 2.3.1
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 2.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 2.3.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, TRI-MOO steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -25,7 +25,7 @@ SOUND     waehlt aus 24 Klaengen, oder im Display auf das Klangbild klicken.
 HARMO, TIMBRE, MORPH   die drei Klangregler, bei jedem Klang etwas anderes
 ATTACK    blendet jede Note ein, bis zu 3 Sekunden. Ganz links ist aus
 DECAY     Laenge. Ganz rechts haelt der Ton, solange die Taste gedrueckt ist.
-          STRINGS klingt danach noch ein paar Sekunden aus
+          Nach dem Loslassen klingt er noch einige Sekunden aus
 TUNE      Tonhoehe in Halbtoenen
 BLEND     blendet auf eine zweite Fassung des Klangs ueber, bei jedem Klang eine andere
 LEVEL     Lautstaerke
@@ -55,7 +55,7 @@ SPACED OUT  jede Note kommt bis zu viermal als Echo wieder, im Takt, jedes Mal e
 PRESETS
 < und > oben links schalten die Presets durch, sie stehen immer an derselben Stelle.
 Name im Display anklicken: Liste nach Stilrichtungen. RANDOM wuerfelt.
-Die zwei gebogenen Pfeile dahinter nehmen Aenderungen zurueck und holen sie wieder, bis zu 100 Schritte. Ein Preset
+Die zwei gebogenen Pfeile rechts oben nehmen Aenderungen zurueck und holen sie wieder, bis zu 100 Schritte. Ein Preset
 oder ein Wurf mit RANDOM ist ein Schritt. Mit dem Schliessen des Projekts faengt die Liste neu an.
 
 DX7-BAENKE
