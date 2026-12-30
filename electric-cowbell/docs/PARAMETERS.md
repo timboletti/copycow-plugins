@@ -18,7 +18,7 @@
 | `c1_ / c2_sh` | Sample & Hold | Off to On | Off | 30 / 112 | Each hit catches the LFO where it is and holds that pitch. Works with DEPTH at zero, too. |
 | `c1_ / c2_output` | Output | -inf dB to 4.1 dB | -2.1 dB | 31 / 113 | Channel level. |
 | `c1_ / c2_sense` | Sensitivity | 0.0 to 10.0 | 5.0 | | Trigger input sensitivity. Low: only hard hits get through. High: every hit is a full hit. |
-| `c1_ / c2_mute` | Mute | Off to On | Off | 80 / 81 | Switches the channel off (the original's mute pedal). Your own presets remember it. |
+| `c1_ / c2_mute` | Mute | Off to On | Off | 80 / 81 | Channel on or off. Off: it is silent and the keys leave it alone. Your own presets remember it. |
 | `c1_ / c2_pedal` | Tune Pedal | -24.0 st to 24.0 st | 0.0 st | | The original's tune pedal, in semitones. The pitch wheel adds to it. |
 | `c1_ / c2_pan` | Pan | -100 % to 100 % | 0 % | | Stereo position. The original is mono: centre. |
 
@@ -42,7 +42,7 @@
 | `midi_ch` | MIDI Channel | Omni to 16 | Omni | MIDI channel the plugin listens to. |
 | `bend` | Pitch Wheel Range | 0 st to 24 st | 12 st | Range of the pitch wheel, which acts as the tune pedal. |
 | `keys` | Drum Notes | Drums + keys, Keys only | Keys only | DRUMS + KEYS: the three notes on the right each hit their own channel. KEYS ONLY: every key plays melodically. |
-| `play` | Play Channel | 1, 1 + 2, 2 | 1 + 2 | Which channel the keys play. Same as the small red buttons next to HIT. |
+| `play` | Play Channel | 1, 1 + 2, 2 | 1 + 2 | Which channel the keys play. Switching a channel on at the panel sets this back to 1 + 2. |
 | `voices` | Voices | 1 to 8 | 1 | Voices per channel. 1 is the original behaviour: a new hit takes over the ringing one. |
 
 ## MILKSHAKE, modulator 1 (2 to 8 are the same)

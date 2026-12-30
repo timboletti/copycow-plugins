@@ -26,9 +26,9 @@ const std::vector<Def>& channelDefs()
     { "lfo_depth","LFO Depth","DEPTH",GR::Lfo,K::Float,F::LfoDepth,0,10,0,0,false,true,{},"How far the LFO moves the pitch. At zero it is off." },
     { "lfo_wave","LFO Wave","LFO",GR::Lfo,K::Choice,F::Text,0,1,1,0,false,true,{"Square","Triangle"},"Square jumps between two pitches, triangle glides." },
     { "sh","Sample & Hold","S/H",GR::SampleHold,K::Bool,F::Text,0,1,0,0,false,true,{"Off","On"},"Each hit catches the LFO where it is and holds that pitch. Works with DEPTH at zero, too." },
-    { "output","Output","OUTPUT",GR::Mix,K::Float,F::OutDb,0,10,7.0f,0,false,false,{},"Channel level." },
+    { "output","Output","VOLUME",GR::Mix,K::Float,F::OutDb,0,10,7.0f,0,false,false,{},"Channel level." },
     { "sense","Sensitivity","SENSE",GR::Setup,K::Float,F::Panel,0,10,5.0f,0,false,false,{},"Trigger input sensitivity. Low: only hard hits get through. High: every hit is a full hit." },
-    { "mute","Mute","MUTE",GR::Mix,K::Bool,F::Text,0,1,0,0,false,false,{"Off","On"},"Switches the channel off (the original's mute pedal). Your own presets remember it." },
+    { "mute","Mute","MUTE",GR::Mix,K::Bool,F::Text,0,1,0,0,false,false,{"Off","On"},"Channel on or off. Off: it is silent and the keys leave it alone. Your own presets remember it." },
     { "pedal","Tune Pedal","PEDAL",GR::Tune,K::Float,F::Semi,-24,24,0,0,false,false,{},"The original's tune pedal, in semitones. The pitch wheel adds to it." },
     { "pan","Pan","PAN",GR::Mix,K::Float,F::BiPercent,-1,1,0,0,false,false,{},"Stereo position. The original is mono: centre." },
     // ---------------------------------------------------------------- extras beyond the 1979 circuit; at their defaults they are neutral
@@ -53,7 +53,7 @@ const std::vector<Def>& globalDefs()
     { "bend","Pitch Wheel Range","WHEEL",GR::Setup,K::Int,F::Semi,0,24,12,0,false,false,{},"Range of the pitch wheel, which acts as the tune pedal." },
     { "keys","Drum Notes","KEYS",GR::Setup,K::Choice,F::Text,0,1,1,0,false,false,{"Drums + keys","Keys only"},"DRUMS + KEYS: the three notes on the right each hit their own channel. KEYS ONLY: every key plays melodically." },
     { "voices","Voices","VOICES",GR::Setup,K::Int,F::Plain,1,8,1,0,true,false,{},"Voices per channel. 1 is the original behaviour: a new hit takes over the ringing one." },
-    { "play","Play Channel","CHANNEL",GR::Setup,K::Choice,F::Text,0,2,1,0,false,false,{"1","1 + 2","2"},"Which channel the keys play. Same as the small red buttons next to HIT." },
+    { "play","Play Channel","CHANNEL",GR::Setup,K::Choice,F::Text,0,2,1,0,false,false,{"1","1 + 2","2"},"Which channel the keys play. Switching a channel on at the panel sets this back to 1 + 2." },
     };
     return d;
 }

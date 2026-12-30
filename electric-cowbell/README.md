@@ -1,4 +1,4 @@
-# CC ELECTRIC-COWBELL 2.5.0
+# CC ELECTRIC-COWBELL 2.7.0
 
 *Zappel Beeple Blub Blub Boink*
 
@@ -49,14 +49,16 @@ The plugin is not signed with an Apple developer certificate. On other people's 
 | C1 (36) | channel 1 |
 | D1 (38) | channel 2 |
 | C#1 (37) | both (these three only with KEYS on Drums + keys) |
-| every other key | the channels whose small red button is lit, melodically; C3 (60) is the TUNE pitch. Channels switched off stay silent |
+| every other key | the channels that are switched on, melodically; C3 (60) is the TUNE pitch. Channels switched off stay silent |
 
-- One block per channel, each with its own screen, level screen and controls. The **SELECT** buttons next to HIT decide which channels the keys play; one always stays lit. While only one is lit, it follows the channel you touch.
+- One plate per channel below its own screen, which also shows the level left and right. **ON** switches a channel: off is silent and off the keys. The hidden parameter `play` still exists for old automation; switching a channel on sets it back to 1 + 2. `sense` and `pedal` are parameters without a control since 2.7.
+- **Under the COPYCOW badge**: CLEAN, ANALOG, BARN FIND and NOISE (`hood.h`, `hoodsound.h`, the same files in every plugin). Every voice drifts on its own pitch, so hits stay on time. A 20 Hz low cut behind it removes rumble. CLEAN with NOISE at 0 is bit-identical to 2.6. Kept in the project, not a parameter.
+- **Arrow keys**: click a control, then up and down, SHIFT is finer.
 - **SOUND** (WAVE, MIX, DETUNE, FM, NOISE) is what the 1979 instrument did not have. In its default position it is neutral.
 - SWEEP is off with RANGE at zero, the LFO with DEPTH at zero.
 - **LOOKS** 1, 2, 3 at the bottom: metal, wood, cowhide with leather. Kept in the project, not in presets, and not a parameter. **SIZE** changes the window in steps, a click on the word goes back to the standard 90 % (1008 points wide), the size new windows open in.
-- **MILK-SHAKE** (MOD, bottom right) opens a drawer to the right with eight modulators: shape, SYNC or FREE (30 note values), RATE, target, DEPTH, a range slider (100 to 400 %) and ON. **MAP** picks the target on the instrument: click MAP, then a control with a ring; SHIFT adds more targets, Esc stops. Targets per channel: TUNE (semitones), DECAY, WIDTH, RANGE (sweep), MIX, NOISE, FM, PAN, then RATE and DEPTH of all eight modulators. GRID shows all amounts as a table. Every note or HIT counts as a hit for HIT and DICE. The knobs stay where they are; a glowing arc shows the movement. With all amounts at 0 the sound is bit-identical to the plain instrument. Code: `Source/dsp/milkshake.h`, `Source/dsp/Modulation.h`, `Source/ui/Milkshake.*`.
-- **RANDOM** rolls with the settings of its strip: CHANNEL, RANDOM TYPE (any, or a kind such as kick or laser), AMOUNT (left: small changes, right: a new sound, far right: no rules) and KEEP, which protects TUNE, DECAY, TONE (OSC MODE, WIDTH, SOUND) or MOVE (SWEEP, LFO, S/H). Every roll gets a made-up name, which SAVE suggests. **UNDO** goes back up to 200 steps, bit-exact.
+- **MILK-SHAKE** (MOD, bottom right) opens a drawer to the right with eight modulators: shape, SYNC or FREE (30 note values), RATE, target, DEPTH, a range slider (100 to 400 %) and ON. **MAP** picks the target on the instrument: click MAP, then a control with a ring; SHIFT adds more targets, a click on a white one lets it go, Esc stops. X beside MAP empties this modulator. Targets per channel: TUNE (semitones), DECAY, WIDTH, RANGE (sweep), MIX, NOISE, FM, PAN, then RATE and DEPTH of all eight modulators. GRID shows all amounts as a table. Every note or HIT counts as a hit for HIT and DICE. The knobs stay where they are; a glowing arc shows the movement. With all amounts at 0 the sound is bit-identical to the plain instrument. Code: `Source/dsp/milkshake.h`, `Source/dsp/Modulation.h`, `Source/ui/Milkshake.*`.
+- **RANDOM** rolls with the settings of its strip: CHANNEL, RANDOM TYPE (any, or a kind such as kick or laser), AMOUNT (left: small changes, right: a new sound, far right: no rules) and KEEP, which protects TUNE, DECAY, TONE (OSC MODE, WIDTH, SOUND) or MOVE (SWEEP, LFO, S/H). Every roll gets a made-up name, which SAVE suggests. **UNDO** and **REDO** (arrows in the right display) go through up to 100 steps, bit-exact.
 - **BELLS** in the right display stops the drawn bells. Kept in the project; new instances start with the last choice.
 - Point at a control to read its value on the screen. Double-click a control to type a value. Right-click for reset and lists. Shift-drag is fine adjustment.
 
@@ -70,6 +72,17 @@ The plugin is not signed with an Apple developer certificate. On other people's 
 
 ## Projects from before 2.5
 They open, but second filter, SAT, CLIP, DRIFT, PUNCH, envelope extras, LFO 2, SPREAD, PHASE, S/H extras, master WIDTH and VELOCITY no longer exist, so sounds that used them change. Automation of these controls does nothing. If the two oscillators had different waveforms, the more audible one stays. Do not install two versions side by side: they are the same plugin to the host.
+
+## CPU
+Checked once for 2.7 (rule "SKIM, WHOLE, CREAM"), percent of one core at 48 kHz, all factory presets, on a busy 2-core Linux machine:
+
+| | mean | highest |
+| --- | --- | --- |
+| VOICES 1 (default) | 2.6 % | 4.6 % |
+| VOICES 8 | 10 % | 20 % |
+| no notes | 0.1 % | |
+
+Silent voices are not calculated, and 4x oversampling is already the least that keeps the oscillators clean. At the default setting this is below the 5 % where a quality switch would pay off, so there is none. The picture was the bigger part: it now runs at 40 instead of 60 frames, and only the channel that moves is drawn again.
 
 ## Licences
 JUCE is available under AGPLv3 or a commercial licence. Check which one fits before you distribute the plugin. Fonts: VT323 (SIL Open Font License), BILLE-Tim (Tim's own). The panel is rendered with `design/render_zap.py`.

@@ -1,5 +1,23 @@
 # CC ELECTRIC-COWBELL
 
+## 2.7.0 (2026-12-30)
+### New
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND drifts out of tune and sounds dull
+- NOISE on the same board adds soft hiss that follows the sound and goes quiet in the gaps
+- UNDO and REDO as two arrows in the right display. They cover everything you change at the panel, also presets and MILK-SHAKE
+- Click a knob, then use the up and down arrow keys. SHIFT is finer
+- A small X next to MAP empties only this one modulator
+### Changed
+- More compact: everything that belongs to a channel is on one plate
+- OSC MODE is a nose you turn, with a light for every letter
+- One ON switch per channel. Off means silent and off the keys, so SELECT is gone. Existing projects are converted
+- The level is shown inside the display now, left and right
+- OUTPUT is called VOLUME and sits next to PAN
+- SENSE and PEDAL are gone from the panel. Projects that use them sound the same, and automation still works
+- MAP shows what a modulator already moves in white. Click it again to let it go
+- The arrows for the presets sit side by side
+- The moving pictures need less CPU
+
 ## 2.6.0 (2026-12-29)
 ### New
 - MILK-SHAKE opens to the right, with a big screen that shows what every modulator does

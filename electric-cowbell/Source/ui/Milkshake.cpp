@@ -19,8 +19,9 @@ static bool isActive (const State& s, int m) { for (int t = 0; t < kTargets; ++t
 static void put (ZapParam& p, float n) { if (p.getValue() != n) { p.beginChangeGesture(); p.setValueNotifyingHost (n); p.endChangeGesture(); } }
 
 // ---------------------------------------------------------------- knobs, sliders, buttons, lamps
-struct Milkshake::Knob : Slider
+struct Milkshake::Knob : Slider, copycow::ArrowTarget
 {
+    RangedAudioParameter* arrowParameter() override { return &proc.param (modParam (m, isDepth ? mDepth : mRate)); } void arrow (int d, bool fine) override { auto& p = proc.param (modParam (m, isDepth ? mDepth : mRate)); p.setValueNotifyingHost (copycow::ArrowKeys::next (p, d, fine)); repaint(); }
     const float r; const int m; const bool isDepth; ZapProcessor& proc; float shown = 0;
     Knob (UiContext& c, int mod, bool depthKnob) : r (depthKnob ? milk::DepthR : milk::RateR), m (mod), isDepth (depthKnob), proc (c.proc), attachment (c.proc.param (modParam (mod, depthKnob ? mDepth : mRate)), *this, nullptr)
     {
@@ -43,16 +44,17 @@ struct Milkshake::Knob : Slider
             const float to = jlimit (0.0f, 1.0f, n + shown); Path arc; arc.addCentredArc (c.x, c.y, r * 0.92f, r * 0.92f, 0, rad (jmin (n, to)), rad (jmax (n, to)), true);
             g.setColour (curveGlow.withAlpha (0.9f)); g.strokePath (arc, PathStrokeType (2.4f, PathStrokeType::curved, PathStrokeType::rounded)); const auto t = c.getPointOnCircumference (r * 0.92f, rad (to)); g.setColour (Colour (0xffe8fffa)); g.fillEllipse (t.x - 2.4f, t.y - 2.4f, 4.8f, 4.8f);
         }
-        const float w = jmax (3.0f, r * 0.12f); Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); g.setColour (pointer); g.fillPath (p, AffineTransform::rotation (rad (n)).translated (c));
+        const float w = jmax (3.0f, r * 0.12f); Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); p.applyTransform (AffineTransform::rotation (rad (n)).translated (c)); if (arrowOn) { copycow::ArrowKeys::glowRing (g, c, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (pointer); g.fillPath (p); }
     }
     SliderParameterAttachment attachment;
 };
-struct Milkshake::Range : Component, SettableTooltipClient // 100 to 400 %
+struct Milkshake::Range : Component, SettableTooltipClient, copycow::ArrowTarget // 100 to 400 %
 {
-    static constexpr float Bottom = 46, Notch = 11; ZapParam& param; int shown = -1;
+    RangedAudioParameter* arrowParameter() override { return &param; } void arrow (int d, bool) override { set (value() + d); }
+    static constexpr float Bottom = 40, Notch = 10; ZapParam& param; int shown = -1;
     Range (UiContext& c, int m) : param (c.proc.param (modRangeParam (m)))
     {
-        setTitle (param.getName (64)); setTooltip ("Multiplies DEPTH: up to four times stronger."); setMouseCursor (MouseCursor::PointingHandCursor); setBounds ((int) milk::RangeX, roundToInt (milk::row (m)) + 4, 34, 76);
+        setTitle (param.getName (64)); setTooltip ("Multiplies DEPTH: up to four times stronger."); setMouseCursor (MouseCursor::PointingHandCursor); setBounds ((int) milk::RangeX, roundToInt (milk::row (m)) + 3, 34, 68);
     }
     int value() const { return (int) param.value(); }
     void tick() { if (shown != value()) repaint(); }
@@ -61,11 +63,11 @@ struct Milkshake::Range : Component, SettableTooltipClient // 100 to 400 %
     {
         shown = value(); auto rod = [&g] (float x, float a, float b, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (x - r, a - r, 2 * r, b - a + 2 * r, r); }; const float x = (float) getWidth() * 0.5f, y = Bottom - Notch * (float) shown, end = Bottom - 3 * Notch;
         rod (x + 0.7f, end, Bottom, 4.3f, Colours::white.withAlpha (0.35f)); rod (x, end, Bottom, 4, Colour (0xff161518)); for (int i = 0; i < 4; ++i) { const float p = Bottom - Notch * (float) i; rod (x, p, p, 0.9f, Colour (0xff8a8890)); }
-        auto cap = [&g] (float cx, float cy, float w, float h, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (cx - w * 0.5f, cy - h * 0.5f, w, h, r); }; cap (x + 1, y + 1.5f, 15, 11, 4.5f, Colours::black.withAlpha (0.35f)); cap (x, y, 15, 10.5f, 4.5f, Colour (0xff0c0c0e)); cap (x, y - 0.5f, 13, 8, 3.5f, Colour (0xff4a4950)); cap (x, y + 0.7f, 12.5f, 6.5f, 3, Colour (0xff2b2a2f)); cap (x, y, 7.5f, 1.8f, 0.9f, pointer);
-        g.setOpacity (1); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (assets().percent, roundToInt (x) - 16, 60, 32, 14, 0, 28 * shown, 64, 28);
+        auto cap = [&g] (float cx, float cy, float w, float h, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (cx - w * 0.5f, cy - h * 0.5f, w, h, r); }; cap (x + 1, y + 1.5f, 15, 11, 4.5f, Colours::black.withAlpha (0.35f)); cap (x, y, 15, 10.5f, 4.5f, Colour (0xff0c0c0e)); cap (x, y - 0.5f, 13, 8, 3.5f, Colour (0xff4a4950)); cap (x, y + 0.7f, 12.5f, 6.5f, 3, Colour (0xff2b2a2f)); if (arrowOn) { Path l; l.addRoundedRectangle (x - 3.75f, y - 0.9f, 7.5f, 1.8f, 0.9f); copycow::ArrowKeys::glow (g, l, 1.8f); } else cap (x, y, 7.5f, 1.8f, 0.9f, pointer);
+        g.setOpacity (1); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (assets().percent, roundToInt (x) - 16, 51, 32, 14, 0, 28 * shown, 64, 28);
     }
     void slide (float y) { set (roundToInt ((Bottom - y) / Notch)); }
-    void mouseDown (const MouseEvent& e) override { param.beginChangeGesture(); if (e.position.y > 56) set ((value() + 1) % 4); else slide (e.position.y); }
+    void mouseDown (const MouseEvent& e) override { param.beginChangeGesture(); if (e.position.y > 49) set ((value() + 1) % 4); else slide (e.position.y); }
     void mouseDrag (const MouseEvent& e) override { if (e.getDistanceFromDragStart() > 3) slide (e.position.y); }
     void mouseUp (const MouseEvent&) override { param.endChangeGesture(); }
 };
@@ -79,7 +81,7 @@ struct Milkshake::Button : juce::Button
 };
 struct Milkshake::Lamp : Component
 {
-    const float y; float level = 0; int look = 0; explicit Lamp (int i) : y (milk::row (i) + 19) { setInterceptsMouseClicks (false, false); const float r = milk::LedR * 3; setBounds (Rectangle<float> (milk::LedX - r, y - r, 2 * r, 2 * r).toNearestInt()); }
+    const float y; float level = 0; int look = 0; explicit Lamp (int i) : y (milk::row (i) + milk::LedY) { setInterceptsMouseClicks (false, false); const float r = milk::LedR * 3; setBounds (Rectangle<float> (milk::LedX - r, y - r, 2 * r, 2 * r).toNearestInt()); }
     void set (float v) { v = jlimit (0.0f, 1.0f, v); if (std::abs (v - level) > 0.02f) { level = v; repaint(); } }
     void paint (Graphics& g) override
     {
@@ -93,7 +95,7 @@ struct Milkshake::Lamp : Component
 struct Milkshake::Display : Component, TooltipClient
 {
     static constexpr float PW = milk::ScreenW, PH = milk::ScreenH, Head = 28, Pitch = milk::Pitch, Names = 74, Col = (PW - Names - 3) / 8, Cell = (PH - Head - 5) / (float) kTargets, PickRow = 36;
-    static constexpr float X0 = 28, X1 = 160, Mid = 34 + milk::Off, Amp = 26 + milk::Off, Low = 64 + 2 * milk::Off; static constexpr int Len = 96; // the curve, about three seconds
+    static constexpr float X0 = 28, X1 = 160, Mid = 28.5f, Amp = 21, Low = 53; static constexpr int Len = 96; // the curve, about three seconds
     enum List { Shapes, Targets, Times };
     UiContext& ctx; ZapProcessor& proc; State s; bool grid = false; int pick = -1; // pick: modulator * 3 + list
     float wave[kMods][Len] {}, trace[kMods][Len] {}; int pos = 0, drag = -1; float start = 0; bool moved = false;
@@ -110,6 +112,7 @@ struct Milkshake::Display : Component, TooltipClient
         g.fillAll (screenBg); if (pick >= 0) paintPick (g); else if (grid) paintGrid (g); else paintRows (g);
         g.setColour (Colours::black.withAlpha (0.3f)); for (float y = 0; y < PH; y += 3) g.fillRect (0.0f, y, PW, 1.0f);
     }
+    static Rectangle<float> clearAt (int m) { return { 77, Head + (float) m * Pitch + Low + 3, 17, 18 }; } // X beside MAP: empties only this one
     int count() const { return pick % 3 == Targets ? kTargets : pick % 3 == Times ? milkshake::kNumNotes : (int) milkshake::kNumShapes; }
     void paintPick (Graphics& g)
     {
@@ -127,7 +130,7 @@ struct Milkshake::Display : Component, TooltipClient
         for (int m = 0; m < kMods; ++m)
         {
             const float y = Head + (float) m * Pitch; const bool isOn = s.modOn (m); const float al = isOn ? 1.0f : 0.42f, depth = s.mod (m, mDepth); const int shape = (int) s.mod (m, mShape), target = (int) s.mod (m, mTarget), reach = s.modRange (m); const bool sync = s.mod (m, mSync) > 0.5f, dice = shape == milkshake::Dice;
-            g.setColour (barDark.withAlpha (isOn ? 0.42f : 0.2f)); g.fillRect (4.0f, y + 2, PW - 8, Pitch - 4); g.setColour ((isOn ? zero : dimBox).withAlpha (0.9f)); g.fillRect (4.0f, y + 2, PW - 8, 1.5f);
+            g.setColour (barDark.withAlpha (isOn ? 0.42f : 0.2f)); g.fillRect (4.0f, y + 2, PW - 8, Pitch - 4); g.setColour ((isOn ? zero : dimBox).withAlpha (0.9f)); g.fillRect (4.0f, y + 2, PW - 8, 1.5f); const bool picking = ctx.mapping == m;
             // dim: the whole shape, bright: what arrives of it
             const float mid = y + Mid, w = X1 - X0, sign = depth < 0 ? -1.0f : 1.0f; const bool up = milkshake::isUnipolar (shape); const float base = up ? mid + sign * Amp : mid, tall = up ? 2 * Amp : Amp;
             g.setColour (Colour (0xff0b0820).withAlpha (0.75f)); g.fillRect (X0 - 2, y + 5, w + 6, 2 * Amp + 6); g.setColour (zero.withAlpha (0.3f * al)); for (float x = X0; x < X1; x += 7) g.fillRect (x, base - (up ? sign : 0.5f), 3.0f, 1.0f);
@@ -139,14 +142,16 @@ struct Milkshake::Display : Component, TooltipClient
             }
             fill.lineTo (X1, base); fill.closeSubPath(); g.setColour (zero.withAlpha (0.55f * al)); g.strokePath (full, PathStrokeType (1.2f));
             if (isOn) { g.setColour (curve.withAlpha (0.16f)); g.fillPath (fill); g.setColour (curve); g.strokePath (line, PathStrokeType (2.2f, PathStrokeType::curved)); g.setColour (dot.withAlpha (0.3f)); g.fillEllipse (px - 6, py - 6, 12, 12); g.setColour (dot); g.fillEllipse (px - 3.2f, py - 3.2f, 6.4f, 6.4f); }
-            word (g, String (m + 1), 10, y + 14, 22, dot.withAlpha (al)); int more = 0; for (int t = 0; t < kTargets; ++t) more += t != target && std::abs (modAmount (s, m, t)) > 0.004f; if (more > 0) word (g, "+" + String (more), 7, y + 53, 17, name);
-            const int pc = roundToInt (depth * 100) * reach; word (g, (pc > 0 ? "+" : "") + String (pc) + "%", PW - 9, y + 14, 19, name.withAlpha (al), 1);
-            char t[32]; milkshake::rateText (s.mod (m, mRate), sync, shape, t, sizeof t); if (! dice) word (g, sync ? "SYNC" : "FREE", PW - 9, y + 34, 17, name.withAlpha (0.8f * al), 1); word (g, t, PW - 9, y + (dice ? 42.0f : 53.0f), 19, curve.withAlpha (al), 1);
+            if (picking) { g.setColour (Colours::white); g.drawRect (4.0f, y + 1, PW - 8, Pitch - 1, 2.5f); } word (g, String (m + 1), 10, y + 13, 22, picking ? Colours::white : dot.withAlpha (al)); int more = 0; for (int t = 0; t < kTargets; ++t) more += t != target && std::abs (modAmount (s, m, t)) > 0.004f; if (more > 0) word (g, "+" + String (more), 7, y + 42, 17, name);
+            const int pc = roundToInt (depth * 100) * reach; word (g, (pc > 0 ? "+" : "") + String (pc) + "%", PW - 9, y + 13, 19, name.withAlpha (al), 1);
+            char t[32]; milkshake::rateText (s.mod (m, mRate), sync, shape, t, sizeof t); if (! dice) word (g, sync ? "SYNC" : "FREE", PW - 9, y + 29, 17, name.withAlpha (0.8f * al), 1); word (g, t, PW - 9, y + (dice ? 36.0f : 45.0f), 19, curve.withAlpha (al), 1);
             // one line: ON, MAP, target, shape
-            const Rectangle<float> kOn (8, y + Low + 3, 28, 18), kMap (40, y + Low + 3, 34, 18); const bool picking = ctx.mapping == m; const float ty = kOn.getCentreY();
+            const Rectangle<float> kOn (8, y + Low + 3, 28, 18), kMap (40, y + Low + 3, 34, 18); const float ty = kOn.getCentreY();
             if (isOn) { g.setColour (bar); g.fillRect (kOn); } else { g.setColour (dimBox); g.drawRect (kOn, 1.0f); } word (g, isOn ? "ON" : "OFF", kOn.getCentreX(), ty, 18, isOn ? Colours::white : dimText, 0);
-            if (picking) { g.setColour (Time::getMillisecondCounter() / 300 % 2 ? hot : bar); g.fillRect (kMap); } else { g.setColour (zero); g.drawRect (kMap, 1.0f); } word (g, "MAP", kMap.getCentreX(), ty, 18, picking ? Colours::white : curve, 0);
-            word (g, targetName (target), 81, ty, 18, (isOn ? dot : curve).withAlpha (al)); word (g, milkshake::kShapeNames[shape], PW - 9, ty, 18, curve.withAlpha (al), 1);
+            if (picking) { g.setColour (Colours::white.withAlpha (Time::getMillisecondCounter() / 300 % 2 ? 1.0f : 0.75f)); g.fillRect (kMap); } else { g.setColour (zero); g.drawRect (kMap, 1.0f); } word (g, "MAP", kMap.getCentreX(), ty, 18, picking ? screenBg : curve, 0);
+            if (isActive (s, m)) { const auto c = clearAt (m); g.setColour (c.contains (getMouseXYRelative().toFloat()) ? Colours::white : name); g.drawRect (c, 1.0f); const float x = c.getCentreX(), y2 = c.getCentreY(); g.drawLine (x - 4, y2 - 4, x + 4, y2 + 4, 2); g.drawLine (x - 4, y2 + 4, x + 4, y2 - 4, 2); }
+            const float room = PW - 9 - textWidth (screenFont (18), milkshake::kShapeNames[shape]) - 5 - 99, need = textWidth (screenFont (18), targetName (target));
+            word (g, targetName (target), 99, ty, need > room ? 18 * room / need : 18, (isOn ? dot : curve).withAlpha (al)); word (g, milkshake::kShapeNames[shape], PW - 9, ty, 18, curve.withAlpha (al), 1);
         }
     }
     void paintGrid (Graphics& g) // columns: modulators, rows: targets
@@ -188,9 +193,10 @@ struct Milkshake::Display : Component, TooltipClient
         }
         if (p.y < Head) { if (p.x > PW - 62) grid = true; repaint(); return; }
         const int m = (int) ((p.y - Head) / Pitch); if (m >= kMods) return; const float y = p.y - Head - (float) m * Pitch; const bool dice = (int) s.mod (m, mShape) == milkshake::Dice;
-        if (y < Low) { if (p.x < X1 + 6) pick = m * 3 + Shapes; else if (y < 24) grid = true; else if (dice) {} else if (y < 43) put (proc.param (modParam (m, mSync)), s.mod (m, mSync) > 0.5f ? 0.0f : 1.0f); else pick = m * 3 + Times; }
+        if (y < Low) { if (p.x < X1 + 6) pick = m * 3 + Shapes; else if (y < 21) grid = true; else if (dice) {} else if (y < 37) put (proc.param (modParam (m, mSync)), s.mod (m, mSync) > 0.5f ? 0.0f : 1.0f); else pick = m * 3 + Times; }
         else if (p.x < 39) { const bool idle = ! isActive (s, m); if (idle) put (proc.param (modParam (m, mDepth)), 0.7f); put (proc.param (modOnParam (m)), s.modOn (m) && ! idle ? 0.0f : 1.0f); } // an idle one starts moving
-        else if (p.x < 78) { if (ctx.onMap) ctx.onMap (m); } else pick = m * 3 + (p.x < 156 ? Targets : Shapes);
+        else if (isActive (s, m) && clearAt (m).contains (p)) proc.clearMod (m);
+        else if (p.x < 76) { if (ctx.onMap) ctx.onMap (m); } else pick = m * 3 + (p.x < 156 ? Targets : Shapes);
         repaint();
     }
     void mouseDrag (const MouseEvent& e) override
@@ -212,8 +218,9 @@ struct Milkshake::Display : Component, TooltipClient
         }
         if (grid) return p.y < Head ? (p.x < Names ? "Back to the eight modulators." : "Each column is one modulator. Click to pick another shape.") : p.x < Names ? "What can be moved." : "Drag up or down: how far this modulator moves it. Double-click clears it.";
         if (p.y < Head) return p.x > PW - 60 ? "Shows every modulator and every target in one table." : ""; const int m = (int) ((p.y - Head) / Pitch); if (m >= kMods) return {}; const float y = p.y - Head - (float) m * Pitch;
-        if (y < Low) { if (p.x < X1 + 6) return String (shapes[(int) s.mod (m, mShape)]) + " The bright curve is what it does, the dim one its full shape."; if (y < 24) return "How far it moves the target. Click for the table with all targets."; if ((int) s.mod (m, mShape) == milkshake::Dice) return "Rolls on every hit, so it has no speed."; return y < 43 ? "SYNC follows the song, FREE does not. Click to switch." : "Its speed. Click for the list of all note values."; }
-        return p.x < 39 ? "This modulator on or off." : p.x < 78 ? "Click MAP, then the knob you want to move. Shift adds more, Esc cancels." : p.x < 156 ? "What it moves. Click to pick something else." : "Its shape. Click to pick another one.";
+        if (y < Low) { if (p.x < X1 + 6) return String (shapes[(int) s.mod (m, mShape)]) + " The bright curve is what it does, the dim one its full shape."; if (y < 21) return "How far it moves the target. Click for the table with all targets."; if ((int) s.mod (m, mShape) == milkshake::Dice) return "Rolls on every hit, so it has no speed."; return y < 37 ? "SYNC follows the song, FREE does not. Click to switch." : "Its speed. Click for the list of all note values."; }
+        if (isActive (s, m) && clearAt (m).contains (p)) return "Clears only this modulator. The others stay.";
+        return p.x < 39 ? "This modulator on or off." : p.x < 76 ? "Click MAP, then the knob you want to move. Shift adds more, a click on a white one lets go, Esc cancels." : p.x < 156 ? "What it moves. Click to pick something else." : "Its shape. Click to pick another one.";
     }
 };
 
@@ -235,7 +242,7 @@ void Milkshake::paint (Graphics& g)
     drawCasing (g, Assets::DrawerOff, fade, getLocalBounds().toFloat());
     if (auto* t = assets().milkTitle.get()) t->drawWithin (g, { 26, 14, 240, 22 }, RectanglePlacement (RectanglePlacement::xLeft | RectanglePlacement::yTop), 1.0f);
     handText (g, "SHAKES THE WHOLE COW", 26, 47, 17, ink, Justification::left); inkText (g, "RANDOM", milk::RandomX - 28, milk::ButtonY, 18); inkText (g, "CLEAR", milk::ClearX - 28, milk::ButtonY, 18);
-    for (int m = 0; m < kMods; ++m) { const float y = milk::row (m); handText (g, String (m + 1), milk::NumberX, y + 19, 19, label); handText (g, "RATE", milk::RateX, y + 71, 12.5f, label); handText (g, "DEPTH", milk::DepthX, y + 71, 12.5f, label); g.setColour (label.withAlpha (0.28f)); g.fillRect (318.5f, y + 14, 1.0f, 62.0f); g.setColour (Colours::white.withAlpha (0.3f)); g.fillRect (319.5f, y + 14, 1.0f, 62.0f); } // the line: RATE here, DEPTH with its slider there
+    for (int m = 0; m < kMods; ++m) { const float y = milk::row (m); handText (g, String (m + 1), milk::NumberX, y + milk::LedY, 18, label); handText (g, "RATE", milk::RateX, y + milk::LabelY, 12.5f, label); handText (g, "DEPTH", milk::DepthX, y + milk::LabelY, 12.5f, label); g.setColour (label.withAlpha (0.28f)); g.fillRect (318.5f, y + 12, 1.0f, 54.0f); g.setColour (Colours::white.withAlpha (0.3f)); g.fillRect (319.5f, y + 12, 1.0f, 54.0f); } // the line: RATE here, DEPTH with its slider there
 }
 void Milkshake::setCasing (const Fade& f) { fade = f; random->look = clear->look = f.look(); for (auto& l : lamp) l->look = f.look(); repaint(); }
 void Milkshake::showGrid (bool b) { display->grid = b; display->pick = -1; display->repaint(); }
@@ -295,12 +302,16 @@ int MapLayer::targetAt (Point<float> p) const
     return best;
 }
 bool MapLayer::hitTest (int x, int y) { return ctx.mapping >= 0 && (x < panel::W || targetAt ({ (float) x, (float) y }) >= 0); }
-void MapLayer::mouseMove (const MouseEvent& e) { const int t = targetAt (e.position); if (t != over) { over = t; repaint(); } }
+Rectangle<float> MapLayer::clearArea() const { return { (float) (panel::ScreenX[0] + panel::ScreenW) - 72, (float) (panel::ScreenY + panel::ScreenH) - 22, 62, 19 }; }
+bool MapLayer::onClear (Point<float> p) const { return ctx.mapping >= 0 && clearArea().expanded (4).contains (p) && isActive (state, ctx.mapping); }
+void MapLayer::mouseMove (const MouseEvent& e) { const bool c = onClear (e.position); const int t = c ? -1 : targetAt (e.position); if (t != over || c != overClear) { over = t; overClear = c; repaint(); } }
 void MapLayer::mouseDown (const MouseEvent& e)
 {
     const int m = ctx.mapping, t = targetAt (e.position); if (m < 0) return;
+    if (onClear (e.position)) { ctx.proc.clearMod (m); state = ctx.proc.currentState(); overClear = false; repaint(); return; }
     if (t < 0) { ctx.onMap (-1); return; }
-    ctx.proc.assignTarget (m, t, e.mods.isShiftDown()); if (e.mods.isShiftDown()) { state = ctx.proc.currentState(); repaint(); } else ctx.onMap (-1);
+    const bool had = std::abs (modAmount (ctx.proc.currentState(), m, t)) > 0.004f; // white: a click lets go, and MAP stays on
+    ctx.proc.assignTarget (m, t, e.mods.isShiftDown()); if (had || e.mods.isShiftDown()) { state = ctx.proc.currentState(); repaint(); } else ctx.onMap (-1);
 }
 bool MapLayer::keyPressed (const KeyPress& k) { if (k != KeyPress::escapeKey) return false; ctx.onMap (-1); return true; }
 void MapLayer::paint (Graphics& g)
@@ -311,9 +322,12 @@ void MapLayer::paint (Graphics& g)
     g.setColour (Colours::black.withAlpha (0.5f)); g.fillPath (dark);
     for (int t = 0; t < kTargets; ++t)
     {
-        const auto c = centre (t); const float r = radius (t) + (t < kOwnTargets ? 6.0f : 3.0f); const bool has = std::abs (modAmount (state, m, t)) > 0.004f; const auto col = has ? dot : curveGlow; const Rectangle<float> e (c.x - r, c.y - r, 2 * r, 2 * r);
-        g.setColour (col.withAlpha (0.3f)); g.drawEllipse (e, 8); if (t == over) { g.setColour (col.withAlpha (0.2f)); g.fillEllipse (e); } g.setColour (col); g.drawEllipse (e, t == over ? 4.0f : 2.5f);
+        const auto c = centre (t); const float r = radius (t) + (t < kOwnTargets ? 6.0f : 3.0f); const bool has = std::abs (modAmount (state, m, t)) > 0.004f; const auto col = has ? Colours::white : curveGlow; const Rectangle<float> e (c.x - r, c.y - r, 2 * r, 2 * r);
+        if (has || t == over) { g.setColour (col.withAlpha (has ? 0.3f : 0.2f)); g.fillEllipse (e); } g.setColour (col.withAlpha (has ? 0.5f : 0.2f)); g.drawEllipse (e, has ? 9.0f : 6.0f); g.setColour (col.withAlpha (has || t == over ? 1.0f : 0.75f)); g.drawEllipse (e, has ? 4.0f : t == over ? 3.5f : 2.0f);
     }
-    auto line = scr.withTop (scr.getBottom() - 28); g.setColour (barDark); g.fillRect (line); const float y = line.getCentreY();
-    float x = 52; x += word (g, "MOD " + String (m + 1), x, y, 20, dot) + 14; word (g, over >= 0 ? String (targetName (over)) : "CLICK A CONTROL", x, y, 20, curve); word (g, "SHIFT ADDS   ESC CANCELS", scr.getRight() - 12, y, 20, name, 1);
+    auto line = scr.withTop (scr.getBottom() - 25); g.setColour (barDark); g.fillRect (line); const float y = line.getCentreY();
+    String has; int count = 0; for (int t = 0; t < kTargets; ++t) if (std::abs (modAmount (state, m, t)) > 0.004f && ++count <= 3) has << (has.isEmpty() ? "MOVES " : ", ") << targetName (t); if (count > 3) has << " +" << (count - 3);
+    const bool mine = over >= 0 && std::abs (modAmount (state, m, over)) > 0.004f; float x = 52; x += word (g, "MOD " + String (m + 1), x, y, 20, Colours::white) + 14;
+    word (g, over >= 0 ? String (targetName (over)) + (mine ? ", CLICK TO LET GO" : "") : count ? has : String ("CLICK WHAT IT SHOULD MOVE"), x, y, 20, mine || (over < 0 && count) ? Colours::white : curve);
+    float right = scr.getRight() - 12; if (count) { const auto c = clearArea(); g.setColour (overClear ? Colours::white : name); g.fillRoundedRectangle (c, 4); word (g, "CLEAR", c.getCentreX(), c.getCentreY(), 18, screenBg, 0); right = c.getX() - 14; } word (g, "SHIFT ADDS   ESC CANCELS", right, y, 18, name, 1);
 }

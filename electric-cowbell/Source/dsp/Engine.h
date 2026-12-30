@@ -61,7 +61,7 @@ public:
             const float g = master.tick(); L[i] *= g; R[i] *= g;
         }
     }
-    float takeLevel (int c) { return ch[c].takePeak() * master.z; }
+    float takeLevel (int c, int side) { return ch[c].takePeak (side) * master.z; }
     float takeHit (int c) { const float h = hits[c]; hits[c] = 0; return h; }
 private:
     void updateBend() { for (auto& c : ch) c.setBend (bendNorm * bendRange / 12.0f); }

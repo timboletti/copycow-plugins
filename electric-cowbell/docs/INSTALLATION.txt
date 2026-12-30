@@ -5,7 +5,7 @@ CC ELECTRIC-COWBELL von COPYCOW für macOS 11 oder neuer, Apple Silicon und Inte
 3. CC ELECTRIC-COWBELL.component nach  ~/Library/Audio/Plug-Ins/Components
 4. Alte Versionen (Electric Cowbell oder ZAPSTOCK, je .vst3 und .component) aus diesen Ordnern entfernen, sonst taucht das Plugin doppelt auf.
 5. Ableton Live neu starten. CC ELECTRIC-COWBELL ist ein Instrument und kommt auf eine MIDI-Spur.
-   Jede Taste spielt melodisch, was der CHANNEL-Schalter sagt: 1, 1+2 oder 2.
+   Jede Taste spielt melodisch, was an den zwei ON-Schaltern eingeschaltet ist.
 
 Das Plugin hat keine Apple-Entwicklersignatur. Blockiert macOS es nach dem Download:
 Systemeinstellungen > Datenschutz & Sicherheit > "Dennoch öffnen".

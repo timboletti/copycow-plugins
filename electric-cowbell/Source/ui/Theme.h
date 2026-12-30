@@ -12,7 +12,7 @@ struct Assets
     Assets();
     enum Picture { Panel, DrawerOff, DrawerOn };
     const juce::Image& casing (Picture, int look); // 0 metal, 1 wood, 2 fur and leather; decoded when first shown
-    juce::Image parts; juce::Typeface::Ptr hand, screen; std::unique_ptr<juce::Drawable> badge, badgeEdge, title, milkTitle; juce::Image percent;
+    juce::Image parts; juce::Typeface::Ptr hand, screen; std::unique_ptr<juce::Drawable> badge, badgeEdge, title, milkTitle; juce::Image percent, nose[2];
 private:
     juce::Image pictures[3][3];
 };

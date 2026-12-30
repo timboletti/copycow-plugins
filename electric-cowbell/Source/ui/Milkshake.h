@@ -5,11 +5,11 @@
 namespace milk
 {
 constexpr int W = panel::DrawerW, H = panel::H, Gap = 6;
-constexpr float Top = panel::DrawerTop, Pitch = panel::DrawerPitch, Off = (Pitch - 88) / 2;       // rows; Off: what a row is taller than in the kit, halved
+constexpr float Top = panel::DrawerTop, Pitch = panel::DrawerPitch;       // rows
 constexpr int ScreenX = 24, ScreenY = 74, ScreenW = 230, ScreenH = (int) (Pitch * 8) + 32;
-constexpr float RateX = 295, RateY = 47, RateR = 15.5f, DepthX = 349, DepthY = 37, DepthR = 22.5f, LedX = 290, LedR = 6, NumberX = 306, RangeX = 376;
+constexpr float RateX = 295, RateY = 40, RateR = 14.5f, DepthX = 349, DepthY = 31, DepthR = 20.5f, LedX = 290, LedY = 15, LedR = 5.5f, LabelY = 61, NumberX = 306, RangeX = 376;
 constexpr float RandomX = 158, ClearX = 356, ButtonY = panel::DrawerButtonY, ButtonR = 17;
-inline float row (int m) { return Top + Pitch * (float) m + Off; }  // + 19 lamp and number, + 71 labels
+inline float row (int m) { return Top + Pitch * (float) m; }
 }
 
 class Milkshake : public juce::Component
@@ -45,7 +45,7 @@ public:
     explicit MapLayer (UiContext&);
     void start();
     void tick (const zap::State& s) { if (isVisible()) { state = s; repaint(); } }
-    juce::Point<float> centre (int target) const; float radius (int target) const;
+    juce::Point<float> centre (int target) const; float radius (int target) const; juce::Rectangle<float> clearArea() const;
     void paint (juce::Graphics&) override;
     bool hitTest (int x, int y) override;
     void mouseMove (const juce::MouseEvent&) override;
@@ -53,6 +53,6 @@ public:
     void mouseDown (const juce::MouseEvent&) override;
     bool keyPressed (const juce::KeyPress&) override;
 private:
-    int targetAt (juce::Point<float>) const;
+    int targetAt (juce::Point<float>) const; bool onClear (juce::Point<float>) const; bool overClear = false;
     UiContext& ctx; const panel::Item* item[zap::kOwnTargets] {}; zap::State state; int over = -1;
 };

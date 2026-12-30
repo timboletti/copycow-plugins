@@ -21,8 +21,9 @@ void ZapEditor::Backdrop::paint (juce::Graphics& g)
     inkText (g, "SIZE", panel::SizeX[0] - 20, panel::FootY, 22); inkText (g, "LOOKS", panel::LookX[0] - 20, panel::FootY, 22); inkText (g, "MOD", panel::ModX - 32, panel::FootY, 22);
 
     for (auto& t : panel::signs) plateSign (g, t.text, t.x, t.y);
-    bracket (g, 126, 266, 779, "CHANNEL", 16); bracket (g, 810, 1024, 779, "KEEP", 16);
-    handText (g, "RANDOM TYPE", (float) panel::Lcd[0] + (float) panel::Lcd[2] * 0.5f, 849, 17, label); for (auto& i : panel::items) if (juce::String (i.id) == "amount") handText (g, i.label, i.x, i.labelY, 19, label);
+    for (auto& t : panel::groups) bracket (g, t.x0, t.x1, 509, t.text, 17);
+    const float ly = (float) panel::Lcd[1]; bracket (g, 126, 266, ly - 6, "CHANNEL", 16); bracket (g, 844, 1064, ly - 6, "KEEP", 16);
+    handText (g, "RANDOM TYPE", (float) panel::Lcd[0] + (float) panel::Lcd[2] * 0.5f, ly + 64, 17, label); for (auto& i : panel::items) if (juce::String (i.id) == "amount") handText (g, i.label, i.x, i.labelY, 19, label);
     for (auto& i : panel::items) if (i.kind == panel::Kind::Button) handText (g, i.label, i.x, i.labelY, juce::String (i.id) == "random" ? 21.0f : i.r < 25 ? 17.0f : 19.0f, label);
 }
 
@@ -31,8 +32,8 @@ void ZapEditor::Legends::paint (juce::Graphics& g) // above the switches, whose 
     for (auto& i : panel::items)
     {
         const auto id = juce::String (i.id).fromFirstOccurrenceOf ("_", false, false);
-        if (id == "sweep_dir") { handText (g, "UP", i.x, i.y - 32, 14, label); handText (g, "DOWN", i.x, i.y + 40, 14, label); }
-        else if (id == "mute") { handText (g, "ON", i.x, i.y - 32, 13, label); }
+        if (id == "sweep_dir") { handText (g, "UP", i.x, i.y - 32, 13, label); handText (g, "DOWN", i.x + 2, i.y + 42, 13, label); }
+        else if (id == "mute") { handText (g, "ON", i.x, i.y - 33, 14, label); handText (g, "OFF", i.x, i.y + 41, 14, label); }
         else if (id == "sh") { handText (g, "ON", i.x, i.y - 32, 13, label);  }
         else if (id == "lfo_wave")
         {
@@ -43,11 +44,11 @@ void ZapEditor::Legends::paint (juce::Graphics& g) // above the switches, whose 
 }
 
 // ---------------------------------------------------------------- editor
-ZapEditor::ZapEditor (ZapProcessor& p) : AudioProcessorEditor (p), proc (p), ctx { p, {}, {}, {}, {} }
+ZapEditor::ZapEditor (ZapProcessor& p) : AudioProcessorEditor (p), proc (p), ctx { p, {}, {}, {} }
 {
     setLookAndFeel (&look); tips.setLookAndFeel (&look);
     addAndMakeVisible (content); content.setBounds (0, 0, W, H); backdrop.setBounds (0, 0, W, H); content.addAndMakeVisible (backdrop);
-    ctx.onTouch = [this] (int i) { if (screen != nullptr) screen->touch (i); }; ctx.onGrab = [this] (int i) { if (channelOf (i) >= 0) choose (channelOf (i)); }; ctx.onTypeValue = [this] (int i) { screen->showBrowser (false); screen->typeValue (i); };
+    ctx.onTouch = [this] (int i) { if (screen != nullptr) screen->touch (i); }; ctx.onTypeValue = [this] (int i) { screen->showBrowser (false); screen->typeValue (i); };
     screen = std::make_unique<Screen> (ctx, [this] (juce::String t, juce::String s, std::function<void (juce::String)> f) { askText (t, s, std::move (f)); });
     content.addAndMakeVisible (*screen);
 
@@ -56,8 +57,8 @@ ZapEditor::ZapEditor (ZapProcessor& p) : AudioProcessorEditor (p), proc (p), ctx
     {
         const juce::String id (i.id); auto cell = [&] (int index) { cells.push_back (std::make_unique<ParamCell> (ctx, index, &i)); content.addAndMakeVisible (*cells.back()); };
         if (id == "modsw") { modLever = std::make_unique<ModLever> (i); modLever->onClick = [this] { openDrawer (! proc.drawerOpen); }; content.addAndMakeVisible (*modLever); }
-        else if (id == "hit1" || id == "hit2") { const int c = id.getTrailingIntValue() - 1; put (hit[c], i, "Hit channel " + juce::String (c + 1) + ". Lower on the button hits harder."); hit[c]->onStrike = [this, c] (float y) { proc.triggerFromGui (c, 0.2f + 0.8f * y); choose (c); }; }
-        else if (id == "sel1" || id == "sel2") { const int c = id.getTrailingIntValue() - 1; put (sel[c], i, "Channel " + juce::String (c + 1) + " plays on the keys when lit. One always stays lit."); sel[c]->onClick = [this, c] { toggleChannel (c); }; }
+        else if (id == "hit1" || id == "hit2") { const int c = id.getTrailingIntValue() - 1; put (hit[c], i, "Hit channel " + juce::String (c + 1) + ". Lower on the button hits harder."); hit[c]->onStrike = [this, c] (float y) { proc.triggerFromGui (c, 0.2f + 0.8f * y); }; }
+        else if (i.kind == panel::Kind::Led) { auto& l = lamp[id.substring (4, 5).getIntValue() - 1][id.substring (5).getIntValue()]; l = std::make_unique<Led> (i); content.addAndMakeVisible (*l); }
         else if (id == "random") { put (bRandom, i, "Roll a new sound with the settings in this strip."); bRandom->onClick = [this] { proc.randomize(); }; }
         else if (id == "rnd1" || id == "rnd12" || id == "rnd2")
         {
@@ -70,12 +71,10 @@ ZapEditor::ZapEditor (ZapProcessor& p) : AudioProcessorEditor (p), proc (p), ctx
             const int k = id.getTrailingIntValue() - 1; put (bKeep[k], i, juce::String (what[k]) + " as it is when RANDOM rolls."); bKeep[k]->onClick = [this, k] { proc.request.keep[k] = ! proc.request.keep[k]; requestChanged(); };
         }
         else if (id == "amount") { amount = std::make_unique<AmountKnob> (i); amount->onValueChange = [this] { proc.request.amount = (float) amount->getValue(); requestChanged(); }; content.addAndMakeVisible (*amount); }
-        else if (id == "undo") { put (bUndo, i, "Back to the sound before the last RANDOM or preset change. Works many steps back."); bUndo->onClick = [this] { proc.undo(); }; }
         else if (id == "save") { put (bSave, i, "Save this sound as a preset."); bSave->onClick = [this] { askSave(); }; }
         else if (const int ix = indexOfId (id.toStdString()); ix >= 0) cell (ix);
     }
     sound = std::make_unique<SoundPicker>(); sound->onChange = [this] (int s) { proc.request.sound = (Sound) s; requestChanged(); }; content.addAndMakeVisible (*sound);
-    for (int c = 0; c < 2; ++c) { meter[c] = std::make_unique<LevelScreen> (c); content.addAndMakeVisible (*meter[c]); }
     legends.setBounds (0, 0, W, H); content.addAndMakeVisible (legends);
     arcs = std::make_unique<ModArcs> (ctx); content.addAndMakeVisible (*arcs);
     sizeWord.setBounds (36, juce::roundToInt (panel::FootY) - 17, 54, 34); sizeWord.setTooltip ("Standard window size, 90 %."); sizeWord.onClick = [this] { stepSize (0); }; content.addAndMakeVisible (sizeWord);
@@ -90,6 +89,8 @@ ZapEditor::ZapEditor (ZapProcessor& p) : AudioProcessorEditor (p), proc (p), ctx
     setResizable (true, true); milkshake->setVisible (proc.drawerOpen); fade.from = fade.to = proc.look; resizeTo (startScale);
     showCasing(); timerCallback(); startTimerHz (30);
     updates.attach (content, badgeTip, screen->getBounds().withWidth (Screen::Half), theme::assets().screen, "electric-cowbell", "ELECTRIC-COWBELL", JucePlugin_VersionString);
+    hood.attach (content, badgeTip, theme::assets().screen, "ELECTRIC-COWBELL", JucePlugin_VersionString, proc.hood, [this] (const juce::String&, const juce::String&) { proc.history.poke(); proc.updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); });
+    updates.useHood (hood); arrows.attach (*this);
 }
 ZapEditor::~ZapEditor() { proc.stateChanged.removeChangeListener (this); tips.setLookAndFeel (nullptr); setLookAndFeel (nullptr); }
 void ZapEditor::resized() { const float s = (float) getWidth() / (float) contentWidth(); content.setTransform (juce::AffineTransform::scale (s)); proc.uiScale = s; }
@@ -127,16 +128,6 @@ void ZapEditor::setMapping (int m)
     ctx.mapping = m; if (m >= 0) { screen->showBrowser (false); map->start(); } else { map->setVisible (false); map->giveAwayKeyboardFocus(); } // the computer keyboard goes back to the host
 }
 void ZapEditor::requestChanged() { proc.updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }
-void ZapEditor::toggleChannel (int c)
-{
-    auto& p = proc.param (glParam (gPlay)); const int now = (int) p.value(), next = now == 1 ? 2 - 2 * c : now == 2 * c ? now : 1; // 0: channel 1, 1: both, 2: channel 2
-    if (next != now) { p.beginChangeGesture(); p.setValueNotifyingHost (toNorm (p.def, (float) next)); p.endChangeGesture(); }
-}
-void ZapEditor::choose (int c)
-{
-    auto& p = proc.param (glParam (gPlay));
-    if ((int) p.value() != 1 && (int) p.value() != 2 * c) { p.beginChangeGesture(); p.setValueNotifyingHost (toNorm (p.def, 2.0f * (float) c)); p.endChangeGesture(); }
-}
 void ZapEditor::askText (juce::String title, juce::String start, std::function<void (juce::String)> done)
 {
     auto* w = new juce::AlertWindow (title, {}, juce::MessageBoxIconType::NoIcon, this); w->setLookAndFeel (&look); w->addTextEditor ("n", start); w->addButton ("OK", 1, juce::KeyPress (juce::KeyPress::returnKey)); w->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
@@ -162,20 +153,21 @@ void ZapEditor::askSave()
 void ZapEditor::timerCallback()
 {
     if (fade.to != proc.look) { fade.from = fade.to = proc.look; fade.mix = 1; showCasing(); } // at once, no cross-fade
-    const auto s = proc.currentState(); const int play = (int) s.gl (gPlay);
-    for (int c = 0; c < 2; ++c) sel[c]->tick (play == 1 || play == 2 * c ? 1.0f : 0.0f); // lit: channel selected
+    const auto s = proc.currentState();
+    for (int c = 0; c < 2; ++c) for (int k = 0; k < 6; ++k) lamp[c][k]->tick (k == (int) s.ch (c, pMode));
     screen->tick (s); arcs->tick (s); if (proc.drawerOpen) milkshake->tick (s); map->tick (s);
     for (int c = 0; c < 2; ++c)
     {
         const float struck = proc.hitMeter[c].exchange (0.0f); if (struck > 0) screen->hit (c);
         glow[c] = juce::jmax (struck, proc.envMeter[c].exchange (0.0f), glow[c] * 0.6f); hit[c]->tick (glow[c]);
-        meter[c]->push (proc.outMeter[c].exchange (0.0f));
+        screen->level (c, proc.outMeter[c][0].exchange (0.0f), proc.outMeter[c][1].exchange (0.0f));
     }
     { const bool* r = proc.request.channel; const int k = r[0] && r[1] ? 1 : r[0] ? 0 : 2; for (int i = 0; i < 3; ++i) bRoll[i]->tick (i == k ? 1.0f : 0.0f); } // the chosen one stays lit
     for (int k = 0; k < 4; ++k) bKeep[k]->tick (proc.request.keep[k] ? 1.0f : 0.0f);
     if (! amount->isMouseButtonDown()) amount->setValue (proc.request.amount, juce::dontSendNotification);
     sound->set ((int) proc.request.sound);
-    bRandom->tick(); bUndo->tick(); bSave->tick();
+    bRandom->tick(); bSave->tick();
+    for (auto& c : cells) c->glide();
     forCells ([&] (ParamCell& cp) // controls that have no effect right now are dimmed, but stay usable
     {
         const int i = cp.index, c = channelOf (i); bool on = true;

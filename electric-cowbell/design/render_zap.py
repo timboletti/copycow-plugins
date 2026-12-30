@@ -252,6 +252,27 @@ for x,y,r,*q in cfg.get('leds',[]):
     k=r/10; R=lambda L:[(a*k,b*k) for a,b in L]
     lathe(x,y,R([(.135,0),(.135,.03),(.125,.045),(.108,.045),(.10,.02)]),'chrome',64,z0 if cfg.get('ledz') else zp)
     lathe(x,y,R([(.098,0),(.098,.05),(.088,.09),(.066,.12),(.035,.136),(.003,.141)]),'ledon' if ON else 'led',64,z0 if cfg.get('ledz') else zp,ang=80)
+NOSES=[]
+for nx,ny,nr in cfg.get('noses',[cfg['nose']] if cfg.get('nose') else []):   # Drehschalter mit Nase, jeder Winkel wird einzeln gerendert
+    k=nr/50; R=lambda L:[(a*k,b*k) for a,b in L]
+    lathe(nx,ny,R([(.53,0),(.53,.03),(.52,.045),(.49,.05)]),'steel',128,zp)
+    lathe(nx,ny,R([(.485,.045),(.485,.085),(.475,.10),(.44,.112),(.30,.115),(.004,.115)]),'black',128,zp)
+    n=160; pts=[]
+    for i in range(n):
+        t=2*math.pi*i/n; c,s_=math.cos(t),math.sin(t)     # y zeigt zur Nase
+        if c>0: y=.60*c; w=.235*(1-c**1.7)**.85
+        else: y=.42*c; w=.235*(1-(-c)**2.4)**.62
+        pts.append(((1 if s_>=0 else -1)*w,y))
+    v=[]; lv=[(0,.10),(0,.13),(.05,.36),(.09,.42),(.17,.462),(.30,.488),(.50,.50)]
+    for q,z in lv:
+        for a,b in pts: v.append((a*(1-q)*k,(b*(1-q*.42)+.02*q)*k,z*k))
+    nose=mesh('nose',v,strips([0]*len(lv),n),'black',(X(nx),Y(ny),zp),ang=50)
+    st=[(.02,.512),(.40,.512),(.47,.492),(.53,.44),(.565,.36)]; vv=[]; ff=[]
+    for b,z in st: vv+=[(-.021*k,b*k,z*k),(.021*k,b*k,z*k),(.021*k,(b-.02)*k,(z-.08)*k),(-.021*k,(b-.02)*k,(z-.08)*k)]
+    for q in range(len(st)-1):
+        a=q*4; ff+=[(a,a+1,a+5,a+4),(a+1,a+2,a+6,a+5),(a+3,a,a+4,a+7)]
+    lm=mesh('strich',vv,ff+[(3,2,1,0)],'line',(X(nx),Y(ny),zp))
+    NOSES+=[nose,lm]
 ON=state=='b'
 for x,y,k,*q in cfg.get('toggles',[]): # x, y, size; optional: lever fixed (-1 up, 0 middle, 1 down), 1 = on the casing
     a=34*q[0] if q and q[0] is not None else {'a':-34,'b':34,'c':0}[state]; zt=zl if q and q[1] else zp
@@ -282,9 +303,15 @@ try: S.view_settings.look='AgX - Medium High Contrast'
 except Exception as ex: print('look',ex)
 S.view_settings.exposure=cfg.get('exp',.3)
 
+def turn(f):
+    for o in NOSES: o.rotation_euler=(0,0,math.radians(105-210*f/48))
+turn(0)
 R.image_settings.file_format='PNG'; R.image_settings.color_mode='RGBA'
 P_=cfg.get('parts_'+state+{'metall':'','holz':'_holz','fell':'_fell'}[LOOK])
-if P_ is None: R.filepath=out; bpy.ops.render.render(write_still=True)
+if cfg.get('nosecrop'): # the first nose in all 49 positions, only its own patch
+    a,b,c,d=cfg['nosecrop']; R.use_border=True; R.use_crop_to_border=True; R.border_min_x=a/W; R.border_max_x=(a+c)/W; R.border_min_y=1-(b+d)/H; R.border_max_y=1-b/H
+    for f in range(49): turn(f); R.filepath=out%f; bpy.ops.render.render(write_still=True)
+elif P_ is None: R.filepath=out; bpy.ops.render.render(write_still=True)
 else: # only these rectangles; one file each, full size
     R.use_border=True; R.use_crop_to_border=False
     for n,q in enumerate(P_):

@@ -78,6 +78,7 @@ public:
     void snapPitch() { sm[sTune].z = sm[sTune].target; }
     void setVoices (int n) { numVoices = std::clamp (n, 1, MaxVoices); }
     void setBend (float oct) { bend = oct; }
+    void setDrift (int voice, float oct) { drift[voice] = oct; } // the circuit under the badge; 0 when it is CLEAN
 
     // velocity 0..1. Returns the strength that got through the SENSE control (0: below the threshold).
     float trigger (float velocity, float keyOct)
@@ -130,7 +131,7 @@ public:
         }
     }
     float envelope() const { return peakEnv; }
-    float takePeak() { const float p = peakOut; peakOut = 0; return p; } // for the channel's meter
+    float takePeak (int side) { const float p = peakOut[side]; peakOut[side] = 0; return p; } // for the channel's meter
     int latency() const { return os == 4 ? 11 : os == 2 ? 7 : 0; }
 
 private:
@@ -157,7 +158,7 @@ private:
             if (v.eg.stage == HitEg::Idle) { if (--v.filterCount <= 0) { v.filterCount = 0; v.vcf.reset(); } }
             else v.filterCount = 8;
             const float sw = v.sweep.tick (dt, sweepT);
-            const float pitch = common + v.key + s (sSweep) * sw + s (sEnvPitch) * e + s (sShHit) * v.sh;
+            const float pitch = common + v.key + drift[vi] + s (sSweep) * sw + s (sEnvPitch) * e + s (sShHit) * v.sh;
             const float base = 30.0f * exp2Fast (std::clamp (pitch, -3.0f, 9.3f));
             const float a = v.o1.tick (base, dt, 0.0f, wave);
             float x = s (sL1) * a;
@@ -177,11 +178,11 @@ private:
     void outputStage (float y, float& L, float& R)
     {
         dc += 0.0008f * (y - dc) * (float) (48000.0 / fs); y -= dc;
-        y *= s (sGain); peakOut = std::max (peakOut, std::fabs (y));
+        y *= s (sGain);
         const float pan = std::clamp (s (sPan), -1.0f, 1.0f);
         // balance-style pan: centre is unity on both sides, so the mono original stays untouched
-        L += y * std::min (1.0f, 1.0f - pan);
-        R += y * std::min (1.0f, 1.0f + pan);
+        const float l = y * std::min (1.0f, 1.0f - pan), r = y * std::min (1.0f, 1.0f + pan); L += l; R += r;
+        peakOut[0] = std::max (peakOut[0], std::fabs (l)); peakOut[1] = std::max (peakOut[1], std::fabs (r));
     }
 
     double fs = 48000; int os = 4; float dt = 1, dtBase = 1, noiseGain = 1;
@@ -190,6 +191,6 @@ private:
     Smooth sm[NumS]; HalfBand d1, d2; Lfo lfo; Rng rng;
     bool quick = false, first = true, active = false, muted = false;
     int numVoices = 1, wave = 0, tail = 0;
-    float t40 = 1, sweepT = 1, lfoRate = 1, sense = 0.5f, bend = 0, dc = 0, peakEnv = 0, peakOut = 0;
+    float t40 = 1, sweepT = 1, lfoRate = 1, sense = 0.5f, bend = 0, dc = 0, peakEnv = 0, peakOut[2] {}, drift[MaxVoices] {};
 };
 }

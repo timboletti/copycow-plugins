@@ -1,4 +1,4 @@
-CC ELECTRIC-COWBELL 2.6.0
+CC ELECTRIC-COWBELL 2.7.0
 Zappel Beeple Blub Blub Boink
 von COPYCOW, für macOS 11 oder neuer (Apple Silicon und Intel), VST3 und AU
 
@@ -10,7 +10,7 @@ Installation: siehe INSTALLATION.txt
 SCHNELLSTART
 1. CC ELECTRIC-COWBELL in Ableton Live auf eine MIDI-Spur legen.
 2. Eine Taste spielen oder auf HIT klicken.
-3. RANDOM drücken, bis es gefällt. SAVE speichert, UNDO geht zurück.
+3. RANDOM drücken, bis es gefällt. SAVE speichert, der gebogene Pfeil geht zurück.
 
 
 BEDIENUNG ALLGEMEIN
@@ -19,9 +19,21 @@ BEDIENUNG ALLGEMEIN
 - Rechtsklick: zurücksetzen, Liste der Werte.
 - Graue Beschriftung: Der Regler hat gerade keine Wirkung, zum Beispiel
   weil SWEEP RANGE oder LFO DEPTH auf null steht.
-- Maus über die COPYCOW-Plakette: Versionsnummer.
+- Pfeiltasten: Regler anklicken, dann hoch und runter. Umschalttaste: feiner.
+  Der gewählte Regler leuchtet rot, ein Klick daneben hebt das auf.
 - Rote Lampe neben der Plakette: Es gibt eine neuere Version. Klick zeigt, was neu ist.
   Rechtsklick auf die Plakette schaltet das tägliche Nachschauen ab.
+
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der
+Versionsnummer.
+CLEAN                Das Plugin, wie es ist
+ANALOG               Wärmer und ein Hauch ungenau
+BARN FIND            Jeder Schlag liegt etwas daneben, verstimmt und dumpf
+NOISE                Weiches Rauschen, das dem Klang folgt und in Pausen
+                     schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
 
 
 DISPLAYS (links Kanal 1, rechts Kanal 2)
@@ -32,7 +44,9 @@ Kuhglocke            Schwingt beim Anschlag ihres Kanals. Tiefes TUNE: große
                      Glocke, hohes TUNE: kleine. Langes DECAY: Sie pendelt
                      länger. NOISE: zackige Schallwellen. Kanal aus: dunkel
 BELLS                Glocken schwingen lassen oder anhalten, der Klang bleibt gleich
-Schmales Display     Pegel des Kanals. Rot heißt zu laut
+L und R              Pegel des Kanals, links und rechts. Rot heißt zu laut
+Gebogene Pfeile      Rückgängig und Wiederholen, bis zu 100 Schritte. Ein
+                     Preset oder ein Wurf mit RANDOM ist ein Schritt
 KEYS                 KEYS ONLY: Alle Tasten spielen melodisch
                      DRUMS + KEYS: CH 1 NOTE, CH 2 NOTE und BOTH NOTE schlagen
                      ihren Kanal, alle anderen Tasten spielen melodisch
@@ -49,9 +63,10 @@ MODE E               Quelle für OSC MODE E: MANUAL mit Rauschen wie in der
 
 CHANNEL 1 UND CHANNEL 2 (gleich aufgebaut)
 HIT                  Schlägt den Kanal an
-SELECT               Leuchtet, wenn die Tasten diesen Kanal spielen. Ein Klick
-                     nimmt den Kanal dazu oder heraus, einer bleibt immer an
-OSC MODE             A  Ein Oszillator
+ON / OFF             Kanal an oder aus. Aus heißt: Er ist still, und die
+                     Tasten lassen ihn weg
+OSC MODE             Die Nase drehen, klicken oder einen Buchstaben anklicken
+                     A  Ein Oszillator
                      B  Oszillator 1 moduliert Oszillator 2 (FM)
                      C  Beide gemischt
                      D  Beide gemischt, die Tonhöhe folgt der Anschlagstärke
@@ -68,12 +83,8 @@ LFO SPEED            Tempo des LFO, 0,4 bis 50 Hz
 LFO DEPTH            Wie weit der LFO die Tonhöhe bewegt. Null: aus
 LFO-Schalter         Rechteck (springt) oder Dreieck (gleitet)
 S/H                  Jeder Schlag hält eine andere Tonhöhe aus dem LFO fest
-OUTPUT               Lautstärke des Kanals
 PAN                  Position links/rechts
-SENSE                Empfindlichkeit: Links kommen nur harte Schläge durch,
-                     rechts ist jeder Schlag voll da
-PEDAL                Stimmung um bis zu 24 Halbtöne verschieben
-CH 1 / CH 2          Kanal an oder aus
+VOLUME               Lautstärke des Kanals
 SOUND                Hatte das Original nicht. Ab Werk verändert er nichts
   WAVE               Wellenform: Original, Sinus, Sägezahn, Rechteck, Fold
   MIX                Verhältnis von Oszillator 1 zu 2
@@ -90,7 +101,6 @@ AMOUNT               Links kleine Änderungen, rechts ein ganz neuer Klang, ganz
 RANDOM               Würfelt einen neuen Klang mit einem Zufallsnamen
 KEEP                 Was leuchtet, bleibt beim Würfeln, wie es ist.
                      TONE: OSC MODE, WIDTH und SOUND. MOVE: SWEEP, LFO und S/H
-UNDO                 Zurück zum Klang davor, bis zu 200 Schritte
 SAVE                 Klang als eigenes Preset speichern
 LEVEL                Gesamtlautstärke
 
@@ -119,7 +129,9 @@ TARGET               Ziel. Je Kanal: TUNE, DECAY, WIDTH, RANGE, MIX, NOISE,
 ON                   Schaltet den Modulator aus und ein, Einstellungen bleiben
 MAP                  Ziel am Gerät wählen: MAP anklicken, dann einen Regler mit
                      Ring. Mit Umschalttaste kommen weitere Ziele dazu.
+                     Weiß heißt: Den bewegt er schon. Noch ein Klick lässt los.
                      Esc oder ein Klick daneben beendet es
+X neben MAP          Leert nur diesen einen Modulator
 GRID                 Tabelle mit allen Stärken: klicken fügt hinzu, ziehen
                      ändert, Doppelklick stellt auf 0
 RATE                 Tempo, bei FOLLOW und HIT die Abklingzeit
@@ -135,6 +147,8 @@ GUT ZU WISSEN
 - MIDI-CC: Kanal 1 auf 20 bis 31, Kanal 2 auf 102 bis 113, Kanal aus/an auf
   80 und 81. Alle Parameter stehen in docs/PARAMETERS.md.
 - Für RANDOM das UNDO des Plugins nehmen, nicht das von Live.
+- SENSE und PEDAL gibt es seit 2.7 nur noch als Parameter in der DAW. Alte
+  Projekte klingen damit wie vorher.
 - Alte Projekte laden weiter. Was es seit 2.5 nicht mehr gibt (zweites Filter,
   SAT, CLIP, PUNCH, LFO 2, SPREAD und so weiter), klingt dort nicht mehr mit.
 

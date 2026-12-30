@@ -4,6 +4,8 @@
 #include "Randomizer.h"
 #include "PresetManager.h"
 #include "dsp/Modulation.h"
+#include "history.h"
+#include "hoodsound.h"
 
 // A host parameter backed by the shared parameter table.
 class ZapParam final : public juce::RangedAudioParameter
@@ -63,13 +65,16 @@ public:
     // ---- actions, message thread only
     void randomize();
     void nameRandomSound();            // 
-    void undo();
+    bool undo() { return step (false); } bool redo() { return step (true); }
     static constexpr float panelWidth = 1440.0f;
     void assignTarget (int mod, int target, bool add); // MAP: a click on a control
     void randomizeMods();        // MILK-SHAKE: 2 to 5 active modulators
     void clearMods();            // all amounts to 0, shapes and targets stay
     void setTarget (int mod, int target); // an extra field on the new main target is emptied, so nothing counts twice
-    bool canUndo() const { return ! history.empty(); }
+    void clearMod (int mod);     // only this one: amounts to 0, range to 100 %
+    void setChannelOn (int channel, bool); // the one switch of a channel: off is silent and off the keys
+    copycow::HoodState hood;     // CLEAN, ANALOG, BARN FIND and NOISE: kept in the project, not a parameter
+    copycow::History history;    // UNDO and REDO
     void loadPreset (const PresetInfo&);
     bool savePreset (const juce::String& name, const juce::String& category);
     void triggerFromGui (int channel, float velocity) { guiHit[channel].store (velocity); }
@@ -84,7 +89,7 @@ public:
     zap::Modulation modulation;
     juce::ChangeBroadcaster stateChanged; // presets, randomizer, undo: anything that is not a parameter
 
-    std::atomic<float> hitMeter[2] { 0.0f, 0.0f }, envMeter[2] { 0.0f, 0.0f }, outMeter[2] { 0.0f, 0.0f };
+    std::atomic<float> hitMeter[2] { 0.0f, 0.0f }, envMeter[2] { 0.0f, 0.0f }, outMeter[2][2] {}; // channel, left and right
 
     static int ccForParam (int index);   // -1: none
     static int paramForCc (int cc);
@@ -95,7 +100,7 @@ private:
     void render (juce::AudioBuffer<float>&, int start, int num);
     void apply (const zap::State&, bool soundOnly);
     void applyNorm (const NormState&);
-    void pushHistory();
+    bool step (bool forward); void put (int index, float norm); static void emptyMod (NormState&, int mod);
     NormState normState() const;
 
     std::array<ZapParam*, zap::kNumParams> params {};
@@ -105,8 +110,10 @@ private:
     std::atomic<float> guiHit[2] { 0.0f, 0.0f };
     std::atomic<bool> panic { false };
 
-    struct Snapshot { NormState values; juce::String name, category; bool factory; };
-    std::vector<Snapshot> history;
+    copycow::HoodSound hoodSound; float hoodGain = 1;
+    // Behind the circuit: takes away rumble that saturation and hiss would add, 12 dB per octave. Below everything the instrument plays (TUNE starts at 30 Hz).
+    struct LowCut { double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 20 / sr); fade = (float) (1 / (0.03 * sr)); } void run (float* l, float* r, int n, bool on); } lowCut;
+    juce::StringArray recentNames; // no random name twice in a row
     zap::Randomizer randomizer;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ZapProcessor)
 };

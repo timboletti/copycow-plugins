@@ -10,6 +10,7 @@ Assets::Assets()
     screen = juce::Typeface::createSystemTypefaceFor (BinaryData::VT323_ttf, (size_t) BinaryData::VT323_ttfSize);
     title = juce::Drawable::createFromImageData (BinaryData::title_svg, (size_t) BinaryData::title_svgSize);
     badge = juce::Drawable::createFromImageData (BinaryData::badge_svg, (size_t) BinaryData::badge_svgSize); badgeEdge = badge->createCopy(); badgeEdge->replaceColour (juce::Colour (0xff111111), juce::Colours::white);
+    nose[0] = juce::ImageFileFormat::loadFrom (BinaryData::nose1_jpg, (size_t) BinaryData::nose1_jpgSize); nose[1] = juce::ImageFileFormat::loadFrom (BinaryData::nose2_jpg, (size_t) BinaryData::nose2_jpgSize);
     percent = juce::ImageFileFormat::loadFrom (BinaryData::percent_png, (size_t) BinaryData::percent_pngSize);
 }
 const juce::Image& Assets::casing (Picture p, int look)

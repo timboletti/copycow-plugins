@@ -2,18 +2,18 @@
 #include "../PluginProcessor.h"
 #include "PanelLayout.h"
 #include "Theme.h"
+#include "../arrowkeys.h"
 
 struct UiContext
 {
     ZapProcessor& proc;
     std::function<void (int)> onTouch;      // a control was moved or pointed at: the screen shows its value
-    std::function<void (int)> onGrab;       // a control was pressed: with one channel on the keys, the keys follow
     std::function<void (int)> onTypeValue;  // double-click: type a value on the screen
     std::function<void (int)> onMap;        // MAP: pick targets for this modulator on the instrument, -1 or the same again: stop
     int mapping = -1;                       // the modulator that is picking
 };
 
-// A parameter control. On the plate: knob, mode dial or toggle switch from the rendered panel. On the screen: a value field.
+// A parameter control. On the plate: knob, mode switch with a nose or toggle switch from the rendered panel. On the screen: a value field.
 class ParamCell : public juce::Component
 {
 public:
@@ -22,6 +22,7 @@ public:
     void resized() override;
     void paint (juce::Graphics&) override;
     void setConnected (bool);            // dims a control that has no effect at the moment
+    void glide();                        // the nose turns into place, 30 times a second
     void placeOnPanel();                 // bounds from the layout table
     static float fieldWidth (int index, const juce::String& label);
     const int index;
@@ -35,9 +36,10 @@ private:
 };
 
 // AMOUNT in the RANDOM strip: looks like the other knobs, but belongs to the randomizer, not to the sound.
-class AmountKnob : public juce::Slider
+class AmountKnob : public juce::Slider, public copycow::ArrowTarget
 {
 public:
+    void arrow (int d, bool fine) override { setValue (getValue() + d * (fine ? 0.001 : 0.01), juce::sendNotificationSync); repaint(); }
     explicit AmountKnob (const panel::Item&);
     void paint (juce::Graphics&) override;
 private:
@@ -69,16 +71,28 @@ private:
     const panel::Item& item; float light = 0;
 };
 
-// The narrow screen beside each screen: how loud its channel is.
-class LevelScreen : public juce::Component, public juce::SettableTooltipClient
+// A small lamp beside a letter of OSC MODE.
+class Led : public juce::Component
 {
 public:
-    explicit LevelScreen (int c) : ch (c) { setBounds (panel::LevelX[c], panel::ScreenY, panel::LevelW, panel::ScreenH); setOpaque (true); setTitle ("Level " + juce::String (c + 1)); setTooltip ("How loud channel " + juce::String (c + 1) + " is. Red: too loud, turn its OUTPUT down."); }
+    explicit Led (const panel::Item& i) : item (i) { setInterceptsMouseClicks (false, false); const float h = i.r * 2.8f; setBounds (juce::Rectangle<float> (i.x - h, i.y - h, 2 * h, 2 * h).toNearestInt()); }
     void paint (juce::Graphics&) override;
-    void push (float peak); // 30 times a second
+    void tick (bool on) { const float t = on ? 1.0f : 0.0f; if (std::abs (t - light) > 0.01f) { light += (t - light) * 0.5f; if (std::abs (t - light) < 0.03f) light = t; repaint(); } }
 private:
-    static constexpr int Steps = 26; static int stepsOf (float gain) { return juce::jlimit (0, Steps, juce::roundToInt ((juce::Decibels::gainToDecibels (gain, -90.0f) + 45.0f) / 48.0f * Steps)); } // -45 to +3 dB
-    const int ch; float level = 0, held = 0; int shown = 0, top = 0;
+    const panel::Item& item; float light = 0;
+};
+
+// The meter at the right end of each screen: how loud its channel is, left and right.
+class LevelBars : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    static constexpr int W = 36, H = 138;
+    explicit LevelBars (int c) { setTitle ("Level " + juce::String (c + 1)); setTooltip ("How loud channel " + juce::String (c + 1) + " is, left and right. Red: too loud, turn its VOLUME down."); }
+    void paint (juce::Graphics&) override;
+    void push (float left, float right); // 30 times a second
+private:
+    static constexpr int Steps = 20; static int stepsOf (float gain) { return juce::jlimit (0, Steps, juce::roundToInt ((juce::Decibels::gainToDecibels (gain, -90.0f) + 45.0f) / 48.0f * Steps)); } // -45 to +3 dB
+    float level[2] {}, held[2] {}; int shown[2] {}, top[2] {};
 };
 
 // ---- the foot line on the casing: SIZE, LOOKS and MOD. The buttons and the lever are part of the pictures.

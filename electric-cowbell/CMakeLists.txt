@@ -4,7 +4,7 @@ set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
-project(ZAPSTOCK VERSION 2.6.0 LANGUAGES C CXX)
+project(ZAPSTOCK VERSION 2.7.0 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
 endif()
@@ -42,7 +42,7 @@ juce_add_plugin(ZAPSTOCK
   COPY_PLUGIN_AFTER_BUILD FALSE)
 
 juce_add_binary_data(ZapFonts SOURCES
-  Resources/BilleTim.ttf Resources/VT323.ttf Resources/title.svg Resources/badge.svg Resources/milkshake.svg Resources/percent.png Resources/milk_off.jpg Resources/milk_on.jpg Resources/milk_off_wood.jpg Resources/milk_on_wood.jpg Resources/panel_fur.jpg Resources/milk_off_fur.jpg Resources/milk_on_fur.jpg Resources/panel_wood.jpg Resources/panel.jpg Resources/parts.png)
+  Resources/BilleTim.ttf Resources/VT323.ttf Resources/title.svg Resources/badge.svg Resources/milkshake.svg Resources/percent.png Resources/nose1.jpg Resources/nose2.jpg Resources/milk_off.jpg Resources/milk_on.jpg Resources/milk_off_wood.jpg Resources/milk_on_wood.jpg Resources/panel_fur.jpg Resources/milk_off_fur.jpg Resources/milk_on_fur.jpg Resources/panel_wood.jpg Resources/panel.jpg Resources/parts.png)
 
 set(ZAP_CORE Source/ParamDefs.cpp Source/Randomizer.cpp Source/FactoryPresets.cpp)
 target_sources(ZAPSTOCK PRIVATE ${ZAP_CORE}
@@ -61,7 +61,7 @@ if(ZAP_TESTS)
   add_test(NAME dsp COMMAND zap_dsp_tests)
   # runs against the real plugin processor and editor
   add_executable(zap_plugin_tests Tests/plugin_tests.cpp Source/PluginEditor.cpp) # the editor once more, without asking the homepage for updates
-  target_link_libraries(zap_plugin_tests PRIVATE ZAPSTOCK ZapFonts juce::juce_audio_utils)
+  target_link_libraries(zap_plugin_tests PRIVATE ZAPSTOCK ZapFonts juce::juce_audio_utils juce::juce_dsp)
   target_include_directories(zap_plugin_tests PRIVATE $<TARGET_PROPERTY:ZAPSTOCK,INCLUDE_DIRECTORIES>)
   target_compile_definitions(zap_plugin_tests PRIVATE COPYCOW_UPDATES_OFF=$<IF:$<BOOL:${ZAP_LAMP_PICTURE}>,0,1> $<TARGET_PROPERTY:ZAPSTOCK,COMPILE_DEFINITIONS>)
   add_test(NAME plugin COMMAND zap_plugin_tests)

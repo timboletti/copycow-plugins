@@ -42,6 +42,7 @@ int ZapProcessor::ccForParam (int index)
 }
 
 // ---------------------------------------------------------------- processor
+static float hoodLevel (int mode) { return mode == 2 ? 1.12f : 1.0f; } // BARN FIND takes highs away: as loud as before
 static juce::File bellsFile() { return PresetManager::folder().getChildFile ("bells.txt"); }
 static juce::File lookFile() { return PresetManager::folder().getChildFile ("look.txt"); }
 static int lookFrom (const juce::String& s, bool oldWood) { const int n = s.getIntValue(); return s.isNotEmpty() ? (n >= 1 && n <= 3 ? n - 1 : 0) : oldWood ? 1 : 0; } // stored as 1, 2, 3; up to 1.9 it was METAL or WOOD
@@ -81,6 +82,8 @@ ZapProcessor::ZapProcessor() : AudioProcessor (BusesProperties().withOutput ("Ou
     }
     look = lookFrom (lookFile().loadFileAsString().trim(), PresetManager::folder().getChildFile ("casing.txt").loadFileAsString().trim() == "WOOD"); // a new instance starts with the last choice
     bells = bellsFile().loadFileAsString().trim() != "OFF";
+    history.attach (*this, {}, [this] { return juce::var (juce::Array<juce::var> { presetName, presetCategory, presetFactory, hood.mode.load(), hood.noise.load() }); },
+                    [this] (const juce::var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 5) { presetName = (*a)[0].toString(); presetCategory = (*a)[1].toString(); presetFactory = (bool) (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
     startTimerHz (60);
 }
 void ZapProcessor::setBells (bool b)
@@ -102,7 +105,7 @@ bool ZapProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 }
 void ZapProcessor::prepareToPlay (double fs, int block)
 {
-    engine.prepare (fs); modulation.prepare (fs);
+    engine.prepare (fs); modulation.prepare (fs); hoodSound.prepare (fs); lowCut.prepare (fs); hoodGain = hoodLevel (hood.mode.load());
     scratch.setSize (2, juce::jmax (64, block));
     setLatencySamples (engine.latency());
 }
@@ -122,13 +125,28 @@ void ZapProcessor::handleMidi (const juce::MidiMessage& m)
     else if (m.isController() && paramForCc (m.getControllerNumber()) >= 0) ccIn[(size_t) m.getControllerNumber()].store (m.getControllerValue(), std::memory_order_relaxed);
 }
 
+void ZapProcessor::LowCut::run (float* l, float* r, int n, bool on)
+{
+    if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; } // CLEAN without NOISE stays bit for bit the same
+    constexpr double damp = 1.4142136; float* x[2] = { l, r };
+    for (int j = 0; j < n; ++j)
+    {
+        mix = on ? juce::jmin (1.0f, mix + fade) : juce::jmax (0.0f, mix - fade);
+        for (int c = 0; c < 2; ++c) { const double in = x[c][j], hp = (in - (damp + g) * s[c][0] - s[c][1]) / (1 + g * (g + damp)), bp = g * hp + s[c][0], lp = g * bp + s[c][1]; s[c][0] = g * hp + bp; s[c][1] = g * bp + lp; x[c][j] = (float) (in + (hp - in) * mix); }
+    }
+}
 void ZapProcessor::render (juce::AudioBuffer<float>& out, int start, int num)
 {
     while (num > 0)
     {
-        const int n = juce::jmin (num, scratch.getNumSamples());
+        const int n = juce::jmin (num, scratch.getNumSamples(), 64); const int mode = hood.mode.load (std::memory_order_relaxed);
+        hoodSound.begin (mode, hood.noise.load (std::memory_order_relaxed), n); // every voice drifts on its own, so the hits stay on time
+        for (int c = 0; c < 2; ++c) for (int v = 0; v < Channel::MaxVoices; ++v) engine.ch[c].setDrift (v, hoodSound.active() ? hoodSound.cents (c * Channel::MaxVoices + v) / 1200.0f : 0.0f);
         auto* L = scratch.getWritePointer (0); auto* R = scratch.getWritePointer (1);
         modulation.render (engine, L, R, n);
+        hoodSound.finish (L, R, n);
+        if (const float to = hoodLevel (mode); hoodGain != to || to != 1.0f) { float next = hoodGain + (to - hoodGain) * juce::jmin (1.0f, (float) (n / (0.05 * getSampleRate()))); if (std::abs (to - next) < 0.0005f) next = to; for (int i = 0; i < n; ++i) { const float g = hoodGain + (next - hoodGain) * (float) (i + 1) / (float) n; L[i] *= g; R[i] *= g; } hoodGain = next; }
+        lowCut.run (L, R, n, hoodSound.active());
         if (out.getNumChannels() >= 2) { out.copyFrom (0, start, L, n); out.copyFrom (1, start, R, n); }
         else if (out.getNumChannels() == 1) { auto* d = out.getWritePointer (0, start); for (int i = 0; i < n; ++i) d[i] = 0.5f * (L[i] + R[i]); }
         for (int c = 0; c < 2; ++c) if (engine.ch[c].envelope() > envMeter[c].load (std::memory_order_relaxed)) envMeter[c].store (engine.ch[c].envelope(), std::memory_order_relaxed);
@@ -156,8 +174,7 @@ void ZapProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
     for (int c = 0; c < 2; ++c)
     {
         if (const float h = engine.takeHit (c); h > 0) hitMeter[c].store (h);
-        const float p = engine.takeLevel (c); // each channel has its own meter
-        if (p > outMeter[c].load()) outMeter[c].store (p);
+        for (int side = 0; side < 2; ++side) if (const float p = engine.takeLevel (c, side); p > outMeter[c][side].load()) outMeter[c][side].store (p); // each channel has its own meter
     }
 }
 
@@ -174,10 +191,11 @@ void ZapProcessor::timerCallback() // CCs reach the host as ordinary parameter c
 
 // ---------------------------------------------------------------- state changes from the interface
 NormState ZapProcessor::normState() const { NormState n; for (size_t i = 0; i < n.size(); ++i) n[i] = params[i]->getValue(); return n; }
-void ZapProcessor::pushHistory()
+void ZapProcessor::put (int i, float n) { auto& p = param (i); if (p.getValue() != n) { p.beginChangeGesture(); p.setValueNotifyingHost (n); p.endChangeGesture(); } }
+bool ZapProcessor::step (bool forward) { const bool any = (forward ? history.redo() : history.undo()).isNotEmpty(); if (any) stateChanged.sendChangeMessage(); return any; }
+void ZapProcessor::setChannelOn (int c, bool on)
 {
-    history.push_back ({ normState(), presetName, presetCategory, presetFactory });
-    if (history.size() > 200) history.erase (history.begin());
+    put (chParam (c, pMute), on ? 0.0f : 1.0f); if (on) put (glParam (gPlay), 0.5f); // a channel that is on is on the keys as well
 }
 void ZapProcessor::applyNorm (const NormState& n)
 {
@@ -198,23 +216,14 @@ void ZapProcessor::nameRandomSound() // every roll gets a name of its own; SAVE 
     static const char* second[] = { "Cow", "Udder", "Moo", "Boink", "Zap", "Blub", "Beeple", "Goat", "Tractor", "Pudding", "Laser", "Toaster", "Hoof", "Pickle", "Noodle", "Barn", "Kazoo", "Milkshake", "Robot", "Turnip", "Wombat", "Donut", "Bucket", "Gizmo", "Chicken", "Cheese", "Doorbell", "Fridge", "Moped", "Yoghurt", "Potato", "Trampoline", "Sausage", "Hamster", "Bagpipe", "Meatball", "Banjo", "Pancake", "Llama", "Calf", "Accordion", "Alien", "Asteroid", "Avocado", "Badger", "Bathtub", "Beaver", "Biscuit", "Blender", "Bratwurst", "Broccoli", "Bulldozer", "Burrito", "Cactus", "Camel", "Carrot", "Caterpillar", "Cauliflower", "Clown", "Coconut", "Cowbell", "Cucumber", "Disco-Ball", "Dumpling", "Elevator", "Falafel", "Ferret", "Flamingo", "Flipper", "Gherkin", "Glockenspiel", "Gnome", "Goblin", "Gorilla", "Haystack", "Hedgehog", "Hiccup", "Iguana", "Jellyfish", "Kebab", "Ketchup", "Koala", "Lasagna", "Lawnmower", "Lobster", "Marmot", "Meerkat", "Mothership", "Mushroom", "Mustard", "Octopus", "Omelette", "Onion", "Otter", "Penguin", "Pigeon", "Pinball", "Platypus", "Pretzel", "Radish", "Rooster", "Sandwich", "Satellite", "Saxophone", "Scooter", "Slipper", "Snail", "Sneeze", "Spaghetti", "Submarine", "Teapot", "Tentacle", "Toenail", "Tuba", "UFO", "Unicorn", "Vacuum", "Waffle", "Walrus", "Wizard", "Yeti", "Zeppelin" };
     static const char* third[] = { "Deluxe", "2000", "Attack", "Blues", "Parade", "on Ice", "Boogie", "Express", "Incident", "Jr.", "in Space", "Shuffle", "3000", "Academy", "at Night", "Ballet", "Club", "Crisis", "Dance", "Disaster", "Fever", "for Two", "from Mars", "Funk", "Ghost", "Hotel", "Machine", "Massage", "Mk II", "on Fire", "on Toast", "Party", "Polka", "Republic", "Rodeo", "Scandal", "Therapy", "to Go", "Tornado", "Trouble", "Unplugged", "vs. Cow", "Waltz", "XXL" };
     auto& r = juce::Random::getSystemRandom(); auto pick = [&r] (auto& list) { return juce::String (list[r.nextInt ((int) std::size (list))]); };
-    auto recently = [this] (const juce::String& s) { for (auto& h : history) if (h.name == s) return true; return false; }; // no repeats within the undo history
+    auto recently = [this] (const juce::String& s) { return recentNames.contains (s); };
     juce::String n; do { const auto a = pick (first), b = pick (second); n = a + " " + b; if (a == b) n.clear(); else if (r.nextInt (3) == 0) n << " " << pick (third); } while (n.isEmpty() || n.length() > 26 || n == presetName || presets.indexOf (n, true) >= 0 || presets.indexOf (n, false) >= 0 || recently (n));
-    presetName = n; presetFactory = false;
+    presetName = n; presetFactory = false; recentNames.add (n); if (recentNames.size() > 200) recentNames.remove (0);
 }
 void ZapProcessor::randomize()
 {
-    pushHistory();
     apply (randomizer.generate (currentState(), request), true);
     nameRandomSound();
-    stateChanged.sendChangeMessage();
-}
-void ZapProcessor::undo()
-{
-    if (history.empty()) return;
-    const auto s = history.back(); history.pop_back();
-    applyNorm (s.values);
-    presetName = s.name; presetCategory = s.category; presetFactory = s.factory;
     stateChanged.sendChangeMessage();
 }
 void ZapProcessor::loadPreset (const PresetInfo& info)
@@ -222,34 +231,33 @@ void ZapProcessor::loadPreset (const PresetInfo& info)
     const PresetInfo p = info;
     State s = currentState();
     if (! presets.load (p, s)) return;
-    pushHistory();
     apply (s, true);
     presetName = p.name; presetCategory = p.category; presetFactory = ! p.isUser();
     stateChanged.sendChangeMessage();
 }
 void ZapProcessor::setTarget (int m, int target)
 {
-    auto put = [this] (int i, float n) { auto& p = param (i); if (p.getValue() != n) { p.beginChangeGesture(); p.setValueNotifyingHost (n); p.endChangeGesture(); } };
     put (modParam (m, mCell + target), 0.5f); put (modParam (m, mTarget), toNorm (defOf (modParam (m, mTarget)), (float) target));
 }
 void ZapProcessor::assignTarget (int m, int target, bool add)
 {
-    auto put = [this] (int i, float v) { auto& p = param (i); const float n = toNorm (p.def, v); if (p.getValue() != n) { p.beginChangeGesture(); p.setValueNotifyingHost (n); p.endChangeGesture(); } };
-    const State s = currentState(); auto none = [] (float a) { return std::abs (a) < 0.004f; };
+    const State s = currentState(); auto none = [] (float a) { return std::abs (a) < 0.004f; }; auto set = [this] (int i, float v) { put (i, toNorm (defOf (i), v)); };
+    if (const bool main = (int) s.mod (m, mTarget) == target; ! none (s.mod (m, mCell + target)) || (main && ! none (s.mod (m, mDepth)))) { if (main) set (modParam (m, mDepth), 0); set (modParam (m, mCell + target), 0); return; } // clicked again: let go
     bool idle = none (s.mod (m, mDepth)); for (int t = 0; t < kTargets; ++t) idle = idle && none (s.mod (m, mCell + t));
-    if (! add || idle || (int) s.mod (m, mTarget) == target) { setTarget (m, target); if (none (s.mod (m, mDepth))) put (modParam (m, mDepth), 0.4f); }
-    else if (none (s.mod (m, mCell + target))) put (modParam (m, mCell + target), 0.4f);
+    if (! add || idle || (int) s.mod (m, mTarget) == target) { setTarget (m, target); if (none (s.mod (m, mDepth))) set (modParam (m, mDepth), 0.4f); }
+    else if (none (s.mod (m, mCell + target))) set (modParam (m, mCell + target), 0.4f);
     put (modOnParam (m), 1);
 }
 void ZapProcessor::clearMods()
 {
-    pushHistory(); NormState n = normState();
-    for (int m = 0; m < kMods; ++m) { n[(size_t) modParam (m, mDepth)] = 0.5f; n[(size_t) modRangeParam (m)] = 0; for (int t = 0; t < kTargets; ++t) n[(size_t) modParam (m, mCell + t)] = 0.5f; }
+    NormState n = normState(); for (int m = 0; m < kMods; ++m) emptyMod (n, m);
     applyNorm (n); stateChanged.sendChangeMessage();
 }
+void ZapProcessor::emptyMod (NormState& n, int m) { n[(size_t) modParam (m, mDepth)] = 0.5f; n[(size_t) modRangeParam (m)] = 0; for (int t = 0; t < kTargets; ++t) n[(size_t) modParam (m, mCell + t)] = 0.5f; }
+void ZapProcessor::clearMod (int m) { NormState n = normState(); emptyMod (n, m); applyNorm (n); stateChanged.sendChangeMessage(); }
 void ZapProcessor::randomizeMods()
 {
-    pushHistory(); State s = currentState(); auto& r = juce::Random::getSystemRandom();
+    State s = currentState(); auto& r = juce::Random::getSystemRandom();
     std::vector<int> pool; const int play = (int) s.gl (gPlay); // only what can be heard right now
     for (int t = 0; t < kOwnTargets; ++t)
     {
@@ -287,7 +295,7 @@ bool ZapProcessor::savePreset (const juce::String& name, const juce::String& cat
 void ZapProcessor::getStateInformation (juce::MemoryBlock& block)
 {
     juce::XmlElement xml ("ZAPSTOCK");
-    xml.setAttribute ("version", 3);
+    xml.setAttribute ("version", 4); { juce::ValueTree t ("HOOD"); hood.save (t); for (auto* id : { "hoodMode", "hoodNoise" }) xml.setAttribute (id, t[id].toString()); }
     xml.setAttribute ("preset", presetName); xml.setAttribute ("category", presetCategory); xml.setAttribute ("factory", presetFactory);
     xml.setAttribute ("uiScale", uiScale); xml.setAttribute ("drawer", drawerOpen); xml.setAttribute ("look", look + 1); xml.setAttribute ("bells", bells);
     auto* v = xml.createNewChildElement ("PARAMS");
@@ -313,6 +321,8 @@ void ZapProcessor::setStateInformation (const void* data, int size)
         for (auto* p : params) if (p->def.ext) p->setValueNotifyingHost (p->getDefaultValue());
     if (auto* v = xml->getChildByName ("PARAMS"); v != nullptr && ! v->hasAttribute ("play")) // before 1.5 KEYS chose the channel as well
         if (const int k = juce::roundToInt (3.0 * v->getDoubleAttribute ("keys", 0.0)); k >= 0 && k <= 3) { params[(size_t) glParam (gKeys)]->setValueNotifyingHost (k > 0 ? 1.0f : 0.0f); params[(size_t) glParam (gPlay)]->setValueNotifyingHost (k == 1 ? 0.0f : k == 2 ? 1.0f : 0.5f); }
+    if (xml->getIntAttribute ("version", 1) < 4 && param (glParam (gKeys)).value() > 0.5f) // before 2.7 a second switch took a channel off the keys: now it is simply off
+        if (const int play = (int) param (glParam (gPlay)).value(); play != 1) { param (chParam (play == 0 ? 1 : 0, pMute)).setValueNotifyingHost (1); param (glParam (gPlay)).setValueNotifyingHost (0.5f); }
     if (auto* v = xml->getChildByName ("PARAMS"))
         for (int m = 0; m < kMods; ++m) { auto& p = param (modParam (m, mTarget)); const auto name = v->getStringAttribute (p.paramID + "Name"); if (const int t = targetFromName (name.toStdString()); t >= 0) p.setValueNotifyingHost (toNorm (p.def, (float) t)); else if (name.isNotEmpty()) param (modParam (m, mDepth)).setValueNotifyingHost (0.5f); } // the control it moved is gone
     if (auto* v = xml->getChildByName ("PARAMS"); v != nullptr && xml->getIntAttribute ("version", 1) < 2 && v->getDoubleAttribute ("engine", 1.0) > 0.5)
@@ -333,7 +343,7 @@ void ZapProcessor::setStateInformation (const void* data, int size)
         else { request.amount = a; request.sound = (Sound) juce::jlimit (0, (int) Sound::Count - 1, r->getIntAttribute ("sound")); const int keep = r->getIntAttribute ("keep"); for (int k = 0; k < kKeeps; ++k) request.keep[k] = (keep >> k & 1) != 0; }
         request.channel[0] = r->getBoolAttribute ("ch1", true); request.channel[1] = r->getBoolAttribute ("ch2", true);
     }
-    stateChanged.sendChangeMessage();
+    { juce::ValueTree t ("HOOD"); for (auto* id : { "hoodMode", "hoodNoise" }) if (xml->hasAttribute (id)) t.setProperty (id, xml->getStringAttribute (id), nullptr); hood.load (t); } history.reset(); stateChanged.sendChangeMessage();
 }
 
 juce::AudioProcessorEditor* ZapProcessor::createEditor() { return new ZapEditor (*this); }

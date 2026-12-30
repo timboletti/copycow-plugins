@@ -13,7 +13,7 @@ static float word (juce::Graphics& g, const juce::String& t, float x, float midY
 struct Screen::Browser : juce::Component
 {
     // left screen: categories, right screen: their presets
-    static constexpr int Rows = 10, Cols = 3, CatRows = 9; static constexpr float CatY = 10, CatH = 20, CatW = 134, ListX = Second + 12, ColW = 185, RowH = 18, ListY = 10, BarX = Second + Half - 16;
+    static constexpr int Rows = 10, Cols = 3, CatRows = 9; static constexpr float CatY = 10, CatH = 20, CatW = 134, ListX = Second + 12, ColW = 205, RowH = 18, ListY = 10, BarX = Second + Half - 16;
     Screen& s; juce::StringArray cats; std::vector<int> list; int cat = 0, scroll = 0, hover = -1, hoverCat = -1; Button bRename, bDelete, bRestore, bClose;
     std::function<void (juce::String, juce::String, std::function<void (juce::String)>)> askText;
     explicit Browser (Screen& o) : s (o)
@@ -101,14 +101,37 @@ struct Screen::Bells : juce::Component, juce::SettableTooltipClient
     }
     void mouseDown (const juce::MouseEvent&) override { s.proc.setBells (! s.proc.bells); repaint(); s.repaint(); }
 };
+// ---------------------------------------------------------------- UNDO and REDO: two bent arrows at the right end of the second screen
+struct Screen::Turns : juce::Component, juce::SettableTooltipClient
+{
+    static constexpr int W = 36, H = 24, Gap = 4; Screen& s; int over = -1; bool can[2] {};
+    explicit Turns (Screen& o) : s (o) { setTitle ("Undo and redo"); setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+    void tick() { const bool a = s.proc.history.canUndo(), b = s.proc.history.canRedo(); if (a != can[0] || b != can[1]) { can[0] = a; can[1] = b; repaint(); } }
+    void paint (juce::Graphics& g) override
+    {
+        for (int i = 0; i < 2; ++i) // bright: there is something to take back, pale: nothing at the moment
+        {
+            const juce::Rectangle<float> r ((float) (i * (W + Gap)), 0, W, H); const bool hot = over == i; g.setColour (can[i] ? (hot ? name : bar) : barDark.withAlpha (0.7f)); g.fillRect (r); const auto t = juce::AffineTransform::scale (i ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+            juce::Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+            g.setColour (can[i] ? (hot ? screenBg : curve) : name.withAlpha (0.42f)); g.strokePath (a, juce::PathStrokeType (3.2f), t); g.fillPath (tip, t);
+        }
+    }
+    int at (float x) const { return x < W + Gap / 2 ? 0 : 1; }
+    void point (int i) { if (i == over) return; over = i; repaint(); s.repaint (s.valueArea (1)); }
+    juce::String getTooltip() override { return at ((float) getMouseXYRelative().x) ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; }
+    void mouseMove (const juce::MouseEvent& e) override { point (at (e.position.x)); } void mouseExit (const juce::MouseEvent&) override { point (-1); }
+    void mouseDown (const juce::MouseEvent& e) override { if (at (e.position.x)) s.proc.redo(); else s.proc.undo(); tick(); }
+};
 // ---------------------------------------------------------------- screen
 Screen::Screen (UiContext& c, std::function<void (juce::String, juce::String, std::function<void (juce::String)>)> askText) : ctx (c), proc (c.proc)
 {
     setBounds (X, Y, Width, Height);
     add (bPrev, "<", { 122, 8, 26, 22 }, "Previous preset.", [this] { stepPreset (-1); });
-    add (bPreset, "", { 151, 8, 212, 22 }, "Open the preset browser.", [this] { showBrowser (true); });
-    add (bNext, ">", { 366, 8, 26, 22 }, "Next preset.", [this] { stepPreset (1); });
+    add (bPreset, "", { 184, 8, 204, 22 }, "Open the preset browser.", [this] { showBrowser (true); });
+    add (bNext, ">", { 151, 8, 26, 22 }, "Next preset.", [this] { stepPreset (1); });
     bells = std::make_unique<Bells> (*this); addAndMakeVisible (*bells); bells->setBounds (Second + 122, 8, 76, 22);
+    for (int c = 0; c < 2; ++c) { addAndMakeVisible (bars[c]); bars[c].setBounds (c * Second + Half - 12 - LevelBars::W, WaveY, LevelBars::W, LevelBars::H); }
+    turns = std::make_unique<Turns> (*this); addAndMakeVisible (*turns); turns->setBounds (Second + Half - 12 - 2 * Turns::W - Turns::Gap, 7, 2 * Turns::W + Turns::Gap, Turns::H);
     struct Line { int g; const char* l; }; const Line lines[2][4] = { { { gKeys, "KEYS" }, { gBend, "WHEEL" }, { gMidiCh, "MIDI CH" }, { gVoices, "VOICES" } }, { { gNote1, "CH 1 NOTE" }, { gNote2, "CH 2 NOTE" }, { gNoteBoth, "BOTH NOTE" }, { gESrc, "MODE E" } } };
     for (int s = 0; s < 2; ++s) // setup fields along the bottom
     {
@@ -134,6 +157,7 @@ void Screen::sync()
 void Screen::touch (int i) { const int c = channelOf (i) == 1 ? 1 : 0; touched[c] = i; repaint (valueArea (c)); }
 void Screen::tick (const State& s)
 {
+    turns->tick();
     if (first || ! std::equal (s.v, s.v + kModFirst, shown.v)) { shown = s; first = false; waveDirty = true; repaint(); }
     const auto now = juce::Time::getMillisecondCounter();
     if (waveDirty && now - lastWave > 90) { lastWave = now; waveDirty = false; updateWaves (s); repaint (0, WaveY - 2, Width, BellH + 4); }
@@ -153,7 +177,7 @@ void Screen::updateWaves (const State& st) // the picture of a full hit, rendere
         for (int i = 0; i < total; ++i) { const int a0 = at (i), b0 = juce::jmax (a0 + 1, at (i + 1)); float lo = L[(size_t) a0], hi = lo; for (int k = a0; k < juce::jmin (n, b0 + 1); ++k) { lo = juce::jmin (lo, L[(size_t) k]); hi = juce::jmax (hi, L[(size_t) k]); } wave[c][(size_t) i] = { lo / peak, hi / peak }; }
     }
 }
-void Screen::hit (int c) { bellFrom[c] = bellPose (c).angle; rungAt[c] = juce::Time::getMillisecondCounterHiRes(); hitAt[c] = juce::Time::getMillisecondCounterHiRes(); startTimerHz (60); }
+void Screen::hit (int c) { bellFrom[c] = bellPose (c).angle; rungAt[c] = juce::Time::getMillisecondCounterHiRes(); hitAt[c] = juce::Time::getMillisecondCounterHiRes(); startTimerHz (40); }
 float Screen::playPosition (int c) const
 {
     if (hitAt[c] < 0) return -1;
@@ -174,14 +198,19 @@ BellPose Screen::bellPose (int c) const
 }
 void Screen::timerCallback()
 {
-    bool any = false; for (int c = 0; c < 2; ++c) { if (playPosition (c) < 0) hitAt[c] = -1; else any = true; if (rungAt[c] >= 0 && juce::Time::getMillisecondCounterHiRes() - rungAt[c] < bellTime (c) * 1000.0) any = true; }
+    bool any = false;
+    for (int c = 0; c < 2; ++c) // only what moves is drawn again
+    {
+        bool moves = hitAt[c] >= 0; if (playPosition (c) < 0) hitAt[c] = -1;
+        if (rungAt[c] >= 0) { moves = true; if (juce::Time::getMillisecondCounterHiRes() - rungAt[c] >= bellTime (c) * 1000.0) rungAt[c] = -1; }
+        any |= moves; if (moves && ! browser->isVisible()) repaint (c * Second, WaveY - 2, BellX + BellW + 2, BellH + 4);
+    }
     if (! any) stopTimer();
-    if (! browser->isVisible()) repaint (0, WaveY - 2, Width, BellH + 4);
 }
 void Screen::typeValue (int index)
 {
     typing = std::make_unique<juce::TextEditor>(); addAndMakeVisible (*typing); typing->toFront (true); touch (index); auto& p = proc.param (index);
-    typing->setFont (screenFont (20)); typing->setBounds ((channelOf (index) == 1 ? Second : 0) + BellX, 7, BellW, 24); typing->setText (p.getCurrentValueAsText(), false); typing->selectAll(); typing->grabKeyboardFocus();
+    typing->setFont (screenFont (20)); typing->setBounds (channelOf (index) == 1 ? Second + 398 : BellX, 7, BellW, 24); typing->setText (p.getCurrentValueAsText(), false); typing->selectAll(); typing->grabKeyboardFocus();
     auto close = [this] { juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<Screen> (this)] { if (safe != nullptr) { safe->typing.reset(); safe->repaint(); } }); };
     typing->onReturnKey = [this, index, close] { auto& q = proc.param (index); q.beginChangeGesture(); q.setValueNotifyingHost (q.getValueForText (typing->getText())); q.endChangeGesture(); close(); };
     typing->onEscapeKey = close; typing->onFocusLost = close;
@@ -196,7 +225,7 @@ void Screen::paint (juce::Graphics& g)
         { // the control under the hand
             const auto& p = proc.param (touched[c]); const bool onOff = touched[c] < 2 * NumP && touched[c] % NumP == pMute;
             const auto v = onOff ? juce::String (p.value() > 0.5f ? "OFF" : "ON") : p.getCurrentValueAsText().replace ("  ", " ").toUpperCase().replace (" HZ", " Hz").replace (" KHZ", " kHz").replace (" MS", " ms").replace (" DB", " dB").replace (" ST", " st").replace (" OCT", " oct"), n = juce::String (onOff ? "CHANNEL" : p.def.label);
-            const auto f = screenFont (22); const float wv = textWidth (f, v); word (g, v, Half - 13 - wv, 19, 22, curve); if (const float wn = textWidth (f, n); wn + wv + 8 < 180) word (g, n, Half - 21 - wv - wn, 19, 22, theme::name);
+            const auto f = screenFont (22); const float right = Half - (c ? 106.0f : 13.0f); if (c && turns->over >= 0) word (g, turns->over ? "REDO" : "UNDO", right, 19, 22, curve, juce::Justification::centredRight); else { const float wv = textWidth (f, v); word (g, v, right - wv, 19, 22, curve); if (const float wn = textWidth (f, n); wn + wv + 8 < 180) word (g, n, right - 8 - wv - wn, 19, 22, theme::name); }
         }
         // waveform
         const float x0 = WaveX, y0 = WaveY, w0 = WaveW, h0 = WaveH, mid = y0 + h0 / 2, amp = 46;
@@ -234,6 +263,6 @@ void Screen::paintOverChildren (juce::Graphics& g)
     for (int c = 0; c < 2; ++c)
     {
         g.setColour (juce::Colours::black.withAlpha (0.32f)); for (int y = 0; y < Height; y += 3) g.fillRect ((float) (c * Second), (float) y, (float) Half, 1.0f);
-        juce::ColourGradient sheen (juce::Colours::white.withAlpha (0.055f), (float) (c * Second), 0, juce::Colours::white.withAlpha (0.0f), (float) (c * Second) + Half * 0.55f, (float) Height, false); g.setGradientFill (sheen); g.fillRect (c * Second, 0, Half, Height);
+        juce::ColourGradient sheen (juce::Colours::white.withAlpha (0.055f), (float) (c * Second), 0, juce::Colours::white.withAlpha (0.0f), (float) (c * Second) + Half * 0.55f, (float) Height, false); g.setGradientFill (sheen); g.fillRect (c * Second, 0, 474, Height); // further right it is clear
     }
 }
