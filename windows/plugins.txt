@@ -27,3 +27,4 @@ milky-way clang
 graze msvc
 nose-ring zig
 hay-wire msvc
+pitch-fork msvc

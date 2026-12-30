@@ -61,7 +61,7 @@ Von Tim am 30.12.2026 gewuenscht. Bei MAP war schlecht zu sehen, was schon zugew
 Nichts neu rendern, alles im Code gezeichnet. Kein Mockup noetig. Vorlage: MOOCHLA 1.4.0, `moochla/Source/CowUi.cpp`: `MapLayer`,
 `Mini::paint`, `Panel::paintNormal`, `clearAt`, `assign`, `clearSlot`, dazu `clearMod` in `Processor.cpp`.
 
-Offen: lactic-acid, mooseq, mouh-saic, pitch-fork
+Offen: lactic-acid, mooseq, mouh-saic
 
 ## COW-Schalter ohne geoeffnetes Fenster (Fehler, gefunden bei DEJA-MOO 1.3.0)
 
@@ -79,7 +79,7 @@ nichts nachbauen und nicht je Plugin aendern. Standard ist CLEAN mit NOISE 0, al
 Kein Mockup noetig, sie sieht ueberall gleich aus. Reine MIDI-Plugins brauchen sie nicht.
 Einbau, auch wo das Leiern hingehoert: Kit-Datei `PLATINE.md`. Vorlage: HERD-AGAIN 1.10.0.
 
-Offen: lactic-acid, mooseq, mouh-saic, pitch-fork
+Offen: lactic-acid, mooseq, mouh-saic
 
 ## Sanfter Tiefschnitt hinter der Platine
 
@@ -91,7 +91,7 @@ Er laeuft nur mit, wenn die Platine etwas tut, und blendet weich ein. CLEAN mit 
 `hoodsound.h` nicht aendern. Vorlage: `LowCut` in `hay-hat/Source/Processor.h` und `Processor.cpp`, dazu der Test "kommt kein Bass raus".
 Plugins, die die Platine noch bekommen, bauen ihn gleich mit ein.
 
-Offen: lactic-acid, moo-wer, mooseq, mouh-saic, pitch-fork
+Offen: lactic-acid, moo-wer, mooseq, mouh-saic
 
 ## CPU pruefen, dann vielleicht SKIM, WHOLE, CREAM
 
@@ -103,7 +103,7 @@ Ein kleines Wort im Display, im Code gezeichnet, **nichts neu rendern**. Vor dem
 Ein paar Vergleichsklaenge gehoeren hier dazu, aber nicht alle Presets. Zahlen in die README des Plugins, dann hier austragen,
 auch wenn nichts zu tun war. Kit-Datei `QUALITAET.md`.
 
-Offen: lactic-acid, mooseq, mouh-saic, pitch-fork
+Offen: lactic-acid, mooseq, mouh-saic
 
 ## Preset-Pfeile direkt nebeneinander
 
@@ -114,7 +114,7 @@ Vorlage: `header` und `headAt` in `tri-moo/Source/CowUi.h`. Kit-Datei `BEDIENUNG
 Bei rumi-nate und mouh-saic springt der Pfeil wirklich, die zuerst. Bei den anderen steht er fest,
 aber der Name steht dazwischen.
 
-Offen: moo-wer, mouh-saic, pitch-fork
+Offen: moo-wer, mouh-saic
 
 ## Rueckgaengig und Wiederholen
 
@@ -123,8 +123,9 @@ Zwei kleine gebogene Pfeile im Display, im Code gezeichnet. Ein Preset oder ein 
 Patchkabel muessen mit zurueck. Gibt es schon ein UNDO, nur pruefen, ob es alles abdeckt. Vor dem Einbau Tim ein Bild zeigen.
 **Stelle: siehe naechster Abschnitt, ganz rechts oben.**
 Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.1.
+pitch-fork behaelt sein UNDO und REDO, wie es ist: "reicht mir hier so" (Tim, 30.12.2026). Es nimmt nur die Kurve zurueck.
 
-Offen: lactic-acid, mooseq, mouh-saic, pitch-fork
+Offen: lactic-acid, mooseq, mouh-saic
 
 ## UNDO und REDO ganz rechts, weg von den Presets
 
@@ -156,7 +157,7 @@ Offen: herd-again, moo-wer, moochla, mouhve-over, pump-house
 Regler anklicken, dann Pfeil hoch und runter, mit Shift feiner. Baustein `arrowkeys.h`, Kit-Datei `BEDIENUNG.md`.
 Der gewaehlte Regler leuchtet rot. Von Tim am 30.12.2026 freigegeben. Vorlage: HERD-AGAIN 1.11.1.
 
-Offen: lactic-acid, mooseq, mouh-saic, pitch-fork
+Offen: lactic-acid, mooseq, mouh-saic
 
 ## Audio Unit fehlt oder wird nicht streng geprueft
 
