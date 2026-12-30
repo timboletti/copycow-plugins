@@ -60,7 +60,7 @@ jobs:
       - name: Mit pluginval pruefen
         run: |
           curl -fsSL -o D:/pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
-          unzip -qo D:/pv.zip -d D:/pv
+          7z x -y -oD:/pv D:/pv.zip >/dev/null
           for f in D:/vst3/*.vst3; do
             echo "== $f"; D:/pv/pluginval.exe --strictness-level 5 --timeout-ms 300000 --validate-in-process --validate "$(cygpath -w "$f")"
           done
@@ -80,12 +80,9 @@ jobs:
         run: |
           gh release view windows-test >/dev/null 2>&1 || gh release create windows-test --prerelease --latest=false --title "Windows test versions" --notes "..." || true
           for f in D:/fertig/*.exe; do
-            N=$(basename "$f" " $V Windows Installer.exe"); N=${N// /.}
             gh release upload windows-test "$f" --clobber
-            gh release view windows-test --json assets --jq '.assets[].name' | tr -d '\r' | while read -r a; do
-              case "$a" in "$N".[0-9]*) echo "$a";; esac; done | sort -V | head -n -4 | while read -r a; do gh release delete-asset windows-test "$a" -y; done   # die letzten vier bleiben
           done
-  seite:
+  seite:                 # Alte Dateien raeumt werkzeug/abgleich.py weg, es weiss, was die Homepage noch verlinkt
     needs: bauen
     if: always() && needs.bauen.result != 'skipped'
     runs-on: ubuntu-latest

@@ -2,6 +2,7 @@
 
 Ein Ordner je Effekt. **Gebaut wird nur auf Tims Mac, nicht mehr bei GitHub** (Tim, 28.12.2026). GitHub hebt Quellcode
 und fertige Installer (**Releases**) auf und haelt die Homepage aktuell.
+Ausnahme seit 30.12.2026: Die **Windows-Fassungen** baut GitHub, siehe `windows/README.md`.
 
 Neuer Effekt: Ordner anlegen, darin `scripts/build_mac.sh`. Mit `--no-install` muss es
 bauen, testen und nach `dist/` schreiben: `CC <NAME> <VERSION> Installer.pkg`.

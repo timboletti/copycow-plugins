@@ -237,6 +237,26 @@ def zweige(seite, D):
         print(f'{z} uebernommen')
     return halt
 
+def windows(seite):
+    """Windows-Knopf auf der Homepage: die neueste Windows-Fassung, die nicht weiter ist als die Mac-Fassung dort. Baut windows.yml."""
+    import json
+    liste = {z.split()[0]: z.split()[1:] for z in open(f'{REPO}/windows/plugins.txt') if z.strip() and z[0] != '#'}
+    r = subprocess.run(['gh', 'api', f"repos/{os.environ.get('GH_REPO', 'timboletti/copycow-plugins')}/releases/tags/windows-test"], capture_output=True, text=True)
+    if r.returncode: return
+    da = {}
+    for a in json.loads(r.stdout)['assets']:
+        m = re.match(r'CC\.(.+?)\.(\d[\d.]*)\.Windows', a['name'])
+        if m: da.setdefault(m[1].lower(), {})[m[2]] = a
+    d = f'{seite}/js/downloads.js'; s = HP.lies(d); S = HP.stand(seite)
+    for p, w in liste.items():
+        passt = sorted((v for v in da.get(p, {}) if n(v) <= n(S.get(p, '0'))), key=n)
+        if not passt: continue
+        v = passt[-1]; beta = '' if 'geprueft' in w else ', winbeta: 1'
+        s = re.sub(rf"('{p}': \{{ version: '[^']*', datei: '[^']*')[^}}]*\}}", lambda m: f"{m[1]}, win: '{v}', windatei: '{da[p][v]['browser_download_url']}'{beta} }}", s)
+        for alt in passt[:-1]: subprocess.run(['gh', 'api', '-X', 'DELETE', da[p][alt]['url'].split('github.com/')[1]], capture_output=True)   # aelter als die auf der Homepage
+        if v != S[p]: warne(f'{p}: Windows ist noch bei {v}, Mac bei {S[p]}')
+    HP.schreib(d, s)
+
 def lauf(seite):
     D = drive(seite); halt = zweige(seite, D); S = HP.stand(seite)
     for p in plugins():
@@ -252,6 +272,7 @@ def lauf(seite):
         elif n(v) < n(S[p]): warne(f'{p}: Homepage nennt {S[p]}, im Drive liegt nur {v}')
         q = quelle(p)
         if q and n(q) > n(D[p][0]): warne(f'{p}: neu ist {q}, im Drive liegt noch {D[p][0]}')
+    windows(seite)
     HP.uebersicht(seite); HP.frisch(seite); HP.lampe(seite)
     S = HP.stand(seite)
     z = ['| Plugin | Quellcode | Drive | Homepage |', '|---|---|---|---|'] + [f'| {p} | {quelle(p) or "?"} | {D[p][0] if p in D else "-"} | {S.get(p, "-")} |' for p in plugins()]
