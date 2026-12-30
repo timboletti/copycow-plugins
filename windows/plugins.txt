@@ -18,3 +18,4 @@ filter-farm msvc
 cow-lapse msvc
 cow-rus msvc
 mouh-saic clang
+pan-cow msvc
