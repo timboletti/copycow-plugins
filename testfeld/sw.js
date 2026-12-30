@@ -1,5 +1,5 @@
 // Mit Netz immer der neueste Stand, ohne Netz der zuletzt geladene
-const C='tf1',GRUND=['./','app.webmanifest','icon-192.png','icon-180.png'];
+const C='tf2',GRUND=['./','app.webmanifest','icon-192.png','icon-180.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(GRUND)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('tf')&&x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET')return;
