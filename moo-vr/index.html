@@ -252,7 +252,9 @@ if(old1)renderer.xr.setFramebufferScaleFactor(.9);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,.05,400);camera.position.set(0,EYE,0);scene.add(camera);
 const at=(az,el,r)=>new V3(Math.sin(az)*Math.cos(el)*r,EYE+Math.sin(el)*r,-Math.cos(az)*Math.cos(el)*r);
 const U=()=>({value:new V3()}),put=(u,c)=>u.value.set(c[0]/255,c[1]/255,c[2]/255);
-const uT={value:0},uInk=U(),uTone=U(),uWind={value:.3};
+const uT={value:0},uInk=U(),uTone=U(),uWind={value:.3},uTone2=U(),uC3=U(),uTrip={value:0},uBr={value:0},uWa={value:new THREE.Vector4(99,99,99,99)},uWs={value:new THREE.Vector4(99,99,99,99)};
+const WAVE=`float wv(float d,vec4 a,float s,float w){vec4 q=(vec4(d)-a*s)/w;vec4 e=exp(-q*q)*exp(-a*.75);return e.x+e.y+e.z+e.w;}`;
+const wave=(u,g)=>{const a=u.value;a.set(g||.0,a.x,a.y,a.z)};let trip=1,lastWave=0;const TRIPS=['calm','flowing','far out'],TRIPV=[.0,1,1.7];
 const mat=(vs,fs,un={},o={})=>new THREE.ShaderMaterial({vertexShader:vs,fragmentShader:'precision mediump float;\n'+fs,uniforms:un,...o});
 const MV='gl_Position=projectionMatrix*modelViewMatrix*';
 const add=(g,m,ord=0,par=scene)=>{const o=new THREE.Mesh(g,m);o.renderOrder=ord;o.frustumCulled=false;par.add(o);return o};
@@ -261,7 +263,12 @@ const geoOf=o=>{const g=new THREE.BufferGeometry();for(const k in o)g.setAttribu
 /* sky, with a dither so the gradient does not band */
 const uA=U(),uB=U();
 add(new THREE.SphereGeometry(200,32,20),mat(`varying vec3 p;void main(){p=position;${MV}vec4(position,1.);}`,
- `uniform vec3 a,b;varying vec3 p;void main(){float h=max(0.,normalize(p).y);vec3 c=mix(b,a,pow(h,.62));c+=(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/200.;gl_FragColor=vec4(c,1.);}`,{a:uA,b:uB},{side:THREE.BackSide,depthWrite:false}),-10).position.y=EYE;
+ `precision highp float;uniform vec3 a,b,c3,tone,moon;uniform float t,trip,br;uniform vec4 wa;varying vec3 p;${WAVE}void main(){vec3 n=normalize(p);float h=max(0.,n.y);vec3 c=mix(b,a,pow(h,.62));
+ if(trip>.01){float ang=acos(clamp(dot(n,moon),-1.,1.)),w=wv(ang,wa,.62,.1),up=smoothstep(.03,.3,h),off=smoothstep(.24,.55,ang);
+  vec3 q=n*2.3;q+=.6*sin(q.yzx*1.7+t*vec3(.16,.21,.13));q+=.45*sin(q.zxy*2.4-t*vec3(.23,.15,.19));q+=w*.25;
+  float f=.5+.5*sin(q.x*1.7+q.y*2.1+t*.2),g=.5+.5*sin(q.z*2.3-q.x*1.3+t*.16);
+  c=mix(c,c3,min(.85,smoothstep(.42,.95,f)*(.4+.25*br)*trip)*up);c=mix(c,tone,min(.8,smoothstep(.62,1.,g)*(.34+.22*br)*trip)*up*off);c=mix(c,a*.5,smoothstep(.75,1.,1.-f)*.5*up);
+  c=mix(c,tone,min(.6,w*.3*trip)*up);}c+=(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/200.;gl_FragColor=vec4(c,1.);}`,{a:uA,b:uB,c3:uC3,tone:uTone2,moon:{value:at(0,.43,1).setY(Math.sin(.43)).normalize()},t:uT,trip:uTrip,br:uBr,wa:uWa},{side:THREE.BackSide,depthWrite:false}),-10).position.y=EYE;
 /* stars */
 const uStar={value:1};{const r=rng(7),p=[],s=[];for(let i=0;i<420;i++){const v=at(r()*TAU,Math.asin(.06+r()*.94),180);p.push(v.x,v.y,v.z);s.push(r())}
  const o=new THREE.Points(geoOf({position:[p,3],s:[s,1]}),mat(`attribute float s;uniform float t,px;varying float a;void main(){a=(.35+.65*s*s)*(.75+.25*sin(t*(.5+s*2.)+s*40.));gl_PointSize=px*(1.4+2.6*s*s*s);${MV}vec4(position,1.);}`,
@@ -283,9 +290,9 @@ function hideBall(){const W=192,H=96,r=rng(hash(S.cell+'hide'+shuffle)),pts=[],r
   for(const q of pts){if(Math.hypot(a-q.c[0],b-q.c[1],c-q.c[2])>q.R*2.4)continue;let z=0;for(const l of q.l)z+=Math.exp(-((a-l[0])**2+(b-l[1])**2+(c-l[2])**2)/(l[3]*l[3]))*.95;if(z>m)m=z}
   D[(y*W+x)*4]=255*clamp(m*.5);D[(y*W+x)*4+3]=255}
  const t=new THREE.DataTexture(D,W,H);t.magFilter=t.minFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;return t}
-const mU={A:{value:null},B:{value:null},k:{value:1},tone:uTone,dark:U()};
-const moon=add(new THREE.SphereGeometry(MR,56,36),mat(`varying vec2 u;void main(){u=uv;${MV}vec4(position,1.);}`,
- `uniform sampler2D A,B;uniform float k;uniform vec3 tone,dark;varying vec2 u;void main(){float f=mix(texture2D(A,u).r,texture2D(B,u).r,k),w=max(fwidth(f),.002);gl_FragColor=vec4(mix(tone,dark,smoothstep(.25-w,.25+w,f)),1.);}`,mU),-6);moon.position.copy(moonAt);
+const mU={A:{value:null},B:{value:null},k:{value:1},tone:uTone,dark:U(),t:uT,trip:uTrip,tone2:uTone2,br:uBr};
+const moon=add(new THREE.SphereGeometry(MR,56,36),mat(`varying vec2 v;void main(){v=uv;${MV}vec4(position,1.);}`,
+ `precision highp float;uniform sampler2D A,B;uniform float k,t,trip,br;uniform vec3 tone,tone2,dark;varying vec2 v;void main(){float P=6.2831853;vec2 u=v+trip*(.6+.6*br)*vec2(.012*sin(v.y*14.+t*.7)+.006*sin(v.y*31.-t*1.1),.016*sin(v.x*P*3.+t*.6)+.008*sin(v.x*P*7.-t*.9));float z=.5+.5*sin(v.y*11.+1.6*sin(v.x*P*2.+t*.35)-t*.5);float f=mix(texture2D(A,u).r,texture2D(B,u).r,k),w=max(fwidth(f),.002);gl_FragColor=vec4(mix(mix(tone,tone2,min(.8,z*z*.5*trip)),dark,smoothstep(.25-w,.25+w,f)),1.);}`,mU),-6);moon.position.copy(moonAt);
 const reskin=()=>{const o=mU.A.value;mU.A.value=mU.B.value;mU.B.value=hideBall();if(o&&o!==mU.A.value)o.dispose();if(!mU.A.value)mU.A.value=mU.B.value;mU.k.value=0};
 
 /* the band of letters round the moon */
@@ -300,13 +307,13 @@ function lettering(){tg.clearRect(0,0,3072,72);tg.font='50px Tim, cursive';tg.te
 document.fonts?.load('50px Tim').then(()=>band='');
 
 /* three ranges, one per instrument, each a paper cut standing round you. Peaks: [direction, height, slope left, slope right, swing] */
-const RING={arp:{r:31,f:1.6,a:8.2,n:9,ps:.03,k:95,c:4.5},drone:{r:19,f:.8,a:4.1,n:6,ps:.017,k:7,c:1.1},sub:{r:11.5,f:.8,a:2.35,n:5,ps:.009,k:22,c:2.2}};
+const RING={arp:{r:31,w:2.3,f:1.6,a:8.2,n:9,ps:.03,k:95,c:4.5},drone:{r:19,w:4.2,f:.8,a:4.1,n:6,ps:.017,k:7,c:1.1},sub:{r:11.5,w:7,f:.8,a:2.35,n:5,ps:.009,k:22,c:2.2}};
 const FRONT={arp:[[-.62,.72,.3,.2],[-.2,1,.2,.32],[.36,.78,.3,.22]],drone:[[.95,1,.6,.5],[.12,.4,.24,.27]],sub:[[-.85,1,.5,.75],[.4,.36,.32,.36]]};
 const range={},hillO={};
-for(const n in RING){const q=RING[n];range[n]={p:0,v:0,h:0,hot:0};const p=[];const N=300;for(let i=0;i<N;i++){const a=i/N*TAU-Math.PI,b=(i+1)/N*TAU-Math.PI;p.push(a,1,0,a,0,0,b,1,0,b,1,0,a,0,0,b,0,0)}
- const P=Array.from({length:q.n},()=>new THREE.Vector4()),Q=new Float32Array(q.n);q.u={P:{value:P},Q:{value:Q},a:{value:q.a},p:{value:0},col:U()};
- hillO[n]=add(geoOf({position:[p,3]}),mat(`uniform vec4 P[${q.n}];uniform float Q[${q.n}];uniform float a,p;void main(){float z=${(q.f**3).toFixed(3)};for(int i=0;i<${q.n};i++){float d=position.x-P[i].x-p*.006*Q[i];d=mod(d+3.14159265,6.2831853)-3.14159265;float w=d<0.?P[i].z:P[i].w;float q=max(0.,a*P[i].y+p*Q[i])*exp(-(d*d)/(w*w));z+=q*q*q;}
-  float h=position.y>.5?pow(z,.33333):-.5;${MV}vec4(sin(position.x)*${q.r.toFixed(1)},h,-cos(position.x)*${q.r.toFixed(1)},1.);}`,`uniform vec3 col;void main(){gl_FragColor=vec4(col,1.);}`,q.u,{side:THREE.DoubleSide}),-3)}
+for(const n in RING){const q=RING[n];range[n]={p:0,v:0,h:0,hot:0,e:0};const p=[];const N=300;for(let i=0;i<N;i++){const a=i/N*TAU-Math.PI,b=(i+1)/N*TAU-Math.PI;p.push(a,1,0,a,0,0,b,1,0,b,1,0,a,0,0,b,0,0)}
+ const P=Array.from({length:q.n},()=>new THREE.Vector4()),Q=new Float32Array(q.n);q.u={P:{value:P},Q:{value:Q},a:{value:q.a},p:{value:0},col:U(),c2:U(),e:{value:0},t:uT,trip:uTrip};
+ hillO[n]=add(geoOf({position:[p,3]}),mat(`varying vec2 g;uniform vec4 P[${q.n}];uniform float Q[${q.n}];uniform float a,p;void main(){float z=${(q.f**3).toFixed(3)};for(int i=0;i<${q.n};i++){float d=position.x-P[i].x-p*.006*Q[i];d=mod(d+3.14159265,6.2831853)-3.14159265;float w=d<0.?P[i].z:P[i].w;float q=max(0.,a*P[i].y+p*Q[i])*exp(-(d*d)/(w*w));z+=q*q*q;}
+  float top=pow(z,.33333),h=position.y>.5?top:-.5;g=vec2(position.x,top-h);${MV}vec4(sin(position.x)*${q.r.toFixed(1)},h,-cos(position.x)*${q.r.toFixed(1)},1.);}`,`precision highp float;uniform vec3 col,c2;uniform float e,t,trip;varying vec2 g;void main(){float a=g.x,d=g.y*${q.w.toFixed(2)},s=d+trip*(.55*sin(a*3.+t*.45)+.35*sin(a*7.-t*.6+d*.6))-t*.55,b=sin(s),w=max(fwidth(s),.01),k=smoothstep(-w,w,b-.1)*smoothstep(.5,1.4,d);gl_FragColor=vec4(mix(col,c2,min(.95,k*trip*(.3+.6*e))),1.);}`,q.u,{side:THREE.DoubleSide}),-3)}
 let lands=null,goal=null;
 function reshape(){const o={};for(const n in RING){const r=rng(hash(S.cell+'land'+shuffle+n+vary[n])),f=FRONT[n],L=f.map(([u,h,a,b])=>[u+(r()-.5)*.2,h*(.78+r()*.34),a*(.75+r()*.5),b*(.75+r()*.5),.6+r()*.8]),m=RING[n].n-f.length;
   for(let i=0;i<m;i++)L.push([1.25+(i+.5+(r()-.5)*.6)/m*(TAU-2.5),.35+r()*.65,.2+r()*.34,.2+r()*.34,.6+r()*.8]);o[n]=L}goal=o;lands??=JSON.parse(JSON.stringify(o))}
@@ -314,10 +321,10 @@ function hillAt(n,az){const{p}=range[n],a=RING[n].u.a.value,ps=p*RING[n].ps;let 
 const push=(n,f)=>{if(mix[n].on&&!still)range[n].v+=f*Math.sqrt(mix[n].vol)};
 
 /* ground and grass */
-const uLand=U(),uGr=U();{const g=new THREE.CircleGeometry(190,48);g.rotateX(-Math.PI/2);add(g,mat(`void main(){${MV}vec4(position,1.);}`,`uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}`,{c:uLand}),-7);
+const uLand=U(),uGr=U();{const g=new THREE.CircleGeometry(190,48);g.rotateX(-Math.PI/2);add(g,mat(`varying vec3 q;void main(){q=position;${MV}vec4(position,1.);}`,`precision highp float;uniform vec3 c,c2;uniform vec4 ws;uniform float trip,t;varying vec3 q;${WAVE}void main(){float d=length(q.xz),a=atan(q.x,q.z);d+=.25*sin(a*5.+t*.5);gl_FragColor=vec4(mix(c,c2,min(.75,wv(d,ws,3.4,.75)*.6*trip)),1.);}`,{c:uLand,c2:uTone,ws:uWs,trip:uTrip,t:uT}),-7);
  const r=rng(21),p=[],k=[];for(let i=0;i<260;i++){const a=r()*TAU,d=1.5+r()**.8*9;for(let j=0;j<4;j++){const x=Math.sin(a)*d+(r()-.5)*.24,z=-Math.cos(a)*d+(r()-.5)*.24,h=.1+r()*.2,w=.013+r()*.012,t=r()*TAU,lx=(r()-.5)*.16,lz=(r()-.5)*.16;
    p.push(x-Math.cos(t)*w,0,z-Math.sin(t)*w,x+Math.cos(t)*w,0,z+Math.sin(t)*w,x+lx,h,z+lz);k.push(0,0,1)}}
- add(geoOf({position:[p,3],k:[k,1]}),mat(`attribute float k;uniform float t,w;varying float v;void main(){v=k;vec3 q=position;q.x+=k*(.015+.09*w)*sin(t*(1.2+w*2.)+q.x*1.7+q.z);q.z+=k*.03*sin(t*.9+q.x*2.);${MV}vec4(q,1.);}`,`uniform vec3 c,g;varying float v;void main(){gl_FragColor=vec4(mix(c,g,.25+.75*v),1.);}`,{t:uT,w:uWind,c:uLand,g:uGr},{side:THREE.DoubleSide}),-2)}
+ add(geoOf({position:[p,3],k:[k,1]}),mat(`attribute float k;uniform float t,w,trip;uniform vec4 ws;varying float v,l;${WAVE}void main(){v=k;l=min(1.,wv(length(position.xz),ws,3.4,.8)*trip);vec3 q=position;q.x+=k*(.015+.09*w)*sin(t*(1.2+w*2.)+q.x*1.7+q.z);q.z+=k*.03*sin(t*.9+q.x*2.);${MV}vec4(q,1.);}`,`uniform vec3 c,g,c2;varying float v,l;void main(){gl_FragColor=vec4(mix(mix(c,g,.25+.75*v),c2,l*(.4+.6*v)),1.);}`,{ws:uWs,trip:uTrip,c2:uTone2,t:uT,w:uWind,c:uLand,g:uGr},{side:THREE.DoubleSide}),-2)}
 
 /* title, standing in the meadow until the music has begun */
 const uTi={value:1};const title=(()=>{const c=document.createElement('canvas');c.width=2048;c.height=430;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.anisotropy=4;const paint=()=>{g.clearRect(0,0,2048,430);g.fillStyle='#fff';g.save();g.scale(2048/6224,2048/6224);g.translate(0,743);g.fill(new Path2D(document.querySelector('#title path').getAttribute('d')));g.restore();g.font='150px Tim, cursive';g.textAlign='center';g.textBaseline='middle';const s='MUSIC FROM YOUR PASTURE',w=g.measureText(s).width;g.save();g.translate(1024,345);g.scale(2000/w,1);g.fillText(s,0,0);g.restore();t.needsUpdate=true};paint();document.fonts?.load('150px Tim').then(paint);
@@ -406,12 +413,13 @@ function handle(h,dt){if(!h.on){h.dot.visible=false;return 0}const was=h.hit;aim
  _a.copy(_o).sub(h.last).divideScalar(Math.max(dt,.005));h.last.copy(_o);const sp=_a.length(),now=performance.now();if(sp>.9&&sp<12&&h.vel.dot(_a)<0&&now-(h.hits.at(-1)||0)>60)h.hits.push(now);if(sp>.5)h.vel.copy(_a);h.hits=h.hits.filter(t=>now-t<900);h.bell.rotation.x=lerp(h.bell.rotation.x,clamp(_a.z*.5+_a.y*.3,-1,1),.2);
  if(h.hits.length>=4&&now-h.t0>1800){h.t0=now;h.hits=[];buzz(h,.8,90);shaken()}
  const g=h.src?.gamepad;if(g){const x=g.axes[2]||0,y=g.axes[3]||0,L=h.latch;if(Math.abs(x)>.75&&Math.abs(y)<.5){if(!L.x){L.x=1;setPal(pal+(x>0?1:-1));buzz(h,.3,20)}}else if(Math.abs(x)<.4)L.x=0;if(Math.abs(y)>.35&&Math.abs(x)<.5)louder(h.hit,-y*dt*.6);
-  for(const[b,f]of[[4,()=>playing?stop():start()],[5,()=>tell(Math.round(1/fps)+' frames')]]){const d=g.buttons[b]?.pressed;if(d&&!L[b])f();L[b]=d}}
+  for(const[b,f]of[[3,nextTrip],[4,()=>playing?stop():start()],[5,()=>tell(Math.round(1/fps)+' frames')]]){const d=g.buttons[b]?.pressed;if(d&&!L[b])f();L[b]=d}}
  return sp}
 
 /* ---------- colours, day and night ---------- */
 function setPal(n){palA=palB;palB=palette(n);palT=0;pal=n;tell(n?'new colours':'the first colours')}
 function setInv(v){inv=v;tell(S.sun>-.05?'good night':'good morning')}
+const nextTrip=()=>{trip=(trip+1)%3;tell(TRIPS[trip])};
 let tone=null,INK=CREAM,isDay=null,T=0,last=0,fps=1/72,slow=0;
 function harmony(lit){const pc=((playing&&E?.key)||rootOf())%12,md=MODES.indexOf((playing&&E?.m)||mood()),h=60+(pc*7%12)*30,yel=Math.max(0,1-Math.abs(h-100)/45),c=oklch(lerp(.8,.62+.16*yel,lit)+.012*md,lerp(.17,.215,lit),h+lerp(palA.rot,palB.rot,palT));tone=tone?mixc(tone,c,.03):c}
 
@@ -435,28 +443,29 @@ const under=e=>{rc.setFromCamera(ndc(e),camera);return pick(rc.ray.origin,rc.ray
 view.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,tip,far:0};try{view.setPointerCapture(e.pointerId)}catch{}});
 view.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')ptr=e;if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=camera.fov*Math.PI/180/innerHeight;drag.far=Math.max(drag.far,Math.hypot(dx,dy));yaw=drag.yaw+dx*k;tip=clamp(drag.tip+dy*k,-1,1.35)});
 view.addEventListener('pointerup',e=>{const d=drag;drag=null;if(d&&d.far<8)act(under(e))});view.addEventListener('pointercancel',()=>drag=null);view.addEventListener('wheel',e=>{if(ptr)louder(under(ptr),-e.deltaY*.0004)},{passive:true});
-addEventListener('keydown',e=>{if(e.target.closest?.('button')&&(e.key===' '||e.key==='Enter'))return;const k={ArrowLeft:()=>yaw+=.12,ArrowRight:()=>yaw-=.12,ArrowUp:()=>tip=Math.min(1.35,tip+.1),ArrowDown:()=>tip=Math.max(-1,tip-.1),' ':()=>playing?stop():start(),n:()=>setInv(!inv),c:()=>setPal(pal+1)}[e.key];if(k){k();e.preventDefault()}});
+addEventListener('keydown',e=>{if(e.target.closest?.('button')&&(e.key===' '||e.key==='Enter'))return;const k={ArrowLeft:()=>yaw+=.12,ArrowRight:()=>yaw-=.12,ArrowUp:()=>tip=Math.min(1.35,tip+.1),ArrowDown:()=>tip=Math.max(-1,tip-.1),' ':()=>playing?stop():start(),n:()=>setInv(!inv),c:()=>setPal(pal+1),t:nextTrip}[e.key];if(k){k();e.preventDefault()}});
 function size(){if(inXR())return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.8?82:68;camera.updateProjectionMatrix()}addEventListener('resize',size);size();
 
 /* ---------- every frame ---------- */
 readFeed();reskin();mU.k.value=1;reshape();let nF=0;
 function draw(ms){const dt=Math.min(.1,Math.max(.001,(ms-last)/1000));last=ms;T+=dt;uT.value=T%3600;fps=lerp(fps,dt,.03);nF++;
  // if the headset cannot keep up, the faint things go first
- if(inXR()&&T>4){slow=fps>1/58?slow+dt:Math.max(0,slow-dt);if(slow>3){if(!lite)lite=true;else aur[1].visible=false;slow=0}}
+ if(inXR()&&T>4){slow=fps>1/58?slow+dt:Math.max(0,slow-dt);if(slow>3){if(!lite)lite=true;else if(aur[1].visible)aur[1].visible=false;else if(trip){trip=0;tell('calm, to keep it smooth')}slow=0}}
  if(!inXR()){camera.rotation.set(tip,yaw,0,'YXZ')}camera.getWorldQuaternion(headQ);
  const e=new THREE.Euler().setFromQuaternion(headQ,'YXZ'),k=1-Math.exp(-dt*1.4),deg=((-e.y*180/Math.PI)+720)%360,old=live.turn??deg;live.turn=(old+(((deg-old+540)%360)-180)*k+360)%360;live.lean=lerp(live.lean??0,clamp((e.x-.2)/.75,-1,1),k);live.side=lerp(live.side??0,clamp(-e.z/.6,-1,1),k);
  const turnV=headQ.angleTo(headL)/dt;headL.copy(headQ);let hv=0;for(const h of hands)hv+=handle(h,dt);live.move=lerp(live.move??0,clamp(turnV*.22+hv*.3+.05),1-Math.exp(-dt*.7));
  readFeed(1-Math.exp(-dt*1.9));
  hover=inXR()?(hands.find(h=>h.on&&h.hit&&h.hit.k==='cow')||hands.find(h=>h.on&&h.hit))?.hit:ptr&&!drag?under(ptr):null;
- if(E){if(playing&&nF%8===0)tick();E.fx.sort((a,b)=>a.t-b.t);while(E.fx.length&&E.fx[0].t<=E.c.currentTime){const f=E.fx.shift();if(!playing)continue;if(f.type==='space'){if(mix.space.on)starAt(-e.y+(f.x-.5)*1.5,.42+((f.x*7.3)%1)*.5,f.x<.5?-1:1)}else if(f.type==='sub')push('sub',75);else if(f.type==='arp'){pulse=1;push('arp',62)}else if(f.type==='chord')push('drone',52);else if(f.type==='flash')flash=1;else if(f.type==='moo')moos[2]=2.5}
+ if(E){if(playing&&nF%8===0)tick();E.fx.sort((a,b)=>a.t-b.t);while(E.fx.length&&E.fx[0].t<=E.c.currentTime){const f=E.fx.shift();if(!playing)continue;if(f.type==='space'){if(mix.space.on)starAt(-e.y+(f.x-.5)*1.5,.42+((f.x*7.3)%1)*.5,f.x<.5?-1:1)}else if(f.type==='sub'){push('sub',75);range.sub.e=1;if(mix.sub.on)wave(uWs)}else if(f.type==='arp'){pulse=1;push('arp',62);range.arp.e=1;if(mix.arp.on&&T-lastWave>.9){lastWave=T;wave(uWa)}}else if(f.type==='chord'){push('drone',52);range.drone.e=1}else if(f.type==='flash')flash=1;else if(f.type==='moo')moos[2]=2.5}
   if(playing&&nF%5===0){_iq.copy(headQ).invert();place(cowPan,_a.copy(herd[2].o.position).setY(herd[2].o.position.y-EYE));place(arpPan,_a.copy(moonAt))}}
+ for(const u of[uWa,uWs])u.value.addScalar(dt);for(const[n,k]of[['arp',2.2],['drone',.14],['sub',.6]]){const q=range[n];q.e*=Math.exp(-dt*k);RING[n].u.e.value=lerp(RING[n].u.e.value,q.e,1-Math.exp(-dt*7))}uTrip.value=lerp(uTrip.value,TRIPV[trip]*(still?.4:1)*(playing?1:.55),1-Math.exp(-dt*1.2));uBr.value=lerp(uBr.value,clamp(range.drone.e*.6+range.sub.e*.6),1-Math.exp(-dt*3));
  pulse*=Math.exp(-dt*3.5);flash*=Math.exp(-dt*3);
  const lit=clamp((S.sun+.1)/.12),grey={Clear:0,Clouds:0,Fog:.3,Rain:.18,Snow:.2,Storm:.4}[S.sky];if(palT<1)palT=Math.min(1,palT+dt*1.3);
  const[c1,c2,hDrone,hSub,hArp,land0,acc]=skyCol(S.sun),g1=mixc([30,28,52],[214,206,226],lit);let A=mixc(c1,g1,grey),B=mixc(c2,mixc([92,84,140],[250,236,214],lit),grey);if(flash>.03){A=mixc(A,CREAM,flash*.3);B=mixc(B,CREAM,flash*.3)}
- harmony(lit);INK=mixc(INK,lit>=.5?WINE:CREAM,.12);put(uInk,INK);put(uTone,tone);put(uA,A);put(uB,B);put(mU.dark,mixc([16,9,40],WINE,lit));uStar.value=lerp(uStar.value,.9*(1-lit*.85),.05);
+ harmony(lit);INK=mixc(INK,lit>=.5?WINE:CREAM,.12);put(uInk,INK);put(uTone,tone);{const[l,x,y]=lab(tone);TW=oklch(l*.94,Math.max(.15,Math.hypot(x,y)),Math.atan2(y,x)*180/Math.PI+95+35*Math.sin(T*.11));put(uTone2,TW)}put(uC3,mixc(hSub,A,.12));put(uA,A);put(uB,B);put(mU.dark,mixc([16,9,40],WINE,lit));uStar.value=lerp(uStar.value,.9*(1-lit*.85),.05);
  const cA=apart(hDrone,B),cD=apart(hSub,cA),cS=apart(mixc(hArp,mixc(land0,CREAM,lit),.2),cD),cs={arp:cA,drone:cD,sub:cS},land=apart(land0,cS,.12);put(uLand,land);put(uGr,mixc(land,cS,.75));
  for(const n in RING){const q=range[n],R=RING[n],d=Math.min(dt,.04);q.v+=(-R.k*q.p-R.c*q.v)*d;q.p+=q.v*d;q.h=lerp(q.h||.45,mix[n].on?.62+.55*mix[n].vol:.45,.06);R.u.a.value=R.a*q.h;R.u.p.value=q.p*R.ps;
-  lands[n].forEach((l,i)=>{l.forEach((v,j)=>l[j]=lerp(v,goal[n][i][j],.03));R.u.P.value[i].set(l[0],l[1],l[2],l[3]);R.u.Q.value[i]=l[4]});q.hot=lerp(q.hot,hover?.hill===n?1:0,.15);put(R.u.col,mixc(cs[n],CREAM,q.hot*.13))}
+  lands[n].forEach((l,i)=>{l.forEach((v,j)=>l[j]=lerp(v,goal[n][i][j],.03));R.u.P.value[i].set(l[0],l[1],l[2],l[3]);R.u.Q.value[i]=l[4]});q.hot=lerp(q.hot,hover?.hill===n?1:0,.15);put(R.u.col,mixc(cs[n],CREAM,q.hot*.13));put(R.u.c2,mixc(cs[n],n==='drone'?tone:TW,.62))}
  // moon and letters
  mU.k.value=Math.min(1,mU.k.value+dt*.8);moon.rotation.y=T*.02;moon.scale.setScalar(1+.012*pulse+.03*(moonHot=lerp(moonHot,hover?.moon?1:0,.15)));
  const w=wanted();if(w!==band){bandA=Math.max(0,bandA-dt*2.4);if(!bandA){band=w;lettering()}}else bandA=Math.min(1,bandA+dt*1.5);bU.a.value=bandA;bandO.rotateZ(-dt*.018);
@@ -465,7 +474,7 @@ function draw(ms){const dt=Math.min(.1,Math.max(.001,(ms-last)/1000));last=ms;T+
  rain.visible=S.sky==='Rain'||S.sky==='Storm';snow.visible=S.sky==='Snow';
  uTi.value=lerp(uTi.value,began!=null&&T-began>14?0:1,.02);title.visible=began!=null&&uTi.value>.01;
  drawShoots(dt);cows(dt);renderer.render(scene,camera)}
-let pulse=0,flash=0,moonHot=0;
+let TW=[0,0,0],pulse=0,flash=0,moonHot=0;
 
 /* ---------- door ---------- */
 function ui(){$('pause').textContent=playing?'Pause':'Play'}
@@ -480,7 +489,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!inXR()&&p
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){$('vr').hidden=false;$('look').classList.remove('main')}else none()}).catch(none);else none();
 function none(){$('say').textContent='Open this page in the browser of your headset for VR.'}
 renderer.setAnimationLoop(draw);ui();
-window.MOO={S,mix,get E(){return E},get playing(){return playing},hands,herd,cowFx,get shuffle(){return shuffle},get hover(){return hover},look(y,t){yaw=y;tip=t},live,set orbit(v){orbit=v},renderer,setInv,setPal,get fps(){return 1/fps}};
+window.MOO={S,mix,get E(){return E},get playing(){return playing},hands,herd,cowFx,get shuffle(){return shuffle},get hover(){return hover},look(y,t){yaw=y;tip=t},live,nextTrip,set orbit(v){orbit=v},renderer,setInv,setPal,get fps(){return 1/fps}};
 
 </script>
 </body>
