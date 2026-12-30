@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 (2026-12-30)
+### Changed
+- The knobs of the open and the closed hat sit in two rows with more room: on top the sound, below CUT, WIDE, PAN and LEVEL
+- The window is a touch taller
+
 ## 1.3.0 (2026-12-30)
 ### New
 - PAN for the open and the closed hat. The layers keep their own
