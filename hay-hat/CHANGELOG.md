@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3 (2026-12-30)
+### Changed
+- The low end of BARN FIND, ANALOG and NOISE fades out more gently, so they sound fuller. Still no rumble
+
 ## 1.3.2 (2026-12-30)
 ### Fixed
 - BARN FIND, ANALOG and NOISE no longer add low rumble. Everything that leaves HAY-HAT stays above about 1000 Hz now

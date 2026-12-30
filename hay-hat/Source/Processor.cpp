@@ -60,11 +60,11 @@ void HayProcessor::schedule (double until)
 void HayProcessor::LowCut::run (float* l, float* r, int n, bool on)
 {
     if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
-    static constexpr double damp[2] = { 1.8477591, .7653669 }; float* x[2] = { l, r };
+    static constexpr double damp = 1.4142136; float* x[2] = { l, r };
     for (int j = 0; j < n; ++j)
     {
         mix = on ? jmin (1.0f, mix + fade) : jmax (0.0f, mix - fade);
-        for (int c = 0; c < 2; ++c) if (x[c] != nullptr) { double y = x[c][j]; for (int k = 0; k < 2; ++k) { double* z = s[c] + k * 2; const double hp = (y - (damp[k] + g) * z[0] - z[1]) / (1 + damp[k] * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; y = hp; } x[c][j] += ((float) y - x[c][j]) * mix; }
+        for (int c = 0; c < 2; ++c) if (x[c] != nullptr) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; }
     }
 }
 void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)

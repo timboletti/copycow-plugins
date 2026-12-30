@@ -85,8 +85,8 @@ private:
 
     std::array<std::atomic<float>*, kKnobs> knob {}; std::atomic<float>*choke, *hold, *seq;
     hay::Engine engine; copycow::HoodSound hoodSound; float hoodGain = 1;
-    // Tiefschnitt hinter der Platine, 1000 Hz mit 24 dB je Oktave. Saettigung und NOISE machen sonst Bass, der in einer Hat nichts zu suchen hat
-    struct LowCut { double s[2][4] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 1000 / sr); fade = (float) (1 / (.03 * sr)); } void run (float* l, float* r, int n, bool on); } lowCut; mutable juce::SpinLock lock; hay::Pattern beat, mine; hay::Groove now;
+    // Tiefschnitt hinter der Platine, 1000 Hz mit sanften 12 dB je Oktave, so wie bei den Hats selbst. Steiler klingen NOISE und BARN FIND duenn. Saettigung und NOISE machen sonst Bass, der in einer Hat nichts zu suchen hat
+    struct LowCut { double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 1000 / sr); fade = (float) (1 / (.03 * sr)); } void run (float* l, float* r, int n, bool on); } lowCut; mutable juce::SpinLock lock; hay::Pattern beat, mine; hay::Groove now;
     std::array<Tap, 32> taps {}; juce::AbstractFifo tapFifo { 32 };
     std::array<Due, 1024> queue; int queued = 0; double rate = 48000, expected = 0, inner = 0; juce::int64 nextStep = 0; int mode = 0; std::atomic<int> preview { 0 }; int previewSeen = 0; double previewEnd = 0;   // mode: 0 steht, 1 Song, 2 Kostprobe
     juce::Random random;
