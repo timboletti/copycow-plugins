@@ -91,7 +91,7 @@ Er laeuft nur mit, wenn die Platine etwas tut, und blendet weich ein. CLEAN mit 
 `hoodsound.h` nicht aendern. Vorlage: `LowCut` in `hay-hat/Source/Processor.h` und `Processor.cpp`, dazu der Test "kommt kein Bass raus".
 Plugins, die die Platine noch bekommen, bauen ihn gleich mit ein.
 
-Offen: fat-cow, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate, rump-shot
+Offen: fat-cow, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
 
 ## CPU pruefen, dann vielleicht SKIM, WHOLE, CREAM
 
@@ -137,7 +137,7 @@ Vorlage: `turnX`, `turnAt`, `turnBack` und `paintMain` in `dub-bull/Source/Edito
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
-Offen: hay-hat, moo-wer, moochla, rump-shot, tri-moo
+Offen: hay-hat, moo-wer, moochla, tri-moo
 
 ## UNDO und REDO groesser und im Kaestchen
 
@@ -149,7 +149,7 @@ Vorlage: `turnBox`, `turnAt` und `turnBack` in `deja-moo/Source/Editor.cpp`. Kit
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
-Offen: buck-it, cow-lapse, cow-rus, dub-bull, hay-hat, herd-again, moo-wer, moochla, mouhve-over, pump-house, rump-shot, tri-moo
+Offen: buck-it, cow-lapse, cow-rus, dub-bull, hay-hat, herd-again, moo-wer, moochla, mouhve-over, pump-house, tri-moo
 
 ## Pfeiltasten
 

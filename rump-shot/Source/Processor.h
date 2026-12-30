@@ -73,7 +73,8 @@ public:
     copycow::HoodState hood;   // Schalter und NOISE unter der Plakette. Kein Parameter, nicht im UNDO
     std::atomic<float> peak[2] {}, voicePeak[6] {}, force[3] {}; std::atomic<int> hits[3] {}, struck { 0 };   // fuers Display
 private:
-    static void stretch (rump::Engine&, copycow::HoodSound&, const copycow::HoodState&, float*, float*, int);
+    struct LowCut { double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 80 / sr); fade = (float) (1 / (.03 * sr)); } void run (float* l, float* r, int n, bool on); } lowCut;
+    static void stretch (rump::Engine&, copycow::HoodSound&, LowCut&, const copycow::HoodState&, float*, float*, int);
     void play (float velocity, int only, bool wake);
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
     struct Row { std::atomic<float>*type, *tune, *decay, *body, *edge, *level, *late, *vary, *on; } row[3] {};

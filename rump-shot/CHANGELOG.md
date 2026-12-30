@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 (2026-12-30)
+### New
+- Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
+### Changed
+- UNDO and REDO are bigger, each in its own box at the top right, away from the presets
+- ANALOG, BARN FIND and NOISE no longer add rumble below the sound
+
 ## 1.0.1 (2026-12-30)
 ### New
 - Move the mouse over the COPYCOW badge: underneath is a small circuit board with CLEAN, ANALOG and BARN FIND, plus a NOISE knob. BARN FIND wobbles the pitch, but every hit stays on time
