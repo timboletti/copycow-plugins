@@ -29,7 +29,7 @@ window.COPYCOW_DOWNLOADS = {
   'pump-house': { version: '0.9.0', datei: 'https://drive.google.com/uc?export=download&id=194vS9pJqzHKOhIA40590x6J2jiJIkcHu' },
   'mouhve-over': { version: '0.9.0', datei: 'https://drive.google.com/uc?export=download&id=1h3ZBL49_NovLhqVOySzqSUfkhLE8GwZ2' },
   'fat-cow': { version: '1.8.0', datei: 'https://drive.google.com/uc?export=download&id=1tfBPWYyrzQqk8PQQ8JGg1I6oAgJO-lhu' },
-  'mad-cow': { version: '1.8.0', datei: 'https://drive.google.com/uc?export=download&id=15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1' },
+  'mad-cow': { version: '1.9.0', datei: 'https://drive.google.com/uc?export=download&id=15m4dsq6TuSZ6eSy_GWwgKDs3_2KEjBg1' },
   'cowa-bongo': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1k_hAsrsCP8EmzcxnQb68HXU050l0qxCq', win: '1.3.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.COWA-BONGO.1.3.0.Windows.Installer.exe', winbeta: 1 },
   'hay-hat': { version: '1.3.3', datei: 'https://drive.google.com/uc?export=download&id=13x-x0KQdSyRy1WndSOTeMQXSXA5bXka-' },
   'dub-bull': { version: '1.1.0', datei: 'https://drive.google.com/uc?export=download&id=1XW1jIWfRv9kvCu1fP2E1LVxTm0mlc8XK', win: '1.1.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.DUB-BULL.1.1.0.Windows.Installer.exe', winbeta: 1 },
