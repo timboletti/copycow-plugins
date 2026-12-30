@@ -1666,8 +1666,32 @@
    ]
   },
   "pump-house": {
-   "version": "0.8.0",
+   "version": "0.9.0",
    "changes": [
+    {
+     "version": "0.9.0",
+     "new": [
+      "Move the mouse over the COPYCOW badge: underneath is a small circuit board with CLEAN, ANALOG, BARN FIND and a NOISE knob. CLEAN is the sound you know",
+      "Undo and redo arrows in the display. A preset or a RANDOM roll is one step, drawn curves come back too",
+      "Click a knob, then use the up and down keys. Hold Shift for finer steps. The knob you picked glows red",
+      "ANIM stops the pump handle and the splashing. The milk level keeps going",
+      "Every control and every curve shape explains itself when you point at it"
+     ],
+     "changed": [
+      "The preset arrows stay where they are, so you can click through without moving the mouse",
+      "A level meter in the display replaces the row of lamps. Pink shows what gets ducked away",
+      "The controls sit on their own plates now: MOTION, RANGE, LUCK and MASTER",
+      "The display needs less CPU and looks the same"
+     ]
+    },
+    {
+     "version": "0.8.1",
+     "fixed": [
+      "With PHASE turned up, a point no longer jumps away when you drag it across the start of the cycle. It follows the mouse",
+      "A point sitting right on the start of the cycle can be grabbed and pulled away again",
+      "A quick extra click after adding a point no longer deletes it"
+     ]
+    },
     {
      "version": "0.8.0",
      "new": [
