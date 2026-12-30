@@ -28,13 +28,14 @@ public:
     {
         auto& b = bars[(size_t) bar];
         const auto in = juce::Decibels::gainToDecibels (before, -90.0f), out = juce::Decibels::gainToDecibels (after, -90.0f);
-        b.in = juce::jmax (in, b.in - 26.0f * seconds);
-        b.out = juce::jmax (out, b.out - 60.0f * seconds);          // schneller, damit man das Pumpen sieht
+        b.in = juce::jmax (in, b.in - 60.0f * seconds);             // beide fallen gleich schnell, sonst wäre auch ohne Ducken etwas pink
+        b.out = juce::jmax (out, b.out - 60.0f * seconds);
         b.age += seconds;
         if (out >= b.hold) { b.hold = out; b.age = 0.0f; }
         else if (b.age > 1.2f) b.hold = juce::jmax (b.out, b.hold - 30.0f * seconds);
         repaint();
     }
+    bool showsDucking (int bar) const noexcept { return lit (bars[(size_t) bar].in) > lit (bars[(size_t) bar].out); }
     static constexpr int segments = 30;
     static constexpr float lowest = -48.0f, step = 1.7f;             // Segment i leuchtet ab lowest + i * step, oben gut +1 dB
     static int lit (float db) noexcept { return db < lowest ? 0 : juce::jmin (segments, 1 + (int) ((db - lowest) / step)); }

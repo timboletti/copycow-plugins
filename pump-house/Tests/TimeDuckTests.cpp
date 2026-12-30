@@ -439,6 +439,8 @@ static void newPartsTests()
         check (std::abs (l - 0.5f) < 1e-6f && std::abs (r - 0.25f) < 1e-6f && after < 0.1f && ducks::Meter::lit (-90) == 0 && ducks::Meter::lit (0) == 29 && ducks::Meter::lit (6) == 30, "Links und rechts getrennt, vor und nach dem Ducken", juce::String (l, 2) + " / " + juce::String (r, 2) + " / " + juce::String (after, 3));
     }
 
+    { ducks::DuckLookAndFeel look; ducks::Meter m (look, { "L" }); bool pink = false; for (int i = 0; i < 80; ++i) { const auto v = i % 20 < 3 ? 0.7f : 0.01f; m.push (0, v, v, 0.025f); pink |= m.showsDucking (0); } check (! pink, "Ohne Ducken wird nichts pink"); m.push (0, 0.7f, 0.1f, 0.0f); for (int i = 0; i < 20; ++i) m.push (0, 0.7f, 0.1f, 0.025f); check (m.showsDucking (0), "Mit Ducken schon"); }
+
     std::cout << "\nPfeile\n";
     {
         auto* device = dynamic_cast<ducks::DuckEditor*> (e.get()); auto button = [&] (const char* n) { for (auto* c : found) if (c->getName() == n) return c; return (juce::Component*) nullptr; };
