@@ -52,3 +52,13 @@ Nach dem Laden fehlt dann die Kuh. Loesung: `cows` nur sichern, wenn es 0 oder 1
 Vorlage: `getStateInformation` und `setStateInformation` in `deja-moo/Source/CowCore.h`.
 
 Offen:
+
+## Platine unter der Plakette
+
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit Version, Schalter CLEAN / ANALOG / BARN FIND und
+Knopf NOISE. Fertige Dateien `hood.h`, `hoodsound.h` und `updatelamp.h` (ab Fassung 3) aus `herd-again/Source` uebernehmen,
+nichts nachbauen und nicht je Plugin aendern. Standard ist CLEAN mit NOISE 0, alte Projekte klingen wie vorher.
+Kein Mockup noetig, sie sieht ueberall gleich aus. Reine MIDI-Plugins brauchen sie nicht.
+Einbau, auch wo das Leiern hingehoert: Kit-Datei `PLATINE.md`. Vorlage: HERD-AGAIN 1.10.0.
+
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate, rump-shot, tri-moo
