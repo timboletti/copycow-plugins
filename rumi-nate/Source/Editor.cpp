@@ -299,7 +299,7 @@ void RumiEditor::paintPanel (Graphics& g)
 {
     for (int i = 0; i < 11; ++i) light (g, Rectangle<float> (20, 20).withCentre (lamps[i]), led[i], true, 8);
     if (proc.value ("hold") > 0.5f) light (g, { 922, 504, 80, 80 }, 1, true, 14); if (tipping()) light (g, { 1052, 518, 64, 64 }, 1, true, 12); if (flash > 0) light (g, { 1161, 521, 58, 58 }, 1, true, 12); if (proc.value ("on") > 0.5f) light (g, { 1179, 741, 54, 54 }, 1, true, 12);
-    constexpr float subSize = 16.5f; auto plain = [&g] (const char* t, float x, float y) { handText (g, t, x, y, subSize, 1, ink.withAlpha (0.78f), 0.4f); };
+    static constexpr float subSize = 16.5f; auto plain = [&g] (const char* t, float x, float y) { handText (g, t, x, y, subSize, 1, ink.withAlpha (0.78f), 0.4f); };
     for (auto& t : tags) tag (g, t.name, t.x, t.y);
     for (int i = 0; i < kRooms; ++i) { handText (g, kRoomNames[i], stomachs[i].x, stomachs[i].y, 19, 1, ink); plain (i == 0 ? "DEEP SPACE" : i == 1 ? "SPRING" : i == 2 ? "PLATE" : "DIGITAL", stomachs[i].x, stomachs[i].y + 19); }
     for (auto& s : spots) plain (s.sub, s.x, subY[s.y > 700]);
