@@ -1,7 +1,7 @@
-/*  COPYCOW Pfeiltasten, Fassung 2 (30.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Pfeiltasten, Fassung 3 (30.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     Regler anklicken, dann mit Pfeil hoch und runter einstellen, mit Shift feiner. Wie in Ableton.
-    Beim gewaehlten Regler leuchtet der Zeiger tuerkis, dazu ein feiner Ring im Regler. Ein Klick daneben hebt die Auswahl auf.
+    Beim gewaehlten Regler leuchtet der Zeiger rot, dazu ein feiner Ring im Regler. Ein Klick daneben hebt die Auswahl auf.
     Alle anderen Tasten gehen unveraendert an die DAW, auch Leertaste, links, rechts und Cmd+Z.
 
     Einbau:
@@ -50,18 +50,20 @@ public:
     juce::Component* selected() const { return chosen; }
 
     //==============================================================================
-    /** Leuchtender Zeiger oder Strich: die Form in Tuerkis mit weichem Schein. */
+    static constexpr juce::uint32 shine = 0xffff2a1a, core = 0xffff6a55;     // Schein und heller Kern
+
+    /** Leuchtender Zeiger oder Strich: die Form hell mit weichem Schein. */
     static void glow (juce::Graphics& g, const juce::Path& shape, float thickness)
     {
-        for (int i = 14; i > 0; --i) { const float z = (float) i / 14; g.setColour (juce::Colour (0xff7dffe6).withAlpha (0.012f + 0.085f * (1 - z) * (1 - z))); g.strokePath (shape, juce::PathStrokeType (thickness * 3.4f * z, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); }
-        g.setColour (juce::Colour (0xffb4fff1)); g.fillPath (shape);
+        for (int i = 14; i > 0; --i) { const float z = (float) i / 14; g.setColour (juce::Colour (shine).withAlpha (0.012f + 0.085f * (1 - z) * (1 - z))); g.strokePath (shape, juce::PathStrokeType (thickness * 3.4f * z, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); }
+        g.setColour (juce::Colour (core)); g.fillPath (shape);
     }
     /** Feiner Leuchtring auf der Kante der Kappe. */
     static void glowRing (juce::Graphics& g, juce::Point<float> c, float radius)
     {
         const auto r = radius * 0.735f, w = juce::jlimit (0.9f, 1.7f, radius * 0.034f); const auto b = juce::Rectangle<float> (2 * r, 2 * r).withCentre (c);
-        for (int i = 12; i > 0; --i) { const float z = (float) i / 12; g.setColour (juce::Colour (0xff7dffe6).withAlpha (0.012f + 0.075f * (1 - z) * (1 - z))); g.drawEllipse (b, w + radius * 0.24f * z); }
-        g.setColour (juce::Colour (0xffcdfff6)); g.drawEllipse (b, w);
+        for (int i = 12; i > 0; --i) { const float z = (float) i / 12; g.setColour (juce::Colour (shine).withAlpha (0.012f + 0.075f * (1 - z) * (1 - z))); g.drawEllipse (b, w + radius * 0.24f * z); }
+        g.setColour (juce::Colour (core)); g.drawEllipse (b, w);
     }
     bool keyPressed (const juce::KeyPress& k, juce::Component*) override
     {
