@@ -571,8 +571,26 @@
    ]
   },
   "graze": {
-   "version": "2.4.0",
+   "version": "3.0.0",
    "changes": [
+    {
+     "version": "3.0.0",
+     "new": [
+      "A whole new look. The cow grazes on a piece of land with 64 planted fields, and every genre grows its own plant: cabbage for techno, tulips for house, corn for breaks, and hip-hop gets the grass",
+      "The field you hear grows big on the right, with one plant for each drum. The taller it is, the louder the hit. Small sprouts show what comes in when you turn up HITS",
+      "The cow eats the field she stands on, and it grows back when she moves on. Switch her off with COW",
+      "Undo and redo, the two curved arrows at the top right. A preset or a RANDOM is one step",
+      "Move your mouse over the COPYCOW badge: there is a small circuit board under it. ANALOG is warmer, BARN FIND sounds like it spent twenty years in a barn, NOISE adds hiss",
+      "Click a knob and use the up and down arrow keys, with Shift for fine steps",
+      "MILK-SHAKE: MAP shows in white what a modulator already moves, click it again to let go. A small X empties just that one"
+     ],
+     "changed": [
+      "LEVEL moved into the display, a small slider next to 808 and 909 for each drum. The mood knobs are bigger",
+      "The haystack view is gone",
+      "Uses less of your computer, about a fifth less for a typical beat",
+      "Patterns and sounds are the same. Your projects sound exactly as before"
+     ]
+    },
     {
      "version": "2.4.0",
      "new": [
