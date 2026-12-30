@@ -7,6 +7,7 @@
 // HQ: 4-fache statt 2-facher Ueberabtastung, echte Eimer mit eigenem Takt statt eines gleitenden Delays, laengere Interpolation.
 #pragma once
 #include "CowDsp.h"
+#include "hoodsound.h"
 
 namespace rus {
 
@@ -51,7 +52,7 @@ private:
 struct Noise { uint32_t s = 22222; double next() { s = s * 1664525u + 1013904223u; return (double) (int32_t) s / 2147483648.0; } };
 
 // Weiches Schlendern: zwischen Zufallswerten mit Kosinus, -1..1
-struct Stroll { double from = 0, to = 0, x = 1; double tick (double step, Noise& n) { x += step; if (x >= 1) { x -= std::floor (x); from = to; to = n.next(); } return from + (to - from) * (0.5 - 0.5 * std::cos (cow::pi * x)); } };
+struct Stroll { double from = 0, to = 0, x = 1; double tick (double step, Noise& n, bool used) { x += step; if (x >= 1) { x -= std::floor (x); from = to; to = n.next(); } if (! used) return 0; return from + (to - from) * (0.5 - 0.5 * std::cos (cow::pi * x)); } };
 
 // Eine Eimerkette mit Filtern davor und dahinter. Laeuft in der Ueberabtastung
 struct Bucket
@@ -97,11 +98,13 @@ struct Twin
     void reset (double start, double sr) { std::fill (v.begin(), v.end(), 0.0); pos = 0; off = start * reach (sr); fade = 1; }
     static double reach (double sr) { return 0.022 * sr; }
     // drift = Samples je Sample, negativ = hoeher
-    double tick (double x, double base, double drift, double sr, bool fine)
+    // heard = false: laeuft weiter mit, rechnet aber keinen Ton
+    double tick (double x, double base, double drift, double sr, bool fine, bool heard = true)
     {
         pos = (pos + 1) & mask; v[(size_t) pos] = x; off += drift; old += drift; const double top = reach (sr);
         const double floor = std::max (0.0, -drift) * 0.025 * sr;   // Platz lassen, damit der alte Kopf beim Ueberblenden weiterlaufen kann
         if (fade >= 1 && (off < floor || off > top)) jump (base, sr, off < floor);
+        if (! heard) { if (fade < 1) fade += step; return 0; }
         double y = read (base + std::max (0.0, off), fine);
         if (fade < 1)
         {
@@ -130,15 +133,32 @@ struct Line
     double read (double d) const { return Sinc<16>::get().read (v.data(), mask, pos, std::max (8.0, d)); }
 };
 
+// Sanfter Tiefschnitt hinter der Platine, 12 dB je Oktave, nach HAY-HAT. 22 Hz, denn auf dem Delay kann auch ein ganzer Song liegen. Laeuft nur mit, wenn die Platine etwas tut
+struct RumbleCut
+{
+    double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 22 / sr); fade = (float) (1 / (0.03 * sr)); }
+    void run (float* l, float* r, int n, bool on)
+    {
+        if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+        constexpr double damp = 1.4142136; float* x[2] = { l, r };
+        for (int j = 0; j < n; ++j)
+        {
+            mix = on ? std::min (1.0f, mix + fade) : std::max (0.0f, mix - fade);
+            for (int c = 0; c < 2; ++c) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; }
+        }
+    }
+};
+
 class Engine
 {
 public:
+    copycow::HoodSound hood; RumbleCut lowRest;   // Platine unter der Plakette. begin und finish ruft der Prozessor
     cow::Resampler quality[2]; cow::Tap outL, outR; std::atomic<int> tapPos { 0 };
     std::atomic<float> wave { 0 }, swing { 0 }, fastness { 0 }, hitNow { 0 }, brake { 1 }, together { 1 }, spread { 0 }, tipsyL { 0 }, tipsyR { 0 }, spring { 1 }, sagNow { 0 };   // fuers Display
 
     void prepare (double sampleRate)
     {
-        sr = sampleRate; const int stages = sr <= 50000 ? 1 : 0; for (int q = 0; q < 2; ++q) quality[q].prepare (stages + q); total = std::max (quality[0].latency, quality[1].latency); for (auto& q : quality) q.align (total, 0);
+        sr = sampleRate; hood.prepare (sr); lowRest.prepare (sr); const int stages = sr <= 50000 ? 1 : 0; for (int q = 0; q < 2; ++q) quality[q].prepare (stages + q); total = std::max (quality[0].latency, quality[1].latency); for (auto& q : quality) q.align (total, 0);
         for (auto& b : chain) b.prepare(); for (auto& t : twin) t.prepare (sr); for (auto& t : climb) t.prepare (sr); for (auto& s : sagLine) s.prepare (0.05 * sr); for (auto& e : echo) e.prepare (0.8 * sr); Sinc<16>::get(); Sinc<48>::get(); gate = {}; started = false; clear();
         cDc = cow::Shelf::coef (12, sr); cHissL = cow::Shelf::coef (900, sr); cHissH = cow::Shelf::coef (7500, sr); lfo = 0; noise = {}; for (auto& s : stroll) s = {}; build();
     }
@@ -160,7 +180,7 @@ public:
             // Dreieck mit leicht runden Spitzen, dazu das Torkeln
             const double st = P.stoned + (Q.stoned - P.stoned) * ((i + 1) * inv); double hang = 1; if (st > 1.0e-5) { stuck += 0.143 / sr; if (stuck >= 1) stuck -= 1; hang = 1 - 0.94 * st * cow::clamp (0.5 + 1.4 * std::sin (2 * cow::pi * stuck), 0, 1); }   // STONED bleibt immer wieder haengen
             lfo += freq * hang / sr; if (lfo >= 1) lfo -= 1; const double tri = lfo < 0.25 ? 4 * lfo : lfo < 0.75 ? 2 - 4 * lfo : 4 * lfo - 4; soft += (tri - soft) * kRound; const double u = (i + 1) * inv;
-            const double dr = P.drunk + (Q.drunk - P.drunk) * u; for (int k = 0; k < 4; ++k) walk[k] = stroll[k].tick ((k < 2 ? 1.3 : 0.55) * (1 + 0.23 * k) / sr, noise); for (int k = 0; k < 2; ++k) flutter[k] = stroll[4 + k].tick (6.5 / sr, noise);
+            const double dr = P.drunk + (Q.drunk - P.drunk) * u; const bool reel = P.drunk > 0 || Q.drunk > 0; for (int k = 0; k < 4; ++k) walk[k] = stroll[k].tick ((k < 2 ? 1.3 : 0.55) * (1 + 0.23 * k) / sr, noise, reel); for (int k = 0; k < 2; ++k) flutter[k] = stroll[4 + k].tick (6.5 / sr, noise, reel);
             if (s.boing || spring1 != 1 || speed != 0)
             {   // Feder: zusammendruecken ohne Wackeln, loslassen mit
                 const double w = 2 * cow::pi * (s.boing ? 2.6 : 2.9), damp = s.boing ? 1.0 : 0.17, goal = s.boing ? 0 : 1; speed += (w * w * (goal - spring1) - 2 * damp * w * speed) / sr; spring1 += speed / sr; if (! s.boing && std::abs (spring1 - 1) < 2.0e-4 && std::abs (speed) < 2.0e-3) { spring1 = 1; speed = 0; }
@@ -184,15 +204,15 @@ public:
         for (size_t c = 0; c < 2; ++c) lastTime[c] = time[c][(size_t) n - 1];
 
         const bool woozy = P.woozy > 0 || Q.woozy > 0, floating = P.afloat > 0 || Q.afloat > 0 || Q.spaced > 0; if (! woozy && wasWoozy) { for (auto& s : stoneLp) s = {}; sagDepth = sagSeen = 0; } if (! floating && wasFloating) { for (auto& e : echo) e.clear(); for (auto& t : climb) t.reset (0.5, sr); } wasWoozy = woozy; wasFloating = floating;
-        const bool twinsOn = P.twins > 1.0e-5 || Q.twins > 1.0e-5; int tap = tapPos.load (std::memory_order_relaxed);
+        const bool twinsOn = P.twins > 1.0e-5 || Q.twins > 1.0e-5; std::array<std::array<double, 32>, 2> eff; int tap = tapPos.load (std::memory_order_relaxed);
         for (int i = 0; i < n; ++i)
         {
             const size_t I = (size_t) i; const double u = (i + 1) * inv; auto mixOf = [u] (double a, double b) { return a + (b - a) * u; };
-            const double tuck = mixOf (P.punch, Q.punch) * tr[I], wet = mixOf (P.wet, Q.wet) * (1 - tuck), wetOpen = openA + (openB - openA) * u, d0 = mixOf (P.dry, Q.dry), dry = d0 + (1 - d0) * std::max (tuck, 1 - wetOpen), cg = mixOf (P.chorus, Q.chorus), tg = mixOf (P.twins, Q.twins), hiss = mixOf (P.hiss, Q.hiss) * std::min (1.0, loud * 6); double y[2], wv[2];
+            const double cg = mixOf (P.chorus, Q.chorus), tg = mixOf (P.twins, Q.twins), hiss = mixOf (P.hiss, Q.hiss) * std::min (1.0, loud * 6); double wv[2];
             for (size_t c = 0; c < 2; ++c)
             {
                 double w = cho[c][I] * cg;
-                const double tw = twin[c].tick (feed[c][I], total + shift[c][I], c ? driftDown : driftUp, sr, gate.hq); if (twinsOn) { double a, b, h; dull[c].tick (tw, coDull, a, b, h); w += mixOf (dullA, dullB) < 0.001 ? tw * tg : (tw + (a - tw) * mixOf (dullA, dullB)) * tg; }
+                const double tw = twin[c].tick (feed[c][I], total + shift[c][I], c ? driftDown : driftUp, sr, gate.hq, twinsOn); if (twinsOn) { double a, b, h; dull[c].tick (tw, coDull, a, b, h); w += mixOf (dullA, dullB) < 0.001 ? tw * tg : (tw + (a - tw) * mixOf (dullA, dullB)) * tg; }
                 if (hiss > 1.0e-7) { double z = noise.next(); z -= hissLow[c].tick (z, cHissL); w += hissHigh[c].tick (z, cHissH) * hiss; }
                 wv[c] = w;
             }
@@ -208,7 +228,18 @@ public:
                 for (size_t c = 0; c < 2; ++c) { double z = wv[c] * mixOf (P.afloat, Q.afloat) + (c ? e0 : e1) * back; z -= airLow[c].tick (z, cAirL); z = airHigh[c].tick (z, cAirH); echo[c].put (std::tanh (climb[c].tick (z, 0, climbDrift, sr, false))); }
                 wv[0] += e0 * so * 0.9; wv[1] += e1 * so * 0.9;
             }
-            for (size_t c = 0; c < 2; ++c) y[c] = raw[c][I] * dry + wv[c] * wet * wetOpen;
+            for (size_t c = 0; c < 2; ++c) eff[c][I] = wv[c];
+        }
+        if (hood.active())
+        {   // BARN FIND und ANALOG leiern nur im Effekt, dein Original bleibt gerade stehen. In CLEAN laeuft das nicht mit, der Klang bleibt bitgleich
+            std::array<std::array<float, 32>, 2> w; for (size_t c = 0; c < 2; ++c) for (size_t i = 0; i < (size_t) n; ++i) w[c][i] = (float) eff[c][i];
+            hood.wobble (w[0].data(), w[1].data(), n); for (size_t c = 0; c < 2; ++c) for (size_t i = 0; i < (size_t) n; ++i) eff[c][i] = w[c][i];
+        }
+        for (int i = 0; i < n; ++i)
+        {
+            const size_t I = (size_t) i; const double u = (i + 1) * inv; auto mixOf = [u] (double a, double b) { return a + (b - a) * u; }; double y[2];
+            const double tuck = mixOf (P.punch, Q.punch) * tr[I], wet = mixOf (P.wet, Q.wet) * (1 - tuck), wetOpen = openA + (openB - openA) * u, d0 = mixOf (P.dry, Q.dry), dry = d0 + (1 - d0) * std::max (tuck, 1 - wetOpen);
+            for (size_t c = 0; c < 2; ++c) y[c] = raw[c][I] * dry + eff[c][I] * wet * wetOpen;
             // Mitte und Seite
             double mid = 0.5 * (y[0] + y[1]), side = 0.5 * (y[0] - y[1]); const double sb = mixOf (P.sub, Q.sub);
             { double lo, hi; const double all = midSplit.allpass (mid, coSub); sideSplit.tick (side, coSub, lo, hi); mid += (all - mid) * sb; side += (hi - side) * sb; }

@@ -12,6 +12,7 @@ struct RusEditor::Stage : Screen
     static constexpr float z = 0.72f, ground = 222;
     static Rectangle<float> safeBox() { return { 718, 11, 52, 23 }; }
     static Rectangle<float> cowBox() { return { 318, 225, 84, 21 }; }
+    static constexpr float turnX = 838; static int turnAt (Point<float> p) { return p.y < 36 && p.x >= turnX - 13 && p.x < turnX + 36 ? (p.x < turnX + 12 ? 0 : 1) : -1; }   // UNDO und REDO, ganz rechts
 
     void tick() override
     {
@@ -125,25 +126,34 @@ struct RusEditor::Stage : Screen
         const float k = e.together.load(); const Colour c = ! live ? pale : k > 0.5f ? mint : k > 0 ? yellow : pink; text (g, "IN MONO", 720, 192, rose, 20); text (g, ! live ? "---" : k > 0.5f ? "SOLID" : k > 0 ? "FINE" : "THIN", 866, 192, c, 20, 2);
         g.setColour (Colour (0xff1f1848)); g.fillRect (720, 201, 146, 12); g.setColour (Colour (0xff3b2f78)); g.fillRect (792.0f, 198.0f, 1.5f, 18.0f); if (live) { g.setColour (c); g.fillRect (jlimit (722.0f, 864.0f, 793 + k * 73) - 3, 198.0f, 6.0f, 18.0f); } text (g, "-1", 720, 235, pale, 18); text (g, "0", 793, 235, pale, 18, 1); text (g, "+1", 866, 235, pale, 18, 2);
         const bool braking = s.safe && running && e.brake.load() < 0.93f; g.setColour (s.safe ? (braking ? yellow : pink) : night); g.fillRect (safeBox()); g.setColour (s.safe ? (braking ? yellow : pink) : violet); g.drawRect (safeBox(), 1.0f); text (g, "SAFE", safeBox().getCentreX(), 29, s.safe ? dark : mint, 21, 1); paintHq (g);
+        const bool can[] = { proc.history.canUndo(), proc.history.canRedo() }; for (int i = 0; i < 2; ++i) turnBack (g, turnX + 24 * (float) i, i == 1, can[i]); if (over >= 0) text (g, over ? "REDO" : "UNDO", turnX - 17, 29, can[over] ? mint : pale.withAlpha (0.45f), 20, 2);
 
         { const auto b = cowBox(); g.setColour (cows ? Colour (0xff14504f) : Colour (0xff120e30)); g.fillRoundedRectangle (b.getX() + 1, 229, 30, 14, 7); g.setColour (cows ? mint : violet); g.drawRoundedRectangle (b.getX() + 1, 229, 30, 14, 7, 1.4f); dot (g, b.getX() + (cows ? 24.0f : 8.0f), 236, 4.6f, 4.6f, cows ? yellow : pale); text (g, "COWS", b.getX() + 38, 242, cows ? mint : pale, 19); }
-        StringArray high; if (s.drunk) high.add ("DRUNK"); if (s.stoned) high.add ("STONED"); if (s.spaced) high.add ("SPACED OUT"); header (g, 700, high.isEmpty() ? String ("SOBER") : high.joinIntoString (" + "), high.isEmpty() ? pale : rose); const double f = rus::subHz (s.sub); text (g, f > 0 ? "MONO BELOW " + String (roundToInt (f)) + " HZ" : String ("MONO SUB OFF"), 14, 242, yellow, 19);
+        StringArray high; if (s.drunkBy > 0.004f) high.add ("DRUNK"); if (s.stonedBy > 0.004f) high.add ("STONED"); if (s.spacedBy > 0.004f) high.add ("SPACED OUT"); header (g, 700, high.isEmpty() ? String ("SOBER") : high.joinIntoString (" + "), high.isEmpty() ? pale : rose); const double f = rus::subHz (s.sub); text (g, f > 0 ? "MONO BELOW " + String (roundToInt (f)) + " HZ" : String ("MONO SUB OFF"), 14, 242, yellow, 19);
         StringArray m; if (s.one) m.add ("I"); if (s.two) m.add ("II"); if (s.twins) m.add ("TWINS"); text (g, ! s.on ? String ("BYPASS") : m.isEmpty() ? String ("PRESS I, II OR TWINS") : m.joinIntoString (" + "), 700, 242, pale, 19, 2);
     }
+    // Gebogener Pfeil, links zurueck, rechts wieder vor
+    static void turnBack (Graphics& g, float x, bool forward, bool lit)
+    {
+        const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
+        g.setColour ((lit ? mint : pale).withAlpha (lit ? 1.0f : 0.3f)); g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); g.fillPath (tip);
+    }
+    void mouseMove (const MouseEvent& e) override { const int now = browser ? -1 : turnAt (e.position); if (now != over) { over = now; repaint(); } }
+    void mouseExit (const MouseEvent&) override { over = -1; repaint(); }
     void clickMain (const MouseEvent& e) override
     {
-        held = false; if (cowBox().expanded (4, 3).contains (e.position)) { const bool on = proc.cows == 0; ed.setCows (on); message ("COWS", on ? "BACK ON THE PASTURE" : "JUST THE SOUND"); return; } if (clickHq (e.position)) return; if (safeBox().expanded (6).contains (e.position)) { ed.toggle ("safe", "SAFE"); return; }
+        held = false; if (const int k = turnAt (e.position); k >= 0) { const auto what = k ? proc.history.redo() : proc.history.undo(); message (k ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); ed.redraw(); return; } if (cowBox().expanded (4, 3).contains (e.position)) { const bool on = proc.cows == 0; ed.setCows (on); message ("COWS", on ? "BACK ON THE PASTURE" : "JUST THE SOUND"); return; } if (clickHq (e.position)) return; if (safeBox().expanded (6).contains (e.position)) { ed.toggle ("safe", "SAFE"); return; }
         if (e.position.x < 706 && e.position.y > 36) { held = true; side = e.position.x < 355 ? -1.0f : 1.0f; auto* p = proc.apvts.getParameter ("width"); start = p->getValue(); p->beginChangeGesture(); }
     }
     void mouseDrag (const MouseEvent& e) override { if (! held || browser) return; auto* p = proc.apvts.getParameter ("width"); p->setValueNotifyingHost (jlimit (0.0f, 1.0f, start + (float) e.getDistanceFromDragStartX() * side / 260)); proc.dirty = true; message ("WIDTH", String (roundToInt (p->getValue() * 200)) + "%"); }
     void mouseUp (const MouseEvent&) override { if (held) proc.apvts.getParameter ("width")->endChangeGesture(); held = false; }
     String tipMain (Point<float> p) override
     {
-        if (cowBox().expanded (4, 3).contains (p)) return "Cow or clean view. Switches only the picture, never the sound."; if (safeBox().expanded (6).contains (p)) return "Keeps the sound from getting thin in mono by narrowing it a little. Yellow means it is working right now."; if (hqBox().expanded (6).contains (p)) return "Best sound, needs a bit more computer power.";
+        if (const int k = turnAt (p); k >= 0) return k ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (cowBox().expanded (4, 3).contains (p)) return "Cow or clean view. Switches only the picture, never the sound."; if (safeBox().expanded (6).contains (p)) return "Keeps the sound from getting thin in mono by narrowing it a little. Yellow means it is working right now."; if (hqBox().contains (p)) return "Quality. WHOLE is the normal sound, CREAM is the finest and needs a bit more CPU.";
         if (p.x > 706) return p.y > 172 ? "How well the sound survives in mono. Left of 0 parts of it disappear." : "What comes out: a line up and down is mono, a wide cloud is stereo."; if (p.y > 36 && p.y < 224) return proc.cows ? "Pull the cow longer or shorter to set WIDTH." : "Bass at the bottom, highs at the top. Pull left or right to set WIDTH."; return {};
     }
     static constexpr int bands = 48, fftSize = 2048; dsp::FFT fft { 11 }; std::array<float, fftSize> window {}; std::array<float, fftSize * 2> spec[2]; std::array<float, bands> level {}, lean {}; float stars[60][3], stoned = 0, spaced = 0, sag = 0;
-    RusEditor& ed; RusProcessor& proc; float moths[26][3] {}; float time = 0, phase = 0, length = 0.5f, front = 0, amp = 0, waves = 0.0112f, twin = 0, apart = 30, lift = 20, tipsy = 0, tilt = 0, dust = 0, tuck = 0, start = 0, side = 1; int last = 0, quiet = 30; bool live = false, running = false, held = false; float bounce = 1;
+    RusEditor& ed; RusProcessor& proc; float moths[26][3] {}; float time = 0, phase = 0, length = 0.5f, front = 0, amp = 0, waves = 0.0112f, twin = 0, apart = 30, lift = 20, tipsy = 0, tilt = 0, dust = 0, tuck = 0, start = 0, side = 1; int last = 0, quiet = 30, over = -1; bool live = false, running = false, held = false; float bounce = 1;
 };
 
 // Pegel im eigenen Fenster: was links und rechts herauskommt
@@ -177,7 +187,7 @@ namespace
 {
 constexpr float top = 498, low = 724, topName = 574, lowName = 800;   // Mitte der Regler und ihrer Schrift, obere und untere Reihe
 struct Tap { const char *id, *name; float x, y, r, font; }; const Tap taps[] = { { "one", "I", 66, top, 28, 28 }, { "two", "II", 136, top, 28, 28 }, { "twins", "TWINS", 493, top, 32, 24 }, { "boing", "BOING", 812, top, 40, 28 }, { "", "RANDOM", 963, top, 32, 22 }, { "mono", "MONO", 878, 598, 12, 17 }, { "on", "ON", 974, low, 32, 24 } };
-struct Mood { const char *id, *name; float x; const char *says, *tip; }; const Mood moodies[] = { { "tipsy", "DRUNK", 378, "HICCUP", "Pitch and timing stagger around. Only the effect, your dry sound stays sober." }, { "stoned", "STONED", 542, "WAIT WHAT", "Slow and dull. The pitch sags and the chorus gets stuck now and then." }, { "spaced", "SPACED OUT", 706, "BYE BYE EARTH", "Echoes jump from side to side in time with the song and climb a little each time." } };
+struct Mood { int knob; const char *name, *says; }; const Mood moodies[] = { { RusProcessor::DrunkBy, "DRUNK", "HICCUP" }, { RusProcessor::StonedBy, "STONED", "WAIT WHAT" }, { RusProcessor::SpacedBy, "SPACED OUT", "BYE BYE EARTH" } };
 }
 RusEditor::RusEditor (RusProcessor& p) : CowEditor (p, 899, "COW-RUS", "SAY NO TO MONO", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "COW-RUS"), rusProc (p)
 {
@@ -185,27 +195,26 @@ RusEditor::RusEditor (RusProcessor& p) : CowEditor (p, 899, "COW-RUS", "SAY NO T
     // in der Reihenfolge der Parameter, damit knobText passt
     struct K { float x, y, r, font; const char* tip; }; static const K k[RusProcessor::count] = {
         { 84, low, 50, 28, "How wide everything gets. 100% leaves it as it is, 0% is mono, 200% is huge." }, { 228, top, 50, 28, "How far the chorus sways. 50% is the classic. Needs I or II." }, { 592, top, 50, 28, "One twin goes up, the other one down, up to 60 cents. Needs TWINS." }, { 888, low, 36, 24, "How much chorus and twins you hear next to your dry sound." },
-        { 326, top, 36, 24, "Speed of the chorus. X1.00 is the classic. Needs I or II." }, { 695, top, 36, 24, "How late the twins arrive, up to 40 ms. Needs TWINS." }, { 450, low, 28, 22, "How drunk. Needs its switch." }, { 186, low, 36, 22, "Everything below this note stays in the middle, stereo bass too. Fully left is off." },
+        { 326, top, 36, 24, "Speed of the chorus. X1.00 is the classic. Needs I or II." }, { 695, top, 36, 24, "How late the twins arrive, up to 40 ms. Needs TWINS." }, { 407, low, 42, 26, "Pitch and timing stagger around, only in the effect. Fully left is off." }, { 186, low, 36, 22, "Everything below this note stays in the middle, stereo bass too. Fully left is off." },
         { 402, top, 28, 22, "An old worn chip: duller, warmer, with a bit of hiss while you play. 0 is off." }, { 270, low, 28, 22, "Hits stay dry and in the middle, only what comes after gets wide. 0 is off." },
-        { 614, low, 28, 22, "How stoned. Needs its switch." }, { 778, low, 28, 22, "How spaced out: louder and longer echoes. Needs its switch." } };
-    for (int i = 0; i < RusProcessor::count; ++i) { const String id (RusProcessor::ids[i]), label = RusProcessor::own()[i]; addKnob ({ [label] { return label; }, [id] { return id; }, k[i].x, k[i].y, k[i].r, k[i].y < 600 ? topName : lowName, k[i].font, i, label, String (k[i].tip) + " Double-click resets it.", i == RusProcessor::DrunkBy || i >= RusProcessor::StonedBy ? -36.0f : 0.0f }); }
+        { 578, low, 42, 26, "Slow and dull. The pitch sags and the chorus gets stuck. Fully left is off." }, { 749, low, 42, 26, "Echoes jump from side to side in time and climb a little. Fully left is off." } };
+    for (int i = 0; i < RusProcessor::count; ++i) { const String id (RusProcessor::ids[i]), label = RusProcessor::own()[i]; addKnob ({ [label] { return label; }, [id] { return id; }, k[i].x, k[i].y, k[i].r, k[i].y < 600 ? topName : lowName, k[i].font, i, label, String (k[i].tip) + " Double-click resets it." }); }
     auto tap = [this] (int i, std::function<void()> f, const String& tip, std::function<void()> up = {}) { const auto& t = taps[i]; addPress (Rectangle<float> (2 * t.r + 8, 2 * t.r + 8).withCentre ({ t.x, t.y }).toNearestInt(), t.name, std::move (f), tip, std::move (up)); };
     tap (0, [this] { mode ("one", "I", "SLOW WAVE"); }, "Slow, warm chorus like an old Juno. Press I and II together for a fast shiver."); tap (1, [this] { mode ("two", "II", "QUICK WAVE"); }, "Faster chorus. Press I and II together for a fast shiver."); tap (2, [this] { mode ("twins", "TWINS", "ONE UP ONE DOWN"); }, "Two copies of your sound, one tuned up on the left, one down on the right.");
     tap (3, [this] { proc.setParam ("boing", 1); say ("BOING", "HOLD IT"); }, "Hold: everything shrinks to mono. Let go: it springs wide open and wobbles back.", [this] { proc.setParam ("boing", 0); say ("BOING", "BOING BOING"); }); tap (4, [this] { proc.randomise(); flash = 6; screen->browser = false; }, "Rolls a whole new sound.");
     tap (5, [this] { const bool on = proc.value ("mono") > 0.5f; proc.setParam ("mono", on ? 0.0f : 1.0f); say ("MONO CHECK", on ? "OFF" : "ON"); }, "Listen in mono to check your mix. Switch it off again afterwards."); tap (6, [this] { toggle ("on", "COW-RUS"); }, "Effect on or off, to compare with your original sound.");
-    for (auto& m : moodies) addPress (Rectangle<int> (72, 96).withCentre ({ (int) m.x, 724 }), m.name, [this, m] { const bool on = proc.value (m.id) < 0.5f; proc.setParam (m.id, on ? 1.0f : 0.0f); proc.dirty = true; const bool any = proc.value ("one") + proc.value ("two") + proc.value ("twins") > 0.5f; say (m.name, ! on ? "OFF" : any ? m.says : "NEEDS I, II OR TWINS"); }, m.tip);
-    finish(); attachLamp (updates, "cow-rus");
+    finish(); attachLamp (updates, hood, p.hood, [this] { rusProc.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }, "cow-rus");
 }
 RusEditor::~RusEditor() = default;
 void RusEditor::mode (const char* id, const char* name, const char* what) { const bool on = proc.value (id) < 0.5f; proc.setParam (id, on ? 1.0f : 0.0f); proc.dirty = true; say (name, ! on ? "OFF" : String (id) != "twins" && proc.value ("one") > 0.5f && proc.value ("two") > 0.5f ? "FAST SHIVER" : what); }
-int RusEditor::lights() const { int v = 0, k = 0; for (auto* id : { "one", "two", "twins", "mono", "on", "boing", "tipsy", "stoned", "spaced" }) v |= (proc.value (id) > 0.5f ? 1 : 0) << k++; return v; }
+int RusEditor::lights() const { int v = 0, k = 0; for (auto* id : { "one", "two", "twins", "mono", "on", "boing" }) v |= (proc.value (id) > 0.5f ? 1 : 0) << k++; return v; }
 String RusEditor::knobText (int i) const
 {
     const float v = proc.value (RusProcessor::ids[i]); const String pc = String (roundToInt (v * 100)) + "%";
     // Ohne passenden roten Knopf tut der Regler nichts, dann das sagen statt eines Werts
     if ((i == RusProcessor::Detune || i == RusProcessor::Delay) && proc.value ("twins") < 0.5f) return "NEEDS TWINS";
     if ((i == RusProcessor::Sway || i == RusProcessor::Rate) && proc.value ("one") < 0.5f && proc.value ("two") < 0.5f) return "NEEDS I OR II";
-    for (auto& q : { std::pair<int, int> { RusProcessor::DrunkBy, 0 }, { RusProcessor::StonedBy, 1 }, { RusProcessor::SpacedBy, 2 } }) if (i == q.first && proc.value (moodies[q.second].id) < 0.5f) return "FLIP THE SWITCH";
+    for (auto& m : moodies) if (i == m.knob) return v < 0.005f ? String ("OFF") : proc.value ("one") + proc.value ("two") + proc.value ("twins") < 0.5f ? String ("NEEDS I, II OR TWINS") : pc + "  " + m.says;
     switch (i)
     {
         case RusProcessor::Width: return String (roundToInt (v * 200)) + "%"; case RusProcessor::Detune: return "+-" + String (rus::centsOf (v), 1) + " CENT"; case RusProcessor::Rate: return "X" + String (rus::rateOf (v), 2); case RusProcessor::Delay: return String (rus::delayMs (v), 1) + " MS";
@@ -216,6 +225,5 @@ void RusEditor::paintPanel (Graphics& g)
 {
     for (auto& t : { std::tuple<const char*, float, float> { "CHORUS", 34, 409 }, { "VOICES", 460, 409 }, { "SQUEEZE", 760, 409 }, { "LUCK", 914, 409 }, { "STEREO", 34, 635 }, { "MOOD", 332, 635 }, { "OUTPUT", 854, 635 } }) tag (g, std::get<0> (t), std::get<1> (t), std::get<2> (t));
     for (auto& t : taps) { const bool lit = t.id[0] ? proc.value (t.id) > 0.5f : flash > 0; if (lit) light (g, { t.x - t.r, t.y - t.r, 2 * t.r, 2 * t.r }, 1, true, 11); const bool tiny = t.r < 20; handText (g, t.name, tiny ? t.x - 42 : t.x, tiny ? t.y : t.y < 600 ? topName : lowName, t.font, 1, ink); }   // MONO klein in der Ecke, Schrift daneben
-    for (auto& m : moodies) { if (proc.value (m.id) > 0.5f) light (g, { m.x - 44, 668, 88, 112 }, 1, false, 0); }   // die Schrift gehoert zum Regler daneben
 }
 void RusEditor::tickPanel() { meter->setAlpha (proc.value ("on") > 0.5f ? 1.0f : 0.35f); meter->tick(); }

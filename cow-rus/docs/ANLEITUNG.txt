@@ -1,8 +1,8 @@
-COPYCOW COW-RUS 1.5.0
+COPYCOW COW-RUS 1.6.0
 Say no to mono
 
 INSTALLIEREN
-"CC COW-RUS 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COW-RUS 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 im Effekt-Slot unter Audio Units, COPYCOW. Auf einer Monospur in Logic "Mono->Stereo"
 waehlen, sonst bleibt es mono. Blockiert macOS den Installer: Systemeinstellungen,
@@ -41,7 +41,7 @@ WIDTH     Breite. 100 % laesst sie, wie sie ist, 0 % ist Mono. Geht auch direkt 
 MONO SUB  alles unter dieser Frequenz kommt in die Mitte, auch Stereo-Bass aus dem Eingang
 PUNCH     Anschlaege bleiben trocken in der Mitte, breit wird nur, was danach kommt
 
-MOOD, frei kombinierbar. Hebel unten = an, das Drehrad daneben regelt die Staerke
+MOOD, frei kombinierbar. Ganz links ist aus, je weiter rechts, desto mehr
 DRUNK      Tonhoehe und Zeit torkeln
 STONED     langsam und dumpf, der Ton sackt ab, der Chorus bleibt immer wieder haengen
 SPACED OUT Echos springen im Tempo des Songs von Seite zu Seite und steigen dabei etwas
@@ -56,7 +56,10 @@ IM DISPLAY
 COWS      aus zeigt statt der Kuh einen Faecher: unten Bass, oben Hoehen, so breit, wie es klingt.
           Rosa und blau sind die Zwillinge. Der Klang aendert sich dabei nicht
 SAFE      macht schmaler, bevor es in Mono duenn wird. Gelb heisst, es greift gerade ein
-HQ        bester Klang, braucht etwas mehr Rechenleistung
+QUALITY   WHOLE ist der normale Klang, CREAM der feinste, braucht etwas mehr Rechenleistung.
+          Anklicken schaltet um
+Die zwei gebogenen Pfeile oben rechts machen die letzte Aenderung rueckgaengig oder wieder gueltig,
+bis zu 100 Schritte.
 IN MONO   wie gut der Klang Mono uebersteht
 L R       Pegel am Ausgang
 
@@ -64,6 +67,8 @@ MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade nach rechts auf. MAP anklicken, dann einen Regler.
 Matte Kurve: die ganze Form. Helle Kurve: was davon am Regler ankommt.
 Klick auf die Kurve oder die Form: Formen. Auf die Zeit: Liste mit 30 Notenwerten, T = Triole.
+Weiss leuchtet, was er schon bewegt. Noch ein Klick darauf laesst es wieder los.
+Das X neben MAP leert nur diesen Modulator, CLEAR unten alle acht.
 Auf SYNC: frei laufend. Auf die Prozente oder GRID: Tabelle mit allen Zielen.
 Der Schieber neben DEPTH vervielfacht DEPTH, 100 bis 400 %.
 Modulatoren bewegen auch einander: MAP anklicken, dann RATE oder DEPTH in der Schublade.
@@ -73,6 +78,15 @@ FENSTER
 SIZE unten links oder an der Ecke unten rechts ziehen. Klick auf das Wort SIZE: 90 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Das Leiern hoert man nur in Chorus und Zwillingen
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
 
 NEUE VERSIONEN
 Leuchtet die Lampe neben der COPYCOW-Plakette rot, gibt es ein Update. Ein Klick zeigt,

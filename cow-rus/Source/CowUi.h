@@ -3,6 +3,8 @@
 #pragma once
 #include <BinaryData.h>
 #include "CowCore.h"
+#include "arrowkeys.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 namespace cowui
@@ -72,10 +74,10 @@ struct Screen : Component, TooltipClient
         const String n = base.presetName + (base.dirty ? "*" : ""); text (g, "<", 10, 27, mint, 26); text (g, ">", 32, 27, mint, 26); text (g, n, 54, 27, yellow, 24); nameEnd = 54 + widthOf (pixel (24), n);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
         if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 27, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 27, rose, 24, 2); } else text (g, idle, right, 27, c, 20, 2);
     }
-    // HQ oben rechts im Display: rosa = an
-    static Rectangle<float> hqBox() { return { 826, 11, 42, 23 }; }
-    void paintHq (Graphics& g) { const bool on = base.value ("hq") > 0.5f; g.setColour (on ? pink : night); g.fillRect (hqBox()); g.setColour (on ? pink : violet); g.drawRect (hqBox(), 1.0f); text (g, "HQ", hqBox().getCentreX(), 29, on ? dark : mint, 21, 1); }
-    bool clickHq (Point<float> p) { if (! hqBox().expanded (6).contains (p)) return false; const bool on = base.value ("hq") < 0.5f; base.setParam ("hq", on ? 1.0f : 0.0f); message ("HQ", on ? "ON" : "OFF"); return true; }
+    // QUALITY unten im Display: WHOLE ist hq aus, CREAM ist hq an. Der Parameter heisst weiter hq, damit alte Projekte stimmen
+    static Rectangle<float> hqBox() { return { 418, 225, 106, 21 }; }
+    void paintHq (Graphics& g) { const bool on = base.value ("hq") > 0.5f; text (g, "QUALITY", hqBox().getX() + 2, 242, violet, 19); text (g, on ? "CREAM" : "WHOLE", hqBox().getX() + 2 + widthOf (pixel (19), "QUALITY "), 242, on ? yellow : mint, 19); }
+    bool clickHq (Point<float> p) { if (! hqBox().contains (p)) return false; const bool on = base.value ("hq") < 0.5f; base.setParam ("hq", on ? 1.0f : 0.0f); message (on ? "CREAM" : "WHOLE", on ? "FINEST, NEEDS MORE CPU" : "NORMAL SOUND"); return true; }
     static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112; float listW() const { return w - 124; } int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
     void paintBrowser (Graphics& g)
     {
@@ -128,23 +130,23 @@ public:
     void place (Component&, Rectangle<int>);      // eigene Teile auf dem Geraet
     Press* addPress (Rectangle<int>, const String& name, std::function<void()>, const String& tip = {}, std::function<void()> up = {});
     void finish();                                 // nach allen Reglern aufrufen
-    void attachLamp (copycow::UpdateLamp&, const String& folder);   // zuletzt im Konstruktor
+    void attachLamp (copycow::UpdateLamp&, copycow::Hood&, copycow::HoodState&, std::function<void()> changed, const String& folder);   // zuletzt im Konstruktor
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void say (const String& a, const String& b) { screen->message (a, b); }   // kurze Meldung
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
-    void setMapping (int slot); void assign (int target, bool add);
+    void setMapping (int slot); void assign (int target, bool add); void clearSlot (int slot);
     void setLook (int); void setCows (bool); void tag (Graphics&, const String&, float x, float y); void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;
     CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, closedSize = 0, autoSize = 0, fitting = 0, state = -1, flash = 0;
-    std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr;
+    std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr; Component& content();
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
         static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
-    TooltipWindow tooltips { this, 700 };
+    TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

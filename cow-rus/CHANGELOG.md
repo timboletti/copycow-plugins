@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 (2026-12-30)
+### New
+- DRUNK, STONED and SPACED OUT are plain knobs now, no switches. Fully left is off, and you can have just a little of each
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
+- NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default
+- UNDO and REDO, the two small arrows at the top right of the display. They cover knobs, buttons, presets, RANDOM and MILK-SHAKE, up to 100 steps back
+- Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
+- MAP shows in white what a modulator already moves. Click a white knob to let it go
+- A small X next to MAP clears only that one modulator
+### Changed
+- HQ is called QUALITY now: WHOLE is the normal sound, CREAM is the finest
+- Needs less CPU and sounds the same
+- The list of news opens with a click on the small lamp next to the badge, no longer with a click on the badge
+- Projects and presets sound the same as before. Only automation of the three old switches has to be drawn again, on the knobs
+
 ## 1.5.0 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3

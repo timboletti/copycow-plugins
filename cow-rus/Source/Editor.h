@@ -17,5 +17,6 @@ private:
     void mode (const char* id, const char* name, const char* what);
     RusProcessor& rusProc; std::unique_ptr<Meter> meter;
 public:
+    copycow::Hood hood;
     copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };
