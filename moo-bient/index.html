@@ -456,14 +456,18 @@ $('panel').addEventListener('scroll',stir,true);
 const cv=$('sky'),front=cv.getContext('2d'),bk=$('back'),behind=bk.getContext('2d',{alpha:false});let x=front,bTick=0;
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t)),css=(c,a=1)=>`rgba(${c.map(Math.round)},${a})`;
 const CREAM=[255,241,220],WINE=[26,16,64];let INK=CREAM,isDay=null;
-const SKY=[[-.34,'#120d35','#3b1fd0','#ff4f2e','#c01f74','#5f1a96','#0d0926','#ff4f2e'],[-.12,'#3a0f8c','#ff5a3c','#ffb21f','#e0206a','#6a17b0','#1d0b45','#ffd02e'],
-  [.02,'#ff8fb8','#ffd23f','#ff4f2e','#ff9a1f','#2440ff','#2fd092','#ff3d1f'],[.17,'#ff8fb8','#ffd23f','#ff4f2e','#ff9a1f','#2440ff','#2fd092','#ff3d1f'],[.185,'#3fb0ff','#ffc2dc','#ff4f2e','#ffd23f','#ff86b4','#1fcf90','#ff3d1f'],[.7,'#2fa8ff','#ffd3e4','#ff4f2e','#ffd23f','#ff86b4','#1fcf90','#ff3d1f']].map(a=>[a[0],...a.slice(1).map(hex)]);
+const SKY=[[-.34,'#120d35','#3b1fd0','#ff4f2e','#c01f74','#5f1a96','#0d0926','#ff4f2e'],[-.2,'#2a0e66','#c47ab8','#ff4530','#b3187f','#5c17a5','#150a34','#ffb02e'],[-.12,'#3a0f8c','#ff8a3c','#ff3b3f','#b3158a','#5a14b4','#1d0b45','#ffd02e'],
+  [.02,'#ff8fb8','#ffd23f','#ff4f2e','#b0189c','#2440ff','#2fd092','#ff3d1f'],[.17,'#ff8fb8','#ffd23f','#ff4f2e','#b0189c','#2440ff','#2fd092','#ff3d1f'],[.185,'#3fb0ff','#ffc2dc','#ff4f2e','#ffd23f','#ff86b4','#1fcf90','#ff3d1f'],[.7,'#2fa8ff','#ffd3e4','#ff4f2e','#ffd23f','#ff86b4','#1fcf90','#ff3d1f']].map(a=>[a[0],...a.slice(1).map(hex)]);
 // colour of the harmony: keys that are neighbours on the circle of fifths get neighbouring hues, brighter modes are lighter
 function oklch(L,C,h){h*=Math.PI/180;const a=C*Math.cos(h),b=C*Math.sin(h),l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
   return[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map(v=>{v=clamp(v);return 255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)})}
+// neighbours in the landscape never share a colour: whoever stands in front goes deeper until the eye can tell them apart
+const lab=c=>{const[r,g,b]=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}),l=Math.cbrt(.4122*r+.5363*g+.0815*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),s=Math.cbrt(.0883*r+.2817*g+.63*b);
+  return[.2105*l+.7936*m-.0041*s,1.978*l-2.4286*m+.4506*s,.0259*l+.7828*m-.8087*s]},gap=(a,b)=>{const p=lab(a),q=lab(b);return Math.hypot((p[0]-q[0])*1.25,p[1]-q[1],p[2]-q[2])};
+function apart(c,back,min=.17){let q=c;for(let t=.02;t<.9&&gap(q,back)<min;t+=.02)q=mixc(c,[16,6,44],t);return q}
 let tone=null;
 // one band of letters runs round the moon, slower than the cows; it fades before each cow, passes under her and comes out behind
-let ringA=0,band='',bandA=0,slots=[],slotKey='';
+let hills=[],ringA=0,band='',bandA=0,slots=[],slotKey='';
 function wanted(){const key=KEYS[((playing&&E?.key)||rootOf())%12].replace('♯',' sharp').replace('♭',' flat'),m=((playing&&E?.m)||mood()).name;
   return(msg?`${msg}  *  `.repeat(3):playing?`tap for a new tune  *  ${key} ${m}  *  ${Math.round(S.temp)} degrees, ${S.sky}  *  `:`tap the ${S.sun>0?'sun':'moon'}  *  `.repeat(3)).toUpperCase()}
 function layout(R,sz){const k=band+R.toFixed(0)+sz.toFixed(1)+(document.fonts?.check('20px Tim')?1:0);if(k===slotKey)return;slotKey=k;x.font=sz+'px Tim, cursive';
@@ -623,7 +627,8 @@ function draw(ms){const dt=Math.min(.1,(ms-last)/1000);if(dt<(still?.25:.03)){re
   if(!lands)reshape();for(const n in lands)lands[n].forEach((q,i)=>q.forEach((v,j)=>q[j]=lerp(v,goal[n][i][j],still?1:.025)));
   // whatever the volumes: the tallest arp peak always looks out over the slopes in front of it
   let aArp=room*rise1*1.16*ra.h;if(seen.sub){const top=lands.arp.reduce((a,b)=>b[1]>a[1]?b:a),u=clamp(top[0]);aArp=Math.max(aArp,(Math.max(ridgeAt('sub',u),ridgeAt('drone',u))+Math.min(68,room*.43))/top[1])}
-  layer('arp',aArp,ra.p,css(hDrone));layer('drone',room*rise1*.74*rd.h,rd.p,css(hSub));layer('sub',room*rise1*.63*rs.h,rs.p,css(mixc(hArp,lit>.5?CREAM:land0,.2)));
+  const cA=apart(hDrone,B),cD=apart(hSub,cA),cS=apart(mixc(hArp,mixc(land0,CREAM,lit),.2),cD);hills=[B,cA,cD,cS];
+  layer('arp',aArp,ra.p,css(cA));layer('drone',room*rise1*.74*rd.h,rd.p,css(cD));layer('sub',room*rise1*.63*rs.h,rs.p,css(cS));
   // cows and letters circle on our side, so they pass in front of the mountains
   cows();
   // weather, reduced to lines, dots and bands
@@ -633,7 +638,7 @@ function draw(ms){const dt=Math.min(.1,(ms-last)/1000);if(dt<(still?.25:.03)){re
   // the ground closes the picture
   horizon();trace();
   if(mix.sub.on&&playing)land=mixc(land,tone,.2*sub*mix.sub.vol); // sub: the ground takes colour
-  x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fillStyle=css(land);x.fill();
+  x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fillStyle=css(apart(land,hills[3],.12));x.fill();
   if(dusk>.01){x.fillStyle=`rgba(0,0,0,${dusk})`;x.fillRect(0,0,W,H)}
   requestAnimationFrame(draw)}
 readFeed();size();drawFeed();ui();requestAnimationFrame(draw);
