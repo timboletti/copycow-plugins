@@ -1181,8 +1181,28 @@
    ]
   },
   "cow-lapse": {
-   "version": "1.2.0",
+   "version": "1.3.0",
    "changes": [
+    {
+     "version": "1.3.0",
+     "new": [
+      "UNDO and REDO, the two small arrows at the top right of the display. They cover knobs, chops you moved, painted effects, presets, RANDOM and MILK-SHAKE, up to 100 steps back. LOOP is left alone, so you never lose the loop you caught",
+      "Click a knob or slider and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps",
+      "There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull",
+      "NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default, and old projects sound the same",
+      "MAP shows in white what a modulator already moves. Click a white knob to let it go",
+      "A small X next to MAP clears only that one modulator"
+     ],
+     "changed": [
+      "The window needs much less CPU and looks the same",
+      "BACK does the same as UNDO now, so it also takes back MILK-SHAKE, the part you picked and MASTER",
+      "The preset arrows sit side by side and stay in place",
+      "The list of news opens with a click on the small lamp next to the badge, no longer with a click on the badge"
+     ],
+     "fixed": [
+      "A project saved before the window was ever open no longer forgets that you switched the cow off"
+     ]
+    },
     {
      "version": "1.2.0",
      "new": [
