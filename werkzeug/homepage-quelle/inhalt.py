@@ -341,7 +341,7 @@ GRUPPEN=[['buck-it','rump-shot','hay-hat','electric-cowbell','cowa-bongo'],
 ['fat-cow','mad-cow'],
 ['graze','mooseq','hay-wire'],
 ['ochs','milk-bar']]
-KAT=['DRUMS', 'SYNTHS', 'EFFECTS', 'DELAYS AND REVERB', 'DUCKERS', 'DISTORTION', 'SEQUENCERS', 'MAX FOR LIVE']   # Überschrift je Gruppe
+KAT=['DRUMS', 'SYNTHS', 'SOUND BENDERS', 'DELAYS AND REVERB', 'DUCKERS', 'DISTORTION', 'SEQUENCERS', 'MAX FOR LIVE']   # Überschrift je Gruppe
 assert len(KAT)==len(GRUPPEN)
 # Freier Platz für ein angekündigtes Gerät: Gruppe -> (Name, Art, Text)
 BALD={}
