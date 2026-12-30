@@ -391,6 +391,16 @@
    "version": "1.5.0",
    "changes": [
     {
+     "version": "1.6.0",
+     "new": [
+      "GLIDE: notes slide over from the ones before, from a quick slur to ten seconds. In chords every note takes the shortest way, so the whole pad moves along. Fully left it is off"
+     ],
+     "changed": [
+      "GLIDE sits next to HOLD, the plates in the top row moved a little to make room",
+      "Your projects and presets sound the same as before"
+     ]
+    },
+    {
      "version": "1.5.0",
      "new": [
       "Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3"
