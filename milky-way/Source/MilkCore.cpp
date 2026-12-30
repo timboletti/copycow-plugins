@@ -5,6 +5,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
+#ifdef _WIN32
+ #include <malloc.h>
+#endif
 #include "elements/dsp/fx/reverb.h"
 #include "elements/dsp/ominous_voice.h"
 #include "elements/dsp/voice.h"
@@ -59,8 +62,13 @@ struct Stimme
 struct MilkCore::Impl
 {
     // Nullen von Anfang an, denn der Originalcode setzt nicht jedes Feld. So klingt jeder Start gleich
+   #ifdef _WIN32
+    static void* operator new (size_t n) { void* p = _aligned_malloc (n, 64); if (p == nullptr) throw std::bad_alloc(); std::memset (p, 0, n); return p; }
+    static void operator delete (void* p) { _aligned_free (p); }
+   #else
     static void* operator new (size_t n) { void* p = nullptr; if (posix_memalign (&p, 64, n) != 0) throw std::bad_alloc(); std::memset (p, 0, n); return p; }
     static void operator delete (void* p) { std::free (p); }
+   #endif
 
     Stimme v[kVoices]; elements::Reverb reverb; uint16_t memory[32768]; Resampler resampler; Controls c; std::array<float, kParams> now {};
     float l[kBlock], r[kBlock]; int readyAt = kBlock, counter = 0; double clock = 0; float bendTo = 0, bendNow = 0, wheelTo = 0, wheelNow = 0, mooPhase = 0, sayT = -1, say = 0; bool pedal = false, wasHold = false, wasSay = false, first = true; int solo = -1;
