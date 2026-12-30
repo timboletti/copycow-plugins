@@ -16,3 +16,4 @@ fat-cow msvc
 mad-cow msvc
 filter-farm msvc
 cow-lapse msvc
+cow-rus msvc
