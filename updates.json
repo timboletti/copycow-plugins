@@ -1355,8 +1355,23 @@
    ]
   },
   "herd-again": {
-   "version": "1.11.1",
+   "version": "1.12.0",
    "changes": [
+    {
+     "version": "1.12.0",
+     "new": [
+      "DRUNK, STONED and SPACED OUT are knobs now, so you can have just a little of each. Fully left is off, the middle is as strong as the switches were, fully right is twice as much",
+      "SPACED OUT starts with the last echoes and reaches the earlier ones as you turn it up. Past the middle some more of them climb a fifth",
+      "MILK-SHAKE can move DRUNK, STONED and SPACED OUT",
+      "MAP shows in white what a modulator already moves. Click a white knob to let it go",
+      "A small X next to MAP clears only that one modulator"
+     ],
+     "changed": [
+      "UNDO and REDO moved to the top right corner of the display, away from the presets",
+      "ANALOG, BARN FIND and NOISE no longer add rumble below 20 Hz",
+      "Projects and presets sound the same as before"
+     ]
+    },
     {
      "version": "1.11.1",
      "new": [
@@ -1467,21 +1482,6 @@
      ],
      "changed": [
       "Fewer presets, but every one of them is different. Your projects and your own presets stay as they are"
-     ]
-    },
-    {
-     "version": "1.1.0",
-     "new": [
-      "Pull the picture: drag a side outwards for a longer TIME, up or down for PITCH. Drag the middle outwards for WIDE, up or down for REPEATS. The figures stretch, squash and spring back. Double-click a side to set PITCH back to steady",
-      "New cows, reduced to simple flat shapes"
-     ],
-     "changed": [
-      "Every note sends off its own cow, ball or light, and each one arrives exactly when its echo sounds",
-      "The half circles are clearer, so you can read the rhythm of the echoes"
-     ],
-     "fixed": [
-      "PONG: the ball also flies when nothing is playing, and with pads that have no clear attack",
-      "Sound unchanged"
      ]
     }
    ]
