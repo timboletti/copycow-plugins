@@ -1,8 +1,8 @@
-COPYCOW COW-LAPSE 1.2.0
+COPYCOW COW-LAPSE 1.3.0
 Controlled breakdown
 
 INSTALLIEREN
-"CC COW-LAPSE 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COW-LAPSE 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Logic Pro und GarageBand finden die Audio Unit beim
 naechsten Start von selbst, unter COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -27,6 +27,8 @@ DRAG OUT   zieht den Loop als Audio auf eine Spur (schaltet LOOP ein)
 LIVE, LOOP  unten links steht immer, was gerade laeuft. Ein Klick schaltet um
 KEEP THE ONE  der erste Chop bleibt sauber und an seinem Platz
 BARS       1, 2 oder 4 Takte
+Pfeile rechts oben  UNDO und REDO, bis zu 100 Schritte: Regler, Chops, gemalte Effekte,
+           Presets, RANDOM und MILK-SHAKE. LOOP bleibt dabei, wie er ist
 Wellenform Raender ziehen waehlt einen Ausschnitt, die Mitte schiebt ihn (schaltet LOOP ein)
 Pfeile     verschieben einen einzelnen Schnitt
 Kuh        Chop ziehen verschiebt ihn, Klick setzt den gewaehlten Effekt
@@ -65,13 +67,14 @@ TASTER
 LOOP       aus: LIVE, zerhackt wird, was gerade hereinkommt
            an: die letzten Takte wiederholen sich endlos, der Eingang ist dann egal
 RANDOM     alles neu
-BACK       einen Schritt zurueck
+BACK       einen Schritt zurueck, dasselbe wie UNDO im Display
 
 GUT ZU WISSEN
 Der festgehaltene Loop wird mit dem Projekt gespeichert. Presets aendern ihn nicht.
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade nach rechts auf. MAP anklicken, dann einen Regler.
+Weiss ist, was der Modulator schon bewegt. Noch ein Klick laesst es los. Das X neben MAP leert nur ihn.
 Jeder Regler ist ein Ziel, dazu RATE und DEPTH aller acht Modulatoren.
 Im Display: matt ist die ganze Form, hell das, was davon ankommt. Klick auf die Kurve waehlt
 die Form, Klick auf die Zeit eine von 30 Notenlaengen, SYNC oder FREE schaltet um.
@@ -79,6 +82,15 @@ HIT und DICE reagieren auf jeden Chop, FOLLOW auf die Lautstaerke.
 Der Schieber neben DEPTH verstaerkt ihn bis auf 400 %.
 
 Fenster an der Ecke ziehen aendert die Groesse. Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit Pfeil hoch und runter einstellen, auch hier mit Shift feiner.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Alles kommt dabei ein paar Millisekunden spaeter
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert. DRAG OUT ist immer ohne.
 
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette.

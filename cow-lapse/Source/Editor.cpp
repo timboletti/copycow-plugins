@@ -15,7 +15,7 @@ String hintFor (const String& n)
         { "SIZE", "HOW FINE REPEAT CHOPS" }, { "CHUNKS", "HOW MANY BACKWARD BITS" }, { "STRETCH", "HOW LONG IT GETS STRETCHED, SAME PITCH" }, { "TUNE", "UP OR DOWN IN SEMITONES" }, { "CURVE", "LEFT BRAKES LATE, RIGHT BRAKES EARLY" }, { "GRIT", "HOW BIG THE PIXELS ARE" }, { "HOLES", "HOW MANY HOLES, UP TO A GATE" },
         { "REPEAT AMOUNT", "HOW MUCH OF THE CHOP STUTTERS" }, { "REVERSE AMOUNT", "HOW MUCH OF THE CHOP RUNS BACKWARDS" }, { "HALF AMOUNT", "HOW MUCH OF THE CHOP RUNS IN HALF TIME" }, { "PITCH AMOUNT", "HOW FAR IT GOES UP OR DOWN" }, { "STOP AMOUNT", "HOW HARD IT BRAKES" }, { "CRUSH AMOUNT", "HOW BROKEN IT SOUNDS" }, { "MUTE AMOUNT", "HOW LONG THE HOLE IS" },
         { "ERASE", "CLICK A CHOP TO TAKE ALL ITS EFFECTS OFF" }, { "REPEAT", "STUTTERS. CLICK A CHOP OR ITS ROW" }, { "REVERSE", "BACKWARDS. CLICK A CHOP OR ITS ROW" }, { "HALF", "HALF TIME. CLICK A CHOP OR ITS ROW" }, { "PITCH", "UP OR DOWN. CLICK A CHOP OR ITS ROW" }, { "STOP", "TAPE STOP. CLICK A CHOP OR ITS ROW" }, { "CRUSH", "PIXELS. CLICK A CHOP OR ITS ROW" }, { "MUTE", "CUTS HOLES. CLICK A CHOP OR ITS ROW" },
-        { "FX", "ALL EFFECTS IN OR OUT. SHUFFLE AND TWINS KEEP GOING" }, { "DICE", "ROLLS NEW EFFECTS, THE ORDER STAYS" }, { "WIPE", "TAKES ALL EFFECTS OFF, THE ORDER STAYS" }, { "LOOP", "ON: REPEATS WHAT YOU JUST HEARD, FOREVER. OFF: LIVE INPUT" }, { "RANDOM", "ROLLS A WHOLE NEW GLITCH" }, { "BACK", "ONE STEP BACK" },
+        { "FX", "ALL EFFECTS IN OR OUT. SHUFFLE AND TWINS KEEP GOING" }, { "DICE", "ROLLS NEW EFFECTS, THE ORDER STAYS" }, { "WIPE", "TAKES ALL EFFECTS OFF, THE ORDER STAYS" }, { "LOOP", "ON: REPEATS WHAT YOU JUST HEARD, FOREVER. OFF: LIVE INPUT" }, { "RANDOM", "ROLLS A WHOLE NEW GLITCH" }, { "BACK", "TAKES BACK THE LAST CHANGE, A PRESET OR RANDOM TOO" }, { "UNDO", "TAKES BACK THE LAST CHANGE, A PRESET OR RANDOM TOO" }, { "REDO", "BRINGS BACK WHAT YOU JUST TOOK BACK" },
         { "GRID", "EVEN CHOPS" }, { "HITS", "CUTS WHERE THE SOUND STARTS, GOOD FOR VOCALS" }, { "FREE", "PULL THE SMALL ARROWS TO MOVE A CUT" }, { "SNAP", "WHERE THE EDGES OF THE PART CLICK IN" }, { "SORT", "ALL CHOPS BACK IN THEIR OLD ORDER" }, { "DRAG OUT", "PULL FROM HERE ONTO A TRACK: YOUR LOOP AS AUDIO" }, { "KEEP THE ONE", "KEEPS THE FIRST CHOP CLEAN, SO THE GROOVE HOLDS" }, { "BARS", "HOW MUCH IS CHOPPED: 1, 2 OR 4 BARS" }, { "PART", "PULL THE EDGES TO LOOP ONLY A PART. THAT SWITCHES LOOP ON" }, { "COW", "DRAG A CHOP TO MOVE IT. CLICK IT TO ADD THE EFFECT" }, { "WAVE", "DRAG A CHOP TO MOVE IT. PINK IS WHAT YOU HEAR NOW" }, { "SWITCH", "THE COW, OR THE REAL WAVEFORM. SOUNDS THE SAME" }, { "MASTER", "HOW LOUD IT LEAVES THE PLUGIN. DOUBLE-CLICK = 0 DB" }, { "METER", "OUTPUT LEFT AND RIGHT. PINK = TOO LOUD. CLICK CLEARS THE PEAK" }, { "ARROW", "MOVES THIS CUT" }, { "LANES", "EVERY ROW IS ONE EFFECT. STACK AS MANY AS YOU LIKE" } };
     const auto i = h.find (n); return i == h.end() ? String() : i->second;
 }
@@ -41,9 +41,16 @@ struct LapseEditor::Stage : Screen
     void refresh() { live = proc.liveSettings(); cells = proc.engine.pattern.load(); F = proc.frame(); }
     void tick() override
     {
-        refresh(); const int c = proc.engine.starts.load(); awake = c != seen ? 40 : jmax (0, awake - 1); seen = c; const int m = proc.engine.changes.load(); if (m != mutated) { mutated = m; proc.keep (before); } before = proc.now();
+        refresh(); const int c = proc.engine.starts.load(); awake = c != seen ? 40 : jmax (0, awake - 1); seen = c; const int m = proc.engine.changes.load(); if (m != mutated) { mutated = m; proc.keep(); }
         for (int i = 0; i < 212; ++i) { float t = 0; for (int q = i * kBins / 212; q < (i + 1) * kBins / 212; ++q) t = jmax (t, proc.engine.peak[(size_t) q].load (std::memory_order_relaxed)); bars[(size_t) i] = t; }
         String want; if (isMouseOver (true) || ed.isMouseOver (true)) want = ed.hoverHint(); hint = want; layoutKeys();
+    }
+    // Alles, was im Bild steht. Steht der Song und ruehrt sich nichts, wird nicht gezeichnet
+    int64 look() override
+    {
+        uint64_t x = 1469598103934665603ull; auto add = [&x] (const void* d, size_t n) { auto* b = static_cast<const uint8_t*> (d); for (size_t i = 0; i < n; ++i) x = (x ^ b[i]) * 1099511628211ull; }; auto num = [&] (double v) { add (&v, sizeof (v)); };
+        const int cur = current(); num (cur); num (cur >= 0 ? proc.engine.loopPos.load() : 0.0f); add (bars.data(), sizeof (bars)); add (live.v.data(), sizeof (live.v)); add (&cells, sizeof (cells)); add (F.c.data(), sizeof (F.c)); add (F.lay.data(), sizeof (F.lay)); add (F.o.data(), sizeof (F.o)); for (double v : { (double) live.mode, (double) live.bars, (double) live.one, (double) live.fx, (double) live.caught, (double) live.a, (double) live.b, proc.bpmNow.load(), proc.engine.beatsShown.load(), (double) F.n }) num (v);
+        const auto m = getMouseXYRelative().toFloat(); for (int v : { proc.cow, proc.snap, grab, (int) browser, bank, page, proc.presetIndex, (int) proc.dirty, (int) (Time::getMillisecondCounter() < msgUntil), (int) proc.history.canUndo(), (int) proc.history.canRedo(), turnAt (m) }) num (v); for (auto* s : { &hint, &msgA, &msgB, &proc.presetName }) num ((double) s->hashCode64()); return (int64) (x >> 1);
     }
     int current() const { if (awake == 0) return -1; const float p = proc.engine.loopPos.load(); int k = 0; while (k < F.n - 1 && F.lay[(size_t) k + 1] <= p) ++k; return k; }
     void layoutKeys()
@@ -53,7 +60,7 @@ struct LapseEditor::Stage : Screen
         x += 50; const char* snaps[] = { "OFF", "1/16", "1/8", "1/4", "BAR" }; for (int i = 0; i < 5; ++i) add ("SNAP", snaps[i], proc.snap == i, [this, i] { proc.snap = i; });
         x += 14; add ("SORT", "SORT", false, [this] { if (F.moved) { proc.sort(); message ("CHOPS", "SORTED"); } }); keys.back().frame = true;
         add ("DRAG OUT", "DRAG OUT", false, [this] { if (! live.caught) ed.setLoop (true); drag = [this] (const MouseEvent& m) { if (m.getDistanceFromDragStart() < 6) return; drag = nullptr; const auto f = proc.renderLoop(); if (f.existsAsFile()) { message ("LOOP", "DROP IT ON A TRACK"); DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, true, this); } else message ("NOTHING THERE YET", "PLAY SOMETHING FIRST"); }; }); keys.back().frame = true;
-        x = 690; add ("KEEP THE ONE", "KEEP THE ONE", live.one, [this] { proc.setParam ("keepOne", live.one ? 0.0f : 1.0f); proc.dirty = true; }); x = 806; add ("BARS", String (live.bars) + (live.bars > 1 ? " BARS" : " BAR"), false, [this] { const int i = (roundToInt (proc.value ("bars")) + 1) % 3; proc.setParam ("bars", (float) i); message ("LENGTH", String (1 << i) + (i ? " BARS" : " BAR")); }); keys.back().frame = true;
+        x = 634; add ("KEEP THE ONE", "KEEP THE ONE", live.one, [this] { proc.setParam ("keepOne", live.one ? 0.0f : 1.0f); proc.dirty = true; }); x = 750; add ("BARS", String (live.bars) + (live.bars > 1 ? " BARS" : " BAR"), false, [this] { const int i = (roundToInt (proc.value ("bars")) + 1) % 3; proc.setParam ("bars", (float) i); message ("LENGTH", String (1 << i) + (i ? " BARS" : " BAR")); }); keys.back().frame = true;
     }
     void takeCuts (Pattern& q) const { for (int i = 1; i < F.n; ++i) q.cut[(size_t) i - 1] = F.c[(size_t) i]; }
 
@@ -68,9 +75,10 @@ struct LapseEditor::Stage : Screen
     }
     // Spalte fuer Spalte: woher auf der Kuh, wie weit verschoben, wie grob
     struct Column { int src = 0, dy = 0, px = 1; float a = 0; };
+    struct Shown { int src = 0, dy = 0, px = 0; float a = 0, wave = 0; bool operator== (const Shown& o) const { return src == o.src && dy == o.dy && px == o.px && a == o.a && wave == o.wave; } };   // was in einer Spalte gerade zu sehen ist
     void compose (float sc)
     {
-        const int w = roundToInt (WW * sc), hh = roundToInt (CH * sc); if (! canvas.isValid() || canvas.getWidth() != w || canvas.getHeight() != hh) { canvas = Image (Image::RGB, w, hh, false); buildCow (sc); } for (auto& l : col) l.assign ((size_t) w, {}); wave.resize ((size_t) w);
+        const int w = roundToInt (WW * sc), hh = roundToInt (CH * sc); if (! canvas.isValid() || canvas.getWidth() != w || canvas.getHeight() != hh) { canvas = Image (Image::RGB, w, hh, false); buildCow (sc); shownCols.clear(); } for (auto& l : col) l.assign ((size_t) w, {}); wave.resize ((size_t) w);
         for (int x = 0; x < w; ++x) { const float u = live.a + (live.b - live.a) * (float) x / (float) w; const int unit = (int) ((float) x / sc); wave[(size_t) x] = unit % 4 < 2 ? jmax (0.5f, bars[(size_t) jlimit (0, 211, (int) (u * 212))] * CH * 0.47f) * sc : 0; }
         const double loop = (live.b - live.a) * proc.engine.beatsShown.load() * 60 / proc.bpmNow.load(); std::array<Piece, kPieces> list;
         for (int i = 0; i < F.n; ++i)
@@ -83,10 +91,13 @@ struct LapseEditor::Stage : Screen
             }
         }
         canvasScale = sc; if (proc.cow == 0) return;
-        const Image::BitmapData src (cow, Image::BitmapData::readOnly), dst (canvas, Image::BitmapData::writeOnly); const float mid = (float) hh / 2;
-        for (int y = 0; y < hh; ++y) { auto* out = dst.getLinePointer (y); for (int x = 0; x < w; ++x, out += dst.pixelStride)
+        // Nur Spalten neu rechnen, die sich seit dem letzten Bild geaendert haben, das sind meist die paar unter dem Zeiger
+        const bool all = shownCols.size() != (size_t) w; if (all) shownCols.assign ((size_t) w, {}); due.clear();
+        for (int x = 0; x < w; ++x) { std::array<Shown, 4> now; for (size_t k = 0; k < 4; ++k) { const auto& c = col[k][(size_t) x]; if (c.a > 0) now[k] = { c.src, c.dy, c.px, c.a, wave[(size_t) c.src] }; } if (all || ! (now == shownCols[(size_t) x])) { shownCols[(size_t) x] = now; due.push_back (x); } }
+        if (due.empty()) return; const Image::BitmapData src (cow, Image::BitmapData::readOnly), dst (canvas, Image::BitmapData::readWrite); const float mid = (float) hh / 2;
+        for (int y = 0; y < hh; ++y) { auto* const line = dst.getLinePointer (y); for (const int x : due)
         {
-            float R = 4, G = 4, B = 6; for (auto& l : col) { const auto& c = l[(size_t) x]; if (c.a <= 0) continue; int sy = y - c.dy; if (c.px > 1) sy = sy / c.px * c.px + c.px / 2; if (sy < 0 || sy >= hh) continue; const auto& p = *reinterpret_cast<const PixelARGB*> (src.getPixelPointer (c.src, sy)); const float k = 1 - (float) p.getAlpha() / 255, bar = std::abs ((float) sy - mid) < wave[(size_t) c.src] ? 1.0f : 0.0f; R += c.a * ((float) p.getRed() + k * bar * 43); G += c.a * ((float) p.getGreen() + k * bar * 43); B += c.a * ((float) p.getBlue() + k * bar * 54); }
+            auto* const out = line + x * dst.pixelStride; float R = 4, G = 4, B = 6; for (auto& l : col) { const auto& c = l[(size_t) x]; if (c.a <= 0) continue; int sy = y - c.dy; if (c.px > 1) sy = sy / c.px * c.px + c.px / 2; if (sy < 0 || sy >= hh) continue; const auto& p = *reinterpret_cast<const PixelARGB*> (src.getPixelPointer (c.src, sy)); const float k = 1 - (float) p.getAlpha() / 255, bar = std::abs ((float) sy - mid) < wave[(size_t) c.src] ? 1.0f : 0.0f; R += c.a * ((float) p.getRed() + k * bar * 43); G += c.a * ((float) p.getGreen() + k * bar * 43); B += c.a * ((float) p.getBlue() + k * bar * 54); }
             reinterpret_cast<PixelRGB*> (out)->setARGB (255, (uint8) jmin (255.0f, R), (uint8) jmin (255.0f, G), (uint8) jmin (255.0f, B));
         } }
     }
@@ -129,6 +140,7 @@ struct LapseEditor::Stage : Screen
         g.setColour (pit); g.fillRect (3, 3, SW - 6, h - 6); const int cur = current(); const float pos = proc.engine.loopPos.load(); auto XX = [] (float u) { return X0 + u * WW; };
         text (g, "CUT", X0, 26, grey, 20); text (g, "SNAP", keys[3].x - 42, 26, grey, 20);
         for (auto& k : keys) { const bool lit = k.name == "SORT" && F.moved; if (k.on) { g.setColour (k.name == "KEEP THE ONE" ? paper : neon); g.fillRoundedRectangle (k.x, 8, k.w, 24, 3); } if (k.frame) { g.setColour (lit ? neon : Colour (0xff5a5a68)); g.drawRoundedRectangle (k.x + 0.5f, 8.5f, k.w - 1, 23, 3, 1); } text (g, k.text, k.x + k.w / 2, 26, k.on ? pit : lit ? neon : k.name == "SORT" ? Colour (0xff8a8a98) : paper, 20, 1); }
+        for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo(), turnAt (getMouseXYRelative().toFloat()) == i);
         // Das ganze Fenster mit dem gewaehlten Ausschnitt
         const float a = live.a, b = live.b; const bool caught = live.caught; { g.setColour (neon.withAlpha ((caught ? 0.18f : 0.07f) * (proc.cow ? 1.0f : 0.5f))); g.fillRect (XX (a), OY, (b - a) * WW, OH); }
         for (int i = 0; i < 212; ++i) { const float u = (float) i / 212, t = jmax (1.0f, jmin (1.0f, bars[(size_t) i]) * OH * (proc.cow ? 0.95f : 0.72f)); g.setColour (u >= a && u < b ? paper.withAlpha (proc.cow ? 1.0f : 0.6f) : dim); g.fillRect (X0 + (float) i * 4 + (proc.cow ? 0.0f : 1.0f), OY + OH / 2 - t / 2, proc.cow ? 2.4f : 1.2f, t); }
@@ -136,7 +148,8 @@ struct LapseEditor::Stage : Screen
         g.setColour (neon.withAlpha (caught ? 1.0f : 0.4f)); for (float u : { a, b }) { g.fillRect (XX (u) - 1.5f, OY, 3.0f, OH); g.fillEllipse (XX (u) - 7, OY + OH / 2 - 7, 14, 14); }
         if (cur >= 0) { const float s = F.c[(size_t) F.o[(size_t) cur]] + pos - F.lay[(size_t) cur]; g.setColour (Colours::white); g.fillRect (XX (a + (b - a) * jlimit (0.0f, 1.0f, s)), OY, 1.5f, OH); }
         // Die Kuh
-        const float sc = jlimit (1.0f, 1.5f, g.getInternalContext().getPhysicalPixelScaleFactor()); compose (sc); const bool wide = proc.cow == 0; if (! wide) { g.setOpacity (1); g.setImageResamplingQuality (Graphics::mediumResamplingQuality); g.drawImage (canvas, Rectangle<float> (X0, CY, WW, CH)); }
+        const float sc = jlimit (0.5f, 2.0f, g.getInternalContext().getPhysicalPixelScaleFactor()); compose (sc);   // genau die Aufloesung des Bildschirms, dann wird nur kopiert
+        const bool wide = proc.cow == 0; if (! wide) { g.setOpacity (1); g.setImageResamplingQuality (Graphics::mediumResamplingQuality); g.drawImageTransformed (canvas, AffineTransform::scale (1 / sc).translated (X0, CY)); }
         const float fade = (float) (fadeOf (live) / jmax (0.01, (b - a) * proc.engine.beatsShown.load() * 60 / proc.bpmNow.load())) * WW;
         if (wide) paintWave (g, cur, pos, fade); else
         {
@@ -158,6 +171,13 @@ struct LapseEditor::Stage : Screen
     }
 
     //==========================================================================
+    // UNDO und REDO, ganz rechts oben, weg von den Presets
+    static constexpr float turnX = 835; static int turnAt (Point<float> p) { return p.y >= 3 && p.y < 34 && p.x >= turnX - 13 && p.x < SW ? (p.x < turnX + 13 ? 0 : 1) : -1; }
+    static void turnBack (Graphics& g, float x, bool forward, bool lit, bool over)
+    {
+        const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
+        g.setColour (lit ? over ? neon : paper : Colour (0xff4c4c5a)); g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); g.fillPath (tip);
+    }
     static bool onState (Point<float> p) { return p.x < 150 && p.y >= LY + 7 * LH - 1; }
     static bool onSwitch (Point<float> p) { return p.x >= 794 && p.y >= LY + 7 * LH - 1; }
     int grid() const { const int beats = live.bars * 4; const int f[] = { 0, beats * 4, beats * 2, beats, live.bars }; return f[proc.snap]; }
@@ -168,6 +188,7 @@ struct LapseEditor::Stage : Screen
     void clickMain (const MouseEvent& e) override
     {
         const auto p = e.position; drag = nullptr; done = nullptr; refresh(); const float u = unit (p);
+        if (const int t = turnAt (p); t >= 0) { ed.turn (t == 1); return; }
         if (p.y < 34) { for (auto& k : keys) if (p.x >= k.x && p.x < k.x + k.w) { auto go = k.go; go(); refresh(); layoutKeys(); return; } return; }
         if (onState (p)) { ed.setLoop (! live.caught); return; }
         if (onSwitch (p)) { ed.setCow (proc.cow == 0); return; }
@@ -195,25 +216,25 @@ struct LapseEditor::Stage : Screen
             done = [this, first] { grab = -1; if (! far) { proc.keep(); const int fx = ed.brush; paintCell (first, fx, fx && ! (cells.cells[(size_t) first] >> fx & 1)); } };
         }
     }
-    void mouseDrag (const MouseEvent& e) override { if (drag) drag (e); }
-    void mouseUp (const MouseEvent&) override { drag = nullptr; if (done) done(); done = nullptr; }
-    String hintAt (Point<float> p) const { if (browser) return {}; if (p.y < 34) { for (auto& k : keys) if (p.x >= k.x && p.x < k.x + k.w) return hintFor (k.name); return {}; } if (onSwitch (p)) return hintFor ("SWITCH"); if (onState (p)) return hintFor ("LOOP"); return hintFor (p.y < OY + OH + 4 ? "PART" : p.y < CY ? "ARROW" : p.y < CY + CH ? (proc.cow ? "COW" : "WAVE") : p.y >= LY && p.y < LY + 7 * LH ? "LANES" : ""); }
+    void mouseDrag (const MouseEvent& e) override { if (drag) { drag (e); proc.keep(); } }   // solange man zieht, ist es ein Schritt fuer UNDO
+    void mouseUp (const MouseEvent&) override { if (drag || done) proc.keep(); drag = nullptr; if (done) done(); done = nullptr; }
+    String hintAt (Point<float> p) const { if (browser) return {}; if (const int t = turnAt (p); t >= 0) return hintFor (t ? "REDO" : "UNDO"); if (p.y < 34) { for (auto& k : keys) if (p.x >= k.x && p.x < k.x + k.w) return hintFor (k.name); return {}; } if (onSwitch (p)) return hintFor ("SWITCH"); if (onState (p)) return hintFor ("LOOP"); return hintFor (p.y < OY + OH + 4 ? "PART" : p.y < CY ? "ARROW" : p.y < CY + CH ? (proc.cow ? "COW" : "WAVE") : p.y >= LY && p.y < LY + 7 * LH ? "LANES" : ""); }
 
-    LapseEditor& ed; LP& proc; Settings live; Pattern cells; Frame F; LP::Step before; Image cow, canvas; std::array<std::vector<Column>, 4> col; std::vector<float> wave; std::array<float, 212> bars {}; std::vector<Key> keys; std::function<void (const MouseEvent&)> drag; std::function<void()> done; String hint; int awake = 0, seen = 0, mutated = 0, grab = -1, last = -1; bool far = false; float canvasScale = 1;
+    LapseEditor& ed; LP& proc; Settings live; Pattern cells; Frame F; Image cow, canvas; std::array<std::vector<Column>, 4> col; std::vector<float> wave; std::vector<std::array<Shown, 4>> shownCols; std::vector<int> due; std::array<float, 212> bars {}; std::vector<Key> keys; std::function<void (const MouseEvent&)> drag; std::function<void()> done; String hint; int awake = 0, seen = 0, mutated = 0, grab = -1, last = -1; bool far = false; float canvasScale = 1;
 };
 
 //==============================================================================
 struct LapseEditor::NameBox : Component, SettableTooltipClient
 {
     explicit NameBox (LapseEditor& e) : ed (e) { setTitle ("Presets"); setTooltip ("Presets"); setMouseCursor (MouseCursor::PointingHandCursor); }
-    void paint (Graphics& g) override { auto r = getLocalBounds().toFloat(); g.setColour (Colours::white.withAlpha (0.18f)); g.fillRoundedRectangle (r, 6); g.setColour (Colour (0xff1c1c22)); g.fillRoundedRectangle (r.withTrimmedBottom (1), 6); g.setColour (Colour (0xff050507)); g.fillRoundedRectangle (r.reduced (2), 4); text (g, "<", 12, 28, neon, 24); text (g, ">", (float) getWidth() - 12, 28, neon, 24, 2); shown = ed.proc.presetName + (ed.proc.dirty ? " *" : ""); text (g, shown, (float) getWidth() / 2, 27, paper, widthOf (pixel (20), shown) > (float) getWidth() - 50 ? 17.0f : 20.0f, 1); }
-    void mouseDown (const MouseEvent& e) override { auto& s = *ed.screen; auto& p = ed.proc; if (e.x < 28) p.loadPreset (p.presetIndex - 1); else if (e.x > getWidth() - 28) p.loadPreset (p.presetIndex + 1); else { s.browser = ! s.browser; s.bank = p.bankOf (p.presetIndex); s.page = (p.presetIndex - p.bankStart (s.bank)) / (s.rows() * Screen::cols); } repaint(); }
+    void paint (Graphics& g) override { auto r = getLocalBounds().toFloat(); g.setColour (Colours::white.withAlpha (0.18f)); g.fillRoundedRectangle (r, 6); g.setColour (Colour (0xff1c1c22)); g.fillRoundedRectangle (r.withTrimmedBottom (1), 6); g.setColour (Colour (0xff050507)); g.fillRoundedRectangle (r.reduced (2), 4); text (g, "<", 12, 28, neon, 24); text (g, ">", 34, 28, neon, 24); shown = ed.proc.presetName + (ed.proc.dirty ? " *" : ""); text (g, shown, 62, 27, paper, widthOf (pixel (20), shown) > (float) getWidth() - 74 ? 17.0f : 20.0f); }
+    void mouseDown (const MouseEvent& e) override { auto& s = *ed.screen; auto& p = ed.proc; if (e.x < 28) p.loadPreset (p.presetIndex - 1); else if (e.x < 54) p.loadPreset (p.presetIndex + 1); else { s.browser = ! s.browser; s.bank = p.bankOf (p.presetIndex); s.page = (p.presetIndex - p.bankStart (s.bank)) / (s.rows() * Screen::cols); } repaint(); }
     LapseEditor& ed; String shown;
 };
 
 //==============================================================================
 // Schmales Display rechts: Pegel am Ausgang, darunter MASTER
-struct LapseEditor::Out : Component
+struct LapseEditor::Out : Component, copycow::ArrowTarget
 {
     static constexpr float WD = 64, HT = 402, mid = WD / 2, top = 34, low = 280, KY = 328, R = 19;
     explicit Out (LapseEditor& e) : ed (e), param (*e.proc.apvts.getParameter ("master")) { setTitle ("Master"); }
@@ -224,19 +245,21 @@ struct LapseEditor::Out : Component
         g.setColour (pit); g.fillRect (3.0f, 3.0f, WD - 6, HT - 6); const bool hot = held > 0.05f; text (g, held < -59 ? String ("-") : (hot ? "+" : "") + String (held, 1), mid, 24, hot ? neon : grey, 16, 1);
         const int n = 52; const float step = (low - top) / n; for (int c = 0; c < 2; ++c) { const float x = mid + (c ? 3.0f : -15.0f), on = place (level[c]); for (int i = 0; i < n; ++i) { const float u = ((float) i + 0.5f) / n; const bool lit = level[c] > -47.9f && u <= on, over = u > place (0); g.setColour (lit ? over ? neon : paper.withAlpha (0.8f) : over ? neon.withAlpha (0.22f) : Colour (0xff25252e)); g.fillRoundedRectangle (x, low - ((float) i + 0.5f) * step - 0.75f, 12, 1.5f, 0.75f); } }
         const float v = param.getValue(); auto rad = [] (float x) { return degreesToRadians (-135.0f + 270.0f * x); }; auto arc = [&] (float a, float b, Colour c, float w) { Path p; p.addCentredArc (mid, KY, R, R, 0, rad (a), rad (b), true); g.setColour (c); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded)); };
-        arc (0, 1, Colour (0xff33333e), 2); if (v > 0.01f) { arc (0, v, neon.withAlpha (0.25f), 6); arc (0, v, neon, 2); } const Point<float> c (mid, KY); g.setColour (paper); g.drawLine (Line<float> (c.getPointOnCircumference (R * 0.34f, rad (v)), c.getPointOnCircumference (R * 0.72f, rad (v))), 2);
+        arc (0, 1, Colour (0xff33333e), 2); if (v > 0.01f) { arc (0, v, neon.withAlpha (0.25f), 6); arc (0, v, neon, 2); } const Point<float> c (mid, KY); { Path l; l.addLineSegment ({ c.getPointOnCircumference (R * 0.34f, rad (v)), c.getPointOnCircumference (R * 0.72f, rad (v)) }, 2); if (arrowOn) copycow::ArrowKeys::glow (g, l, 3.5f); else { g.setColour (paper); g.fillPath (l); } }
         { const auto a = c.getPointOnCircumference (R + 4, rad (0.75f)), b = c.getPointOnCircumference (R + 7, rad (0.75f)); g.setColour (grey); g.drawLine ({ a, b }, 1.2f); }
         text (g, number(), mid, 368, paper, 18, 1); text (g, "MASTER", mid, 386, grey, 15, 1); g.setColour (Colours::black.withAlpha (0.3f)); for (int y = 3; y < (int) HT - 3; y += 3) g.fillRect (3, y, (int) WD - 6, 1);
     }
     static bool onKnob (Point<float> p) { return p.y > low + 8; }
-    void tick() { for (int c = 0; c < 2; ++c) { const float db = Decibels::gainToDecibels (ed.lapseProc.outPeak[(size_t) c].exchange (0), -60.0f); level[c] = jmax (db, level[c] - 1.1f, -60.0f); if (db > held) { held = db; heldFor = 90; } } if (heldFor > 0) --heldFor; else if (held < 0.05f) held = jmax (-60.0f, held - 0.7f); setMouseCursor (onKnob (getMouseXYRelative().toFloat()) ? MouseCursor::UpDownResizeCursor : MouseCursor::PointingHandCursor); repaint(); }   // zu laut bleibt stehen, bis man klickt
+    void tick() { for (int c = 0; c < 2; ++c) { const float db = Decibels::gainToDecibels (ed.lapseProc.outPeak[(size_t) c].exchange (0), -60.0f); level[c] = jmax (db, level[c] - 1.1f, -60.0f); if (db > held) { held = db; heldFor = 90; } } if (heldFor > 0) --heldFor; else if (held < 0.05f) held = jmax (-60.0f, held - 0.7f); setMouseCursor (onKnob (getMouseXYRelative().toFloat()) ? MouseCursor::UpDownResizeCursor : MouseCursor::PointingHandCursor); const std::array<float, 4> now { level[0], level[1], held, param.getValue() }; if (now != drawn) { drawn = now; repaint (getLocalBounds().reduced (cowui::inner)); } }   // zu laut bleibt stehen, bis man klickt
     void set (float v) { param.setValueNotifyingHost (jlimit (0.0f, 1.0f, v)); ed.say ("MASTER", number() + (number() == "OFF" ? "" : " DB")); repaint(); }
     void mouseDown (const MouseEvent& e) override { turning = onKnob (e.position); if (! turning) { held = -60; return; } start = param.getValue(); param.beginChangeGesture(); }
     void mouseDrag (const MouseEvent& e) override { if (turning) set (start - (float) e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 900.0f : 180.0f)); }
     void mouseUp (const MouseEvent&) override { if (turning) param.endChangeGesture(); turning = false; }
     void mouseDoubleClick (const MouseEvent& e) override { if (onKnob (e.position)) { param.beginChangeGesture(); set (param.getDefaultValue()); param.endChangeGesture(); } }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& w) override { param.beginChangeGesture(); set (param.getValue() + w.deltaY * 0.15f); param.endChangeGesture(); }
-    LapseEditor& ed; RangedAudioParameter& param; float level[2] { -60, -60 }, held = -60, start = 0; int heldFor = 0; bool turning = false;
+    void arrow (int d, bool fine) override { set (copycow::ArrowKeys::next (param, d, fine)); }
+    RangedAudioParameter* arrowParameter() override { return &param; }
+    LapseEditor& ed; RangedAudioParameter& param; float level[2] { -60, -60 }, held = -60, start = 0; std::array<float, 4> drawn {}; int heldFor = 0; bool turning = false;
 };
 
 //==============================================================================
@@ -245,17 +268,20 @@ static Rectangle<int> cell (int c, int row) { return Rectangle<float> (148 + 97 
 LapseEditor::LapseEditor (LapseProcessor& p) : CowEditor (p, 934, "COW-LAPSE", "CONTROLLED BREAKDOWN", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "COW-LAPSE"), lapseProc (p)
 {
     if (p.cow < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); p.cow = a.getUserSettings()->getIntValue ("cow", 1) ? 1 : 0; }
-    auto x = std::make_unique<Stage> (*this); stage = x.get(); stage->layoutKeys(); setScreen (std::move (x), 128); nameBox = std::make_unique<NameBox> (*this); addPress ({ 0, 0, 1, 1 }, "", {}); screen->getParentComponent()->addAndMakeVisible (*nameBox); nameBox->setBounds (428, 38, 300, 42); out = std::make_unique<Out> (*this); place (*out, { 960, 128, 64, 402 });
+    auto x = std::make_unique<Stage> (*this); stage = x.get(); stage->layoutKeys(); setScreen (std::move (x), 128); nameBox = std::make_unique<NameBox> (*this); addPress ({ 0, 0, 1, 1 }, "", {}); screen->getParentComponent()->addAndMakeVisible (*nameBox); nameBox->setBounds (428, 38, 300, 42); out = std::make_unique<Out> (*this); place (*out, { 960, 128, 64, 402 }); covers.push_back (out.get());
     auto round = [this] (int k, float kx, float r, float font) { const char* label = kKnobNames[k]; const String id = LP::knobId (k); knobOf.push_back (k); addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, 790, r, 851, font, k, label }); };
     round (Stripes, 84, 34, 21); round (Shift, 168, 30, 21); round (Fade, 248, 30, 21); round (Shuffle, 350, 47, 25); round (Twins, 466, 47, 25); round (Mutate, 582, 47, 25); round (Mix, 690, 34, 21);
     auto slider = [this] (int k, Rectangle<int> b, const String& name, const String& full, Colour c) { const String id = LP::knobId (k); const auto f = b.toFloat(); knobOf.push_back (k); addKnob ({ [full] { return full; }, [id] { return id; }, f.getCentreX(), f.getCentreY(), 18, 0, 0, k < kOwn ? k : -1, full, f, c, name }); };
     slider (DryWet, cell (0, 1), "DRY/WET", "DRY WET", Colours::white); for (int q = 1; q <= kFx; ++q) { slider (amountKnob (q), cell (q + 1, 1), "AMT", String (kFxNames[q]) + " AMOUNT", tint[q]); slider (tweakKnob (q), cell (q + 1, 2), tweakName[q], tweakName[q], tint[q]); }
     button (cell (0, 0), "FX", [this] { toggle ("fx", "EFFECTS"); redraw(); }); for (int q = 0; q <= kFx; ++q) button (cell (q + 1, 0), kFxNames[q], [this, q] { setBrush (q); });
     { button (cell (1, 1).reduced (0, 3), "DICE", [this] { lapseProc.diceEffects(); say ("DICE", "NEW EFFECTS"); }); button (cell (1, 2).reduced (0, 3), "WIPE", [this] { lapseProc.wipe(); say ("WIPE", "ALL EFFECTS OFF"); }); }
-    button ({ 802, 754, 72, 72 }, "LOOP", [this] { setLoop (proc.value ("catch") < 0.5f); }); button ({ 898, 764, 52, 52 }, "RANDOM", [this] { proc.randomise(); hit (1); screen->browser = false; }); button ({ 966, 764, 52, 52 }, "BACK", [this] { say ("BACK", lapseProc.back() ? "ONE STEP" : "NOTHING LEFT"); hit (2); });
+    button ({ 802, 754, 72, 72 }, "LOOP", [this] { setLoop (proc.value ("catch") < 0.5f); }); button ({ 898, 764, 52, 52 }, "RANDOM", [this] { proc.randomise(); hit (1); screen->browser = false; }); button ({ 966, 764, 52, 52 }, "BACK", [this] { turn (false); hit (2); });
     finish(); attachLamp (updates, "cow-lapse");
+    hood.attach (*screen->getParentComponent(), *badge, pixelFace(), "COW-LAPSE", JucePlugin_VersionString, p.hood, [this] (const String& a, const String& b) { say (a, b); lapseProc.keep(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
 }
 void LapseEditor::hit (int which) { flash = 6; flashed = which; }
+void LapseEditor::turn (bool forward) { const auto what = lapseProc.turn (forward); say (forward ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); redraw(); }
+float LapseEditor::knobStep (int i) const { switch (knobOf[(size_t) i]) { case Stripes: return 1.0f / 30; case Size: return 1.0f / 7; case Tune: return 1.0f / 24; case Chunks: case Holes: return 1.0f / 5; case Stretch: return 1.0f / 4; default: return 0.01f; } }   // was rastet, geht eine Stufe weiter
 void LapseEditor::setCow (bool on) { lapseProc.cow = on ? 1 : 0; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("cow", on ? 1 : 0); a.saveIfNeeded(); say (on ? "COW" : "WAVEFORM", on ? "BACK ON DUTY" : "COW IS ON A BREAK"); }
 void LapseEditor::setLoop (bool on) { const int b = 1 << roundToInt (proc.value ("bars")); proc.setParam ("catch", on ? 1.0f : 0.0f); say (on ? "LOOP" : "LIVE", on ? "KEEPS THE LAST " + String (b) + (b > 1 ? " BARS" : " BAR") : String ("CHOPS WHAT COMES IN")); }
 void LapseEditor::setBrush (int q) { brush = q; redraw ({ 140, 560, 890, 56 }); }

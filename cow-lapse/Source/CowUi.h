@@ -1,6 +1,7 @@
 // Oberflaeche: Geraet, Regler, Fusszeile, Preset-Liste, MILK-SHAKE. Aus DEJA-MOO uebernommen. Neu hier: dunkle Gehaeuse mit weisser Schrift, pinke Taster und Schieber (box) neben den Drehreglern. Masse bei 100 %.
 #pragma once
 #include <BinaryData.h>
+#include "arrowkeys.h"
 #include "CowCore.h"
 #include "updatelamp.h"
 
@@ -32,6 +33,20 @@ inline void handText (Graphics& g, const String& t, float x, float centreY, floa
 // Auf den hellen Platten: weiche dunkle Kante, damit weisse Schrift lesbar bleibt
 inline void plateText (Graphics& g, const String& t, float x, float y, float size, int align, Colour c, float stroke = 0.6f) { handText (g, t, x + 0.8f, y + 1.2f, size, align, Colours::black.withAlpha (0.55f), stroke + 0.4f); handText (g, t, x, y, size, align, c, stroke); }
 inline Image picture (const char* data, int size) { return ImageCache::getFromMemory (data, size); }
+// Display und Schublade malen ihr Feld ganz zu. Darunter muss das Gehaeuse nicht 30-mal pro Sekunde neu gerechnet werden
+constexpr int covered = 4, inner = 6;   // so weit innen ist ein Feld sicher bedeckt, so weit innen wird es laufend neu gezeichnet
+// Alles, was am Gehaeuse steht, einmal in der Aufloesung des Bildschirms. Danach wird nur noch kopiert
+struct Backdrop
+{
+    void clear() { image = {}; }
+    template <class Draw> void paint (Graphics& g, int w, int h, Draw draw)
+    {
+        const float sc = jlimit (0.25f, 4.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+        if (! image.isValid() || std::abs (sc - scale) > 1.0e-4f) { scale = sc; image = Image (Image::RGB, (int) std::ceil ((float) w * sc), (int) std::ceil ((float) h * sc), true); Graphics q (image); q.addTransform (AffineTransform::scale (sc)); draw (q); }
+        g.setOpacity (1); g.setImageResamplingQuality (Graphics::mediumResamplingQuality); g.drawImageTransformed (image, AffineTransform::scale (1 / scale));
+    }
+    Image image; float scale = 0;
+};
 inline std::unique_ptr<Drawable> vector (const char* data, int size) { auto xml = parseXML (String::fromUTF8 (data, size)); return xml ? Drawable::createFromSVG (*xml) : nullptr; }
 
 struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName; Rectangle<float> box {}; Colour tint { 0xffff2d8e }; String name; };
@@ -54,6 +69,8 @@ struct Screen : Component
     virtual void paintMain (Graphics&) = 0;
     virtual void clickMain (const MouseEvent&) = 0;
     virtual void tick() {}
+    virtual int64 look() { return ++frames; }       // gleiche Zahl: am Bild hat sich nichts geaendert
+    int64 frames = 0, seenLook = -1;
     void paint (Graphics& g) override
     {
         g.setColour (dark); g.fillRect (3, 3, SW - 6, h - 6); if (browser) paintBrowser (g); else paintMain (g);
@@ -111,7 +128,7 @@ public:
     virtual int lights() const = 0;                // aendert sich der Wert, wird neu gezeichnet
     virtual String knobText (int index) const = 0;
     virtual void tickPanel() {}
-    virtual void touched (int) {}                  // ein Regler wird angefasst
+    virtual float knobStep (int) const { return 0.01f; }   // Schritt der Pfeiltasten, 0 bis 1
 
     void setScreen (std::unique_ptr<Screen>, int y);
     void addKnob (KnobSpec);
@@ -121,12 +138,12 @@ public:
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
     void say (const String& a, const String& b) { screen->message (a, b); }
-    void setMapping (int slot); void assign (int target, bool add);
+    void setMapping (int slot); void assign (int target, bool add); void clearSlot (int);
     void tag (Graphics&, const String&, float x, float y); void setLook (int); void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;
     CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, closedSize = 0, autoSize = 0, fitting = 0, state = -1, flash = 0;
-    std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr;
+    std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; std::vector<Component*> covers; int screenY = 130; Press* badge = nullptr;
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
         static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xffeef2ff)); TextLayout l; l.createLayout (a, w); return l; }
@@ -134,6 +151,7 @@ public:
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (dark); g.setColour (neon); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
     TooltipWindow tooltips { this, 700 };
+    copycow::ArrowKeys arrows;
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

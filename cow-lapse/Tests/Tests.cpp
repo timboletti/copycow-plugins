@@ -1,5 +1,6 @@
 #include <set>
 #include "CowTests.h"
+#include "HoodTests.h"
 using namespace lapse; using LP = LapseProcessor;
 
 // Eine Rampe je Achtel: aus dem Wert liest man ab, welche Stelle gerade klingt
@@ -9,13 +10,23 @@ static double where (float v) { return (v - 0.1) / 0.8 * 4; }                   
 static double power (const Sound& a, double sr, double f, double from, double to) { double x = 0, y = 0; const int i0 = (int) (from * sr), n = (int) ((to - from) * sr); for (int i = 0; i < n; ++i) { const double v = a.getSample (0, i0 + i) * (0.5 - 0.5 * std::cos (2 * MathConstants<double>::pi * i / n)), w = 2 * MathConstants<double>::pi * f * i / sr; x += v * std::cos (w); y += v * std::sin (w); } return (x * x + y * y) / n; }
 static double pitchIn (const Sound& a, double sr, double from, double to, double lo, double hi) { double best = 0, bf = 0; for (double f = lo; f < hi; f *= 1.002) { const double q = power (a, sr, f, from, to); if (q > best) { best = q; bf = f; } } return bf; }
 
+// CPU: Klang in Prozent eines Kerns, Bild in Millisekunden je Bild (30 Bilder in der Sekunde)
+static void cpuTest (LapseProcessor& p, Host& h)
+{
+    const auto x = reese (48000, 20); auto s = x; s.clear(); for (int i : { 0, 2, p.bankStart (8) + 2 }) for (int q = 0; q < 2; ++q) { p.loadPreset (i); double best = 1e9; for (int k = 0; k < 3; ++k) { const auto t = Time::getMillisecondCounterHiRes(); run (p, h, q ? s : x, 48000, 256); best = jmin (best, Time::getMillisecondCounterHiRes() - t); } std::cout << p.presetName << (q ? ", ohne Eingang: " : ": ") << String (best / 200, 2) << " %\n"; }
+    // Das ganze Fenster, so wie es die DAW neu zeichnet: nur Display und Pegel sind faellig
+    p.look = 1; for (int open : { 0, 1 }) for (int cow : { 1, 0 }) for (float z : { 0.9f, 1.8f }) { p.loadPreset (0); p.modOpen = open == 1; p.sizePercent = 100; p.cow = cow; std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); Image im (Image::RGB, roundToInt ((float) e->getWidth() * z), roundToInt ((float) e->getHeight() * z), true), base (im.createCopy()); double t = 0; h.ppq = 0; const auto in = reese (48000, 0.0333); for (int k = 0; k < 90; ++k) { run (p, h, in, 48000, 256, k == 0); h.ppq = k * 0.08; Component& q = *e; static_cast<LapseEditor&> (q).screen->tick(); Graphics g (im); g.addTransform (AffineTransform::scale (z)); RectangleList<int> due; due.add (Rectangle<int> (40, 128, 880, 402).reduced (6)); due.add (Rectangle<int> (960, 128, 64, 402).reduced (6)); if (open) due.add (Rectangle<int> (1070 + 24, 74, 230, 798).reduced (6)); g.reduceClipRegion (due); const auto a = Time::getMillisecondCounterHiRes(); q.paintEntireComponent (g, true); if (k > 9) t += Time::getMillisecondCounterHiRes() - a; } std::cout << (cow ? "Kuh  " : "Welle") << (open ? " mit Schublade" : "") << ", Groesse " << z << ": " << String (t / 80, 2) << " ms, also " << String (t / 80 * 3, 1) << " %\n"; }
+}
+
 int main (int argc, char** argv)
 {
     std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; LapseProcessor p; Host h; h.bpm = 120; const double sr = 48000; auto P = [&] (const char* id, float v) { p.setParam (id, v); };
-    auto plain = [&] (int stripes = 8) { p.loadPreset (p.numPresets() - 2); P ("stripes", (float) (stripes - 2) / 30); P ("fade", 0); P ("bars", 1); P ("catch", 0); P ("from", 0); P ("to", 1); P ("keepOne", 0); p.history.clear(); };
+    auto plain = [&] (int stripes = 8) { p.loadPreset (p.numPresets() - 2); P ("stripes", (float) (stripes - 2) / 30); P ("fade", 0); P ("bars", 1); P ("catch", 0); P ("from", 0); P ("to", 1); P ("keepOne", 0); p.history.reset(); };
     auto cell = [&] (int place, int fx) { auto q = p.engine.pattern.load(); q.cells[(size_t) place] |= (uint8_t) (1 << fx); p.engine.pattern.store (q); };
     auto go = [&] (const Sound& x, std::function<void (int)> f = {}, int block = 128) { return run (p, h, x, sr, block, true, std::move (f)); }; auto when = [sr] (double t) { return (int) (t * sr / 128); };
 
+    if (argc > 2 && String (argv[2]) == "hand") { File (argv[1]).createDirectory(); hoodTests (p, h, File (argv[1])); handTests (p, File (argv[1])); return failures; }
+    if (argc > 2 && String (argv[2]) == "cpu") { cpuTest (p, h); return 0; }
     // Ohne Eingriff bleibt alles bitgenau, auch mit Fade
     { plain(); const auto x = reese (sr, 9); CHECK (diff (x, go (x), 0, 0) < 1.0e-7f, "CLEAN COW ist das Original"); P ("fade", 0.6f); const float d = diff (x, go (x), 0, 0); CHECK (d < 1.0e-6f, "auch mit FADE (" << d << ")"); CHECK (p.getLatencySamples() == 0, "keine Latenz"); }
     // Reihenfolge: Platz 3 und 6 getauscht, zweiter Durchlauf
@@ -53,7 +64,7 @@ int main (int argc, char** argv)
     { plain (8); P ("shuffle", 0.5f); const auto x = reese (sr, 12); p.setPlayHead (&h); p.prepareToPlay (sr, 256); bool ok = true; Random q (3); for (int i = 0; i + 256 < x.getNumSamples(); i += 256) { Sound b (2, 256); MidiBuffer m; for (int c = 0; c < 2; ++c) b.copyFrom (c, 0, x, c, i, 256); if (q.nextInt (60) == 0) h.ppq = q.nextFloat() * 40; if (q.nextInt (100) == 0) h.bpm = 40 + q.nextInt (200); if (q.nextInt (150) == 0) h.play = ! h.play; if (q.nextInt (200) == 0) P ("bars", (float) q.nextInt (3)); p.processBlock (b, m); ok &= clean (b) && b.getMagnitude (0, 256) < 3; h.ppq += 256 / sr * h.bpm / 60; } h.play = true; h.bpm = 120; P ("bars", 1); CHECK (ok, "Spruenge, Stopp, Tempo und BARS mitten im Lauf"); }
     { plain (32); P ("shuffle", 1); P ("twins", 0.5f); P ("mix", 0.5f); P ("dryWet", 0.5f); for (int i = 0; i < 32; ++i) { cell (i, 1 + i % 6); cell (i, Pitch); cell (i, Half); } const auto x = reese (sr, 20); std::vector<double> t; p.prepareToPlay (sr, 128); p.setPlayHead (&h); h.ppq = 0; Sound b (2, 128); MidiBuffer mm; double all = 0; for (int i = 0; i + 128 <= x.getNumSamples(); i += 128) { for (int c = 0; c < 2; ++c) b.copyFrom (c, 0, x, c, i, 128); h.ppq = i / sr * 2; const auto t0 = Time::getMillisecondCounterHiRes(); p.processBlock (b, mm); t.push_back (Time::getMillisecondCounterHiRes() - t0); all += t.back(); } std::sort (t.begin(), t.end()); std::cout << "      Rechenzeit voll: im Schnitt " << String (all / (double) t.size() / 0.02667, 1) << " %, in der Spitze " << String (t[t.size() * 99 / 100] / 0.02667, 1) << " % eines Puffers von 128\n"; }
     // Bedienung
-    { plain (8); cell (2, Crush); P ("shuffle", 0.7f); const auto f = p.frame(); p.bake(); const auto g = p.frame(); CHECK (f.o == g.o && p.value ("shuffle") == 0, "SHUFFLE wird fest, sobald man von Hand schiebt"); p.sort(); CHECK (! p.frame().moved, "SORT stellt die Reihenfolge her"); p.back(); CHECK (p.frame().moved, "BACK geht zurueck"); P ("mutate", 1); const int c = p.engine.changes.load(); go (reese (sr, 9)); CHECK (p.engine.changes.load() > c, "MUTATE veraendert den Loop"); }
+    { plain (8); cell (2, Crush); P ("shuffle", 0.7f); const auto f = p.frame(); p.bake(); const auto g = p.frame(); MessageManager::getInstance()->runDispatchLoopUntil (450); CHECK (f.o == g.o && p.value ("shuffle") == 0, "SHUFFLE wird fest, sobald man von Hand schiebt"); p.sort(); CHECK (! p.frame().moved, "SORT stellt die Reihenfolge her"); p.turn (false); CHECK (p.frame().moved, "BACK geht zurueck"); P ("mutate", 1); const int c = p.engine.changes.load(); go (reese (sr, 9)); CHECK (p.engine.changes.load() > c, "MUTATE veraendert den Loop"); }
     { int longest = 0; String who; for (int i = 0; i < p.numPresets(); ++i) { const auto t = p.presetTitle (i); if (t.length() > longest) { longest = t.length(); who = t; } } CHECK (longest <= 18, "Presetnamen passen (" << who << ")"); }
 
     { p.cow = 1; std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& s = *static_cast<LapseEditor&> (*e).screen; const auto at = Point<float> (848, 392); auto press = [&] { const auto t = Time::getCurrentTime(); const MouseEvent m (Desktop::getInstance().getMainMouseSource(), at, ModifierKeys::leftButtonModifier, 1, 0, 0, 0, 0, &s, &s, t, at, t, 1, false); s.mouseDown (m); s.mouseUp (m); }; press(); const bool off = p.cow == 0; MemoryBlock b; p.getStateInformation (b); LapseProcessor q; q.setStateInformation (b.getData(), (int) b.getSize()); const bool kept = q.cow == 0; p.loadPreset (1); const bool stays = p.cow == 0; p.loadPreset (0); press(); CHECK (off && kept && stays && p.cow == 1, "Schalter COW: klickbar, im Projekt gespeichert, Presets lassen ihn stehen"); }
@@ -69,6 +80,7 @@ int main (int argc, char** argv)
 
     { std::set<int> seen; std::set<String> ids; int all = 0; for (auto* a : p.getParameters()) { const String id = static_cast<AudioProcessorParameterWithID*> (a)->paramID; ++all; seen.insert (id.hashCode()); ids.insert (id); } CHECK (all > 300 && (int) seen.size() == all && (int) ids.size() == all, "AU: alle " << all << " Parameter haben eine eigene Nummer"); }
 
+    plain(); hoodTests (p, h, argc > 1 ? File (String (argv[1])) : File()); handTests (p, argc > 1 ? File (String (argv[1])) : File());
     plain(); common (p, h);
 
     if (argc > 1)
