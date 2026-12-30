@@ -27,7 +27,7 @@ inline double clamp01 (double x) { return std::max (0.0, std::min (1.0, x)); }
 inline double levelGain (double x) { return x < .001 ? 0 : std::pow (x / .75, 2.4); }
 inline int handsAt (double c, int t) { return CK[t][19] > 0 ? (int) std::floor (std::pow (32.0, c) + .5) : 1 + (int) std::floor (c * 7 + .5); }
 inline double gapAt (int t, double e) { return CK[t][19] > 0 ? CK[t][10] * std::pow (e, 1.5) : CK[t][10] * (e < .02 ? 0 : std::pow (e * 2, 1.5)); }   // Sekunden zwischen zwei Haenden, bei der Menge die ganze Spanne
-inline double tailAt (int t, double d) { return .06 * std::pow (13.0, d) * CK[t][13]; }
+inline double tailAt (int t, double d) { return .022 * std::pow (27.0, d) * CK[t][13]; }
 inline double ringAt (double d) { return .3 * std::pow (11.0, d); }
 inline const Body& drum (int h, int t) { return h == Rim ? RK[t] : SK[t]; }
 inline double hiCutHz (double x) { return 900 * std::pow (20.0, x); }
@@ -58,6 +58,7 @@ public:
     void set (const Settings& n) { p = n; if ((n.hq ? 4 : 2) != os && count == 0) setFactor (n.hq ? 4 : 2); }
     bool asleep() const { return count == 0 && quiet > (int) (sr * .1); }   // Stille kostet nichts
     int factor() const { return os; }
+    void bendTo (int h, float cents) { wob[h] = cents == 0 ? 1 : std::exp2 (cents / 1200.0); }   // Platine: verstimmt einen Sound. Der Schlag bleibt puenktlich
 
     // only: -1 alles, was ON ist, sonst nur dieser Sound, auch wenn er schlaeft
     void trigger (double vel, int only = -1)
@@ -72,12 +73,12 @@ public:
             const double vt = rnd() * vy * 1.6, vl = 1 - std::abs (rnd()) * vy * .35, dec = 1 + rnd() * vy * .35;
             for (int k = 0; k < tw; ++k)
             {
-                const double off = tw > 1 ? (k ? 1 : -1) * wi : 0, r = std::pow (2.0, ((p.tune[h] - .5) * 24 + vt + off * (h ? .22 : .5)) / 12), D = (h ? K[8] : K[14]) * .5, g = 1 + D * D * 15 + D * 1.5;
+                const double off = tw > 1 ? (k ? 1 : -1) * wi : 0, r = std::pow (2.0, ((p.tune[h] - .5) * 24 + vt + off * (h ? .22 : .5)) / 12), rb = r * wob[h], D = (h ? K[8] : K[14]) * .5, g = 1 + D * D * 15 + D * 1.5;
                 if (count >= kVoices) drop (0);
                 Voice& v = voices[order[count++]]; v.h = h; v.K = K; v.B = B; v.dead = false; v.t = 0; for (auto& x : v.s) x = 0; v.hc = h == Snare && p.hicut < .985 ? G (hiCutHz (p.hicut)) : 0; v.sc = 1; v.sv = v.s2 = 0; v.dg = g; v.bi = .22 * D; v.b0 = std::tanh (v.bi); v.dn = 1.1 / std::pow (g, .58); v.bits = 0; v.nh = 0;
                 v.wait = (p.late[h] * kLate + (tw > 1 && k == late ? .0015 + (h ? .004 : .012) * wi : 0)) * fs; v.v = std::pow (vel, 1.4) * vl * LG[h][M] * lev * (k ? two : 1); v.k0 = 1; v.fade = 0; v.pan = off == 0 ? 0 : (off > 0 ? 1 : -1) * std::pow (std::abs (off), .6);
-                v.gh = G ((h ? K[9] : K[7]) * std::pow (r, .8)); v.gl = G ((h ? K[10] : K[8]) * (.6 + .4 * vel) * std::pow (r, .4));
-                if (h == Clap) clap (v, M, k, r, vy, dec); else drumStart (v, h, r, dec);
+                v.gh = G ((h ? K[9] : K[7]) * std::pow (rb, .8)); v.gl = G ((h ? K[10] : K[8]) * (.6 + .4 * vel) * std::pow (rb, .4));
+                if (h == Clap) clap (v, M, k, rb, vy, dec); else drumStart (v, h, r, dec);
             }
         }
     }
@@ -88,11 +89,11 @@ public:
         if (asleep()) { for (int i = 0; i < n; ++i) L[i] = R[i] = 0; return; }
         for (int i = 0; i < n; ++i)
         {
-            ++lc; dvs += (p.drive - dvs) * c002; const double dg = 1 + dvs * dvs * 13 + dvs * 1.6, dn = 1 / std::pow (dg, .62), db = .2 * dvs, d0 = std::tanh (db); for (int h = 0; h < 3; ++h) gn[h] += (GN[h] - gn[h]) * c01;
+            ++lc; dvs += (p.drive - dvs) * c002; if (dvs != dvOf) { dvOf = dvs; dg = 1 + dvs * dvs * 13 + dvs * 1.6; dn = 1 / std::pow (dg, .62); db = .2 * dvs; d0 = std::tanh (db); } for (int h = 0; h < 3; ++h) gn[h] += (GN[h] - gn[h]) * c01;
             for (int z = 0; z < os; ++z)
             {
                 double l = 0, r = 0; for (int j = 0; j < count; ++j) { auto& v = voices[order[j]]; if (v.dead) continue; double yr = 0; const double g = gn[v.h], a = vox (v, yr) * g, b = yr * g, q = v.pan * .85, al = a * (1 - q), br = b * (1 + q); l += al; r += br; float* pk = peaks + v.h * 2; pk[0] = std::max (pk[0], (float) std::abs (al)); pk[1] = std::max (pk[1], (float) std::abs (br)); }
-                if (dvs > .002) { const double m = std::min (1.0, dvs * 8); l += (dn * (std::tanh (dg * l + db) - d0) - l) * m; r += (dn * (std::tanh (dg * r + db) - d0) - r) * m; }
+                if (dvs > .002) { const double m = std::min (1.0, dvs * 8); l += (dn * (bend (dg * l + db) - d0) - l) * m; r += (dn * (bend (dg * r + db) - d0) - r) * m; }
                 if (os == 4) { f = (f + 1) & 127; fine[f] = { l, r }; if ((z & 1) == 0) continue; const auto q = halve (fine, f); l = q.l; r = q.r; }
                 w = (w + 1) & 127; ring[w] = { l, r };
             }
@@ -136,6 +137,8 @@ private:
     double G (double hz) const { return std::tan (kPi * std::min (hz, fs * .42) / fs); }
     double ex (double t) const { return std::exp (-1 / (std::max (.0001, t) * fs)); }
     static double svf (double* s, double x, double g, double r, double& bp, double& lp) { const double hp = (x - (r + g) * s[0] - s[1]) / (1 + r * g + g * g), b = g * hp + s[0]; s[0] = g * hp + b; const double l = g * b + s[1]; s[1] = g * b + l; bp = b; lp = l; return hp; }
+    // tanh auf 100 dB genau, viel schneller
+    static double bend (double x) { if (std::abs (x) > 3) return std::tanh (x); const double q = x * x; return x * (135135 + q * (17325 + q * (378 + q))) / (135135 + q * (62370 + q * (3150 + q * 28))); }
     static double soft (double x) { const double a = std::abs (x); return a < .75 ? x : (x < 0 ? -1 : 1) * (.75 + .24 * std::tanh ((a - .75) / .24)); }
     // Sinus einer Phase in Umdrehungen, Reihe auf der Viertelwelle
     static double sine (double p) { p -= std::floor (p); double x = p > .75 ? p - 1 : p > .25 ? .5 - p : p; x *= 2 * kPi; const double q = x * x; return x * (1 + q * (-1.0 / 6 + q * (1.0 / 120 + q * (-1.0 / 5040 + q * (1.0 / 362880 + q * (-1.0 / 39916800)))))); }
@@ -190,23 +193,23 @@ private:
             {
                 auto& q = v.H[i]; if (t < q.at) continue; if (! q.last && q.mic == 0 && q.e < .0006) continue; const double n = rnd() * nz, a = t - q.at; q.e *= q.kb; if (q.mic > 0 && a > q.mic) { q.e += q.me; q.mic = 0; } if (q.last) q.t *= v.kt;
                 const double on = std::min (1.0, a / .00025), e = (q.e + (q.last ? q.t * K[12] : 0)) * on * q.g, x = n * e; svf (q.s, x, q.g1, 1 / K[1], bp, lp); double z = bp / K[1] * K[2]; svf (q.s + 2, x, q.g2, 1 / K[4], bp, lp); z += bp / K[4] * K[5] + x * K[6];
-                if (K[16] > 0) { q.ph += q.f; if (q.ph >= 1) q.ph -= 1; z += sine (q.ph) * q.e * q.e * K[16] * .32 * on * q.g; } y += z * (1 - q.pn); y2 += z * (1 + q.pn);
+                if (K[16] > 0 && q.e > .0003) { q.ph += q.f; if (q.ph >= 1) q.ph -= 1; z += sine (q.ph) * q.e * q.e * K[16] * .32 * on * q.g; } y += z * (1 - q.pn); y2 += z * (1 + q.pn);
             }
         }
         else
         {
-            const double kn = 1 + K[5] * std::exp (-t / .0016), on = std::min (1.0, t / .00012); for (int i = 0; i < v.B->n; ++i) { v.ph[i] += v.f[i] * kn; if (v.ph[i] >= 1) v.ph[i] -= 1; y += sine (v.ph[i]) * v.a[i]; v.a[i] *= v.k[i]; } y *= on * .62;
+            const double kn = t > .03 ? 1 : 1 + K[5] * std::exp (-t / .0016), on = std::min (1.0, t / .00012); for (int i = 0; i < v.B->n; ++i) { if (std::abs (v.a[i]) < 1e-6) continue; v.ph[i] += v.f[i] * kn * wob[v.h]; if (v.ph[i] >= 1) v.ph[i] -= 1; y += sine (v.ph[i]) * v.a[i]; v.a[i] *= v.k[i]; } y *= on * .62;
             const double n = rnd() * nz; v.ce *= v.kc; svf (s + 4, n * v.ce, v.g1, 1 / K[2], bp, lp); y += bp * v.ca * on; if (K[6] > 0) { v.se *= v.ks; svf (s + 6, n * v.se, v.g2, 1.1, bp, lp); y += (bp * .85 + n * v.se * (v.h == Snare ? .1 : .25)) * K[6] * v.sg * std::min (1.0, t / .0012); }
         }
         if (v.bits > 0) { v.sc += 26000 / fs; const bool now = v.sc >= 1; if (now) { v.sc -= 1; v.sv = std::floor (y * v.bits + .5) / v.bits; } y = v.sv * .75 + y * .25; if (v.h == Clap) { if (v.sc < 26000 / fs) v.s2 = std::floor (y2 * v.bits + .5) / v.bits; y2 = v.s2 * .75 + y2 * .25; } }
-        const double g = v.dg; y = (std::tanh (g * y + v.bi) - v.b0) * v.dn; y = svf (s, y, v.gh, 1.1, bp, lp); svf (s + 2, y, v.gl, 1.2, bp, y);
-        if (v.h == Clap) { y2 = (std::tanh (g * y2 + v.bi) - v.b0) * v.dn; y2 = svf (s + 4, y2, v.gh, 1.1, bp, lp); svf (s + 6, y2, v.gl, 1.2, bp, y2); }
+        const double g = v.dg; y = (bend (g * y + v.bi) - v.b0) * v.dn; y = svf (s, y, v.gh, 1.1, bp, lp); svf (s + 2, y, v.gl, 1.2, bp, y);
+        if (v.h == Clap) { y2 = (bend (g * y2 + v.bi) - v.b0) * v.dn; y2 = svf (s + 4, y2, v.gh, 1.1, bp, lp); svf (s + 6, y2, v.gl, 1.2, bp, y2); }
         else { if (v.hc > 0) { svf (s + 10, y, v.hc, 1.848, bp, y); svf (s + 8, y, v.hc, .765, bp, y); } y2 = y; }
         if (v.fade > 0) { v.k0 *= v.fade; if (v.k0 < .0005) v.dead = true; } if (t > v.end) v.dead = true; yr = y2 * v.v * v.k0; return y * v.v * v.k0;
     }
 
     Settings p; double sr = 48000, fs = 96000, nz = 1, hb[T] {}; int os = 2, count = 0, order[kVoices] {}, w = 0, f = 0, pw = 0, quiet = 0; uint32_t seed = 420; Voice voices[kVoices]; std::array<Two, 128> ring {}, fine {}; double pad[32] {}, pre[2048] {};
-    std::vector<float> lines[8]; int64_t mask = 0, dp = 0, lc = 0; double dm[8] {}, rg[8] {}, hx[2] {}, hc[4] {}, gc = 0, gx = 0, xg = 0, sz = -1, gt = 0, ga = 0, send = 0, fl = 0, sl2 = 0, sm = 0, cm = 0, cg = 0, cq = 1, cs = 1, pm = 0, dvs = 0, og = 1, gn[3] { 1, 1, 1 };
-    double c002 = .002, c01 = .01, c2 = .2, c001 = .001, c06 = .06, c0002 = .0002, c02 = .02;
+    std::vector<float> lines[8]; int64_t mask = 0, dp = 0, lc = 0; double dm[8] {}, rg[8] {}, hx[2] {}, hc[4] {}, gc = 0, gx = 0, xg = 0, sz = -1, gt = 0, ga = 0, send = 0, fl = 0, sl2 = 0, sm = 0, cm = 0, cg = 0, cq = 1, cs = 1, pm = 0, dvs = 0, og = 1, gn[3] { 1, 1, 1 }, wob[3] { 1, 1, 1 };
+    double c002 = .002, c01 = .01, c2 = .2, c001 = .001, c06 = .06, c0002 = .0002, c02 = .02, dvOf = -1, dg = 1, dn = 1, db = 0, d0 = 0;
 };
 }

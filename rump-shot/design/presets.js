@@ -10,7 +10,7 @@ const BANKS = {
     ['BIG HAIR COW', [1, 3, .45, .55, .45, .7, 0, .5, .15], [1, 3, .42, .6, .6, .8, 0], [1, 4, .45, .5, .6, .55, 0], [.4, .2, .5, .8, .55, 1, .5]],
     ['TRAP THE CALF', [1, 5, .55, .35, .15, .76, 0, .5, .15], [1, 6, .6, .3, .5, .66, 6], [0, 0, .6, .3, .3, .5, 0], [.6, .3, .35, .15, .3, 0, .3]],
     ['WAREHOUSE SLAP', [1, 1, .44, .6, .35, .78, 0, .5, .15], [1, 1, .4, .5, .6, .6, 0], [1, 1, .4, .45, .6, .6, 0], [.5, .6, .6, .32, .6, 0, .4]],
-    ['STANDING OVATION', [1, 16, .52, .62, .95, .8, 0, .8, .5], _, _, [.1, .04, .2, .5, .7, 0, 1]],
+    ['STANDING OVATION', [1, 16, .52, .62, .95, .8, 0, .72, .35], _, _, [.1, .04, .2, .5, .7, 0, 1]],
     ['DRY STICK', [0, 2, .5, .3, .2, .6, 0, .5, .15], [1, 4, .55, .3, .3, .5, 0], [1, 3, .5, .42, .55, .8, 0], [.45, .08, .25, .08, .2, 0, .1]],
     ['TIN ROOF', [1, 2, .62, .25, .2, .6, 0, .5, .15], [1, 4, .66, .25, .45, .7, 0], [1, 2, .62, .3, .3, .66, 0], [.6, .25, .4, .1, .15, 0, .2]]],
   'REAL HANDS': [
@@ -102,6 +102,9 @@ const BANKS = {
     ['SPIN CYCLE', [1, 8, .3, .6, .7, .78, 0, .9, .5], _, [1, 5, .3, .5, .5, .5, 0], [.3, .35, .4, .45, .5, 1, .8, 1]],
     ['LAST STRAW', [1, 5, .4, .5, .8, .74, 0, .8, .5], [1, 7, .3, .6, .8, .66, 0], [1, 8, .25, .4, .6, .5, 0], [.35, .8, .7, .5, .55, 1, .6, .9]]]
 };
+// Seit 1.0.1 ist der Clap-DECAY kuerzer. Diese hier sollen gross bleiben und behalten ihre alte Laenge
+const LONG = ['BIG HAIR COW', 'STANDING OVATION', 'BARN DANCE', 'WAREHOUSE SLAP', 'DEEP BARN', 'SUNDAY SERVICE', 'BUNKER CLAP', 'CATHEDRAL COW', 'ARENA HERD', 'VALLEY ECHO', 'EIGHTIES BULL', 'SLOW MOTION COW', 'STEAM VALVE', 'LAST STRAW', 'SPIN CYCLE'];
+for (const ps of Object.values(BANKS)) for (const p of ps) if (LONG.includes(p[0])) p[1][3] = Math.min(1, (Math.log(.06 / .022) + p[1][3] * Math.log(13)) / Math.log(27));
 const f = x => { const s = String(+(+x).toFixed(4)); return s.replace(/^0\./, '.').replace(/^(\d+|\.\d+|\d+\.\d+)$/, m => m.includes('.') ? m + 'f' : m); };
 const seen = new Set(); let out = '', n = 0;
 for (const [b, ps] of Object.entries(BANKS)) { out += `    // ${b}\n`; for (const [name, c, s, r, e] of ps) { if (seen.has(name)) throw name; seen.add(name); n++; const S = q => `{ ${q[0]}, ${q[1]}, ${[q[2], q[3], q[4], q[7] === undefined ? .5 : q[7], q[5], q[6] / 60, q[8] === undefined ? .15 : q[8]].map(f).join(', ')} }`; out += `    { "${name}", ${S(c)}, ${S(s)}, ${S(r)}, { ${[e[0], e[1], e[2], e[3], e[4], e[6], e[7] === undefined ? e[6] : e[7], e[8] === undefined ? 1 : e[8]].map(f).join(', ')} }, ${e[5] ? 'true' : 'false'} },\n`; } }

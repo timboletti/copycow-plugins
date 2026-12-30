@@ -1,8 +1,8 @@
-COPYCOW RUMP-SHOT 1.0.0
+COPYCOW RUMP-SHOT 1.0.1
 Kiss my backbeat
 
 INSTALLIEREN
-"CC RUMP-SHOT 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC RUMP-SHOT 1.0.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, RUMP-SHOT steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -20,7 +20,7 @@ E1         nur das Rim
 Alle anderen Tasten spielen alle drei zusammen. Die Anschlagstaerke zaehlt.
 
 JEDER SOUND
-Nase       der Typ. Drehen oder klicken, oder im Display auf den Namen klicken, dann stehen alle neun da
+Nase       der Typ. Drehen oder klicken, oder im Display auf den Namen klicken, dann stehen alle da
 TUNE       Tonhoehe
 DECAY      wie lange er klingt
 VARY       jeder Schlag kommt etwas anders. 0 ist immer gleich
@@ -32,7 +32,7 @@ SYNTH      808, 909, 707, LINN, DUST (Band), CRACK (hell), ZAP (elektrisch), HIS
 HUMAN      PALMS, CUPPED (hohl), FLAT (scharf), FINGERS, SNAP (Schnipsen), THIGH (aufs Bein),
            GLOVES (Handschuhe), CROWD (Menge), HOOF (Hufe)
 HANDS      ein bis acht Haende. CROWD geht bis 32: die erste sitzt auf der Note, die anderen fallen danach
-SYNC       ganz rechts klatschen alle auf einmal, links laufen sie auseinander
+LOOSE      ganz links klatschen alle auf einmal, nach rechts laufen sie auseinander
 SPREAD     stellt die Haende nach links und rechts. In Mono fehlt nichts
 
 SNARE
@@ -73,11 +73,20 @@ COWS       schickt die Kuehe raus, dafuer werden die Wellen gross
 Presets    < und > blaettern, Klick auf den Namen oeffnet alle 90
 
 Presets und RANDOM lassen LEVEL und HQ in Ruhe.
+Beim Wechseln und Drehen spielt der Schlag kurz an. Laeuft dein Song, bleibt es still.
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Die Schlaege bleiben puenktlich
+NOISE      weiches Rauschen, das den Schlaegen folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen, wird im Projekt gespeichert und ist bei DRAG WAV dabei.
 
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.
-Ein Klick darauf zeigt die Neuerungen. RUMP-SHOT schaut hoechstens einmal am Tag nach,
+Ein Klick auf die Lampe zeigt die Neuerungen. RUMP-SHOT schaut hoechstens einmal am Tag nach,
 Rechtsklick auf die Plakette schaltet das ab. Installiert wird nichts von selbst.
 
 LIZENZEN

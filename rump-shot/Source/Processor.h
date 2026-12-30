@@ -5,6 +5,7 @@
 #include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Engine.h"
+#include "hoodsound.h"
 
 enum Dice { Any, Clean, Tight, Big, Dirty, Odd, Similar, kDice };
 inline const char* const kDiceNames[kDice] = { "ANY", "CLEAN", "TIGHT", "BIG", "DIRTY", "ODD", "SIMILAR" };
@@ -31,8 +32,8 @@ public:
 
     rump::Settings settings() const;
     void hit (int only = -1) { wanted.fetch_or (only < 0 ? 8 : 1 << only); }                     // Schlag aus der Oberflaeche
-    void audition (int only = -1) { if (juce::Time::getMillisecondCounter() - lastMidi.load() > 1500) hit (only); }   // Kostprobe, wenn gerade nichts spielt
-    juce::AudioBuffer<float> render (rump::Settings, double sampleRate, double seconds, int only = -1) const;   // beginnt genau mit dem Schlag
+    void audition (int only = -1) { if (! rolling.load() && juce::Time::getMillisecondCounter() - lastMidi.load() > 1500) hit (only); }   // Kostprobe. Laeuft der Song oder spielt gerade jemand, bleibt es still
+    juce::AudioBuffer<float> render (rump::Settings, double sampleRate, double seconds, int only = -1, const copycow::HoodState* board = nullptr) const;   // beginnt genau mit dem Schlag
     juce::File writeWav() const;                          // ein Schlag, stereo, 24 Bit
 
     int numBanks() const; int bankSize (int) const; juce::String bankName (int) const; juce::String presetTitle (int) const;
@@ -69,13 +70,15 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     int presetIndex = 0, look = 0, sizePercent = 90, cow = -1;   // cow: 1 zu sehen, 0 draussen, -1 noch nicht gewaehlt
     juce::String presetName; bool dirty = false;
+    copycow::HoodState hood;   // Schalter und NOISE unter der Plakette. Kein Parameter, nicht im UNDO
     std::atomic<float> peak[2] {}, voicePeak[6] {}, force[3] {}; std::atomic<int> hits[3] {}, struck { 0 };   // fuers Display
 private:
+    static void stretch (rump::Engine&, copycow::HoodSound&, const copycow::HoodState&, float*, float*, int);
     void play (float velocity, int only, bool wake);
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
     struct Row { std::atomic<float>*type, *tune, *decay, *body, *edge, *level, *late, *vary, *on; } row[3] {};
     std::atomic<float>*human, *spread, *cut, *snapKnob, *drive, *comp, *room, *size, *gate, *wide, *out, *trim, *hq;
-    rump::Engine engine; std::atomic<int> wanted { 0 }; std::atomic<juce::uint32> lastMidi { 0 }; double rate = 48000;
+    rump::Engine engine; copycow::HoodSound hoodSound; std::atomic<bool> rolling { false }; std::atomic<int> wanted { 0 }; std::atomic<juce::uint32> lastMidi { 0 }; double rate = 48000;
     std::vector<Snap> past, future; Snap resting; std::atomic<bool> forget { true };
     juce::Random random;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RumpProcessor)

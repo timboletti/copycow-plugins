@@ -25,7 +25,7 @@ String RumpEditor::tell (const String& id) const
     {
         const String w = id.substring ((int) std::strlen (kSoundId[h]));
         if (w == "Type") return proc.typeName (h, proc.pick (id)); if (w == "Tune") { const double q = std::round ((x - .5) * 240) / 10; return (q > 0 ? "+" : "") + String (q, 1) + " SEMI"; } if (w == "Decay") return msText (lengthOf (h, s)); if (w == "Late") return x < .008f ? String ("ON THE HIT") : "+" + String (roundToInt (x * 60)) + " MS"; if (w == "Vary") return x < .01f ? String ("NEVER") : percent (x); if (w == "Level") return dBText (x);
-        if (w == "Hands") { const int n = handsAt (x, s.type[0]); return String (n) + (n > 1 ? " HANDS" : " HAND"); } if (w == "Sync") return x > .98f ? String ("ALL AT ONCE") : String (roundToInt (gapAt (s.type[0], 1 - x) * 1000)) + (CK[s.type[0]][19] > 0 ? " MS CROWD" : " MS APART"); if (w == "Spread") return x < .01f ? String ("MIDDLE") : percent (x) + " WIDE";
+        if (w == "Hands") { const int n = handsAt (x, s.type[0]); return String (n) + (n > 1 ? " HANDS" : " HAND"); } if (w == "Sync") return x < .02f ? String ("ALL AT ONCE") : String (roundToInt (gapAt (s.type[0], x) * 1000)) + (CK[s.type[0]][19] > 0 ? " MS CROWD" : " MS APART"); if (w == "Spread") return x < .01f ? String ("MIDDLE") : percent (x) + " WIDE";
         if (w == "Cut") { const double f = hiCutHz (x); return x > .985f ? String ("OFF") : f < 1000 ? String (roundToInt (f)) + " HZ" : String (f / 1000, 1) + " KHZ"; } if (w == "Body") return x < .02f ? String ("ALL STICK") : x > .98f ? String ("ALL WOOD") : percent (x); if (w == "Wires") return x < .02f ? String ("NO WIRES") : percent (x);
     }
     if (id == "dice") return kDiceNames[proc.pick (id)]; if (id == "size") return msText (roomSeconds (x)); if (id == "wide") return x < .01f ? String ("MONO") : percent (x); if (id == "level") return dBText (x); return x < .01f ? String ("OFF") : percent (x);
@@ -39,7 +39,9 @@ struct RumpEditor::Stage : Screen, SettableTooltipClient
     explicit Stage (RumpEditor& e) : ed (e), proc (e.proc) { for (int h = 0; h < 3; ++h) seen[h] = proc.hits[h].load(); setMouseCursor (MouseCursor::PointingHandCursor); inside = proc.cow ? 1.0f : 0.0f; }
     static R head() { return { HX, HY, 500, 52 }; } static R field (int h) { return { DX[h], DY, FW, FH }; }
     static R dragChip() { return { HX + 392, HY + 5, 98, 20 }; } static R cowChip() { return { HX + 388, HY + 28, 108, 22 }; } static R hqChip() { return { HX + 346, HY + 5, 38, 20 }; } static R typeChip (int h) { return { DX[h] + 10, DY + 8, 104, 26 }; } static R engineChip (int i) { return { DX[0] + 10 + (float) i * 53, DY + 39, 51, 21 }; }
-    static R cell (int h, int i) { return { DX[h] + 8 + (float) (i % 3) * 120, DY + 8 + (float) (i / 3) * 62, 114, 56 }; } static R done (int h) { return { DX[h] + FW - 118, DY + 202, 110, 26 }; }
+    static R cell (int h, int i) { return { DX[h] + 8 + (float) (i % 3) * 120, DY + 8 + (float) (i / 3) * 62, 114, 56 }; }
+    static R clapCell (int i) { return { DX[0] + 6 + (float) (i / 9) * 182, DY + 29 + (float) (i % 9) * 22.6f, 178, 21.4f }; } static R clapDone() { return { DX[0] + FW - 62, DY + 5, 56, 20 }; }   // links SYNTH, rechts HUMAN
+    static R done (int h) { return { DX[h] + FW - 118, DY + 202, 110, 26 }; }
     static R bankRow (int i) { return { DX[0] + 6, DY + 5 + (float) i * 25, FW - 12, 24 }; } static R presetRow (int i) { return { DX[2] + 6, DY + 5 + (float) i * 22.6f, FW - 12, 21.6f }; }
     int fieldAt (P p) const { for (int h = 0; h < 3; ++h) if (field (h).contains (p)) return h; return -1; }
     bool hitTest (int x, int y) override { const P p ((float) x, (float) y); return head().contains (p) || fieldAt (p) >= 0; }
@@ -105,7 +107,13 @@ struct RumpEditor::Stage : Screen, SettableTooltipClient
     }
     void paintMenu (Graphics& g, int h)
     {
-        const Colour c = colours[h]; ring (g, field (h), c, 2, 5); for (int i = 0; i < 9; ++i) { const auto r = cell (h, i); const bool on = i == s.type[h] % 9; g.setColour (on ? c : Colour (0xff1d1645)); g.fillRoundedRectangle (r, 5); text (g, proc.typeName (h, i), r.getCentreX(), r.getY() + 25, on ? dark : cream, 25, 1); text (g, about[h == 0 && s.type[0] >= kSynth ? 3 : h][i], r.getCentreX(), r.getY() + 44, on ? dark : Colour (0xffb9aef0), 16, 1); }
+        const Colour c = colours[h];
+        if (h == 0)
+        {
+            for (int k = 0; k < 2; ++k) text (g, k ? "HUMAN" : "SYNTH", DX[0] + 14 + (float) k * 182, DY + 22, c, 22); g.setColour (c); g.fillRoundedRectangle (clapDone(), 4); text (g, "DONE", clapDone().getCentreX(), DY + 21, dark, 18, 1);
+            for (int i = 0; i < 18; ++i) { const auto r = clapCell (i); const bool on = i == s.type[0]; g.setColour (on ? c : Colour (0xff1d1645)); g.fillRoundedRectangle (r, 4); text (g, kTypeNames[i < 9 ? 0 : 3][i % 9], r.getX() + 8, r.getY() + 17, on ? dark : cream, 22); text (g, about[i < 9 ? 0 : 3][i % 9], r.getRight() - 7, r.getY() + 16, on ? dark : Colour (0xffb9aef0), 15, 2); } return;
+        }
+        ring (g, field (h), c, 2, 5); for (int i = 0; i < 9; ++i) { const auto r = cell (h, i); const bool on = i == s.type[h] % 9; g.setColour (on ? c : Colour (0xff1d1645)); g.fillRoundedRectangle (r, 5); text (g, proc.typeName (h, i), r.getCentreX(), r.getY() + 25, on ? dark : cream, 25, 1); text (g, about[h == 0 && s.type[0] >= kSynth ? 3 : h][i], r.getCentreX(), r.getY() + 44, on ? dark : Colour (0xffb9aef0), 16, 1); }
         text (g, String (h ? kSoundName[h] : s.type[0] >= kSynth ? "HUMAN" : "SYNTH") + " TYPE", DX[h] + 12, DY + 221, c, 21); g.setColour (c); g.fillRoundedRectangle (done (h), 5); text (g, "DONE", done (h).getCentreX(), DY + 221, dark, 21, 1);
     }
     // Preset-Liste ueber alle drei Displays: links die Gruppen, in der Mitte die Presets, rechts, was drinsteckt
@@ -124,6 +132,7 @@ struct RumpEditor::Stage : Screen, SettableTooltipClient
         if (head().contains (p)) { if (dragChip().contains (p)) { grab = 9; message ("DRAG WAV", "TO A TRACK"); } else if (hqChip().contains (p)) ed.toggle ("hq", "HQ", "4X", "2X"); else if (cowChip().contains (p)) ed.showCow (! proc.cow); else if (undoAt (p) >= 0) ed.undo (undoAt (p) == 1); else if (p.y < HY + 27) { if (p.x < HX + 27) load (proc.presetIndex - 1); else if (p.x < HX + 50) load (proc.presetIndex + 1); else { browser = ! browser; menu = -1; bank = proc.bankOf (proc.presetIndex); } } return; }
         const int h = fieldAt (p); if (h < 0) return;
         if (browser) { if (h == 0) { for (int i = 0; i < proc.numBanks(); ++i) if (bankRow (i).contains (p)) bank = i; } else if (h == 2) { for (int i = 0; i < proc.bankSize (bank); ++i) if (presetRow (i).contains (p)) load (proc.bankStart (bank) + i); } else if (done (1).expanded (4).contains (p)) browser = false; return; }
+        if (menu == 0 && h == 0) { if (clapDone().expanded (4).contains (p)) menu = -1; else for (int i = 0; i < 18; ++i) if (clapCell (i).contains (p)) ed.setClap (i); return; }
         if (menu == h) { if (done (h).expanded (4).contains (p)) menu = -1; else for (int i = 0; i < 9; ++i) if (cell (h, i).contains (p)) ed.setType (h, i); return; } menu = -1;
         if (typeChip (h).contains (p)) { menu = h; return; } if (h == 0) for (int i = 0; i < 2; ++i) if (engineChip (i).contains (p)) { ed.setEngine (i); return; } if (! overWave (p)) { proc.hit (h); return; }
         grab = h; from[0] = proc.value (RumpProcessor::id (h, "Late")); from[1] = proc.value (RumpProcessor::id (h, "Level"));
@@ -151,10 +160,10 @@ RumpEditor::RumpEditor (RumpProcessor& p) : CowEditor (p, 844, "RUMP-SHOT", "KIS
     for (int h : order)
     {
         const float q = PX[h]; const String n = String (kSoundName[h]).toLowerCase(); auto one = [&] (const char* what, const char* label, float dx, float y, const String& tip) { put (RumpProcessor::id (h, what), label, q + dx, y, 24, String (label) == "SPREAD" ? 16.0f : 18.0f, tip, h); };
-        addKnob ({ [] { return String(); }, [h] { return RumpProcessor::id (h, "Type"); }, q + 76, 500, 42, 562, 18, String (kSoundName[h]) + " TYPE", "Type of " + n + ". Turn it or click for the next one. Click its name in the display to see all nine" }); { auto& z = specs.back(); z.strip = ImageCache::getFromMemory (BinaryData::nase_png, BinaryData::nase_pngSize); z.steps = 9; z.half = 42; z.field = h; z.next = [this, h] { setType (h, (proc.pick (RumpProcessor::id (h, "Type")) + 1) % 9); }; }
+        addKnob ({ [] { return String(); }, [h] { return RumpProcessor::id (h, "Type"); }, q + 76, 500, 42, 562, 18, String (kSoundName[h]) + " TYPE", "Type of " + n + ". Turn it or click for the next one. Click its name in the display to see all " + (h ? "nine" : "eighteen") }); { auto& z = specs.back(); z.strip = ImageCache::getFromMemory (BinaryData::nase_png, BinaryData::nase_pngSize); z.steps = 9; z.half = 42; z.field = h; z.next = [this, h] { setType (h, (proc.pick (RumpProcessor::id (h, "Type")) + 1) % 9); }; }
         one ("Tune", "TUNE", 176, 452, "Pitch of the " + n + ". The middle is the original tuning"); one ("Decay", "DECAY", 236, 452, "How long the " + n + " rings");
         one (RumpProcessor::bodyId (h), h == 0 ? "HANDS" : h == 1 ? "BODY" : "WIRES", 296, 452, h == 0 ? "How many hands clap, from one to eight. The CROWD goes up to 32" : h == 1 ? "Left: thin, mostly stick. Right: full and woody" : "Left: only the skin of the drum. Right: lots of snare wires");
-        one (RumpProcessor::edgeId (h), h == 0 ? "SYNC" : h == 1 ? "CLICK" : "CRACK", 356, 452, h == 0 ? "How tight the hands clap together. Far right all of them hit at once, far left it falls apart" : h == 1 ? "How hard the stick hits" : "How hard the stick hits the skin");
+        one (RumpProcessor::edgeId (h), h == 0 ? "LOOSE" : h == 1 ? "CLICK" : "CRACK", 356, 452, h == 0 ? "How loose the hands clap. Far left all of them hit at once, to the right they fall apart" : h == 1 ? "How hard the stick hits" : "How hard the stick hits the skin");
         one ("Vary", "VARY", 176, 552, h ? "Every hit comes out a little different. 0 is always the same" : "Every clap comes from slightly different hands: other timing, size and force. 0 is always the same clap");
         if (h == 0) one ("Spread", "SPREAD", 236, 552, "Places the hands in the stereo field, some left, some right. 0 is all in the middle. Nothing gets lost in mono"); else if (h == 1) one ("Late", "LATE", 236, 552, "Moves the whole rim a few milliseconds behind the others. Far left is right on the hit"); else one ("Cut", "HI CUT", 236, 552, "Takes the highs off the snare, from bright on the right to dark and dull on the left. Far right is off");
         one ("Level", "LEVEL", 296, 552, "How loud the " + n + " is"); addPress (Rectangle<int> (58, 58).withCentre ({ (int) q + 356, 552 }), String (kSoundName[h]) + " ON", [this, h] { mute (h); }, "Wakes the " + n + " up or sends it to sleep");
@@ -165,11 +174,12 @@ RumpEditor::RumpEditor (RumpProcessor& p) : CowEditor (p, 844, "RUMP-SHOT", "KIS
     addPress ({ 490, 656, 76, 90 }, "GATE", [this] { toggle ("gate", "GATE"); proc.dirty = true; proc.audition(); }, "On: the room slams shut right after the hit, like on eighties records. Off: it fades out naturally");
     addPress ({ 859, 675, 62, 62 }, "RANDOM", [this] { proc.randomise(); flash = 7; stage->browser = false; stage->menu = -1; proc.audition(); }, "A new hit every time. WHAT sets the direction");
     addPress ({ 1134, 668, 76, 76 }, "HIT", [this] { held = true; proc.hit(); }, "Plays the hit, all three together", [this] { held = false; });
-    finish(); attachLamp (updates, "rump-shot"); addMouseListener (this, true); setWantsKeyboardFocus (true); proc.rest();
+    finish(); attachLamp (updates, "rump-shot"); attachHood (hood); updates.useHood (hood); addMouseListener (this, true); setWantsKeyboardFocus (true); proc.rest();
 }
 RumpEditor::~RumpEditor() { removeMouseListener (this); }
 void RumpEditor::setType (int h, int i) { proc.setParam (RumpProcessor::id (h, "Type"), (float) i); proc.setParam (RumpProcessor::id (h, "On"), 1); proc.dirty = true; stage->message ({}, proc.typeName (h, i), h); proc.audition (h); }
 void RumpEditor::setEngine (int human) { if (human == (proc.on ("clapEngine") ? 1 : 0)) return; proc.setParam ("clapEngine", (float) human); proc.setParam ("clapOn", 1); proc.dirty = true; stage->message ({}, human ? "HUMAN" : "SYNTH", 0); proc.audition (0); }
+void RumpEditor::setClap (int i) { proc.setParam ("clapEngine", i < 9 ? 0.0f : 1.0f); setType (0, i % 9); }
 void RumpEditor::mute (int h) { const auto id = RumpProcessor::id (h, "On"); const bool now = ! proc.on (id); proc.setParam (id, now ? 1.0f : 0.0f); proc.dirty = true; stage->message ({}, now ? "AWAKE" : "ASLEEP", h); if (now) proc.audition (h); }
 void RumpEditor::showCow (bool on) { proc.cow = on ? 1 : 0; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("cow", proc.cow); a.saveIfNeeded(); say ("COWS", on ? "ARE BACK" : "ARE OUT"); }
 void RumpEditor::toggle (const String& id, const String& name, const String& on, const String& off) { const bool now = ! proc.on (id); proc.setParam (id, now ? 1.0f : 0.0f); say (name, now ? on : off); }

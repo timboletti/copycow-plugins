@@ -2,6 +2,7 @@
 #pragma once
 #include <BinaryData.h>
 #include "Processor.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 namespace cowui
@@ -73,6 +74,7 @@ public:
     Press* addPress (Rectangle<int>, const String& name, std::function<void()>, const String& tip = {}, std::function<void()> up = {});
     void finish();                                 // nach allen Reglern aufrufen
     void attachLamp (copycow::UpdateLamp&, const String& folder);   // zuletzt im Konstruktor
+    void attachHood (copycow::Hood&);
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void tag (Graphics&, const String&, float x, float y);   // schwarzes Schild auf einer Platte
     void say (const String& a, const String& b) { screen->message (a, b); }

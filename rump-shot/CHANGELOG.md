@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1 (2026-12-30)
+### New
+- Move the mouse over the COPYCOW badge: underneath is a small circuit board with CLEAN, ANALOG and BARN FIND, plus a NOISE knob. BARN FIND wobbles the pitch, but every hit stays on time
+- All eighteen claps in one menu, SYNTH on the left, HUMAN on the right
+### Changed
+- SYNC is now LOOSE and turns the natural way: far left all hands hit at once, to the right they fall apart
+- The clap DECAY gets much shorter, and most presets with it
+- FLAT and FINGERS are warmer and hiss less
+- Nothing plays by itself any more while your song is running
+- About a fifth less CPU
+- Presets are closer in loudness, the big crowds are no longer too quiet
+- Projects from 1.0.0 are converted when you open them
+
 ## 1.0.0 (2026-12-29)
 ### New
 - First version: clap, snare and rimshot in one instrument. One note plays all three, each with its own display, knobs and stereo meter

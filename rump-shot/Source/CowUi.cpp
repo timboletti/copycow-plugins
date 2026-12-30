@@ -65,6 +65,7 @@ CowEditor::CowEditor (RumpProcessor& p, int height, String n, String m, Pictures
 }
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
 void CowEditor::attachLamp (copycow::UpdateLamp& u, const String& folder) { u.attach (*device, *badge, { 40, 134, 1200, 236 }, pixelFace(), folder, title, JucePlugin_VersionString); }
+void CowEditor::attachHood (copycow::Hood& h) { h.attach (*device, *badge, pixelFace(), title, JucePlugin_VersionString, proc.hood, [this] (const String& a, const String& b) { say (a, b); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); }
 void CowEditor::setScreen (std::unique_ptr<Screen> s, Rectangle<int> r) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (r); }
 void CowEditor::place (Component& c, Rectangle<int> r) { device->addAndMakeVisible (c); c.setBounds (r); }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
