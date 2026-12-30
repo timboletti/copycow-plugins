@@ -154,7 +154,10 @@ private:
 // Ring-Sequencer: Toene 0 bis 27 ueber Ton 0, an oder stumm
 constexpr int kMaxSteps = 16, kTop = 27;
 struct Scale { const char* name; int n; int t[12]; };
-inline const Scale kScale[4] = { { "PENTA", 5, { 0, 3, 5, 7, 10 } }, { "MINOR", 7, { 0, 2, 3, 5, 7, 8, 10 } }, { "MAJOR", 7, { 0, 2, 4, 5, 7, 9, 11 } }, { "ALL", 12, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } } };
+constexpr int kScales = 16;   // Reihenfolge nie aendern, sie wird gespeichert
+inline const Scale kScale[kScales] = { { "PENTA", 5, { 0, 3, 5, 7, 10 } }, { "MINOR", 7, { 0, 2, 3, 5, 7, 8, 10 } }, { "MAJOR", 7, { 0, 2, 4, 5, 7, 9, 11 } }, { "ALL", 12, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } },
+    { "MAJOR PENTA", 5, { 0, 2, 4, 7, 9 } }, { "BLUES", 6, { 0, 3, 5, 6, 7, 10 } }, { "DORIAN", 7, { 0, 2, 3, 5, 7, 9, 10 } }, { "PHRYGIAN", 7, { 0, 1, 3, 5, 7, 8, 10 } }, { "LYDIAN", 7, { 0, 2, 4, 6, 7, 9, 11 } }, { "MIXOLYDIAN", 7, { 0, 2, 4, 5, 7, 9, 10 } },
+    { "HARMONIC", 7, { 0, 2, 3, 5, 7, 8, 11 } }, { "HIJAZ", 7, { 0, 1, 4, 5, 7, 8, 10 } }, { "HIRAJOSHI", 5, { 0, 2, 3, 7, 8 } }, { "IN SEN", 5, { 0, 1, 5, 7, 10 } }, { "WHOLE TONE", 6, { 0, 2, 4, 6, 8, 10 } }, { "FIFTHS", 2, { 0, 7 } } };
 struct Ring   // shift: Tasten transponieren in Halbtoenen, deg: PITCH in Stufen der Tonleiter
 {
     struct Step { int s = 12; bool on = false; bool operator== (const Step& o) const { return s == o.s && on == o.on; } };
@@ -169,19 +172,47 @@ struct Ring   // shift: Tasten transponieren in Halbtoenen, deg: PITCH in Stufen
 //==============================================================================
 // Laeuft durch den Ring. Alles haengt nur von Runde und Schritt ab, deshalb klingt der Song bei jedem Durchlauf gleich.
 // STRAY laesst Toene auf Nachbarn rutschen, ausfallen, doppelt kommen. Jede vierte Runde ist wieder die gemalte Melodie
-enum Way { Forward, Backward, PingPong, Staggering, kWays };
+enum Way { Forward, Backward, PingPong, Staggering, Skip, Graze, Grow, Spiral, kWays }; constexpr int kVariations = 16;
 struct Walk
 {
-    struct Note { int step = 0, at = 0, s = 0; double vel = 0; bool on = false, twice = false, strayed = false; };
+    struct Note { int step = 0, at = 0, s = 0; double vel = 0; bool on = false, twice = false, strayed = false, broke = false; };
     int i = 0, round = 0;
     static int down (int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }
     void seek (int count, int n) { round = down (count, n); i = count - round * n; }
     double roll (uint32_t k) const { uint32_t h = (uint32_t) round * 374761393u ^ (uint32_t) (i + 7) * 668265263u ^ (k + 3) * 2246822519u; h = (h ^ (h >> 15)) * 2246822519u; h = (h ^ (h >> 13)) * 3266489917u; return (h ^ (h >> 16)) / 4294967296.0; }
-    Note next (const Ring& r, int n, int start, double stray, int way)
+    // Welcher Schritt in Runde round an Stelle i dran ist, bei n Schritten
+    static int order (int way, int n, int round, int i)
     {
-        if (i >= n) { i = 0; ++round; } Note o; o.at = i; int p = i; if (way == Backward || (way == PingPong && (round & 1))) p = n - 1 - i; else if (way == Staggering) { const int t = round * n + i, c = down (t, 3); p = c + t - c * 3; p -= down (p, n) * n; }   // zwei vor, einen zurueck
+        auto wrap = [n] (int x) { return x - down (x, n) * n; }; const int t = round * n + i;
+        switch (way)
+        {
+            case Backward: return n - 1 - i; case PingPong: return round & 1 ? n - 1 - i : i; case Staggering: { const int c = down (t, 3); return wrap (c + t - c * 3); }   // zwei vor, einen zurueck
+            case Skip: return i < (n + 1) / 2 ? i * 2 : (i - (n + 1) / 2) * 2 + 1; case Graze: { const int b = n > 4 ? 4 : 2, c = down (t, b * 4); return wrap (c * b + (t - c * b * 4) % b); }   // vier Schritte viermal, dann die naechsten
+            case Spiral: return i % 2 ? n - 1 - i / 2 : i / 2; default: return i;
+        }
+    }
+    // GROW: in Runde round klingen nur die ersten Toene, am Ende vier Runden lang alle
+    static int grown (int round, int m) { const int c = m + 3; return std::min (m, round - down (round, c) * c + 1); }
+    static int count (const Ring& r, int n, int start, int upTo) { int m = 0; for (int k = 0; k < upTo; ++k) m += r.st[(size_t) ((k + start) % n)].on; return m; }
+    static double fixed (int wheel, int step, uint32_t k) { Walk w; w.i = step; w.round = wheel * 7919; return w.roll (k + 40); }
+    // Variationsrad: welche Toene ausreissen. STRAY sagt wie viele, das Rad welche und wohin. 0: bleibt, sonst Stufen
+    static int breakout (const Ring& r, int n, double stray, int wheel, int step, bool* octave = nullptr)
+    {
+        if (wheel < 1 || stray <= .01 || ! r.st[(size_t) step].on) return 0; const double mine = fixed (wheel, step, 1); int m = 0, before = 0; for (int k = 0; k < n; ++k) if (r.st[(size_t) k].on) { ++m; before += fixed (wheel, k, 1) < mine; }
+        if (before >= std::max (1, (int) std::lround (stray * m * .75))) return 0; const int s = r.snap (r.st[(size_t) step].s), oct = kScale[r.scale].n; const double u = fixed (wheel, step, 2), v = fixed (wheel, step, 3);
+        if (u < .6) { if (octave) *octave = true; return s < 8 ? (v < .35 ? 2 : 1) * oct : s > 17 ? -oct : v < .6 ? oct : -oct; } const int d = 1 + (int) (u * 97) % 3; return v < .5 ? d : -d;
+    }
+    Note next (const Ring& r, int n, int start, double stray, int way, int wheel = 0)
+    {
+        if (i >= n) { i = 0; ++round; } Note o; o.at = i; const int p = order (way, n, round, i);
         o.step = (p + start) % n; const auto& q = r.st[(size_t) o.step]; o.on = q.on; o.vel = Ring::accent (i); int d = r.deg;
-        if (stray > .01 && (round & 3) != 0)
+        if (way == Grow && count (r, n, start, i + 1) > grown (round, count (r, n, start, n))) o.on = false;
+        else if (wheel > 0 && stray > .01)
+        {
+            const double more = (stray - .1) * .22;   // erst ab 10 % kommen Pausen, doppelte und neue Toene dazu
+            if (const int b = breakout (r, n, stray, wheel, o.step, &o.broke)) { d += b; o.strayed = true; if (o.broke) o.vel = 1; } else if (q.on) { if (i > 0 && fixed (wheel, o.step, 4) < more) o.on = false; o.twice = fixed (wheel, o.step, 5) < more; } else if (fixed (wheel, o.step, 6) < more) { o.on = o.strayed = true; o.vel *= .7; }
+        }
+        else if (stray > .01 && (round & 3) != 0)
         {
             const int far = 1 + (int) (stray * 3 * roll (2)), away = roll (3) < .5 ? -far : far;
             if (q.on) { if (roll (1) < stray * .6) { d += away; o.strayed = true; } if (i > 0 && roll (4) < stray * .3) o.on = false; o.twice = roll (5) < stray * .25; } else if (roll (6) < stray * .3) { o.on = o.strayed = true; o.vel *= .7; d += away; }

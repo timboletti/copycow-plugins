@@ -3,9 +3,9 @@
 namespace moo
 {
 // Kabel: Quelle l LOOP, c CHAOS, k KEYS, p PRESSURE | Ziel r RATIO w TWIST f FOLD s SKEW a ATTACK d DECAY o TONE b WOOD e SPEED | Staerke in Zehnteln
-struct Preset { const char* name; float tune, ratio, twist, fold, skew, attack, decay, tone, wood, speed, drunk, stoned, spaced, room; const char* cables; const char* ring; int scale; bool loop; float stray = 0; int way = 0; const char* shakes = ""; };   // way: 0 vor, 1 zurueck, 2 hin und her, 3 betrunken. shakes: Ziel,Form,Schlaege (unter 0: frei),Prozent je Modulator
+struct Preset { const char* name; float tune, ratio, twist, fold, skew, attack, decay, tone, wood, speed, drunk, stoned, spaced, room; const char* cables; const char* ring; int scale; bool loop; float stray = 0; int way = 0; const char* shakes = ""; int wheel = 0; const char* times = ""; };   // way: 0 vor, 1 zurueck, 2 hin und her, 3 betrunken, 4 SKIP, 5 GRAZE, 6 GROW, 7 SPIRAL. wheel: 0 frei, 1 bis 16. times: Tempo der Kabel, Quelle und Stellung in Prozent, sonst 75. shakes: Ziel,Form,Schlaege (unter 0: frei),Prozent je Modulator
 struct Bank { const char* name; int size; };
-inline const Bank kBanks[] = { { "EASEL", 12 }, { "BASS", 11 }, { "WOOD", 11 }, { "METAL", 10 }, { "SLOW", 10 }, { "BROKEN", 10 }, { "SHAKEN", 10 } };
+inline const Bank kBanks[] = { { "EASEL", 12 }, { "BASS", 11 }, { "WOOD", 11 }, { "METAL", 10 }, { "SLOW", 10 }, { "BROKEN", 10 }, { "SHAKEN", 10 }, { "LOOSE", 12 } };
 inline const Preset kPresets[] = {
 //                     TUNE  RATIO TWIST FOLD  SKEW  ATT   DECAY TONE  WOOD  SPEED DRUNK STON  SPACE ROOM
     { "FIRST FOLD",     .50f, .18f, .15f, .42f, .50f, .00f, .42f, .85f, .85f, .50f, .00f, .00f, .00f, .25f, "cf3 pw7",     "0..c..7.0.f..a.c", 0, false },
@@ -88,6 +88,19 @@ inline const Preset kPresets[] = {
     { "SLEEPWALKER",    .50f, .18f, .20f, .36f, .55f, .25f, .74f, .66f, .60f, .40f, .10f, .45f, .10f, .60f, "lf2 cw3",     "0.7.c.f.",         0, false, .55f, 2, "PITCH,6,32,50 ROOM,0,16,20" },
     { "MOVING FENCE",   .60f, .64f, .30f, .22f, .45f, .00f, .24f, .86f, .88f, .50f, .00f, .00f, .00f, .22f, "cr4 pd4",     "0c0f.7c.0ja.c.f7", 0, false, 0, 0, "START,3,16,100 RATIO,5,8,30" },
     { "SHIVER",         .75f, .45f, .16f, .20f, .50f, .10f, .70f, .84f, .55f, .50f, .00f, .15f, .25f, .60f, "pf4",         "c...j...f...o...", 0, false, .25f, 0, "FOLD,0,-.80,10 TONE,0,-.76,8 TUNE,0,-.78,1" },
+
+    { "BUCKING CALF",   .50f, .18f, .16f, .40f, .50f, .00f, .38f, .84f, .88f, .50f, .00f, .00f, .00f, .24f, "cf3 pw6",     "0..c..7.0.f..a.c", 0, false, .50f, 0, "", 5 },
+    { "TWO HERDS",      .50f, .27f, .20f, .24f, .50f, .00f, .28f, .78f, 1.0f, .50f, .00f, .00f, .00f, .30f, "cr2 po4",     "0c3f7jamcf.j0m7c", 0, false, 0, 4 },
+    { "SLOW GRAZER",    .50f, .45f, .16f, .28f, .55f, .00f, .32f, .80f, .90f, .50f, .05f, .00f, .15f, .34f, "cd2 pf4",     "0c.7f.jc3.fam.c7", 0, false, 0, 5, "TONE,0,24,18" },
+    { "GROWING CALF",   .50f, .18f, .18f, .34f, .50f, .00f, .40f, .82f, .84f, .50f, .00f, .00f, .20f, .36f, "cf3 pw5",     "0.c.7.f.j.c.m.f.", 0, false, 0, 6 },
+    { "SNAIL SHELL",    .60f, .64f, .22f, .16f, .45f, .00f, .30f, .84f, .92f, .50f, .00f, .00f, .10f, .30f, "cr2 kd3",     "037acfjmo",        0, false, 0, 7 },
+    { "LOOSE BULL",     .25f, .18f, .34f, .56f, .60f, .00f, .30f, .72f, .74f, .50f, .10f, .00f, .00f, .10f, "cf4 pw4",     "0.0c0.0.0.c00.a.", 0, false, .70f, 0, "WHEEL,5,16,100", 1 },
+    { "GATE CRASHER",   .50f, .82f, .40f, .20f, .50f, .00f, .18f, .92f, .70f, .50f, .00f, .00f, .20f, .24f, "cw4 pf4",     "0.7c.0f.7.c0.fa.", 0, false, .40f, 4, "", 11 },
+    { "LATE PASTURE",   .50f, .18f, .12f, .30f, .45f, .20f, .74f, .66f, .60f, .40f, .10f, .40f, .20f, .60f, "lf2 cw3",     "0.7.c.f.j.c.",     0, false, .35f, 7, "ROOM,0,16,20", 8, "l37" },
+    { "HIGH TIDE",      .50f, .18f, .14f, .16f, .45f, .00f, .44f, .62f, .80f, .50f, .00f, .00f, .15f, .40f, "lf5 lo3",     "0.7.c.7.f.c.7.a.", 0, false, 0, 0, "", 0, "l12" },
+    { "CLOUD SHADOW",   .50f, .45f, .22f, .40f, .50f, .10f, .60f, .60f, .60f, .50f, .10f, .20f, .20f, .60f, "co6 cw4",     "c..7.j..f..c.m..", 0, false, .30f, 0, "", 3, "c15" },
+    { "EVENING BELLS",  .50f, .64f, .30f, .10f, .50f, .00f, .66f, .84f, .80f, .40f, .00f, .00f, .20f, .55f, "ko4 cr1",     "0.3.7.8.c.f.j.8.", 12, false, 0, 7, "", 0, "k30" },
+    { "SLEEPY BARN",    .25f, .18f, .20f, .44f, .60f, .15f, .70f, .52f, .60f, .40f, .10f, .50f, .00f, .50f, "pf5 lo3",     "0...7...a...5...", 0, false, .35f, 2, "", 14, "p35 l25" },
 };
 constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
 } // namespace moo

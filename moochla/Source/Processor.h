@@ -14,11 +14,12 @@ class MooProcessor : public juce::AudioProcessor
 {
 public:
     // Die zehn Schieber zuerst, in der Reihenfolge von moo::Fader
-    enum Knob { KDrunk = moo::kFaders, KStoned, KSpaced, KRoom, KLevel, AmtLoop, AmtChaos, AmtKeys, AmtPress, KStart, KPitch, KStray, kKnobs };   // KStart bis KStray: Ring
-    enum Goal { GStart = AmtPress + 1, GPitch, GStray, GSteps, GWay, kOwn, Tune0 = moo::Tune };   // Ziele von MILK-SHAKE: alle Regler, dazu STEPS und WAY
+    enum Knob { KDrunk = moo::kFaders, KStoned, KSpaced, KRoom, KLevel, AmtLoop, AmtChaos, AmtKeys, AmtPress, KStart, KPitch, KStray, KWheel, KTLoop, KTChaos, KTKeys, KTPress, kKnobs };   // ab KStart: Ring
+    enum Goal { GStart = AmtPress + 1, GPitch, GStray, GSteps, GWay, GWheel, GTLoop, GTChaos, GTKeys, GTPress, kOwn, Tune0 = moo::Tune };   // Ziele von MILK-SHAKE: alle Regler, dazu STEPS, WAY und das Rad. Tempo der Kabel. Ab KWheel gilt Ziel = Regler + 2: neue Ziele nur vor MOD1 RATE anhaengen und in setStateInformation umrechnen
     static_assert (GStart == KStart && kOwn <= milkshake::kMaxOwn);
-    static const char* knobId (int k) { static const char* const id[kKnobs] = { "tune", "ratio", "twist", "fold", "skew", "attack", "decay", "tone", "wood", "speed", "drunk", "stoned", "spaced", "room", "level", "aloop", "achaos", "akeys", "apress", "start", "pitch", "stray" }; return id[k]; }
-    static const char* knobName (int k) { static const char* const n[kKnobs] = { "TUNE", "RATIO", "TWIST", "FOLD", "SKEW", "ATTACK", "DECAY", "TONE", "WOOD", "SPEED", "DRUNK", "STONED", "SPACED OUT", "ROOM", "LEVEL", "LOOP", "CHAOS", "KEYS", "PRESSURE", "START", "PITCH", "STRAY" }; return n[k]; }
+    static constexpr int goalOf (int knob) { return knob < KWheel ? knob : knob - KWheel + GWheel; }
+    static const char* knobId (int k) { static const char* const id[kKnobs] = { "tune", "ratio", "twist", "fold", "skew", "attack", "decay", "tone", "wood", "speed", "drunk", "stoned", "spaced", "room", "level", "aloop", "achaos", "akeys", "apress", "start", "pitch", "stray", "wheel", "tloop", "tchaos", "tkeys", "tpress" }; return id[k]; }
+    static const char* knobName (int k) { static const char* const n[kKnobs] = { "TUNE", "RATIO", "TWIST", "FOLD", "SKEW", "ATTACK", "DECAY", "TONE", "WOOD", "SPEED", "DRUNK", "STONED", "SPACED OUT", "ROOM", "LEVEL", "LOOP", "CHAOS", "KEYS", "PRESSURE", "START", "PITCH", "STRAY", "WHEEL", "LOOP TIME", "CHAOS TIME", "KEYS TIME", "PRESS TIME" }; return n[k]; }
     MooProcessor();
     ~MooProcessor() override;
 
@@ -39,7 +40,7 @@ public:
     const juce::StringArray targets = goals(); const int numOwn = kOwn; milkshake::Engine engineMod; bool modOpen = false;
     // --- Regler am Ring ---
     int startStep() const { return juce::roundToInt (raw (KStart) * 15); } int degree (double v, int scale) const { return juce::roundToInt ((v - .5) * 2 * moo::kScale[scale].n); } int way() const { return juce::roundToInt (pWay->load()); }
-    int stepsNow() const { return shownSteps.load(); }
+    int variation (double v) const { return juce::roundToInt (moo::clamp (v, 0, 1) * moo::kVariations); } int stepsNow() const { return shownSteps.load(); }
     // --- Kabel: je Schieber hoechstens eines, -1 = frei ---
     int cable (int target) const { return wire[(size_t) target].load(); }
     void plug (int source, int target); void unplug (int target);
@@ -47,6 +48,10 @@ public:
     moo::Ring ring() const { const juce::SpinLock::ScopedLockType l (lock); return seqRing; }
     template <typename F> void edit (F&& f) { { const juce::SpinLock::ScopedLockType l (lock); f (seqRing); } changed(); }
     void changed() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
+
+    // --- UNDO: ganze Schnappschuesse. Das Fenster merkt sich dauernd den Stand (rest) und vergleicht nach jeder Bedienung ---
+    struct Snap { std::vector<float> v; moo::Ring ring; std::array<int, moo::kFaders> w {}; juce::String name; int index = 0; bool dirty = false; bool operator== (const Snap& o) const { return v == o.v && ring == o.ring && w == o.w && name == o.name; } };
+    Snap snap() const; void rest(); void settle(); bool undo (bool redo = false); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); }
 
     // --- Finger: aus der Oberflaeche ---
     void strike (int s, float vel) { push ({ s, vel, true }); }          // Tastenplatte: LOOP haelt den Ton fest
@@ -100,7 +105,9 @@ private:
     moo::Sound sound() const;
     double speedBeats (double v, bool forRing) const;      // Laenge einer Runde in Schlaegen
     void modulate (double dt);
-    void hit (int s, double vel, bool loose, double delay = 0); void shake (double dt, bool playing, double ppq); double amount (int s) const { return moo::clamp (raw (AmtLoop + s) + off[(size_t) (AmtLoop + s)], 0, 1); }
+    double slow (int s) const { return moo::clamp (raw (KTLoop + s) + off[(size_t) (GTLoop + s)], 0, 1); }   // Tempo eines Kabels: .75 wie vor 1.3.0, darunter langsamer
+    static double chaosTau (double v) { return std::pow (10.0, (.75 - v) * 3.3) / 14; } static double keysTau (double v) { return v >= .75 ? 0 : .02 * (std::pow (10.0, (.75 - v) * 4) - 1); } static double pressTau (double v) { return .35 * std::pow (10.0, (.75 - v) * 2.4); } static double loopTimes (double v) { return std::exp2 (6 - (int) std::lround (v * 8)); }
+    void hit (int s, double vel, bool loose, double delay = 0, bool longer = false); void shake (double dt, bool playing, double ppq); double amount (int s) const { return moo::clamp (raw (AmtLoop + s) + off[(size_t) (AmtLoop + s)], 0, 1); }
     void finger (int s, double vel);
     void wakeUp (int s, double vel, bool fromScreen);
 
@@ -116,8 +123,8 @@ private:
     std::array<std::atomic<int>, moo::kFaders> wire {}; mutable juce::SpinLock lock; moo::Ring seqRing, mine;
     moo::Engine engine; moo::Sound now; std::array<Tap, 32> taps {}; juce::AbstractFifo tapFifo { 32 }; std::atomic<int> preview { 0 }, last { 0 }, shiftNote { 0 }; std::atomic<bool> latch { false }, awake { false }, up { false }; std::atomic<float> kick { 0 };
     std::array<int, 32> held {}; int heldN = 0; double wheel = 0, touch = 0, bend = 0, heldVel = 0;
-    double rate = 48000, tempo = 120, beat = 0, expected = 0, loopSince = 0, ringSince = 0, loopNext = 0, ringNext = 0, loopLen = 0, ringLen = 0, dice = .3, chaos = .3, pressure = 0, th = 0, om = 0, wobble = 0, compNow = 1, trim = 1, sinceMeasure = 0; std::array<double, moo::kFaders> mod {}; bool wasPlaying = false, wasSeq = false, wasLoop = false, wasSync = true, down = false, tapped = false; int previewSeen = 0, previewLeft = 0, chew = 0;
+    double rate = 48000, tempo = 120, beat = 0, expected = 0, loopSince = 0, ringSince = 0, loopNext = 0, ringNext = 0, loopLen = 0, ringLen = 0, dice = .3, chaos = .3, keysNow = 0, sinceDice = 0, pressure = 0, th = 0, om = 0, wobble = 0, compNow = 1, trim = 1, sinceMeasure = 0; std::array<double, moo::kFaders> mod {}; bool wasPlaying = false, wasSeq = false, wasLoop = false, wasSync = true, down = false, tapped = false; int previewSeen = 0, previewLeft = 0, chew = 0;
     double guardLp = 0, guardSum = 0; int guardN = 0;
-    juce::Random random;
+    juce::Random random; std::vector<Snap> past, future; Snap resting; std::atomic<bool> forget { true };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MooProcessor)
 };

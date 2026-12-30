@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 (2026-12-30)
+### New
+- Four new ways through the ring: SKIP, GRAZE, GROW and SPIRAL. Click WAY and you see all eight side by side
+- Variation wheel around the ring: 16 fixed variations of your melody. Notes break out, some by whole octaves, and every position always comes back the same. STRAY sets how many. On FREE it works as before
+- Slow cables: the four PATCH faders now set how fast a cable moves, from quick to many seconds. LOOP goes down to 64 times slower than SPEED and stays in time
+- Small AMOUNT knobs above them set how strong the cables are
+- 16 scales instead of 4. Click SCALE to see them all
+- UNDO and REDO, with the arrows in the display or Cmd Z and Cmd Shift Z
+- MILK-SHAKE can move the wheel and the speed of the cables
+- Twelve new presets in the group LOOSE
+### Changed
+- If your DAW automates WAY, check it again: there are more positions now. Everything else in your projects stays the same
+
 ## 1.2.0 (2026-12-29)
 ### New
 - STRAY: notes in the ring run away, to neighbours in the scale, into gaps or double hits. Every fourth round your melody is back as you drew it
