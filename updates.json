@@ -2206,8 +2206,20 @@
    ]
   },
   "hay-hat": {
-   "version": "1.3.3",
+   "version": "1.4.0",
    "changes": [
+    {
+     "version": "1.4.0",
+     "new": [
+      "Click a knob, then use the arrow keys up and down. Hold Shift for fine steps. The knob you picked glows red",
+      "Now for Windows too, as a VST3 test version"
+     ],
+     "changed": [
+      "UNDO and REDO are bigger and sit at the top right of the display, far away from the presets",
+      "Cmd+Z always belongs to your DAW now",
+      "Needs a little less CPU and sounds the same"
+     ]
+    },
     {
      "version": "1.3.3",
      "changed": [
