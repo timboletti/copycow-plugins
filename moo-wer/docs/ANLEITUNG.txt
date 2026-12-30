@@ -1,0 +1,73 @@
+COPYCOW MOO-WER 1.0.0
+Mows what sticks up
+
+INSTALLIEREN
+"CC MOO-WER 1.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
+MOO-WER steht dort bei den Effekten unter Audio Units, COPYCOW.
+Blockiert macOS den Installer: Systemeinstellungen,
+Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
+
+WAS ES TUT
+MOO-WER sucht Stellen, die pfeifen, droehnen oder kratzen, und nimmt sie leiser, solange sie
+herausstehen. Der Rest bleibt, wie er ist.
+
+Steht die Maus kurz auf einem Regler, Taster oder Schalter, erscheint ein Hinweis, was er macht.
+
+DIE REGLER
+AMOUNT     wie viel davon weggeht. 0 laesst den Klang unberuehrt
+FOCUS      links breit und weich, rechts schmal und genau
+SPEED      wie schnell es zugreift und wieder loslaesst
+MIX        links das Original, rechts das Ergebnis
+SOFT       achtet nur darauf, was heraussteht. Laut oder leise ist egal
+HARD       drueckt nur, was ueber eine Linie steigt, aehnlich wie ein Kompressor. Die Linie im
+           Bild ziehen, Doppelklick passt sie dem Klang an
+RUFFLE     dreht es um: Resonanzen werden hochgezogen
+DELTA      nur das hoeren, was weggenommen wird
+BYPASS     das Original, gleich laut, fuer einen fairen Vergleich
+
+DAS BILD
+Grau ist, was hereinkommt, weiss, was hinausgeht. Das Blaugruene dazwischen ist weg.
+Darunter zeigt CUT, wie viel an welcher Stelle. Es arbeitet nur zwischen den beiden Kanten links
+und rechts, die sich ziehen lassen.
+
+DIE DUENNE LINIE
+Anklicken setzt einen Punkt, bis zu drei. Runterziehen: dort wird mehr gefressen, bis zum
+Dreifachen. Hochziehen: dort weniger, ganz oben nichts. Halten: nur diese Stelle hoeren.
+Doppelklick: Punkt weg. Steht die Maus auf einem Punkt, kommt ein kleines Menue mit FREQ, EAT und Q,
+einem Kopfhoerer zum Reinhoeren und einem Kreuz zum Entfernen.
+
+IM DISPLAY
+COW        eine Kuh je Resonanz, oder nur die Kurven. Der Klang bleibt gleich
+SLOW MID FAST   wie schnell sich das Bild bewegt. Der Klang bleibt gleich
+PFEILE     letzte Aenderung zurueck und wieder vor
+LIVE       ganz ohne Verzoegerung, zum Spielen und Aufnehmen. Greift einen Hauch spaeter zu.
+           Aus: 1024 Samples Verzoegerung, die die DAW selbst ausgleicht
+
+QUALITY
+SKIM       spart CPU, wenn das Projekt gross wird
+WHOLE      der normale Klang
+CREAM      das Feinste, braucht am meisten CPU
+
+Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner.
+
+PRESETS
+Namen oben anklicken: alle auf einen Blick, in sechs Gruppen. Die Pfeile blaettern.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Der Ton kommt dabei ein paar Millisekunden spaeter
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
+
+UPDATES
+Links neben der COPYCOW-Plakette sitzt eine kleine Lampe. Dunkel heisst, alles ist aktuell.
+Leuchtet sie rot, gibt es eine neuere Version, und ein Klick zeigt, was neu ist. Das Plugin schaut
+hoechstens einmal am Tag nach und installiert nichts selbst. Rechtsklick auf die Plakette schaltet das
+Nachschauen ab.
+
+LIZENZEN
+JUCE 8 (juce.com), VT323 (SIL Open Font License).

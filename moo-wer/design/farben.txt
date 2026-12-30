@@ -1,0 +1,4 @@
+Gehaeuse: Rohling von COW-LAPSE, nachtblau eingefaerbt. Metall, dunkles Holz, Fell in Nachtblau und Blaugruen. Keine Schrauben, wie bei COW-LAPSE
+Akzent #3fe0d8, Display #081226, Schrift weiss
+Titel: Buchstaben aus den Titeln von MOO-BIUS, COW-LAPSE und HERD-AGAIN zusammengesetzt (design/titel_und_gehaeuse.py)
+Vorlage: Artifact "Copycow MOO-WER Mockup"
