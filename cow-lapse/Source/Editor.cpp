@@ -60,7 +60,7 @@ struct LapseEditor::Stage : Screen
         x += 50; const char* snaps[] = { "OFF", "1/16", "1/8", "1/4", "BAR" }; for (int i = 0; i < 5; ++i) add ("SNAP", snaps[i], proc.snap == i, [this, i] { proc.snap = i; });
         x += 14; add ("SORT", "SORT", false, [this] { if (F.moved) { proc.sort(); message ("CHOPS", "SORTED"); } }); keys.back().frame = true;
         add ("DRAG OUT", "DRAG OUT", false, [this] { if (! live.caught) ed.setLoop (true); drag = [this] (const MouseEvent& m) { if (m.getDistanceFromDragStart() < 6) return; drag = nullptr; const auto f = proc.renderLoop(); if (f.existsAsFile()) { message ("LOOP", "DROP IT ON A TRACK"); DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, true, this); } else message ("NOTHING THERE YET", "PLAY SOMETHING FIRST"); }; }); keys.back().frame = true;
-        x = 634; add ("KEEP THE ONE", "KEEP THE ONE", live.one, [this] { proc.setParam ("keepOne", live.one ? 0.0f : 1.0f); proc.dirty = true; }); x = 750; add ("BARS", String (live.bars) + (live.bars > 1 ? " BARS" : " BAR"), false, [this] { const int i = (roundToInt (proc.value ("bars")) + 1) % 3; proc.setParam ("bars", (float) i); message ("LENGTH", String (1 << i) + (i ? " BARS" : " BAR")); }); keys.back().frame = true;
+        x = 603; add ("KEEP THE ONE", "KEEP THE ONE", live.one, [this] { proc.setParam ("keepOne", live.one ? 0.0f : 1.0f); proc.dirty = true; }); x = 715; add ("BARS", String (live.bars) + (live.bars > 1 ? " BARS" : " BAR"), false, [this] { const int i = (roundToInt (proc.value ("bars")) + 1) % 3; proc.setParam ("bars", (float) i); message ("LENGTH", String (1 << i) + (i ? " BARS" : " BAR")); }); keys.back().frame = true;
     }
     void takeCuts (Pattern& q) const { for (int i = 1; i < F.n; ++i) q.cut[(size_t) i - 1] = F.c[(size_t) i]; }
 
@@ -140,7 +140,7 @@ struct LapseEditor::Stage : Screen
         g.setColour (pit); g.fillRect (3, 3, SW - 6, h - 6); const int cur = current(); const float pos = proc.engine.loopPos.load(); auto XX = [] (float u) { return X0 + u * WW; };
         text (g, "CUT", X0, 26, grey, 20); text (g, "SNAP", keys[3].x - 42, 26, grey, 20);
         for (auto& k : keys) { const bool lit = k.name == "SORT" && F.moved; if (k.on) { g.setColour (k.name == "KEEP THE ONE" ? paper : neon); g.fillRoundedRectangle (k.x, 8, k.w, 24, 3); } if (k.frame) { g.setColour (lit ? neon : Colour (0xff5a5a68)); g.drawRoundedRectangle (k.x + 0.5f, 8.5f, k.w - 1, 23, 3, 1); } text (g, k.text, k.x + k.w / 2, 26, k.on ? pit : lit ? neon : k.name == "SORT" ? Colour (0xff8a8a98) : paper, 20, 1); }
-        for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo(), turnAt (getMouseXYRelative().toFloat()) == i);
+        for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, i ? proc.history.canRedo() : proc.history.canUndo(), turnAt (getMouseXYRelative().toFloat()) == i);
         // Das ganze Fenster mit dem gewaehlten Ausschnitt
         const float a = live.a, b = live.b; const bool caught = live.caught; { g.setColour (neon.withAlpha ((caught ? 0.18f : 0.07f) * (proc.cow ? 1.0f : 0.5f))); g.fillRect (XX (a), OY, (b - a) * WW, OH); }
         for (int i = 0; i < 212; ++i) { const float u = (float) i / 212, t = jmax (1.0f, jmin (1.0f, bars[(size_t) i]) * OH * (proc.cow ? 0.95f : 0.72f)); g.setColour (u >= a && u < b ? paper.withAlpha (proc.cow ? 1.0f : 0.6f) : dim); g.fillRect (X0 + (float) i * 4 + (proc.cow ? 0.0f : 1.0f), OY + OH / 2 - t / 2, proc.cow ? 2.4f : 1.2f, t); }
@@ -171,12 +171,13 @@ struct LapseEditor::Stage : Screen
     }
 
     //==========================================================================
-    // UNDO und REDO, ganz rechts oben, weg von den Presets
-    static constexpr float turnX = 835; static int turnAt (Point<float> p) { return p.y >= 3 && p.y < 34 && p.x >= turnX - 13 && p.x < SW ? (p.x < turnX + 13 ? 0 : 1) : -1; }
-    static void turnBack (Graphics& g, float x, bool forward, bool lit, bool over)
+    // UNDO und REDO, fest ganz rechts oben, jeder in seinem Kaestchen (Regel vom 30.12.2026, Vorlage DEJA-MOO)
+    static Rectangle<float> turnBox (int i) { return { 792 + 40 * (float) i, 8, 36, 24 }; } static int turnAt (Point<float> p) { for (int i = 0; i < 2; ++i) if (turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool can, bool over)
     {
-        const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
-        g.setColour (lit ? over ? neon : paper : Colour (0xff4c4c5a)); g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); g.fillPath (tip);
+        g.setColour (can ? over ? neon : Colour (0xff2b2b35) : Colour (0xff17171d)); g.fillRoundedRectangle (r, 3); g.setColour (can ? over ? neon : Colour (0xff6a6a7a) : Colour (0xff30303a)); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1);
+        const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre()); Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? over ? pit : paper : Colour (0xff565664)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
     }
     static bool onState (Point<float> p) { return p.x < 150 && p.y >= LY + 7 * LH - 1; }
     static bool onSwitch (Point<float> p) { return p.x >= 794 && p.y >= LY + 7 * LH - 1; }

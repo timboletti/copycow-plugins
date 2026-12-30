@@ -149,7 +149,7 @@ Vorlage: `turnBox`, `turnAt` und `turnBack` in `deja-moo/Source/Editor.cpp`. Kit
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
-Offen: cow-lapse, cow-rus, herd-again, moo-wer, moochla, mouhve-over, pump-house, tri-moo
+Offen: cow-rus, herd-again, moo-wer, moochla, mouhve-over, pump-house, tri-moo
 
 ## Pfeiltasten
 

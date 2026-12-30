@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 (2026-12-31)
+### Changed
+- UNDO and REDO are bigger and each sits in its own box, so you can spot them right away. Bright means there is something to take back, pale means there is not
+
 ## 1.3.0 (2026-12-30)
 ### New
 - UNDO and REDO, the two small arrows at the top right of the display. They cover knobs, chops you moved, painted effects, presets, RANDOM and MILK-SHAKE, up to 100 steps back. LOOP is left alone, so you never lose the loop you caught
