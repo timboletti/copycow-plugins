@@ -3,3 +3,4 @@
 # clang nur nehmen, wenn msvc am Code scheitert, zum Beispiel an __attribute__. Anleitung: windows/README.md
 herd-again msvc
 deja-moo msvc
+dub-bull msvc
