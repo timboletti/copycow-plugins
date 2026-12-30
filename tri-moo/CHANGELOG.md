@@ -7,10 +7,15 @@
 - There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
 - NOISE on the same board adds a soft hiss that follows the music and goes quiet in the gaps. It is off at first, and presets and RANDOM leave the board alone
 - UNDO and REDO, the two small arrows next to the preset name. They cover knobs, switches, presets, RANDOM, MILK-SHAKE and DX7 banks, up to 100 steps back
+- Two arrows next to the keys of each cow step through her sounds
+- Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
 
 ### Changed
 - Needs about half the CPU while nothing is playing
 - The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge
+
+### Fixed
+- STRINGS with DECAY all the way up rings out for a few seconds after you let go. It used to stop sooner than with DECAY just below
 
 ## 2.2.0 (2026-12-29)
 

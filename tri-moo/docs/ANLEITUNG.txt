@@ -20,10 +20,12 @@ Schieber COWS rechts oben im Display: blendet die Kuehe ein oder aus. Am Klang a
 Groesse: SIZE unten links oder an der Ecke unten rechts ziehen.
 
 DREI KUEHE: BULL (tief), COW (Mitte), CALF (hoch)
-SOUND     waehlt aus 24 Klaengen, oder im Display auf das Klangbild klicken
+SOUND     waehlt aus 24 Klaengen, oder im Display auf das Klangbild klicken.
+          Die Pfeile neben den Tasten im Display gehen einen Klang vor oder zurueck
 HARMO, TIMBRE, MORPH   die drei Klangregler, bei jedem Klang etwas anderes
 ATTACK    blendet jede Note ein, bis zu 3 Sekunden. Ganz links ist aus
-DECAY     Laenge. Ganz rechts haelt der Ton, solange die Taste gedrueckt ist
+DECAY     Laenge. Ganz rechts haelt der Ton, solange die Taste gedrueckt ist.
+          STRINGS klingt danach noch ein paar Sekunden aus
 TUNE      Tonhoehe in Halbtoenen
 BLEND     blendet auf eine zweite Fassung des Klangs ueber, bei jedem Klang eine andere
 LEVEL     Lautstaerke
@@ -70,6 +72,7 @@ klingt, behaelt seinen. Mit der Form DICE kommt bei jeder Note ein anderer.
 Das Ziel COLOR macht den Ausklang heller oder dunkler.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Ein angeklickter Regler leuchtet rot und laesst sich mit den Pfeiltasten hoch und runter stellen, mit Shift feiner.
 
 UNTER DER PLAKETTE
 Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.

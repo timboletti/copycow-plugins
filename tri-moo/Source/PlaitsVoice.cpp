@@ -68,7 +68,8 @@ struct PlaitsVoice::Core
         }
         else if (high && ! held && ! rising && (gate -= block / (float) coreRate) <= 0) high = false;
         if (! high && ! held && ! trigger) down = false;
-        mods.trigger = high ? 1.0f : 0.0f; mods.trigger_patched = true; mods.level_patched = holding || rising; mods.level = rising && ! holding ? (voice.enveloped() ? accent : 1.0f) : down || trigger ? accent : 0.0f;
+        const bool ring = holding && c.engine == 6 && ! down && ! trigger && ! rising; if (ring) patch.decay = 0.97f;   // STRINGS klingen bei vollem DECAY nach dem Loslassen lange aus. Vorher waren sie dann kuerzer als kurz vor Anschlag
+        mods.trigger = high ? 1.0f : 0.0f; mods.trigger_patched = true; mods.level_patched = (holding && ! ring) || rising; mods.level = rising && ! holding ? (voice.enveloped() ? accent : 1.0f) : down || trigger ? accent : 0.0f;
         if (rising && (rise += step / std::max (swell, step)) >= 1) { rise = 1; rising = false; } if (! wait) amp = rise * (0.4f + 0.6f * rise);
         voice.Render (patch, mods, frames, block); engine = c.engine;
         // Zupf- und Trommelmodelle klingen von selbst aus. DECAY verkuerzt sie zusaetzlich
