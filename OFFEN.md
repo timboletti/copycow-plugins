@@ -138,7 +138,7 @@ Vorlage: `turnBox`, `turnAt`, `turnBack` und `paintMain` in `dub-bull/Source/Edi
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
-Offen: moo-wer, moochla
+Offen: moo-wer
 
 ## UNDO und REDO groesser und im Kaestchen
 
@@ -150,7 +150,7 @@ Vorlage: `turnBox`, `turnAt` und `turnBack` in `deja-moo/Source/Editor.cpp`. Kit
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
-Offen: herd-again, moo-wer, moochla, mouhve-over, pump-house
+Offen: herd-again, moo-wer, mouhve-over, pump-house
 
 ## Pfeiltasten
 
