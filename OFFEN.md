@@ -92,6 +92,10 @@ Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cow
 Zwei kleine gebogene Pfeile im Display, im Code gezeichnet. Ein Preset oder ein Wurf mit RANDOM ist ein Schritt. Fertiger Baustein
 `history.h` aus `herd-again/Source`, nicht selbst nachbauen. Jedes Plugin ueberlegt, was bei ihm dazugehoert: Sequenzen, Kurven und
 Patchkabel muessen mit zurueck. Gibt es schon ein UNDO, nur pruefen, ob es alles abdeckt. Vor dem Einbau Tim ein Bild zeigen.
+**Empfehlung fuer die Stelle (Tim, 30.12.2026, ausgesucht bei TRI-MOO 2.3.0):** gleich hinter dem Preset-Namen, kurz nach dem `>`. Beim
+Drueberfahren steht rechts daneben UNDO oder REDO, blass, wenn es nichts zurueckzunehmen gibt. Die Pfeile gehen mit der Laenge des
+Namens mit, bleiben aber stehen, solange die Maus darauf ist. Vorlage: `turnX`, `turnAt` und `turnBack` in `tri-moo/Source/Stage.h`.
+Passt es bei einem Plugin nicht, darf es die Stelle selbst waehlen.
 Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.1.
 
 Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
