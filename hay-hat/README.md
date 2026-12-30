@@ -9,7 +9,7 @@ Hihat-Instrument mit Sequencer (VST3 und AU, macOS): offen und geschlossen, ohne
 - CUT (`cutSet`, `makeup`): 24 dB je Oktave von 20 bis 1,1 kHz, der Tiefschnitt der Hat rutscht mit. `makeup` gleicht je Typ die Lautstaerke aus, gemessen. Ganz rechts laeuft es nicht mit und kostet nichts
 - UNDO: `rest` merkt sich im Fenster laufend den Stand, `settle` vergleicht nach jeder Bedienung und legt den alten ab. Neue Regler sind von selbst dabei, eigene Zustaende muessen in `Snap`
 - PAN (`spot`): Mitte ist genau 1, nach aussen rueckt die Breite aus WIDE zusammen, damit keine Hat verloren geht
-- Platine unter der Plakette: Klang `Source/hoodsound.h`, Bild `Source/hood.h`, beide fuer alle Plugins gleich. Liegt auf dem ganzen Ausgang, dahinter bei BARN FIND 4,5 dB Ausgleich. Stellung steht in `HoodState`, kein Parameter, nicht im UNDO
+- Platine unter der Plakette: Klang `Source/hoodsound.h`, Bild `Source/hood.h`, beide fuer alle Plugins gleich. Liegt auf dem ganzen Ausgang, dahinter bei BARN FIND 4,5 dB Ausgleich und der Tiefschnitt `LowCut` (1000 Hz, nur wenn die Platine etwas tut). Stellung steht in `HoodState`, kein Parameter, nicht im UNDO
 - `Source/Beat.h`: aus Muster und Reglern werden Schlaege (`events`). Dieselbe Rechnung fuer Ton, Display und DRAG MIDI, haengt nur an Takt und Schritt. So klingt ein Export jedes Mal gleich
 - `Source/Processor.cpp`: plant einen halben Schritt voraus, damit DRUNK und HUMAN auch zu frueh kommen koennen, ohne Latenz. Warteschlange in Schritten statt Samples, Tempowechsel und Loops gehen dadurch von selbst
 - Steht der Song, spielt `preview` einen Takt als Kostprobe, GO laeuft, solange man drueckt

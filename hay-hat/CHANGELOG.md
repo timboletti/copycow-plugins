@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 (2026-12-30)
+### Fixed
+- BARN FIND, ANALOG and NOISE no longer add low rumble. Everything that leaves HAY-HAT stays above about 1000 Hz now
+
 ## 1.3.1 (2026-12-30)
 ### Changed
 - The knobs of the open and the closed hat sit in two rows with more room: on top the sound, below CUT, WIDE, PAN and LEVEL

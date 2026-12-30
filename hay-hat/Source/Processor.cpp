@@ -45,7 +45,7 @@ String HayProcessor::tell (int k) const
 }
 
 //==============================================================================
-void HayProcessor::prepareToPlay (double sr, int) { rate = sr; engine.p = settings(); engine.prepare (sr); hoodSound.prepare (sr); hoodGain = hood.mode.load() == 2 ? 1.68f : 1.0f; queued = 0; mode = 0; preview = 0; previewSeen = 0; rolling = false; hosted = false; for (auto& p : peak) p = 0; const SpinLock::ScopedLockType l (lock); mine = beat; }
+void HayProcessor::prepareToPlay (double sr, int) { rate = sr; engine.p = settings(); engine.prepare (sr); hoodSound.prepare (sr); lowCut.prepare (sr); hoodGain = hood.mode.load() == 2 ? 1.68f : 1.0f; queued = 0; mode = 0; preview = 0; previewSeen = 0; rolling = false; hosted = false; for (auto& p : peak) p = 0; const SpinLock::ScopedLockType l (lock); mine = beat; }
 bool HayProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == AudioChannelSet::stereo() || o == AudioChannelSet::mono(); }
 void HayProcessor::fire (const Hit& h, int step) { engine.trigger (h); if (h.echo) return; int a, b, c, d; fifo.prepareToWrite (1, a, b, c, d); if (b > 0) shows[(size_t) a] = { h.h, h.vel, step }; fifo.finishedWrite (b); }
 // Einen halben Schritt voraus, damit DRUNK und HUMAN auch zu frueh kommen duerfen, ohne dass das Plugin Latenz braucht
@@ -55,6 +55,16 @@ void HayProcessor::schedule (double until)
     {
         const int64 bar = nextStep >= 0 ? nextStep / 16 : -((15 - nextStep) / 16); Events e; events (mine, now, bar, (int) (nextStep - bar * 16), e);
         for (auto& x : e) if (queued < (int) queue.size()) { Due q; q.at = (double) (bar * 16) + x.p; q.src = nextStep; q.hit = { x.h, x.v, x.tune, x.dec, x.pan, x.mv, x.echo, true, x.lf }; queue[(size_t) queued++] = q; }
+    }
+}
+void HayProcessor::LowCut::run (float* l, float* r, int n, bool on)
+{
+    if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+    static constexpr double damp[2] = { 1.8477591, .7653669 }; float* x[2] = { l, r };
+    for (int j = 0; j < n; ++j)
+    {
+        mix = on ? jmin (1.0f, mix + fade) : jmax (0.0f, mix - fade);
+        for (int c = 0; c < 2; ++c) if (x[c] != nullptr) { double y = x[c][j]; for (int k = 0; k < 2; ++k) { double* z = s[c] + k * 2; const double hp = (y - (damp[k] + g) * z[0] - z[1]) / (1 + damp[k] * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; y = hp; } x[c][j] += ((float) y - x[c][j]) * mix; }
     }
 }
 void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
@@ -90,7 +100,8 @@ void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     }
     render (total); for (int i = 0; i < total; i += 64) { const int n = jmin (64, total - i); hoodSound.begin (hood.mode.load (std::memory_order_relaxed), hood.noise.load (std::memory_order_relaxed), n); hoodSound.wobble (l + i, r ? r + i : nullptr, n); hoodSound.finish (l + i, r ? r + i : nullptr, n);
         // BARN FIND nimmt die Hoehen weg, und Hats bestehen fast nur daraus: 4.5 dB zurueck. Sonst genau 1
-        const float to = hood.mode.load (std::memory_order_relaxed) == 2 ? 1.68f : 1.0f; if (hoodGain != to || to != 1.0f) { float next = hoodGain + (to - hoodGain) * jmin (1.0f, (float) (n / (.05 * rate))); if (std::abs (to - next) < .0005f) next = to; for (int j = 0; j < n; ++j) { const float g = hoodGain + (next - hoodGain) * (float) (j + 1) / (float) n; l[i + j] *= g; if (r) r[i + j] *= g; } hoodGain = next; } }   // Platine unter der Plakette
+        const float to = hood.mode.load (std::memory_order_relaxed) == 2 ? 1.68f : 1.0f; if (hoodGain != to || to != 1.0f) { float next = hoodGain + (to - hoodGain) * jmin (1.0f, (float) (n / (.05 * rate))); if (std::abs (to - next) < .0005f) next = to; for (int j = 0; j < n; ++j) { const float g = hoodGain + (next - hoodGain) * (float) (j + 1) / (float) n; l[i + j] *= g; if (r) r[i + j] *= g; } hoodGain = next; }
+        lowCut.run (l + i, r ? r + i : nullptr, n, hoodSound.active()); }   // Platine unter der Plakette
     midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total); expected = pos + total * per; if (want == 2) inner = expected;
     if (alive) for (int c = 0; c < 2; ++c) { const float m = audio.getMagnitude (jmin (c, channels - 1), 0, total); if (m > peak[(size_t) c].load()) peak[(size_t) c] = m; }
 }
