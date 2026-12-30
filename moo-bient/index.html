@@ -127,23 +127,30 @@ select{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);ba
 #info::backdrop{background:#ffd23f}
 #info h2{margin:34px 0 14px;text-align:center;font:32px/1.1 Tim,cursive}
 #info p{margin:0 0 14px;color:var(--soft)}
-#info dl{margin:20px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 18px}
+#info h3{margin:26px 0 6px;font:25px/1.1 Tim,cursive}#info dl{margin:0 0 8px;display:grid;grid-template-columns:minmax(0,8.6em) minmax(0,1fr);gap:0 14px}#info dt svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#info dt{display:flex;gap:9px;align-items:center}
+#info details{border-top:1px solid var(--line)}#info details:last-of-type{border-bottom:1px solid var(--line);margin-bottom:18px}#info summary{min-height:46px;display:flex;align-items:center;justify-content:space-between;font:21px/1.2 Tim,cursive;cursor:pointer;list-style:none}#info summary::-webkit-details-marker{display:none}#info summary::after{content:'';width:9px;height:9px;margin-right:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}#info details[open] summary::after{transform:rotate(-135deg)}
 #info dt,#info dd{margin:0;padding:9px 0;border-top:1px solid var(--line)}
 #info dt{font:21px/1.2 Tim,cursive}
 #info dd{color:var(--soft)}
-#info button{position:sticky;top:0;float:right;width:46px;height:46px;margin:-14px -14px 0 0;display:grid;place-items:center}
+#info button{position:sticky;top:0;z-index:1;border-radius:50%;background:#ffd23f;float:right;width:46px;height:46px;margin:-14px -14px 0 0;display:grid;place-items:center}
 #info a{color:inherit}
 #info button svg{width:22px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 </style>
 <dialog id="info" aria-labelledby="info-t">
   <button id="info-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   <h2 id="info-t">Music from your pasture</h2>
-  <p>MOO-BIENT plays itself. Time, place, height and weather choose the notes, and the way you hold the phone bends them. By night it is darker and slower than by day.</p>
-  <dl><dt>Tap the moon</dt><dd>a new tune</dd><dt data-a="Poke a sheet">Poke a mountain</dt><dd>a new arp, bass or drone, the rest stays</dd><dt data-a="The wide patch">The calf</dt><dd>brings a second one and doubles the arp</dd><dt data-a="The tall patch">Pink cow</dt><dd>lifts the arp, always in key</dd><dt data-a="The round patch">The bull</dt><dd data-a="plays a soft chord, a different one each time">moos, a different harmony each time</dd><dt>Cow head, top left</dt><dd>sends the cows away and leaves three plain shapes in their place. The mountains turn into long sheets lying across the picture, and small lights wander inside every surface and flare up with its sound</dd><dt>Sun or moon, top left</dt><dd>swaps day and night, in the picture and in the music</dd><dt>Swipe the sky</dt><dd>mixes new colours. Swipe back and the old ones return</dd><dt>Play</dt><dd>a mood for the whole piece, five kinds of melody, and knobs for the build-up, notes, swing, echo and two strange states. Tap a name to reset it</dd><dt>Shake</dt><dd>a new tune, with bells</dd><dt>Turn around</dt><dd>the key walks round the circle of fifths</dd><dt>Lean</dt><dd>darker or brighter mood</dd><dt>Tip sideways</dt><dd>open or rich chords</dd><dt>Upside down</dt><dd>the melody runs backwards</dd><dt>Face down</dt><dd>sleep: only drones and sub</dd></dl>
-  <p>The picture is the music: the tall mountains at the back are the arp, the slope from the right is the drones, the one from the left the bass, and their height is the volume. Shooting stars are the stardust, more of them under a clear sky or in snow, the aurora is the weather.</p>
-  <p>The colour of the moon is the key. Neighbouring keys have neighbouring colours. The little star shows north.</p>
-  <p>For the weather your position, rounded to about a kilometre, goes to Open-Meteo. Nothing else leaves the phone.</p>
-  <p>The TV button at the top right opens the big view. In Chrome on a computer it plays straight on a Chromecast. On a phone, mirror the screen afterwards: AirPlay on an iPhone, Cast or Smart View on Android. You can also open this page with #tv at the end in the browser of a TV; OK starts, the arrows call <span data-a="the shapes">the cows</span>.</p>
+  <p>Tap the moon and let it play. Time, place and weather choose the notes. If you want to join in, here is how.</p>
+  <h3>Touch the picture</h3>
+  <dl><dt><span>Moon</span></dt><dd>a new tune</dd><dt><span data-a="Sheet">Mountain</span></dt><dd>a new part for that instrument, the rest stays</dd><dt><span data-a="Wide patch">Calf</span></dt><dd>doubles the arp, tap again to undo</dd><dt><span data-a="Tall patch">Pink cow</span></dt><dd>lifts the arp to another height</dd><dt><span data-a="Round patch">Bull</span></dt><dd data-a="plays a soft chord">moos in tune</dd><dt><span>Swipe</span></dt><dd>new colours, swipe back for the old ones</dd></dl>
+  <h3>Move the phone</h3>
+  <dl><dt><span>Shake</span></dt><dd>a new tune, with bells</dd><dt><span>Turn</span></dt><dd>another key</dd><dt><span>Lean</span></dt><dd>darker or brighter</dd><dt><span>Tip sideways</span></dt><dd>open or rich chords</dd><dt><span>Upside down</span></dt><dd>the melody runs backwards</dd><dt><span>Face down</span></dt><dd>sleep: only drones and bass</dd></dl>
+  <h3>Buttons</h3>
+  <dl><dt data-icon="cowb"><span>Cow</span></dt><dd>cows or plain shapes</dd><dt data-icon="invb"><span>Sun</span></dt><dd>swaps day and night, sound included</dd><dt data-icon="tvb"><span>TV</span></dt><dd>the big view</dd><dt data-icon="fold"><span>Arrow</span></dt><dd>hides the controls</dd></dl>
+  <h3>Controls</h3>
+  <dl><dt><span>Sound</span></dt><dd>switch and volume for each instrument</dd><dt><span>Play</span></dt><dd>mood, melody, swing, echo and more</dd><dt><span>Feed</span></dt><dd>what the app senses. Move a control to set it yourself</dd></dl>
+  <details><summary>What the picture shows</summary><p data-a="The upper sheet is the arp, the middle one the drones, the lowest one the bass. The louder, the thicker.">The tall mountains at the back are the arp, the slope from the right the drones, the one from the left the bass. The louder, the higher.</p><p>Shooting stars are the stardust, the aurora is the weather. The colour of the moon is the key, the little star points north.</p></details>
+  <details><summary>On a TV</summary><p>In Chrome on a computer the TV button plays straight on a Chromecast. On a phone, mirror the screen after pressing it: AirPlay on an iPhone, Cast or Smart View on Android.</p><p>You can also open this page with #tv at the end in the browser of a TV. OK starts, the arrows call <span data-a="the shapes">the cows</span>.</p></details>
+  <details><summary>Privacy</summary><p>For the weather your position, rounded to about a kilometre, goes to Open-Meteo. Nothing else leaves the phone.</p></details>
   <p>Published by <a href="../index.html">Copycow</a>. <a href="../imprint.html">Imprint</a>, <a href="../privacy.html">privacy</a>.</p>
 </dialog>
 <section id="panel">
@@ -479,6 +486,7 @@ const reskin=()=>{hideA=hideB;hideB=hide();hideT=hideA?0:1};
 function newTune(strum){reskin();reshape();if(E&&playing)E.rearrange(strum);if(!$('feed').hidden)drawFeed()}
 $('moon').onclick=()=>{if(!playing)return start();shuffle++;vary.arp=vary.sub=vary.drone=0;newTune();store()};
 const info=$('info');$('block').onclick=()=>{info.showModal();info.scrollTop=0};$('block').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();info.showModal()}};
+for(const e of document.querySelectorAll('[data-icon]')){const g=$(e.dataset.icon).querySelector('svg').cloneNode(true);g.setAttribute('aria-hidden','true');g.querySelectorAll('.no,.mo').forEach(n=>n.remove());e.prepend(g)}
 $('info-x').onclick=()=>info.close();info.onclick=e=>{if(e.target===info)info.close()};
 $('stop').onclick=()=>playing?stop():start();
 let msg='',msgT=0;const tell=m=>{msg=m;clearTimeout(msgT);msgT=setTimeout(()=>msg='',4500)};
