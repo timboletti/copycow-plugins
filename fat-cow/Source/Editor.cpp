@@ -11,7 +11,7 @@ struct FatEditor::Scope : Screen
 
     void tick() override
     {
-        time += 1.0f / 30; const auto s = proc.liveSettings(); const float f = s.multi ? (s.band[0].fat + s.band[1].fat + s.band[2].fat) / 3 : s.band[1].fat; fatShown += (f - fatShown) * 0.25f;
+        time += 1.0f / 30; const auto s = proc.liveSettings(); for (int i = 0; i < 5; ++i) kindShown[i] += ((s.band[proc.shownBand()].type == i ? 1.0f : 0.0f) - kindShown[i]) * 0.22f; const float f = s.multi ? (s.band[0].fat + s.band[1].fat + s.band[2].fat) / 3 : s.band[1].fat; fatShown += (f - fatShown) * 0.25f;
         // Ist Stille, zeigt ein stummes Vorschausignal durch denselben Klangkern, was die Einstellung macht
         const int now = proc.engine.tapPos.load(); float top0 = 0; const int first = s.multi ? 0 : 3, last = s.multi ? 2 : 3; for (int b = first; b <= last; ++b) for (int i = 1; i < 2048; i += 5) top0 = jmax (top0, std::abs (proc.engine.dry[b].get (now - i)));
         quiet = now == lastPos || top0 < 0.004f ? jmin (quiet + 1, 20) : 0; lastPos = now; live = quiet < 8;
@@ -71,44 +71,79 @@ struct FatEditor::Scope : Screen
         const float dash[] = { 7, 6 }; g.setColour (violet); g.drawDashedLine ({ 484, ground, 814, ground }, dash, 2, 1.2f);
         const float solid = 0.22f + 0.78f * s.mix; Graphics::ScopedSaveState cow (g); g.addTransform (AffineTransform (1, -bias * 0.2f, bias * 0.2f * ground, 0, 1, 0)); if (solid < 0.995f) g.beginTransparencyLayer (solid); paintCow (g, cx, ground - 1, fatShown, time, kind); if (solid < 0.995f) g.endTransparencyLayer();
     }
+    // Jede Art verbiegt sie so, wie sie den Klang verbiegt: FOLD faltet, DIODE schneidet ab, TAPE leiert, OCTAVE verdoppelt, GLUE drueckt zusammen.
+    // Alles geht durch bend, beim Umschalten blendet kindShown weich ueber. Ohne FAT bleibt sie, wie sie ist
+    struct Bend { float x, cy, rx, ry, ground, a, t, hump; const float* kind; };
+    static Point<float> bend (const Bend& b, Point<float> p, bool body)
+    {
+        const float up = jlimit (0.0f, 1.0f, (b.ground - p.y) / 30), a = b.a, fold = b.kind[0] * a, cut = b.kind[1] * a, tape = b.kind[2] * a, octave = b.kind[3] * a, glue = b.kind[4] * a;
+        if (body)
+        {
+            float dx = p.x - b.x, dy = p.y - b.cy; const float u = jlimit (-1.0f, 1.0f, dx / b.rx);
+            dx = jlimit (-b.rx * 1.04f, b.rx * 1.04f, dx * (1 + cut * 0.4f)); const float flat = b.ry * (cut > 0.01f ? 1 - cut * 0.16f : 2); dy = jlimit (-flat, flat, dy * (1 + cut * 0.4f));
+            dy *= 1 - octave * (dy < 0 ? b.hump : 0.2f) * std::cos (MathConstants<float>::twoPi * u) * (1 - u * u); p = { b.x + dx, b.cy + dy };
+        }
+        const float w = (p.x - b.x) / 34 + 100.25f, zig = 4 * std::abs (w - std::floor (w) - 0.5f) - 1; p.y += zig * 10 * fold * up;
+        p.x += (std::sin (p.y * 0.065f + b.t * 2.2f) * 11 + std::sin (p.y * 0.21f - b.t * 9) * 2.4f) * tape * up;
+        return { b.x + (p.x - b.x) * (1 + glue * 0.13f), b.ground + (p.y - b.ground) * (1 - glue * 0.27f) };
+    }
+    static Path bent (const Bend& b, const Path& p, const AffineTransform& at, bool body)
+    {
+        Path q; PathFlatteningIterator i (p, at, 0.4f); bool open = false;
+        while (i.next())
+        {
+            const Point<float> from (i.x1, i.y1), to (i.x2, i.y2); if (! open) { q.startNewSubPath (bend (b, from, body)); open = true; }
+            const int n = jmax (1, (int) std::ceil (from.getDistanceFrom (to) / 3)); for (int k = 1; k <= n; ++k) q.lineTo (bend (b, from + (to - from) * ((float) k / (float) n), body));
+            if (i.closesSubPath) q.closeSubPath(); if (i.isLastInSubpath()) open = false;
+        }
+        return q;
+    }
     // Drei Tiere fuer drei Haerten: Kalb, Kuh und Bulle. f = FAT, alle drei werden damit dicker
     void paintCow (Graphics& g, float x, float ground, float f, float t, int kind)
     {
         const bool calf = kind == 0, bull = kind == 2; Graphics::ScopedSaveState whole (g); if (calf) g.addTransform (AffineTransform::scale (0.8f, 0.8f, x, ground));
         const float shake = f > 0.85f ? std::sin (t * 60) * (f - 0.85f) * 9 : 0, breath = std::sin (t * (bull ? 3.4f : 2.2f)) * 1.5f, rx = (calf ? 34 : 42) + f * (calf ? 50 : 44) + breath, ry = 24 + f * 40 + breath * 0.7f, leg = (calf ? 30 : bull ? 21 : 24) - f * 11, cy = ground - leg - ry; x += shake;
         const Colour line = bull ? Colour (0xffffa94d) : mint, skin = bull ? Colour (0xff4a1633) : plum; const float hop = calf ? std::abs (std::sin (t * 4)) * 3 * (1 - f) : 0;
-        auto stroke = [&] (const Path& p, Colour c, float w = 3) { g.setColour (c.withAlpha (0.2f)); g.strokePath (p, PathStrokeType (w + 6, PathStrokeType::curved, PathStrokeType::rounded)); g.setColour (c); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded)); };
-        auto dot = [&] (float cx, float cy2, float a, float b, Colour c) { g.setColour (c); g.fillEllipse (cx - a, cy2 - b, 2 * a, 2 * b); };
-        g.addTransform (AffineTransform::translation (0, -hop));
+        const Bend how { x, cy, rx, ry, ground, jmin (1.0f, f * 1.45f), t, bull ? 0.2f : 0.48f, kindShown }; AffineTransform place; bool inBody = false;
+        auto fill = [&] (const Path& p, Colour c) { g.setColour (c); g.fillPath (bent (how, p, place, inBody)); };
+        auto stroke = [&] (const Path& raw, Colour c, float w = 3) { const Path p = bent (how, raw, place, inBody); w *= jmax (1.0f, place.mat00); g.setColour (c.withAlpha (0.2f)); g.strokePath (p, PathStrokeType (w + 6, PathStrokeType::curved, PathStrokeType::rounded)); g.setColour (c); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded)); };
+        auto dot = [&] (float cx, float cy2, float a, float b, Colour c) { Path p; p.addEllipse (cx - a, cy2 - b, 2 * a, 2 * b); fill (p, c); };
+        g.addTransform (AffineTransform::translation (0, -hop)); const float glue = kindShown[4] * how.a, tape = kindShown[2] * how.a, fold = kindShown[0] * how.a;
         const float at[] = { -0.6f, -0.36f, 0.3f, 0.54f }, lw = bull ? 6.0f : 4.0f; for (int i = 0; i < 4; ++i)
         {   // der Bulle scharrt mit dem Vorderhuf
-            const float w = bull && i == 3 ? -jmax (0.0f, std::sin (t * 5)) * 9 : std::sin (t * 3 + (float) i * 2) * 1.5f, lift = bull && i == 3 ? jmax (0.0f, std::cos (t * 5)) * 4 : 0, x0 = x + rx * at[i], y0 = cy + ry * std::sqrt (1 - at[i] * at[i]) - 3; Path p; p.startNewSubPath (x0 - lw, y0); p.lineTo (x0 - lw + w, ground - lift); p.lineTo (x0 + lw + w, ground - lift); p.lineTo (x0 + lw, y0); stroke (p, line);
+            const float w = bull && i == 3 ? -jmax (0.0f, std::sin (t * 5)) * 9 : std::sin (t * 3 + (float) i * 2) * 1.5f, lift = bull && i == 3 ? jmax (0.0f, std::cos (t * 5)) * 4 : 0, x0 = x + rx * at[i], y0 = cy + ry * std::sqrt (1 - at[i] * at[i]) - 3 - ry * 0.35f; Path p; p.startNewSubPath (x0 - lw, y0); p.lineTo (x0 - lw + w, ground - lift); p.lineTo (x0 + lw + w, ground - lift); p.lineTo (x0 + lw, y0); stroke (p, line);
         }
         { const float s = std::sin (t * (calf ? 9.0f : 4.0f)) * 9, tl = calf ? 6.0f : 16.0f; Path p; p.startNewSubPath (x - rx + 3, cy - ry * 0.3f); p.quadraticTo (x - rx - 18, cy - ry * 0.4f, x - rx - 14 + s * 0.4f, cy + tl); stroke (p, line); dot (x - rx - 14 + s * 0.4f, cy + tl + 3, 4, 4, line); }
         if (kind == 1) dot (x - rx * 0.12f, cy + ry - 1, 11 + f * 7, 7 + f * 4, rose);
         Path body; if (bull) { body.startNewSubPath (x - rx, cy); body.cubicTo (x - rx, cy - ry * 0.9f, x - rx * 0.4f, cy - ry * 0.95f, x, cy - ry * 1.05f); body.cubicTo (x + rx * 0.35f, cy - ry * 1.5f, x + rx * 1.02f, cy - ry * 1.15f, x + rx, cy); body.cubicTo (x + rx, cy + ry * 1.1f, x + rx * 0.3f, cy + ry, x, cy + ry * 0.97f); body.cubicTo (x - rx * 0.6f, cy + ry * 0.95f, x - rx, cy + ry * 0.7f, x - rx, cy); body.closeSubPath(); } else body.addEllipse (x - rx, cy - ry, 2 * rx, 2 * ry);
-        g.setColour (skin); g.fillPath (body);
+        if (glue > 0.02f) for (int i = 0; i < 5; ++i)   // klebrige Faeden vom Bauch zum Boden
         {
-            Graphics::ScopedSaveState save (g); g.reduceClipRegion (body);
+            const float at0 = -0.72f + 0.33f * (float) i, sx = x + rx * at0, thin = 2.2f + std::sin (t * 1.7f + (float) i * 1.9f) * 0.8f; Path p; p.startNewSubPath (sx - 8, cy + ry * 0.55f); p.quadraticTo (sx - thin, cy + ry * 0.9f, sx - thin, (cy + ry + ground) / 2); p.quadraticTo (sx - thin, ground, sx - 12, ground); p.lineTo (sx + 12, ground); p.quadraticTo (sx + thin, ground, sx + thin, (cy + ry + ground) / 2); p.quadraticTo (sx + thin, cy + ry * 0.9f, sx + 8, cy + ry * 0.55f); p.closeSubPath(); fill (p, cream.withAlpha (0.85f * jmin (1.0f, glue * 1.6f)));
+        }
+        inBody = true; if (tape > 0.02f) for (int k = 3; k > 0; --k) { Path ghost (body); ghost.applyTransform (AffineTransform::translation (-9.0f * (float) k * tape, 0)); const Path b = bent (how, ghost, {}, false); g.setColour (line.withAlpha ((0.62f - 0.15f * (float) k) * tape)); g.strokePath (b, PathStrokeType (2)); }   // Bandschlieren
+        fill (body, skin);
+        {
+            Graphics::ScopedSaveState save (g); g.reduceClipRegion (bent (how, body, {}, true));
             if (bull) { const float m[2][4] = { { 0.62f, -0.75f, 0.5f, 0.6f }, { -0.8f, 0.5f, 0.35f, 0.5f } }; for (auto& q : m) dot (x + q[0] * rx, cy + q[1] * ry, q[2] * rx, q[3] * ry, Colour (0xff8a1f3f)); }
             else { const float m[4][4] = { { -0.55f, -0.5f, 0.38f, 0.42f }, { 0.12f, 0.1f, 0.3f, 0.36f }, { 0.3f, -0.85f, 0.34f, 0.34f }, { -0.35f, 0.75f, 0.3f, 0.3f } }; for (int i = 0; i < (calf ? 2 : 4); ++i) dot (x + m[i][0] * rx, cy + m[i][1] * ry, m[i][2] * rx, m[i][3] * ry, calf ? rose : pink); }
         }
-        stroke (body, line);
-        if (f > 0.8f) for (int i = 0; i < 6; ++i) { const float a = -2.5f + (float) i * 0.3f, q = 6 + (f - 0.8f) * 45, tall = ry * (bull ? 1.3f : 1.0f); g.setColour (yellow); g.drawLine (x + std::cos (a) * (rx + 6), cy + std::sin (a) * (tall + 6), x + std::cos (a) * (rx + q), cy + std::sin (a) * (tall + q), 2); }
+        if (fold > 0.02f) { Graphics::ScopedSaveState save (g); g.reduceClipRegion (bent (how, body, {}, true)); g.setColour (dark.withAlpha (0.42f * jmin (1.0f, fold * 1.4f))); for (int k = -4; k < 4; ++k) g.fillRect (x + 34 * ((float) k + 0.25f), cy - ry * 2, 17.0f, ry * 4); }   // jede zweite Falte liegt im Schatten
+        stroke (body, line); inBody = false;
+        if (f > 0.8f) for (int i = 0; i < 6; ++i) { const float a = -2.5f + (float) i * 0.3f, q = 6 + (f - 0.8f) * 45, tall = ry * (bull ? 1.3f : 1.0f); const auto skinAt = bend (how, { x + std::cos (a) * rx, cy + std::sin (a) * tall }, true); g.setColour (yellow); g.drawLine (skinAt.x + std::cos (a) * 7, skinAt.y + std::sin (a) * 7, skinAt.x + std::cos (a) * (q + 1), skinAt.y + std::sin (a) * (q + 1), 2); }
 
         // Kopf, gezeichnet um den Nullpunkt
-        const float hx = x + rx * 0.9f + (bull ? 8 : 10), hy = cy - ry * (bull ? 0.25f : 0.42f) + std::sin (t * (bull ? 5.0f : 2.2f)) * (bull ? 3 : 2) - (calf ? 6 : 0); const bool blink = std::fmod (t, 4.3f) < 0.12f; g.addTransform (AffineTransform::scale (calf ? 1.3f : bull ? 1.12f : 1.0f).translated (hx, hy));
+        const float hx = x + rx * 0.9f + (bull ? 8 : 10), hy = cy - ry * (bull ? 0.25f : 0.42f) + std::sin (t * (bull ? 5.0f : 2.2f)) * (bull ? 3 : 2) - (calf ? 6 : 0); const bool blink = std::fmod (t, 4.3f) < 0.12f; place = AffineTransform::scale (calf ? 1.3f : bull ? 1.12f : 1.0f).translated (hx, hy);
         Path ears; ears.startNewSubPath (-11, -9); ears.lineTo (-23, calf ? -1.0f : -6.0f); ears.lineTo (-12, calf ? 4.0f : -1.0f); stroke (ears, line);
-        if (calf) { Path tuft; tuft.startNewSubPath (-4, -15); tuft.lineTo (-6, -21); tuft.startNewSubPath (1, -15); tuft.lineTo (1, -23); tuft.startNewSubPath (6, -15); tuft.lineTo (9, -20); stroke (tuft, line, 2.2f); g.setColour (yellow); g.fillRoundedRectangle (-23, 0, 8, 9, 2); }   // Ohrmarke
+        if (calf) { Path tuft; tuft.startNewSubPath (-4, -15); tuft.lineTo (-6, -21); tuft.startNewSubPath (1, -15); tuft.lineTo (1, -23); tuft.startNewSubPath (6, -15); tuft.lineTo (9, -20); stroke (tuft, line, 2.2f); Path mark; mark.addRoundedRectangle (-23, 0, 8, 9, 2); fill (mark, yellow); }   // Ohrmarke
         else if (bull) { Path horn; horn.startNewSubPath (-7, -13); horn.cubicTo (-22, -14, -25, -26, -17, -35); horn.startNewSubPath (10, -13); horn.cubicTo (25, -14, 29, -26, 22, -35); stroke (horn, cream, 4.5f); }
         else { Path horn; horn.startNewSubPath (-6, -14); horn.lineTo (-11, -25); horn.startNewSubPath (8, -14); horn.lineTo (14, -25); stroke (horn, line); }
-        Path headShape; headShape.addRoundedRectangle (-13, -15, 29, 29, 9); g.setColour (skin); g.fillPath (headShape); stroke (headShape, line); Path nose; nose.addEllipse (calf ? -5.0f : -8.0f, calf ? 6.0f : 5.0f, calf ? 24.0f : 30.0f, calf ? 14.0f : 18.0f); g.setColour (bull ? Colour (0xffc4506a) : rose); g.fillPath (nose); stroke (nose, line, 2.4f); dot (2, 13, 2, 2, dark); dot (12, 13, 2, 2, dark);
+        Path headShape; headShape.addRoundedRectangle (-13, -15, 29, 29, 9); fill (headShape, skin); stroke (headShape, line); Path nose; nose.addEllipse (calf ? -5.0f : -8.0f, calf ? 6.0f : 5.0f, calf ? 24.0f : 30.0f, calf ? 14.0f : 18.0f); fill (nose, bull ? Colour (0xffc4506a) : rose); stroke (nose, line, 2.4f); dot (2, 13, 2, 2, dark); dot (12, 13, 2, 2, dark);
         const float eye = calf ? 5.0f + f : f > 0.7f ? 5.5f : 3.6f;
         for (float ex : { -4.0f, 8.0f }) { dot (ex, -4, eye, blink ? 0.8f : eye, bull ? Colour (0xffff5a4a) : calf ? Colours::white : yellow); if (! blink) { dot (ex + 1, -4, calf ? 3.0f : 1.8f, calf ? 3.0f : 1.8f, dark); if (calf) dot (ex + 2.2f, -5.4f, 1.1f, 1.1f, Colours::white); } }
         if (bull)
         {
             Path brow; brow.startNewSubPath (-11, -12); brow.lineTo (0, -6.5f); brow.startNewSubPath (15, -12); brow.lineTo (4, -6.5f); stroke (brow, line, 3); Path ring; ring.addCentredArc (7, 20, 5, 5.5f, 0, -2.4f, 2.4f, true); ring.applyTransform (AffineTransform::rotation (MathConstants<float>::pi, 7, 20)); stroke (ring, yellow, 2.4f);
-            for (int k = 0; k < 2; ++k) { const float age = std::fmod (t * 0.9f + (float) k * 0.5f, 1.0f); g.setColour (Colours::white.withAlpha ((1 - age) * (0.25f + 0.45f * f))); const float r = 2 + age * 7; g.fillEllipse (22 + age * 18 - r, 13 - age * 9 - r, 2 * r, 2 * r); }   // Dampf aus den Nuestern
+            for (int k = 0; k < 2; ++k) { const float age = std::fmod (t * 0.9f + (float) k * 0.5f, 1.0f); const float r = 2 + age * 7; dot (22 + age * 18, 13 - age * 9, r, r, Colours::white.withAlpha ((1 - age) * (0.25f + 0.45f * f))); }   // Dampf aus den Nuestern
         }
     }
     int splitAt (Point<float> p) const { if (browser || proc.value ("multi") < 0.5f || p.y < 38 || p.y > 172) return -1; for (int b = 0; b < 2; ++b) if (std::abs (p.x - (left + bandStep() * (float) (b + 1) - 1.5f)) < 16 && p.y > 88 && p.y < 122) return b; return -1; }
@@ -124,12 +159,12 @@ struct FatEditor::Scope : Screen
     {
         if (p.y >= 179 && p.x >= left && p.x < left + wide() + 4) { const char* const t[] = { "FOLD: loud parts fold back on themselves. Bright, buzzing, almost like a synth.", "DIODE: the classic guitar pedal, from warm to fuzzy.", "TAPE: rounds off peaks and highs, like a tape recorded too hot.", "OCTAVE: adds a second voice one octave up, raw and hollow.", "GLUE: gently presses everything together. Good on drums and whole mixes." }; return t[jlimit (0, 4, (int) ((p.x - left) / typeStep()))]; }
         if (p.x < left + wide() + 2 && p.y > 36 && p.y < 174) return splitAt (p) >= 0 ? "Drag to move the border between two bands." : proc.value ("multi") > 0.5f ? "Click a band to give it its own FAT, effect and cow." : "Your sound: dashed before, solid after.";
-        return p.x > 500 && proc.cows ? "She shows your knobs: FAT fills her up, TILT makes a hill, BIAS makes her lean, TONE brings moon or sun." : "";
+        return p.x > 500 && proc.cows ? "She bends like your sound: folded, cut, wobbly, doubled or squashed. FAT fills her up, TILT makes a hill, BIAS makes her lean, TONE brings moon or sun." : "";
     }
     void mouseDrag (const MouseEvent& e) override { if (dragSplit < 0 || browser) return; auto* q = proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow"); q->setValueNotifyingHost (jlimit (0.0f, 1.0f, start + (float) (e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY()) / 260.0f)); proc.dirty = true; message (dragSplit ? "SPLIT HIGH" : "SPLIT LOW", String (roundToInt (proc.value (dragSplit ? "splitHigh" : "splitLow"))) + " HZ"); }
     void mouseUp (const MouseEvent&) override { if (dragSplit >= 0) proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow")->endChangeGesture(); dragSplit = -1; }
     void mouseMove (const MouseEvent& e) override { const int s = splitAt (e.position); if (s != hoverSplit) { hoverSplit = s; setMouseCursor (s >= 0 ? MouseCursor::LeftRightResizeCursor : MouseCursor::PointingHandCursor); } }
-    FatEditor& ed; FatProcessor& proc; fat::Engine demo; double phase = 0; float time = 0, fatShown = 0.4f, start = 0; float zoom[4] { 1, 1, 1, 1 }; int quiet = 20, lastPos = 0, candidate = 0, dragSplit = -1, hoverSplit = -1; bool live = false;
+    FatEditor& ed; FatProcessor& proc; fat::Engine demo; double phase = 0; float time = 0, fatShown = 0.4f, kindShown[5] {}, start = 0; float zoom[4] { 1, 1, 1, 1 }; int quiet = 20, lastPos = 0, candidate = 0, dragSplit = -1, hoverSplit = -1; bool live = false;
 };
 
 //==============================================================================

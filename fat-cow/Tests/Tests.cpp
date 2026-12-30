@@ -110,6 +110,12 @@ int main (int argc, char** argv)
         { p.loadPreset (12); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& fe = static_cast<FatEditor&> (*e); click (fe.screen.get(), { 100, 100 }, { 100, 100 }); CHECK (p.band == 0, "Band LOW im Display waehlen"); click (fe.screen.get(), { 440, 195 }, { 440, 195 }); CHECK (p.value ("typeLow") == 4 && p.value ("type") != 4, "Verzerrer gilt nur fuers gewaehlte Band"); const float f0 = p.value ("splitLow"); click (fe.screen.get(), { 170, 105 }, { 234, 105 }, true); CHECK (p.value ("splitLow") > f0 + 20, "Trennfrequenz ziehen"); }
         // Update-Lampe: ein Bild mit Lampe, eins mit Liste
         for (int list : { 0, 1 }) { p.modOpen = false; p.look = list ? 3 : 1; p.loadPreset (30); shot (list ? "update_liste.png" : "update_lampe.png", 0.3, [&] (FatEditor& e) { e.updates.read (R"({"plugins":{"fat-cow":{"version":"99.0.0","changes":[{"version":"99.0.0","new":["Test"]}]}}})"); e.updates.showPanel (list == 1); }); }
+        {   // Jede Art verformt die Kuh anders, ohne FAT bleibt sie gleich
+            p.modOpen = false; p.look = 1; p.cows = 1; p.loadPreset (11); P ("multi", 0); auto cow = [&] (int type, float fat) { P ("type", (float) type); P ("fat", fat); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); play (p, h, 1.5); return static_cast<FatEditor&> (*e).screen->createComponentSnapshot ({ 505, 60, 290, 135 }, true, 1); };
+            auto apart = [] (const Image& a, const Image& b) { int n = 0; for (int y = 0; y < a.getHeight(); ++y) for (int x = 0; x < a.getWidth(); ++x) n += std::abs (a.getPixelAt (x, y).getBrightness() - b.getPixelAt (x, y).getBrightness()) > 0.15f; return n; };
+            int least = 1 << 20, most = 0; std::vector<Image> full, thin; for (int i = 0; i < 5; ++i) { full.push_back (cow (i, 0.7f)); thin.push_back (cow (i, 0)); } for (int i = 0; i < 5; ++i) for (int k = 0; k < i; ++k) { least = jmin (least, apart (full[(size_t) i], full[(size_t) k])); most = jmax (most, apart (thin[(size_t) i], thin[(size_t) k])); }
+            CHECK (least > 700, "Jede Art verformt die Kuh anders (" << least << ")"); CHECK (most < 60, "Ohne FAT bleibt sie gleich (" << most << ")");
+        }
     }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

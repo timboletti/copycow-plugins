@@ -1,8 +1,8 @@
-COPYCOW FAT-COW 1.7.0
+COPYCOW FAT-COW 1.8.0
 Full fat distortion
 
 INSTALLIEREN
-"CC FAT-COW 1.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC FAT-COW 1.8.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 FAT-COW steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
@@ -12,6 +12,8 @@ SOFORT LOSLEGEN
 FAT aufdrehen. Darunter liegt alles andere:
 FOLD, DIODE, TAPE, OCTAVE, GLUE   im Display: die Art der Verzerrung
 CALF, COW, BULL                   weich, kraeftig, brutal
+Die Kuh macht vor, was passiert: FOLD faltet sie, DIODE schneidet sie ab, TAPE laesst sie leiern,
+OCTAVE macht zwei Hoecker, GLUE drueckt sie platt. Je mehr FAT, desto staerker.
 GLUE CALF ist ein Transistor-Preamp mit Uebertrager: Baesse saettigen frueher als Hoehen.
 TILT      was verzerrt wird: links die Tiefen, rechts die Hoehen
 BIAS      schief verzerren, fuer Growls

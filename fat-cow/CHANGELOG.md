@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 (2026-12-30)
+
+### New
+
+- The cow in the display bends the way your effect bends the sound: FOLD folds her like paper, DIODE cuts her flat, TAPE makes her wobble, OCTAVE gives her two humps, GLUE squashes her. The more FAT, the stronger. The sound is the same as before
+
 ## 1.7.0 (2026-12-29)
 
 ### New
