@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1 (2026-12-31)
+### Changed
+- UNDO and REDO are bigger and sit in their own boxes: bright when there is something to take back, pale when there is not
+
 ## 1.6.0 (2026-12-30)
 ### New
 - DRUNK, STONED and SPACED OUT are plain knobs now, no switches. Fully left is off, and you can have just a little of each

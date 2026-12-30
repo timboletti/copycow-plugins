@@ -12,7 +12,9 @@ struct RusEditor::Stage : Screen
     static constexpr float z = 0.72f, ground = 222;
     static Rectangle<float> safeBox() { return { 718, 146, 52, 23 }; }
     static Rectangle<float> cowBox() { return { 318, 225, 84, 21 }; }
-    static constexpr float turnX = 668; static int turnAt (Point<float> p) { return p.y < 36 && p.x >= turnX - 13 && p.x < turnX + 36 ? (p.x < turnX + 12 ? 0 : 1) : -1; }   // UNDO und REDO, ganz rechts
+    // UNDO und REDO im Kaestchen, fest am rechten Ende der Preset-Zeile
+    static Rectangle<float> turnBox (int i) { return { 624 + 40 * (float) i, 7, 36, 24 }; }
+    static int turnAt (Point<float> p) { for (int i = 0; i < 2; ++i) if (turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
 
     void tick() override
     {
@@ -126,17 +128,18 @@ struct RusEditor::Stage : Screen
         const float k = e.together.load(); const Colour c = ! live ? pale : k > 0.5f ? mint : k > 0 ? yellow : pink; text (g, "IN MONO", 720, 192, rose, 20); text (g, ! live ? "---" : k > 0.5f ? "SOLID" : k > 0 ? "FINE" : "THIN", 866, 192, c, 20, 2);
         g.setColour (Colour (0xff1f1848)); g.fillRect (720, 201, 146, 12); g.setColour (Colour (0xff3b2f78)); g.fillRect (792.0f, 198.0f, 1.5f, 18.0f); if (live) { g.setColour (c); g.fillRect (jlimit (722.0f, 864.0f, 793 + k * 73) - 3, 198.0f, 6.0f, 18.0f); } text (g, "-1", 720, 235, pale, 18); text (g, "0", 793, 235, pale, 18, 1); text (g, "+1", 866, 235, pale, 18, 2);
         const bool braking = s.safe && running && e.brake.load() < 0.93f; g.setColour (s.safe ? (braking ? yellow : pink) : night); g.fillRect (safeBox()); g.setColour (s.safe ? (braking ? yellow : pink) : violet); g.drawRect (safeBox(), 1.0f); text (g, "SAFE", safeBox().getCentreX(), safeBox().getY() + 18, s.safe ? dark : mint, 21, 1); paintHq (g);
-        const bool can[] = { proc.history.canUndo(), proc.history.canRedo() }; for (int i = 0; i < 2; ++i) turnBack (g, turnX + 24 * (float) i, i == 1, can[i]); if (over >= 0) text (g, over ? "REDO" : "UNDO", turnX - 17, 29, can[over] ? mint : pale.withAlpha (0.45f), 20, 2);
+        const bool can[] = { proc.history.canUndo(), proc.history.canRedo() }; for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, can[i]); if (over >= 0) text (g, over ? "REDO" : "UNDO", turnBox (0).getX() - 18, 27, can[over] ? mint : pale.withAlpha (0.45f), 20, 2);
 
         { const auto b = cowBox(); g.setColour (cows ? Colour (0xff14504f) : Colour (0xff120e30)); g.fillRoundedRectangle (b.getX() + 1, 229, 30, 14, 7); g.setColour (cows ? mint : violet); g.drawRoundedRectangle (b.getX() + 1, 229, 30, 14, 7, 1.4f); dot (g, b.getX() + (cows ? 24.0f : 8.0f), 236, 4.6f, 4.6f, cows ? yellow : pale); text (g, "COWS", b.getX() + 38, 242, cows ? mint : pale, 19); }
         StringArray high; if (s.drunkBy > 0.004f) high.add ("DRUNK"); if (s.stonedBy > 0.004f) high.add ("STONED"); if (s.spacedBy > 0.004f) high.add ("SPACED OUT"); header (g); readout (g, 868, 150, high.isEmpty() ? String ("SOBER") : high.joinIntoString (" + "), high.isEmpty() ? pale : rose); const double f = rus::subHz (s.sub); text (g, f > 0 ? "MONO BELOW " + String (roundToInt (f)) + " HZ" : String ("MONO SUB OFF"), 14, 242, yellow, 19);
         StringArray m; if (s.one) m.add ("I"); if (s.two) m.add ("II"); if (s.twins) m.add ("TWINS"); text (g, ! s.on ? String ("BYPASS") : m.isEmpty() ? String ("PRESS I, II OR TWINS") : m.joinIntoString (" + "), 700, 242, pale, 19, 2);
     }
     // Gebogener Pfeil, links zurueck, rechts wieder vor
-    static void turnBack (Graphics& g, float x, bool forward, bool lit)
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
     {
-        const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
-        g.setColour ((lit ? mint : pale).withAlpha (lit ? 1.0f : 0.3f)); g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); g.fillPath (tip);
+        const Colour key (0xff2a2168); g.setColour (can ? (hover ? mint : key) : key.withAlpha (0.55f)); g.fillRect (r); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? (hover ? dark : mint) : pale.withAlpha (0.42f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
     }
     void mouseMove (const MouseEvent& e) override { const int now = browser ? -1 : turnAt (e.position); if (now != over) { over = now; repaint(); } }
     void mouseExit (const MouseEvent&) override { over = -1; repaint(); }
