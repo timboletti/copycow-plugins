@@ -47,10 +47,13 @@ struct DubEditor::Stage : Screen
             if (md[2] > 0.02f) for (int i = 0; i < 50; ++i) { const int z = 1 + i % 3; g.setColour ((i % 6 ? Colour (0xffd9d0ff) : yellow).withAlpha (unit (md[2] * (0.35f + 0.4f * std::sin (time * 1.4f + (float) i))))); g.fillRect (std::fmod ((float) i * 97.3f + time * (float) z * 5, w), 36 + std::fmod ((float) i * 53.7f, (float) h - 70), (float) z, (float) z); }
             if (inside > 0.02f) bull (g, cx, cy, D, fb, in, tail); if (inside < 0.98f) bars (g, D, fb, in, tail);
         }
-        const float a = (float) horns (s); header (g, w - 14, s.on ? "HORNS " + (a == 0 ? String ("NEUTRAL") : (a < 0 ? "DARK " : "THIN ") + String (roundToInt (std::abs (a) * 100))) : "BYPASS");
-        if (const float next = nameEnd + 24; over < 0 || next > turnX) turnX = next; for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo()); if (over >= 0) text (g, over ? "REDO" : "UNDO", turnX + 46, 28, (over ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24);
+        const float a = (float) horns (s); header (g, 0, {}); for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo()); if (over >= 0) text (g, over ? "REDO" : "UNDO", turnX - 20, 28, (over ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24, 2);
         { const bool on = proc.bull != 0; g.setColour (on ? mint : frame); g.fillRect (12, h - 21, 28, 14); g.setColour (dark); g.fillRect (14, h - 19, 24, 10); g.setColour (on ? yellow : pale); g.fillRect (15 + 12 * inside, (float) h - 18, 10.0f, 8.0f); text (g, "BULL", 46, (float) h - 9, on ? mint : pale, 18); }
-        text (g, ed.timeText(), w - 14, (float) h - 9, pale, 18, 2); if (const String m = moves & 4 ? "STAMPEDE X" + String (1 << en.stage.load()) : key < -0.02f || push < -0.05f ? "DARK" : key > 0.02f || push > 0.05f ? "THIN" : moves & 1 ? "THROW" : moves & 2 ? "OLE!" : ""; m.isNotEmpty()) text (g, m, cx, (float) h - 9, pink, 22, 1);
+        text (g, ed.timeText(), w - 14, (float) h - 9, pale, 18, 2);
+        // Unter dem Bullen: was man gerade dreht, sonst was gerade passiert, sonst wo HORNS steht
+        const float base = (float) h - 9; if (Time::getMillisecondCounter() < msgUntil) { const auto f = pixel (22); const float a1 = widthOf (f, msgA), all = a1 + 10 + widthOf (f, msgB); text (g, msgA, cx - all / 2, base, rose, 22); text (g, msgB, cx - all / 2 + a1 + 10, base, mint, 22); }
+        else if (const String m = moves & 4 ? "STAMPEDE X" + String (1 << en.stage.load()) : key < -0.02f || push < -0.05f ? "DARK" : key > 0.02f || push > 0.05f ? "THIN" : moves & 1 ? "THROW" : moves & 2 ? "OLE!" : ""; m.isNotEmpty()) text (g, m, cx, base, pink, 22, 1);
+        else text (g, s.on ? "HORNS " + (a == 0 ? String ("NEUTRAL") : (a < 0 ? "DARK " : "THIN ") + String (roundToInt (std::abs (a) * 100))) : String ("BYPASS"), cx, base, pale, 20, 1);
     }
     void bull (Graphics& g, float cx, float cy, float D, float fb, float in, float tail) const
     {
@@ -76,7 +79,7 @@ struct DubEditor::Stage : Screen
         Path e; for (float d : { -1.0f, 1.0f }) for (int i = 0; i <= 40; ++i) { const float q = (float) i / 4, y = mid + d * 72 * std::pow (fb, q); if (i) e.lineTo (x0 + q * st, y); else e.startNewSubPath (x0, y); } g.setColour (frame.withAlpha (0.4f * show)); g.strokePath (e, PathStrokeType (1.5f));
         for (int i = 0; i <= 10; ++i) { const float l = s.on || i == 0 ? (i ? past (i * D) * std::pow (fb, (float) i - 1) : in * (1 - cloth)) : 0, ht = 4 + unit (l) * 66, wd = jlimit (4.0f, 14.0f, 9 - horn * 5), x = x0 + (float) i * st + md[0] * std::sin (time * 2.1f + (float) i) * 7, y = mid + tail * (float) i * 4; g.setColour ((i == 0 ? cream : i % 2 ? mint : horn < 0 ? blue : lilac).withAlpha (show * (i ? 0.35f + 0.65f * jmin (1.0f, l * 3) : 1.0f))); g.fillRoundedRectangle (x - wd / 2, y - ht - wd / 2, wd, 2 * ht + wd, wd / 2); }
     }
-    // Rueckgaengig und wieder vor, gleich hinter dem Preset-Namen. Ist die Maus darauf, bleiben die Pfeile stehen, auch wenn der Name kuerzer wird
+    // Rueckgaengig und wieder vor, fest ganz rechts oben (Tim, 30.12.2026)
     static void turnBack (Graphics& g, float x, bool forward, bool lit)
     {
         const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
@@ -95,7 +98,7 @@ struct DubEditor::Stage : Screen
         if (std::abs (dy) > std::abs (dx)) message ("TIME", ed.timeText()); else message ("HORNS", proc.apvts.getParameter ("horns")->getCurrentValueAsText().toUpperCase());
     }
     void mouseUp (const MouseEvent&) override { if (! dragging) return; dragging = false; for (auto* p : held) p->endChangeGesture(); proc.letGo(); }
-    DubEditor& ed; DubProcessor& proc; Engine& en; Settings s; int moves = 0, over = -1; float turnX = 0, horn = 0, toss = 0, run = 0, cloth = 0, inside = 1, bend = 0, sway = 0, push = 0, key = 0, md[3] {}, beat = 0, time = 0, a0 = 0, b0 = 0; double lastMs = Time::getMillisecondCounterHiRes(); bool dragging = false; RangedAudioParameter* held[2] {};
+    DubEditor& ed; DubProcessor& proc; Engine& en; Settings s; int moves = 0, over = -1; static constexpr float turnX = SW - 49; float horn = 0, toss = 0, run = 0, cloth = 0, inside = 1, bend = 0, sway = 0, push = 0, key = 0, md[3] {}, beat = 0, time = 0, a0 = 0, b0 = 0; double lastMs = Time::getMillisecondCounterHiRes(); bool dragging = false; RangedAudioParameter* held[2] {};
 };
 
 // Pegel des Echos neben dem Display, die Spitze bleibt kurz stehen

@@ -8,7 +8,7 @@
 - REPEAT is a knob of its own now. It sets how long every echo rings, all the way up it never stops
 - MIX and LEVEL. Presets and RANDOM leave them alone
 - MILK-SHAKE: eight modulators that move the knobs for you, in a drawer on the right. Open it with MOD
-- UNDO and REDO, the two small arrows behind the preset name. They cover knobs, steps, presets, RANDOM and MILK-SHAKE
+- UNDO and REDO, the two small arrows at the top right of the display. They cover knobs, steps, presets, RANDOM and MILK-SHAKE
 - Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
 - There is something under the COPYCOW badge. Move the mouse over it for a small circuit board: CLEAN is the plugin as you know it, ANALOG is warmer, BARN FIND wobbles and sounds dull, NOISE adds soft hiss that follows the music
 - New presets, some with odd lengths

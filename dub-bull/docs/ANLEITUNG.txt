@@ -58,7 +58,7 @@ Quer ziehen dreht HORNS, hoch und runter TIME, beides zugleich geht auch.
 Jeder Umriss ist ein Echo und leuchtet genau dann, wenn man es hoert.
 BULL links unten schickt den Bullen weg, dann steht dort ein Balken je Echo.
 Presets: < und > blaettern, Klick auf den Namen oeffnet die Liste.
-Die zwei gebogenen Pfeile hinter dem Namen machen die letzte Aenderung rueckgaengig oder
+Die zwei gebogenen Pfeile oben rechts machen die letzte Aenderung rueckgaengig oder
 wieder gueltig, bis zu 100 Schritte.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.

@@ -121,14 +121,23 @@ Offen: cow-lapse, electric-cowbell, filter-farm, graze, moo-wer, mouh-saic, mouh
 Zwei kleine gebogene Pfeile im Display, im Code gezeichnet. Ein Preset oder ein Wurf mit RANDOM ist ein Schritt. Fertiger Baustein
 `history.h` aus `herd-again/Source`, nicht selbst nachbauen. Jedes Plugin ueberlegt, was bei ihm dazugehoert: Sequenzen, Kurven und
 Patchkabel muessen mit zurueck. Gibt es schon ein UNDO, nur pruefen, ob es alles abdeckt. Vor dem Einbau Tim ein Bild zeigen.
-**Empfehlung fuer die Stelle (Tim, 30.12.2026, ausgesucht bei TRI-MOO 2.3.0):** gleich hinter dem Preset-Namen. Reihenfolge von links:
-`<` `>` Name UNDO REDO. Beim Drueberfahren steht rechts daneben UNDO oder REDO, blass, wenn es nichts zurueckzunehmen gibt. Die beiden
-gehen mit der Laenge des Namens mit, bleiben aber stehen, solange die Maus darauf ist. Vorlage: `turnX`, `turnAt` und `turnBack` in
-`tri-moo/Source/Stage.h`.
-Passt es bei einem Plugin nicht, darf es die Stelle selbst waehlen.
+**Stelle: siehe naechster Abschnitt, ganz rechts oben.**
 Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.1.
 
 Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+
+## UNDO und REDO ganz rechts, weg von den Presets
+
+**Regel von Tim, 30.12.2026, ausgesucht bei DUB-BULL 1.1.0. Loest "gleich hinter dem Preset-Namen" ab. Gilt auch fuer jedes neue Plugin.**
+UNDO und REDO stehen da, wo sie am besten sitzen, moeglichst weit weg von den Presets: gespiegelt dazu, also links oben `<` `>` Name und
+rechts oben am Rand die zwei gebogenen Pfeile, fest auf derselben Hoehe. Beim Drueberfahren steht links daneben UNDO oder REDO.
+Steht dort schon etwas, wird Platz gemacht, wenn es sinnvoll ist: Bei DUB-BULL sind Reglerwerte und Zustand nach unten in die Mitte
+gewandert, unter den Bullen. Nur wenn es gar nicht passt, sucht sich das Plugin eine andere Stelle, aber nicht neben dem Preset-Namen.
+Vorlage: `turnX`, `turnAt`, `turnBack` und `paintMain` in `dub-bull/Source/Editor.cpp`. Kit-Datei `BEDIENUNG.md`.
+
+In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
+
+Offen: hay-hat, herd-again, moo-wer, moochla, rump-shot, tri-moo
 
 ## Pfeiltasten
 

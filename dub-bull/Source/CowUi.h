@@ -70,7 +70,7 @@ struct Screen : Component, TooltipClient
     void header (Graphics& g, float right, const String& idle)
     {
         const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 26); text (g, ">", 42, 28, mint, 26); text (g, n, 68, 28, yellow, 24);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
-        nameEnd = 68 + widthOf (pixel (24), n);
+        nameEnd = 68 + widthOf (pixel (24), n); if (right <= 0) return;   // 0: die Meldungen stehen woanders
         if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 28, rose, 24, 2); } else text (g, idle, right, 28, pale, 22, 2);
     }
     static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112, listW = SW - 124; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
