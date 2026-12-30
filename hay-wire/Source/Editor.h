@@ -1,5 +1,7 @@
 #pragma once
 #include "Processor.h"
+#include "arrowkeys.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 // Alle Masse bei 100 %: Geraet 1120 x 910
@@ -14,7 +16,10 @@ private:
     struct Knob; struct Press; struct Screen; struct Meter; struct Device;
     void timerCallback() override;
     void setLook (int); void setCows (bool); void stepSize (int); void applySize();
-    HayProcessor& proc; std::unique_ptr<Device> device; 
+    HayProcessor& proc; std::unique_ptr<Device> device;
+public:
+    copycow::ArrowKeys arrows; copycow::Hood hood;      // Pfeiltasten und die Platine unter der Plakette
+private:
     struct TipLook : juce::LookAndFeel_V4      // Hinweise in Displayfarben, bleiben im Fenster
     {
         static juce::TextLayout layout (const juce::String&, float w);

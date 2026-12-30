@@ -3,6 +3,8 @@
 #include <atomic>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Presets.h"
+#include "history.h"
+#include "hoodsound.h"
 #include "Voice.h"
 
 class HayProcessor : public juce::AudioProcessor
@@ -43,6 +45,9 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     int presetIndex = 0, look = 0, sizePercent = 90, cows = -1; juce::String presetName; bool dirty = false;
 
+    copycow::History history;      // UNDO und REDO, nimmt auch die Hufabdruecke mit
+    copycow::HoodState hood;       // Schalter und NOISE unter der Plakette. Kein Parameter, Presets und RANDOM lassen sie stehen
+
     // Was die Kuh gerade tut, vom Audio-Thread zur Anzeige
     struct Step { hay::Hop hop; float seconds = 0.13f; };
     std::array<Step, 64> steps {}; juce::AbstractFifo fifo { 64 };
@@ -59,7 +64,9 @@ private:
     std::array<std::atomic<int8_t>, 64> hopStates {}; std::atomic<juce::uint32> seed { 1 };
 
     std::array<Event, 512> queue {}, due {}; std::array<bool, 512> keepFlag {}; int queued = 0, pairs = 0; std::array<int, 128> held {};
-    double sampleRate = 44100, expected = -1.0e9, bar = 4; bool wasPlaying = false; juce::int64 done = 0; int lastSpeed = -1, lastHome = -1, heldKey = -1;
+    double sampleRate = 44100, expected = -1.0e9, bar = 4; bool wasPlaying = false, loaded = false; juce::int64 done = 0; int lastSpeed = -1, lastHome = -1, heldKey = -1;
+    copycow::HoodSound hoodSound;
+    struct LowCut { double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 22 / sr); fade = (float) (1 / (.03 * sr)); } void run (float* l, float* r, int n, bool on); } lowCut;      // 22 Hz, unter dem tiefsten Bass
     hay::State state; hay::Voices voices; float gain = -1; juce::Random random;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HayProcessor)
 };

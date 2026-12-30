@@ -1,4 +1,4 @@
-COPYCOW HAY-WIRE 1.4.0
+COPYCOW HAY-WIRE 1.5.0
 Hop till you drop
 
 HAY-WIRE erfindet Melodien und Basslinien. Eine Kuh huepft ueber acht Heustapel. Wie hoch
@@ -8,7 +8,7 @@ Die Noten kommen als MIDI heraus und auf Wunsch auch ueber einen eingebauten Kla
 
 
 INSTALLIEREN
-"CC HAY-WIRE 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HAY-WIRE 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -35,27 +35,31 @@ IM DISPLAY
 Heustapel       Ziehen oder antippen stellt den Ton. Quer ziehen malt eine Melodie.
 Hufabdruecke    Ein Feld je Huepfer. Antippen wechselt: normal, laut, still.
                 Seitlich ziehen: mehr oder weniger Huepfer.
-HOLD            Verbindet die Huepfer zu einer langen Note, bis zur naechsten stillen.
-SKIP            Die Kuh laesst den Stapel aus. Einstellungen bleiben erhalten.
 Presetname      Oeffnet die Liste mit den Presets, < und > blaettern.
 Tonart, Oktave, Tonleiter   Antippen schaltet weiter, mit Umschalt zurueck.
 Klang           PLUCK, BASS, KEYS, BELL oder MIDI (stumm, spielt nur deinen Synth), < und >
                 blaettern. Presets bringen ihren Klang mit, bei MIDI bleiben sie stumm.
 Kuh / Bloecke   Zwei Symbole oben rechts: Kuh und Heu oder nur Noten, Weg und
                 Abspielpunkt. Der Klang bleibt gleich.
+Gebogene Pfeile Ganz rechts oben: machen die letzte Aenderung rueckgaengig oder wieder gueltig,
+                auch ein Preset oder RANDOM, bis zu 100 Schritte.
 Lampen rechts   Pegel des eingebauten Klangs. Wird die oberste rot, MASTER zurueckdrehen.
-Oben rechts     Wie lang eine Runde ist, z. B. 18 HOPS = 1 BAR + 2/16.
+Oben rechts     Wie lang eine Runde ist, z. B. LOOP 1 BAR + 2/16.
 
 
 ALLE REGLER BEDIENEN
 Mit der Maus kurz darauf stehen bleiben: Ein Hinweis erklaert, was man hoert.
 Hoch und runter ziehen, mit Umschalt feiner. Mausrad geht auch. Doppelklick stellt
 zurueck. Der Wert steht beim Drehen im Display.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Umschalt feiner.
+Der gewaehlte Regler leuchtet rot.
 
 
 OBERE PLATTE, HAYSTACKS
-NOTE    Ton des Stapels, zehn Stufen der Tonleiter.
+NOTE    Ton des Stapels, zehn Stufen der Tonleiter. Das Fenster daneben zeigt die Note.
 HOPS    Wie oft die Kuh dort huepft, 1 bis 8.
+HOLD    Verbindet die Huepfer zu einer langen Note, bis zur naechsten stillen.
+SKIP    Die Kuh laesst den Stapel aus. Einstellungen bleiben erhalten.
 LED     Leuchtet, wenn der Stapel klingt.
 
 
@@ -92,6 +96,17 @@ MASTER  Lautstaerke des eingebauten Klangs, Doppelklick stellt 0 dB. Die MIDI-No
 
 Dieselbe Stelle im Song klingt immer gleich, auch mit HAYWIRE und DRUNK, beim Abspielen
 und beim Export. Erst RANDOM oder ein anderes Preset wuerfelt neu.
+
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+Sie wirkt nur auf den eingebauten Klang, die MIDI-Noten bleiben gleich.
+CLEAN      der Klang, wie er ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
+Die Neuerungen oeffnet ein Klick auf die kleine Lampe links neben der Plakette.
 
 
 UNTEN AM RAND

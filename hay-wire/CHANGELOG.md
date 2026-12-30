@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0 (2026-12-30)
+
+### New
+- A small window next to each NOTE knob shows which note it plays
+- HOLD and SKIP are red buttons on every stack now, no longer hidden in the display
+- UNDO and REDO at the top right of the display. They cover knobs, hoofprints, presets and RANDOM, up to 100 steps back
+- Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the sound as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
+- NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default, and your MIDI notes stay as they are
+
+### Changed
+- More room between the stacks and between the hoofprints, so each one stands on its own. The hay gets more space in the display
+- Needs less CPU and sounds the same
+- The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge
+
 ## 1.4.0 (2026-12-29)
 
 ### New
