@@ -13,6 +13,7 @@
 - Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
 
 ### Changed
+- The two preset arrows sit side by side in front of the name, so they stay put when the name gets longer
 - Needs about half the CPU while nothing is playing
 - The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge
 

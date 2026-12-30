@@ -189,8 +189,8 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
         g.setColour ((lit ? cowui::mint : cowui::pale).withAlpha (lit ? 1.0f : 0.3f)); g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); g.fillPath (tip);
     }
-    // Die Pfeile stehen gleich hinter dem Preset-Namen. Ist die Maus darauf, bleiben sie stehen, auch wenn der Name kuerzer wird
-    float turnX = 0; int over = -1; int turnAt (Point<float> p) const { return p.y < 36 && p.x >= turnX - 13 && p.x < turnX + 39 ? (p.x < turnX + 13 ? 0 : 1) : -1; }
+    // Fest hinter < und >, vor dem Namen. Ist die Maus darauf, steht UNDO oder REDO kurz an der Stelle des Namens
+    static constexpr float turnX = 78; int over = -1; int turnAt (Point<float> p) const { return p.y < 36 && p.x >= turnX - 13 && p.x < turnX + 39 ? (p.x < turnX + 13 ? 0 : 1) : -1; }
     void mouseMove (const MouseEvent& e) override { const int now = browser || view != Main ? -1 : turnAt (e.position); if (const int at = stepAt (e.position); now != over || at != stepOver) { over = now; stepOver = at; repaint(); } } void mouseExit (const MouseEvent&) override { over = stepOver = -1; repaint(); }
     int dxBank() const { const int e = trimoo::kEngineOf[soundOf (which)]; return e >= 2 && e <= 4 ? e - 2 : -1; }
     int soundOf (int c) const { return proc.settings().cow[c].sound; }
@@ -203,7 +203,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     void paintMain (Graphics& g) override
     {
         using namespace cowui; if (view == Sounds) { paintSounds (g); return; }
-        const auto s = proc.settings(); header (g, 1136, "COWS"); paintSlider (g); if (const float next = nameEnd + 36; over < 0 || next > turnX) turnX = next; for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo()); if (over >= 0) text (g, over ? "REDO" : "UNDO", turnX + 46, 28, (over ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24);
+        const auto s = proc.settings(); hint = over < 0 ? String() : over ? "REDO" : "UNDO"; hintColour = (over == 1 ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f); header (g, 1136, "COWS"); paintSlider (g); for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo());
         const char* what[] = { "ALL TOGETHER", "EACH ITS OWN KEYS", "ONE BY ONE" }; text (g, trimoo::kModeNames[s.mode], 594, 28, rose, 24, 2); text (g, what[s.mode], 606, 28, pale, 22); for (int c = 0; c < 3; ++c) paintPanelOf (g, c, s);
         if (dropping) { g.setColour (dark.withAlpha (0.85f)); g.fillRect (3, 38, 1194, 254); text (g, "DROP YOUR DX7 BANK", 600, 170, yellow, 40, 1); }
     }

@@ -53,8 +53,9 @@ SPACED OUT  jede Note kommt bis zu viermal als Echo wieder, im Takt, jedes Mal e
             von Kuh zu Kuh und von Seite zu Seite
 
 PRESETS
+< und > oben links schalten die Presets durch, sie stehen immer an derselben Stelle.
 Name im Display anklicken: Liste nach Stilrichtungen. RANDOM wuerfelt.
-Die zwei Pfeile daneben nehmen Aenderungen zurueck und holen sie wieder, bis zu 100 Schritte. Ein Preset
+Die zwei gebogenen Pfeile davor nehmen Aenderungen zurueck und holen sie wieder, bis zu 100 Schritte. Ein Preset
 oder ein Wurf mit RANDOM ist ein Schritt. Mit dem Schliessen des Projekts faengt die Liste neu an.
 
 DX7-BAENKE

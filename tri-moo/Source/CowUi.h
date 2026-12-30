@@ -65,7 +65,7 @@ struct Screen : Component, TooltipClient
     {
         const auto p = getMouseXYRelative().toFloat();
         if (browser) return p.y < 36 ? (p.x > 1120 ? "Back to the cows." : "") : p.x < listX - 6 ? "Pick a style." : "Click a preset to load it.";
-        if (p.y < 34 && p.x < nameEnd + 24) return p.x < 28 ? "Previous preset." : p.x > nameEnd ? "Next preset." : "Opens the preset list. A star means you changed something.";
+        if (const int k = headAt (p); k >= 0) return k == 0 ? "Previous preset." : k == 1 ? "Next preset." : "Opens the preset list. A star means you changed something.";
         return tipMain (p);
     }
     virtual void closeAll() { browser = false; }
@@ -74,10 +74,12 @@ struct Screen : Component, TooltipClient
         g.setColour (dark); g.fillRect (3, 3, 1194, h - 6); if (browser) paintBrowser (g); else paintMain (g);
         g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.3f)); for (int y = 3; y < h - 3; y += 3) g.fillRect (3, y, 1194, 1);
     }
+    // Oben links steht alles fest: < und > als Paar, dann die beiden Pfeile fuer UNDO und REDO, der Name zuletzt. So springt beim Durchschalten nichts
+    int headAt (Point<float> p) const { return p.y >= 34 || p.x >= nameEnd + 10 ? -1 : p.x < 32 ? 0 : p.x < 60 ? 1 : p.x >= nameX - 6 ? 2 : -1; }
     void header (Graphics& g, float right, const String& idle)
     {
-        const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 24); text (g, n, 34, 28, yellow, 24); text (g, ">", 44 + widthOf (pixel (24), n), 28, mint, 24);
-        nameEnd = 40 + widthOf (pixel (24), n);
+        const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 24); text (g, ">", 40, 28, mint, 24); if (hint.isEmpty()) text (g, n, nameX, 28, yellow, 24); else text (g, hint, nameX, 28, hintColour, 24);
+        nameEnd = nameX + widthOf (pixel (24), n);
         if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 28, rose, 24, 2); } else text (g, idle, right, 28, pale, 22, 2);
     }
     static constexpr int cols = 5; static constexpr float rowH = 20.8f, listX = 122; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return jmax (1, (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols)); }
@@ -99,7 +101,7 @@ struct Screen : Component, TooltipClient
         const auto p = e.position;
         if (! browser)
         {
-            if (p.y < 34 && p.x < nameEnd + 24) { if (p.x < 28) base.loadPreset (base.presetIndex - 1); else if (p.x > nameEnd) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
+            if (const int k = headAt (p); k >= 0) { if (k == 0) base.loadPreset (base.presetIndex - 1); else if (k == 1) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
             clickMain (e); return;
         }
         if (p.y < 36) { if (p.x > 1120) browser = false; else if (p.x > 945 && p.x < 985) page = (page + pages() - 1) % pages(); else if (p.x > 1075) page = (page + 1) % pages(); repaint(); return; }
@@ -108,7 +110,7 @@ struct Screen : Component, TooltipClient
         repaint();
     }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (browser && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; page = (page + (d.deltaY < 0 ? 1 : pages() - 1)) % pages(); repaint(); } }
-    CowProcessor& base; int h; bool browser = false; int bank = 0, page = 0; float nameEnd = 200; uint32 msgUntil = 0, wheelAt = 0; String msgA, msgB;
+    CowProcessor& base; int h; bool browser = false; int bank = 0, page = 0; float nameX = 128, nameEnd = 200; String hint; Colour hintColour; uint32 msgUntil = 0, wheelAt = 0; String msgA, msgB;
 };
 
 //==============================================================================
