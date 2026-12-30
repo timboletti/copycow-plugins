@@ -6,6 +6,8 @@
 #include <atomic>
 #include <vector>
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "history.h"
+#include "hoodsound.h"
 #include "milkshake.h"
 
 class CowProcessor : public juce::AudioProcessor
@@ -25,8 +27,16 @@ public:
             m.shape = raw (id + "Shape"); m.rate = raw (id + "Rate"); m.depth = raw (id + "Depth"); m.target = raw (id + "Target"); m.sync = raw (id + "Sync"); m.on = raw (id + "On"); m.range = raw (id + "Range");
             for (int t = 0; t < targets.size(); ++t) m.extra[(size_t) t] = raw (cellId (s, t));
         }
-        engineMod.prepare (numOwn, -1);
+        engineMod.prepare (numOwn, -1); power = raw ("on");
     }
+    // Rueckgaengig: im Konstruktor des Effekts ganz am Ende aufrufen
+    void startHistory()
+    {
+        history.attach (*this, {}, [this] { return juce::var (juce::Array<juce::var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load(), extraState() }); },
+                        [this] (const juce::var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 6) { presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; setExtraState ((*a)[5]); } });
+    }
+    virtual int extraState() const { return 0; }                              // was ausser Parametern noch zurueckgenommen wird
+    virtual void setExtraState (int) {}
 
     //==============================================================================
     static juce::StringArray withMods (juce::StringArray a) { for (auto* w : { " RATE", " DEPTH" }) for (int s = 1; s < 9; ++s) a.add ("MOD" + juce::String (s) + w); return a; }
@@ -80,7 +90,7 @@ public:
     int bankSize (int bank) const { return bankStart (bank + 1) - bankStart (bank); }
 
     //==============================================================================
-    void prepareToPlay (double sr, int) override { rate = sr; engineMod.prepare (numOwn, -1); chunkPos = 0; envelope = fast = slow = 0; sinceHit = 1.0e6; ppqFree = 0; prepareEngine (sr); }
+    void prepareToPlay (double sr, int) override { rate = sr; engineMod.prepare (numOwn, -1); chunkPos = 0; envelope = fast = slow = 0; sinceHit = 1.0e6; ppqFree = 0; prepareEngine (sr); hoodSound.prepare (sr); lowCut.prepare (sr); }
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout& l) const override
     {
@@ -116,6 +126,10 @@ public:
             }
             if (stereo) render (left + at, right + at, n, current.data());
             else { std::array<float, 32> copy; std::copy (left + at, left + at + n, copy.begin()); render (left + at, copy.data(), n, current.data()); }
+            {   // Platine unter der Plakette, ganz am Ende. CLEAN mit NOISE 0 laesst alles, wie es ist
+                const bool on = power->load() > 0.5f; float* r = stereo ? right + at : nullptr; hoodSound.begin (on ? hood.mode.load() : 0, on ? hood.noise.load() : 0.0f, n);
+                hoodSound.wobble (left + at, r, n); hoodSound.finish (left + at, r, n); lowCut.run (left + at, r, n, hoodSound.active());
+            }
             chunkPos = (chunkPos + n) & 31; at += n;
         }
         for (int c = 2; c < audio.getNumChannels(); ++c) audio.clear (c, 0, total);
@@ -143,7 +157,8 @@ public:
         }
         return m;
     }
-    void clearMods() { for (int s = 0; s < 8; ++s) { setParam ("mod" + juce::String (s + 1) + "Depth", 0); setParam ("mod" + juce::String (s + 1) + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); } }
+    void clearMod (int s) { const juce::String id = "mod" + juce::String (s + 1); setParam (id + "Depth", 0); setParam (id + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); }
+    void clearMods() { for (int s = 0; s < 8; ++s) clearMod (s); }
     // meist gerade und Triolen, jeder vierte Wurf etwas Krummes
     double syncBeats() { static const double plain[] = { 32, 16, 8, 4, 3, 2, 1.5, 4.0 / 3, 1, 0.75, 2.0 / 3, 0.5, 1.0 / 3, 0.25 }, odd[] = { 12, 6, 5, 3.5, 2.5, 1.75, 1.25, 0.875, 0.375 }; return random.nextInt (4) == 0 ? odd[random.nextInt (9)] : plain[random.nextInt (14)]; }
     void randomiseMods()
@@ -184,7 +199,7 @@ public:
     void getStateInformation (juce::MemoryBlock& data) override
     {
         auto s = apvts.copyState(); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("shake", 2, nullptr);
-        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("cows", cows != 0, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
+        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); if (cows >= 0) s.setProperty ("cows", cows == 1, nullptr); else s.removeProperty ("cows", nullptr); s.setProperty ("size", sizePercent, nullptr); hood.save (s); saveExtra (s);
         if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
     }
     void setStateInformation (const void* data, int size) override
@@ -193,7 +208,7 @@ public:
         auto s = juce::ValueTree::fromXml (*xml); convertMods (s); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, die Nummern koennen sich aendern
         dirty = s.getProperty ("dirty", false);
-        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); cows = s.getProperty ("cows", true) ? 1 : 0; sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
+        look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); cows = s.hasProperty ("cows") ? ((bool) s["cows"] ? 1 : 0) : -1; sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); hood.load (s); loadExtra (s); history.reset();
     }
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }
@@ -211,10 +226,27 @@ public:
     milkshake::Engine engineMod; std::array<std::atomic<float>, 2> outPeak {};   // Spitze am Ausgang seit der letzten Anzeige
     int presetIndex = 0, look = 0, sizePercent = 90, cows = -1;   // cows: Tiere im Display, -1 = wie zuletzt gewaehlt
     juce::String presetName; bool dirty = false, modOpen = false;
+    copycow::HoodState hood; copycow::History history;
     juce::Random random;
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
 
 private:
+    // Sanfter Tiefschnitt hinter der Platine, 12 dB je Oktave bei 20 Hz: haelt ihr Rumpeln fern, der Bass bleibt. Laeuft nur mit, wenn sie etwas tut
+    struct LowCut
+    {
+        double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 20 / sr); fade = (float) (1 / (0.03 * sr)); }
+        void run (float* l, float* r, int n, bool on)
+        {
+            if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }
+            constexpr double damp = 1.4142136; float* x[2] = { l, r };
+            for (int j = 0; j < n; ++j)
+            {
+                mix = on ? juce::jmin (1.0f, mix + fade) : juce::jmax (0.0f, mix - fade);
+                for (int c = 0; c < 2; ++c) if (x[c] != nullptr) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; }
+            }
+        }
+    } lowCut;
+    copycow::HoodSound hoodSound; std::atomic<float>* power = nullptr;
     struct ModParams { std::atomic<float>*shape, *rate, *depth, *target, *sync, *on, *range; std::array<std::atomic<float>*, milkshake::kMaxTargets> extra; };
     std::array<ModParams, 8> mods {};
     std::array<std::atomic<float>, milkshake::kMaxTargets> offsets {}; std::array<float, milkshake::kMaxTargets> current {};

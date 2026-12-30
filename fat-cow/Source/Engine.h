@@ -131,7 +131,7 @@ public:
     {
         sr = sampleRate; const int stages = sr <= 50000 ? 2 : sr <= 100000 ? 1 : 0; for (int q = 0; q < 2; ++q) quality[q].prepare (stages + q);
         total = std::max ((int) std::ceil (quality[0].own() - 1.0e-6), (int) std::ceil (quality[1].own() + (double) spare / quality[1].factor - 1.0e-6)); quality[0].align (total, 0); quality[1].align (total, spare);
-        started = false; Curves::get(); StillCurves::get(); Langevin::get(); for (auto& d : bypass) d.fill (0); bypassPos = 0; gate = {}; match.reset(); build();
+        started = false; nap.reset(); Curves::get(); StillCurves::get(); Langevin::get(); for (auto& d : bypass) d.fill (0); bypassPos = 0; gate = {}; match.reset(); build();
     }
     // Alles, was von der Rechenrate abhaengt. Fordert keinen Speicher an, darf also im Betrieb laufen
     void build()
@@ -147,8 +147,18 @@ public:
 
     void process (float* l, float* r, int n, const Settings& s)
     {
+        if (nap.off && s.on) { nap.off = false; build(); gate.open = 0; gate.wait = (int) (0.03 * sr); }   // aus dem Schlaf: leer anfangen, kurz einschwingen, dann einblenden
+        const bool quiet = Nap::silent (l, r, n), asleep = nap.rest (quiet, n, sr) && gate.open >= 1; double offsets[4]; for (int b = 0; b < 4; ++b) offsets[b] = to[b].offset;
         const double openBefore = started ? gate.open : 1, openAfter = gate.plan (s.hq, started, n, sr, [this] { build(); }); auto& rs = quality[gate.hq]; plan (s, n); float* io[] = { l, r }; float raw[2][32];
         for (int i = 0; i < n; ++i) { for (int c = 0; c < 2; ++c) { bypass[(size_t) c][(size_t) bypassPos] = io[c][i]; raw[c][i] = bypass[(size_t) c][(size_t) ((bypassPos - total) & 511)]; } bypassPos = (bypassPos + 1) & 511; }
+        nap.off = nap.off || (! s.on && P.on <= 0 && Q.on <= 0);
+        if (nap.off || (asleep && openAfter >= 1))
+        {
+            for (int c = 0; c < 2; ++c) for (int i = 0; i < n; ++i) io[c][i] = nap.off ? raw[c][i] : 0.0f;
+            const double hush = std::exp (-n / (1.8 * sr)); match.in *= hush; match.out *= hush; inPeak *= std::exp (-n / sr);
+            for (int b = 0; b < 4; ++b) { if (std::abs (offsets[b] - to[b].offset) > 1.0e-12) for (auto& c : ch[(size_t) b]) c.cell[c.cur].start (to[b].id, gate.hq, hold, fs, to[b].offset, to[b].offset); from[b] = to[b]; fading[b] = std::max (0, fading[b] - n * rs.factor); }
+            P = Q; peak = 0; level.store (0, std::memory_order_relaxed); return;
+        }
 
         juce::dsp::AudioBlock<float> block (io, 2, (size_t) n); auto upBlock = rs.os->processSamplesUp (block); float* x[] = { upBlock.getChannelPointer (0), upBlock.getChannelPointer (1) };
         const int m = n * rs.factor; const double step = 1.0 / m, matchC = 1 - std::exp (-1 / (1.8 * fs)); int tap = tapPos.load (std::memory_order_relaxed);
@@ -178,7 +188,7 @@ public:
                 {
                     inPeak = std::max (std::abs (in), inPeak * inFall); const double loud = std::abs (W * ag), limit = std::max (1.3, 1.5 * inPeak); guard += (1 - guard) * guardUp; if (loud * guard > limit) guard = limit / loud; W *= guard;
                 }
-                earIn += ear[C].tick (D, cEarL, cEarH); earOut += ear[C + 2].tick (W, cEarL, cEarH);
+                if (automatic) earIn += ear[C].tick (D, cEarL, cEarH); if (automatic) earOut += ear[C + 2].tick (W, cEarL, cEarH);
                 double through = low + D * (1 - mix); if (hold) through = flat[C].tick (through, hold); const double y = (through + W * mix * ag) * out; x[c][i] = rs.delay (c, (float) y);
             }
             rs.step(); match.add (earIn, earOut, matchC); if (show) ++tap;
@@ -193,7 +203,7 @@ public:
 
 private:
     struct Global { double multi = 0, mix = 1, sub = 1, toneHi = 1, toneLo = 1, out = 1, on = 1, match = 1; } P, Q;
-    static constexpr int spare = 16; cow::QualityGate gate; int total = 0, hold = 0;
+    static constexpr int spare = 16; using Nap = cow::Nap; Nap nap; cow::QualityGate gate; int total = 0, hold = 0;
     static constexpr double glideTime = 0.005; double fadeLength = 1;
 
     double band (int b, int c, double x, double u, double fade, double& top)

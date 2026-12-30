@@ -1,8 +1,8 @@
-COPYCOW MAD-COW 1.8.0
+COPYCOW MAD-COW 1.9.0
 Udder destruction
 
 INSTALLIEREN
-"CC MAD-COW 1.8.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MAD-COW 1.9.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 MAD-COW steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
@@ -25,14 +25,18 @@ GANZ UNTEN
 MAD dreht alle Pedale zusammen auf oder zu. DIRT verzerrt am Ende der Kette.
 SUB KEEP laesst alles unter dieser Frequenz unberuehrt. MIX und OUT fuer das Ganze.
 
-HQ, OBEN RECHTS IM DISPLAY
-Rosa = an. Rechnet mit 4-facher statt 2-facher Abtastrate: DIRT und ZAP werden sauberer.
-Tonhoehe, Ausklang und CRUSH bleiben gleich. Presets und RANDOM lassen HQ, wie es ist.
+QUALITY, OBEN IM DISPLAY
+Anklicken schaltet um. WHOLE ist der normale Klang, CREAM der feinste und braucht mehr Rechenleistung.
+CREAM hiess frueher HQ und rechnet mit 4-facher statt 2-facher Abtastrate: DIRT und ZAP werden sauberer.
+Tonhoehe, Ausklang und CRUSH bleiben gleich. Presets und RANDOM lassen QUALITY, wie es ist.
+
+UNDO UND REDO
+Die zwei Pfeile ganz rechts oben im Display. Bis zu 100 Schritte: Regler, Tasten, Presets, RANDOM und MILK-SHAKE.
 
 PEGEL, NEBEN DEM DISPLAY
 Was links und rechts herauskommt. Rosa heisst: kurz vor der Grenze.
 
-COWS, NEBEN HQ
+COWS, NEBEN QUALITY
 Blendet die Tiere aus, die Kurven bekommen dann das ganze Display. Der Klang bleibt gleich.
 
 PRESETS
@@ -44,9 +48,18 @@ Helle Kurve: was am Ziel ankommt. Matte Kurve: die ganze Form. Ein Klick auf die
 Mit MAP kann jeder Modulator auch RATE und DEPTH jedes anderen bewegen, und seine eigenen.
 Der Schieber neben DEPTH verstaerkt einen Modulator bis auf 400 %.
 AMT und CHR 1 bis 6 sind die beiden Regler der sechs Steckplaetze.
+Solange MAP an ist, leuchtet weiss, was der Modulator schon bewegt. Ein Klick darauf laesst es wieder los.
+Das kleine X neben MAP leert nur diesen einen Modulator, CLEAR unten alle.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
 
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN klingt wie gewohnt, ANALOG waermer und etwas ungleichmaessig, BARN FIND leiert und klingt dumpf.
+BARN FIND verzoegert dabei leicht, um etwa 9 bis 18 Millisekunden.
+NOISE gibt leises Rauschen dazu, das der Musik folgt und in Pausen verschwindet.
+
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner.
 
 LIZENZEN
 JUCE 8 (juce.com), VT323 (SIL Open Font License).

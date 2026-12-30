@@ -1,8 +1,8 @@
-COPYCOW FAT-COW 1.8.0
+COPYCOW FAT-COW 1.9.0
 Full fat distortion
 
 INSTALLIEREN
-"CC FAT-COW 1.8.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC FAT-COW 1.9.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 FAT-COW steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
@@ -22,11 +22,15 @@ SUB KEEP  laesst alles unter dieser Frequenz unverzerrt
 MIX, OUT  Anteil und Lautstaerke
 AUTO GAIN haelt die Lautheit gleich, damit lauter nicht mit besser verwechselt wird
 
-HQ, OBEN RECHTS IM DISPLAY
-Rosa = an. Rechnet mit 8-facher statt 4-facher Abtastrate und braucht dafuer mehr Rechenleistung.
+QUALITY, OBEN IM DISPLAY
+Anklicken schaltet um. WHOLE ist der normale Klang, CREAM der feinste und braucht mehr Rechenleistung.
+CREAM hiess frueher HQ und rechnet mit 8-facher statt 4-facher Abtastrate.
 DIODE wird zur nachgebauten Schaltung mit Kondensator: wie sie klippt, haengt von der Frequenz ab.
 TAPE wird zum nachgebauten Magnetband mit Hysterese: es merkt sich, woher das Signal kam.
-FOLD, OCTAVE und GLUE behalten ihren Charakter. Presets und RANDOM lassen HQ, wie es ist.
+FOLD, OCTAVE und GLUE behalten ihren Charakter. Presets und RANDOM lassen QUALITY, wie es ist.
+
+UNDO UND REDO
+Die zwei Pfeile ganz rechts oben im Display. Bis zu 100 Schritte: Regler, Tasten, Presets, RANDOM und MILK-SHAKE.
 
 3 BANDS
 LOW, MID und HIGH bekommen je ein eigenes FAT, eine eigene Art und Haerte. Band im
@@ -35,7 +39,7 @@ Display anklicken, dann drehen. Die Zahlen zwischen den Baendern lassen sich zie
 PEGEL, NEBEN DEM DISPLAY
 Was links und rechts herauskommt. Rosa heisst: kurz vor der Grenze.
 
-COWS, NEBEN HQ
+COWS, NEBEN QUALITY
 Blendet die Tiere aus, die Kurven bekommen dann das ganze Display. Der Klang bleibt gleich.
 
 PRESETS
@@ -46,9 +50,18 @@ MOD unten rechts klappt sie rechts neben dem Geraet auf, jeder Modulator neben s
 Helle Kurve: was am Ziel ankommt. Matte Kurve: die ganze Form. Ein Klick auf die Zeit zeigt alle Notenwerte.
 Mit MAP kann jeder Modulator auch RATE und DEPTH jedes anderen bewegen, und seine eigenen.
 Der Schieber neben DEPTH verstaerkt einen Modulator bis auf 400 %.
+Solange MAP an ist, leuchtet weiss, was der Modulator schon bewegt. Ein Klick darauf laesst es wieder los.
+Das kleine X neben MAP leert nur diesen einen Modulator, CLEAR unten alle.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
 
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN klingt wie gewohnt, ANALOG waermer und etwas ungleichmaessig, BARN FIND leiert und klingt dumpf.
+BARN FIND verzoegert dabei leicht, um etwa 9 bis 18 Millisekunden.
+NOISE gibt leises Rauschen dazu, das der Musik folgt und in Pausen verschwindet.
+
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner.
 
 LIZENZEN
 JUCE 8 (juce.com), VT323 (SIL Open Font License), chowdsp_wdf (BSD, Text unten).

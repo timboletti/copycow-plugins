@@ -19,7 +19,7 @@ MadProcessor::MadProcessor() : CowProcessor (makeLayout(), "MADCOW", own())
 {
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     for (int i = 0; i < 6; ++i) { p.type[i] = raw (slotId ("type", i)); p.amount[i] = raw (slotId ("amt", i)); p.character[i] = raw (slotId ("chr", i)); p.on[i] = raw (slotId ("on", i)); }
-    p.mad = raw ("mad"); p.dirt = raw ("dirt"); p.sub = raw ("sub"); p.total = raw ("mix"); p.out = raw ("out"); p.power = raw ("on"); p.hq = raw ("hq"); loadPreset (0);   // RABID PASTURE
+    p.mad = raw ("mad"); p.dirt = raw ("dirt"); p.sub = raw ("sub"); p.total = raw ("mix"); p.out = raw ("out"); p.power = raw ("on"); p.hq = raw ("hq"); loadPreset (0); startHistory();   // RABID PASTURE
 }
 
 mad::Settings MadProcessor::settings (const float* o) const

@@ -1,5 +1,5 @@
 #include <set>
-#include "CowTests.h"
+#include "StandardTests.h"
 
 // Tonhoehe eines periodischen Ausklangs (Hz, auf Bruchteile genau) und Pegel in dB ab einer Stelle
 static double pitch (const Sound& a, double sr, double guess, int from)
@@ -99,9 +99,10 @@ int main (int argc, char** argv)
         p.modOpen = true; p.loadPreset (6); for (int i = 0; i < 5; ++i) p.setParam ("mod" + String (i + 1) + "Depth", i % 2 ? -0.4f : 0.5f); p.setParam (p.cellId (0, 3), 0.3f); shot ("mod.png", 1.5); shot ("mod_grid.png", 0.5, [&] (MadEditor& e) { click (drawerOf (e)->getChildComponent (0), { 200, 15 }, { 200, 15 }); }); shot ("mod_ziel.png", 0.5, [&] (MadEditor& e) { click (drawerOf (e)->getChildComponent (0), { 40, 82 }, { 40, 82 }); }); shot ("map.png", 0.3, [&] (MadEditor& e) { e.setMapping (6); }); p.modOpen = false;
         { p.loadPreset (6); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& me = static_cast<MadEditor&> (*e); const float a = p.value ("amt1"); click (me.screen.get(), { 60, 70 }, { 390, 70 }, true); CHECK (p.value ("amt3") == a, "Pedal im Display ziehen"); const int t = p.typeOf (1); auto* menu = me.screen->getParentComponent()->getChildComponent (me.screen->getParentComponent()->getNumChildComponents() - 1); int wrong = 0;
           for (int k = 0; k < 5; ++k) { click (me.screen.get(), { 190, 135 }, { 190, 135 }); const bool shown = menu->isVisible() && p.typeOf (1) == (k ? k - 1 : t); const Point<float> row (40 + 118 + 60, 283 + 4 + 33 * (float) k + 15); click (menu, row, row); wrong += ! shown || p.typeOf (1) != k || menu->isVisible(); }
-          CHECK (wrong == 0, "Liste am Namen waehlt jeden der fuenf Effekte"); click (me.screen.get(), { 700, 135 }, { 700, 135 }); const int before = p.typeOf (5); click (menu, { 100, 600 }, { 100, 600 }); CHECK (! menu->isVisible() && p.typeOf (5) == before, "Klick daneben schliesst die Liste"); click (me.screen.get(), { 250, 135 }, { 250, 135 }); CHECK (p.locked[1], "Schloss antippen"); click (me.screen.get(), { 770, 22 }, { 770, 22 }); CHECK (p.value ("hq") > 0.5f, "HQ im Display anklicken"); p.setParam ("hq", 0); }
+          CHECK (wrong == 0, "Liste am Namen waehlt jeden der fuenf Effekte"); click (me.screen.get(), { 700, 135 }, { 700, 135 }); const int before = p.typeOf (5); click (menu, { 100, 600 }, { 100, 600 }); CHECK (! menu->isVisible() && p.typeOf (5) == before, "Klick daneben schliesst die Liste"); click (me.screen.get(), { 250, 135 }, { 250, 135 }); CHECK (p.locked[1], "Schloss antippen"); click (me.screen.get(), cowui::Screen::hqBox().getCentre(), cowui::Screen::hqBox().getCentre()); CHECK (p.value ("hq") > 0.5f, "HQ im Display anklicken"); p.setParam ("hq", 0); }
         // Update-Lampe: ein Bild mit Lampe, eins mit Liste
         for (int list : { 0, 1 }) { p.modOpen = false; p.look = list ? 3 : 1; p.loadPreset (30); shot (list ? "update_liste.png" : "update_lampe.png", 0.3, [&] (MadEditor& e) { e.updates.read (R"({"plugins":{"mad-cow":{"version":"99.0.0","changes":[{"version":"99.0.0","new":["Test"]}]}}})"); e.updates.showPanel (list == 1); }); }
     }
+    { MadProcessor fresh; standard (fresh, h, argc > 1 ? File (argv[1]) : File()); }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }

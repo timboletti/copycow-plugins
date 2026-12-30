@@ -2,6 +2,8 @@
 #pragma once
 #include <BinaryData.h>
 #include "CowCore.h"
+#include "arrowkeys.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 namespace cowui
@@ -56,7 +58,7 @@ struct Screen : Component, TooltipClient
     String getTooltip() override
     {
         const auto p = getMouseXYRelative().toFloat(); if (browser) return p.x < listX - 6 && p.y > 36 ? "Kinds of presets." : ""; if (p.y < 34 && p.x < 52) return p.x < 28 ? "Previous preset." : "Next preset."; if (p.y < 34 && p.x < nameEnd) return "Click to see all presets.";
-        if (hqBox().expanded (6).contains (p)) return hqHint(); if (cowBox().expanded (4).contains (p)) return "Shows or hides the cows. The curves keep running, the sound stays the same."; return hintAt (p);
+        if (const int k = turnAt (p); k >= 0) return k ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (hqBox().contains (p)) return "Quality. " + hqHint(); if (cowBox().expanded (4).contains (p)) return "Shows or hides the cows. The curves keep running, the sound stays the same."; return hintAt (p);
     }
     virtual String hqHint() const { return {}; }
     void paint (Graphics& g) override
@@ -68,15 +70,31 @@ struct Screen : Component, TooltipClient
     {
         const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 24); text (g, ">", 35, 28, mint, 24); text (g, n, 56, 28, yellow, 24);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
         nameEnd = 58 + widthOf (pixel (24), n);
-        if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 28, rose, 24, 2); } else text (g, idle, right, 28, pale, 22, 2);
+        if (over >= 0) { text (g, over ? "REDO" : "UNDO", right, 28, (over ? base.history.canRedo() : base.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24, 2); return; }
+        if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 28, mint, 24, 2); const float end = right - 10 - widthOf (pixel (24), msgB), need = widthOf (pixel (24), msgA), room = end - nameEnd - 12; text (g, msgA, end, 28, rose, need > room ? jmax (15.0f, 24 * room / need) : 24, 2); } else if (right - widthOf (pixel (22), idle) > nameEnd + 8) text (g, idle, right, 28, pale, 22, 2);
     }
-    // HQ oben rechts im Display: rosa = an
-    static Rectangle<float> hqBox() { return { 750, 11, 42, 23 }; }
-    void paintHq (Graphics& g) { const bool on = base.value ("hq") > 0.5f; g.setColour (on ? pink : night); g.fillRect (hqBox()); g.setColour (on ? pink : violet); g.drawRect (hqBox(), 1.0f); text (g, "HQ", hqBox().getCentreX(), 29, on ? dark : mint, 21, 1); }
-    bool clickHq (Point<float> p) { if (! hqBox().expanded (6).contains (p)) return false; const bool on = base.value ("hq") < 0.5f; base.setParam ("hq", on ? 1.0f : 0.0f); message ("HQ", on ? "ON" : "OFF"); return true; }
-    // COWS: kleiner Schieber neben HQ. Aus = nur noch die Kurven
-    static Rectangle<float> cowBox() { return { 666, 11, 76, 23 }; }
-    void paintCows (Graphics& g) { const bool on = base.cows != 0; text (g, "COWS", 668, 28, on ? mint : pale, 18); const Rectangle<float> r (708, 15, 30, 15); g.setColour (on ? teal.withAlpha (0.45f) : night); g.fillRoundedRectangle (r, 7.5f); g.setColour (on ? mint : Colour (0xff6a58c4)); g.drawRoundedRectangle (r, 7.5f, 1.3f); g.setColour (on ? mint : pale); g.fillEllipse (on ? 725.5f : 710.5f, 17.5f, 10, 10); }
+    // UNDO und REDO im Kaestchen, fest ganz rechts oben, gespiegelt zu den Presets (Tim, 30.12.2026)
+    static Rectangle<float> turnBox (int i) { return { SW - 86 + 40 * (float) i, 8, 36, 24 }; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
+    {
+        g.setColour (can ? (hover ? pale : night.brighter (0.15f)) : night.withAlpha (0.7f)); g.fillRect (r); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());   // Taste wie unten, Pfeil als offener Bogen
+        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? (hover ? dark : mint) : pale.withAlpha (0.42f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
+    }
+    void paintTurns (Graphics& g) { for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? base.history.canRedo() : base.history.canUndo()); }
+    static int turnAt (Point<float> p) { for (int i = 0; i < 2; ++i) if (turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
+    bool clickTurn (Point<float> p) { const int k = turnAt (p); if (k < 0) return false; const auto what = k ? base.history.redo() : base.history.undo(); message (k ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); over = -1; if (refresh) refresh(); return true; }
+    void mouseMove (const MouseEvent& e) override { const int now = browser ? -1 : turnAt (e.position); if (now != over) { over = now; repaint(); } moved (e.position); }
+    void mouseExit (const MouseEvent&) override { over = -1; repaint(); }
+    virtual void moved (Point<float>) {}
+    std::function<void()> refresh; int over = -1;
+    // Qualitaet: WHOLE ist der normale Klang (hq aus), CREAM der feinste (hq an)
+    static Rectangle<float> hqBox() { return { 598, 9, 102, 26 }; }
+    void paintHq (Graphics& g) { const bool on = base.value ("hq") > 0.5f; text (g, "QUALITY", 602, 28, pale, 16); text (g, on ? "CREAM" : "WHOLE", 650, 28, on ? yellow : mint, 21); paintTurns (g); }
+    bool clickHq (Point<float> p) { if (clickTurn (p)) return true; if (! hqBox().contains (p)) return false; const bool on = base.value ("hq") < 0.5f; base.setParam ("hq", on ? 1.0f : 0.0f); message (on ? "CREAM" : "WHOLE", on ? "FINEST, MORE CPU" : "NORMAL SOUND"); return true; }
+    // COWS: kleiner Schieber links daneben. Aus = nur noch die Kurven
+    static constexpr float cowX = 514; static Rectangle<float> cowBox() { return { cowX - 2, 11, 76, 23 }; }
+    void paintCows (Graphics& g) { const bool on = base.cows != 0; text (g, "COWS", cowX, 28, on ? mint : pale, 18); const Rectangle<float> r (cowX + 40, 15, 30, 15); g.setColour (on ? teal.withAlpha (0.45f) : night); g.fillRoundedRectangle (r, 7.5f); g.setColour (on ? mint : Colour (0xff6a58c4)); g.drawRoundedRectangle (r, 7.5f, 1.3f); g.setColour (on ? mint : pale); g.fillEllipse (cowX + (on ? 57.5f : 42.5f), 17.5f, 10, 10); }
     bool clickCows (Point<float> p) { if (! cowBox().expanded (4).contains (p)) return false; if (setCows) setCows (base.cows == 0); message ("COWS", base.cows ? "ON" : "OFF"); return true; }
     std::function<void (bool)> setCows;
     static constexpr int cols = 4; static constexpr float rowH = 22, listX = 112; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return jmax (1, (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols)); }
@@ -133,7 +151,7 @@ public:
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
     void say (const String& a, const String& b) { screen->message (a, b); }
-    void setMapping (int slot); void assign (int target, bool add);
+    void setMapping (int slot); void assign (int target, bool add); void clearSlot (int slot);
     void setLook (int); void setCows (bool); void tag (Graphics&, const String&, float x, float y); int widthFor (bool open) const { return W + (open ? gap + MW : 0); }
     void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
@@ -146,7 +164,7 @@ public:
         Rectangle<int> getTooltipBounds (const String& t, Point<int> at, Rectangle<int> area) override { const auto l = layout (t, 300); const int w = (int) std::ceil (l.getWidth()) + 20, h = (int) std::ceil (l.getHeight()) + 11; return Rectangle<int> (at.x > area.getCentreX() ? at.x - w - 12 : at.x + 18, at.y > area.getCentreY() ? at.y - h - 8 : at.y + 18, w, h).constrainedWithin (area); }
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
-    TooltipWindow tooltips { this, 700 };
+    TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows; copycow::Hood hood; Component* badge = nullptr; Component& content();
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

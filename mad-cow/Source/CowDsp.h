@@ -29,9 +29,10 @@ struct Svf
 // Linkwitz-Riley 24 dB: low + high ergibt wieder das ganze Signal (nur Phase gedreht)
 struct Split
 {
-    Svf a, b, c;
-    void tick (double x, const Coef& q, double& low, double& high) { double l, h, t, u; a.tick (x, q, l, t, h); b.tick (l, q, low, t, u); c.tick (h, q, t, u, high); }
-    double allpass (double x, const Coef& q) { double l, h; tick (x, q, l, h); return l + h; }
+    // Beide Haelften zusammen sind ein Allpass, und den gibt schon das erste Filter her. Das spart ein Drittel, das Ergebnis ist dasselbe
+    Svf a, b;
+    void tick (double x, const Coef& q, double& low, double& high) { double l, h, t, u; a.tick (x, q, l, t, h); const double all = x - 2 * q.k * t; b.tick (l, q, low, t, u); high = all - low; }
+    double allpass (double x, const Coef& q) { double l, h, t; a.tick (x, q, l, t, h); return x - 2 * q.k * t; }
 };
 // Shelf 1. Ordnung fuer die Hoehen und genau sein Gegenstueck
 struct Shelf
@@ -80,6 +81,14 @@ struct QualityGate
         else if (wait > 0) wait -= n; else open = std::min (1.0, open + n / (0.012 * sr));
         return open;
     }
+};
+
+// Schlafen, wenn nichts zu tun ist: eine Sekunde Stille, dann sind alle Filter leer. Oder ON ist aus und fertig ausgeblendet
+struct Nap
+{
+    int still = 0; bool off = false; void reset() { still = 0; off = false; }
+    static bool silent (const float* l, const float* r, int n) { float m = 0; for (int i = 0; i < n; ++i) m = std::max (m, std::max (std::abs (l[i]), std::abs (r[i]))); return m < 1.0e-8f; }
+    bool rest (bool quiet, int n, double sr) { if (! quiet) { still = 0; return false; } if (still < (int) sr) { still += n; return false; } return true; }
 };
 
 // Zuletzt gehoertes Signal fuers Display

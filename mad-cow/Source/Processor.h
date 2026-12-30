@@ -26,8 +26,10 @@ public:
     int oldTargets() const override { return 16; }
     bool calmTarget (int t) const override { return t == kMad || t == kMix; }
     bool skipTarget (int t) const override { return t == kOut || t == kSub || (t < 12 && p.on[t % 6]->load() < 0.5f); }
-    void saveExtra (juce::ValueTree& s) const override { int v = 0; for (int i = 0; i < 6; ++i) v |= locked[i] ? 1 << i : 0; s.setProperty ("locks", v, nullptr); }
-    void loadExtra (const juce::ValueTree& s) override { const int v = s.getProperty ("locks", 0); for (int i = 0; i < 6; ++i) locked[i] = (v >> i & 1) != 0; }
+    int extraState() const override { int v = 0; for (int i = 0; i < 6; ++i) v |= locked[i] ? 1 << i : 0; return v; }   // die Schloesser
+    void setExtraState (int v) override { for (int i = 0; i < 6; ++i) locked[i] = (v >> i & 1) != 0; }
+    void saveExtra (juce::ValueTree& s) const override { s.setProperty ("locks", extraState(), nullptr); }
+    void loadExtra (const juce::ValueTree& s) override { setExtraState (s.getProperty ("locks", 0)); }
     juce::AudioProcessorEditor* createEditor() override;
     bool locked[6] {};
     mad::Engine engine;
