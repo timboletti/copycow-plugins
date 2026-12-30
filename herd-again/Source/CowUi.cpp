@@ -18,7 +18,7 @@ struct CowEditor::Knob : Component, TooltipClient, copycow::ArrowTarget
             const float b = jlimit (0.0f, 1.0f, v + shown), R = r * 0.98f; Path arc; arc.addCentredArc (mid.x, mid.y, R, R, 0, rad (jmin (v, b)), rad (jmax (v, b)), true); g.setColour (teal.withAlpha (0.9f)); g.strokePath (arc, PathStrokeType (3.2f, PathStrokeType::curved, PathStrokeType::rounded));
             const auto tip = mid.getPointOnCircumference (R, rad (b)); g.setColour (mint.withAlpha (0.3f)); g.fillEllipse (tip.x - 6, tip.y - 6, 12, 12); g.setColour (Colour (0xffe8fffa)); g.fillEllipse (tip.x - 3.2f, tip.y - 3.2f, 6.4f, 6.4f);
         }
-        Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); g.setColour (cream); g.fillPath (p, AffineTransform::rotation (rad (v)).translated (mid));
+        Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); p.applyTransform (AffineTransform::rotation (rad (v)).translated (mid)); if (arrowOn) { copycow::ArrowKeys::glowRing (g, mid, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (cream); g.fillPath (p); }
     }
     void mouseDown (const MouseEvent&) override { held = &param(); start = held->getValue(); held->beginChangeGesture(); tell(); }
     void mouseDrag (const MouseEvent& e) override { if (held) set (start + (float) -e.getDistanceFromDragStartY() / (e.mods.isShiftDown() ? 900.0f : 180.0f)); }
@@ -29,7 +29,6 @@ struct CowEditor::Knob : Component, TooltipClient, copycow::ArrowTarget
     void tell() { ed.say (spec().mapName, ed.knobText (index)); }
     void arrow (int d, bool fine) override { const float s = ed.knobStep (index); set (copycow::ArrowKeys::next (param(), d, fine && s < 0.02f, s)); }
     RangedAudioParameter* arrowParameter() override { return &param(); }
-    Rectangle<int> arrowArea() override { return getLocalBounds().toFloat().withSizeKeepingCentre (spec().r * 1.36f, spec().r * 1.36f).toNearestInt(); }   // eng am Rand, damit die Ecken keine Schrift beruehren
     CowEditor& ed; int index; RangedAudioParameter* held = nullptr; float start = 0, last = -1, shown = 0; bool modulated = false;
 };
 
@@ -78,7 +77,7 @@ struct CowEditor::Drawer : Component
                 g.setColour (teal.withAlpha (0.9f)); g.strokePath (arc, PathStrokeType (2.4f, PathStrokeType::curved, PathStrokeType::rounded)); const auto t = mid.getPointOnCircumference (radius * 0.92f, rad (b)); g.setColour (Colour (0xffe8fffa)); g.fillEllipse (t.x - 2.4f, t.y - 2.4f, 4.8f, 4.8f);
             }
             const float w = jmax (3.0f, radius * 0.12f); Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * radius, w, 0.35f * radius, w * 0.5f);
-            g.setColour (cream); g.fillPath (p, AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * param.getValue())).translated (getLocalBounds().toFloat().getCentre()));
+            const auto c = getLocalBounds().toFloat().getCentre(); p.applyTransform (AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * param.getValue())).translated (c)); if (arrowOn) { copycow::ArrowKeys::glowRing (g, c, radius); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (cream); g.fillPath (p); }
         }
         String getTooltip() override
         {
@@ -107,7 +106,7 @@ struct CowEditor::Drawer : Component
         {
             shown = value(); auto bar = [&g] (float x, float a, float b, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (x - r, a - r, 2 * r, b - a + 2 * r, r); }; const float x = (float) getWidth() * 0.5f, y = bottom - notch * (float) shown, end = bottom - 3 * notch;
             bar (x + 0.7f, end, bottom, 4.3f, Colours::white.withAlpha (0.35f)); bar (x, end, bottom, 4, Colour (0xff161518)); for (int i = 0; i < 4; ++i) { const float p = bottom - notch * (float) i; bar (x, p, p, 0.9f, Colour (0xff8a8890)); }
-            auto cap = [&g] (float cx, float cy, float w, float h, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (cx - w * 0.5f, cy - h * 0.5f, w, h, r); }; cap (x + 1, y + 1.5f, 15, 11, 4.5f, Colours::black.withAlpha (0.35f)); cap (x, y, 15, 10.5f, 4.5f, Colour (0xff0c0c0e)); cap (x, y - 0.5f, 13, 8, 3.5f, Colour (0xff4a4950)); cap (x, y + 0.7f, 12.5f, 6.5f, 3, Colour (0xff2b2a2f)); cap (x, y, 7.5f, 1.8f, 0.9f, cream);
+            auto cap = [&g] (float cx, float cy, float w, float h, float r, Colour c) { g.setColour (c); g.fillRoundedRectangle (cx - w * 0.5f, cy - h * 0.5f, w, h, r); }; cap (x + 1, y + 1.5f, 15, 11, 4.5f, Colours::black.withAlpha (0.35f)); cap (x, y, 15, 10.5f, 4.5f, Colour (0xff0c0c0e)); cap (x, y - 0.5f, 13, 8, 3.5f, Colour (0xff4a4950)); cap (x, y + 0.7f, 12.5f, 6.5f, 3, Colour (0xff2b2a2f)); if (arrowOn) { Path l; l.addRoundedRectangle (x - 3.75f, y - 0.9f, 7.5f, 1.8f, 0.9f); copycow::ArrowKeys::glow (g, l, 1.8f); } else cap (x, y, 7.5f, 1.8f, 0.9f, cream);
             g.setOpacity (1); g.setImageResamplingQuality (Graphics::highResamplingQuality); g.drawImage (drawer.numbers, roundToInt (x) - 16, 60, 32, 14, 0, 28 * shown, 64, 28);
         }
         void slide (float y) { set (roundToInt ((bottom - y) / notch)); }

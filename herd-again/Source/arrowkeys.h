@@ -1,12 +1,14 @@
-/*  COPYCOW Pfeiltasten, Fassung 1 (30.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Pfeiltasten, Fassung 2 (30.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     Regler anklicken, dann mit Pfeil hoch und runter einstellen, mit Shift feiner. Wie in Ableton.
-    Feine Ecken zeigen, welcher Regler gerade gemeint ist. Ein Klick daneben hebt die Auswahl auf.
+    Beim gewaehlten Regler leuchtet der Zeiger tuerkis, dazu ein feiner Ring im Regler. Ein Klick daneben hebt die Auswahl auf.
     Alle anderen Tasten gehen unveraendert an die DAW, auch Leertaste, links, rechts und Cmd+Z.
 
     Einbau:
       1. Jeder Regler erbt zusaetzlich von copycow::ArrowTarget und tut in arrow (richtung, fein) dasselbe wie beim Ziehen,
          also Wert setzen, neu zeichnen, Wert im Display zeigen. Meist reicht: set (ArrowKeys::next (param, richtung, fein));
+         In paint: ist arrowOn gesetzt, ArrowKeys::glowRing (g, mitte, radius) VOR und ArrowKeys::glow (g, zeiger) STATT des hellen Zeigers.
+         radius ist der Radius des ganzen Reglers, der Ring sitzt innen auf der Kante der Kappe. Schieber haben keinen Ring, nur der Strich leuchtet.
       2. Im Editor als Member, nach den Reglern:  copycow::ArrowKeys arrows;   am Ende des Konstruktors:  arrows.attach (*this);
     arrowParameter() liefert den Parameter, dann werden schnelle Tastendruecke zu einer einzigen Geste zusammengefasst.  */
 #pragma once
@@ -20,13 +22,13 @@ struct ArrowTarget
     virtual ~ArrowTarget() = default;
     virtual void arrow (int direction, bool fine) = 0;
     virtual juce::RangedAudioParameter* arrowParameter() { return nullptr; }
-    virtual juce::Rectangle<int> arrowArea() { return {}; }                 // im eigenen Component, leer heisst alles
+    bool arrowOn = false;                                                    // setzt ArrowKeys, paint richtet sich danach
 };
 
 class ArrowKeys : private juce::KeyListener, private juce::MouseListener, private juce::Timer
 {
 public:
-    ArrowKeys() { corners.setInterceptsMouseClicks (false, false); corners.setAccessible (false); }
+    ArrowKeys() = default;
     ~ArrowKeys() override { release(); if (editor != nullptr) { editor->removeKeyListener (this); editor->removeMouseListener (this); } }
 
     void attach (juce::Component& e) { editor = &e; e.setWantsKeyboardFocus (true); e.setMouseClickGrabsKeyboardFocus (false); e.addKeyListener (this); e.addMouseListener (this, true); }
@@ -41,12 +43,26 @@ public:
 
     void select (juce::Component* c)
     {
-        release(); chosen = c; corners.setVisible (false); if (c == nullptr) return;
-        auto* parent = c->getParentComponent(); auto* t = dynamic_cast<ArrowTarget*> (c); if (parent == nullptr || t == nullptr) { chosen = nullptr; return; }
-        auto r = t->arrowArea(); if (r.isEmpty()) r = c->getLocalBounds(); parent->addAndMakeVisible (corners); corners.setBounds (r.translated (c->getX(), c->getY()).expanded (3)); corners.toFront (false);
+        release(); if (auto* old = dynamic_cast<ArrowTarget*> (chosen.getComponent())) { old->arrowOn = false; chosen->repaint(); }
+        auto* t = dynamic_cast<ArrowTarget*> (c); chosen = t != nullptr ? c : nullptr; if (t == nullptr) return; t->arrowOn = true; c->repaint();
         if (editor != nullptr && editor->isShowing() && ! editor->hasKeyboardFocus (false)) editor->grabKeyboardFocus();
     }
     juce::Component* selected() const { return chosen; }
+
+    //==============================================================================
+    /** Leuchtender Zeiger oder Strich: die Form in Tuerkis mit weichem Schein. */
+    static void glow (juce::Graphics& g, const juce::Path& shape, float thickness)
+    {
+        for (int i = 14; i > 0; --i) { const float z = (float) i / 14; g.setColour (juce::Colour (0xff7dffe6).withAlpha (0.012f + 0.085f * (1 - z) * (1 - z))); g.strokePath (shape, juce::PathStrokeType (thickness * 3.4f * z, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); }
+        g.setColour (juce::Colour (0xffb4fff1)); g.fillPath (shape);
+    }
+    /** Feiner Leuchtring auf der Kante der Kappe. */
+    static void glowRing (juce::Graphics& g, juce::Point<float> c, float radius)
+    {
+        const auto r = radius * 0.735f, w = juce::jlimit (0.9f, 1.7f, radius * 0.034f); const auto b = juce::Rectangle<float> (2 * r, 2 * r).withCentre (c);
+        for (int i = 12; i > 0; --i) { const float z = (float) i / 12; g.setColour (juce::Colour (0xff7dffe6).withAlpha (0.012f + 0.075f * (1 - z) * (1 - z))); g.drawEllipse (b, w + radius * 0.24f * z); }
+        g.setColour (juce::Colour (0xffcdfff6)); g.drawEllipse (b, w);
+    }
     bool keyPressed (const juce::KeyPress& k, juce::Component*) override
     {
         const int d = k.isKeyCode (juce::KeyPress::upKey) ? 1 : k.isKeyCode (juce::KeyPress::downKey) ? -1 : 0; auto* t = dynamic_cast<ArrowTarget*> (chosen.getComponent());
@@ -66,15 +82,6 @@ private:
     void timerCallback() override { release(); }
     void release() { stopTimer(); if (open != nullptr) { auto* p = open; open = nullptr; p->endChangeGesture(); } }
 
-    struct Corners : juce::Component
-    {
-        void paint (juce::Graphics& g) override
-        {
-            const auto b = getLocalBounds().toFloat().reduced (1.5f); const auto s = juce::jlimit (4.0f, 9.0f, juce::jmin (b.getWidth(), b.getHeight()) * 0.16f); juce::Path p;
-            for (int i = 0; i < 4; ++i) { const float x = i & 1 ? b.getRight() : b.getX(), y = i & 2 ? b.getBottom() : b.getY(), dx = i & 1 ? -s : s, dy = i & 2 ? -s : s; p.startNewSubPath (x + dx, y); p.lineTo (x, y); p.lineTo (x, y + dy); }
-            g.setColour (juce::Colours::black.withAlpha (0.55f)); g.strokePath (p, juce::PathStrokeType (3)); g.setColour (juce::Colour (0xff7dffe6)); g.strokePath (p, juce::PathStrokeType (1.4f));
-        }
-    } corners;
     juce::Component::SafePointer<juce::Component> editor, chosen; juce::RangedAudioParameter* open = nullptr;
 };
 }
