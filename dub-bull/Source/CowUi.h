@@ -129,7 +129,7 @@ public:
     void tag (Graphics&, const String&, float x, float y);   // schwarzes Schild auf einer Platte
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
     void say (const String& a, const String& b) { screen->message (a, b); }
-    void setMapping (int slot); void assign (int target, bool add);
+    void setMapping (int slot); void assign (int target, bool add); void clearSlot (int slot);
     void setLook (int); void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;

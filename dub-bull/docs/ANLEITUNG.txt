@@ -51,7 +51,8 @@ MIX und LEVEL bleiben beim Wechseln der Presets stehen.
 MILK-SHAKE
 MOD unten rechts klappt die Schublade auf: acht Modulatoren, die Regler fuer dich bewegen.
 MAP anklicken, dann den Regler, der sich bewegen soll, und DEPTH aufdrehen.
-GRID zeigt alle Ziele in einer Tabelle, auch LENGTH. Ein gemalter Hit gewinnt immer.
+Weiss ist, was der Modulator schon bewegt, noch ein Klick laesst es los. Das X neben MAP
+leert nur diesen einen. GRID zeigt alle Ziele in einer Tabelle, auch LENGTH. Ein gemalter Hit gewinnt immer.
 
 IM DISPLAY
 Quer ziehen dreht HORNS, hoch und runter TIME, beides zugleich geht auch.
