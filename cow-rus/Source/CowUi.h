@@ -69,10 +69,15 @@ struct Screen : Component, TooltipClient
         g.setColour (dark); g.fillRect (3.0f, 3.0f, w - 6, (float) h - 6); if (browser) paintBrowser (g); else paintMain (g);
         g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.3f)); for (int y = 3; y < h - 3; y += 3) g.fillRect (3.0f, (float) y, w - 6, 1.0f);
     }
-    void header (Graphics& g, float right, const String& idle, Colour c)
+    void header (Graphics& g)
     {
         const String n = base.presetName + (base.dirty ? "*" : ""); text (g, "<", 10, 27, mint, 26); text (g, ">", 32, 27, mint, 26); text (g, n, 54, 27, yellow, 24); nameEnd = 54 + widthOf (pixel (24), n);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
-        if (Time::getMillisecondCounter() < msgUntil) { text (g, msgB, right, 27, mint, 24, 2); text (g, msgA, right - 10 - widthOf (pixel (24), msgB), 27, rose, 24, 2); } else text (g, idle, right, 27, c, 20, 2);
+}
+    // Was man gerade dreht, rechtsbuendig in einem eigenen Feld: oben der Name, darunter der Wert. Sonst der Zustand in einer Zeile
+    void readout (Graphics& g, float right, float room, const String& idle, Colour c)
+    {
+        auto line = [&] (const String& t, float y, float size, Colour k) { const float need = widthOf (pixel (size), t); text (g, t, right, y, k, need > room ? size * room / need : size, 2); };
+        if (Time::getMillisecondCounter() < msgUntil) { line (msgA, 21, 19, rose); line (msgB, 40, 22, mint); } else line (idle, 29, 20, c);
     }
     // QUALITY unten im Display: WHOLE ist hq aus, CREAM ist hq an. Der Parameter heisst weiter hq, damit alte Projekte stimmen
     static Rectangle<float> hqBox() { return { 418, 225, 106, 21 }; }

@@ -58,7 +58,7 @@ COWS      aus zeigt statt der Kuh einen Faecher: unten Bass, oben Hoehen, so bre
 SAFE      macht schmaler, bevor es in Mono duenn wird. Gelb heisst, es greift gerade ein
 QUALITY   WHOLE ist der normale Klang, CREAM der feinste, braucht etwas mehr Rechenleistung.
           Anklicken schaltet um
-Die zwei gebogenen Pfeile oben rechts machen die letzte Aenderung rueckgaengig oder wieder gueltig,
+Die zwei gebogenen Pfeile am Ende der Preset-Zeile machen die letzte Aenderung rueckgaengig oder wieder gueltig,
 bis zu 100 Schritte.
 IN MONO   wie gut der Klang Mono uebersteht
 L R       Pegel am Ausgang
