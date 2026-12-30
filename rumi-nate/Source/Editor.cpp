@@ -241,8 +241,8 @@ struct RumiEditor::Xray : Screen
     {
         header (g, 0, {}); if (turnOver >= 0) text (g, turnOver ? "REDO" : "UNDO", turnBox (0).getX() - 18, 28, (turnOver ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24, 2);
         // Unten in der Mitte: was man gerade dreht, sonst der Magen (Tim, 30.12.2026)
-        const float cx = SW * 0.5f; if (Time::getMillisecondCounter() < msgUntil) { const auto f = pixel (22); const float w = widthOf (f, msgA), all = w + 10 + widthOf (f, msgB); text (g, msgA, cx - all / 2, 282, rose, 22); text (g, msgB, cx - all / 2 + w + 10, 282, mint, 22); }
-        else text (g, String (kRoomNames[live.room]) + ", " + kRoomKinds[live.room], cx, 282, pale, 20, 1);
+        const bool told = Time::getMillisecondCounter() < msgUntil; const String a0 = told ? msgA : String (kRoomNames[live.room]), b0 = told ? msgB : String (kRoomKinds[live.room]); const auto f = pixel (20); const float w = widthOf (f, a0), x0 = SW * 0.5f - (w + 9 + widthOf (f, b0)) / 2;
+        text (g, a0, x0, 282, told ? rose : Colour (0xffd63a7a), 20); text (g, b0, x0 + w + 9, 282, told ? mint : pale, 20);
         for (int i = 0; i < 2; ++i)
         {
             const auto r = turnBox (i); const bool can = i ? proc.history.canRedo() : proc.history.canUndo(), hot = turnOver == i && can; const auto t = AffineTransform::scale (i ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
