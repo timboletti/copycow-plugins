@@ -145,7 +145,7 @@ void writeSnapshot (juce::AudioProcessorEditor& e, const juce::StringArray& args
     auto press = [&] (const juce::String& n) { for (auto* c : e.getChildComponent (0)->getChildren()) if (c->getName() == n) dynamic_cast<juce::Button*> (c)->onClick(); };
     if (args.contains ("--cuts")) for (auto* c : e.getChildComponent (0)->getChildren()) for (auto* k : c->getChildren()) if (k->getName() == "View") dynamic_cast<juce::Button*> (k)->onClick();
     if (args.contains ("--still")) for (auto* c : e.getChildComponent (0)->getChildren()) for (auto* k : c->getChildren()) if (k->getName() == "Anim") dynamic_cast<juce::Button*> (k)->onClick();
-    if (args.contains ("--key")) { std::vector<copycow::ArrowTarget*> dials; collect (e, dials); dials[0]->arrowOn = true; }
+    if (args.contains ("--key")) { std::vector<juce::Slider*> dials; collect (e, dials); dynamic_cast<copycow::ArrowTarget*> (dials[0])->arrowOn = true; }
     std::vector<copycow::Hood*> boards; collect (e, boards);
     if (args.contains ("--board")) { boards[0]->open(); boards[0]->setMode (1); boards[0]->setNoise (0.4f); }
     if (args.contains ("--full")) press ("Larger");       // 100 % statt 90 %
