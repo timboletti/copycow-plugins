@@ -1,8 +1,8 @@
-COPYCOW DEJA-MOO 1.4.0
+COPYCOW DEJA-MOO 1.5.0
 Heard this bull before
 
 INSTALLIEREN
-"CC DEJA-MOO 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC DEJA-MOO 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 DEJA-MOO steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
@@ -68,13 +68,26 @@ Name im Display anklicken: Presets in neun Gruppen.
 
 MILK-SHAKE, DIE MODULATION
 MOD unten rechts klappt die Schublade rechts auf. MAP anklicken, dann einen Regler.
-Mit Shift kommen weitere Ziele dazu. Auch RATE und DEPTH in der Schublade sind Ziele.
+Mit Shift kommen weitere Ziele dazu.
+Was schon zugewiesen ist, leuchtet weiss, ein Klick darauf laesst es wieder los. Das X neben MAP
+leert nur diesen Modulator, CLEAR unten alle acht. Auch RATE und DEPTH in der Schublade sind Ziele.
 HIT und DICE reagieren auf jeden Anschlag im Eingang, FOLLOW auf die Lautstaerke.
 Ein Klick auf die Zeit oeffnet die Liste der Notenwerte.
 Der Schieber neben DEPTH verstaerkt bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner.
+Die zwei gebogenen Pfeile oben rechts im Display machen die letzte Aenderung rueckgaengig oder
+wieder gueltig, bis zu 100 Schritte. Auch Presets, RANDOM und die Murmeln.
 Die Ecke unten rechts zieht das Fenster gross und klein.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf. Das Leiern hoert man in den Echos
+NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
 
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <vector>
 #include "CowDsp.h"
+#include "hoodsound.h"
 
 namespace deja {
 
@@ -20,7 +21,7 @@ constexpr int kScales = 4; inline const char* const kScaleNames[kScales] = { "MI
 enum Kind { Free, Scale, Chord, Octaves }; enum Zone { New, Same, Shuffle };
 constexpr int kMarbles = 16, kEchoes = 14; constexpr double kFarthest = 16;   // Sekunden bis zum letzten Echo
 
-struct Settings { std::array<float, kKnobs> v { 0.5f, 0.5f, 0.375f, 0.5f, 4.0f / 15, 0, 0.5f, 0.45f, 0, 0.8f, 0.5f, 0, 0, 0 }; int scale = 2; bool sync = true, on = true, keepTones = false, keepBeat = false; };
+struct Settings { std::array<float, kKnobs> v { 0.5f, 0.5f, 0.375f, 0.5f, 4.0f / 15, 0, 0.5f, 0.45f, 0, 0.8f, 0.5f, 0, 0, 0 }; int scale = 2; bool sync = true, on = true, keepTones = false, keepBeat = false; int hood = 0; float noise = 0; };   // hood, noise: Platine unter der Plakette
 // Tonhoehe, Zeit, Ort, Lautstaerke, je 0 bis 1. q: ab welcher Stellung von HOLES sie faellt, e und f: ab wo und in wie viele Stuecke RATTLE sie zerspringen laesst.
 // hole: von Hand gesetzt, -1 = HOLES entscheidet, 0 = nie ein Loch, 1 = immer
 struct Marble { float a = 0.5f, b = 0.5f, c = 0.5f, d = 0.5f, q = 1, e = 1, f = 0, hole = -1; };
@@ -71,6 +72,18 @@ private:
     }
 };
 
+// Sanfter Tiefschnitt hinter der Platine, 25 Hz mit 12 dB je Oktave. Laeuft nur mit, wenn sie etwas tut, und blendet weich ein. Vorlage: HAY-HAT
+struct LowCut
+{
+    double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (cow::pi * 25 / sr); fade = (float) (1 / (0.03 * sr)); }
+    void run (float* l, float* r, int n, bool on)
+    {
+        if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+        constexpr double damp = 1.4142136; float* x[2] = { l, r };
+        for (int j = 0; j < n; ++j) { mix = on ? std::min (1.0f, mix + fade) : std::max (0.0f, mix - fade); for (int c = 0; c < 2; ++c) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; } }
+    }
+};
+
 class Engine
 {
 public:
@@ -78,6 +91,7 @@ public:
     // Fuers Bild: jeder Anschlag mit allen Echos, die er bekommen hat
     struct Shown { std::atomic<float> t { 0 }, g { 0 }, s { 0 }, p { 0 }; std::atomic<int> k { 0 }, part { 0 }, parts { 1 }; std::atomic<bool> hole { false }; };
     struct Hit { std::atomic<int64_t> at { 0 }; std::atomic<float> size { 0 }; std::atomic<int> count { 0 }; std::array<Shown, kShown> echo; };
+    copycow::HoodSound hood; LowCut low;
     std::array<Hit, kHits> hits; std::atomic<int> numHits { 0 }; std::atomic<int64_t> now { 0 }; std::atomic<float> wetLevel { 0 }, inLevel { 0 }; double rate() const { return sr; }
 
     // Der Ring gehoert dem Klang, das Fenster darf jederzeit lesen und einzelne Murmeln tauschen
@@ -87,11 +101,12 @@ public:
     static Marble fresh (const Settings& s, const Marble& old, Marble m) { if (old.hole > 0.5f) m.hole = 1; if (s.keepTones) m = blend (old, m); if (s.keepBeat) m = blend (m, old); return m; }
     Ring getRing() const { Ring r; for (int k = 0; k < kMarbles; ++k) r[(size_t) k] = marble (k); return r; }
     void setRing (const Ring& r) { home = r; for (int k = 0; k < kMarbles; ++k) setMarble (k, r[(size_t) k]); restart.store (true); }
+    Ring getHome() const { return home; } void putHome (const Ring& r) { home = r; for (int k = 0; k < kMarbles; ++k) setMarble (k, r[(size_t) k]); }   // fuer UNDO: ohne von vorn anzufangen
     void keep() { home = getRing(); }        // das gerade gehoerte Muster wird das gespeicherte
 
     void prepare (double sampleRate)
     {
-        sr = sampleRate; N = 1; while (N < (int) ((kFarthest + 5) * sr)) N *= 2; M = N - 1; mid.assign ((size_t) (N + pad), 0); side = mid; w = 0; now.store (0); sinc = &Sinc::get(); for (auto& v : voices) v.on = false; for (auto& t : takes) t = {}; take = 0; dice.s = 0x5eed1234u; next = 0; lastPitch = 0; wasPlaying = false;
+        sr = sampleRate; N = 1; while (N < (int) ((kFarthest + 5) * sr)) N *= 2; M = N - 1; mid.assign ((size_t) (N + pad), 0); side = mid; loud.assign ((size_t) (N / block), 0); wide = loud; hood.prepare (sr); low.prepare (sr); w = 0; now.store (0); sinc = &Sinc::get(); for (auto& v : voices) v.on = false; for (auto& t : takes) t = {}; take = 0; dice.s = 0x5eed1234u; next = 0; lastPitch = 0; wasPlaying = false;
         for (int k = 0; k < kMarbles; ++k) setMarble (k, home[(size_t) k]); fast = slow = peak = 0; since = 1.0e9; mix = 0; first = true; squeeze = 1; crushLeft = 0; held = {}; tone = 0;
     }
 
@@ -99,12 +114,14 @@ public:
     void process (float* L, float* R, int n, const Settings& s, double bpm, bool playing)
     {
         if (playing && ! wasPlaying) next = 0; wasPlaying = playing; if (restart.exchange (false)) next = 0; const int64_t w0 = w; float top = 0; for (int j = 0; j < n; ++j) top = std::max ({ top, std::abs (L[j]), std::abs (R[j]) }); inLevel.store (top, std::memory_order_relaxed);
-        for (int j = 0; j < n; ++j) { const size_t i = (size_t) ((w0 + j) & M); mid[i] = (L[j] + R[j]) * 0.5f; side[i] = (L[j] - R[j]) * 0.5f; if (i < (size_t) pad) { mid[(size_t) N + i] = mid[i]; side[(size_t) N + i] = side[i]; } }
-        listen (L, R, n, s, bpm); std::array<float, 32> wl {}, wr {}; for (auto& v : voices) if (v.on) play (v, n, w0, wl.data(), wr.data()); finish (L, R, n, s, wl.data(), wr.data()); w += n; now.store (w, std::memory_order_relaxed);
+        for (int j = 0; j < n; ++j) { const size_t i = (size_t) ((w0 + j) & M); mid[i] = (L[j] + R[j]) * 0.5f; side[i] = (L[j] - R[j]) * 0.5f; const size_t b = i / block; if (i % block == 0) loud[b] = wide[b] = 0; loud[b] = std::max ({ loud[b], std::abs (mid[i]), std::abs (side[i]) }); wide[b] = std::max (wide[b], std::abs (side[i])); if (i < (size_t) pad) { mid[(size_t) N + i] = mid[i]; side[(size_t) N + i] = side[i]; } }
+        listen (L, R, n, s, bpm); std::array<float, 32> wl {}, wr {}; for (auto& v : voices) if (v.on) play (v, n, w0, wl.data(), wr.data());
+        hood.begin (s.on ? s.hood : 0, s.on ? s.noise : 0.0f, n); hood.wobble (wl.data(), wr.data(), n); finish (L, R, n, s, wl.data(), wr.data()); hood.finish (L, R, n); low.run (L, R, n, hood.active());   // es leiern nur die Echos
+        w += n; now.store (w, std::memory_order_relaxed);
     }
 
 private:
-    static constexpr int pad = 64;
+    static constexpr int pad = 64, block = 64;
     struct Take { int64_t at = 0, start = 0; double end = 0, fadeIn = 1, fadeOut = 1; };                                                  // eine Aufnahme: vom Anschlag bis zum naechsten
     struct Voice { bool on = false; int take = 0; int64_t at = 0; double p = 0, r = 1, from = 1, glide = 0, age = 0; float gl = 0, gr = 0, gs = 0; };
 
@@ -147,11 +164,13 @@ private:
     void play (Voice& v, int n, int64_t w0, float* l, float* r)
     {
         if (v.at >= w0 + n) return; const auto& q = takes[(size_t) v.take]; const int set = Sinc::pick (std::max (v.r, v.from)); const double longest = 2.8 * sr;
+        // Was liegt dort auf dem Band? Stille wird nicht gerechnet, die Seite nur, wenn es eine gibt
+        float most = 0, sides = 0; { const int64_t a = ((int64_t) std::floor (v.p) - Sinc::half) & M; const int len = (int) (std::max (v.r, v.from) * n) + Sinc::taps + 2; for (int64_t b = a / block; b <= (a + len) / block; ++b) { const size_t i = (size_t) (b & (N / block - 1)); most = std::max (most, loud[i]); sides = std::max (sides, wide[i]); } } const bool quiet = most < 1.0e-7f, mono = sides == 0;
         for (int j = (int) std::max<int64_t> (0, v.at - w0); j < n; ++j)
         {
             const double x = std::min ({ 1.0, v.age / q.fadeIn, (q.end - v.p) / q.fadeOut, ((double) (w0 + j) - 26 - v.p) / (0.01 * sr), (longest - v.age) / (0.5 * sr) }); if (x <= 0 && v.age > 0) { v.on = false; return; }
-            const float a = (float) (x >= 1 ? 1.0 : x * x * (3 - 2 * x)); const int64_t i = (int64_t) std::floor (v.p); alignas (32) float c[Sinc::taps]; float m, d; const double part = v.p - (double) i; const size_t at = (size_t) ((i - (Sinc::half - 1)) & M);
-            if (part < 1.0e-7 && set == 0) { m = mid[(size_t) (i & M)]; d = side[(size_t) (i & M)]; } else { sinc->row (set, part, c); m = Sinc::dot (mid.data() + at, c); d = Sinc::dot (side.data() + at, c); }
+            const float a = (float) (x >= 1 ? 1.0 : x * x * (3 - 2 * x)); const int64_t i = (int64_t) std::floor (v.p); alignas (32) float c[Sinc::taps]; float m = 0, d = 0; const double part = v.p - (double) i; const size_t at = (size_t) ((i - (Sinc::half - 1)) & M);
+            if (quiet) {} else if (part < 1.0e-7 && set == 0) { m = mid[(size_t) (i & M)]; d = side[(size_t) (i & M)]; } else { sinc->row (set, part, c); m = Sinc::dot (mid.data() + at, c); if (! mono) d = Sinc::dot (side.data() + at, c); }
             l[j] += (m * v.gl + d * v.gs) * a; r[j] += (m * v.gr - d * v.gs) * a; v.p += v.glide > 1 && v.age < v.glide ? v.from + (v.r - v.from) * v.age / v.glide : v.r; ++v.age;
         }
     }
@@ -173,7 +192,7 @@ private:
         wetLevel.store (s.on ? top : 0, std::memory_order_relaxed);
     }
 
-    double sr = 48000; int N = 1, M = 0; int64_t w = 0; std::vector<float> mid, side; const Sinc* sinc = nullptr; std::array<Take, 256> takes; std::array<Voice, kVoices> voices; int take = 0, next = 0;
+    double sr = 48000; int N = 1, M = 0; int64_t w = 0; std::vector<float> mid, side, loud, wide; const Sinc* sinc = nullptr; std::array<Take, 256> takes; std::array<Voice, kVoices> voices; int take = 0, next = 0;
     std::array<std::array<std::atomic<float>, 8>, kMarbles> ring {}; Ring home; std::atomic<bool> restart { false }; Dice dice; float lastPitch = 0; double fast = 0, slow = 0, peak = 0, since = 0; bool wasPlaying = false, first = true;
     float mix = 0, tone = 0, squeeze = 1, crushLeft = 0; std::array<float, 2> held {};
 };

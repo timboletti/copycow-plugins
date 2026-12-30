@@ -64,31 +64,26 @@ VST3="$BUILD/mac/DEJAMOO_artefacts/Release/VST3/$NAME.vst3"
 AU="$BUILD/mac/DEJAMOO_artefacts/Release/AU/$NAME.component"
 for P in "$VST3" "$AU"; do
   xattr -cr "$P"; codesign --force --deep --sign - "$P"; codesign --verify --deep --strict "$P"
-  lipo "$P/Contents/MacOS/$NAME" -verify_arch arm64 x86_64   # Apple Silicon und Intel
+  lipo "$P/Contents/MacOS/$NAME" -verify_arch arm64 x86_64
 done
 
-echo "== Apples AU-Pruefung (auval) =="
-# macOS prueft nur, was in einem Plug-in-Ordner liegt. Die Kopie liegt dort nur fuer die Dauer der Pruefung.
-# Ohne bestandene Pruefung entsteht kein Installer.
+echo "== Apples AU-Pruefung, ohne sie gibt es keinen Installer =="
+# auval findet nur angemeldete AUs. Die Kopie im Benutzerordner ist nur fuer diese Pruefung da und kommt immer wieder weg
 PROBE="$HOME/Library/Audio/Plug-Ins/Components/$NAME.component"
-trap 'rm -rf "$PROBE"' EXIT
-trap 'exit 1' INT TERM HUP
+probe_weg() { rm -rf "$PROBE"; killall -9 AudioComponentRegistrar 2>/dev/null || true; }
+trap probe_weg EXIT
 mkdir -p "$(dirname "$PROBE")"; rm -rf "$PROBE"; ditto "$AU" "$PROBE"
-BESTANDEN=0
-for V in 1 2 3 4; do   # kurz nach dem Kopieren kennt macOS die AU manchmal noch nicht
-  killall -9 AudioComponentRegistrar 2>/dev/null || true; sleep 4
-  if auval -v aufx Deja Cpcw > "$BUILD/auval.txt" 2>&1; then BESTANDEN=1; break; fi
-  grep -qi "didn't find the component" "$BUILD/auval.txt" || break
-done
-if [ $BESTANDEN = 0 ] || ! grep -q "AU VALIDATION SUCCEEDED" "$BUILD/auval.txt"; then
-  grep -n -i -B3 "error\|fail" "$BUILD/auval.txt" | head -60 || true; tail -40 "$BUILD/auval.txt"
-  echo "auval NICHT bestanden, es entsteht kein Installer."; exit 1
-fi
-if grep -q "Component Version:" "$BUILD/auval.txt" && ! grep "Component Version:" "$BUILD/auval.txt" | grep -qF "$VERSION"; then
-  grep "Component Version:" "$BUILD/auval.txt"; echo "auval hat eine andere Version geprueft als $VERSION."; exit 1
-fi
-echo "auval bestanden"
-rm -rf "$PROBE"; killall -9 AudioComponentRegistrar 2>/dev/null || true
+killall -9 AudioComponentRegistrar 2>/dev/null || true
+for I in 1 2 3 4 5 6 7 8 9 10; do sleep 2; auval -a 2>/dev/null | grep "aufx Deja Cpcw" >/dev/null && break; done
+pruefe() { # Name, Aufruf davor
+  local F="$BUILD/auval-$1.txt"; shift
+  "$@" auval -v aufx Deja Cpcw > "$F" 2>&1 || { cat "$F"; echo "auval NICHT bestanden ($F)"; return 1; }
+  local HEX; HEX=$(echo "$VERSION" | awk -F. '{ printf "0x%x", $1 * 65536 + $2 * 256 + $3 }')
+  grep -iqE "Component Version: *($VERSION|$HEX)|$HEX" "$F" || { cat "$F"; echo "auval hat eine andere Version geprueft als $VERSION"; return 1; }
+}
+pruefe "$(uname -m)" env; echo "auval bestanden ($(uname -m))"
+if [ "$(uname -m)" = arm64 ] && arch -x86_64 /usr/bin/true 2>/dev/null; then pruefe x86_64 arch -x86_64; echo "auval bestanden (x86_64, ueber Rosetta)"; else echo "auval fuer Intel nicht geprueft, Rosetta fehlt"; fi
+probe_weg; trap - EXIT
 rm -rf "$DIST"; mkdir -p "$DIST"
 STAGE=$(mktemp -d)
 mkdir -p "$STAGE/pkg/Library/Audio/Plug-Ins/VST3" "$STAGE/pkg/Library/Audio/Plug-Ins/Components" "$STAGE/zip"
@@ -97,15 +92,23 @@ ditto "$AU" "$STAGE/pkg/Library/Audio/Plug-Ins/Components/$NAME.component"
 # Ohne diese Datei wuerde der Installer eine vorhandene Kopie an anderer Stelle ueberschreiben
 pkgbuild --analyze --root "$STAGE/pkg" "$STAGE/components.plist" >/dev/null
 for I in 0 1; do plutil -replace $I.BundleIsRelocatable -bool NO "$STAGE/components.plist"; done
-mkdir -p "$STAGE/scripts"   # Kopie im Benutzerordner weg, sonst taucht das Plugin doppelt auf (Regel in der README)
+mkdir -p "$STAGE/scripts"
+cat > "$STAGE/scripts/preinstall" <<'S'
+#!/bin/sh
+P="${3%/}/Library/Audio/Plug-Ins"
+rm -rf "$P/VST3/CC DEJA-MOO.vst3" "$P/Components/CC DEJA-MOO.component"
+exit 0
+S
+# Kopie im Benutzerordner weg, sonst taucht das Plugin doppelt auf (Regel in der README)
 cat > "$STAGE/scripts/postinstall" <<'S'
 #!/bin/sh
 U="$(stat -f %Su /dev/console 2>/dev/null)"
 H="$(dscl . -read "/Users/$U" NFSHomeDirectory 2>/dev/null | sed 's/^NFSHomeDirectory: //')"
 [ -n "$H" ] && [ -d "$H/Library/Audio/Plug-Ins" ] && rm -rf "$H/Library/Audio/Plug-Ins/VST3/CC DEJA-MOO.vst3" "$H/Library/Audio/Plug-Ins/Components/CC DEJA-MOO.component"
+killall -9 AudioComponentRegistrar 2>/dev/null
 exit 0
 S
-chmod 755 "$STAGE/scripts/postinstall"
+chmod 755 "$STAGE/scripts/preinstall" "$STAGE/scripts/postinstall"
 pkgbuild --root "$STAGE/pkg" --scripts "$STAGE/scripts" --component-plist "$STAGE/components.plist" --identifier com.copycow.dejamoo.pkg --version "$VERSION" --install-location / "$DIST/CC DEJA-MOO $VERSION Installer.pkg"
 ditto "$VST3" "$STAGE/zip/$NAME.vst3"; ditto "$AU" "$STAGE/zip/$NAME.component"; cp docs/ANLEITUNG.txt "$STAGE/zip/"
 ditto -c -k --norsrc "$STAGE/zip" "$DIST/CC DEJA-MOO $VERSION macOS.zip"
@@ -114,10 +117,9 @@ rm -rf "$STAGE"
 if [ $INSTALL = 1 ]; then
   echo "== Installieren fuer diesen Benutzer =="
   P="$HOME/Library/Audio/Plug-Ins"; mkdir -p "$P/VST3" "$P/Components"
-  trap - EXIT
   rm -rf "$P/VST3/$NAME.vst3" "$P/Components/$NAME.component"
   ditto "$VST3" "$P/VST3/$NAME.vst3"; ditto "$AU" "$P/Components/$NAME.component"
   killall -9 AudioComponentRegistrar 2>/dev/null || true
 fi
 echo; echo "FERTIG. Dateien zum Weitergeben: $DIST"
-[ $INSTALL = 1 ] && echo "In Ableton: Einstellungen > Plug-Ins > neu scannen." || true
+[ $INSTALL = 1 ] && echo "In Ableton: Einstellungen > Plug-Ins > neu scannen. Logic und GarageBand finden die AU beim naechsten Start." || true

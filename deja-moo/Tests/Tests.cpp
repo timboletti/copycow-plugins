@@ -1,4 +1,5 @@
 #include "CowTests.h"
+#include "HoodTests.h"
 #include <juce_dsp/juce_dsp.h>
 using namespace deja; using DP = DejaProcessor;
 
@@ -12,6 +13,11 @@ static Spectrum spectrum (const Sound& a, double sr, double from, int order) { c
 int main (int argc, char** argv)
 {
     std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; DejaProcessor p; Host h; h.bpm = 120; const double sr = 48000; auto P = [&] (const char* id, float v) { p.setParam (id, v); };
+    if (argc > 2)   // Rechenzeit fuers Bild, in Retina-Aufloesung, stehend und mit laufendem Ton
+    {
+        for (int kind = 0; kind < 4; ++kind) { p.cows = kind < 3 ? 1 : 0; p.loadPreset (kind == 2 ? p.bankStart (5) : kind == 1 ? p.bankStart (8) : 0); std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& he = static_cast<DejaEditor&> (*e); Image im (Image::ARGB, 1944, 540, true); double t = 0; const int n = 150; for (int k = 0; k < n; ++k) { Thread::sleep (12); const double a = Time::getMillisecondCounterHiRes(); he.tickStage(); { Graphics g (im); g.addTransform (AffineTransform::scale (2)); he.screen->paint (g); } t += Time::getMillisecondCounterHiRes() - a; } std::cout << "Bild " << kind << ": " << t / n << " ms\n"; }
+        return 0;
+    }
     auto plain = [&] { p.loadPreset (0); P ("time", 0.5f); P ("spread", 0); P ("notes", 0.375f); P ("glide", 0); P ("dejaMoo", 0.5f); P ("length", 3.0f / 15); P ("jitter", 0); P ("bias", 0.5f); P ("repeats", 5.0f / 13); P ("tone", 0); P ("wide", 1); P ("mix", 1); P ("scale", 0); P ("rattle", 0); P ("holes", 0); P ("keepTones", 0); P ("keepBeat", 0); };   // 1/8 bei 120: 250 ms, 4 Murmeln, 6 Echos
     auto ring = [&] (std::vector<Marble> m) { Ring r; for (size_t k = 0; k < kMarbles; ++k) r[k] = m[k % m.size()]; p.engine.setRing (r); };
     auto go = [&] (const Sound& x, std::function<void (int)> f = {}, int block = 128) { return run (p, h, x, sr, block, true, std::move (f)); }; auto when = [sr] (double t) { return (int) (t * sr / 128); };
@@ -80,12 +86,13 @@ int main (int argc, char** argv)
             std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); auto& he = static_cast<DejaEditor&> (*e); auto* s = he.screen.get(); he.setMapping (6); he.assign (Spread, false); auto q = p.modSettings().slot[6]; CHECK (q.target == Spread && q.depth > 0.3f && he.mapping < 0 && p.modOn (6), "MAP weist SPREAD zu"); p.clearMods(); p.loadPreset (p.bankStart (2));
             const float before = p.value ("dejaMoo"); he.keepIt(); CHECK (zoneOf (p.settings()) == Same, "KEEP IT haelt fest"); he.keepIt(); CHECK (std::abs (p.value ("dejaMoo") - before) < 0.001f, "KEEP IT laesst wieder los");
 p.loadPreset (0); he.tickStage(); he.setZone (Shuffle); CHECK (p.value ("dejaMoo") == 1, "SHUFFLE an der Lampe"); auto at_ = [&] (int k) { return he.monitorAt (k, true).getCentre(); }; auto num = [&] (int k) { return he.monitorAt (k, false).getBottomLeft() + Point<float> (60, -8); }; auto a = p.engine.getRing(); click (s, at_ (1), at_ (1)); auto b = p.engine.getRing(); CHECK (a[1].a != b[1].a && a[0].a == b[0].a && a[2].a == b[2].a, "Klick wuerfelt nur diese Murmel");
-            { const float was = pitchOf (p.settings(), p.engine.marble (2)); click (s, at_ (2), at_ (2).translated (0, was > 0 ? 30.0f : -30.0f)); const float is = pitchOf (p.settings(), p.engine.marble (2)); CHECK (was > 0 ? is < was - 3 : is > was + 3, "Ziehen stimmt die Murmel (" << was << " nach " << is << ")"); P ("jitter", 0.5f); he.tickStage(); const float bt = p.engine.marble (3).b; click (s, at_ (3), at_ (3).translated (bt > 0.5f ? -40.0f : 40.0f, 0)); CHECK (std::abs (p.engine.marble (3).b - bt) > 0.1f, "Seitlich ziehen verschiebt sie"); }
+            { const float was = pitchOf (p.settings(), p.engine.marble (2)); click (s, at_ (2), at_ (2).translated (0, was > 0 ? 30.0f : -30.0f), true); const float is = pitchOf (p.settings(), p.engine.marble (2)); CHECK ((was > 0 ? is < was - 3 : is > was + 3) && p.engine.marble (2).b == b[2].b, "Ziehen stimmt die Murmel (" << was << " nach " << is << ")"); P ("jitter", 0.5f); he.tickStage(); const float bt = p.engine.marble (3).b; click (s, at_ (3), at_ (3).translated (bt > 0.5f ? -40.0f : 40.0f, 0), true); CHECK (std::abs (p.engine.marble (3).b - bt) > 0.1f, "Seitlich ziehen verschiebt sie"); }
             click (s, num (4), num (4)); CHECK (isHole (0, p.engine.marble (4)), "Klick auf die Nummer macht ein Loch"); click (s, at_ (4), at_ (4)); CHECK (! isHole (1, p.engine.marble (4)), "Klick ins Loch holt sie zurueck");
             click (s, { 130, 252 }, { 130, 252 }); CHECK (p.value ("scale") == 3, "SCALE schaltet weiter"); b = p.engine.getRing(); click (s, { 236, 252 }, { 236, 252 }); CHECK (p.engine.getRing()[0].a != b[0].a, "ROLL ALL"); he.hold (true); b = p.engine.getRing(); he.rollAll(); CHECK (p.engine.getRing()[0].a == b[0].a && p.engine.getRing()[0].b != b[0].b, "ROLL ALL achtet auf TONES"); he.hold (true); click (s, { 936, 252 }, { 936, 252 }); CHECK (p.cows == 0, "COW aus"); click (s, { 936, 252 }, { 936, 252 }); CHECK (p.cows == 1, "COW wieder an");
         }
         p.modOpen = false;
     }
+    const File shotDir = argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (String (argv[1])) : File(); if (shotDir != File()) shotDir.createDirectory(); hoodTests (p, h, shotDir); handTests (p, shotDir);
     {   // Was Apples auval mit der AU macht: jede Abtastrate, krumme Blockgroessen, Mono und Stereo, Regler im Lauf, Reset mittendrin, Zustand sichern
         DejaProcessor q; bool good = true, loud = true, kept = true; Random r (7); int layouts = 0;
         for (double rate : { 11025.0, 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 }) for (int in : { 1, 2 }) for (int out : { 1, 2 }) for (int block : { 1, 64, 137, 512, 4096 })

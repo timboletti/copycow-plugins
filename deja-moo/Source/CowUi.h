@@ -3,6 +3,7 @@
 #pragma once
 #include <BinaryData.h>
 #include "CowCore.h"
+#include "arrowkeys.h"
 #include "updatelamp.h"
 
 namespace cowui
@@ -33,8 +34,7 @@ inline void handText (Graphics& g, const String& t, float x, float centreY, floa
 inline Image picture (const char* data, int size) { return ImageCache::getFromMemory (data, size); }
 inline std::unique_ptr<Drawable> vector (const char* data, int size) { auto xml = parseXML (String::fromUTF8 (data, size)); return xml ? Drawable::createFromSVG (*xml) : nullptr; }
 
-struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName, tip;
-    Image strip; int steps = 0; std::function<void()> next; };   // strip: Schalter mit Nase, 7 x 7 Bilder von links nach rechts. Klick = next, Ziehen rastet, mit Shift stufenlos
+struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName, tip; };
 
 class CowEditor;
 
@@ -118,6 +118,7 @@ public:
     virtual void paintPanel (Graphics&) = 0;       // Beschriftung und Lichter auf der Platte
     virtual int lights() const = 0;                // aendert sich der Wert, wird neu gezeichnet
     virtual String knobText (int index) const = 0;
+    virtual float knobStep (int) const { return 0.01f; }   // ein Druck auf die Pfeiltaste
     virtual void tickPanel() {}
 
     void setScreen (std::unique_ptr<Screen>, int y);
@@ -129,19 +130,19 @@ public:
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void say (const String& a, const String& b) { screen->message (a, b); }   // kurze Meldung
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
-    void setMapping (int slot); void assign (int target, bool add);
+    void setMapping (int slot); void assign (int target, bool add); void clearSlot (int slot);
     void setLook (int); void setCows (bool); void tag (Graphics&, const String&, float x, float y); void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;
     CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, closedSize = 0, autoSize = 0, fitting = 0, state = -1, flash = 0;
-    std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr;
+    std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr; Component& content();
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
         static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
-    TooltipWindow tooltips { this, 700 };
+    TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }

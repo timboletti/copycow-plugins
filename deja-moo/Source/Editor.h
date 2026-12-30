@@ -15,9 +15,10 @@ private:
     void paintPanel (juce::Graphics&) override;
     int lights() const override;
     juce::String knobText (int) const override;
-    void tickPanel() override;
+    void tickPanel() override; float knobStep (int) const override; void changed() { proc.dirty = true; dejaProc.history.poke(); }   // changed: Murmeln sind keine Parameter, UNDO soll sie trotzdem kennen
     void button (juce::Rectangle<int>, const juce::String& name, std::function<void()>);
     DejaProcessor& dejaProc; std::unique_ptr<Meter> meter;
 public:
+    copycow::Hood hood;            // Platine unter der Plakette
     copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };

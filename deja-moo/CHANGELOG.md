@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0 (2026-12-30)
+### New
+- UNDO and REDO, the two small arrows at the top right of the display. They cover knobs, buttons, presets, RANDOM, MILK-SHAKE and the marbles, up to 100 steps back
+- Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
+- MAP shows in white what a modulator already moves. Click a white knob to let it go
+- A small X next to MAP clears only that one modulator
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND makes the echoes wobble, drift out of tune and sound dull
+- NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default, and old projects sound the same
+- Audio Unit: on a mono track in Logic the echoes can now spread in stereo
+
+### Changed
+- Needs less CPU and sounds the same
+- A click on the badge no longer opens the news, the small light next to it does
+
 ## 1.4.0 (2026-12-29)
 ### New
 - Added Audio Unit version for Logic Pro and GarageBand. The installer puts it next to the VST3

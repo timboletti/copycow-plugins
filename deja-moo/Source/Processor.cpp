@@ -13,16 +13,23 @@ DejaProcessor::DejaProcessor() : CowProcessor (makeLayout(), "DEJAMOO", own())
 {
     for (int k = 0; k < deja::kKnobs; ++k) p.knob[(size_t) k] = apvts.getRawParameterValue (knobId (k)); p.scale = apvts.getRawParameterValue ("scale"); p.sync = apvts.getRawParameterValue ("sync"); p.on = apvts.getRawParameterValue ("on"); p.keepTones = apvts.getRawParameterValue ("keepTones"); p.keepBeat = apvts.getRawParameterValue ("keepBeat");
     loadPreset (0);
+    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load(), letGo, ringText (engine.getHome()) }); },
+                    [this] (const var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 7) { presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; letGo = (float) (*a)[5]; if (deja::Ring r; (*a)[6].toString() != ringText (engine.getHome()) && ringFrom ((*a)[6].toString(), r)) engine.putHome (r); } });
 }
 deja::Settings DejaProcessor::settings (const float* o) const
 {
     deja::Settings s; for (size_t k = 0; k < deja::kKnobs; ++k) s.v[k] = jlimit (0.0f, 1.0f, p.knob[k]->load() + (o ? o[k] : 0.0f));
-    s.scale = jlimit (0, deja::kScales - 1, roundToInt (p.scale->load())); s.sync = p.sync->load() > 0.5f; s.on = p.on->load() > 0.5f; s.keepTones = p.keepTones->load() > 0.5f; s.keepBeat = p.keepBeat->load() > 0.5f; return s;
+    s.scale = jlimit (0, deja::kScales - 1, roundToInt (p.scale->load())); s.sync = p.sync->load() > 0.5f; s.on = p.on->load() > 0.5f; s.keepTones = p.keepTones->load() > 0.5f; s.keepBeat = p.keepBeat->load() > 0.5f; s.hood = hood.mode.load (std::memory_order_relaxed); s.noise = hood.noise.load (std::memory_order_relaxed); return s;
+}
+String DejaProcessor::ringText (const deja::Ring& r) { StringArray a; for (auto& m : r) for (float x : { m.a, m.b, m.c, m.d, m.q, m.e, m.f, m.hole }) a.add (String (x, 10)); return a.joinIntoString (" "); }
+bool DejaProcessor::ringFrom (const String& t, deja::Ring& r)
+{
+    StringArray a; a.addTokens (t, " ", ""); if (a.size() != deja::kMarbles * 8) return false; for (int k = 0; k < deja::kMarbles; ++k) { auto f = [&] (int i) { return a[k * 8 + i].getFloatValue(); }; r[(size_t) k] = { f (0), f (1), f (2), f (3), f (4), f (5), f (6), f (7) }; } return true;
 }
 // Die Murmeln gehoeren zum Projekt, sonst waere das festgehaltene Muster nach dem Laden weg
 void DejaProcessor::saveExtra (ValueTree& t) const
 {
-    StringArray a; for (auto& m : engine.getRing()) for (float x : { m.a, m.b, m.c, m.d }) a.add (String (x, 10)); t.setProperty ("marbles", a.joinIntoString (" "), nullptr); a.clear(); for (auto& m : engine.getRing()) for (float x : { m.q, m.e, m.f, m.hole }) a.add (String (x, 10)); t.setProperty ("splinters", a.joinIntoString (" "), nullptr); t.setProperty ("letGo", letGo, nullptr);
+    StringArray a; for (auto& m : engine.getRing()) for (float x : { m.a, m.b, m.c, m.d }) a.add (String (x, 10)); t.setProperty ("marbles", a.joinIntoString (" "), nullptr); a.clear(); for (auto& m : engine.getRing()) for (float x : { m.q, m.e, m.f, m.hole }) a.add (String (x, 10)); t.setProperty ("splinters", a.joinIntoString (" "), nullptr); t.setProperty ("letGo", letGo, nullptr); hood.save (t);
 }
 // Bis 1.1 war STEPS Gleiten und Tonvorrat in einem Regler, 1.2 hatte dafuer NOTES und GLIDE. Seit 1.3 gibt es RATTLE und HOLES, und MILK-SHAKE hat 30 Notenwerte
 // und MOD1 RATE bis MOD8 DEPTH statt NEXT RATE und NEXT DEPTH. Alte Projekte klingen nach dem Umrechnen gleich
@@ -41,7 +48,7 @@ void DejaProcessor::convert (ValueTree& s)
 }
 void DejaProcessor::loadExtra (const ValueTree& t)
 {
-    letGo = jlimit (0.0f, 1.0f, (float) t.getProperty ("letGo", 0.1f)); StringArray a; a.addTokens (t.getProperty ("marbles").toString(), " ", ""); if (a.size() != deja::kMarbles * 4) return;
+    hood.load (t); letGo = jlimit (0.0f, 1.0f, (float) t.getProperty ("letGo", 0.1f)); StringArray a; a.addTokens (t.getProperty ("marbles").toString(), " ", ""); if (a.size() != deja::kMarbles * 4) return;
     deja::Ring r; for (int k = 0; k < deja::kMarbles; ++k) { auto f = [&] (int i) { return jlimit (0.0f, 1.0f, a[k * 4 + i].getFloatValue()); }; r[(size_t) k] = { f (0), f (1), f (2), f (3) }; deja::Dice::extras (r[(size_t) k]); }
     a.clear(); a.addTokens (t.getProperty ("splinters").toString(), " ", ""); if (a.size() == deja::kMarbles * 4) for (int k = 0; k < deja::kMarbles; ++k) { auto& m = r[(size_t) k]; m.q = jlimit (0.0f, 1.0f, a[k * 4].getFloatValue()); m.e = jlimit (0.0f, 1.0f, a[k * 4 + 1].getFloatValue()); m.f = jlimit (0.0f, 1.0f, a[k * 4 + 2].getFloatValue()); m.hole = jlimit (-1.0f, 1.0f, a[k * 4 + 3].getFloatValue()); }
     engine.setRing (r);

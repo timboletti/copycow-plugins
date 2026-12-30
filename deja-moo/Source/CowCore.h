@@ -76,11 +76,14 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout& l) const override
     {
-        const auto o = l.getMainOutputChannelSet(); return (o == juce::AudioChannelSet::stereo() || o == juce::AudioChannelSet::mono()) && l.getMainInputChannelSet() == o;
+        const auto o = l.getMainOutputChannelSet(), i = l.getMainInputChannelSet(); const auto mono = juce::AudioChannelSet::mono(), stereo = juce::AudioChannelSet::stereo();
+        if (wrapperType == wrapperType_AudioUnit && i == mono && o == stereo) return true;   // Monospur in Logic: mono hinein, breit heraus. Nur in der AU, die VST3 bleibt wie sie war
+        return (o == stereo || o == mono) && i == o;
     }
     void processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) override
     {
         juce::ScopedNoDenormals noDenormals; const int total = audio.getNumSamples(); if (total == 0 || audio.getNumChannels() == 0) { for (const auto e : midi) midiEvent (e.getMessage()); midi.clear(); return; } auto event = midi.cbegin();
+        if (getMainBusNumInputChannels() == 1 && audio.getNumChannels() > 1) audio.copyFrom (1, 0, audio, 0, 0, total);
         double bpm = 120, ppq = 0; bool playing = false;
         if (auto* ph = getPlayHead()) if (auto p = ph->getPosition())
         {
@@ -136,7 +139,8 @@ public:
     }
     // meist gerade und Triolen, jeder vierte Wurf etwas Krummes
     double syncBeats() { static const double plain[] = { 32, 16, 8, 4, 3, 2, 1.5, 4.0 / 3, 1, 0.75, 2.0 / 3, 0.5, 1.0 / 3, 0.25 }, odd[] = { 12, 6, 5, 3.5, 2.5, 1.75, 1.25, 0.875, 0.375 }; return random.nextInt (4) == 0 ? odd[random.nextInt (9)] : plain[random.nextInt (14)]; }
-    void clearMods() { for (int s = 0; s < 8; ++s) { setParam ("mod" + juce::String (s + 1) + "Depth", 0); setParam ("mod" + juce::String (s + 1) + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); } }
+    void clearMod (int s) { const juce::String id = "mod" + juce::String (s + 1); setParam (id + "Depth", 0); setParam (id + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); }
+    void clearMods() { for (int s = 0; s < 8; ++s) clearMod (s); }
     void randomiseMods()
     {
         clearMods(); std::vector<int> pool; for (int t = 0; t < numOwn; ++t) if (! skipTarget (t)) pool.push_back (t);

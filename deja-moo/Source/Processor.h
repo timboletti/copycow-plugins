@@ -1,6 +1,8 @@
 #pragma once
 #include "CowCore.h"
 #include "Engine.h"
+#include "history.h"
+#include "hood.h"
 
 class DejaProcessor : public CowProcessor
 {
@@ -24,6 +26,7 @@ public:
     void saveExtra (juce::ValueTree&) const override;
     void loadExtra (const juce::ValueTree&) override;
     void convert (juce::ValueTree&) override;
+    void setStateInformation (const void* d, int n) override { CowProcessor::setStateInformation (d, n); history.reset(); }
     bool calmTarget (int t) const override { return t == deja::Mix || t == deja::Repeats || t == deja::Tone; }
     bool skipTarget (int t) const override { return t == deja::Timing; }
     juce::AudioProcessorEditor* createEditor() override;
@@ -31,6 +34,8 @@ public:
     deja::Marble roll() { deja::Marble m; m.a = random.nextFloat(); m.b = random.nextFloat(); m.c = random.nextFloat(); m.d = random.nextFloat(); deja::Dice::extras (m); return m; }
     static deja::Ring throwRing (const deja::Settings&, uint32_t seed);     // wuerfelt mehrmals und nimmt das Muster, das am meisten Melodie hat
     deja::Engine engine; std::atomic<double> bpmNow { 120 }; float letGo = 0.1f;   // dahin geht DEJA MOO, wenn KEEP IT wieder loslaesst
+    copycow::HoodState hood; copycow::History history;   // Platine unter der Plakette, UNDO und REDO. Murmeln sind keine Parameter: nach jedem Eingriff history.poke()
 private:
+    static juce::String ringText (const deja::Ring&); static bool ringFrom (const juce::String&, deja::Ring&);
     struct { std::array<std::atomic<float>*, deja::kKnobs> knob; std::atomic<float>*scale, *sync, *on, *keepTones, *keepBeat; } p;
 };
