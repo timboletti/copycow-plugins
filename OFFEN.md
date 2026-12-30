@@ -96,9 +96,16 @@ Kit-Datei `BEDIENUNG.md`. Vorlage: HERD-AGAIN 1.11.1.
 
 Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
 
-## Pfeiltasten (wartet noch, nicht einbauen)
+## Pfeiltasten
 
 Regler anklicken, dann Pfeil hoch und runter, mit Shift feiner. Baustein `arrowkeys.h`, Kit-Datei `BEDIENUNG.md`.
-Tim probiert es zuerst in HERD-AGAIN 1.11.1 in Ableton aus. Sagt er ja, kommt hier die Liste der Plugins hin.
+Der gewaehlte Regler leuchtet rot. Von Tim am 30.12.2026 freigegeben. Vorlage: HERD-AGAIN 1.11.1.
 
-Offen:
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, dub-bull, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moochla, mooseq, mouh-saic, mouhve-over, nose-ring, pan-cow, pitch-fork, pump-house, rumi-nate
+
+## Audio Unit fehlt oder wird nicht streng geprueft
+
+Jedes Plugin gibt es immer als VST3 und AU, siehe README. NOSE-RING hat noch gar keine AU und ist ohne JUCE gebaut, dort zuerst
+Tim sagen, welcher Weg geht. MOUHVE-OVER hat eine AU, macht den Installer aber auch, wenn `auval` nicht besteht. Vorbild: `pump-house`.
+
+Offen: mouhve-over, nose-ring

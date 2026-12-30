@@ -286,6 +286,8 @@ if __name__ == '__main__':
     if a == ['pruefen']:
         F = [f for f in map(fehler, plugins()) if f]
         print('\n'.join(F) or f'{len(plugins())} Changelogs in Ordnung')
+        ohne = [p for p in plugins() if p not in GERAETE and not any(re.search(r'(APPEND \w+|FORMAT) AU\b', open(f, errors='ignore').read()) for f in [f'{REPO}/{p}/CMakeLists.txt'] if os.path.exists(f))]
+        if ohne: print('\nOhne AU, es muss immer VST3 und AU geben: ' + ', '.join(ohne))
         O = offen()
         if O: print('\nBeim naechsten Update mit hinein, siehe OFFEN.md:\n' + '\n'.join(f'  {p}: {", ".join(r)}' for p, r in sorted(O.items())))
         sys.exit(bool(F))

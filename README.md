@@ -6,7 +6,7 @@ und fertige Installer (**Releases**) auf und haelt die Homepage aktuell.
 Neuer Effekt: Ordner anlegen, darin `scripts/build_mac.sh`. Mit `--no-install` muss es
 bauen, testen und nach `dist/` schreiben: `CC <NAME> <VERSION> Installer.pkg`.
 
-## Immer VST3 und AU (Tim, 29.12.2026)
+## Immer VST3 und AU (Tim, 29.12.2026, am 30.12.2026 nochmal bestaetigt)
 
 Jedes Plugin gibt es als VST3 und als Audio Unit, beide fuer Apple Silicon und Intel. Neue Plugins von Anfang an, fertige
 beim naechsten Update (Liste in `OFFEN.md`). Vorbild: `pump-house` fuer Effekte, `graze` fuer Instrumente.
