@@ -36,7 +36,7 @@ TriEditor::TriEditor (TriProcessor& p) : CowEditor (p, 924, "TRI-MOO", "THREE IS
     addPress ({ 971, 757, 64, 64 }, "Random", [this] { proc.randomise(); flash = 6; stage->closeAll(); }, "Rolls three new sounds. Cows with LOCK stay as they are, and so does MASTER."); addPress ({ 445, 34, 390, 52 }, "Level", [this] { say ("LOUDEST", loudest < 0.001f ? String ("SILENT") : String (Decibels::gainToDecibels (loudest), 1) + " DB"); loudest = 0; }, "How loud TRI-MOO is, left and right. Click for the loudest peak so far."); addPress ({ 1180, 757, 64, 64 }, "On", [this] { toggle ("on", "TRI-MOO"); }, "Turns TRI-MOO on or off.");
     finish();
     updates.attach (*badge->getParentComponent(), *badge, { 43, 133, 1194, 290 }, pixelFace(), "tri-moo", "TRI-MOO", JucePlugin_VersionString);
-    hood.attach (*badge->getParentComponent(), *badge, pixelFace(), "TRI-MOO", JucePlugin_VersionString, p.hood, [this] (const String& a, const String& b) { say (a, b); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
+    hood.attach (*badge->getParentComponent(), *badge, pixelFace(), "TRI-MOO", JucePlugin_VersionString, p.hood, [this] (const String& a, const String& b) { say (a, b); tri.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
 }
 int TriEditor::lights() const { int v = roundToInt (proc.value ("mode")) | (proc.value ("on") > 0.5f ? 8 : 0); for (int c = 0; c < 3; ++c) v |= (proc.value (TriProcessor::cid (c, "On")) > 0.5f ? 16 << c : 0) | roundToInt (proc.value (TriProcessor::soundId (c))) << (10 + 5 * c); return v; }
 String TriEditor::knobText (int i) const

@@ -1,6 +1,7 @@
 #pragma once
 #include "CowCore.h"
 #include "Engine.h"
+#include "history.h"
 
 class TriProcessor : public CowProcessor
 {
@@ -33,7 +34,7 @@ public:
     juce::String patchName (int bank, float harmo) const;
 
     void hear (int cow) { engine.preview[(size_t) cow].fetch_add (1); }       // Klang einmal anspielen
-    void bankTouched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
+    void bankTouched() { dirty = true; history.poke(); updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     trimoo::Engine engine; copycow::HoodState hood;                            // hood: Schalter und NOISE unter der Plakette, kein Parameter
     int moves = -1;                                                           // Schieber COWS im Display: Kuehe zu sehen. -1 = letzte Wahl nehmen
@@ -44,4 +45,6 @@ private:
     std::vector<std::unique_ptr<std::array<juce::uint8, 4096>>> bankStore; std::array<juce::String, 3> bankText;
     void setBank (int bank, const juce::uint8* data);
     int modAt = 0;
+public:
+    copycow::History history;                                                 // Rueckgaengig und Wiederholen, nach den Parametern
 };

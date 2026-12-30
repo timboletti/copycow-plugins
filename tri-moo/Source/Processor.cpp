@@ -44,6 +44,11 @@ TriProcessor::TriProcessor() : CowProcessor (makeLayout(), "TRIMOO", own(), 1u <
     }
     filter = raw ("filter"); drive = raw ("drive"); chase[0] = nullptr; chase[1] = raw ("chase"); chase[2] = raw ("chase2"); wide = raw ("wide"); master = raw ("master"); mode = raw ("mode"); on = raw ("on"); for (int k = 0; k < 3; ++k) mood[k] = raw (kMoodIds[k]);
     loadPreset (0);
+    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load(), bankText[0], bankText[1], bankText[2] }); }, [this] (const var& v)
+    {
+        auto* a = v.getArray(); if (a == nullptr || a->size() != 8) return; presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4];
+        for (int b = 0; b < 3; ++b) if (const auto t = (*a)[5 + b].toString(); t != bankText[(size_t) b]) { MemoryOutputStream m; if (t.isNotEmpty() && Base64::convertFromBase64 (m, t) && m.getDataSize() == 4096) setBank (b, static_cast<const uint8*> (m.getData())); else { engine.bank[b].store (nullptr); bankText[(size_t) b].clear(); } }
+    });
 }
 
 Settings TriProcessor::settings() const
@@ -132,6 +137,7 @@ void TriProcessor::loadExtra (const ValueTree& s)
         MemoryOutputStream o; const auto t = s.getProperty ("dx7_" + String (c + 1)).toString();
         if (t.isNotEmpty() && Base64::convertFromBase64 (o, t) && o.getDataSize() == 4096) setBank (c, static_cast<const uint8*> (o.getData())); else { engine.bank[c] = nullptr; bankText[(size_t) c] = {}; }
     }
+    history.reset();
 }
 
 //==============================================================================

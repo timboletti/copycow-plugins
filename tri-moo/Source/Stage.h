@@ -171,6 +171,14 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         using namespace cowui; const float X = (float) panelX[c]; ribbonAt = ribbonShown == c ? ribbonAt + ((float) sound - ribbonAt) * 0.4f : (float) sound; ribbonShown = c; Graphics::ScopedSaveState save (g); g.reduceClipRegion (panelX[c], 172, PW, 119); g.fillAll (Colour (0xff0b0820)); g.setColour (pink); g.fillRect (X + PW / 2.0f - 46, 174.0f, 92.0f, 113.0f);
         for (int k = 0; k < 24; ++k) { const float d = (float) k - ribbonAt, x = X + PW / 2.0f + d * 90; if (std::abs (d) > 2.8f) continue; const bool on = k == sound; icon (g, k, x, 220, on ? 1.7f : 1.2f, col (c), on); text (g, trimoo::kSoundNames[k], x, 274, on ? dark : Colour (0xffd9d0ff), 18, 1); }
     }
+    void turnBack (Graphics& g, float x, bool forward, bool lit) const
+    {
+        const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
+        g.setColour ((lit ? cowui::mint : cowui::pale).withAlpha (lit ? 1.0f : 0.3f)); g.strokePath (p, PathStrokeType (2, PathStrokeType::curved, PathStrokeType::rounded)); g.fillPath (tip);
+    }
+    // Die Pfeile stehen gleich hinter dem Preset-Namen. Ist die Maus darauf, bleiben sie stehen, auch wenn der Name kuerzer wird
+    float turnX = 0; int over = -1; int turnAt (Point<float> p) const { return p.y < 36 && p.x >= turnX - 13 && p.x < turnX + 39 ? (p.x < turnX + 13 ? 0 : 1) : -1; }
+    void mouseMove (const MouseEvent& e) override { const int now = browser || view != Main ? -1 : turnAt (e.position); if (now != over) { over = now; repaint(); } } void mouseExit (const MouseEvent&) override { over = -1; repaint(); }
     int dxBank() const { const int e = trimoo::kEngineOf[soundOf (which)]; return e >= 2 && e <= 4 ? e - 2 : -1; }
     int soundOf (int c) const { return proc.settings().cow[c].sound; }
     void paintSounds (Graphics& g)
@@ -182,7 +190,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
     void paintMain (Graphics& g) override
     {
         using namespace cowui; if (view == Sounds) { paintSounds (g); return; }
-        const auto s = proc.settings(); header (g, 1136, "COWS"); paintSlider (g);
+        const auto s = proc.settings(); header (g, 1136, "COWS"); paintSlider (g); if (const float next = nameEnd + 36; over < 0 || next > turnX) turnX = next; for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo()); if (over >= 0) text (g, over ? "REDO" : "UNDO", turnX + 46, 28, (over ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24);
         const char* what[] = { "ALL TOGETHER", "EACH ITS OWN KEYS", "ONE BY ONE" }; text (g, trimoo::kModeNames[s.mode], 594, 28, rose, 24, 2); text (g, what[s.mode], 606, 28, pale, 22); for (int c = 0; c < 3; ++c) paintPanelOf (g, c, s);
         if (dropping) { g.setColour (dark.withAlpha (0.85f)); g.fillRect (3, 38, 1194, 254); text (g, "DROP YOUR DX7 BANK", 600, 170, yellow, 40, 1); }
     }
@@ -197,7 +205,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
             if (p.y < 38) return p.x > 925 && p.x < 1104 && dxBank() >= 0 ? "Loads your own DX7 bank, a .syx file with 32 voices. It is saved with the song." : p.x > 1110 ? "Back to the cows." : "";
             const int r = (int) ((p.y - 42) / 61.5f), k = (int) std::floor ((p.x - 90) / 184); return r >= 0 && r < 4 && k >= 0 && k < 6 ? tips::sound[r * 6 + k].what : "";
         }
-        if (onSlider (p)) return "Shows or hides the cows. The sound stays the same."; if (p.y < 36) return {}; int c = -1; for (int i = 0; i < 3; ++i) if (p.x >= (float) panelX[i] && p.x < (float) (panelX[i] + PW)) c = i; if (c < 0) return {}; const float u = p.x - (float) panelX[c];
+        if (onSlider (p)) return "Shows or hides the cows. The sound stays the same."; if (const int k = turnAt (p); k >= 0) return k ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (p.y < 36) return {}; int c = -1; for (int i = 0; i < 3; ++i) if (p.x >= (float) panelX[i] && p.x < (float) (panelX[i] + PW)) c = i; if (c < 0) return {}; const float u = p.x - (float) panelX[c];
         if (p.y < 193) return u >= PW - 54 && p.y > 70 && p.y < 93 ? "Protects this cow from RANDOM." : "Click here for the list of sounds.";
         return "Click to play a note. Your MIDI keyboard works too. The keys light up for what this cow plays.";
     }
@@ -209,7 +217,7 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
             if (p.y < 38) { if (p.x > 925 && p.x < 1104 && dxBank() >= 0) chooseBank(); else if (p.x > 1110) view = Main; repaint(); return; }
             const int r = (int) ((p.y - 42) / 61.5f), k = (int) std::floor ((p.x - 90) / 184); if (r >= 0 && r < 4 && k >= 0 && k < 6) { const int i = r * 6 + k; if (i == soundOf (which)) view = Main; else { setSound (which, i); if (trimoo::kEngineOf[i] < 2 || trimoo::kEngineOf[i] > 4) view = Main; } } repaint(); return;
         }
-        if (onSlider (p)) { slide(); return; } if (p.y < 36) return;
+        if (onSlider (p)) { slide(); return; } if (const int k = turnAt (p); k >= 0) { const auto what = k ? proc.history.redo() : proc.history.undo(); message (k ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); return; } if (p.y < 36) return;
         int c = -1; for (int i = 0; i < 3; ++i) if (p.x >= (float) panelX[i] && p.x < (float) (panelX[i] + PW)) c = i; if (c < 0) return; const float u = p.x - (float) panelX[c];
         if (p.y < 193) { if (u >= PW - 54 && p.y > 70 && p.y < 93) toggle (c, "Lock", "LOCK"); else openSounds (c); return; }
         const float a = p.x - keyX ((float) panelX[c], 0); const int k = (int) (a / 18); if (a < 0 || k > 13 || p.y < 206 || p.y > 254) return; int n = white (k); if (p.y < 235) { const float in = a - (float) k * 18; if (in > 11.5f && hasBlack (k)) ++n; else if (in < 4.5f && k > 0 && hasBlack (k - 1)) --n; }

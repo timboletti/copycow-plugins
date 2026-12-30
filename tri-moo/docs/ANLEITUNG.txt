@@ -52,6 +52,8 @@ SPACED OUT  jede Note kommt bis zu viermal als Echo wieder, im Takt, jedes Mal e
 
 PRESETS
 Name im Display anklicken: Liste nach Stilrichtungen. RANDOM wuerfelt.
+Die zwei Pfeile daneben nehmen Aenderungen zurueck und holen sie wieder, bis zu 100 Schritte. Ein Preset
+oder ein Wurf mit RANDOM ist ein Schritt. Mit dem Schliessen des Projekts faengt die Liste neu an.
 
 DX7-BAENKE
 FM6 BASS, FM6 KEYS und FM6 BELL haben je 32 Klaenge auf HARMO. Eigene Bank laden: in der
