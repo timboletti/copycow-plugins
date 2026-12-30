@@ -62,6 +62,7 @@ public:
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
+    virtual bool deadTarget (int) const { return false; }                     // steht aus alten Versionen noch in der Reihe, bewegt aber nichts mehr: blass und nicht waehlbar
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
     virtual void convert (juce::ValueTree&) {}                               // alte Projekte umschreiben, bevor sie geladen werden
     virtual int bankSize (int) const = 0;                                     // Kategorien duerfen verschieden gross sein

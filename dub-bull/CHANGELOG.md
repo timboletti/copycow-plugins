@@ -1,3 +1,17 @@
+## 1.2.0 (2026-12-30)
+### New
+- HORNS is the door now. In the middle the echo is shut, left opens it dark, right opens it thin. What you played just before comes along, so a throw answers at once
+- The sequencer is made for hacking in hits, like a drum machine: one row for THIN, one for DARK. Click a step, drag it up or down for how hard, drag sideways for several
+- DECAY sets how long a hit takes to fall back, from a short stab to a long sweep. The small display shows every hit and its tail
+- A hit keeps its colour: what you throw in dark comes back dark. With HORNS open, a hit tears at everything that rings
+### Changed
+- New layout: TIME, HORNS and REPEAT are three big wheels in a row
+- UNDO and REDO are bigger and sit in boxes of their own
+- Presets reworked for the new hits
+- STAMPEDE, GLIDE, the DARK and THIN buttons and the ALWAYS or HITS switch are gone from the panel. Projects from 1.0 and 1.1 still play them. The sound is close, not identical
+### Fixed
+- Dark and thin steps sounded the same in the first echo when only hits went in
+
 ## 1.1.0 (2026-12-30)
 ### New
 - HORNS SEQUENCER: hits turn HORNS for you. Click a step, drag it up for thin, down for dark, or leave it flat. The bright line shows what HORNS really does

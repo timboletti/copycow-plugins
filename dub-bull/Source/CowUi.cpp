@@ -62,7 +62,7 @@ struct CowEditor::Device : Component
     {
         g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const bool brown = look == 1; const Colour name = brown ? Colours::white : black; const float fy = (float) ed.H - 29;
         g.drawImage (look == 3 ? ed.pics.fur : look == 2 ? ed.pics.wood : ed.pics.metal, getLocalBounds().toFloat());
-        if (auto& t = title[brown ? 0 : 1]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { W - 242.0f, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        if (auto& t = title[brown ? 0 : 1]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 42, 84, 25, 0, name); if (logo) logo->drawWithin (g, { W - 242.0f, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
         handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", W / 2 - 17.0f, fy, 22, 2, name, 0.5f); handText (g, "MOD", W - 92.0f, fy, 22, 2, name, 0.5f);
         {   // Hebel liegt quer: links zu, rechts auf, wie die Schublade. Beide Bilder im Uhrzeigersinn gedreht, damit das Licht von oben bleibt
             const auto& i = ed.proc.modOpen ? up : down; const float k = 56.0f / (float) i.getWidth(); g.setOpacity (1.0f); g.drawImageTransformed (i, AffineTransform::translation (-0.5f * (float) i.getWidth(), -0.5f * (float) i.getHeight()).scaled (k).rotated (MathConstants<float>::halfPi).translated (W - 60.0f, fy)); }
@@ -172,7 +172,7 @@ struct CowEditor::Drawer : Component
             {
                 const float w = PW * 0.5f, x = (float) (i % 2) * w, y = 36 + (float) (i / 2) * ph;
                 if (i == cur) { g.setColour (pink.withAlpha (0.55f)); g.fillRect (x + 5, y, w - 9, ph - 6); }
-                text (g, kind == Targets ? drawer.proc.targets[i] : String (kind == Shapes ? milkshake::kShapeNames[i] : milkshake::kNoteNames[i]), x + 11, y + 22, i == cur ? Colours::white : mint, 20);
+                text (g, kind == Targets ? drawer.proc.targets[i] : String (kind == Shapes ? milkshake::kShapeNames[i] : milkshake::kNoteNames[i]), x + 11, y + 22, (i == cur ? Colours::white : mint).withAlpha (kind == Targets && drawer.proc.deadTarget (i) ? 0.25f : 1.0f), 20);
             }
         }
         void paintNormal (Graphics& g, const milkshake::Settings& m)
@@ -211,7 +211,7 @@ struct CowEditor::Drawer : Component
             for (int s = 0; s < 8; ++s) text (g, String (s + 1), gg + ((float) s + 0.5f) * gc, 20, drawer.proc.modOn (s) ? yellow : Colour (0xffb06f9c), 19, 1);
             for (int t = 0; t < drawer.total(); ++t)
             {
-                const float y = head + (float) t * gr, mid = y + gr * 0.5f, hh = gr * 0.5f - 1.5f; text (g, drawer.proc.targets[t], 7, mid + 4.5f, t < drawer.own() ? mint : rose, 14);
+                const float y = head + (float) t * gr, mid = y + gr * 0.5f, hh = gr * 0.5f - 1.5f; text (g, drawer.proc.targets[t], 7, mid + 4.5f, (t < drawer.own() ? mint : rose).withAlpha (drawer.proc.deadTarget (t) ? 0.25f : 1.0f), 14);
                 for (int s = 0; s < 8; ++s)
                 {
                     const auto& q = m.slot[s]; const bool isOn = drawer.proc.modOn (s); const float a = milkshake::amount (q, t), x = gg + (float) s * gc + 1, w = gc - 2;
@@ -230,7 +230,7 @@ struct CowEditor::Drawer : Component
             if (pick >= 0)
             {
                 const int kind = pick % 3, s = pick / 3, i = pickAt (e.position); if (i < 0) { if (x > PW - 70) pick = -1; repaint(); return; }
-                if (i < count())
+                if (i < count() && ! (kind == Targets && proc.deadTarget (i)))
                 {
                     if (kind == Times) { proc.setParam (id (s, Sync), 1); proc.setParam (id (s, Rate), (float) i / (float) (milkshake::kNumNotes - 1)); }
                     else { if (kind == Targets) proc.setParam (drawer.cell (s, i), 0); proc.setParam (id (s, kind == Targets ? Target : Shape), (float) i); }
@@ -243,7 +243,7 @@ struct CowEditor::Drawer : Component
                 if (x < gg) { if (y < head) grid = false; repaint(); return; }
                 const int s = (int) ((x - gg) / gc), t = (int) ((y - head) / gr); if (s > 7) return;
                 if (y < head) { pick = s * 3 + Shapes; repaint(); return; }
-                if (t >= drawer.total()) return;
+                if (t >= drawer.total() || proc.deadTarget (t)) return;
                 int main = m.slot[s].target; if (! active (m.slot[s]) && t != main) { proc.setParam (id (s, Target), (float) t); main = t; }   // erstes Feld wird Hauptziel
                 drag = proc.apvts.getParameter (t == main ? id (s, Depth) : drawer.cell (s, t)); drag->beginChangeGesture(); start = drag->getValue(); moved = false; return;
             }

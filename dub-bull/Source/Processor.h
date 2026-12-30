@@ -18,19 +18,20 @@ public:
     double getTailLengthSeconds() const override { return 20; }
 
     uint64_t pattern (int m) const { return steps[(size_t) m].load(); } void setPattern (int m, uint64_t bits) { steps[(size_t) m].store (bits); }
-    float lane (int i) const { return horn[(size_t) i].load(); } void setLane (int i, float v) { horn[(size_t) i].store (juce::jlimit (-1.0f, 1.0f, v)); }   // 0: kein Hit, 0.01: flacher Hit
+    float lane (int i) const { return horn[(size_t) i].load(); } void setLane (int i, float v) { horn[(size_t) i].store (juce::jlimit (-1.0f, 1.0f, v)); }   // 0: kein Hit
     void setLane (const char*); bool laneEmpty() const { for (int i = 0; i < dub::kSteps; ++i) if (lane (i) != 0) return false; return true; }
     void clearSteps() { setLane (""); for (int m = 0; m < dub::kMoves; ++m) setPattern (m, 0); }
     int length() const { return dub::lengthOf (value ("length")); } void addBar (int bar);   // bar 0 bis 3: verlaengert bis dahin, neue Takte sind Kopien des letzten
-    void setHits (bool); void hold (int side);                           // side: -1 DARK, 1 THIN, 0 losgelassen
+    void ensureHits();                                                   // HORNS zu und kein Hit waere stumm
     double tempo() const { return bpmNow.load(); }
-    std::atomic<bool> grab { false };                                    // die Hand liegt auf TIME, im Knopf oder im Display
+    std::atomic<bool> grab { false }, hand { false };                    // die Hand liegt auf TIME oder auf HORNS, im Knopf oder im Display
     void letGo();                                                        // danach rastet TIME auf dem naechsten Notenwert ein
 
     int numBanks() const override; int bankSize (int) const override; juce::String bankName (int) const override; juce::String presetTitle (int) const override;
     bool isPreset (int i) const { return i == presetIndex && presetName == presetTitle (i); }
     void applyPreset (int) override; void randomise() override;
     bool calmTarget (int t) const override { return t == dub::Rep || t == dub::Dirt; }
+    bool deadTarget (int t) const override { return t == dub::Glide; }
     bool skipTarget (int t) const override { return t == dub::Swing || t == dub::Glide || t == dub::Mix || t == dub::Level || t == dub::Length; }
 
     void convert (juce::ValueTree&) override; void saveExtra (juce::ValueTree&) const override; void loadExtra (const juce::ValueTree&) override;
@@ -40,7 +41,7 @@ public:
     dub::Engine engine; int bull = -1;                                   // 1 zu sehen, 0 weg, -1 wie zuletzt gewaehlt
     copycow::HoodState hood; copycow::History history;
 private:
-    juce::String laneText() const; void laneFrom (const juce::String&); static juce::String hex (uint64_t v) { return juce::String::toHexString ((juce::int64) v); }
+    void plainOld(); juce::String laneText() const; void laneFrom (const juce::String&); static juce::String hex (uint64_t v) { return juce::String::toHexString ((juce::int64) v); }
     std::array<std::atomic<float>*, dub::kKnobs> knob; std::array<std::atomic<float>*, dub::kMoves> move; std::atomic<float>*seq, *free, *on, *hits, *dark, *thin;
     std::array<std::atomic<uint64_t>, dub::kMoves> steps {}; std::array<std::atomic<float>, dub::kSteps> horn {}; std::atomic<double> bpmNow { 120 };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DubProcessor)

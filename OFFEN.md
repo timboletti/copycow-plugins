@@ -133,7 +133,7 @@ UNDO und REDO stehen da, wo sie am besten sitzen, moeglichst weit weg von den Pr
 rechts oben am Rand die zwei gebogenen Pfeile, fest auf derselben Hoehe. Beim Drueberfahren steht links daneben UNDO oder REDO.
 Steht dort schon etwas, wird Platz gemacht, wenn es sinnvoll ist: Bei DUB-BULL sind Reglerwerte und Zustand nach unten in die Mitte
 gewandert, unter den Bullen. Nur wenn es gar nicht passt, sucht sich das Plugin eine andere Stelle, aber nicht neben dem Preset-Namen.
-Vorlage: `turnX`, `turnAt`, `turnBack` und `paintMain` in `dub-bull/Source/Editor.cpp`. Kit-Datei `BEDIENUNG.md`.
+Vorlage: `turnBox`, `turnAt`, `turnBack` und `paintMain` in `dub-bull/Source/Editor.cpp`. Kit-Datei `BEDIENUNG.md`.
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
@@ -149,7 +149,11 @@ Vorlage: `turnBox`, `turnAt` und `turnBack` in `deja-moo/Source/Editor.cpp`. Kit
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
+<<<<<<< Updated upstream
 Offen: cow-lapse, cow-rus, dub-bull, herd-again, moo-wer, moochla, mouhve-over, pump-house, tri-moo
+=======
+Offen: buck-it, cow-lapse, cow-rus, hay-hat, herd-again, moo-wer, moochla, mouhve-over, pump-house, rump-shot, tri-moo
+>>>>>>> Stashed changes
 
 ## Pfeiltasten
 

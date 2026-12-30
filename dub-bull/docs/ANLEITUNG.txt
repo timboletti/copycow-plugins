@@ -1,25 +1,23 @@
-COPYCOW DUB-BULL 1.1.0
-Charge and repeat
+COPYCOW DUB-BULL 1.2.0
+Charge a-a-and repeat
 
 INSTALLIEREN
-"CC DUB-BULL 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC DUB-BULL 1.2.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 DUB-BULL steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
 WORUM ES GEHT
-Ein Dub-Echo zum Spielen: TIME, REPEAT und HORNS, dazu ein kleiner Sequencer, der HORNS im Takt fuer dich dreht.
+Ein Dub-Echo zum Spielen: drei Raeder, TIME, HORNS und REPEAT, dazu ein kleiner Sequencer, der HORNS im Takt anstoesst.
 Bleibt die Maus kurz auf einem Regler, Taster oder im Display stehen, erscheint ein Hinweis.
 
 ECHO
 TIME       von 1/64 bis zu einem Takt. Beim Drehen jault der Ton wie auf Band. Loslassen:
            schwingt nach und rastet auf dem naechsten Notenwert ein
+HORNS      Tuer und Farbe zugleich. In der Mitte ist das Echo zu, nach links geht es dunkel und schwer auf,
+           nach rechts duenn und zischelig. Was du gerade gespielt hast, kommt gleich mit. Doppelklick macht wieder zu
 REPEAT     wie lange jedes Echo klingt. Ganz rechts hoert es nicht mehr auf
-HORNS      die Farbe. Links dunkel und schwer, rechts duenn und zischelig, Mitte neutral
-DARK, THIN solange du drueckst, zieht das Echo innerhalb eines Schlags hinueber und kommt wieder zurueck
-ALWAYS     alles bekommt ein Echo
-HITS       nur was auf einem Hit im Sequencer spielt. DARK, THIN und Drehen an TIME oeffnen es immer
 
 MOOD
 DIRT       jede Wiederholung kommt schmutziger zurueck
@@ -29,20 +27,21 @@ SPACED OUT verschmiert zur Wolke und wandert nach links und rechts
 
 HORNS SEQUENCER
 Ein Schritt ist ein Sechzehntel, 16 Schritte sind ein Takt. Er laeuft, solange der Song laeuft.
-Schritt    anklicken setzt einen Hit, hochziehen macht ihn duenn, runterziehen dunkel, noch ein Klick
-           loescht ihn. Flach nimmt er die Farbe von HORNS. Quer ziehen malt
+THIN       Klick setzt einen duennen Hit, noch ein Klick loescht ihn
+DARK       ebenso, nur dunkel. Ein Schritt ist duenn oder dunkel, nie beides
+Staerke    auf einem Schritt hoch oder runter ziehen. Quer ziehen setzt oder loescht mehrere
+DECAY      wie lange ein Hit zurueckfaellt. Links ein kurzer Stich, rechts ein langer Sweep
 Laenge     den gelben Griff oben am Ende ziehen, 1 bis 64 Schritte. Ungerade Laengen wandern
            gegen den Takt
 BARS       zeigt Takt 1 bis 4. Gibt es ihn noch nicht, kommt er als Kopie des letzten dazu
-GLIDE      wie rund HORNS zu einem Hit faehrt. Links springt er
-DECAY      wie lange ein Hit bleibt. Bei HITS auch, wie lange das Echo offen ist
-STAMPEDE   auf roten Schritten wird das Echo mit jedem Schlag doppelt so schnell, bis zum
-           Achtfachen. Die Streifen zeigen das Tempo
 SEQ        Sequencer an und aus
 CLEAR      leert beide Reihen
 
+Ist HORNS zu, wirft ein Hit den Klang ins Echo, und er kommt in seiner Farbe zurueck.
+Ist HORNS offen, reisst ein Hit an allem, was gerade klingt.
+
 LUCK UND OUT
-RANDOM     neuer Sound, Schritte inklusive
+RANDOM     neuer Sound, Hits inklusive
 MIX        links nur dein Sound, Mitte beides voll, rechts nur das Echo, fuer einen Return
 LEVEL      wie laut das Echo ist
 ON         Effekt an und aus
@@ -52,14 +51,14 @@ MILK-SHAKE
 MOD unten rechts klappt die Schublade auf: acht Modulatoren, die Regler fuer dich bewegen.
 MAP anklicken, dann den Regler, der sich bewegen soll, und DEPTH aufdrehen.
 Weiss ist, was der Modulator schon bewegt, noch ein Klick laesst es los. Das X neben MAP
-leert nur diesen einen. GRID zeigt alle Ziele in einer Tabelle, auch LENGTH. Ein gemalter Hit gewinnt immer.
+leert nur diesen einen. GRID zeigt alle Ziele in einer Tabelle, auch LENGTH.
 
 IM DISPLAY
 Quer ziehen dreht HORNS, hoch und runter TIME, beides zugleich geht auch.
 Jeder Umriss ist ein Echo und leuchtet genau dann, wenn man es hoert.
 BULL links unten schickt den Bullen weg, dann steht dort ein Balken je Echo.
 Presets: < und > blaettern, Klick auf den Namen oeffnet die Liste.
-Die zwei gebogenen Pfeile oben rechts machen die letzte Aenderung rueckgaengig oder
+Die zwei Pfeile in den Kaestchen oben rechts machen die letzte Aenderung rueckgaengig oder
 wieder gueltig, bis zu 100 Schritte.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
@@ -73,9 +72,11 @@ BARN FIND  leiert, ist verstimmt und klingt dumpf. Das Leiern hoert man in den E
 NOISE      weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus
 Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
 
-PROJEKTE AUS 1.0
-Sie laden weiter und klingen sehr aehnlich, nicht ganz gleich. FREE, OLE, CHEW, TAIL und STONED
-haben keinen Regler mehr, spielen dort aber weiter. CLEAR nimmt auch alte OLE-Schritte weg.
+PROJEKTE AUS 1.0 UND 1.1
+Sie laden weiter und klingen sehr aehnlich, nicht ganz gleich. GLIDE, STAMPEDE, DARK, THIN und der Schalter
+ALWAYS/HITS haben keinen Regler mehr, spielen dort aber weiter, ebenso FREE, OLE, CHEW, TAIL und STONED.
+Stand der Schalter auf ALWAYS, bleibt das Echo auch in der Mitte offen, bis du HORNS anfasst oder ein Preset laedst.
+CLEAR nimmt auch alte STAMPEDE-Schritte weg.
 
 UPDATES
 Links neben der COPYCOW-Plakette sitzt eine kleine Lampe. Dunkel heisst, alles ist aktuell.
