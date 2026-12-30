@@ -66,9 +66,20 @@ class FIRDownsampler {
         ptr_ = (ptr_ + (buffer_size - 1)) & (buffer_size - 1);
         size--;
       }
-      float s = 0.0f;
-      for (int32_t i = 0; i < filter_size; ++i) {
-        s += buffer_[ptr_ + i + 1] * coefficients_[i];
+      // COPYCOW: four taps at a time
+      typedef float V4 __attribute__((vector_size(16)));
+      const float* x = &buffer_[ptr_ + 1];
+      V4 sum = { 0.0f, 0.0f, 0.0f, 0.0f };
+      int32_t i = 0;
+      for (; i + 4 <= filter_size; i += 4) {
+        V4 a, b;
+        __builtin_memcpy(&a, x + i, 16);
+        __builtin_memcpy(&b, coefficients_ + i, 16);
+        sum += a * b;
+      }
+      float s = sum[0] + sum[1] + sum[2] + sum[3];
+      for (; i < filter_size; ++i) {
+        s += x[i] * coefficients_[i];
       }
       *out++ = s;
     }

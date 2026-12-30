@@ -118,12 +118,32 @@ struct MilkEditor::Stage : cowui::Screen
         g.setColour (cowui::violet); g.fillRect (x0, low, x1 - x0, 1.5f);
         for (int c = 24; c < 118; c += 12) cowui::text (g, "C" + String (c / 12 - 2), pitchX ((float) c) + 5, low - 5, Colour (0xffc9b2ff), 16);
     }
+    int groundKey() const override { return proc.cows ? 1 : 0; }
+    void paintGround (Graphics& g) override
+    {
+        if (proc.cows == 0) return; g.addTransform (juce::AffineTransform::scale (zoom).translated (0, -8)); g.reduceClipRegion (3, 36, 1194, 257);
+        for (auto& n : { std::tuple<float, float, float, juce::uint32> { 235, 100, 250, 0xff33205f }, { 910, 230, 300, 0xff1b2a6b }, { 610, 66, 220, 0xff5b2f9c } }) { const auto [x, y, r, c] = n; g.setGradientFill ({ Colour (c).withAlpha (0.55f), x, y, Colour (c).withAlpha (0.0f), x + r, y, true }); g.fillEllipse (x - r, y - r, 2 * r, 2 * r); }
+    }
+    // Klingt nichts, treiben nur die Sterne: 15 Bilder je Sekunde, ohne Kuehe 5
+    int pace() const override { return loud > 0.001f || saying > 0.01f || count > 0 || ! puffs.empty() || held >= 0 || isMouseButtonDown() ? 1 : proc.cows ? 2 : 6; }
+    void turnBack (Graphics& g, float x, bool forward, bool lit) const
+    {
+        const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
+        g.setColour ((lit ? cowui::mint : cowui::pale).withAlpha (lit ? 1.0f : 0.3f)); g.strokePath (p, juce::PathStrokeType (2, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); g.fillPath (tip);
+    }
+    // UNDO und REDO gleich hinter dem Preset-Namen. Ist die Maus darauf, bleiben sie stehen, auch wenn der Name kuerzer wird
+    float turnX = 0; int over = -1; int turnAt (P p) const { return p.y < 36 && p.x >= turnX - 13 && p.x < turnX + 39 ? (p.x < turnX + 13 ? 0 : 1) : -1; }
+    void mouseMove (const juce::MouseEvent& e) override { const int now = browser ? -1 : turnAt (e.position); if (now != over) { over = now; refresh(); } } void mouseExit (const juce::MouseEvent&) override { over = -1; refresh(); }
+    void paintTurns (Graphics& g)
+    {
+        if (const float next = nameEnd + 36; over < 0 || next > turnX) turnX = next; const bool can[2] = { proc.history.canUndo(), proc.history.canRedo() }; for (int i = 0; i < 2; ++i) turnBack (g, turnX + 26 * (float) i, i == 1, can[i]);
+        if (over >= 0) cowui::text (g, over ? "REDO" : "UNDO", turnX + 46, 28, can[over] ? cowui::mint : cowui::pale.withAlpha (0.45f), 24);
+    }
     void paintMain (Graphics& g) override
     {
         const bool withCows = proc.cows != 0; if (! withCows) paintClean (g); else
         {
             juce::Graphics::ScopedSaveState save (g); g.addTransform (juce::AffineTransform::scale (zoom).translated (0, -8)); g.reduceClipRegion (3, 36, 1194, 257); const float light = v (milky::Light), space = v (milky::Space), bull = v (milky::Bull), stray = v (milky::Stray), herd = v (milky::Herd), strike = v (milky::Strike); const auto k = skin();
-            for (auto& n : { std::tuple<float, float, float, juce::uint32> { 235, 100, 250, 0xff33205f }, { 910, 230, 300, 0xff1b2a6b }, { 610, 66, 220, 0xff5b2f9c } }) { const auto [x, y, r, c] = n; g.setGradientFill ({ Colour (c).withAlpha (0.55f), x, y, Colour (c).withAlpha (0.0f), x + r, y, true }); g.fillEllipse (x - r, y - r, 2 * r, 2 * r); }
             for (size_t i = 0; i < stars.size(); ++i) { auto& s = stars[i]; g.setColour ((i % 9 ? juce::Colours::white : i % 2 ? Colour (0xffb79bff) : Colour (0xffffe9a0)).withAlpha ((0.3f + 0.7f * light) * (0.35f + 0.65f * std::abs (std::sin (t * 0.7f + s[3]))) * s[2])); const float r = s[2] * (1.2f + light); g.fillRect (s[0], s[1], r, r); }
             // Mond mit Kuhflecken
             { const float a = 0.3f + 0.7f * light; juce::Graphics::ScopedSaveState m (g); const auto moon = oval (1136, 78, 27, 27); g.setColour (Colour (0xfff4ecd8).withAlpha (a)); g.fillPath (moon); g.reduceClipRegion (moon); g.setColour (Colour (0xff4a4160).withAlpha (a)); g.fillPath (oval (1123, 65, 13, 9, 0.5f)); g.fillPath (oval (1151, 84, 10, 14, 0.3f)); g.fillPath (oval (1128, 99, 11, 6)); g.fillPath (oval (1153, 56, 7, 5)); }
@@ -151,13 +171,14 @@ struct MilkEditor::Stage : cowui::Screen
         { const auto b = cowBox(); g.setColour (withCows ? Colour (0xff14504f) : Colour (0xff120e30)); g.fillRoundedRectangle (b.getX() + 1, 228, 30, 14, 7); g.setColour (withCows ? cowui::mint : cowui::violet); g.drawRoundedRectangle (b.getX() + 1, 228, 30, 14, 7, 1.4f); g.setColour (withCows ? cowui::yellow : cowui::pale); g.fillEllipse (b.getX() + (withCows ? 24.0f : 8.0f) - 4.6f, 230.4f, 9.2f, 9.2f); cowui::text (g, "COWS", b.getX() + 38, 241, withCows ? cowui::mint : cowui::pale, 19); }
         if (proc.value ("auto") > 0.5f) { const int db = juce::roundToInt (proc.core.shown.autoDb.load()); cowui::text (g, "AUTO GAIN " + (db > 0 ? String ("+") : String()) + String (db) + " DB", 1090, 241, cowui::pale, 19, 2); }
         header (g, 1090, count ? String (count) + (withCows ? " OF 8 COPIED COWS" : " OF 8 VOICES") : withCows ? "CLICK THE SKY" : "CLICK TO PLAY", cowui::pale);
+        paintTurns (g);
     }
     // Himmel antippen spielt, gleiten geht auch
     int noteAt (P p) const { return juce::jlimit (lo, hi, proc.cows == 0 ? juce::roundToInt (21 + (p.x - x0) / (x1 - x0) * 96) : juce::roundToInt ((p.x / zoom - 415) / 745 * (hi - lo) + lo)); }
-    void clickMain (const juce::MouseEvent& e) override { if (cowBox().expanded (4, 3).contains (e.position)) { const bool on = proc.cows == 0; ed.setCows (on); message ("COWS", on ? "BACK IN SPACE" : "JUST THE SOUND"); return; } if (e.position.y < 36) return; play (noteAt (e.position)); }
+    void clickMain (const juce::MouseEvent& e) override { if (cowBox().expanded (4, 3).contains (e.position)) { const bool on = proc.cows == 0; ed.setCows (on); message ("COWS", on ? "BACK IN SPACE" : "JUST THE SOUND"); return; } if (const int k = turnAt (e.position); k >= 0) { const auto what = k ? proc.history.redo() : proc.history.undo(); message (k ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); return; } if (e.position.y < 36) return; play (noteAt (e.position)); }
     String tipMain (P p) override
     {
-        if (cowBox().expanded (4, 3).contains (p)) return "Cows or clean view. Switches only the picture, never the sound."; if (p.y < 36) return {}; if (p.y > 222 && p.x > 850) return "How much AUTO GAIN is turning up or down right now.";
+        if (cowBox().expanded (4, 3).contains (p)) return "Cows or clean view. Switches only the picture, never the sound."; if (const int k = turnAt (p); k >= 0) return k ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (p.y < 36) return {}; if (p.y > 222 && p.x > 850) return "How much AUTO GAIN is turning up or down right now.";
         return proc.cows ? "Click to play a note, drag to glide. Left is low, right is high." : "What you hear, low notes left, high notes right. Yellow posts are your notes. Click to play.";
     }
     void mouseDrag (const juce::MouseEvent& e) override { if (held >= 0) { const int n = noteAt (e.position); if (n != held) play (n); } }

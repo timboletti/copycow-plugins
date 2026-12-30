@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.0 (2026-12-30)
+
+### New
+
+- UNDO and REDO, the two small arrows next to the preset name. They cover knobs, switches, presets, RANDOM and MILK-SHAKE, up to 100 steps back
+- Point at the COPYCOW badge: underneath is a little circuit board with CLEAN, ANALOG and BARN FIND, and a NOISE knob
+- Click a knob, then use the arrow up and arrow down keys. Shift is finer
+- CLEAR under a curve in MILK-SHAKE empties only that modulator
+
+### Changed
+
+- Needs far less CPU, most of all while the window is open. The sound itself got lighter too, above all TONE
+- When nothing sounds, the sound engine goes to sleep
+- The list of news now opens with a click on the small lamp next to the badge, no longer with a click on the badge
+- MAP marks what a modulator already moves in white. Click it again to let go
+- Your projects and presets sound the same as before
+
 ## 1.6.0 (2026-12-30)
 
 ### New

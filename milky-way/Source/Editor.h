@@ -1,6 +1,7 @@
 #pragma once
 #include "CowUi.h"
 #include "Processor.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 class MilkEditor : public cowui::CowEditor
@@ -17,5 +18,6 @@ private:
     struct Meter; std::unique_ptr<Meter> meter;
 
 public:
+    copycow::Hood hood;            // Platine unter der Plakette, vor updates
     copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };

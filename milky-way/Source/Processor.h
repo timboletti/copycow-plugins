@@ -1,6 +1,24 @@
 #pragma once
 #include "CowCore.h"
 #include "MilkCore.h"
+#include "history.h"
+#include "hoodsound.h"
+
+// Sanfter Tiefschnitt hinter der Platine, 12 dB je Oktave bei 22 Hz. Laeuft nur mit, wenn sie etwas tut
+struct LowCut
+{
+    double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 22 / sr); fade = (float) (1 / (0.03 * sr)); }
+    void run (float* l, float* r, int n, bool on)
+    {
+        if (! on && mix <= 0) { for (auto& c : s) for (auto& v : c) v = 0; return; }   // CLEAN ohne NOISE bleibt Bit fuer Bit gleich
+        constexpr double damp = 1.4142136; float* x[2] = { l, r };
+        for (int j = 0; j < n; ++j)
+        {
+            mix = on ? std::min (1.0f, mix + fade) : std::max (0.0f, mix - fade);
+            for (int c = 0; c < 2; ++c) { double* z = s[c]; const double hp = (x[c][j] - (damp + g) * z[0] - z[1]) / (1 + damp * g + g * g), b = g * hp + z[0], lo = g * b + z[1]; z[0] = g * hp + b; z[1] = g * b + lo; x[c][j] += ((float) hp - x[c][j]) * mix; }
+        }
+    }
+};
 
 class MilkProcessor : public CowProcessor, private milky::MilkCore::Source
 {
@@ -30,9 +48,11 @@ public:
     int shownTune() const { return juce::roundToInt (raw[(size_t) milky::Tune]->load()); }
     float normal (int p) const { const float v = raw[(size_t) p]->load(); return p == milky::Tune ? v / 48.0f + 0.5f : v; }
 
-    milky::MilkCore core; juce::MidiKeyboardState keyboard;
+    milky::MilkCore core; juce::MidiKeyboardState keyboard; copycow::HoodState hood;   // hood: Schalter und NOISE unter der Plakette, kein Parameter
+    copycow::History history;                                                          // Rueckgaengig und Wiederholen, nach den Parametern
 private:
     milky::Controls next() override;
     std::array<std::atomic<float>*, milky::kParams> raw {}; std::atomic<float>*mode = nullptr, *hold = nullptr, *say = nullptr, *on = nullptr, *autoGain = nullptr, *master = nullptr;
-    milky::Controls base; milkshake::Settings shake; double songPpq = 0, songBpm = 120, songStep = 0; bool playing = false; int blocks = 0, heard = 0;
+    void saveExtra (juce::ValueTree& s) const override { hood.save (s); } void loadExtra (const juce::ValueTree& s) override { hood.load (s); history.reset(); }
+    copycow::HoodSound hoodSound; LowCut lowCut; milky::Controls base; milkshake::Settings shake; double songPpq = 0, songBpm = 120, songStep = 0; bool playing = false; int blocks = 0, heard = 0;
 };

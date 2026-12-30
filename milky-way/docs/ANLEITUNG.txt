@@ -1,8 +1,8 @@
-COPYCOW MILKY-WAY 1.6.0
+COPYCOW MILKY-WAY 1.7.0
 Pads from outer grass
 
 INSTALLIEREN
-"CC MILKY-WAY 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MILKY-WAY 1.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-Instrument-Spur anlegen,
@@ -68,6 +68,17 @@ Modulationsrad dreht MOO auf, Pitchbend plus minus 2 Halbtoene, Haltepedal, Ansc
 PRESETS
 Name im Display anklicken: alle Presets, nach Gruppen sortiert.
 
+UNDO UND REDO
+Die zwei kleinen Pfeile hinter dem Preset-Namen. Sie nehmen Regler, Schalter, Presets, RANDOM und
+MILK-SHAKE zurueck, bis zu 100 Schritte. Cmd+Z gehoert weiter der DAW.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      der Klang wie immer
+ANALOG     waermer, lebendig und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf
+NOISE      weiches Rauschen, folgt der Lautstaerke und schweigt in Pausen
+
 UPDATES
 Rote Lampe neben der COPYCOW-Plakette: es gibt eine neue Version. Klick zeigt, was neu ist.
 Es wird hoechstens einmal am Tag nachgeschaut. Rechtsklick auf die Plakette schaltet das ab.
@@ -78,8 +89,11 @@ Die Formen HIT und DICE reagieren auf jede neue Note. Die helle Kurve zeigt, was
 ankommt, die matte die ganze Form. Klick auf Kurve, Notenwert oder Ziel oeffnet eine Liste.
 Der Schieber neben DEPTH verstaerkt bis zum Vierfachen.
 Jeder Modulator kann auch RATE und DEPTH aller acht bewegen: MAP, dann den Regler in der Schublade.
+Bei MAP leuchtet weiss, was er schon bewegt. Noch einmal anklicken laesst es los.
+CLEAR unter der Kurve leert nur diesen einen Modulator, der Knopf unten alle acht.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner.
 
 LIZENZEN
 Klangkern: Open-Source-Code von Emilie Gillet (MIT-Lizenz, siehe LICENSE-MutableInstruments.txt),

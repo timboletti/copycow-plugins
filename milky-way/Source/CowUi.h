@@ -3,6 +3,7 @@
 #pragma once
 #include <BinaryData.h>
 #include "CowCore.h"
+#include "arrowkeys.h"
 #include "updatelamp.h"
 
 namespace cowui
@@ -46,6 +47,23 @@ struct Press : Component, SettableTooltipClient
     std::function<void()> down, up;
 };
 
+inline void scanlines (Graphics& g, float w, float h, float dim) { RectangleList<float> all; for (float y = 3; y < h - 3; y += 3) all.addWithoutMerging ({ 3.0f, y, w - 6, 1.0f }); g.setColour (Colours::black.withAlpha (dim)); g.fillRectList (all); }
+
+//==============================================================================
+// Haelt ein Bild fertig in der Groesse des Bildschirms bereit. Das Geraetefoto bei jedem Bild neu zu verkleinern, hat fast einen ganzen Kern gekostet
+struct Ready
+{
+    void stale (Rectangle<int> r) { old.add (r); }
+    template <typename Draw> void paint (Graphics& g, int w, int h, Draw&& draw)
+    {
+        const float z = jmax (0.1f, g.getInternalContext().getPhysicalPixelScaleFactor()); const int iw = (int) std::ceil ((float) w * z), ih = (int) std::ceil ((float) h * z);
+        if (! image.isValid() || iw != image.getWidth() || ih != image.getHeight() || std::abs (z - scale) > 1.0e-4f) { image = Image (Image::RGB, iw, ih, true); scale = z; old = Rectangle<int> (w, h); }
+        if (! old.isEmpty()) { Graphics q (image); q.addTransform (AffineTransform::scale (z)); q.reduceClipRegion (old); draw (q); old.clear(); }
+        g.setImageResamplingQuality (Graphics::lowResamplingQuality); g.setOpacity (1.0f); g.drawImageTransformed (image, AffineTransform::scale (1 / scale));
+    }
+    Image image; float scale = 0; RectangleList<int> old;
+};
+
 //==============================================================================
 // Display mit Kopfzeile und Preset-Liste
 struct Screen : Component, TooltipClient
@@ -53,8 +71,12 @@ struct Screen : Component, TooltipClient
     Screen (CowProcessor& p, int height, int width = 880) : base (p), h (height), w ((float) width) { setMouseCursor (MouseCursor::PointingHandCursor); }
     void message (const String& a, const String& b) { msgA = a; msgB = b; msgUntil = Time::getMillisecondCounter() + 1600; repaint(); }
     virtual void paintMain (Graphics&) = 0;
+    virtual void paintGround (Graphics&) {}        // was sich nie bewegt, wird nur einmal gezeichnet
+    virtual int groundKey() const { return 0; }    // anderer Wert: neu zeichnen
     virtual void clickMain (const MouseEvent&) = 0;
     virtual void tick() {}
+    virtual int pace() const { return 1; }         // jedes wievielte Bild neu gezeichnet wird. Wo sich wenig bewegt, reichen weniger
+    void refresh() { repaint (getLocalBounds().reduced (3)); }
     virtual String tipMain (Point<float>) { return {}; }
     String getTooltip() override
     {
@@ -65,8 +87,8 @@ struct Screen : Component, TooltipClient
     }
     void paint (Graphics& g) override
     {
-        g.setColour (dark); g.fillRect (3.0f, 3.0f, w - 6, (float) h - 6); if (browser) paintBrowser (g); else paintMain (g);
-        g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.3f)); for (int y = 3; y < h - 3; y += 3) g.fillRect (3.0f, (float) y, w - 6, 1.0f);
+        g.reduceClipRegion (3, 3, (int) w - 6, h - 6); if (const int key = browser ? -1 : groundKey(); key != groundWas) { groundWas = key; ground.stale (getLocalBounds()); } ground.paint (g, (int) w, h, [this] (Graphics& q) { q.fillAll (dark); if (! browser) paintGround (q); }); if (browser) paintBrowser (g); else paintMain (g);
+        scanlines (g, w, (float) h, browser ? 0.2f : 0.3f);
     }
     void header (Graphics& g, float right, const String& idle, Colour c)
     {
@@ -101,7 +123,7 @@ struct Screen : Component, TooltipClient
         repaint();
     }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (browser && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; page = (page + (d.deltaY < 0 ? 1 : pages() - 1)) % pages(); repaint(); } }
-    CowProcessor& base; int h; float w; bool browser = false; int bank = 0, page = 0; float nameEnd = 200; uint32 msgUntil = 0, wheelAt = 0; String msgA, msgB;
+    Ready ground; int groundWas = -2; CowProcessor& base; int h; float w; bool browser = false; int bank = 0, page = 0; float nameEnd = 200; uint32 msgUntil = 0, wheelAt = 0; String msgA, msgB;
 };
 
 //==============================================================================
@@ -129,11 +151,11 @@ public:
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
     void say (const String& a, const String& b) { screen->message (a, b); }   // kurze Meldung
     void toggle (const String& id, const String& name) { const bool on = proc.value (id) > 0.5f; proc.setParam (id, on ? 0.0f : 1.0f); if (id != "on") proc.dirty = true; say (name, on ? "OFF" : "ON"); }
-    void setMapping (int slot); void assign (int target, bool add);
+    void setMapping (int slot); void assign (int target, bool add); void clearSlot (int slot);
     void setLook (int); void setCows (bool); void tag (Graphics&, const String&, float x, float y); void stepSize (int); void applySize(); void toggleDrawer(); void redraw(); void redraw (Rectangle<int>);
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;
-    CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, closedSize = 0, autoSize = 0, fitting = 0, state = -1, flash = 0;
+    CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, closedSize = 0, autoSize = 0, fitting = 0, state = -1, flash = 0, frame = 0;
     std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr;
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
@@ -141,7 +163,7 @@ public:
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
         void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
-    TooltipWindow tooltips { this, 700 };
+    TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:
     void timerCallback() override;
     PropertiesFile::Options prefs() const { PropertiesFile::Options o; o.applicationName = prefsName; o.folderName = "COPYCOW"; o.filenameSuffix = ".settings"; o.osxLibrarySubFolder = "Application Support"; return o; }
