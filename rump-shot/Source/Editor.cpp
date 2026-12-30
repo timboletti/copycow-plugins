@@ -58,7 +58,7 @@ struct RumpEditor::Stage : Screen, SettableTooltipClient
     }
     String tipAt (P p) const
     {
-        if (dragChip().contains (p)) return "Drag the hit into your project as a stereo 24 bit WAV"; if (hqChip().contains (p)) return "4 times oversampling for the cleanest highs, 2 times when off to save CPU. Bouncing and WAV files always get HQ"; if (cowChip().contains (p)) return "Cows on or off. Off shows the three waves in big. The sound stays the same"; if (undoAt (p) >= 0) return undoAt (p) ? "Redo. Shift+Cmd+Z works too" : "Undo, up to 100 steps. Cmd+Z works too"; if (head().contains (p)) return p.x < HX + 290 && p.y < HY + 26 ? "The arrows step through the presets, the name opens all " + String (proc.numPresets()) : String();
+        if (dragChip().contains (p)) return "Drag the hit into your project as a stereo 24 bit WAV"; if (hqChip().contains (p)) return "4 times oversampling for the cleanest highs, 2 times when off to save CPU. Bouncing and WAV files always get HQ"; if (cowChip().contains (p)) return "Cows on or off. Off shows the three waves in big. The sound stays the same"; if (undoAt (p) >= 0) return undoAt (p) ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (head().contains (p)) return p.x < HX + 290 && p.y < HY + 26 ? "The arrows step through the presets, the name opens all " + String (proc.numPresets()) : String();
         const int h = fieldAt (p); if (h < 0 || browser || menu >= 0) return {}; const String n = String (kSoundName[h]).toLowerCase(), key = MidiMessage::getMidiNoteName (kSoundKey[h], true, true, 3); if (typeChip (h).contains (p)) return "Pick the type of " + n;
         if (h == 0 && engineChip (0).contains (p)) return "Synth engine: tight electronic claps, like the classic drum machines"; if (h == 0 && engineChip (1).contains (p)) return "Human engine: every hand is its own person, with its own size, force and timing"; if (P (DX[h] + 330, DY + 20).getDistanceFrom (p) < 44 && p.y < DY + 36) return key + " plays only the " + n + ". C1 is the clap, D1 the snare, E1 the rim. All other keys play all three";
         if (overWave (p)) return "Drag sideways to let the " + n + " come a few milliseconds later, up and down for its level. Click to hear it alone"; return "Click to hear the " + n + " alone. On the keyboard it is " + key;
@@ -174,7 +174,7 @@ RumpEditor::RumpEditor (RumpProcessor& p) : CowEditor (p, 844, "RUMP-SHOT", "KIS
     addPress ({ 490, 656, 76, 90 }, "GATE", [this] { toggle ("gate", "GATE"); proc.dirty = true; proc.audition(); }, "On: the room slams shut right after the hit, like on eighties records. Off: it fades out naturally");
     addPress ({ 859, 675, 62, 62 }, "RANDOM", [this] { proc.randomise(); flash = 7; stage->browser = false; stage->menu = -1; proc.audition(); }, "A new hit every time. WHAT sets the direction");
     addPress ({ 1134, 668, 76, 76 }, "HIT", [this] { held = true; proc.hit(); }, "Plays the hit, all three together", [this] { held = false; });
-    finish(); attachLamp (updates, "rump-shot"); attachHood (hood); updates.useHood (hood); addMouseListener (this, true); setWantsKeyboardFocus (true); proc.rest();
+    finish(); attachLamp (updates, "rump-shot"); attachHood (hood); updates.useHood (hood); addMouseListener (this, true); proc.rest();
 }
 RumpEditor::~RumpEditor() { removeMouseListener (this); }
 void RumpEditor::setType (int h, int i) { proc.setParam (RumpProcessor::id (h, "Type"), (float) i); proc.setParam (RumpProcessor::id (h, "On"), 1); proc.dirty = true; stage->message ({}, proc.typeName (h, i), h); proc.audition (h); }
@@ -184,7 +184,6 @@ void RumpEditor::mute (int h) { const auto id = RumpProcessor::id (h, "On"); con
 void RumpEditor::showCow (bool on) { proc.cow = on ? 1 : 0; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("cow", proc.cow); a.saveIfNeeded(); say ("COWS", on ? "ARE BACK" : "ARE OUT"); }
 void RumpEditor::toggle (const String& id, const String& name, const String& on, const String& off) { const bool now = ! proc.on (id); proc.setParam (id, now ? 1.0f : 0.0f); say (name, now ? on : off); }
 void RumpEditor::undo (bool redo) { if (wheelAt != 0) proc.settle(); wheelAt = 0; const bool ok = proc.undo (redo); say (redo ? "REDO" : "UNDO", ok ? "DONE" : "NOTHING LEFT"); }
-bool RumpEditor::keyPressed (const KeyPress& k) { if (! k.getModifiers().isCommandDown() || CharacterFunctions::toLowerCase ((juce_wchar) k.getKeyCode()) != 'z') return false; if (! busy) undo (k.getModifiers().isShiftDown()); return true; }
 String RumpEditor::knobText (int i) const { return tell (specs[(size_t) i].id()); }
 // Nach dem Loslassen eine Kostprobe, bei WHAT und LEVEL nicht
 void RumpEditor::released (int i) { const auto id = specs[(size_t) i].id(); if (id == "dice" || id == "level") return; const int f = specs[(size_t) i].field; proc.audition (specs[(size_t) i].steps > 0 ? f : -1); }

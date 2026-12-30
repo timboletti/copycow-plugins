@@ -11,7 +11,6 @@ public:
     void toggle (const juce::String& id, const juce::String& name, const juce::String& on = "ON", const juce::String& off = "OFF");
     juce::String tell (const juce::String& id) const;     // der Wert eines Reglers in Worten
     void mouseDown (const juce::MouseEvent&) override { busy = true; } void mouseUp (const juce::MouseEvent&) override { busy = false; wheelAt = 0; proc.settle(); } void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override { wheelAt = juce::Time::getMillisecondCounter(); }   // hoert auf alles im Fenster mit, fuer UNDO
-    bool keyPressed (const juce::KeyPress&) override;
     Stage* stage = nullptr;
 private:
     void paintPanel (juce::Graphics&) override;

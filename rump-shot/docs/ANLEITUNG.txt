@@ -65,8 +65,7 @@ HIT        spielt alle drei
 IM DISPLAY
 Kuh        Klick spielt nur diesen Sound
 Welle      seitlich ziehen: LATE, hoch und runter: LEVEL
-Pfeile     oben: UNDO und REDO, bis zu 100 Schritte. Geht auch mit Cmd+Z und Shift+Cmd+Z,
-           wenn du vorher ins Plugin geklickt hast
+Pfeile     oben: UNDO und REDO, bis zu 100 Schritte
 HQ         sauberere Hoehen, braucht etwas mehr Rechenzeit. Beim Export immer an
 DRAG WAV   in eine Spur ziehen: der Schlag als Stereo-Datei. Liegt in Musik/COPYCOW/RUMP-SHOT
 COWS       schickt die Kuehe raus, dafuer werden die Wellen gross
