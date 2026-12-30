@@ -1,8 +1,8 @@
-COPYCOW HERD-AGAIN 1.11.1
+COPYCOW HERD-AGAIN 1.12.0
 You herd it twice
 
 INSTALLIEREN
-"CC HERD-AGAIN 1.11.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HERD-AGAIN 1.12.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 HERD-AGAIN steht dort bei den Effekten unter Audio Units, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen,
@@ -65,9 +65,11 @@ WIDE       Breite
 DUCK       Echos machen Platz, solange du spielst
 
 MOOD
+Drei Regler: ganz links aus, je weiter rechts, desto mehr
 DRUNK      Echos torkeln in Zeit, Tonhoehe und Panorama
 STONED     jedes Echo spaeter, dunkler, tiefer
-SPACED OUT einzelne Echos rueckwaerts oder eine Oktave hoeher
+SPACED OUT Echos rueckwaerts oder eine Oktave hoeher. Wenig erwischt nur die
+           letzten, ab der Mitte sind alle dran, darueber klettern noch mehr
 
 LUCK
 RANDOM     wuerfelt einen neuen Klang
@@ -103,7 +105,7 @@ Der Schieber neben DEPTH verstaerkt ihn bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner.
-Die zwei kleinen Pfeile oben im Display machen die letzte Aenderung rueckgaengig oder wieder gueltig, bis zu 100 Schritte.
+Die zwei gebogenen Pfeile oben rechts im Display machen die letzte Aenderung rueckgaengig oder wieder gueltig, bis zu 100 Schritte.
 
 UNTER DER PLAKETTE
 Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.

@@ -61,7 +61,7 @@ Von Tim am 30.12.2026 gewuenscht. Bei MAP war schlecht zu sehen, was schon zugew
 Nichts neu rendern, alles im Code gezeichnet. Kein Mockup noetig. Vorlage: MOOCHLA 1.4.0, `moochla/Source/CowUi.cpp`: `MapLayer`,
 `Mini::paint`, `Panel::paintNormal`, `clearAt`, `assign`, `clearSlot`, dazu `clearMod` in `Processor.cpp`.
 
-Offen: cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pitch-fork, rumi-nate
+Offen: cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pitch-fork, rumi-nate
 
 ## COW-Schalter ohne geoeffnetes Fenster (Fehler, gefunden bei DEJA-MOO 1.3.0)
 
@@ -91,7 +91,7 @@ Er laeuft nur mit, wenn die Platine etwas tut, und blendet weich ein. CLEAN mit 
 `hoodsound.h` nicht aendern. Vorlage: `LowCut` in `hay-hat/Source/Processor.h` und `Processor.cpp`, dazu der Test "kommt kein Bass raus".
 Plugins, die die Platine noch bekommen, bauen ihn gleich mit ein.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate, rump-shot
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, moo-wer, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate, rump-shot
 
 ## CPU pruefen, dann vielleicht SKIM, WHOLE, CREAM
 
@@ -103,7 +103,7 @@ Ein kleines Wort im Display, im Code gezeichnet, **nichts neu rendern**. Vor dem
 Ein paar Vergleichsklaenge gehoeren hier dazu, aber nicht alle Presets. Zahlen in die README des Plugins, dann hier austragen,
 auch wenn nichts zu tun war. Kit-Datei `QUALITAET.md`.
 
-Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, herd-again, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
+Offen: buck-it, cow-lapse, cow-rus, cowa-bongo, deja-moo, electric-cowbell, fat-cow, filter-farm, graze, hay-hat, hay-wire, lactic-acid, mad-cow, milky-way, moo-bius, mooseq, mouh-saic, nose-ring, pan-cow, pitch-fork, rumi-nate
 
 ## Preset-Pfeile direkt nebeneinander
 
@@ -137,7 +137,7 @@ Vorlage: `turnX`, `turnAt`, `turnBack` und `paintMain` in `dub-bull/Source/Edito
 
 In der Liste stehen nur die Plugins, die UNDO schon haben. Alle anderen setzen es beim Einbau gleich richtig.
 
-Offen: hay-hat, herd-again, moo-wer, moochla, rump-shot, tri-moo
+Offen: hay-hat, moo-wer, moochla, rump-shot, tri-moo
 
 ## Pfeiltasten
 

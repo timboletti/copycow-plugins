@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.12.0 (2026-12-30)
+### New
+- DRUNK, STONED and SPACED OUT are knobs now, so you can have just a little of each. Fully left is off, the middle is as strong as the switches were, fully right is twice as much
+- SPACED OUT starts with the last echoes and reaches the earlier ones as you turn it up. Past the middle some more of them climb a fifth
+- MILK-SHAKE can move DRUNK, STONED and SPACED OUT
+- MAP shows in white what a modulator already moves. Click a white knob to let it go
+- A small X next to MAP clears only that one modulator
+### Changed
+- UNDO and REDO moved to the top right corner of the display, away from the presets
+- ANALOG, BARN FIND and NOISE no longer add rumble below 20 Hz
+- Projects and presets sound the same as before
+
 ## 1.11.1 (2026-12-30)
 ### New
 - UNDO and REDO, the two small arrows at the top of the display. They cover knobs, switches, presets, RANDOM and MILK-SHAKE, up to 100 steps back

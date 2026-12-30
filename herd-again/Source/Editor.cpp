@@ -15,7 +15,7 @@ String tipFor (const String& n)
         { "DIRT", "Worn tape: wobble, noise and distortion. With DIGI on it crushes the sound instead. 0 is off." }, { "SMEAR", "Later echoes blur into a soft cloud. 0 is off." }, { "LOW CUT", "Takes the bass out of the echoes, so they do not get in the way of the kick. All the way left is off." }, { "HIGH CUT", "Takes the treble out of the echoes, so they sit further back. All the way right is off." }, { "WIDE", "How far the echoes spread left and right. 0 puts them all in the middle." },
         { "DUCK", "Echoes get quieter while you play and come back in the gaps. 0 is off." }, { "MIX", "Left is only your sound, all the way right is only echoes. Nothing dry is left there." },
         { "LOOP", "Catches both sides and keeps them running. Press again to stop." }, { "TAPE STOP", "Brakes the echoes to a halt, then they spin up again." }, { "RANDOM", "Rolls a new sound. Running loops stay as they are." }, { "ON", "Effect on or off. Off is your untouched sound." },
-        { "DRUNK", "Echoes stagger in time, pitch and stereo." }, { "STONED", "Every echo comes a bit later, darker and lower." }, { "SPACED OUT", "Some echoes run backwards, some jump up an octave." }, { "DIGI", "Clean digital echoes instead of tape. Turning TIME no longer bends the pitch." },
+        { "DRUNK", "Echoes stagger in time, pitch and stereo, further to the right means worse. All the way left is off." }, { "STONED", "Every echo comes later, darker and lower than the one before. All the way left is off." }, { "SPACED OUT", "Echoes run backwards or jump up an octave. A little catches only the late ones, the middle catches them all, beyond that more of them climb. All the way left is off." }, { "DIGI", "Clean digital echoes instead of tape. Turning TIME no longer bends the pitch." },
         { "LOOP A", "Side A keeps running as a loop, you play on over B." }, { "LOOP B", "Side B keeps running as a loop, you play on over A." }, { "REVERSE A", "The echoes of side A play backwards." }, { "REVERSE B", "The echoes of side B play backwards." }, { "HALF A", "Loop A at half speed, an octave lower. Starts the loop if needed." }, { "HALF B", "Loop B at half speed, an octave lower. Starts the loop if needed." },
         { "SYNC", "Times follow the tempo of the song. Off: free times in milliseconds." }, { "LINK", "Ties TIME B to TIME A. SAME: equal times. 3:4 and 2:3: classic dub gaps. GOLD: the echoes never land together. FLIP: A longer makes B shorter. All the way down is off." }, { "AUTO A", "Moves TIME A for you. In the middle it is off. To the left the time drifts slowly and bends the pitch, to the right it jumps in time with the song. Further out means more." }, { "AUTO B", "Moves TIME B for you. In the middle it is off. To the left the time drifts slowly and bends the pitch, to the right it jumps in time with the song. Further out means more." }, { "OVERDUB", "What you play is added to the running loop, older layers slowly fade. Needs LOOP." }, { "LAST NOTE", "Only the last note before a pause gets echoes." }, { "SCALE", "PITCH only lands on notes of a scale, counted from the note you play. Click for the next one." },
         { "SKY", "Two separate delays, A on the left and B on the right." }, { "PONG", "The echo bounces between left and right." }, { "MOON", "A runs into B, which makes a long, dense tail." }, { "UFO", "A and B keep swapping sides. PITCH is strongest here." },
@@ -98,7 +98,7 @@ struct HerdEditor::Stage : Screen
     {
         float t = 0, g = 1; bool more = true; while (more) { more = false; float bt = 1.0e9f, bg = 0; for (auto& e : echoes) if (e.g > 0 && (d < 0 || e.d == d) && (float) e.t > t + 0.0005f && (float) e.t < bt) { bt = (float) e.t; bg = e.g; more = true; } if (more) { if (age < bt) return g + (bg - g) * (age - t) / (bt - t); t = bt; g = bg; } } return g * jmax (0.0f, 1 - (age - t) * 2.5f);
     }
-    float sway (float k) const { return live.drunk ? std::sin (time * 2.1f + k * 1.7f) : 0.0f; }
+    float sway (float k) const { return std::sin (time * 2.1f + k * 1.7f) * live.mood (Drunk); }
 
     //==========================================================================
     // Zeichenhilfen mit gemeinsamer Deckkraft
@@ -130,9 +130,9 @@ struct HerdEditor::Stage : Screen
         {
             const float ex = d * 5.2f; const Colour c = d > 0 ? cream : dark; dot (g, d * 4.2f, 8.8f, 1.5f, dark);
             if (o.shut || (d > 0 && o.wink)) { box (ex - 3, -4.6f, 6, 1.8f, 0.9f, c); continue; }
-            if (live.spaced) { g.setColour (tone (c)); g.drawEllipse (ex - 2.8f, -6.6f, 5.6f, 5.6f, 1.5f); }
-            else if (live.stoned) { Path l; l.addPieSegment (ex - 2.8f, -6.8f, 5.6f, 5.6f, pi / 2, pi * 1.5f, 0); g.setColour (tone (c)); g.fillPath (l); }
-            else dot (g, ex - (live.drunk ? d * 2.2f : 0.0f), -3.8f + (live.drunk ? d * 1.4f : 0.0f), 2.3f, c);
+            if (live.mood (Spaced) > 0) { g.setColour (tone (c)); g.drawEllipse (ex - 2.8f, -6.6f, 5.6f, 5.6f, 1.5f); }
+            else if (live.mood (Stoned) > 0) { Path l; l.addPieSegment (ex - 2.8f, -6.8f, 5.6f, 5.6f, pi / 2, pi * 1.5f, 0); g.setColour (tone (c)); g.fillPath (l); }
+            else dot (g, ex - (live.mood (Drunk) * d * 2.2f), -3.8f + (live.mood (Drunk) * d * 1.4f), 2.3f, c);
         }
         ga = before;
     }
@@ -247,7 +247,7 @@ for (auto& z : trips) if (const float a = time - z.t; a >= 0 && a < end) { const
 
     void scene (Graphics& g)
     {
-        const float D = bend * 2 - 1, since = time - lastIn; const bool wink = (live.loop[0] && live.loop[1]) || since < (live.stoned ? 0.7f : 0.34f); ga = 1; g.fillAll (dark);
+        const float D = bend * 2 - 1, since = time - lastIn; const bool wink = (live.loop[0] && live.loop[1]) || since < (live.mood (Stoned) > 0 ? 0.7f : 0.34f); ga = 1; g.fillAll (dark);
         g.setColour (Colour (0xff3b2f78).withAlpha (0.32f)); for (int x = 40; x < 1040; x += 40) g.fillRect ((float) x, 40.0f, 1.0f, 218.0f); for (int y = 60; y < 258; y += 40) g.fillRect (0.0f, (float) y, 1040.0f, 1.0f);
         if (! cows()) { rings (g); return; }
         // Wie ein Tunnel: ein Halbkreis je Echo, links A und rechts B, von innen nach aussen in der Reihenfolge der Zeit. Er leuchtet, wenn sein Echo klingt
@@ -256,10 +256,10 @@ for (auto& z : trips) if (const float a = time - z.t; a >= 0 && a < end) { const
             const auto& e = echoes[i]; if (e.g <= 0) continue; const float rad = radius (e.t), lit = running ? ring[i] : glow (i, 6) * (0.5f + 0.5f * std::sqrt (e.g)); const Colour c = e.d ? rose : mint; const Path a = half (rad, rightSide (e));
             if (lit > 0.03f) { g.setColour (c.withAlpha (0.26f * lit)); g.strokePath (a, PathStrokeType (18)); } g.setColour (c.withAlpha (jmin (0.9f, 0.26f + 0.22f * std::sqrt (e.g) + 0.6f * lit))); g.strokePath (a, PathStrokeType (2 + 3.5f * lit));
         }
-        for (auto& q : stars) { float x = q.a * 1040, y = 40 + q.b * 170, w = 1 + q.c * 1.6f; if (live.spaced) { const float z = std::fmod (q.c + time * 0.09f, 1.0f), a = q.a * 2 * pi; x = 520 + std::cos (a) * z * 560; y = 150 + std::sin (a) * z * 190; w = 1 + z * 3; } g.setColour ((q.c > 0.7f ? lilac : Colours::white).withAlpha (0.35f + q.c * 0.5f)); g.fillRect (x, y, w, w); }
+        for (auto& q : stars) { float x = q.a * 1040, y = 40 + q.b * 170, w = 1 + q.c * 1.6f; if (live.mood (Spaced) > 0) { const float z = std::fmod (q.c + time * 0.09f, 1.0f), a = q.a * 2 * pi; x = 520 + std::cos (a) * z * 560; y = 150 + std::sin (a) * z * 190; w = 1 + z * 3; } g.setColour ((q.c > 0.7f ? lilac : Colours::white).withAlpha (0.35f + q.c * 0.5f)); g.fillRect (x, y, w, w); }
         if (live.mode != Moon) { dot (g, 948, 78, 17, yellow); dot (g, 956, 72, 14, dark); } ga = 0.45f + 0.55f * (running ? en.duckNow.load() : 1.0f);
         switch (live.mode) { case Sky: sky (g, D, wink, since); break; case Pong: pong (g, D, wink, since); break; case Moon: moon (g, D, wink, since); break; default: ufo (g, D, wink, since); } ga = 1;
-        if (live.stoned) { g.setColour (Colour (0xff50dc78).withAlpha (0.07f)); g.fillRect (0, 36, 1040, 222); for (int k = 0; k < 4; ++k) oval (g, std::fmod ((float) k * 290 + time * 11, 1240.0f) - 100, 120 + std::sin ((float) k * 2 + time * 0.3f) * 34, 170, 30, Colour (0xffbef0c8), 0.06f); }
+        if (live.mood (Stoned) > 0) { g.setColour (Colour (0xff50dc78).withAlpha (0.07f)); g.fillRect (0, 36, 1040, 222); for (int k = 0; k < 4; ++k) oval (g, std::fmod ((float) k * 290 + time * 11, 1240.0f) - 100, 120 + std::sin ((float) k * 2 + time * 0.3f) * 34, 170, 30, Colour (0xffbef0c8), 0.06f); }
         marks (g);
         const float k = time - stopped; if (k >= 0 && k < 1.35f)   // der Eimer fliegt
         {
@@ -278,17 +278,17 @@ for (auto& z : trips) if (const float a = time - z.t; a >= 0 && a < end) { const
         { Graphics::ScopedSaveState save (g); g.setOpacity (1); g.setImageResamplingQuality (pixels ? Graphics::lowResamplingQuality : Graphics::mediumResamplingQuality); g.drawImage (canvas, Rectangle<float> (3, 36, 1034, 222));
           if (const float torn = jmax (0.0f, grit - 0.5f) * 2; cows() && ! live.digi && torn > 0.02f) { g.reduceClipRegion (3, 36, 1034, 222); for (int n = 0; n < 3; ++n) { const float y = std::fmod ((float) n * 83 + time * (17 + (float) n * 9), 200.0f), bh = jmin (222 - y, 8 + (float) n * 7), dx = std::sin (time * (3 + (float) n) + (float) n * 2) * torn * torn * 13; const int sy = roundToInt (y * res), sh = jmax (1, roundToInt (bh * res)); const int dy = 36 + (int) y; g.drawImage (canvas, 3 + roundToInt (dx), dy, 1034, jmax (1, roundToInt (bh)), 0, jmin (sy, h - 1), w, jmin (sh, h - jmin (sy, h - 1))); } } }
         g.setColour (Colour (0xff120e30)); g.fillRect (3, 3, SW - 6, 33); g.fillRect (3, 258, SW - 6, 29);
-        for (int i = 0; i < 2; ++i) turnBack (g, 312.0f + 24 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo());
-        header (g, 934, live.loop[0] && live.loop[1] ? String ("HOLDING THE HERD") : String (kModeKinds[live.mode]));
-        for (int i = 0; i < kModes; ++i) { const bool on = live.mode == i; const float x = 352 + 86 * (float) i; g.setColour (on ? pink : Colour (0xff241a52)); g.fillRect (x, 6.0f, 80.0f, 26.0f); text (g, kModeNames[i], x + 40, 26, on ? dark : Colour (0xffd9d0ff), 24, 1); }
-        { const bool on = cows(); text (g, "COWS", 948, 27, on ? pale : Colour (0xff7f74b8), 20); const float x = 988, y = 13; g.setColour (on ? mint.withAlpha (0.35f) : Colour (0xff241a52)); g.fillRoundedRectangle (x, y, 32, 14, 7); g.setColour (on ? mint : Colour (0xff7f74b8)); g.drawRoundedRectangle (x, y, 32, 14, 7, 1.5f); g.fillEllipse (on ? x + 20 : x + 2, y + 2, 10, 10); }
+        for (int i = 0; i < 2; ++i) turnBack (g, turnX + 24 * (float) i, i == 1, i ? proc.history.canRedo() : proc.history.canUndo());
+        const int turn = turnAt (getMouseXYRelative().toFloat()); header (g, cowX - 12, turn >= 0 ? String (turn ? "REDO" : "UNDO") : live.loop[0] && live.loop[1] ? String ("HOLDING THE HERD") : String (kModeKinds[live.mode]));
+        for (int i = 0; i < kModes; ++i) { const bool on = live.mode == i; const float x = modeX + 86 * (float) i; g.setColour (on ? pink : Colour (0xff241a52)); g.fillRect (x, 6.0f, 80.0f, 26.0f); text (g, kModeNames[i], x + 40, 26, on ? dark : Colour (0xffd9d0ff), 24, 1); }
+        { const bool on = cows(); text (g, "COWS", cowX, 27, on ? pale : Colour (0xff7f74b8), 20); const float x = cowX + 40, y = 13; g.setColour (on ? mint.withAlpha (0.35f) : Colour (0xff241a52)); g.fillRoundedRectangle (x, y, 32, 14, 7); g.setColour (on ? mint : Colour (0xff7f74b8)); g.drawRoundedRectangle (x, y, 32, 14, 7, 1.5f); g.fillEllipse (on ? x + 20 : x + 2, y + 2, 10, 10); }
         text (g, "A  " + timeText (0), 14, 280, mint, 24); text (g, timeText (1) + "  B", 1026, 280, rose, 24, 2);
         for (auto& k : keys()) { const bool on = k.flag < 0 ? live.scale > 0 : proc.value (HP::flagId (k.flag)) > 0.5f; g.setColour (on ? k.c : Colour (0xff241a52)); g.fillRect (k.x, 262, k.w, 23); text (g, k.flag < 0 ? "SCALE " + String (kScaleNames[live.scale]) : k.flag == HP::Link && live.link ? String (kLinkNames[live.link]) : String (k.shown), (float) k.x + (float) k.w / 2, 280, on ? dark : Colour (0xffd9d0ff), 22, 1); }
     }
     String timeText (int d) const { return ed.timeText (live, d); }
     void clickMain (const MouseEvent& e) override
     {
-        const auto p = e.position; if (p.y < 36 && p.x >= 942) { ed.setCows (! cows()); return; } if (p.y < 36 && p.x >= 300 && p.x < 348) { const bool again = p.x >= 324; const auto what = again ? proc.history.redo() : proc.history.undo(); message (again ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); return; } if (p.y < 36) { const int i = (int) std::floor ((p.x - 352) / 86); if (p.x >= 352 && i < kModes) { proc.setParam ("mode", (float) i); proc.dirty = true; message (kModeNames[i], kModeKinds[i]); } return; }
+        const auto p = e.position; if (p.y < 36 && p.x >= cowX - 6 && p.x < cowX + 78) { ed.setCows (! cows()); return; } if (const int turn = turnAt (p); turn >= 0) { const bool again = turn == 1; const auto what = again ? proc.history.redo() : proc.history.undo(); message (again ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); return; } if (p.y < 36) { const int i = (int) std::floor ((p.x - modeX) / 86); if (p.x >= modeX && i < kModes) { proc.setParam ("mode", (float) i); proc.dirty = true; message (kModeNames[i], kModeKinds[i]); } return; }
         if (p.y < 258) { grab (p); return; } for (auto& k : keys()) if (p.x >= (float) k.x && p.x < (float) (k.x + k.w))
         {
             const String n (k.name); if (k.flag == HP::LoopA || k.flag == HP::LoopB) ed.loop (k.flag - HP::LoopA); else if (k.flag == HP::HalfA || k.flag == HP::HalfB) ed.half (k.flag - HP::HalfA);
@@ -296,6 +296,8 @@ for (auto& z : trips) if (const float a = time - z.t; a >= 0 && a < end) { const
         }
     }
     // Gebogener Pfeil, links zurueck, rechts wieder vor
+    // Oben: links Presets, dann die Modi, rechts COWS und ganz am Rand UNDO und REDO, weit weg von den Presets
+    static constexpr float modeX = 300, cowX = 890, turnX = 993; static int turnAt (Point<float> p) { return p.y < 36 && p.x >= turnX - 12 ? p.x >= turnX + 12 ? 1 : 0 : -1; }
     void turnBack (Graphics& g, float x, bool forward, bool lit) const
     {
         const float d = forward ? 1.0f : -1.0f; Path p; p.startNewSubPath (x - d * 5, 27); p.cubicTo (x - d * 11, 19, x - d * 3, 14, x + d * 6, 17); Path tip; tip.addTriangle (x + d * 9, 18.5f, x + d * 2.5f, 21.5f, x + d * 4, 12);
@@ -323,7 +325,7 @@ for (auto& z : trips) if (const float a = time - z.t; a >= 0 && a < end) { const
 
 String tipMain (P p) override
     {
-        if (held && axis) return {}; if (p.y < 36) return p.x >= 942 ? tipFor ("COWS") : p.x >= 300 && p.x < 324 ? String ("Undo: takes back the last change you made, a preset or RANDOM too.") : p.x >= 324 && p.x < 348 ? String ("Redo: brings back what you just took back.") : p.x >= 352 && p.x < 696 ? tipFor (kModeNames[jlimit (0, kModes - 1, (int) ((p.x - 352) / 86))]) : String();
+        if (held && axis) return {}; if (p.y < 36) return p.x >= cowX - 6 && p.x < cowX + 78 ? tipFor ("COWS") : turnAt (p) == 0 ? String ("Undo: takes back the last change you made, a preset or RANDOM too.") : turnAt (p) == 1 ? String ("Redo: brings back what you just took back.") : p.x >= modeX && p.x < modeX + 344 ? tipFor (kModeNames[jlimit (0, kModes - 1, (int) ((p.x - modeX) / 86))]) : String();
         if (p.y < 258) return tipFor (zoneAt (p) == 2 ? "MIDDLE" : zoneAt (p) == 1 && ! live.link ? "SIDE B" : "SIDE A"); for (auto& k : keys()) if (p.x >= (float) k.x && p.x < (float) (k.x + k.w)) return tipFor (k.name); return p.x < 124 ? tipFor ("TIME A") : p.x > 920 ? tipFor ("TIME B") : String();
     }
 
@@ -379,15 +381,15 @@ struct HerdEditor::LinkSlider : Component, SettableTooltipClient, copycow::Arrow
 };
 
 // Wo die Regler sitzen, in der Reihenfolge der Parameter. Jede Platte ist eine Gruppe mit Schild
-namespace { struct Spot { float x, y, r, label, font; }; const Spot spots[kKnobs] { { 282, 519, 50, 605, 26 }, { 430, 519, 50, 605, 26 }, { 562, 519, 50, 605, 26 }, { 696, 519, 50, 605, 26 }, { 802, 519, 36, 605, 25 }, { 67, 733, 32, 801, 20 }, { 144, 733, 32, 801, 20 }, { 298, 733, 32, 801, 20 }, { 375, 733, 32, 801, 20 }, { 452, 733, 32, 801, 20 }, { 983, 733, 32, 801, 20 }, { 221, 733, 32, 801, 20 }, { 329, 469, 13, 474, 15 }, { 477, 469, 13, 474, 15 } }; const Point<int> lever[] { { 564, 733 }, { 659, 733 }, { 754, 733 }, { 162, 519 } }; }
+namespace { struct Spot { float x, y, r, label, font; }; const Spot spots[kKnobs] { { 282, 519, 50, 605, 26 }, { 430, 519, 50, 605, 26 }, { 562, 519, 50, 605, 26 }, { 696, 519, 50, 605, 26 }, { 802, 519, 36, 605, 25 }, { 67, 733, 32, 801, 20 }, { 144, 733, 32, 801, 20 }, { 298, 733, 32, 801, 20 }, { 375, 733, 32, 801, 20 }, { 452, 733, 32, 801, 20 }, { 983, 733, 32, 801, 20 }, { 221, 733, 32, 801, 20 }, { 329, 469, 13, 474, 15 }, { 477, 469, 13, 474, 15 }, { 564, 733, 32, 801, 20 }, { 659, 733, 32, 801, 20 }, { 754, 733, 32, 801, 20 } }; const Point<int> lever { 162, 519 }; }
 HerdEditor::HerdEditor (HerdProcessor& p) : CowEditor (p, 898, "HERD-AGAIN", "YOU HERD IT TWICE", { PIC (metall), PIC (holz), PIC (fell), PIC (an) }, { PIC (ms_metall), PIC (ms_holz), PIC (ms_fell), PIC (ms_an) }, "HERD-AGAIN"), herdProc (p)
 {
     auto x = std::make_unique<Stage> (*this); stage = x.get(); if (p.cows < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); p.cows = a.getUserSettings()->getIntValue ("cows", 1) ? 1 : 0; } setScreen (std::move (x), 130, 964.0f / SW); meter = std::make_unique<Meter> (herdProc.engine); content().addAndMakeVisible (*meter); meter->setBounds (1040, 130, 40, 269);
     addKnob ({ [] { return String ("MODE"); }, [] { return String ("mode"); }, 80, 519, 38, 605, 25, -1, "MODE", tipFor ("MODE") });
-    for (int k = 0; k < kKnobs; ++k) { const char* label = kKnobNames[k]; const String id = HP::knobId (k); const Spot& q = spots[k]; addKnob ({ [label, k] { return k == LowCut ? String ("LOW") : k == HighCut ? String ("HIGH") : k >= AutoA ? String() : String (label); }, [this, id, k] { return k == TimeB && proc.value ("link") > 0.5f ? String ("timeA") : id; }, q.x, q.y, q.r, q.label, q.font, k, label, tipFor (label) }); }
+    for (int k = 0; k < kKnobs; ++k) { const char* label = kKnobNames[k]; const String id = HP::knobId (k); const Spot& q = spots[k]; addKnob ({ [label, k] { return k == LowCut ? String ("LOW") : k == HighCut ? String ("HIGH") : k == Spaced ? String ("SPACED") : k == AutoA || k == AutoB ? String() : String (label); }, [this, id, k] { return k == TimeB && proc.value ("link") > 0.5f ? String ("timeA") : id; }, q.x, q.y, q.r, q.label, q.font, k, label, tipFor (label) }); }
     link = std::make_unique<LinkSlider> (*this); content().addAndMakeVisible (*link); link->setBounds (342, 486, 28, 78);
     button ({ 882, 473, 92, 92 }, "LOOP", [this] { loopAll(); }); button ({ 990, 473, 92, 92 }, "TAPE STOP", [this] { tapeStop(); }); button ({ 843, 699, 68, 68 }, "RANDOM", [this] { proc.randomise(); flash = 6; screen->browser = false; }); button ({ 1020, 699, 68, 68 }, "ON", [this] { toggle ("on", "HERD-AGAIN"); });
-    const char* names[] = { "DRUNK", "STONED", "SPACED OUT", "DIGI" }; for (int i = 0; i < 4; ++i) { const String n (names[i]); const String id (HP::flagId (HP::Drunk + i)); button ({ lever[i].x - 36, lever[i].y - 44, 72, 88 }, n, [this, id, n] { toggle (id, n); }); }
+    button ({ lever.x - 36, lever.y - 44, 72, 88 }, "DIGI", [this] { toggle ("digi", "DIGI"); });
     finish(); updates.attach (content(), *badge, screen->getBoundsInParent().reduced (3), pixelFace(), "herd-again", "HERD-AGAIN", JucePlugin_VersionString);
     hood.attach (content(), *badge, pixelFace(), "HERD-AGAIN", JucePlugin_VersionString, p.hood, [this] (const String& a, const String& b) { say (a, b); herdProc.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); updates.useHood (hood);
 }
@@ -401,7 +403,7 @@ void HerdEditor::loop (int d) { const auto id = HP::flagId (HP::LoopA + d); cons
 void HerdEditor::loopAll() { const bool both = proc.value ("loopA") > 0.5f && proc.value ("loopB") > 0.5f; for (int d = 0; d < 2; ++d) { proc.setParam (HP::flagId (HP::LoopA + d), both ? 0.0f : 1.0f); if (both) proc.setParam (HP::flagId (HP::HalfA + d), 0); } say ("LOOP", both ? "OFF" : "RUNNING"); }
 void HerdEditor::half (int d) { const auto id = HP::flagId (HP::HalfA + d); const bool on = proc.value (id) < 0.5f; proc.setParam (id, on ? 1.0f : 0.0f); if (on) proc.setParam (HP::flagId (HP::LoopA + d), 1); say (d ? "LOOP B" : "LOOP A", on ? "HALF SPEED" : "FULL SPEED"); }
 void HerdEditor::tapeStop() { proc.setParam ("tapeStop", 1); stopOff = 8; say ("TAPE STOP", herdProc.cows ? "OOPS, THE BUCKET" : "BRAKING"); if (! stage->running) stage->stopped = stage->time; }
-int HerdEditor::lights() const { auto f = [this] (int i) { return proc.value (HP::flagId (i)) > 0.5f ? 1 : 0; }; return (f (HP::LoopA) & f (HP::LoopB)) | f (HP::On) << 1 | f (HP::Drunk) << 2 | f (HP::Stoned) << 3 | f (HP::Spaced) << 4 | f (HP::Digi) << 5; }
+int HerdEditor::lights() const { auto f = [this] (int i) { return proc.value (HP::flagId (i)) > 0.5f ? 1 : 0; }; return (f (HP::LoopA) & f (HP::LoopB)) | f (HP::On) << 1 | f (HP::Digi) << 2; }
 // Notenwert, wenn es einer ist, sonst Millisekunden
 String HerdEditor::timeText (const Settings& s, int d) const
 {
@@ -421,8 +423,8 @@ void HerdEditor::paintPanel (Graphics& g)
 {
     struct Sign { const char* text; float x, y; }; for (auto& t : { Sign { "TYPE", 34, 428 }, { "ECHO", 232, 428 }, { "BEND", 646, 428 }, { "PLAY", 878, 428 }, { "SOUND", 34, 654 }, { "MOOD", 515, 654 }, { "LUCK", 831, 654 }, { "OUTPUT", 951, 654 } }) tag (g, t.text, t.x, t.y);
     const int l = lights();
-    if (l & 1) light (g, { 888, 479, 80, 80 }, 1, true, 14); if (stopOff > 0) light (g, { 996, 479, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 847, 703, 60, 60 }, 1, true, 12); if (l & 2) light (g, { 1024, 703, 60, 60 }, 1, true, 12); for (int i = 0; i < 4; ++i) if (l & 4 << i) light (g, { (float) lever[i].x - 36, (float) lever[i].y - 44, 72, 88 }, 1, false, 0);
-    handText (g, "LINK", 356, 605, 18, 1, ink); for (float x : { 346.0f, 494.0f }) handText (g, "AUTO", x, 474, 15, 0, ink); handText (g, "LOOP", 928, 605, 22, 1, ink); handText (g, "TAPE STOP", 1036, 605, 22, 1, ink); handText (g, "RANDOM", 877, 801, 20, 1, ink); handText (g, "ON", 1054, 801, 20, 1, ink); for (float x : { 221.0f, 298.0f }) handText (g, "CUT", x, 820, 20, 1, ink); handText (g, "OUT", (float) lever[2].x, 820, 20, 1, ink); const char* n[] = { "DRUNK", "STONED", "SPACED", "DIGI" }; for (int i = 0; i < 4; ++i) handText (g, n[i], (float) lever[i].x, i == 3 ? 605.0f : 801.0f, i == 3 ? 25.0f : 20.0f, 1, ink);
+    if (l & 1) light (g, { 888, 479, 80, 80 }, 1, true, 14); if (stopOff > 0) light (g, { 996, 479, 80, 80 }, 1, true, 14); if (flash > 0) light (g, { 847, 703, 60, 60 }, 1, true, 12); if (l & 2) light (g, { 1024, 703, 60, 60 }, 1, true, 12); if (l & 4) light (g, { (float) lever.x - 36, (float) lever.y - 44, 72, 88 }, 1, false, 0);
+    handText (g, "LINK", 356, 605, 18, 1, ink); for (float x : { 346.0f, 494.0f }) handText (g, "AUTO", x, 474, 15, 0, ink); handText (g, "LOOP", 928, 605, 22, 1, ink); handText (g, "TAPE STOP", 1036, 605, 22, 1, ink); handText (g, "RANDOM", 877, 801, 20, 1, ink); handText (g, "ON", 1054, 801, 20, 1, ink); for (float x : { 221.0f, 298.0f }) handText (g, "CUT", x, 820, 20, 1, ink); handText (g, "OUT", 754, 820, 20, 1, ink); handText (g, "DIGI", (float) lever.x, 605, 25, 1, ink);
 }
 void HerdEditor::tickPanel()
 {
