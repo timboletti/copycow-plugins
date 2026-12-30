@@ -2,6 +2,7 @@
 #include "TimeEditor.h"
 #include "PumpScene.h"
 #include <ctime>
+#include <set>
 
 using namespace timeduck;
 
@@ -395,6 +396,12 @@ static void newPartsTests()
     check (maxDiff (run (0, 1, false, false), clean) > 1e-4f && maxDiff (run (0, 1, false, true), Audio (run (0, 0, false, true))) < 1e-6f, "NOISE ist da und schweigt ohne Eingang");
     check (maxDiff (run (2, 1, true, false), in) < 1e-7f, "ON aus schaltet auch die Platine ab");
     {
+        // Ohne Bass am Eingang darf die Platine auch keinen dazumachen
+        for (int c = 0; c < 2; ++c) for (int k = 0; k < 2; ++k) { float low = 0; for (int i = 0; i < 96000; ++i) { low += 0.03f * (in.getSample (c, i) - low); in.setSample (c, i, in.getSample (c, i) - low); } }
+        const auto before = bandPower (run (0, 0, false, false), 0, 48000, 3, 12, 24000); double worst = -200; for (int m : { 1, 2 }) worst = std::max (worst, bandPower (run (m, 1, false, false), 0, 48000, 3, 12, 24000) - bandPower (run (m, 1, false, false), 0, 48000, 200, 5000, 24000));
+        check (worst < -40, "Kein Rumpeln unter 12 Hz durch die Platine", dB (worst)); juce::ignoreUnused (before);
+    }
+    {
         // Umschalten im Betrieb darf nicht knacken
         TimeDuckProcessor p; FakeHost host; p.setPlayHead (&host); p.state.getParameter (ids::amount)->setValueNotifyingHost (0); p.setRateAndBufferSizeDetails (48000, 256); p.prepareToPlay (48000, 256);
         auto x = sine (2, 96000, 48000, 100, 0.4f); juce::MidiBuffer midi; int k = 0; p.hood.mode = 0;
@@ -423,6 +430,22 @@ static void newPartsTests()
     p.history.reset(); p.state.getParameter (ids::amount)->setValueNotifyingHost (0.123f); wait(); check (! p.history.canUndo(), "Automation der DAW zaehlt nicht");
     std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); std::vector<juce::Component*> found; std::function<void (juce::Component&)> walk = [&] (juce::Component& c) { for (auto* k : c.getChildren()) { found.push_back (k); walk (*k); } }; walk (*e);
     for (auto* c : found) if (auto* h = dynamic_cast<copycow::Hood*> (c)) { ok = ! h->isVisible(); h->open(); ok &= h->isVisible(); h->setMode (2); wait(); p.history.undo(); check (ok && p.hood.mode == 0, "Platine geht auf, ihr Schalter laesst sich zuruecknehmen"); h->close(); }
+
+    std::cout << "\nPfeile\n";
+    {
+        auto* device = dynamic_cast<ducks::DuckEditor*> (e.get()); auto button = [&] (const char* n) { for (auto* c : found) if (c->getName() == n) return c; return (juce::Component*) nullptr; };
+        std::set<int> left, right; int widest = 0; for (int i = 0; i < (int) p.presets.getFactory().size(); ++i) { p.presets.loadFactory (i); device->refresh (0.01f); left.insert (button ("Previous preset")->getX()); right.insert (button ("Next preset")->getX()); widest = std::max (widest, button ("Redo")->getRight()); ok &= button ("Undo")->getX() >= button ("Presets")->getRight(); }
+        check (ok && left.size() == 1 && right.size() == 1 && widest < 740, "Preset-Pfeile stehen bei jedem Namen an derselben Stelle, Rueckgaengig direkt hinter dem Namen", juce::String (widest));
+        p.presets.loadFactory (0); device->refresh (0.01f);
+        for (auto* c : found) if (auto* s = dynamic_cast<juce::Slider*> (c); s != nullptr && (s->getTitle() == "Amount" || s->getTitle() == "Rate") && s->isVisible())
+        {
+            const bool stepped = s->getTitle() == "Rate"; auto* q = p.state.getParameter (stepped ? ids::division : ids::amount); wait(); p.history.reset(); const auto v = q->getValue();
+            copycow::ArrowKeys keys; keys.attach (*e); keys.select (s); ok = dynamic_cast<copycow::ArrowTarget*> (s)->arrowOn;
+            for (int i = 0; i < 3; ++i) keys.keyPressed (juce::KeyPress (juce::KeyPress::upKey), nullptr); if (! stepped) keys.keyPressed (juce::KeyPress (juce::KeyPress::downKey, juce::ModifierKeys::shiftModifier, 0), nullptr);
+            ok &= ! keys.keyPressed (juce::KeyPress (juce::KeyPress::spaceKey), nullptr); const auto now = q->getValue(); ok &= std::abs (now - v - (stepped ? 3.0f / 15.0f : 0.029f)) < 0.0015f; wait(); wait(); p.history.undo(); ok &= std::abs (q->getValue() - v) < 1e-4f; keys.select (nullptr);
+            check (ok, juce::String (stepped ? "Pfeiltasten: RATE geht in Notenwerten" : "Pfeiltasten: AMOUNT 1 %, mit Shift 0,1 %, ein Schritt zurueck, Leertaste bleibt frei"), juce::String (v, 3) + " auf " + juce::String (now, 3));
+        }
+    }
 
     std::cout << "\nHinweise und ANIM\n";
     juce::StringArray silent; juce::StringArray tooLong;

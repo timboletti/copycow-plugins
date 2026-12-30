@@ -108,6 +108,12 @@ void DuckEditor::Screen::paint (Graphics& g)
     right.removeFromRight (7);
     g.setColour (colours::name);
     g.drawText ("DUCK", right, Justification::centredRight, false);
+    if (editor.undo.isOver() || editor.redo.isOver())
+    {
+        const auto& b = editor.undo.isOver() ? editor.undo : editor.redo;
+        g.setColour (b.lit() ? colours::value : colours::label.withAlpha (0.6f));
+        g.drawText (b.forward ? "REDO" : "UNDO", editor.redo.getRight() + 8, 0, 60, headerHeight, Justification::centredLeft, false);
+    }
     for (auto& k : editor.knobs)
     {
         if (! k->visible) continue;
@@ -199,15 +205,15 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
     redo.setTooltip ("Redo: brings back what you just took back.");
     undo.onClick = [this] { history.undo(); updatePresetName(); };
     redo.onClick = [this] { history.redo(); updatePresetName(); };
-    undo.setBounds (500, 3, 26, 24);
-    redo.setBounds (526, 3, 26, 24);
+    previous.setBounds (10, 3, 24, 24);           // bleiben stehen, damit man durchklicken kann
+    next.setBounds (34, 3, 24, 24);
     screen.addAndMakeVisible (undo);
     screen.addAndMakeVisible (redo);
     screen.addAndMakeVisible (previous);
     screen.addAndMakeVisible (next);
     screen.addAndMakeVisible (presetButton);
     presetName.setFont (look.font (20.0f));
-    presetName.setBounds (30, 3, 420, 25);
+    presetName.setBounds (62, 3, 420, 25);
     presetName.setJustification (Justification::centredLeft);
     presetName.setColour (TextEditor::outlineColourId, colours::hot);
     presetName.setColour (TextEditor::focusedOutlineColourId, colours::hot);
@@ -237,6 +243,7 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
         processor.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true));
     });
     updates.useHood (hood);
+    arrows.attach (*this);
 }
 
 DuckEditor::~DuckEditor()
@@ -263,7 +270,8 @@ void DuckEditor::addKnob (const char* id, const String& name, const String& tip,
     s.setRotaryParameters (MathConstants<float>::pi * 1.25f, MathConstants<float>::pi * 2.75f, true);
     s.setTitle (name);
     s.setTooltip (tip);
-    s.setWantsKeyboardFocus (true);
+    s.setWantsKeyboardFocus (false);          // die Pfeiltasten verteilt ArrowKeys
+    s.parameter = param;
     s.setBounds (Rectangle<int> (radius * 2, radius * 2).withCentre (centre));
     content.addAndMakeVisible (s);
     k->attachment = std::make_unique<APVTS::SliderAttachment> (state, id, s);
@@ -373,6 +381,7 @@ void DuckEditor::refresh (float seconds)
 {
     update (seconds);
     updatePresetName();
+    placeTurnButtons();
     for (auto& k : knobs)
         if (! k->value.isBeingEdited())
             k->value.setText (state.getParameter (k->id)->getCurrentValueAsText(), dontSendNotification);
@@ -402,9 +411,17 @@ void DuckEditor::updatePresetName()
     shownPreset = n;
     presetButton.setButtonText (n);
     const auto w = jlimit (30, 420, GlyphArrangement::getStringWidthInt (look.font (20.0f), n) + 6);
-    previous.setBounds (10, 3, 22, 24);
-    presetButton.setBounds (35, 3, w, 24);
-    next.setBounds (35 + w + 3, 3, 22, 24);
+    presetButton.setBounds (64, 3, w, 24);
+    placeTurnButtons();
+}
+
+/** Gleich hinter dem Namen. Solange die Maus darauf ist, bleiben sie stehen, auch wenn der Name wechselt. */
+void DuckEditor::placeTurnButtons()
+{
+    if (undo.isOver() || redo.isOver()) return;
+    const auto x = presetButton.getRight() + 10;
+    undo.setBounds (x, 3, 26, 24);
+    redo.setBounds (x + 26, 3, 26, 24);
 }
 
 void DuckEditor::showPresetMenu()

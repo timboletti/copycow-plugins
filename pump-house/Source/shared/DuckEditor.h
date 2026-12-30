@@ -98,8 +98,8 @@ private:
         void paintButton (juce::Graphics&, bool, bool) override;
         copycow::History& history;
         const bool forward;
-        bool shown = false;
     };
+    void placeTurnButtons();
     struct Sign : juce::Component
     {
         juce::Path text;
@@ -111,10 +111,17 @@ private:
         void paintButton (juce::Graphics&, bool, bool) override;
         DuckLookAndFeel& look;
     };
+    /** Regler, der sich nach einem Klick auch mit den Pfeiltasten stellen lässt. */
+    struct Dial : juce::Slider, copycow::ArrowTarget
+    {
+        juce::RangedAudioParameter* parameter = nullptr;
+        void arrow (int direction, bool fine) override { parameter->setValueNotifyingHost (copycow::ArrowKeys::next (*parameter, direction, fine)); }
+        juce::RangedAudioParameter* arrowParameter() override { return parameter; }
+    };
     struct Knob
     {
         juce::String id, name;
-        juce::Slider slider;
+        Dial slider;
         std::unique_ptr<APVTS::SliderAttachment> attachment;
         juce::Label value;
         juce::Point<int> readout;
@@ -169,6 +176,7 @@ private:
     juce::TextEditor presetName;
     juce::TooltipWindow tooltips { this, 700 };
     copycow::Hood hood;
+    copycow::ArrowKeys arrows;
     copycow::UpdateLamp updates;               // muss das letzte Member bleiben
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DuckEditor)
 };

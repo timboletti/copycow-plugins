@@ -6,11 +6,13 @@
 
 - Move the mouse over the COPYCOW badge: underneath is a small circuit board with CLEAN, ANALOG, BARN FIND and a NOISE knob. CLEAN is the sound you know
 - Undo and redo arrows in the display. A preset or a RANDOM roll is one step, drawn curves come back too
+- Click a knob, then use the up and down keys. Hold Shift for finer steps. The knob you picked glows red
 - ANIM stops the pump handle and the splashing. The milk level keeps going
 - Every control and every curve shape explains itself when you point at it
 
 ### Changed
 
+- The preset arrows stay where they are, so you can click through without moving the mouse
 - The controls sit on their own plates now: MOTION, RANGE, LUCK and MASTER
 - The display needs less CPU and looks the same
 

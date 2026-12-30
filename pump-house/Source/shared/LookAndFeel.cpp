@@ -1,5 +1,6 @@
 #include "LookAndFeel.h"
 #include <BinaryData.h>
+#include "arrowkeys.h"
 
 namespace ducks
 {
@@ -44,13 +45,15 @@ void DuckLookAndFeel::drawRotarySlider (Graphics& g, int x, int y, int w, int h,
     p.addRoundedRectangle (-width * 0.5f, -0.64f * r - width * 0.5f, width, 0.35f * r + width, width * 0.5f);
     g.setColour (Colours::black.withAlpha (0.45f));
     g.fillPath (p, AffineTransform::rotation (angle).translated (c.x + 1.0f, c.y + 2.0f));
-    g.setColour (s.isMouseOverOrDragging() ? Colours::white : colours::pointer);
-    g.fillPath (p, AffineTransform::rotation (angle).translated (c));
-    if (s.hasKeyboardFocus (false))
+    p.applyTransform (AffineTransform::rotation (angle).translated (c));
+    if (const auto* t = dynamic_cast<const copycow::ArrowTarget*> (&s); t != nullptr && t->arrowOn)
     {
-        g.setColour (colours::curve.withAlpha (0.8f));
-        g.drawEllipse (Rectangle<float> (r * 1.48f, r * 1.48f).withCentre (c), 1.5f);
+        copycow::ArrowKeys::glowRing (g, c, r);
+        copycow::ArrowKeys::glow (g, p, width);
+        return;
     }
+    g.setColour (s.isMouseOverOrDragging() ? Colours::white : colours::pointer);
+    g.fillPath (p);
 }
 
 TextLayout DuckLookAndFeel::tooltipLayout (const String& text) const

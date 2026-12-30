@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "BoardLowCut.h"
 #include "CurveDucker.h"
 #include "shared/LookChoice.h"
 #include "shared/Presets.h"
@@ -72,6 +73,7 @@ private:
 
     timeduck::CurveDucker engine;
     copycow::HoodSound hoodSound;
+    timeduck::BoardLowCut boardLowCut;
     bool editingCurve = false;
     juce::CriticalSection curveLock;          // nie im Audio-Thread
     timeduck::Curve custom;

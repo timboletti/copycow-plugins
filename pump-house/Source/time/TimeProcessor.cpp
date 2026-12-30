@@ -188,6 +188,7 @@ void TimeDuckProcessor::prepareToPlay (double sampleRate, int)
 {
     engine.prepare (sampleRate);
     hoodSound.prepare (sampleRate);
+    boardLowCut.prepare (sampleRate);
     setLatencySamples (0);
 }
 
@@ -222,12 +223,15 @@ void TimeDuckProcessor::run (juce::AudioBuffer<float>& buffer, bool forceBypass)
     // Platine unter der Plakette. Das Leiern (wobble) bleibt weg, es würde den Takt um bis zu 18 ms verschieben
     const auto mode = s.bypass ? 0 : hood.mode.load (std::memory_order_relaxed);
     const auto hiss = s.bypass ? 0.0f : hood.noise.load (std::memory_order_relaxed);
-    if (channels > 0 && (mode != 0 || hiss > 0.0f || hoodSound.active()))
+    if (channels > 0 && (mode != 0 || hiss > 0.0f || hoodSound.active() || boardLowCut.active()))
         for (int i = 0; i < samples; i += 64)
         {
             const auto n = juce::jmin (64, samples - i);
             hoodSound.begin (mode, hiss, n);
-            hoodSound.finish (buffer.getWritePointer (0, i), channels > 1 ? buffer.getWritePointer (1, i) : nullptr, n);
+            auto* left = buffer.getWritePointer (0, i);
+            auto* right = channels > 1 ? buffer.getWritePointer (1, i) : nullptr;
+            hoodSound.finish (left, right, n);
+            boardLowCut.process (left, right, n, mode != 0 || hiss > 0.0f || hoodSound.active());
         }
 }
 
