@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.9.0 (2026-12-30)
+
+### New
+
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
+- NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default
+- UNDO and REDO, the two arrows in the top right corner of the display. They cover knobs, buttons, presets, RANDOM and MILK-SHAKE, up to 100 steps back
+- Click a knob and it lights up red, then set it with the up and down arrow keys. Hold Shift for finer steps
+- MAP shows in white what a modulator already moves. Click a white knob to let it go
+- A small X next to MAP clears only that one modulator
+
+### Changed
+
+- HQ is now called QUALITY: WHOLE is the normal sound, CREAM is the finest and needs more CPU. Same sound as before
+- Needs far less CPU when nothing is playing or when ON is off
+
+### Fixed
+
+- The cows could be missing after reloading a project that was saved before the window had ever been opened
+
 ## 1.8.0 (2026-12-29)
 
 ### New

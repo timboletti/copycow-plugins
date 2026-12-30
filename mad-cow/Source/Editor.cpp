@@ -45,7 +45,7 @@ struct MadEditor::Chain : Screen
     }
     void paintMain (Graphics& g) override
     {
-        const auto s = proc.liveSettings(); paintHq (g); paintCows (g); header (g, 652, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
+        const auto s = proc.liveSettings(); paintHq (g); paintCows (g); header (g, 496, live ? "IN  > > >  OUT" : ""); const auto& e = live ? proc.engine : demo; const int window = 1100, reach = 1600, end = e.tapPos.load() - 8; int start = end - window; { float before = 0, smooth = 0, best = 0; int cand = start; for (int i = 0; i < reach; ++i) { const int at = end - window - reach + i; smooth += (e.tap[0].get (at) - smooth) * 0.1f; if (smooth > 0 && before <= 0) cand = at; if (smooth > best * 1.02f) { best = smooth; start = cand; } before = smooth; } }
         const float room = proc.cows ? 62.0f : 0.0f;   // Platz fuer die Kuh neben der Kurve
         const float loud = Decibels::decibelsToGain ((s.out - 0.5f) * 24);   // OUT macht die Kurven hoeher oder flacher
         for (int i = 0; i < kSlots; ++i)
@@ -121,12 +121,12 @@ struct MadEditor::Chain : Screen
         const auto p = e.position; grab = -1; if (clickHq (p) || clickCows (p)) return; const int i = slotAt (p.x); if (p.x < left (i) || p.x > right (i)) return;
         if (p.y >= 120)
         {
-            if (p.x > right (i) - 29) { proc.locked[i] = ! proc.locked[i]; message (mad::kTypeNames[proc.typeOf (i)], proc.locked[i] ? "LOCKED" : "FREE"); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }
+            if (p.x > right (i) - 29) { proc.locked[i] = ! proc.locked[i]; proc.history.poke(); message (mad::kTypeNames[proc.typeOf (i)], proc.locked[i] ? "LOCKED" : "FREE"); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }
             else ed.menu->open (i, 40 + left (i), 130 + 153);
         }
         else if (p.y >= 34) { grab = i; setMouseCursor (MouseCursor::DraggingHandCursor); }
     }
-    String hqHint() const override { return "Finer, cleaner sound. Needs more computer power."; }
+    String hqHint() const override { return "WHOLE is the normal sound. CREAM is the finest and cleanest, and needs more CPU."; }
     String hintAt (Point<float> p) override
     {
         const int i = slotAt (p.x); if (p.y < 34 || p.x < left (i) || p.x > right (i)) return {}; if (p.y < 120) return "The sound after this pedal. Drag sideways to change the order.";

@@ -12,3 +12,5 @@ hay-hat msvc
 buck-it msvc
 pump-house msvc
 mouhve-over msvc
+fat-cow msvc
+mad-cow msvc

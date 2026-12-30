@@ -37,7 +37,7 @@ struct FatEditor::Scope : Screen
     }
     void paintMain (Graphics& g) override
     {
-        const auto s = proc.liveSettings(); const int chosen = proc.shownBand(); header (g, proc.cows ? 484.0f : 652.0f, s.multi ? "BAND " + String (fat::kBandNames[chosen]) : live ? String ("IN / OUT") : String());
+        const auto s = proc.liveSettings(); const int chosen = proc.shownBand(); header (g, proc.cows ? 484.0f : 496.0f, s.multi ? "BAND " + String (fat::kBandNames[chosen]) : live ? String ("IN / OUT") : String());
         auto tag = [&] (const String& t, float x, float y, Colour c, int align = 0) { const float w = widthOf (pixel (18), t), x0 = align == 2 ? x - w : x; g.setColour (dark.withAlpha (0.82f)); g.fillRect (x0 - 4, y - 14, w + 8, 18.0f); text (g, t, x0, y, c, 18); };
         if (! s.multi) scope (g, 3, { left, top, wide(), high }, 2400, s, false);
         else for (int b = 0; b < 3; ++b)
@@ -54,7 +54,7 @@ struct FatEditor::Scope : Screen
     {
         const float ground = 198, cx = 636, tilt = s.tilt * 2 - 1, bias = s.bias * 2 - 1, tone = s.tone * 2 - 1; Graphics::ScopedSaveState all (g); g.reduceClipRegion (500, 4, 300, 212);
         {
-            const float x = 536, y = 42, r = 9 + std::abs (tone) * 5; const float a = 0.35f + 0.65f * jmin (1.0f, std::abs (tone) * 2.5f);
+            const float x = 528, y = 62, r = 9 + std::abs (tone) * 5; const float a = 0.35f + 0.65f * jmin (1.0f, std::abs (tone) * 2.5f);
             if (tone >= 0)
             {
                 g.setColour (yellow.withAlpha (0.16f * a)); g.fillEllipse (x - r - 7, y - r - 7, 2 * r + 14, 2 * r + 14); g.setColour (yellow.withAlpha (a)); g.fillEllipse (x - r, y - r, 2 * r, 2 * r);
@@ -154,7 +154,7 @@ struct FatEditor::Scope : Screen
         if (p.y >= 179 && p.x >= left && p.x < left + wide() + 4) { const int t = jlimit (0, 4, (int) ((p.x - left) / typeStep())); proc.setParam (FatProcessor::bandId ("type", proc.shownBand()), (float) t); proc.dirty = true; message ("TYPE", fat::kTypeNames[t]); return; }
         if (proc.value ("multi") > 0.5f && p.y > 36 && p.y < 174 && p.x < left + wide() + 2) { proc.band = jlimit (0, 2, (int) ((p.x - left) / bandStep())); message ("BAND", fat::kBandNames[proc.band]); ed.redraw(); }
     }
-    String hqHint() const override { return "Finer sound with real circuit and tape models for DIODE and TAPE. Needs more computer power."; }
+    String hqHint() const override { return "WHOLE is the normal sound. CREAM is the finest, with real circuit and tape models for DIODE and TAPE, and needs more CPU."; }
     String hintAt (Point<float> p) override
     {
         if (p.y >= 179 && p.x >= left && p.x < left + wide() + 4) { const char* const t[] = { "FOLD: loud parts fold back on themselves. Bright, buzzing, almost like a synth.", "DIODE: the classic guitar pedal, from warm to fuzzy.", "TAPE: rounds off peaks and highs, like a tape recorded too hot.", "OCTAVE: adds a second voice one octave up, raw and hollow.", "GLUE: gently presses everything together. Good on drums and whole mixes." }; return t[jlimit (0, 4, (int) ((p.x - left) / typeStep()))]; }
@@ -163,7 +163,7 @@ struct FatEditor::Scope : Screen
     }
     void mouseDrag (const MouseEvent& e) override { if (dragSplit < 0 || browser) return; auto* q = proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow"); q->setValueNotifyingHost (jlimit (0.0f, 1.0f, start + (float) (e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY()) / 260.0f)); proc.dirty = true; message (dragSplit ? "SPLIT HIGH" : "SPLIT LOW", String (roundToInt (proc.value (dragSplit ? "splitHigh" : "splitLow"))) + " HZ"); }
     void mouseUp (const MouseEvent&) override { if (dragSplit >= 0) proc.apvts.getParameter (dragSplit ? "splitHigh" : "splitLow")->endChangeGesture(); dragSplit = -1; }
-    void mouseMove (const MouseEvent& e) override { const int s = splitAt (e.position); if (s != hoverSplit) { hoverSplit = s; setMouseCursor (s >= 0 ? MouseCursor::LeftRightResizeCursor : MouseCursor::PointingHandCursor); } }
+    void moved (Point<float> at) override { const int s = splitAt (at); if (s != hoverSplit) { hoverSplit = s; setMouseCursor (s >= 0 ? MouseCursor::LeftRightResizeCursor : MouseCursor::PointingHandCursor); } }
     FatEditor& ed; FatProcessor& proc; fat::Engine demo; double phase = 0; float time = 0, fatShown = 0.4f, kindShown[5] {}, start = 0; float zoom[4] { 1, 1, 1, 1 }; int quiet = 20, lastPos = 0, candidate = 0, dragSplit = -1, hoverSplit = -1; bool live = false;
 };
 

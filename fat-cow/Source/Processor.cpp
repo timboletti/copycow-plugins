@@ -28,7 +28,7 @@ FatProcessor::FatProcessor() : CowProcessor (makeLayout(), "FATCOW", own())
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     for (int b = 0; b < 3; ++b) { p.fat[b] = raw (bandId ("fat", b)); p.type[b] = raw (bandId ("type", b)); p.cow[b] = raw (bandId ("cow", b)); }
     p.tilt = raw ("tilt"); p.bias = raw ("bias"); p.tone = raw ("tone"); p.sub = raw ("sub"); p.mix = raw ("mix"); p.out = raw ("out"); p.splitLow = raw ("splitLow"); p.splitHigh = raw ("splitHigh"); p.automatic = raw ("auto"); p.multi = raw ("multi"); p.on = raw ("on"); p.hq = raw ("hq");
-    loadPreset (11);   // PRIME BRISKET
+    loadPreset (11); startHistory();   // PRIME BRISKET
 }
 
 fat::Settings FatProcessor::settings (const float* o) const

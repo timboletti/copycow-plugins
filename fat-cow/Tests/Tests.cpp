@@ -1,6 +1,6 @@
 #include <set>
 #include <complex>
-#include "CowTests.h"
+#include "StandardTests.h"
 
 // Anteil der Energie, die nicht auf Vielfachen von f liegt (Aliasing), in dB
 static double aliasing (const Sound& a, double sr, double f)
@@ -117,5 +117,6 @@ int main (int argc, char** argv)
             CHECK (least > 700, "Jede Art verformt die Kuh anders (" << least << ")"); CHECK (most < 60, "Ohne FAT bleibt sie gleich (" << most << ")");
         }
     }
+    { FatProcessor fresh; standard (fresh, h, argc > 1 ? File (argv[1]) : File()); }
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }
