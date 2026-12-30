@@ -99,7 +99,7 @@ private:
         copycow::History& history;
         const bool forward;
     };
-    void placeTurnButtons();
+    static constexpr int turnRight = device::turnRight;
     struct Sign : juce::Component
     {
         juce::Path text;

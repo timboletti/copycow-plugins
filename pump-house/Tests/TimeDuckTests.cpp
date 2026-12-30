@@ -434,8 +434,8 @@ static void newPartsTests()
     std::cout << "\nPfeile\n";
     {
         auto* device = dynamic_cast<ducks::DuckEditor*> (e.get()); auto button = [&] (const char* n) { for (auto* c : found) if (c->getName() == n) return c; return (juce::Component*) nullptr; };
-        std::set<int> left, right; int widest = 0; for (int i = 0; i < (int) p.presets.getFactory().size(); ++i) { p.presets.loadFactory (i); device->refresh (0.01f); left.insert (button ("Previous preset")->getX()); right.insert (button ("Next preset")->getX()); widest = std::max (widest, button ("Redo")->getRight()); ok &= button ("Undo")->getX() >= button ("Presets")->getRight(); }
-        check (ok && left.size() == 1 && right.size() == 1 && widest < 740, "Preset-Pfeile stehen bei jedem Namen an derselben Stelle, Rueckgaengig direkt hinter dem Namen", juce::String (widest));
+        std::set<int> left, right; int widest = 0; for (int i = 0; i < (int) p.presets.getFactory().size(); ++i) { p.presets.loadFactory (i); device->refresh (0.01f); left.insert (button ("Previous preset")->getX()); right.insert (button ("Next preset")->getX()); widest = std::max (widest, button ("Redo")->getRight()); ok &= button ("Undo")->getX() >= button ("Presets")->getRight() + 60; }
+        check (ok && left.size() == 1 && right.size() == 1 && widest == 606, "Preset-Pfeile stehen bei jedem Namen an derselben Stelle, Rueckgaengig fest am Ende des Spektrums", juce::String (widest));
         p.presets.loadFactory (0); device->refresh (0.01f);
         for (auto* c : found) if (auto* s = dynamic_cast<juce::Slider*> (c); s != nullptr && (s->getTitle() == "Amount" || s->getTitle() == "Rate") && s->isVisible())
         {

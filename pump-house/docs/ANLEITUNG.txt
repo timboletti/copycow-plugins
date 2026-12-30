@@ -50,7 +50,7 @@ durchkommt: leer = Stille, voll = unveraendert. Der Schalter
 PUMP / CUTS darunter wechselt zum Spektrum mit dem geduckten Bereich, dort lassen
 sich die gelben Griffe fuer LOW CUT und HIGH CUT ziehen.
 ANIM haelt den Schwengel und das Plaetschern an, der Fuellstand laeuft weiter.
-Die gebogenen Pfeile hinter dem Preset-Namen nehmen Aenderungen zurueck und holen sie wieder. Ein Preset
+Die gebogenen Pfeile oben am Ende des Spektrums nehmen Aenderungen zurueck und holen sie wieder. Ein Preset
 oder ein Wurf mit RANDOM ist ein Schritt, auch gezeichnete Kurven kommen zurueck.
 Die zwoelf LEDs zeigen, wie stark gerade abgesenkt wird.
 

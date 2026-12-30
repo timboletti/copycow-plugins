@@ -112,7 +112,7 @@ void DuckEditor::Screen::paint (Graphics& g)
     {
         const auto& b = editor.undo.isOver() ? editor.undo : editor.redo;
         g.setColour (b.lit() ? colours::value : colours::label.withAlpha (0.6f));
-        g.drawText (b.forward ? "REDO" : "UNDO", editor.redo.getRight() + 8, 0, 60, headerHeight, Justification::centredLeft, false);
+        g.drawText (b.forward ? "REDO" : "UNDO", editor.undo.getX() - 66, 0, 60, headerHeight, Justification::centredRight, false);
     }
     for (auto& k : editor.knobs)
     {
@@ -207,6 +207,8 @@ DuckEditor::DuckEditor (AudioProcessor& p, APVTS& s, PresetManager& m, std::arra
     redo.onClick = [this] { history.redo(); updatePresetName(); };
     previous.setBounds (10, 3, 24, 24);           // bleiben stehen, damit man durchklicken kann
     next.setBounds (34, 3, 24, 24);
+    undo.setBounds (turnRight - 48, 3, 26, 24);         // am Rand der großen Anzeige, die Spitze schließt mit ihr ab
+    redo.setBounds (turnRight - 22, 3, 26, 24);
     screen.addAndMakeVisible (undo);
     screen.addAndMakeVisible (redo);
     screen.addAndMakeVisible (previous);
@@ -381,7 +383,6 @@ void DuckEditor::refresh (float seconds)
 {
     update (seconds);
     updatePresetName();
-    placeTurnButtons();
     for (auto& k : knobs)
         if (! k->value.isBeingEdited())
             k->value.setText (state.getParameter (k->id)->getCurrentValueAsText(), dontSendNotification);
@@ -412,16 +413,6 @@ void DuckEditor::updatePresetName()
     presetButton.setButtonText (n);
     const auto w = jlimit (30, 420, GlyphArrangement::getStringWidthInt (look.font (20.0f), n) + 6);
     presetButton.setBounds (64, 3, w, 24);
-    placeTurnButtons();
-}
-
-/** Gleich hinter dem Namen. Solange die Maus darauf ist, bleiben sie stehen, auch wenn der Name wechselt. */
-void DuckEditor::placeTurnButtons()
-{
-    if (undo.isOver() || redo.isOver()) return;
-    const auto x = presetButton.getRight() + 10;
-    undo.setBounds (x, 3, 26, 24);
-    redo.setBounds (x + 26, 3, 26, 24);
 }
 
 void DuckEditor::showPresetMenu()
