@@ -5,6 +5,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
+#ifdef _WIN32
+ #include <malloc.h>
+#endif
 #include "plaits/dsp/voice.h"
 #include "plaits/resources.h"
 #include "stmlib/utils/random.h"
@@ -44,8 +47,13 @@ const float trim[24] = { 0.71f, 0.84f, 0.60f, 0.67f, 0.63f, 0.89f, 2.51f, 0.45f,
 struct PlaitsVoice::Core
 {
     // Nullen von Anfang an, denn der Originalcode setzt nicht jedes Feld. So klingt jeder Start gleich
+   #ifdef _WIN32
+    static void* operator new (size_t n) { void* p = _aligned_malloc (n, 64); if (p == nullptr) throw std::bad_alloc(); std::memset (p, 0, n); return p; }
+    static void operator delete (void* p) { _aligned_free (p); }
+   #else
     static void* operator new (size_t n) { void* p = nullptr; if (posix_memalign (&p, 64, n) != 0) throw std::bad_alloc(); std::memset (p, 0, n); return p; }
     static void operator delete (void* p) { std::free (p); }
+   #endif
     alignas (16) char memory[32768]; plaits::Voice voice; plaits::Patch patch; plaits::Modulations mods; plaits::Voice::Frame frames[block];
     Resampler resampler; float ready[block] {}; int readyAt = block; double rate = 48000;
     int trigger = 0; float accent = 0.8f, gain = 0, gate = 0, env = 0, dcIn = 0, dcOut = 0, follow = 0; double sub = 0; bool held = false, high = false, down = false, rising = false; float rise = 1, amp = 1; int engine = -1, quiet = 0;   // quiet: so viele Bloecke ist schon nichts mehr zu hoeren

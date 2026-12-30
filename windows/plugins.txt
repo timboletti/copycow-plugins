@@ -29,3 +29,4 @@ nose-ring zig
 hay-wire msvc
 pitch-fork msvc
 moochla msvc
+tri-moo msvc
