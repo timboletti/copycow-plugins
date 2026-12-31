@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.5 (2026-12-31)
+
+### Changed
+- Preset files now carry the plugin in their name, like FAT UDDER - TRI-MOO.moo, so your friends see where they belong. Older files keep working and get the new name when you SAVE them again
+
 ## 2.4.4 (2026-12-31)
 
 ### Changed

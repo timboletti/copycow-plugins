@@ -1,7 +1,8 @@
-/*  COPYCOW Eigene Presets speichern und teilen, Fassung 4 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Eigene Presets speichern und teilen, Fassung 5 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     SAVE legt eine .moo-Datei in den Preset-Ordner, FOLDER oeffnet ihn und zeigt das gewaehlte Preset, zum Verschicken oder Hineinlegen. Eine .moo aufs Plugin gezogen
     spielt sofort und liegt unter USER. Der Ordner ist Mac: ~/Library/Application Support/COPYCOW/Presets/<PLUGIN>, Windows: %APPDATA%\COPYCOW\Presets\<PLUGIN>.
+    Die Datei heisst NAME - PLUGIN.moo, damit man ihr von aussen ansieht, wohin sie gehoert. Was zaehlt, steht aber in der Datei: plugin und name.
     Nicht ~/Library/Audio/Presets: Den legen manche Installer mit Admin-Rechten an, dann darf dort kein Plugin schreiben (Tims Mac, Fassung 1).
     Geht auch der eigene Ordner nicht, wird in spare gespeichert. Gelesen wird immer aus allen.
     MADE BY merkt sich der Baustein fuer alle COPYCOW-Plugins gemeinsam. Dateien von Fremden werden streng geprueft.
@@ -111,6 +112,7 @@ public:
     {
         const auto n = cleanName (wanted), m = cleanBy (maker); if (n.isEmpty() || processor == nullptr) return false; refresh(); const int at = find (n); const auto x = capture (n, m);
         if (! (at >= 0 && put (list[(size_t) at].file, *x)) && ! putNew (n, *x)) return false;
+        if (at >= 0) if (const auto old = list[(size_t) at].file; ! old.getFileNameWithoutExtension().contains (tail())) old.moveFileTo (freeFile (old.getParentDirectory(), n));   // von Fassung 4 und aelter, noch ohne Plugin im Namen
         if (m.isNotEmpty() && m != madeBy()) { nameFile.getParentDirectory().createDirectory(); nameFile.replaceWithText (m); }
         active = true; name = n; by = m; if (named) named (n); refresh(); return true;
     }
@@ -151,7 +153,7 @@ public:
         Opened o; if (! f.existsAsFile()) return o; if (f.getSize() > maxBytes) { o.check = Check::tooBig; return o; } juce::MemoryBlock b; if (! f.loadFileAsData (b) || b.getSize() > (size_t) maxBytes) return o;
         const auto* d = static_cast<const char*> (b.getData()); const auto size = (int) b.getSize(); if (size < 20 || ! harmless (d, size) || ! juce::CharPointer_UTF8::isValidString (d, size)) return o;
         auto x = juce::parseXML (juce::String::fromUTF8 (d, size)); if (x == nullptr || ! x->hasTagName ("COPYCOWPRESET")) return o;
-        o.plugin = clean (x->getStringAttribute ("plugin"), 24); o.name = cleanName (x->getStringAttribute ("name")); o.by = cleanBy (x->getStringAttribute ("by")); if (o.name.isEmpty()) o.name = cleanName (f.getFileNameWithoutExtension()); if (o.name.isEmpty()) o.name = "NO NAME";
+        o.plugin = clean (x->getStringAttribute ("plugin"), 24); o.name = cleanName (x->getStringAttribute ("name")); o.by = cleanBy (x->getStringAttribute ("by")); if (o.name.isEmpty()) o.name = cleanName (f.getFileNameWithoutExtension().upToFirstOccurrenceOf (tail(), false, true)); if (o.name.isEmpty()) o.name = "NO NAME";
         if (o.plugin != plugin.toUpperCase()) { o.check = o.plugin.isEmpty() ? Check::broken : Check::otherPlugin; return o; } if (x->getIntAttribute ("format", 1) > 1) { o.check = Check::tooNew; return o; }
         o.check = Check::fine; o.xml = std::move (x); return o;
     }
@@ -196,7 +198,8 @@ private:
         juce::String s; for (auto p = n.getCharPointer(); ! p.isEmpty();) { const auto c = p.getAndAdvance(); if (c == ' ' || c == '-' || c == '_' || (c < 128 ? juce::CharacterFunctions::isLetterOrDigit (c) : allowed (c))) s << juce::String::charToString (c); } s = s.trim();
         static const juce::StringArray taken { "CON", "PRN", "AUX", "NUL" }; const bool port = s.length() == 4 && (s.startsWith ("COM") || s.startsWith ("LPT")); return s.isEmpty() ? juce::String ("PRESET") : taken.contains (s) || port ? s + "_" : s;   // die Namen sind bei Windows vergeben
     }
-    static juce::File freeFile (const juce::File& in, const juce::String& n) { const auto s = fileName (n); auto f = in.getChildFile (s + ".moo"); for (int k = 2; f.exists(); ++k) f = in.getChildFile (s + "_" + juce::String (k) + ".moo"); return f; }
+    juce::String tail() const { return " - " + plugin; }
+    juce::File freeFile (const juce::File& in, const juce::String& n) const { const auto s = fileName (n) + tail(); auto f = in.getChildFile (s + ".moo"); for (int k = 2; f.exists(); ++k) f = in.getChildFile (s + "_" + juce::String (k) + ".moo"); return f; }
     bool putNew (const juce::String& n, const juce::XmlElement& x) const { if (put (freeFile (folder, n), x)) return true; for (auto& s : spare) if (put (freeFile (s, n), x)) return true; return false; }
     static bool put (const juce::File& f, const juce::XmlElement& x) { return f.getParentDirectory().createDirectory() && f.replaceWithText (x.toString(), false, false, "\n"); }
 

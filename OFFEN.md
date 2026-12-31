@@ -225,7 +225,7 @@ FOLDER oeffnet den Ordner direkt, denn die Bibliothek ist auf dem Mac versteckt.
 - `<` und `>` laufen auch durch USER. DELETE und Laden gehen mit UNDO zurueck.
 - Tasten beim Tippen nicht an die DAW durchlassen, danach den Fokus wieder abgeben.
 
-**Datei `.moo`**, ueberall gleich: Text, XML, UTF-8. Wurzel `COPYCOWPRESET` mit `format="1"`, `plugin="TRI-MOO"`, `version`, `name`, `by`.
+**Datei `.moo`**, ueberall gleich: Text, XML, UTF-8. Sie heisst `NAME - PLUGIN.moo`, zum Beispiel `FAT UDDER - TRI-MOO.moo` (ab Fassung 5, Tims Wunsch vom 31.12.2026). Wurzel `COPYCOWPRESET` mit `format="1"`, `plugin="TRI-MOO"`, `version`, `name`, `by`.
 Darin je Regler `<P id="..." v="..."/>` mit der Parameter-ID und dem echten Wert, dazu `<X>` fuer alles, was ein Preset sonst noch braucht (Sequenz, Kurve, Kabel, MILK-SHAKE).
 - Nicht hinein: LEVEL und MASTER, Fenstergroesse, Look, Platine, alles, was ein Preset auch heute nicht anfasst.
 - Dateien kommen von Fremden: hoechstens 2 MB, Werte auf ihren Bereich begrenzen, NaN und Unbekanntes ueberspringen, Fehlendes auf Standard, Name auf 22 Zeichen und ohne Sonderzeichen fuer den Dateinamen. Nie abstuerzen.
@@ -238,6 +238,8 @@ Test: speichern, die Datei aus dem Ordner in einem zweiten Exemplar laden, Regle
 
 electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork und nose-ring haben schon ein eigenes SAVE: vorhandene Presets behalten, FOLDER,
 `.moo` und das Hineinziehen ergaenzen. nose-ring ist ohne JUCE gebaut und kann nur das Dateiformat uebernehmen, nicht den Baustein.
+
+cowa-bongo hat noch Fassung 4: beim naechsten Update `userpresets.h` neu kopieren, dann diese Zeile loeschen.
 
 Offen: nose-ring, moochla, rump-shot, hay-hat, buck-it, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
 
