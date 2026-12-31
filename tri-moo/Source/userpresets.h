@@ -1,7 +1,9 @@
-/*  COPYCOW Eigene Presets speichern und teilen, Fassung 1 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Eigene Presets speichern und teilen, Fassung 2 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     SAVE legt eine .moo-Datei in den Preset-Ordner, SHARE legt eine Kopie in den Musikordner und zeigt sie, eine .moo aufs Plugin gezogen
-    spielt sofort und liegt unter USER. Der Ordner ist Mac: ~/Library/Audio/Presets/COPYCOW/<PLUGIN>, Windows: %APPDATA%\COPYCOW\<PLUGIN>.
+    spielt sofort und liegt unter USER. Der Ordner ist Mac: ~/Library/Application Support/COPYCOW/Presets/<PLUGIN>, Windows: %APPDATA%\COPYCOW\Presets\<PLUGIN>.
+    Nicht ~/Library/Audio/Presets: Den legen manche Installer mit Admin-Rechten an, dann darf dort kein Plugin schreiben (Tims Mac, Fassung 1).
+    Geht auch der eigene Ordner nicht, wird in spare gespeichert. Gelesen wird immer aus allen.
     MADE BY merkt sich der Baustein fuer alle COPYCOW-Plugins gemeinsam. Dateien von Fremden werden streng geprueft.
 
     Einbau im Prozessor, als Member nach den Parametern:  copycow::UserPresets user;
@@ -36,7 +38,7 @@ class UserPresets
 {
 public:
     static constexpr int maxName = 22, maxBy = 16; static constexpr juce::int64 maxBytes = 2 * 1024 * 1024;
-    enum class Check { fine, broken, tooBig, tooNew, otherPlugin };
+    enum class Check { fine, broken, tooBig, tooNew, otherPlugin, noAccess };
     struct Entry { juce::String name, by; juce::File file; juce::Time changed; };
     struct Opened { Check check = Check::broken; juce::String name, by, plugin; std::unique_ptr<juce::XmlElement> xml; };
     using Named = std::function<void (const juce::String&)>; using Write = std::function<void (juce::XmlElement&)>; using Read = std::function<void (const juce::XmlElement&)>;
@@ -45,18 +47,19 @@ public:
     {
         processor = &p; plugin = pluginName; untouched = untouchedIds; named = std::move (n); write = std::move (w); read = std::move (r);
         const auto base = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
+        shareFolder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("COPYCOW Presets"); spare = { shareFolder.getChildFile ("My Presets").getChildFile (plugin) };
        #if JUCE_MAC
-        folder = base.getChildFile ("Audio/Presets/COPYCOW").getChildFile (plugin);
+        folder = base.getChildFile ("Application Support/COPYCOW/Presets").getChildFile (plugin); spare.add (base.getChildFile ("Audio/Presets/COPYCOW").getChildFile (plugin));
        #else
-        folder = base.getChildFile ("COPYCOW").getChildFile (plugin);
+        folder = base.getChildFile ("COPYCOW/Presets").getChildFile (plugin); spare.add (base.getChildFile ("COPYCOW").getChildFile (plugin));
        #endif
-        shareFolder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("COPYCOW Presets");
     }
     juce::File folder, shareFolder, nameFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
        #if JUCE_MAC
         .getChildFile ("Application Support")
        #endif
-        .getChildFile ("COPYCOW").getChildFile ("made-by.txt");             // die Tests biegen alle drei um
+        .getChildFile ("COPYCOW").getChildFile ("made-by.txt");             // die Tests biegen alle um, auch spare
+    juce::Array<juce::File> spare;                                            // Ausweichplaetze, der erste, in den man schreiben darf
     const juce::String& pluginName() const { return plugin; }
 
     //==============================================================================
@@ -81,7 +84,8 @@ public:
     /** Ordner neu lesen. Dateien, die sich nicht geaendert haben, werden nicht noch einmal geoeffnet. */
     void refresh()
     {
-        std::vector<Entry> now; for (const auto& f : folder.findChildFiles (juce::File::findFiles, false, "*.moo"))
+        auto files = folder.findChildFiles (juce::File::findFiles, false, "*.moo"); for (auto& s : spare) files.addArray (s.findChildFiles (juce::File::findFiles, false, "*.moo"));
+        std::vector<Entry> now; for (const auto& f : files)
         {
             const auto when = f.getLastModificationTime(); bool known = false; for (auto& e : list) if (e.file == f && e.changed == when) { now.push_back (e); known = true; break; }
             if (known) continue; const auto o = open (f); if (o.check == Check::fine) now.push_back ({ o.name, o.by, f, when }); if (now.size() >= 5000) break;
@@ -106,7 +110,7 @@ public:
     bool saveAs (const juce::String& wanted, const juce::String& maker)
     {
         const auto n = cleanName (wanted), m = cleanBy (maker); if (n.isEmpty() || processor == nullptr) return false; refresh(); const int at = find (n); const auto x = capture (n, m);
-        if (! put (at >= 0 ? list[(size_t) at].file : freeFile (n), *x)) return false;
+        if (! (at >= 0 && put (list[(size_t) at].file, *x)) && ! putNew (n, *x)) return false;
         if (m.isNotEmpty() && m != madeBy()) { nameFile.getParentDirectory().createDirectory(); nameFile.replaceWithText (m); }
         active = true; name = n; by = m; if (named) named (n); refresh(); return true;
     }
@@ -127,8 +131,8 @@ public:
     /** Legt das gewaehlte Preset als NAME.moo in den Musikordner und gibt die Datei zurueck. */
     juce::File share()
     {
-        const int i = current(); if (i < 0) return {}; const auto& e = list[(size_t) i]; if (! shareFolder.createDirectory()) return {}; const auto to = shareFolder.getChildFile (fileName (e.name) + ".moo");
-        return e.file.copyFileTo (to) ? to : juce::File();
+        const int i = current(); if (i < 0) return {}; const auto& e = list[(size_t) i]; if (! shareFolder.createDirectory()) return e.file; const auto to = shareFolder.getChildFile (fileName (e.name) + ".moo");
+        return e.file.copyFileTo (to) ? to : e.file;   // geht das nicht, wird das Original gezeigt
     }
     /** Datei von jemand anderem: pruefen, ablegen, laden. Gleicher Name mit anderem Inhalt bekommt eine Zahl. */
     Opened receive (const juce::File& f, bool play)
@@ -138,7 +142,7 @@ public:
         {
             if (k > 1) { const auto tail = " " + juce::String (k); o.name = wanted.substring (0, maxName - tail.length()).trim() + tail; } const int at = find (o.name);
             if (at >= 0) { const auto there = open (list[(size_t) at].file); if (there.check != Check::fine || ! same (*there.xml, *o.xml)) continue; }
-            else { o.xml->setAttribute ("name", o.name); if (! put (freeFile (o.name), *o.xml)) { o.check = Check::broken; return o; } refresh(); }
+            else { o.xml->setAttribute ("name", o.name); if (! putNew (o.name, *o.xml)) { o.check = Check::noAccess; return o; } refresh(); }
             if (play) apply (o); return o;
         }
         o.check = Check::broken; return o;
@@ -196,7 +200,8 @@ private:
         juce::String s; for (auto p = n.getCharPointer(); ! p.isEmpty();) { const auto c = p.getAndAdvance(); if (c == ' ' || c == '-' || c == '_' || (c < 128 ? juce::CharacterFunctions::isLetterOrDigit (c) : allowed (c))) s << juce::String::charToString (c); } s = s.trim();
         static const juce::StringArray taken { "CON", "PRN", "AUX", "NUL" }; const bool port = s.length() == 4 && (s.startsWith ("COM") || s.startsWith ("LPT")); return s.isEmpty() ? juce::String ("PRESET") : taken.contains (s) || port ? s + "_" : s;   // die Namen sind bei Windows vergeben
     }
-    juce::File freeFile (const juce::String& n) const { const auto s = fileName (n); auto f = folder.getChildFile (s + ".moo"); for (int k = 2; f.exists(); ++k) f = folder.getChildFile (s + "_" + juce::String (k) + ".moo"); return f; }
+    static juce::File freeFile (const juce::File& in, const juce::String& n) { const auto s = fileName (n); auto f = in.getChildFile (s + ".moo"); for (int k = 2; f.exists(); ++k) f = in.getChildFile (s + "_" + juce::String (k) + ".moo"); return f; }
+    bool putNew (const juce::String& n, const juce::XmlElement& x) const { if (put (freeFile (folder, n), x)) return true; for (auto& s : spare) if (put (freeFile (s, n), x)) return true; return false; }
     static bool put (const juce::File& f, const juce::XmlElement& x) { return f.getParentDirectory().createDirectory() && f.replaceWithText (x.toString(), false, false, "\n"); }
 
     void apply (const Opened& o)
@@ -273,7 +278,7 @@ public:
     void confirm()
     {
         const auto n = UserPresets::cleanName (nameBox.getText()); if (n.isEmpty()) { say ("GIVE IT A NAME"); nameBox.grabKeyboardFocus(); return; }
-        const bool was = store.find (n) >= 0; if (! store.saveAs (n, byBox.getText())) { say ("COULD NOT SAVE"); return; } closeForm(); if (openUser) openUser(); page = juce::jmax (0, store.current()) / perPage(); if (changed) changed(); say (was ? "REPLACED" : "SAVED");
+        const bool was = store.find (n) >= 0; if (! store.saveAs (n, byBox.getText())) { say ("COULD NOT SAVE. NO FOLDER LETS ME WRITE"); return; } closeForm(); if (openUser) openUser(); page = juce::jmax (0, store.current()) / perPage(); if (changed) changed(); say (was ? "REPLACED" : "SAVED");
     }
     juce::TextEditor nameBox, byBox;
 
@@ -290,7 +295,7 @@ public:
     {
         if (k == sav) openForm(); else if (k == ok) confirm(); else if (k == no) closeForm(); else if (k == back) page = (page + pages() - 1) % pages(); else if (k == next) page = (page + 1) % pages();
         else if (k == del) { const auto n = store.name; if (store.remove()) { if (changed) changed(); page = juce::jlimit (0, pages() - 1, page); say (n + " IS GONE. UNDO BRINGS IT BACK"); } else say ("COULD NOT DELETE"); }
-        else if (k == shr) { const auto f = store.share(); if (f == juce::File()) say ("COULD NOT SHARE"); else { say (f.getFileNameWithoutExtension() + ".moo IS IN YOUR MUSIC FOLDER"); if (reveal) f.revealToUser(); } }
+        else if (k == shr) { const auto f = store.share(); if (f == juce::File()) say ("COULD NOT SHARE"); else { say (f.getFileNameWithoutExtension() + (f.getParentDirectory() == store.shareFolder ? ".moo IS IN YOUR MUSIC FOLDER" : ".moo IS READY TO SEND")); if (reveal) f.revealToUser(); } }
         else if (k >= item) { if (store.loadEntry (k - item)) { if (changed) changed(); } else say ("THIS FILE IS BROKEN"); }
         repaint();
     }
@@ -347,7 +352,7 @@ private:
     juce::Rectangle<float> nameArea() const { return { list.getCentreX() - 180, list.getCentreY() - 86, 430, 40 }; }
     juce::Rectangle<float> okBox() const { return nameArea().translated (0, 104).withWidth (widthOf ("REPLACE", 26) + 34); } juce::Rectangle<float> noBox() const { return okBox().withX (okBox().getRight() + 14).withWidth (widthOf ("CANCEL", 26) + 34); }
     void layout() { nameBox.setBounds (nameArea().toNearestInt()); byBox.setBounds (nameArea().translated (0, 52).toNearestInt()); }
-    static juce::String trouble (const UserPresets::Opened& o) { return o.check == UserPresets::Check::otherPlugin ? "THIS ONE IS FOR " + o.plugin : o.check == UserPresets::Check::tooBig ? "THIS FILE IS TOO BIG" : o.check == UserPresets::Check::tooNew ? "THIS ONE NEEDS A NEWER VERSION" : "THIS FILE IS BROKEN"; }
+    static juce::String trouble (const UserPresets::Opened& o) { return o.check == UserPresets::Check::otherPlugin ? "THIS ONE IS FOR " + o.plugin : o.check == UserPresets::Check::tooBig ? "THIS FILE IS TOO BIG" : o.check == UserPresets::Check::tooNew ? "THIS ONE NEEDS A NEWER VERSION" : o.check == UserPresets::Check::noAccess ? "COULD NOT KEEP IT. NO FOLDER LETS ME WRITE" : "THIS FILE IS BROKEN"; }
 
     void key (juce::Graphics& g, juce::Rectangle<float> r, const juce::String& t, bool over, bool bright, bool red, float px = 21) const
     {

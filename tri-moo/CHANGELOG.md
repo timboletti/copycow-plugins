@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.1 (2026-12-31)
+
+### Fixed
+- SAVE said COULD NOT SAVE on some Macs, because another installer had locked the shared preset folder. Your presets now live in a folder of their own, and if that is locked too, TRI-MOO finds another place
+
 ## 2.4.0 (2026-12-31)
 
 ### New

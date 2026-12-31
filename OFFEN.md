@@ -228,7 +228,9 @@ SHARE legt die Datei in den Musikordner unter `COPYCOW Presets`, die Bibliothek 
 Darin je Regler `<P id="..." v="..."/>` mit der Parameter-ID und dem echten Wert, dazu `<X>` fuer alles, was ein Preset sonst noch braucht (Sequenz, Kurve, Kabel, MILK-SHAKE).
 - Nicht hinein: LEVEL und MASTER, Fenstergroesse, Look, Platine, alles, was ein Preset auch heute nicht anfasst.
 - Dateien kommen von Fremden: hoechstens 2 MB, Werte auf ihren Bereich begrenzen, NaN und Unbekanntes ueberspringen, Fehlendes auf Standard, Name auf 22 Zeichen und ohne Sonderzeichen fuer den Dateinamen. Nie abstuerzen.
-- Eigene Presets liegen als dieselben `.moo`-Dateien im Ordner: Mac `~/Library/Audio/Presets/COPYCOW/<NAME>`, Windows `%APPDATA%\COPYCOW\<NAME>`.
+- Eigene Presets liegen als dieselben `.moo`-Dateien im Ordner: Mac `~/Library/Application Support/COPYCOW/Presets/<NAME>`, Windows `%APPDATA%\COPYCOW\Presets\<NAME>`.
+  Nicht `~/Library/Audio/Presets`: Dort durfte TRI-MOO 2.4.0 auf Tims Mac nicht schreiben (31.12.2026). `userpresets.h` ab Fassung 2 macht das richtig und
+  weicht aus, wenn ein Ordner gesperrt ist. electric-cowbell und mouh-saic speichern noch am alten Ort, beim Umstellen deren alte Presets weiter lesen.
 - Projekte speichern weiter alles selbst und klingen auch ohne die Datei gleich.
 
 Test: speichern, teilen, in einem zweiten Exemplar laden, Regler gleich. Dazu eine kaputte, eine zu grosse und eine fremde Datei.

@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 2.4.0
+COPYCOW TRI-MOO 2.4.1
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 2.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 2.4.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, TRI-MOO steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
