@@ -4,6 +4,8 @@
 #include <atomic>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "milkshake.h"
+#include "history.h"
+#include "userpresets.h"
 
 class CowProcessor : public juce::AudioProcessor
 {
@@ -57,12 +59,14 @@ public:
     virtual juce::String presetTitle (int) const = 0;
     virtual void applyPreset (int) = 0;
     virtual void randomise() = 0;
+    virtual void even() {}                                                    // nach dem Wuerfeln: zu laut? Dann am Ausgang leiser
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual void convert (juce::ValueTree&) {}                               // alte Projekte umschreiben, bevor sie geladen werden
     virtual bool calmTarget (int) const { return false; }                     // diese Ziele bewegt RANDOM in der Schublade nur sanft
     virtual bool skipTarget (int) const { return false; }                     // diese gar nicht
     virtual int numPresets() const = 0;
+    virtual copycow::History* undoList() { return nullptr; }
     virtual int bankOf (int preset) const = 0;                                // die Presets liegen nach Baenken sortiert
     int bankStart (int b) const { int i = 0; while (i < numPresets() && bankOf (i) < b) ++i; return i; }
     int bankSize (int b) const { return bankStart (b + 1) - bankStart (b); }
@@ -109,19 +113,20 @@ public:
             setParam (id + "Shape", (float) random.nextInt (milkshake::kNumShapes)); setParam (id + "Sync", sync ? 1.0f : 0.0f);
             setParam (id + "Rate", sync ? milkshake::rateForBeats (syncBeats()) : 0.2f + 0.45f * random.nextFloat()); setParam (id + "Target", (float) t); setParam (id + "Depth", d); setParam (id + "On", 1);
         }
-        dirty = true;
+        even(); dirty = true;
     }
     void loadPreset (int i)
     {
         const int n = numPresets(); presetIndex = (i % n + n) % n; applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
-        presetName = presetTitle (presetIndex); dirty = false;
+        presetName = presetTitle (presetIndex); dirty = false; user.leave();
     }
+    void stepPreset (int d) { user.step (d, presetIndex, numPresets(), [this] (int i) { loadPreset (i); }); }   // < und >, laeuft auch durch die eigenen
 
     //==============================================================================
     void getStateInformation (juce::MemoryBlock& data) override
     {
         auto s = apvts.copyState(); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr);
-        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
+        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); s.setProperty ("size", sizePercent, nullptr); user.save (s); saveExtra (s);
         if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
     }
     void setStateInformation (const void* data, int size) override
@@ -129,7 +134,7 @@ public:
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
         auto s = juce::ValueTree::fromXml (*xml); convert (s); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = juce::jmax (0, findPreset (presetName));   // gibt es das Preset nicht mehr, bleiben Name und Regler, nur < und > fangen vorn an
-        dirty = s.getProperty ("dirty", false);
+        dirty = s.getProperty ("dirty", false); user.load (s);
         look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }
@@ -145,7 +150,7 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     const juce::StringArray targets; const int numOwn; const juce::uint32 pitchMask;
-    milkshake::Engine engineMod;
+    milkshake::Engine engineMod; copycow::UserPresets user;
     int presetIndex = 0, look = 0, sizePercent = 90; juce::String presetName; bool dirty = false, modOpen = false;
     juce::Random random;
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }

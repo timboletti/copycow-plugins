@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 2.3.4
+COPYCOW TRI-MOO 2.4.0
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 2.3.4 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 2.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, TRI-MOO steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -57,6 +57,16 @@ PRESETS
 Name im Display anklicken: Liste nach Stilrichtungen. RANDOM wuerfelt.
 Die zwei gebogenen Pfeile rechts oben nehmen Aenderungen zurueck und holen sie wieder, bis zu 100 Schritte. Ein Preset
 oder ein Wurf mit RANDOM ist ein Schritt. Mit dem Schliessen des Projekts faengt die Liste neu an.
+
+EIGENE PRESETS
+Name anklicken, dann SAVE: Name eintippen, fertig. Es liegt unter USER ganz oben.
+SHARE legt eine .moo-Datei in den Musikordner, COPYCOW Presets. Die kannst du verschicken.
+Eine .moo bekommen: aufs Plugin ziehen. Sie spielt sofort und liegt unter USER.
+DELETE wirft ein eigenes Preset weg, UNDO holt es zurueck.
+
+MIDI-KEYBOARD
+Pitchbend: zwei Halbtoene hoch und runter. Modwheel: Vibrato und mehr TIMBRE.
+Haltepedal: haelt die Toene, am besten zu hoeren mit DECAY ganz auf.
 
 DX7-BAENKE
 FM6 BASS, FM6 KEYS und FM6 BELL haben je 32 Klaenge auf HARMO. Eigene Bank laden: in der

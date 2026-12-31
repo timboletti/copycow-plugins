@@ -43,11 +43,18 @@ TriProcessor::TriProcessor() : CowProcessor (makeLayout(), "TRIMOO", own(), 1u <
         pan[c] = raw (cid (c, "Pan")); attack[c] = raw (cid (c, "Attack")); q.on = raw (cid (c, "On")); q.lock = raw (cid (c, "Lock"));
     }
     filter = raw ("filter"); drive = raw ("drive"); chase[0] = nullptr; chase[1] = raw ("chase"); chase[2] = raw ("chase2"); wide = raw ("wide"); master = raw ("master"); mode = raw ("mode"); on = raw ("on"); for (int k = 0; k < 3; ++k) mood[k] = raw (kMoodIds[k]);
+    // Eigene Presets: STACK, SPLIT, PASS, MASTER und ON fasst ein Preset nicht an, LOCK steht danach auf aus wie bei den mitgelieferten
+    user.attach (*this, "TRI-MOO", { "mode", "master", "on", "c1Lock", "c2Lock", "c3Lock" }, [this] (const String& n) { presetName = n; dirty = false; },
+        [this] (XmlElement& x) { x.setAttribute ("trim", (double) presetTrim); for (int b = 0; b < 3; ++b) if (bankText[(size_t) b].isNotEmpty()) x.setAttribute ("dx7_" + String (b + 1), bankText[(size_t) b]); },
+        [this] (const XmlElement& x)
+        {
+            const double t = x.getDoubleAttribute ("trim", 1); setTrim (std::isfinite (t) ? (float) jlimit (0.1, 1.0, t) : 1.0f); for (int b = 0; b < 3; ++b) { setParam (cid (b, "Lock"), 0); useBank (b, x.getStringAttribute ("dx7_" + String (b + 1))); }
+        });
     loadPreset (0);
-    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load(), bankText[0], bankText[1], bankText[2], presetTrim }); }, [this] (const var& v)
+    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load(), bankText[0], bankText[1], bankText[2], presetTrim, user.take() }); }, [this] (const var& v)
     {
-        auto* a = v.getArray(); if (a == nullptr || a->size() != 9) return; setTrim ((float) (*a)[8]); presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4];
-        for (int b = 0; b < 3; ++b) if (const auto t = (*a)[5 + b].toString(); t != bankText[(size_t) b]) { MemoryOutputStream m; if (t.isNotEmpty() && Base64::convertFromBase64 (m, t) && m.getDataSize() == 4096) setBank (b, static_cast<const uint8*> (m.getData())); else { engine.bank[b].store (nullptr); bankText[(size_t) b].clear(); } }
+        auto* a = v.getArray(); if (a == nullptr || a->size() != 10) return; user.give ((*a)[9]); setTrim ((float) (*a)[8]); presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4];
+        for (int b = 0; b < 3; ++b) useBank (b, (*a)[5 + b].toString());
     });
 }
 
@@ -72,11 +79,12 @@ void TriProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     double bpm = 120, ppq = 0; bool playing = false;
     if (auto* ph = getPlayHead()) if (auto q = ph->getPosition()) { if (auto b = q->getBpm()) bpm = jlimit (10.0, 999.0, *b); if (auto x = q->getPpqPosition()) { ppq = *x; playing = q->getIsPlaying(); } }
     auto s = settings(); s.bpm = bpm; const auto m = modSettings (true); const double perSample = bpm / 60.0 / rate; audio.clear(); auto next = midi.cbegin();
+    if (wasPlaying && ! playing) engine.pedal (false, s); wasPlaying = playing;   // Stopp: ein Pedal aus dem Song soll nichts haengen lassen
     float l[trimoo::Engine::chunk], r[trimoo::Engine::chunk]; const bool stereo = audio.getNumChannels() > 1; const float fall = (float) std::exp (-trimoo::Engine::chunk / (0.08 * rate));
     for (int at = 0; at < total;)
     {
         const int n = jmin (trimoo::Engine::chunk - chunkPos, total - at);
-        for (; next != midi.cend() && (*next).samplePosition < at + n; ++next) { const auto e = (*next).getMessage(); if (e.isNoteOn()) engine.noteOn (e.getNoteNumber(), e.getFloatVelocity(), s); else if (e.isNoteOff()) engine.noteOff (e.getNoteNumber(), s); else if (e.isAllNotesOff() || e.isAllSoundOff()) engine.allNotesOff(); }
+        for (; next != midi.cend() && (*next).samplePosition < at + n; ++next) { const auto e = (*next).getMessage(); if (e.isPitchWheel()) engine.bend ((float) (e.getPitchWheelValue() - 8192) / 4096.0f); else if (e.isController() && e.getControllerNumber() == 1) engine.wheel ((float) e.getControllerValue() / 127.0f); else if (e.isController() && e.getControllerNumber() == 121) { engine.bend (0); engine.wheel (0); engine.pedal (false, s); } else if (e.isSustainPedalOn()) engine.pedal (true, s); else if (e.isSustainPedalOff()) engine.pedal (false, s); else if (e.isNoteOn()) engine.noteOn (e.getNoteNumber(), e.getFloatVelocity(), s); else if (e.isNoteOff()) engine.noteOff (e.getNoteNumber(), s); else if (e.isAllNotesOff() || e.isAllSoundOff()) engine.allNotesOff(); }
         if (chunkPos == 0 && (modAt ^= 1))
         {
             engineMod.process (2.0 * trimoo::Engine::chunk / rate, m, { playing, ppq + at * perSample, bpm }, jmin (1.0f, envelope));
@@ -94,6 +102,11 @@ void TriProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
 void TriProcessor::setBank (int b, const uint8* data)
 {
     auto copy = std::make_unique<std::array<uint8, 4096>>(); std::copy (data, data + 4096, copy->begin()); engine.bank[b].store (copy->data(), std::memory_order_release); bankStore.push_back (std::move (copy)); bankText[(size_t) b] = Base64::toBase64 (data, 4096);   // alte Baenke bleiben liegen, der Audio-Thread liest sie vielleicht noch
+}
+void TriProcessor::useBank (int b, const String& t)   // leer oder unbrauchbar: wieder die eingebaute
+{
+    if (t == bankText[(size_t) b]) return; MemoryOutputStream m; bool good = t.isNotEmpty() && t.length() < 6000 && Base64::convertFromBase64 (m, t) && m.getDataSize() == 4096; auto* d = static_cast<const uint8*> (m.getData());
+    if (good) for (int k = 0; k < 4096; ++k) good &= d[k] < 128; if (good) setBank (b, d); else { engine.bank[b].store (nullptr); bankText[(size_t) b].clear(); }
 }
 bool TriProcessor::loadDx7 (int bank, const MemoryBlock& f)
 {
@@ -135,8 +148,7 @@ void TriProcessor::loadExtra (const ValueTree& s)
     {
         if (const int old = jlimit (0, 3, (int) s.getProperty ("slot" + String (c + 1), 0)); old > 0)   // Projekte bis 1.1.3: vier Klaenge je Kuh, es zaehlt der gewaehlte
             if (const auto q = s.getChildWithProperty ("id", "c" + String (c + 1) + "Sound" + String (old + 1)); q.isValid()) setParam (soundId (c), (float) q.getProperty ("value"));
-        MemoryOutputStream o; const auto t = s.getProperty ("dx7_" + String (c + 1)).toString();
-        if (t.isNotEmpty() && Base64::convertFromBase64 (o, t) && o.getDataSize() == 4096) setBank (c, static_cast<const uint8*> (o.getData())); else { engine.bank[c] = nullptr; bankText[(size_t) c] = {}; }
+        useBank (c, s.getProperty ("dx7_" + String (c + 1)).toString());
     }
     history.reset();
 }
@@ -264,9 +276,28 @@ void TriProcessor::applyRecipe (int i)
     setParam ("filter", lim (h.filter + m.filter)); setParam ("drive", lim (h.drive + m.drive)); setParam ("chase", h.chase); setParam ("chase2", h.chase); for (auto* id : kMoodIds) setParam (id, 0);
 }
 
+// Regel "Gleicher Pegel": RANDOM bleibt unter -3 dB, auch der in der Schublade. Der Wurf spielt sich dafuer in einem eigenen Klangkern selbst vor, zwei Noten in STACK, einen Akkord in SPLIT und PASS
+float TriProcessor::loudest (bool shaken) const
+{
+    auto e = std::make_unique<Engine>(); milkshake::Engine shake; auto s = settings(); s.master = 0.75f; s.on = true; s.bpm = 120; const auto m = modSettings (true); constexpr double sr = 48000; constexpr int n = Engine::chunk; float top = 0, l[n], r[n]; std::array<float, milkshake::kMaxTargets> o {};
+    for (int b = 0; b < 3; ++b) e->bank[b].store (engine.bank[b].load());
+    for (int mode = 0; mode < 3; ++mode)
+    {
+        s.mode = mode; e->prepare (sr); shake.prepare (numOwn, pitchMask); o.fill (0); float level = 0; const int steps = (int) ((shaken ? 1.4 : 1.0) * sr / n);
+        for (int k : { 48, 55, 60, 64 }) e->noteOn (k, 100.0f / 127, s);
+        for (int i = 0; i < steps; ++i)
+        {
+            if (mode == Stack && i == steps / 2) e->noteOn (48, 100.0f / 127, s);
+            if (shaken && i % 2 == 0) { shake.process (2.0 * n / sr, m, { false, 0, 120 }, jmin (1.0f, level)); for (int t = 0; t < numOwn; ++t) o[(size_t) t] = shake.offset (t); }
+            e->hood.begin (hood.mode.load(), 0, n); e->process (l, r, n, s, o.data()); e->hood.finish (l, r, n); e->lowCut.run (l, r, n, e->hood.active()); for (int c = 0; c < 3; ++c) if (e->fresh[c]) shake.hit (c); level = e->level(); for (int k = 0; k < n; ++k) top = jmax (top, std::abs (l[k]), std::abs (r[k]));
+        }
+    }
+    return top;
+}
+void TriProcessor::even() { bool shaken = false; for (int t = 0; t < numOwn && ! shaken; ++t) shaken = moved (t); setTrim (jlimit (0.1f, 1.0f, 0.66f / jmax (0.01f, loudest (shaken)))); }
+
 void TriProcessor::randomise()
 {
-    setTrim (1);
     static const StringArray a { "MUDDY", "TANGLED", "NOSY", "CURLY", "SILKY", "GRUMPY", "FUZZY", "WOBBLY", "LOOPY", "GREASY", "CROOKED", "SPICY" }, n { "TRIO", "BARNYARD", "HEIFER", "STEW", "GALLOP", "FLYSWATTER", "PASTURE", "MOOHAWK", "GOSSIP", "PICNIC", "HULLABALOO", "RODEO" };
     static const int pool[3][10] = { { Vcf, Phase, FmBass, Saws, Fold, Fm, Kick, Kick, Moo, Terra }, { FmKeys, Strg, Form, Harm, Wave, Chord, Moo, Swarm, Fence, Phase }, { FmBell, Chip, Wind, Hail, Fence, Bell, Snare, Hat, Hat, Harm } }; auto dice = [this] (int k) { return random.nextInt (k); }; auto chance = [this] (float q) { return random.nextFloat() < q; };
     for (int c = 0; c < 3; ++c)
@@ -278,7 +309,7 @@ void TriProcessor::randomise()
         setParam (cid (c, "Pan"), c == 0 ? 0.5f : in (0.15f, 0.85f));
     }
     setParam ("filter", in (0.7f, 1)); setParam ("drive", chance (0.5f) ? in (0, 0.5f) : 0.05f); setParam ("chase", in (0, 0.7f)); setParam ("chase2", in (0, 0.7f)); setParam ("wide", in (0, 0.7f)); for (auto* id : kMoodIds) setParam (id, chance (0.2f) ? in (0.2f, 0.7f) : 0.0f);
-    presetName = a[dice (a.size())] + " " + n[dice (n.size())]; dirty = false;
+    presetName = a[dice (a.size())] + " " + n[dice (n.size())]; dirty = false; user.leave(); even();
 }
 
 AudioProcessorEditor* TriProcessor::createEditor() { return new TriEditor (*this); }

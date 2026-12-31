@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.4.0 (2026-12-31)
+
+### New
+- Save your own presets. Click the preset name, then SAVE. They live in the new group USER at the top of the list, with the name of who made them
+- SHARE makes a small .moo file you can send to a friend. It lands in your Music folder, in COPYCOW Presets
+- Got a .moo file? Drop it anywhere on TRI-MOO. It plays right away and stays under USER
+- Pitch bend, two semitones up and down
+- The mod wheel adds vibrato and opens TIMBRE
+- The sustain pedal holds your notes. You hear it most with DECAY all the way up
+
+### Changed
+- RANDOM, also the one in MILK-SHAKE, checks how loud the new sound is and turns it down if it would be too loud
+- The arrows next to the preset name also go through your own presets
+
 ## 2.3.4 (2026-12-31)
 
 ### Fixed

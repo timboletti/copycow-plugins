@@ -343,7 +343,11 @@ CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures 
     device = std::make_unique<Device> (*this); addAndMakeVisible (*device); device->setBounds (0, 0, W, H); setResizable (true, true); arrows.attach (*this); tooltips.setLookAndFeel (&tipLook);
 }
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
-void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, 1200, screen->h); }
+void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, 1200, screen->h);
+    userUi = std::make_unique<copycow::UserPresetsUi> (proc.user, pixelFace()); auto& u = *userUi; device->addAndMakeVisible (u); u.setBounds (screen->getBounds()); u.list = { 122, 38, 1066, (float) screen->h - 46 }; dropTo = &u;
+    u.isDirty = [this] { return proc.dirty; }; u.openUser = [this] { if (mapping >= 0) setMapping (-1); screen->closeAll(); screen->browser = true; screen->bank = -1; screen->browsing(); }; u.changed = [this] { if (auto* h = proc.undoList()) h->poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); screen->repaint(); };
+    screen->browsing = [this] { userUi->show (screen->browser, screen->bank < 0); };
+}
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
 void CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f, const String& tip) { auto* b = device->presses.add (new Press (n, std::move (f))); b->setTooltip (tip.isEmpty() ? n : tip); b->setBounds (r); device->addAndMakeVisible (b); }
 void CowEditor::redraw() { device->repaint(); }
@@ -418,6 +422,6 @@ void CowEditor::timerCallback()
         const int t = k->spec().target; bool on = false; if (t >= 0) for (int q = 0; q < 8; ++q) if (proc.modOn (q) && std::abs (milkshake::amount (m.slot[q], t)) > 0.004f) on = true;
         const float v = k->now(), o = t >= 0 ? proc.liveOffset (t) : 0; if (! approximatelyEqual (k->last, v) || on != k->modulated || (on && std::abs (o - k->shown) > 0.002f)) { k->last = v; k->modulated = on; k->shown = o; k->repaint(); }
     }
-    tickPanel(); drawer->tick(); screen->tick(); if (isShowing()) screen->repaint();
+    tickPanel(); drawer->tick(); screen->tick(); screen->browsing(); if (isShowing()) screen->repaint();
 }
 } // namespace cowui

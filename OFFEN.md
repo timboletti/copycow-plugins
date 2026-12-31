@@ -69,7 +69,7 @@ Wird ein Projekt gesichert, bevor das Fenster des Plugins je offen war, steht `c
 Nach dem Laden fehlt dann die Kuh. Loesung: `cows` nur sichern, wenn es 0 oder 1 ist, und beim Laden ohne Eintrag -1 lassen.
 Vorlage: `getStateInformation` und `setStateInformation` in `deja-moo/Source/CowCore.h`.
 
-Offen:
+Offen: nichts
 
 ## Platine unter der Plakette
 
@@ -173,7 +173,7 @@ Anschlag 100 und LEVEL oder MASTER auf Standard. Das sind Richtwerte, 1 dB daneb
   misst sich ein Wurf nach dem Wuerfeln kurz selbst, unhoerbar, und wird nur wenn noetig leiser. Vorlagen: `level` in `buck-it/Source/Processor.cpp`,
   `even` in `rump-shot/Source/Processor.cpp`. LEVEL und MASTER stellt RANDOM nicht um. Gemessen mit je 80 Wuerfen:
   - reicht mit dem Faktor aus der Tabelle: buck-it, rump-shot, hay-hat, cowa-bongo, moochla. Schon gut: electric-cowbell, lactic-acid
-  - braucht die Selbstmessung: milky-way (18 von 80 Akkorden ueber -3 dB), tri-moo (5 von 80, einer an 0 dB). Bei tri-moo sind die Presets mit 2.3.3 erledigt, offen ist nur noch RANDOM
+  - braucht die Selbstmessung: milky-way (18 von 80 Akkorden ueber -3 dB), tri-moo (5 von 80, einer an 0 dB). tri-moo ist mit 2.4.0 erledigt, Vorlage: `loudest` und `even` in `tri-moo/Source/Processor.cpp`
   - nose-ring: noch nicht gemessen, bitte mit pruefen. RANDOM setzt dort den Ausgleich `trim` auf 0
 - Keine Klangtests noetig, nur einmal nachmessen, Presets und etwa 80 Wuerfe. Messprogramm: `werkzeug/pegel/mess.h`.
 
@@ -188,15 +188,30 @@ Gemessen am 31.12.2026 (Linux, alle Presets), das ist je Plugin zu tun:
 
 tri-moo ist erledigt (2.3.4, jetzt hoechstens -3,2 in SPLIT). hay-hat ist erledigt (1.4.1, hoechstens -4,2, mit RANDOM -4,1). milky-way ist erledigt (1.7.1, Presets hoechstens -3,1, RANDOM misst sich mit `chordPeak` selbst). lactic-acid passt schon (Line -5,9, lautestes -2,8).
 
-Offen: nose-ring, moochla, rump-shot, tri-moo
+Offen: nose-ring, moochla, rump-shot
 
 ## Eigene Presets speichern und teilen: SAVE, SHARE, USER
 
 **Von Tim am 31.12.2026 freigegeben. Gilt auch fuer jedes neue Plugin mit Presets.** Freunde sollen Presets bauen und weitergeben koennen.
 Mockup, bedienbar, Artifact "Copycow Presets teilen Mockup": https://claude.ai/artifact/E3DdffeMLbmh2Y55v86ZaV
 
-**TRI-MOO baut es zuerst** und legt den gemeinsamen Teil als `userpresets.h` an, ohne etwas, das nur zu TRI-MOO gehoert.
-Alle anderen warten darauf und uebernehmen die Datei unveraendert. Kein weiteres Mockup noetig, solange es ins Display passt.
+**Der Baustein ist fertig: `tri-moo/Source/userpresets.h`** (seit TRI-MOO 2.4.0). Unveraendert kopieren, nicht je Plugin aendern. Fehler dort fuer alle
+beheben. Kein weiteres Mockup noetig, solange es ins Display passt.
+
+So einbauen, die acht Schritte stehen genauer oben in der Datei:
+1. Prozessor: `copycow::UserPresets user;` als Member nach den Parametern. Im Konstruktor `user.attach (...)`: Name des Plugins, die Parameter, die ein
+   Preset nicht anfasst (LEVEL oder MASTER am Ausgang, ON, HQ), dazu schreiben und lesen fuer alles ausser Parametern (Sequenz, Kurve, Kabel, `trim`).
+   Vorlage: Konstruktor in `tri-moo/Source/Processor.cpp`.
+2. `user.leave()` in loadPreset und RANDOM. `user.save` und `user.load` im Projektstand. `user.take()` und `user.give` in der Liste von `history.h`. `<` und `>` ueber `user.step`.
+   In Plugins mit `CowCore.h` stehen diese Zeilen schon fertig in `tri-moo/Source/CowCore.h`, nach `user` suchen.
+3. Editor: zusaetzlich von `copycow::PresetDrop` erben, `UserPresetsUi` genau ueber das Display legen, `dropTo` setzen, dann `list`, `barRight`, `isDirty`, `openUser`,
+   `changed` einstellen. Vorlage: `CowEditor::setScreen` in `tri-moo/Source/CowUi.cpp`.
+4. Preset-Liste: Gruppe USER ganz oben, `userUi->show (offen, USER gewaehlt)` bei jedem Klick und im Timer. Die Namen unter USER, Formular, DROP IT und Meldungen zeichnet
+   der Baustein. Rechts oben DELETE, SHARE, SAVE. Steht dort schon PAGE, nach links ruecken. Vorlage: `paintBrowser` und `mouseDown` in `tri-moo/Source/CowUi.h`.
+5. Was von Fremden im `<X>` kommt, selbst pruefen: Laenge, Bereich, NaN. Die Parameter prueft der Baustein.
+6. Tests: Block "Eigene Presets" in `tri-moo/Tests/Tests.cpp` uebernehmen. `folder`, `shareFolder` und `nameFile` immer in einen Wegwerf-Ordner umbiegen, `reveal = false`.
+
+SHARE legt die Datei in den Musikordner unter `COPYCOW Presets`, die Bibliothek ist auf dem Mac versteckt. DELETE laesst den Klang stehen.
 
 - **Preset-Liste:** Gruppe USER ganz oben. Rechts oben fest an ihrer Stelle, von links: DELETE, SHARE, SAVE, mit Abstand CLOSE. DELETE und SHARE nur bei einem eigenen Preset.
 - **SAVE** fragt NAME und MADE BY. MADE BY bleibt fuer alle COPYCOW-Plugins gemerkt. Gibt es den Namen schon, heisst der Knopf REPLACE. In der Liste steht hinter dem Namen, von wem es ist.
@@ -219,7 +234,7 @@ Test: speichern, teilen, in einem zweiten Exemplar laden, Regler gleich. Dazu ei
 electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork und nose-ring haben schon ein eigenes SAVE: vorhandene Presets behalten, SHARE,
 `.moo` und das Hineinziehen ergaenzen. nose-ring ist ohne JUCE gebaut und kann nur das Dateiformat uebernehmen, nicht den Baustein.
 
-Offen: tri-moo, nose-ring, moochla, rump-shot, hay-hat, cowa-bongo, buck-it, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
+Offen: nose-ring, moochla, rump-shot, hay-hat, cowa-bongo, buck-it, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
 
 ## Pitchbend, Modwheel und Sustain-Pedal
 
@@ -228,7 +243,7 @@ in Ruhe aendert es nichts. Das Pedal haelt losgelassene Toene, bis es hochgeht, 
 Vorlage: `milky-way/Source/Processor.cpp`. Kurz in Anleitung und Changelog nennen.
 tri-moo fehlt alles, nose-ring Modwheel und Pedal, moochla das Pedal.
 
-Offen: tri-moo, nose-ring, moochla
+Offen: nose-ring, moochla
 
 ## Ausgeschaltet genau im Takt bleiben
 
@@ -242,4 +257,4 @@ Offen: fat-cow, herd-again, mad-cow, rumi-nate, deja-moo, dub-bull, moo-bius, co
 
 Jedes Plugin gibt es immer als VST3 und AU, siehe README. Vorbild: `pump-house`.
 
-Offen:
+Offen: nichts

@@ -78,7 +78,7 @@ public:
     {
         rate = r; hood.prepare (r); lowCut.prepare (r); for (float& x : roam) x = 0; for (auto& c : cows) { for (auto& v : c.voice) v.prepare (r); c.reset(); }
         low[0] = low[1] = band[0] = band[1] = 0; lastIn[0] = lastIn[1] = 0; first = true; peak = 0; line.fill (0); lineAt = 0; swirl = 0; sideLow[0] = sideLow[1] = 0; sWide = 0; for (int i = 0; i < kCows; ++i) seen[i] = preview[(size_t) i];
-        for (auto& e : echo) { e.voice.prepare (r); e.life = e.gain = 0; } for (auto& e : queue) e.left = -1; queueAt = 0; for (int k = 0; k < 3; ++k) nudge[k] = sMood[k] = 0; for (int i = 0; i < kCows; ++i) { sway[i][0] = 0.31 * i; sway[i][1] = 0.17 + 0.23 * i; struck[i] = false; } seed = 0x5eed;
+        for (auto& e : echo) { e.voice.prepare (r); e.life = e.gain = 0; } for (auto& e : queue) e.left = -1; queueAt = 0; for (int k = 0; k < 3; ++k) nudge[k] = sMood[k] = 0; for (int i = 0; i < kCows; ++i) { sway[i][0] = 0.31 * i; sway[i][1] = 0.17 + 0.23 * i; struck[i] = false; } seed = 0x5eed; pedalDown = false; bendTo = wheelTo = bendNow = wheelNow = 0; wave = 0;
     }
     int latency() const { return PlaitsVoice::latency (rate); }
     float level() const { return peak; }
@@ -91,14 +91,17 @@ public:
         if (s.mode == Stack) { for (int k = 0; k < n; ++k) key (free[k], note + 12 * (free[k] - 1), note, accent, s); return; }
         int pick = free[0]; if (s.mode == Pass) { for (int k = 0; k < n; ++k) if (free[k] > passKey || k == n - 1) { pick = free[k] > passKey ? free[k] : free[0]; break; } passKey = pick; }
         else { const int home = note < 48 ? 0 : note < 72 ? 1 : 2; int best = 99; for (int k = 0; k < n; ++k) if (const int d = std::abs (free[k] - home) * 2 + (free[k] < home); cows[free[k]].keyNote < 0 && d < best) { best = d; pick = free[k]; }   // tief = BULL, Mitte = COW, hoch = CALF, bei Akkorden die naechste freie Kuh
-            if (best == 99) for (int k = 1; k < n; ++k) if (cows[free[k]].age < cows[pick].age) pick = free[k]; }
+            if (best == 99) for (int k = 1; k < n; ++k) if (const auto &a = cows[free[k]], &b = cows[pick]; a.kept != b.kept ? a.kept : a.age < b.age) pick = free[k]; }   // was nur noch das Pedal haelt, geht zuerst
         key (pick, note, note, accent, s);
     }
     void noteOff (int note, const Settings& s)
     {
-        for (int i = 0; i < kCows; ++i) if (cows[i].keyNote == note) letGo (i, s);
+        for (int i = 0; i < kCows; ++i) if (cows[i].keyNote == note) { if (pedalDown) cows[i].kept = true; else letGo (i, s); }
     }
-    void allNotesOff() { for (int i = 0; i < kCows; ++i) { cows[i].late.left = -1; cows[i].hang = 0; free (i); echo[(size_t) i].level = 0; } for (auto& e : queue) e.left = -1; }
+    // Pitchbend in Halbtoenen, Modwheel 0 bis 1: Vibrato und mehr TIMBRE. Haltepedal: losgelassene Toene bleiben stehen, bis es hochgeht
+    void bend (float semitones) { bendTo = semitones; } void wheel (float amount) { wheelTo = clamp01 (amount); }
+    void pedal (bool down, const Settings& s) { pedalDown = down; if (! down) for (int i = 0; i < kCows; ++i) if (cows[i].kept) { cows[i].kept = false; letGo (i, s); } }
+    void allNotesOff() { pedalDown = false; for (int i = 0; i < kCows; ++i) { cows[i].kept = false; cows[i].late.left = -1; cows[i].hang = 0; free (i); echo[(size_t) i].level = 0; } for (auto& e : queue) e.left = -1; }
 
     // hoechstens chunk Samples. offsets: MILK-SHAKE, je Ziel zur Reglerstellung
     void process (float* left, float* right, int n, const Settings& s, const float* offsets)
@@ -122,10 +125,10 @@ private:
         Late late; double freeIn = -1; float miss = 0, ago = 0, hang = 0;   // ago: Sekunden seit dem Anschlag. miss: so weit daneben, in Halbtoenen. hang: so lange bleibt sie haengen, in Sekunden
         std::array<PlaitsVoice, 2> voice; int live = 0; float fade = 0; int engine[2] = { 8, 8 };
         float note = 48;
-        int keyNote = -1; unsigned age = 0; float gain = 0, duck = 1, duckHold = 0, bright = 0, pan = 0.5f;
-        void reset() { live = 0; fade = 0; note = 48; keyNote = -1; age = 0; gain = 0; duck = 1; duckHold = 0; bright = 0; engine[0] = engine[1] = 8; late = {}; freeIn = -1; miss = ago = hang = 0; }
+        int keyNote = -1; bool kept = false; unsigned age = 0; float gain = 0, duck = 1, duckHold = 0, bright = 0, pan = 0.5f;
+        void reset() { live = 0; fade = 0; note = 48; keyNote = -1; kept = false; age = 0; gain = 0; duck = 1; duckHold = 0; bright = 0; engine[0] = engine[1] = 8; late = {}; freeIn = -1; miss = ago = hang = 0; }
     };
-    std::array<CowState, kCows> cows; double rate = 48000; bool first = true; int passKey = -1, seen[kCows] {}; unsigned clock = 0;
+    std::array<CowState, kCows> cows; double rate = 48000; bool first = true; int passKey = -1, seen[kCows] {}; unsigned clock = 0; bool pedalDown = false; float bendTo = 0, wheelTo = 0, bendNow = 0, wheelNow = 0; double wave = 0;
     float low[2] {}, band[2] {}, lastIn[2] {}, peak = 0, sFilter = 0, sDrive = 0, sOn = 1, sWide = 0, sMaster = 1, sideLow[2] {}; double swirl = 0; std::array<float, 8192> line {}; unsigned lineAt = 0;   // line: Verzoegerung fuer WIDE
 
     // Stimmungen. Steht alles auf 0, wird hier nichts gewuerfelt und nichts verschoben
@@ -161,7 +164,7 @@ private:
         auto& e = echo[(size_t) q.cow]; e.engine = kEngineOf[soundOf (q.cow, s)]; e.note = q.note; e.level = level; e.side = q.n & 1; e.voice.trigger (q.accent, false); if (e.life <= 0) e.pan = e.side ? 0.14f : 0.86f; e.life = 0.2f + PlaitsVoice::attackSeconds (s.cow[q.cow].attack);
         if (q.n < 4) send (q.cow, q.note, q.accent, q.much, q.n + 1, s);
     }
-    void key (int i, int note, int held, float accent, const Settings& s) { cows[i].keyNote = held; cows[i].age = ++clock; playing[(size_t) i].store (held, std::memory_order_relaxed); auto& c = cows[i];
+    void key (int i, int note, int held, float accent, const Settings& s) { cows[i].keyNote = held; cows[i].kept = false; cows[i].age = ++clock; playing[(size_t) i].store (held, std::memory_order_relaxed); auto& c = cows[i];
         const float d = mood (Drunk, s), h = mood (Stoned, s); double wait = 0; if (d > 0.004f) wait += (i == 0 ? 0.012 : 0.06) * d * dice(); if (h > 0.004f) wait += (i == 0 ? 0.015 : i == 1 ? 0.045 : 0.065) * h; wait *= rate;
         if (wait < chunk) { c.late.left = -1; land (i, (float) note, accent, s); return; } if (c.late.left >= 0) arrive (i, s); c.late = { wait, 0, note, accent, false };
     }
@@ -175,6 +178,8 @@ private:
     void mix (float* left, float* right, int n, const Settings& s, const float* o)
     {
         float x[chunk]; std::fill (left, left + n, 0.0f); std::fill (right, right + n, 0.0f); const float dt = (float) n / (float) rate; for (int k = 0; k < 3; ++k) { const float to = mood (k, s); sMood[k] += (to - sMood[k]) * (first ? 1.0f : 1 - std::exp (-dt / 0.01f)); if (to == 0 && sMood[k] < 1.0e-4f) sMood[k] = 0; } const float drunk = sMood[Drunk], stoned = sMood[Stoned];
+        const float quick = 1 - std::exp (-dt / 0.006f); bendNow = std::abs (bendTo - bendNow) < 1.0e-4f ? bendTo : bendNow + (bendTo - bendNow) * quick; wheelNow = std::abs (wheelTo - wheelNow) < 1.0e-4f ? wheelTo : wheelNow + (wheelTo - wheelNow) * quick;
+        wave += 5.6 * dt; wave -= std::floor (wave); const float hand = bendNow + (wheelNow > 0 ? 0.6f * wheelNow * wheelNow * std::sin (6.2831853f * (float) wave) : 0.0f);   // Hand am Rad
         for (int i = 0; i < kCows; ++i)
         {
             static const double pace[kCows][2] = { { 0.43, 0.97 }, { 0.61, 0.83 }, { 0.77, 1.13 } }; for (int k = 0; k < 2; ++k) { sway[i][k] += pace[i][k] * dt; sway[i][k] -= std::floor (sway[i][k]); }
@@ -183,7 +188,7 @@ private:
             const float firm = i == 0 ? 0.45f : 1.0f, s0 = std::sin (6.2831853f * (float) sway[i][0]), s1 = std::sin (6.2831853f * (float) sway[i][1]); c.miss *= std::exp (-dt / 0.09f); c.ago = std::min (60.0f, c.ago + dt); float bend = 0;
             if (drunk > 0) bend += c.miss + drunk * firm * (0.34f * s0 + 0.16f * s1); if (stoned > 0) { const float dive = c.hang > 0 ? std::min (1.0f, c.ago / c.hang) : 0.0f; bend -= stoned * (firm * (0.12f + 0.85f * (1 - std::exp (-c.ago / 0.8f))) + 3.2f * dive * dive); }
             const float lean = 0.01f * hood.cents (i), leanFar = 0.01f * hood.cents (i + kCows);   // ANALOG und BARN FIND verstimmen jede Stimme fuer sich. Bei CLEAN 0
-            VoiceControls v; v.note = std::min (118.0f, std::max (0.0f, c.note + std::min (72.0f, std::max (-72.0f, semis (p.v[Tune]) + q[Tune] * 48)) + bend + lean)); v.harmonics = val (Harmo); v.timbre = clamp01 (val (Timbre) + c.bright - 0.2f * stoned); v.morph = val (Morph); v.decay = clamp01 (p.v[Decay] + q[Decay]); if (v.decay < PlaitsVoice::hold) v.decay = std::min (v.decay + 0.14f * stoned, 0.98f); v.aux = clamp01 (p.v[Aux] + q[Aux]); v.attack = clamp01 (p.attack + o[kAttackTarget + i]); v.colour = clamp01 (p.v[Tint] + q[Tint]);
+            VoiceControls v; v.note = std::min (118.0f, std::max (0.0f, c.note + std::min (72.0f, std::max (-72.0f, semis (p.v[Tune]) + q[Tune] * 48)) + bend + lean + hand)); v.harmonics = val (Harmo); v.timbre = clamp01 (val (Timbre) + c.bright - 0.2f * stoned + 0.3f * wheelNow); v.morph = val (Morph); v.decay = clamp01 (p.v[Decay] + q[Decay]); if (v.decay < PlaitsVoice::hold) v.decay = std::min (v.decay + 0.14f * stoned, 0.98f); v.aux = clamp01 (p.v[Aux] + q[Aux]); v.attack = clamp01 (p.attack + o[kAttackTarget + i]); v.colour = clamp01 (p.v[Tint] + q[Tint]);
             const float lv = clamp01 (p.v[Level] + q[Level]), want = p.on ? lv * lv * 1.3f : 0.0f; if (c.duckHold > 0) c.duckHold -= dt; const float dTo = i && c.duckHold > 0 ? 1 - 0.92f * clamp01 (p.chase + o[kChaseTarget + i - 1]) : 1.0f; const float dNew = c.duck + (dTo - c.duck) * (1 - std::exp (-dt / (dTo < c.duck ? 0.003f : 0.07f))), gNew = first ? want : c.gain + (want - c.gain) * (1 - std::exp (-dt / 0.006f));
             const float g0 = c.gain * c.duck, g1 = gNew * dNew, panTo = clamp01 (p.pan + o[kPanTarget + i] + (i ? 0.22f * drunk * s1 : 0.0f)), pan0 = first ? panTo : c.pan, pan1 = pan0 + (panTo - pan0) * (1 - std::exp (-dt / 0.006f)), l0 = std::sqrt (2 - 2 * pan0), l1 = std::sqrt (2 - 2 * pan1), r0 = std::sqrt (2 * pan0), r1 = std::sqrt (2 * pan1); c.pan = pan1; float top = 0;
             for (int k = 0; k < kSlotsBanks; ++k) for (auto& w : c.voice) w.setBank (k, bank[k].load (std::memory_order_acquire));
@@ -197,7 +202,7 @@ private:
             auto& e = echo[(size_t) i]; float loud = 0;
             if (e.life > 0)
             {
-                for (int k = 0; k < kSlotsBanks; ++k) e.voice.setBank (k, bank[k].load (std::memory_order_acquire)); v.engine = e.engine; v.note = std::min (118.0f, std::max (0.0f, e.note + bend * 0.5f + leanFar)); v.decay = std::min (v.decay, 0.65f); e.voice.render (v, x, n);
+                for (int k = 0; k < kSlotsBanks; ++k) e.voice.setBank (k, bank[k].load (std::memory_order_acquire)); v.engine = e.engine; v.note = std::min (118.0f, std::max (0.0f, e.note + bend * 0.5f + leanFar + hand)); v.decay = std::min (v.decay, 0.65f); e.voice.render (v, x, n);
                 const float to = want * e.level, e0 = e.gain, e1 = e0 + (to - e0) * (1 - std::exp (-dt / 0.004f)), p0 = e.pan, p1 = p0 + ((e.side ? 0.14f : 0.86f) - p0) * (1 - std::exp (-dt / 0.02f)); e.gain = e1; e.pan = p1; const float a0 = std::sqrt (2 - 2 * p0), a1 = std::sqrt (2 - 2 * p1), b0 = std::sqrt (2 * p0), b1 = std::sqrt (2 * p1);
                 for (int j = 0; j < n; ++j) { const float u = (float) (j + 1) / (float) n, y = x[j] * (e0 + (e1 - e0) * u); left[j] += y * (a0 + (a1 - a0) * u); right[j] += y * (b0 + (b1 - b0) * u); loud = std::max (loud, std::abs (y)); }
                 e.life -= dt; if (loud > 1.0e-4f) e.life = std::max (e.life, 0.1f); if (e.life <= 0) e.gain = 0;

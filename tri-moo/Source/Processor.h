@@ -16,11 +16,13 @@ public:
     trimoo::Settings settings() const;
 
     float presetTrim = 1; void setTrim (float v) { presetTrim = v; engine.out.store (v); }   // manche Presets sind zu laut: leiser nur ganz am Ausgang, die Regler bleiben, wie sie sind
+    copycow::History* undoList() override { return &history; }
     int numBanks() const override { return 8; } int numPresets() const override; int bankOf (int) const override; void applyRecipe (int);
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;
     void randomise() override;
+    void even() override; float loudest (bool shaken) const;                  // misst den Klang von jetzt unhoerbar aus, Spitze am Ausgang ohne Trim
     bool calmTarget (int t) const override { return t < 24 && (t % 8 == trimoo::Tune || t % 8 == trimoo::Decay); }
     bool skipTarget (int t) const override { return (t < 24 && t % 8 == trimoo::Level) || t == trimoo::kMasterTarget || t >= trimoo::kSoundTarget; }
     bool moved (int target) const { for (auto& m : mods) if (m.on->load() > 0.5f && std::abs (m.extra[(size_t) target]->load() + (juce::roundToInt (m.target->load()) == target ? m.depth->load() : 0.0f)) > 0.004f) return true; return false; }   // haengt ein Modulator daran?
@@ -44,8 +46,8 @@ private:
     struct { std::atomic<float>*sound, *v[trimoo::kPerCow], *on, *lock; } p[3];
     std::atomic<float>*filter, *drive, *chase[3], *attack[3], *wide, *master, *pan[3], *mode, *on, *mood[3];
     std::vector<std::unique_ptr<std::array<juce::uint8, 4096>>> bankStore; std::array<juce::String, 3> bankText; float trimNow = -1, trimPace = 0;
-    void setBank (int bank, const juce::uint8* data);
-    int modAt = 0;
+    void setBank (int bank, const juce::uint8* data); void useBank (int bank, const juce::String& base64);
+    int modAt = 0; bool wasPlaying = false;
 public:
     copycow::History history;                                                 // Rueckgaengig und Wiederholen, nach den Parametern
 };
