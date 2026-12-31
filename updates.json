@@ -2,8 +2,14 @@
  "format": 1,
  "plugins": {
   "electric-cowbell": {
-   "version": "2.7.0",
+   "version": "2.7.1",
    "changes": [
+    {
+     "version": "2.7.1",
+     "changed": [
+      "Thirteen presets were too loud and are turned down, so their peaks stay below -3 dB: Bottle Cap, Canoe, Closed Tin Hat, Fuse Box, Golf Audience, Knuckle Kick, Pasture Bongo, Rust Burst, Shaker of Seeds, Snappy Lunch, Snare by Halves, Table Tennis and Wet Clay. Songs you already have keep their levels"
+     ]
+    },
     {
      "version": "2.7.0",
      "new": [
