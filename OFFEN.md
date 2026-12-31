@@ -259,7 +259,7 @@ Ist eine Gruppe nur angeklickt, nimmt der erste Pfeil deren erstes Preset. Bei m
 - Kleiner Hinweis im Kopf der Liste, wenn Platz ist: ARROW KEYS BROWSE.
 - Test: Block "Pfeiltasten in der offenen Liste" in `buck-it/Tests/Tests.cpp`.
 
-Offen: nose-ring, moochla, hay-hat, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire, tri-moo, cowa-bongo
+Offen: nose-ring, moochla, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire, tri-moo, cowa-bongo
 
 ## Pitchbend, Modwheel und Sustain-Pedal
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 (2026-12-31)
+### New
+- Arrow keys in the open preset list: left and right for the next preset, up and down for a whole row, Shift for a group. Enter or Esc closes it
+### Changed
+- A new look in light grey blue. The open hat is orange and the closed hat is yellow, on the steps, the lights and in the display. Wood and cowhide are blue too, and the screws are gone
+- The cymbals light up in the colour of the hat you hear
+- The sound stays the same
+
 ## 1.4.1 (2026-12-31)
 ### Changed
 - 4 dB quieter at the very end, so all COPYCOW instruments come out about equally loud and leave some headroom. The sound itself is the same

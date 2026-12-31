@@ -1,8 +1,8 @@
-COPYCOW HAY-HAT 1.4.1
+COPYCOW HAY-HAT 1.5.0
 Tss tss moo
 
 INSTALLIEREN
-"CC HAY-HAT 1.4.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC HAY-HAT 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, HAY-HAT steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -82,6 +82,8 @@ DRAG MIDI  in eine Spur ziehen: der Beat als MIDI, mit Groove und Mood. Danach S
 SEQ        Sequencer an und aus. Aus spielen nur deine Noten: C, F# und G# geschlossen, D und A# offen
 COW        schickt die Kuh raus, dafuer erscheinen beide Hats als Welle
 Presets    < und > blaettern, Klick auf den Namen oeffnet alle 76
+           Ist die Liste offen, gehen die Pfeiltasten: links und rechts ein Preset, hoch und runter eine
+           Zeile, mit Shift eine Gruppe. Enter oder Esc schliesst sie
 
 Presets und RANDOM lassen MOVE, EVERY, CHOKE, LEVEL und SEQ in Ruhe.
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.

@@ -48,18 +48,19 @@ struct CowEditor::Device : Component
 {
     explicit Device (CowEditor& e) : ed (e)
     {
-        setOpaque (true); title = vector (BinaryData::titel_svg, BinaryData::titel_svgSize);
+        setOpaque (true); for (auto& t : title) t = vector (BinaryData::titel_svg, BinaryData::titel_svgSize); if (title[0]) title[0]->replaceColour (Colour (0xff111111), ink); if (title[1]) title[1]->replaceColour (Colour (0xff111111), Colours::white);
         minis = vector (BinaryData::minis_svg, BinaryData::minis_svgSize); logo = vector (BinaryData::logo_svg, BinaryData::logo_svgSize);
     }
     void paint (Graphics& g) override
     {
-        g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = black; const float fy = (float) ed.H - 29;
+        g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = look == 3 ? Colours::white : ink;   // auf Leder weiss
+         const float fy = (float) ed.H - 29;
         g.drawImage (look == 3 ? ed.pics.fur : look == 2 ? ed.pics.wood : ed.pics.metal, getLocalBounds().toFloat());
-        if (title) title->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 1038, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        if (auto& t = title[look == 3 ? 1 : 0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 1038, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
         handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", 623, fy, 22, 2, name, 0.5f); g.setOpacity (1.0f);
         ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x + s.shift, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
     }
-    CowEditor& ed; std::unique_ptr<Drawable> title, minis, logo; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
+    CowEditor& ed; std::unique_ptr<Drawable> title[2], minis, logo; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
 };
 
 //==============================================================================
@@ -71,7 +72,14 @@ CowEditor::CowEditor (HayProcessor& p, int height, String n, String m, Pictures 
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
 void CowEditor::attachLamp (copycow::UpdateLamp& u, const String& folder) { u.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), folder, title, JucePlugin_VersionString); }
 void CowEditor::attachHood (copycow::Hood& h) { h.attach (*device, *badge, pixelFace(), title, JucePlugin_VersionString, proc.hood, [this] (const String& a, const String& b) { say (a, b); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }); }
-void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); screenY = y; }
+void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); screenY = y; screen->focus = [this] { listKeys = true; if (isShowing() && ! hasKeyboardFocus (false)) grabKeyboardFocus(); }; }
+bool CowEditor::keyPressed (const KeyPress& k)
+{
+    if (screen == nullptr || ! screen->browser || arrows.selected() != nullptr) return false;   // ein gewaehlter Regler geht vor
+    const auto m = k.getModifiers(); if (m.isCommandDown() || m.isCtrlDown() || m.isAltDown()) return false; auto is = [&k] (int code) { return k.isKeyCode (code); };
+    const int dx = is (KeyPress::rightKey) ? 1 : is (KeyPress::leftKey) ? -1 : 0, dy = is (KeyPress::downKey) ? 1 : is (KeyPress::upKey) ? -1 : 0; const bool shut = is (KeyPress::escapeKey) || is (KeyPress::returnKey);
+    if (dx == 0 && dy == 0 && ! shut) return false; if (shut) { screen->browser = false; screen->repaint(); } else { nudged(); screen->go (dx, dy, m.isShiftDown()); } return true;
+}
 void CowEditor::place (Component& c, Rectangle<int> r) { device->addAndMakeVisible (c); c.setBounds (r); }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
 Press* CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f, const String& tip, std::function<void()> up) { auto* b = device->presses.add (new Press (n, std::move (f), std::move (up))); b->setTooltip (tip.isEmpty() ? n : tip); b->setBounds (r); device->addAndMakeVisible (b); return b; }
@@ -87,7 +95,7 @@ void CowEditor::finish()
 }
 void CowEditor::light (Graphics& g, Rectangle<float> r, float amount, bool round, float spread)
 {
-    if (amount < 0.02f) return; Graphics::ScopedSaveState save (g); const Colour red (255, 40, 20);
+    if (amount < 0.02f) return; Graphics::ScopedSaveState save (g); const Colour red (255, 125, 45);
     if (spread > 0) { const auto c = r.getCentre(); ColourGradient q (red.withAlpha (0.45f * amount), c, red.withAlpha (0.0f), c.translated (r.getWidth() * 0.5f + spread, 0), true); q.addColour (0.55, red.withAlpha (0.4f * amount)); g.setGradientFill (q); g.fillEllipse (r.expanded (spread)); }
     Path clip; if (round) clip.addEllipse (r); else clip.addRectangle (r); g.reduceClipRegion (clip); g.setOpacity (jmin (1.0f, amount)); g.drawImage (pics.lit, Rectangle<float> (0, 0, (float) W, (float) H));
 }
@@ -108,5 +116,6 @@ void CowEditor::timerCallback()
     if (flash > 0) --flash; const int now = lights() * 2 + (flash > 0 ? 1 : 0); if (now != state) { state = now; device->repaint(); }
     for (auto* k : device->knobs) { const float v = k->param().getValue(); if (! approximatelyEqual (k->last, v)) { k->last = v; k->repaint(); } k->glide(); }
     tickPanel(); screen->tick(); screen->repaint();
+    if (listKeys && ! screen->browser) { listKeys = false; if (arrows.selected() == nullptr && hasKeyboardFocus (false)) { giveAwayKeyboardFocus(); unfocusAllComponents(); } }   // Liste zu: Tasten wieder an die DAW
 }
 } // namespace cowui

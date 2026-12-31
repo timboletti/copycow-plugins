@@ -11,6 +11,7 @@ Hihat-Instrument mit Sequencer (VST3 und AU, macOS): offen und geschlossen, ohne
 - PAN (`spot`): Mitte ist genau 1, nach aussen rueckt die Breite aus WIDE zusammen, damit keine Hat verloren geht
 - Platine unter der Plakette: Klang `Source/hoodsound.h`, Bild `Source/hood.h`, beide fuer alle Plugins gleich. Liegt auf dem ganzen Ausgang, dahinter bei BARN FIND 4,5 dB Ausgleich und der Tiefschnitt `LowCut` (1000 Hz, nur wenn die Platine etwas tut). Stellung steht in `HoodState`, kein Parameter, nicht im UNDO
 - Pegel: `kRoom` macht alles 4 dB leiser, ganz am Ende hinter Begrenzer und Platine. LEVEL zeigt dieselben Werte, die Anzeige misst dahinter. Gemessen: Presets ueblich -5,2, hoechstens -4,2 dB, RANDOM ueblich -4,8, hoechstens -4,1 dB
+- Look: hellblau umgefaerbt, nicht gerendert, mit `python3 werkzeug/umfaerben.py hay-hat eis 71537e0e hay-hat/Assets`. Farben im Code stehen oben in `CowUi.h` und `Editor.cpp`: orange ist offen, gelb geschlossen
 - Pfeiltasten: `arrowkeys.h`, fuer alle Plugins gleich. `nudged` meldet sie dem UNDO, schnelles Tippen ist ein Schritt. Cmd+Z nicht abfangen, das gehoert der DAW
 - `Source/Beat.h`: aus Muster und Reglern werden Schlaege (`events`). Dieselbe Rechnung fuer Ton, Display und DRAG MIDI, haengt nur an Takt und Schritt. So klingt ein Export jedes Mal gleich
 - `Source/Processor.cpp`: plant einen halben Schritt voraus, damit DRUNK und HUMAN auch zu frueh kommen koennen, ohne Latenz. Warteschlange in Schritten statt Samples, Tempowechsel und Loops gehen dadurch von selbst
