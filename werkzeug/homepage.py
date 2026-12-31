@@ -70,7 +70,7 @@ def lampe(seite):
     import json
     o = {}
     for p, v in stand(seite).items():
-        if p in ('ochs', 'milk-bar', 'cow-boy') or not v: continue                       # Max-Devices haben keine Lampe
+        if p in ('ochs', 'milk-bar', 'cow-boy', 'cow-tion') or not v: continue                       # Max-Devices haben keine Lampe
         s = lies(f'{seite}/{p}.html'); s = s[s.index(f'<!--verlauf {p}-->'):].split('</ol>')[0]; L = []
         for x, teile in re.findall(r'<li><div class="nr"><b>([\d.]+)</b>.*?<dl>(.*?)</dl></li>', s, re.S):
             e = {'version': x}

@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import homepage as HP
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GERAETE = {'ochs': 'COPYCOW OCHS.amxd', 'milk-bar': 'CC MILK-BAR.amxd'}   # Max-Devices, liegen fertig im Projekt
-EIGEN = {'cow-boy': 'CC COW-BOY.zip'}   # Paket liegt im Projekt und direkt auf der Homepage (download/), nicht im Drive (Tim, 31.12.2026)
+EIGEN = {'cow-boy': 'CC COW-BOY.zip', 'cow-tion': 'CC COW-TION.zip'}   # Paket liegt im Projekt und direkt auf der Homepage (download/), nicht im Drive (Tim, 31.12.2026)
 n = HP.n
 warnungen = []
 def warne(t): warnungen.append(t); print('ACHTUNG ', t)
