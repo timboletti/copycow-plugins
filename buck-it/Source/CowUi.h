@@ -88,6 +88,7 @@ struct Screen : Component
     {
         const String n = base.presetName + (base.dirty ? " *" : ""); const bool own = base.user.active; text (g, n, 14, 28, yellow, 24); if (! own) text (g, String (base.presetIndex + 1) + "/" + String (base.numPresets()), 330, 28, rose, 20); else if (base.user.by.isNotEmpty()) text (g, "BY " + base.user.by, 28 + widthOf (pixel (24), n), 28, pale, 20); text (g, "CLOSE", SW - 18, 28, mint, 22, 2);
         if (pages() > 1) { text (g, "<", 514, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 574, 28, pale, 20, 1); text (g, ">", 624, 28, mint, 24); }
+        if (bank >= 0 && pages() < 2) text (g, "ARROW KEYS BROWSE", 520, 28, pale.withAlpha (0.7f), 18, 1);
         const float bh = groupH();
         for (int i = -1; i < base.numBanks(); ++i) { const float y = 38 + (float) (i + 1) * bh; if (i == bank) { g.setColour (purple); g.fillRect (10.0f, y, listX - 20, bh - 1); } text (g, i < 0 ? String ("USER") : base.bankName (i), 16, y + bh * 0.5f + 5.5f, i == bank ? Colours::white : i < 0 ? yellow : rose, jmin (19.0f, bh)); }
         if (bank < 0) return;   // die eigenen zeichnet userpresets.h
@@ -98,7 +99,26 @@ struct Screen : Component
             if (on) { g.setColour (pink); g.fillRect (x, y, w - 4, rowH - 2); } text (g, base.presetTitle (i), x + 5, y + 14.5f, on ? dark : mint, 19);
         }
     }
-    void mouseDown (const MouseEvent& e) override
+    // Pfeiltasten in der offenen Liste: links und rechts ein Preset weiter, hoch und runter eine Zeile, am Rand in die naechste Gruppe.
+    // Mit Shift gleich die ganze Gruppe. Gruppe -1 ist USER und wird uebersprungen, solange sie leer ist
+    int groupSize (int b) const { return b < 0 ? (int) base.user.entries().size() : base.bankSize (b); }
+    int groupCols (int b) const { return b < 0 ? userCols : cols; }
+    int chosenIn (int b) const { if (b < 0) return base.user.current(); return ! base.user.active && base.bankOf (base.presetIndex) == b ? base.presetIndex - base.bankStart (b) : -1; }
+    void go (int dx, int dy, bool wholeGroup)
+    {
+        base.user.refresh(); auto beside = [this] (int d) { int b = bank; do { b += d; if (b >= base.numBanks()) b = -1; else if (b < -1) b = base.numBanks() - 1; } while (groupSize (b) == 0); return b; };
+        const int d = dx + dy, n = groupSize (bank), c = groupCols (bank); int i = chosenIn (bank), b = bank, to;
+        if (wholeGroup || n == 0) { b = beside (d); to = 0; }
+        else if (i < 0) to = d > 0 ? 0 : n - 1;                       // Gruppe nur angeklickt, noch nichts daraus geladen
+        else if (dx != 0) { to = i + dx; if (to < 0) { b = beside (-1); to = groupSize (b) - 1; } else if (to >= n) { b = beside (1); to = 0; } }
+        else if (dy > 0) { to = i + c; if (to >= n) { if (i / c < (n - 1) / c) to = n - 1; else { b = beside (1); to = jmin (i % c, groupCols (b) - 1, groupSize (b) - 1); } } }
+        else { to = i - c; if (to < 0) { b = beside (-1); const int m = groupSize (b), w = groupCols (b); to = (m - 1) / w * w + jmin (i % c, w - 1); if (to >= m) to = m - 1; } }
+        if (b < 0) { if (base.user.loadEntry (to)) { base.freshUser = false; base.audition(); } } else { load (base.bankStart (b) + to); page = to / (rows() * cols); }
+        bank = b; repaint(); if (b < 0 && turnUser) turnUser(); else if (browsing) browsing();
+    }
+    int userCols = 3; std::function<void()> turnUser, focus;          // USER auf die richtige Seite blaettern, Tasten holen
+    void mouseDown (const MouseEvent& e) override { pressed (e); if (browser && focus) focus(); }
+    void pressed (const MouseEvent& e)
     {
         const auto p = e.position;
         if (! browser)
@@ -124,6 +144,7 @@ public:
     ~CowEditor() override;
     void paint (Graphics& g) override { g.fillAll (Colour (0xff1d1e20)); }
     void resized() override;
+    bool keyPressed (const KeyPress&) override;    // nur, wenn die Preset-Liste offen ist. Alles andere geht an die DAW
 
     virtual void paintPanel (Graphics&) = 0;       // Beschriftung und Lichter auf der Platte
     virtual int lights() const = 0;                // aendert sich der Wert, wird neu gezeichnet
@@ -144,7 +165,7 @@ public:
 
     struct Knob; struct Device;
     BuckProcessor& proc; const int H; const String title, motto; Pictures pics; std::vector<KnobSpec> specs; int state = -1, flash = 0;
-    std::unique_ptr<Device> device; std::unique_ptr<Screen> screen; std::unique_ptr<copycow::UserPresetsUi> userUi; int screenY = 130; Press* badge = nullptr;
+    std::unique_ptr<Device> device; std::unique_ptr<Screen> screen; std::unique_ptr<copycow::UserPresetsUi> userUi; int screenY = 130; Press* badge = nullptr; bool listKeys = false;
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
         static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }

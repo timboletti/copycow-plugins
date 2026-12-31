@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0 (2026-12-31)
+### New
+- Browse the open preset list with the arrow keys. Left and right go one preset, up and down go one row, and at the edge you land in the next group. Hold Shift to jump a whole group. Return or Escape closes the list
+
 ## 1.8.0 (2026-12-31)
 ### New
 - Save your own presets. Click the preset name, then SAVE. They live in the new group USER at the top of the list, with the name of who made them

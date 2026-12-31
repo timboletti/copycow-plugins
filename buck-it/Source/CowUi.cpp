@@ -79,10 +79,20 @@ CowEditor::CowEditor (BuckProcessor& p, int height, String n, String m, Pictures
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
 void CowEditor::attachLamp (copycow::UpdateLamp& u, const String& folder) { u.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), folder, title, JucePlugin_VersionString); }
 void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); screenY = y;
-    userUi = std::make_unique<copycow::UserPresetsUi> (proc.user, pixelFace()); auto& u = *userUi; device->addAndMakeVisible (u); u.setBounds (screen->getBounds()); u.list = { Screen::listX, 38, Screen::listW, (float) screen->h - 46 }; u.barRight = SW - 90; u.barY = 7; u.columns = 3; u.resized(); dropTo = &u;
+    userUi = std::make_unique<copycow::UserPresetsUi> (proc.user, pixelFace()); auto& u = *userUi; device->addAndMakeVisible (u); u.setBounds (screen->getBounds()); u.list = { Screen::listX, 38, Screen::listW, (float) screen->h - 46 }; u.barRight = SW - 90; u.barY = 7; u.columns = screen->userCols; u.resized(); dropTo = &u;
     u.isDirty = [this] { return proc.dirty; }; u.openUser = [this] { screen->browser = true; screen->bank = -1; screen->browsing(); };
-    u.changed = [this] { proc.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); if (std::exchange (proc.freshUser, false)) proc.audition(); screen->repaint(); };
+    u.changed = [this] { proc.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); if (std::exchange (proc.freshUser, false)) proc.audition(); screen->repaint(); if (screen->browser && ! userUi->formOpen()) screen->focus(); };
     screen->browsing = [this] { userUi->show (screen->browser, screen->bank < 0); };
+    screen->turnUser = [this] { userUi->show (true, false); userUi->show (true, true); };   // beim Betreten der Gruppe schlaegt der Baustein die Seite mit dem gewaehlten Preset auf
+    screen->focus = [this] { listKeys = true; if (isShowing() && ! userUi->formOpen() && ! hasKeyboardFocus (false)) grabKeyboardFocus(); };
+}
+bool CowEditor::keyPressed (const KeyPress& k)
+{
+    if (screen == nullptr || ! screen->browser || userUi->formOpen() || arrows.selected() != nullptr) return false;   // ein gewaehlter Regler geht vor
+    const auto m = k.getModifiers(); if (m.isCommandDown() || m.isCtrlDown() || m.isAltDown()) return false; auto is = [&k] (int code) { return k.isKeyCode (code); };
+    const int dx = is (KeyPress::rightKey) ? 1 : is (KeyPress::leftKey) ? -1 : 0, dy = is (KeyPress::downKey) ? 1 : is (KeyPress::upKey) ? -1 : 0; const bool shut = is (KeyPress::escapeKey) || is (KeyPress::returnKey);
+    if (dx == 0 && dy == 0 && ! shut) return false; if (userUi->asking()) { if (is (KeyPress::escapeKey)) userUi->press (copycow::UserPresetsUi::keep); return true; }   // DELETE fragt gerade
+    if (shut) { screen->browser = false; screen->browsing(); screen->repaint(); } else screen->go (dx, dy, m.isShiftDown()); return true;
 }
 void CowEditor::place (Component& c, Rectangle<int> r) { device->addAndMakeVisible (c); c.setBounds (r); }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
@@ -120,5 +130,6 @@ void CowEditor::timerCallback()
     if (flash > 0) --flash; const int now = lights() * 2 + (flash > 0 ? 1 : 0); if (now != state) { state = now; device->repaint(); screen->setAlpha (proc.value ("on") > 0.5f ? 1.0f : 0.35f); }
     for (auto* k : device->knobs) { const float v = k->param().getValue(); if (! approximatelyEqual (k->last, v)) { k->last = v; k->repaint(); } k->glide(); }
     tickPanel(); if (screen->tick()) screen->repaint(); screen->browsing();
+    if (listKeys && ! screen->browser) { listKeys = false; if (arrows.selected() == nullptr && hasKeyboardFocus (false)) { giveAwayKeyboardFocus(); unfocusAllComponents(); } }   // Liste zu: Tasten wieder an die DAW
 }
 } // namespace cowui
