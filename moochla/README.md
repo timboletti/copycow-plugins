@@ -22,6 +22,7 @@ Synthesizer im Geist des Buchla Music Easel (VST3 und AU, macOS), mit Patchkabel
 - Mockup: Artifact "Copycow MOOCHLA Mockup", Seite Easel
 - Platine unter der Plakette: `hood.h`, `hoodsound.h`, `arrowkeys.h`, `updatelamp.h` sind fuer alle Plugins gleich. Leiern je Stimme ueber `Engine::detune`, Waerme und Rauschen ganz am Ende, dahinter `LowCut` bei 25 Hz. Gehoert zum UNDO, nicht zu den Presets
 - Pfeiltasten: `arrowkeys.h`. Jede Aenderung ruft `keyed()`, sonst verliert UNDO sie
+- Ausgang: `kOutput` (-5 dB, Tim, 31.12.2026) steht hinter Auto Gain, Saettigung, Platine und Tiefschnitt. Lauter oder leiser nur dort, sonst aendert sich der Klang
 - Cmd Z nicht abfangen, das gehoert der DAW
 
 ## CPU (geprueft 30.12.2026, Version 1.4.0)

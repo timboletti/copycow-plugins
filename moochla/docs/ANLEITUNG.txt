@@ -1,8 +1,8 @@
-COPYCOW MOOCHLA 1.4.1
+COPYCOW MOOCHLA 1.4.2
 Moo from the west coast
 
 INSTALLIEREN
-"CC MOOCHLA 1.4.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOOCHLA 1.4.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, MOOCHLA steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,

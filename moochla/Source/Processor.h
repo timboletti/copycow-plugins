@@ -31,6 +31,7 @@ class MooProcessor : public juce::AudioProcessor
 {
 public:
     // Die zehn Schieber zuerst, in der Reihenfolge von moo::Fader
+    static constexpr float kOutput = 0.56234133f;   // -5 dB am Ausgang
     enum Knob { KDrunk = moo::kFaders, KStoned, KSpaced, KRoom, KLevel, AmtLoop, AmtChaos, AmtKeys, AmtPress, KStart, KPitch, KStray, KWheel, KTLoop, KTChaos, KTKeys, KTPress, kKnobs };   // ab KStart: Ring
     enum Goal { GStart = AmtPress + 1, GPitch, GStray, GSteps, GWay, GWheel, GTLoop, GTChaos, GTKeys, GTPress, kOwn, Tune0 = moo::Tune };   // Ziele von MILK-SHAKE: alle Regler, dazu STEPS, WAY und das Rad. Tempo der Kabel. Ab KWheel gilt Ziel = Regler + 2: neue Ziele nur vor MOD1 RATE anhaengen und in setStateInformation umrechnen
     static_assert (GStart == KStart && kOwn <= milkshake::kMaxOwn);

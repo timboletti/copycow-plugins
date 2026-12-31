@@ -197,6 +197,8 @@ void MooProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
         }
         if (guardN >= (int) (rate * .04)) { const double lev = jmax (.05, now.level), more = 6 * std::log10 ((double) jlimit (1, 6, heldN)), over = 10 * std::log10 (guardSum / guardN + 1.0e-9) - 40 * std::log10 (lev / .75) - kTarget - .5 - more; trim = over > 0 ? jmax (.1, trim * std::pow (10.0, -over * .6 / 20)) : jmin (1.0, trim * 1.0045); guardSum = 0; guardN = 0; }
         hoodSound.finish (l + at, r ? r + at : nullptr, n); lowCut.run (l + at, r ? r + at : nullptr, n, hoodSound.active());
+        // Ganz am Ende 5 dB leiser (Tim, 31.12.2026). Hinter Auto Gain, Saettigung und Platine, damit sich am Klang nichts aendert
+        FloatVectorOperations::multiply (l + at, kOutput, n); if (r) FloatVectorOperations::multiply (r + at, kOutput, n);
         passed = n; loopSince += n; ringSince += n; beat += n * per; at += n;
     }
     midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total); expected = beat; hosted.store (playing, std::memory_order_relaxed); beatNow.store (beat, std::memory_order_relaxed); gain.store ((float) (compNow), std::memory_order_relaxed);

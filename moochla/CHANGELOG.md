@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2 (2026-12-31)
+### Changed
+- 5 dB quieter, so it sits better next to your other instruments. The sound itself is the same, only the output is turned down. In projects you already have, turn the track up by 5 dB if you want the old volume
+
 ## 1.4.1 (2026-12-31)
 ### Changed
 - The sequencer is easier to find: a big SEQUENCER button at the top of the display, right above the place where the ring opens. It replaces the small SEQ switch in the corner
