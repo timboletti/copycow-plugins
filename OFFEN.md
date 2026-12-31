@@ -196,6 +196,7 @@ Offen: nose-ring, moochla, rump-shot
 
 **Von Tim am 31.12.2026 freigegeben. Gilt auch fuer jedes neue Plugin mit Presets.** Freunde sollen Presets bauen und weitergeben koennen.
 Mockup, bedienbar, Artifact "Copycow Presets teilen Mockup": https://claude.ai/artifact/E3DdffeMLbmh2Y55v86ZaV
+Das Mockup zeigt noch SHARE und die alte Reihenfolge. Es gilt, was hier und in `userpresets.h` ab Fassung 4 steht.
 
 **Der Baustein ist fertig: `tri-moo/Source/userpresets.h`** (seit TRI-MOO 2.4.0). Unveraendert kopieren, nicht je Plugin aendern. Fehler dort fuer alle
 beheben. Kein weiteres Mockup noetig, solange es ins Display passt.
@@ -211,7 +212,7 @@ So einbauen, die acht Schritte stehen genauer oben in der Datei:
 4. Preset-Liste: Gruppe USER ganz oben, `userUi->show (offen, USER gewaehlt)` bei jedem Klick und im Timer. Die Namen unter USER, Formular, DROP IT und Meldungen zeichnet
    der Baustein. Rechts oben SAVE, FOLDER mit Pfeil, DELETE (ab Fassung 4, Tims Wunsch vom 31.12.2026). SHARE gibt es nicht mehr, FOLDER zeigt dieselbe Datei. DELETE fragt vorher. Steht dort schon PAGE, nach links ruecken. Vorlage: `paintBrowser` und `mouseDown` in `tri-moo/Source/CowUi.h`.
 5. Was von Fremden im `<X>` kommt, selbst pruefen: Laenge, Bereich, NaN. Die Parameter prueft der Baustein.
-6. Tests: Block "Eigene Presets" in `tri-moo/Tests/Tests.cpp` uebernehmen. `folder`, `shareFolder` und `nameFile` immer in einen Wegwerf-Ordner umbiegen, `reveal = false`.
+6. Tests: Block "Eigene Presets" in `tri-moo/Tests/Tests.cpp` uebernehmen. `folder`, `nameFile` und `spare` immer in einen Wegwerf-Ordner umbiegen, `reveal = false`.
 
 FOLDER oeffnet den Ordner direkt, denn die Bibliothek ist auf dem Mac versteckt. DELETE laesst den Klang stehen.
 
@@ -233,7 +234,7 @@ Darin je Regler `<P id="..." v="..."/>` mit der Parameter-ID und dem echten Wert
   weicht aus, wenn ein Ordner gesperrt ist. electric-cowbell und mouh-saic speichern noch am alten Ort, beim Umstellen deren alte Presets weiter lesen.
 - Projekte speichern weiter alles selbst und klingen auch ohne die Datei gleich.
 
-Test: speichern, teilen, in einem zweiten Exemplar laden, Regler gleich. Dazu eine kaputte, eine zu grosse und eine fremde Datei.
+Test: speichern, die Datei aus dem Ordner in einem zweiten Exemplar laden, Regler gleich. Dazu eine kaputte, eine zu grosse und eine fremde Datei.
 
 electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork und nose-ring haben schon ein eigenes SAVE: vorhandene Presets behalten, FOLDER,
 `.moo` und das Hineinziehen ergaenzen. nose-ring ist ohne JUCE gebaut und kann nur das Dateiformat uebernehmen, nicht den Baustein.
