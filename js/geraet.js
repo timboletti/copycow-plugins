@@ -327,6 +327,340 @@
     };
   };
 
+  /* ==================== Demos, Teil 2 ====================
+     Regler, Taster und Schriftfarben dieser Geräte stehen hier und nicht in daten.js. So bleibt eine Demo auch dann da,
+     wenn ein Chat für eine neue Version seine Zeile in daten.js (mit ohne: 1) neu schreibt. */
+  var RO = [['RANDOM', 'zufall'], ['ON', 'on']], W1 = '#ffffff', S1 = '#111111';
+  var NEU = {
+    'buck-it': { regler: [['TUNE', .45], ['SWEEP', .55], ['DECAY', .4], ['DRIVE', .25]], schalter: '808', tinte: [W1, W1, S1], holz: 'nose-ring', fell: 'ochs' },
+    'rump-shot': { regler: [['CLAP', .8], ['SNARE', .6], ['RIM', .55], ['ROOM', .35]], schalter: 'HUMAN', tinte: [W1, W1, S1], holz: 'mouh-saic', fell: 'filter-farm' },
+    'hay-hat': { regler: [['OPEN', .5], ['CLOSED', .3], ['COLOR', .55], ['SWING', .3]], schalter: 'DRUNK', tinte: [S1, S1, S1], holz: 'fat-cow', fell: 'ochs' },
+    'cowa-bongo': { regler: [['TUNE', .45], ['DECAY', .45], ['BUSY', .6], ['SPACE', .3]], schalter: 'DRUNK', tinte: [W1, W1, S1], holz: 'pitch-fork', fell: 'mouhve-over' },
+    'lactic-acid': { regler: [['CUTOFF', .4], ['RESO', .7], ['ENV', .6], ['DECAY', .45]], schalter: 'SQUARE', tinte: [S1, S1, S1], holz: 'filter-farm', fell: 'mouh-saic' },
+    'tri-moo': { regler: [['BULL', .7], ['COW', .55], ['CALF', .5], ['TONE', .5]], schalter: 'CHASE', tinte: [S1, W1, S1], holz: 'pitch-fork', fell: 'ochs' },
+    'milky-way': { regler: [['BRIGHT', .45], ['DRIFT', .4], ['SPACE', .6], ['SUB', .4]], schalter: 'HOLD', tinte: [S1, S1, S1], holz: 'ochs', fell: 'pitch-fork' },
+    'moochla': { regler: [['TUNE', .4], ['FOLD', .5], ['DECAY', .45], ['CHAOS', .3]], schalter: 'PATCH', tinte: [W1, S1, S1], holz: 'ochs', fell: 'filter-farm' },
+    'hay-wire': { regler: [['SPEED', .55], ['LENGTH', .4], ['HOPS', .4], ['HAYWIRE', .2]], schalter: 'PLUCK', tinte: [W1, W1, S1], holz: 'mouh-saic', fell: 'nose-ring' },
+    'cow-lapse': { regler: [['REPEAT', .35], ['SHUFFLE', .45], ['PITCH', .3], ['MIX', 1]], schalter: 'REVERSE', tinte: [W1, W1, S1], holz: 'mouhve-over', fell: 'filter-farm' },
+    'cow-rus': { regler: [['DEPTH', .55], ['RATE', .3], ['WIDTH', .8], ['MIX', .6]], schalter: 'TWINS', tinte: [S1, S1, S1], holz: 'mooseq', fell: 'nose-ring' },
+    'herd-again': { regler: [['TIME A', .45], ['TIME B', .65], ['REPEATS', .55], ['PITCH', .5]], schalter: 'PONG', tinte: [S1, S1, S1], holz: 'electric-cowbell', fell: 'mouh-saic' },
+    'deja-moo': { regler: [['TIME', .4], ['REPEATS', .5], ['SPREAD', .55], ['NEW', .5]], schalter: 'KEEP IT', tinte: [S1, S1, S1], holz: 'mooseq', fell: 'pitch-fork' },
+    'dub-bull': { regler: [['TIME', .5], ['HORNS', .45], ['REPEAT', .6], ['DIRT', .35]], schalter: 'THIN', tinte: [W1, W1, S1], holz: 'nose-ring', fell: 'pitch-fork' },
+    'rumi-nate': { regler: [['BELLY', .5], ['DIGEST', .5], ['GAS', .4], ['MIX', .5]], schalter: 'HOLD IN', tinte: [W1, W1, S1], holz: 'nose-ring', fell: 'pitch-fork' },
+    'pan-cow': { regler: [['PATH', .1], ['TIME', .5], ['WIDTH', .9], ['FLIES', .7]], schalter: 'LINK', tinte: [W1, S1, S1], holz: 'electric-cowbell', fell: 'filter-farm' },
+    'moo-bius': { regler: [['TWIST', .1], ['SPEED', .45], ['DEPTH', .8], ['MIX', .8]], schalter: 'DOWN', tinte: [S1, S1, S1], holz: 'filter-farm', fell: 'mouhve-over' },
+    'moo-wer': { regler: [['AMOUNT', .7], ['FOCUS', .5], ['SPEED', .5], ['MIX', 1]], schalter: 'DELTA', tinte: [W1, W1, S1], holz: 'mouhve-over', fell: 'mad-cow' },
+    'milk-bar': { regler: [['SHAPE', .3], ['RATE', .45], ['DEPTH', .7], ['SMOOTH', .2]], schalter: 'HOLD', tinte: [W1, W1, S1], holz: 'mouhve-over', fell: 'mad-cow' },
+    'cow-boy': { regler: [['KNOB 1', .4], ['KNOB 2', .7], ['KNOB 3', .6], ['KNOB 4', .45]], schalter: 'LOCK', taster: [['NEXT COW', 'zufall'], ['ON', 'on']], tinte: [W1, W1, S1], holz: 'pitch-fork', fell: 'mad-cow' }
+  };
+  var KH = new Image(); KH.src = 'img/kuhkopf_hell.svg';
+  function kopfbild(x, cx, cy, b) { try { x.drawImage(KH, cx - b / 2, cy - b * .475, b, b * .95); } catch (e) {} }
+  function pan(v, z) { var c = A.ctx, p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = Math.max(-1, Math.min(1, v)); p.connect(z); return p; }
+  function gain(v, z) { var q = A.ctx.createGain(); q.gain.value = v; if (z) q.connect(z); return q; }
+  function seit(s) { return (Date.now() - s) / 1000; }
+  function band(v, a, b) { return a * Math.pow(b / a, v); }
+  function beat(n, t, z, l) { l = l || 1; if (n % 4 === 0) A.kick(t, .6 * l, z); if (n % 8 === 4) A.rausch(t, .2 * l, .12, 'bandpass', 1900, z, .6); if (n % 4 === 2) A.rausch(t, .1 * l, .05, 'highpass', 8000, z); }
+  /* Eine Kuh aus Linien, beliebig lang */
+  function kuh(x, cx, cy, l, h, farbe, T) {
+    var a = cx - l / 2, b = cx + l / 2, o = cy - h / 2, u = cy + h / 2, i, r = Math.min(26, l / 4); x.strokeStyle = farbe; x.lineWidth = 3; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(a + r, o); x.quadraticCurveTo(cx, o + 7, b - r, o); x.quadraticCurveTo(b, o, b, o + r); x.lineTo(b, u - r); x.quadraticCurveTo(b, u, b - r, u); x.quadraticCurveTo(cx, u + 9, a + r, u); x.quadraticCurveTo(a, u, a, u - r); x.lineTo(a, o + r); x.quadraticCurveTo(a, o, a + r, o); x.stroke();
+    [[a + 14, 0], [a + 34, 1], [b - 34, 2], [b - 14, 3]].forEach(function (f) { x.beginPath(); x.moveTo(f[0], u); x.lineTo(f[0] + Math.sin(T * 3 + f[1] * 1.7) * 6, u + 32); x.stroke(); });
+    x.beginPath(); x.moveTo(a, o + 12); x.quadraticCurveTo(a - 24, o + 10, a - 20 + Math.sin(T * 2) * 8, cy + 14); x.stroke();
+    x.globalAlpha = .35; x.fillStyle = farbe; for (i = 0; i < 3; i++) { x.beginPath(); x.ellipse(a + l * (.24 + i * .25), cy + (i % 2 ? 8 : -6), l * .07 + 4, h * .17, (i - 1) * .25, 0, TAU); x.fill(); } x.globalAlpha = 1; x.lineCap = 'butt';
+    kopfbild(x, b + 16, o + 4, 62);
+  }
+
+  M['buck-it'] = function (g) {
+    var sp = -9, st = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], ku = null, ks = '';
+    function f0() { return band(g.ev(0), 34, 78); } function de() { return (.12 + g.ev(2) * .6) * (g.tog ? 2.2 : 1); } function sw() { return 1 + g.ev(1) * 7; }
+    function welle(u) { var ph = f0() * u + f0() * (sw() - 1) * .035 * (1 - Math.exp(-u / .035)), y = Math.sin(TAU * ph) * Math.exp(-u / de() * 3); return Math.tanh(y * (1 + g.ev(3) * 9)); }
+    return {
+      neu: function () { [0, 1, 2, 3].forEach(function (i) { g.setz(i, rnd(.08, .92)); }); st = st.map(function (_, i) { return i % 4 === 0 || Math.random() < .12 ? 1 : 0; }); },
+      werte: function () { return [['TUNE', Math.round(f0()) + ' Hz'], ['SWEEP', pz(g.ev(1))], ['DECAY', Math.round(de() * 1000) + ' ms'], ['DRIVE', pz(g.ev(3))]]; },
+      an: function (z) { var w = this.w = A.ctx.createWaveShaper(); w.oversample = '4x'; w.connect(gain(.75, z)); ks = ''; }, aus: function () {},
+      schritt: function (n, t) {
+        var i = mod(n, 16); if (st[i]) sp = Date.now(); if (t === null) return; var q = g.ev(3).toFixed(2); if (q !== ks) { ks = q; this.w.curve = verzerr(function (v) { return Math.tanh(v * (1 + g.ev(3) * 9)); }); }
+        if (st[i]) { var c = A.ctx, o = c.createOscillator(), e = c.createGain(), d = de(); o.frequency.setValueAtTime(f0() * sw(), t); o.frequency.setTargetAtTime(f0(), t, .035); e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(.95, t + .002); e.gain.setTargetAtTime(0, t + .01, d / 3); o.connect(e); e.connect(this.w); o.start(t); o.stop(t + d * 2 + .1); A.rausch(t, .1, .012, 'highpass', 2500, g.z); }
+        if (n % 4 === 2) A.rausch(t, .1, .05, 'highpass', 8200, g.z); if (n % 8 === 4) A.rausch(t, .1, .1, 'bandpass', 1900, g.z, .6);
+      },
+      bild: function (x, p, W, H) {
+        var s = [], i, le = Math.exp(-seit(sp) * 5), hu = 40 * (1 - Math.min(1, seit(sp) * 5)) * 0 + 34 * Math.min(1, Math.max(0, seit(sp) - .12) * 4) * (seit(sp) < .5 ? 1 : .55);
+        x.strokeStyle = F.gelb; x.lineWidth = 4; x.lineJoin = 'round'; x.beginPath(); x.moveTo(70, 46); x.quadraticCurveTo(108, 80, 104, 128 - hu); x.lineTo(98, 172 - hu); x.moveTo(168, 46); x.quadraticCurveTo(150, 90, 146, 128 - hu); x.lineTo(142, 172 - hu); x.stroke();
+        x.fillStyle = F.gelb; x.beginPath(); x.moveTo(94, 174 - hu); x.lineTo(146, 174 - hu); x.lineTo(164, 200 - hu); x.lineTo(82, 200 - hu); x.fill(); x.fillStyle = F.grid; x.fillRect(30, 203, 190, 3);
+        if (le > .3) { x.strokeStyle = F.pink; x.lineWidth = 3; [[62, 190, 44, 178], [66, 176, 54, 160], [184, 190, 202, 178], [180, 176, 192, 160]].forEach(function (q) { x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(q[2], q[3]); x.stroke(); }); }
+        for (i = 0; i <= 610; i += 1.5) s.push([250 + i, 124 - welle(i / 610 * .62) * (52 + le * 22)]); linie(x, s, null, 2.6);
+      },
+      pegel: function () { return Math.exp(-seit(sp) / de() * 2); }
+    };
+  };
+
+  M['rump-shot'] = function (g) {
+    var P = [[4, 12], [4, 12], [3, 7, 10, 14]], sp = [-9, -9, -9], N = ['CLAP', 'SNARE', 'RIM'], FA = [F.gelb, F.pink, F.mint];
+    function spiel(k, t, z) {
+      sp[k] = Date.now(); if (t === null) return; var v = g.ev(k), r = g.ev(3), i, e = gain(1, z), h = g.tog ? 7 : 3; if (r > .02) { var s = gain(r * 1.3); e.connect(s); s.connect(A.echo); }
+      if (v < .02) return; if (k === 0) { for (i = 0; i < h; i++) A.rausch(t + (g.tog ? Math.random() * .035 : i * .011), .34 * v, .018 + (g.tog ? Math.random() * .03 : 0), 'bandpass', g.tog ? rnd(900, 2100) : 1300, pan(g.tog ? rnd(-.8, .8) : 0, e), 1.1); A.rausch(t + .03, .4 * v, .1 + r * .35, 'bandpass', 1250, e, .8); }
+      if (k === 1) { A.ton(t, 185, .07, { typ: 'triangle', v: .4 * v, z: e }); A.rausch(t, .4 * v, .13 + r * .2, 'highpass', 1700, e); } if (k === 2) { A.ton(t, 1720, .012, { typ: 'square', v: .16 * v, cut: 6000, z: e }); A.ton(t, 470, .03, { typ: 'triangle', v: .45 * v, z: e }); }
+    }
+    return {
+      neu: function () { P[2] = [3, 6, 7, 10, 11, 14, 15].filter(function () { return Math.random() < .45; }); P[0] = wahl([[4, 12], [4, 12, 15], [4, 11, 12], [12]]); P[1] = wahl([[4, 12], [4, 7, 12], [4, 9, 12]]); [0, 1, 2].forEach(function (i) { g.setz(i, rnd(.35, 1)); }); g.setz(3, Math.random()); },
+      werte: function () { return [['CLAP', pz(g.ev(0))], ['SNARE', pz(g.ev(1))], ['RIM', pz(g.ev(2))], ['ROOM', pz(g.ev(3))]]; }, an: function () {}, aus: function () {},
+      schritt: function (n, t) { var i = mod(n, 16); if (t !== null) { if (n % 4 === 0) A.kick(t, .7, g.z); if (n % 4 === 2) A.rausch(t, .07, .04, 'highpass', 8500, g.z); } P.forEach(function (q, k) { if (q.indexOf(i) >= 0) spiel(k, t, g.z); }); },
+      bild: function (x, p, W, H) {
+        N.forEach(function (w, k) {
+          var o = k * W / 3 + 8, b = W / 3 - 16, a = seit(sp[k]), le = Math.exp(-a * 7), i, s = []; x.fillStyle = 'rgba(51,32,95,.35)'; x.fillRect(o, 46, b, 166); kopfbild(x, o + b / 2, 102 - le * 12, 84 + le * 14); x.strokeStyle = FA[k]; x.lineWidth = 3;
+          if (le > .15) for (i = 0; i < 7; i++) { var w2 = Math.PI * (1.1 + i * .133), r1 = 58 + a * 90, r2 = r1 + 14; x.globalAlpha = le; x.beginPath(); x.moveTo(o + b / 2 + Math.cos(w2) * r1, 100 + Math.sin(w2) * r1 * .75); x.lineTo(o + b / 2 + Math.cos(w2) * r2, 100 + Math.sin(w2) * r2 * .75); x.stroke(); } x.globalAlpha = 1;
+          for (i = 0; i <= b - 24; i += 3) { var u = i / b, y = Math.sin(i * (k === 2 ? .5 : 1.9)) * Math.sin(i * 3.7) * Math.exp(-u * (k === 2 ? 9 : 5 - g.ev(3) * 3)); if (k === 0) y *= u < .12 ? Math.abs(Math.sin(u * 80)) + .3 : 1; s.push([o + 12 + i, 176 - y * 26 * g.ev(k) * (.5 + le)]); } linie(x, s, FA[k], 2); txt(x, w, o + 10, 68, FA[k], 22);
+        });
+      },
+      pegel: function () { return Math.exp(-seit(Math.max(sp[0], sp[1], sp[2])) * 7); },
+      tipp: function (u, v, erst) { if (erst) A.bereit(function () { spiel(idx(u, 3), A.ctx.currentTime + .01, g.z || A.aus); }); }
+    };
+  };
+
+  M['hay-hat'] = function (g) {
+    var o = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], c = [1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1], an = 0, sp = -9, malt = 0, auf = null;
+    function hut(t, offen, v) {
+      sp = Date.now(); if (t === null) return; if (auf) { auf.gain.cancelScheduledValues(t); auf.gain.setTargetAtTime(0, t, .008); auf = null; }
+      var k = A.ctx, d = offen ? .08 + g.ev(0) * .7 : .015 + g.ev(1) * .12, e = gain(0), f = k.createBiquadFilter(), m = 1 - g.ev(2); f.type = 'highpass'; f.frequency.value = band(m, 7800, 4600); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.001, t + d); f.connect(e); e.connect(g.z);
+      [2, 3, 4.16, 5.43, 6.79, 8.21].forEach(function (q) { var s = k.createOscillator(), a = gain(.09 * m + .01, f); s.type = 'square'; s.frequency.value = 205 * q * 1.4; s.connect(a); s.start(t); s.stop(t + d + .02); }); A.rausch(t, .3 * g.ev(2) + .03, d, 'highpass', 6500, f); if (offen) auf = e;
+    }
+    return {
+      neu: function () { var d = rnd(.4, .9); c = c.map(function (_, i) { return Math.random() < (i % 2 ? d * .8 : d) ? 1 : 0; }); o = o.map(function (_, i) { return i % 4 === 2 ? (Math.random() < .75 ? 1 : 0) : Math.random() < .08 ? 1 : 0; }); [0, 1, 2, 3].forEach(function (i) { g.setz(i, Math.random()); }); },
+      werte: function () { return [['OPEN', Math.round(80 + g.ev(0) * 700) + ' ms'], ['CLOSED', Math.round(15 + g.ev(1) * 120) + ' ms'], ['COLOR', g.ev(2) < .5 ? 'METAL' : 'NOISE'], ['SWING', Math.round(50 + g.ev(3) * 25) + '%']]; }, an: function () { auf = null; }, aus: function () {},
+      schritt: function (n, t) { an = mod(n, 16); var u = t === null ? null : t + (an % 2 ? g.ev(3) * .5 * g.sek : 0) + (g.tog ? Math.random() * .03 : 0), v = (an % 4 === 2 ? .8 : an % 2 ? .4 : .6) * (g.tog ? rnd(.5, 1.1) : 1); if (o[an]) hut(u, true, v); else if (c[an]) hut(u, false, v); if (t !== null) { if (n % 4 === 0) A.kick(t, .7, g.z); if (n % 8 === 4) A.rausch(t, .22, .12, 'bandpass', 1900, g.z, .6); } },
+      bild: function (x, p, W, H) {
+        var le = Math.exp(-seit(sp) * 9), i; x.strokeStyle = F.nul; x.lineWidth = 3; x.beginPath(); x.moveTo(80, 60); x.lineTo(80, 200); x.moveTo(50, 208); x.lineTo(80, 178); x.lineTo(110, 208); x.stroke(); [[-1, F.gelb], [1, F.mint]].forEach(function (q) { x.fillStyle = q[1]; x.save(); x.translate(80, 104 + q[0] * (5 + le * 5)); x.rotate(Math.sin(Date.now() / 30) * .07 * le); x.beginPath(); x.ellipse(0, 0, 58, 8, 0, 0, TAU); x.fill(); x.restore(); });
+        [[o, 'OPEN', F.gelb, 52], [c, 'CLOSED', F.mint, 130]].forEach(function (r) { txt(x, r[1], 160, r[3] + 40, r[2], 22); for (i = 0; i < 16; i++) { var q = 250 + i * 38.6; x.fillStyle = i === an ? 'rgba(255,61,139,.45)' : i % 4 ? '#140e33' : '#1d1548'; x.fillRect(q, r[3], 33, 66); if (r[0][i]) { x.fillStyle = i === an ? '#ffffff' : r[2]; x.fillRect(q + 4, r[3] + 6, 25, 54); } } });
+      },
+      pegel: function () { return Math.exp(-seit(sp) * 9) * .9; },
+      tipp: function (u, v, erst) { var i = Math.floor((u * 880 - 250) / 38.6); if (i < 0 || i > 15) return; var r = v * 220 < 124 ? o : c; if (erst) malt = r[i] ? 0 : 1; r[i] = malt; }
+    };
+  };
+
+  M['cowa-bongo'] = function (g) {
+    var N = ['BONGO', 'DROP', 'LOG', 'SHAKER', 'GLASS'], FA = ['#ff9ec4', '#ffb35c', '#ffe45c', '#7dffe6', '#b79bff'], m = [.5, .4, .6, .5, .7], sp = [-9, -9, -9, -9, -9], an = 0, s = N.map(function () { return []; });
+    function wuerfel() { s = N.map(function (_, k) { var a = []; for (var i = 0; i < 16; i++) a.push(Math.random() < [.35, .25, .28, .5, .2][k] * (i % 2 ? .8 : 1.1) ? rnd(.15, 1) : 0); return a; }); s[0][0] = 1; } wuerfel();
+    function schlag(k, t, v) {
+      sp[k] = Date.now(); if (t === null) return; var c = A.ctx, f = [190, 300, 420, 0, 1150][k] * Math.pow(2, (m[k] - .5) * 1.6 + (g.ev(0) - .5) * 1.6), d = (.05 + g.ev(1) * .3) * [1, .8, .5, .4, 2][k], z = pan((k - 2) * .35, g.z || A.aus), e = gain(1, z); if (g.ev(3) > .02) { var h = gain(g.ev(3)); e.connect(h); h.connect(A.echo); }
+      if (k === 3) { A.rausch(t, .28 * v, .02 + d * .5, 'highpass', 3500 + m[k] * 5000, e); return; } var o = c.createOscillator(), a = c.createGain(); o.type = k === 2 ? 'triangle' : 'sine'; o.frequency.setValueAtTime(f * (k === 1 ? .6 : 1.5), t); o.frequency.exponentialRampToValueAtTime(k === 1 ? f * 1.9 : f, t + (k === 1 ? .07 : .018)); a.gain.setValueAtTime(.5 * v, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a); a.connect(e); o.start(t); o.stop(t + d + .02);
+      if (k === 4) A.ton(t, f * 2.76, .03, { typ: 'sine', v: .1 * v, cut: 9000, z: e }); if (k < 3) A.rausch(t, .12 * v, .008, 'bandpass', 2400, e);
+    }
+    return {
+      neu: function () { wuerfel(); m = m.map(function () { return rnd(.12, .95); }); g.setz(1, rnd(.15, .8)); g.setz(2, rnd(.35, .9)); }, werte: function () { return [['TUNE', (g.ev(0) >= .5 ? '+' : '') + Math.round((g.ev(0) - .5) * 24) + ' st'], ['DECAY', pz(g.ev(1))], ['BUSY', pz(g.ev(2))], ['SPACE', pz(g.ev(3))]]; }, an: function () {}, aus: function () {},
+      schritt: function (n, t) { an = mod(n, 16); if (t !== null && n % 4 === 0) A.kick(t, .5, g.z); s.forEach(function (a, k) { if (a[an] > 1 - g.ev(2)) schlag(k, t === null ? null : t + (an % 2 ? .12 * g.sek : 0) + (g.tog ? Math.random() * .035 : 0), .5 + a[an] * .5); }); },
+      bild: function (x, p, W, H) {
+        N.forEach(function (w, k) {
+          var cx = 88 + k * 176, le = Math.exp(-seit(sp[k]) * 8), y = 46 - le * 6, h = 100, i, u = y + h, v = u - 8 - m[k] * 70 + Math.sin(Date.now() / 60) * le * 5; x.save(); var f = new Path2D(); f.moveTo(cx - 20, y); f.lineTo(cx - 20, y + 10); f.quadraticCurveTo(cx - 46, y + 20, cx - 46, y + 38); f.lineTo(cx - 46, u); f.lineTo(cx + 46, u); f.lineTo(cx + 46, y + 38); f.quadraticCurveTo(cx + 46, y + 20, cx + 20, y + 10); f.lineTo(cx + 20, y); f.closePath(); x.clip(f); x.fillStyle = '#160e33'; x.fillRect(cx - 50, y, 100, h); x.fillStyle = FA[k]; x.globalAlpha = .55 + le * .45; x.fillRect(cx - 50, v, 100, u - v); x.restore(); x.strokeStyle = le > .2 ? '#ffffff' : FA[k]; x.lineWidth = 2.5; x.stroke(f); txt(x, w, cx, 170, FA[k], 22, 'center');
+          for (i = 0; i < 16; i++) { x.fillStyle = s[k][i] > 1 - g.ev(2) ? (i === an ? '#ffffff' : FA[k]) : i === an ? F.pink : '#241a55'; x.fillRect(cx - 76 + i * 9.6, 184, 7.6, 14); }
+        });
+      },
+      pegel: function () { return Math.exp(-seit(Math.max.apply(null, sp)) * 8) * .9; },
+      tipp: function (u, v, erst) { var k = idx(u, 5); if (v * 220 > 155) return; m[k] = kl((138 - v * 220) / 70); if (erst) A.bereit(function () { schlag(k, A.ctx.currentTime + .01, 1); }); }
+    };
+  };
+
+  M['lactic-acid'] = function (g) {
+    var SK = [0, 2, 3, 5, 7, 8, 10, 12, 14, 15], no = [0, 0, 7, 2, 0, -1, 0, 4, 0, 7, -1, 0, 1, 0, 9, 5], ak = [1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0], sl = [0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0], an = 0, sp = -9;
+    return {
+      neu: function () { no = no.map(function (_, i) { return i && Math.random() < .2 ? -1 : Math.random() < .45 ? 0 : Math.floor(Math.random() * 10); }); ak = ak.map(function () { return Math.random() < .3 ? 1 : 0; }); sl = sl.map(function () { return Math.random() < .28 ? 1 : 0; }); g.setz(0, rnd(.15, .65)); g.setz(1, rnd(.45, .95)); g.setz(2, rnd(.3, .9)); g.setz(3, rnd(.15, .8)); },
+      werte: function () { return [['CUTOFF', Math.round(band(g.ev(0), 90, 3200)) + ' Hz'], ['RESO', pz(g.ev(1))], ['ENV', pz(g.ev(2))], ['DECAY', pz(g.ev(3))]]; },
+      an: function (z) { var c = A.ctx, o = this.o = c.createOscillator(), a = this.f = c.createBiquadFilter(), b = this.f2 = c.createBiquadFilter(), v = this.v = gain(0), w = c.createWaveShaper(); w.curve = verzerr(function (q) { return Math.tanh(q * 2.4) * .55; }); w.oversample = '2x'; o.type = g.tog ? 'square' : 'sawtooth'; o.frequency.value = 55; o.connect(b); b.connect(a); a.connect(v); v.connect(w); w.connect(z); var e = gain(.35); w.connect(e); e.connect(A.echo); b.Q.value = .5; o.start(); },
+      aus: function () { try { this.o.stop(); } catch (e) {} },
+      schritt: function (n, t) {
+        an = mod(n, 16); var q = no[an]; if (q >= 0) sp = Date.now(); if (t === null) return; if (n % 4 === 0) A.kick(t, .7, g.z); if (n % 4 === 2) A.rausch(t, .1, .05, 'highpass', 8200, g.z); if (n % 8 === 4) A.rausch(t, .16, .1, 'bandpass', 1900, g.z, .6);
+        this.o.type = g.tog ? 'square' : 'sawtooth'; if (q < 0) { this.v.gain.setTargetAtTime(0, t, .008); return; } var gl = sl[mod(an - 1, 16)] && no[mod(an - 1, 16)] >= 0, a = ak[an], lo = band(g.ev(0), 90, 3200), ho = Math.min(9500, lo * Math.pow(2, g.ev(2) * 3.6 + a * .8)), d = .03 + g.ev(3) * .3, s = this;
+        if (gl) s.o.frequency.setTargetAtTime(hz(33 + SK[q]), t, .022); else s.o.frequency.setValueAtTime(hz(33 + SK[q]), t);
+        [s.f, s.f2].forEach(function (f, i) { f.Q.setTargetAtTime(i ? 1 + g.ev(1) * 3 : 1 + g.ev(1) * 21, t, .01); if (!gl || a) f.frequency.setValueAtTime(ho, t); f.frequency.setTargetAtTime(lo, t + .003, d / (a ? 3.5 : 2.4)); });
+        s.v.gain.setTargetAtTime(a ? .8 : .5, t, .002); if (!sl[an]) s.v.gain.setTargetAtTime(0, t + g.sek * .55, .012);
+      },
+      bild: function (x, p, W, H) { var br = W / 16, i; function Y(q) { return 196 - q * 15; } for (i = 0; i < 16; i++) { if (i === an) { x.fillStyle = 'rgba(122,92,255,.28)'; x.fillRect(i * br, 40, br, H); } var q = no[i], r = no[(i + 1) % 16], f = ak[i] ? F.pink : F.gelb; if (q < 0) continue; if (sl[i] && r >= 0 && i < 15) { x.strokeStyle = f; x.globalAlpha = .7; x.lineWidth = 11; x.lineCap = 'round'; x.beginPath(); x.moveTo((i + .5) * br, Y(q)); x.bezierCurveTo((i + 1) * br, Y(q), (i + 1) * br, Y(r), (i + 1.5) * br, Y(r)); x.stroke(); x.globalAlpha = 1; x.lineCap = 'butt'; } var gr = i === an ? 13 + 7 * Math.exp(-seit(sp) * 8) : 10; x.fillStyle = i === an ? '#ffffff' : f; x.beginPath(); x.arc((i + .5) * br, Y(q), gr, 0, TAU); x.fill(); } },
+      pegel: function () { return no[an] < 0 ? 0 : Math.exp(-seit(sp) * 5) * (ak[an] ? 1 : .65); },
+      tipp: function (u, v, erst) { var i = idx(u, 16), q = Math.round((196 - v * 220) / 15); q = Math.max(0, Math.min(9, q)); if (erst && no[i] === q) { if (!ak[i]) ak[i] = 1; else { ak[i] = 0; no[i] = -1; } } else no[i] = q; }
+    };
+  };
+
+  M['tri-moo'] = function (g) {
+    var A1 = [[33, [57, 60, 64]], [29, [57, 60, 65]], [36, [55, 60, 64]], [31, [55, 59, 62]]], b = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1], m = [0, 2, 4, 7, 4, 2, 5, 4], sp = [-9, -9, -9], ty = ['sawtooth', 'sawtooth', 'square'], N = ['BULL', 'COW', 'CALF'], FA = [F.mint, '#b79bff', F.gelb], SK = [0, 3, 5, 7, 10, 12, 15, 17];
+    return {
+      neu: function () { A1 = wahl([[[33, [57, 60, 64]], [29, [57, 60, 65]], [36, [55, 60, 64]], [31, [55, 59, 62]]], [[38, [57, 60, 65]], [34, [58, 62, 65]], [36, [55, 60, 64]], [33, [57, 61, 64]]], [[28, [55, 59, 64]], [36, [55, 60, 64]], [31, [55, 59, 62]], [26, [54, 57, 62]]]]); b = b.map(function (_, i) { return i === 0 || Math.random() < .42 ? 1 : 0; }); m = m.map(function () { return Math.floor(Math.random() * 8); }); ty = ty.map(function () { return wahl(['sawtooth', 'square', 'triangle']); }); g.setz(3, rnd(.2, .9)); },
+      werte: function () { return [['BULL', pz(g.ev(0))], ['COW', pz(g.ev(1))], ['CALF', pz(g.ev(2))], ['TONE', pz(g.ev(3))]]; }, an: function () {}, aus: function () {},
+      schritt: function (n, t) {
+        var i = mod(n, 16), a = A1[mod(Math.floor(n / 16), 4)], cu = band(g.ev(3), 300, 6500), s = g.sek; if (b[i]) sp[0] = Date.now(); if (i % 8 === 0 || i === 6) sp[1] = Date.now(); if (i % 2 === 0) sp[2] = Date.now(); if (t === null) return; beat(n, t, g.z, .8);
+        if (b[i]) A.ton(t, hz(a[0]), s * .9, { typ: ty[0], v: .42 * g.ev(0), cut: cu, zu: 160, z: g.z }); if (i % 8 === 0 || i === 6) a[1].forEach(function (q, k) { A.ton(t, hz(q), s * (i === 6 ? 1.6 : 4.5), { typ: ty[1], v: .13 * g.ev(1), cut: cu * .8, zu: 300, z: pan((k - 1) * .6, g.z), echo: true }); });
+        if (i % 2 === 0) { var z = hz(a[0] % 12 + 72 + SK[m[mod(n / 2, 8)]]); A.ton(t, z, s * .7, { typ: ty[2], v: .11 * g.ev(2), cut: cu * 1.3, zu: 700, z: g.z, echo: true }); if (g.tog) A.ton(t + s, z * 2, s * .5, { typ: ty[2], v: .07 * g.ev(2), cut: cu, z: pan(.5, g.z), echo: true }); }
+      },
+      bild: function (x, p, W, H) { var T = Date.now() / 1000; N.forEach(function (w, k) { var o = k * W / 3 + 8, br = W / 3 - 16, le = Math.exp(-seit(sp[k]) * 5), i, s = [], f = [2, 4, 8][k]; x.fillStyle = 'rgba(51,32,95,.35)'; x.fillRect(o, 46, br, 166); for (i = 0; i <= br; i += 2) { var u = mod(i / br * f + T * .6, 1), y = ty[k] === 'square' ? (u < .5 ? .8 : -.8) : ty[k] === 'triangle' ? 1 - 4 * Math.abs(u - .5) : 1 - 2 * u; s.push([o + i, 168 - y * 24 * g.ev(k) * (.35 + le * .65)]); } linie(x, s, FA[k], 2.4); kopfbild(x, o + br / 2, 100 - le * 10, [104, 84, 60][k] + le * 8); txt(x, w, o + 10, 68, FA[k], 22); }); },
+      pegel: function () { return Math.max(Math.exp(-seit(sp[0]) * 5) * g.ev(0), Math.exp(-seit(sp[1]) * 4) * g.ev(1)); }
+    };
+  };
+
+  M['milky-way'] = function (g) {
+    var AK = [[45, 52, 57, 60, 64, 71], [41, 53, 57, 60, 64, 69], [48, 52, 55, 60, 64, 67], [43, 50, 55, 59, 62, 69]], nr = 0, stern = []; for (var i = 0; i < 70; i++) stern.push([Math.random(), Math.random(), Math.random()]);
+    return {
+      neu: function () { var v = Math.round(rnd(-4, 4)); AK = wahl([[[45, 52, 57, 60, 64, 71], [41, 53, 57, 60, 64, 69], [48, 52, 55, 60, 64, 67], [43, 50, 55, 59, 62, 69]], [[38, 50, 57, 60, 65, 72], [34, 50, 53, 58, 65, 69], [41, 53, 57, 60, 64, 72], [36, 52, 55, 60, 64, 67]], [[40, 52, 55, 59, 62, 66], [36, 52, 55, 59, 64, 67], [43, 50, 55, 59, 62, 69], [38, 50, 54, 57, 62, 69]]]).map(function (a) { return a.map(function (q) { return q + v; }); }); g.setz(0, rnd(.15, .85)); g.setz(1, Math.random()); if (this.zeig) this.zeig(); },
+      werte: function () { return [['BRIGHT', pz(g.ev(0))], ['DRIFT', pz(g.ev(1))], ['SPACE', pz(g.ev(2))], ['SUB', pz(g.ev(3))]]; },
+      an: function (z) { var s = this, c = A.ctx; s.f = c.createBiquadFilter(); s.f.Q.value = 1.2; s.e = gain(0); s.f.connect(z); s.f.connect(s.e); s.e.connect(A.echo); s.s = c.createOscillator(); s.sg = gain(0, z); s.s.connect(s.sg); s.s.start(); s.o = AK[nr].map(function (q, i) { return [-1, 1].map(function (d) { var o = c.createOscillator(); o.type = i % 2 ? 'triangle' : 'sawtooth'; o.frequency.value = hz(q); o.connect(gain(i % 2 ? .11 : .055, pan(d * (.3 + i * .12), s.f))); o.start(); return o; }); }); },
+      aus: function () { this.o.forEach(function (p) { p.forEach(function (o) { try { o.stop(); } catch (e) {} }); }); try { this.s.stop(); } catch (e) {} },
+      schritt: function (n, t) { if (n % 32 === 0 && !g.tog) nr = mod(n / 32, 4); if (t === null) return; var a = AK[nr], T = n * g.sek, d = g.ev(1); this.o.forEach(function (p, i) { p.forEach(function (o, k) { o.frequency.setTargetAtTime(hz(a[i]), t, .25); o.detune.setTargetAtTime((k ? 1 : -1) * (3 + d * 14) + Math.sin(T * (.3 + i * .13) + k * 2) * d * 22, t, .15); }); }); this.f.frequency.setTargetAtTime(band(g.ev(0), 250, 6000) * (1 + .35 * Math.sin(T * .4)), t, .15); this.e.gain.setTargetAtTime(g.ev(2) * 1.1, t, .1); this.s.frequency.setTargetAtTime(hz(a[0] - 12), t, .1); this.sg.gain.setTargetAtTime(g.ev(3) * .45, t, .1); if (n % 8 === 4 && Math.random() < g.ev(2)) A.ton(t, hz(wahl(a.slice(2)) + 24), .05, { typ: 'sine', v: .06, cut: 9000, z: pan(rnd(-1, 1), g.z), echo: true }); },
+      bild: function (x, p, W, H) { var T = Date.now() / 1000, i, s = []; stern.forEach(function (q) { x.globalAlpha = .25 + .75 * Math.abs(Math.sin(T * (.4 + q[2]) + q[0] * 9)) * (.3 + g.ev(0) * .7); x.fillStyle = q[2] > .8 ? F.gelb : '#e8e0ff'; x.fillRect(mod(q[0] - T * .004 * (1 + q[2] * 3), 1) * W, 42 + q[1] * 170, 1.5 + q[2] * 2.5, 1.5 + q[2] * 2.5); }); x.globalAlpha = 1; function Y(u) { return 128 + Math.sin(u * 5 + T * .35) * 34 + Math.sin(u * 11 - T * .5) * 14 * g.ev(1); } for (i = 0; i <= W; i += 6) s.push([i, Y(i / W)]); [26, 14].forEach(function (d) { x.globalAlpha = .16; x.beginPath(); s.forEach(function (q, k) { k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); x.strokeStyle = '#b79bff'; x.lineWidth = d * (1 + g.ev(3)); x.stroke(); }); x.globalAlpha = 1; linie(x, s, '#b79bff', 2); for (i = 0; i < 6; i++) { var u = mod(i / 6 + T * .02, 1.1) - .05, gr = [78, 46, 60, 40, 54, 44][i]; x.save(); x.translate(u * W, Y(u) - 26 + Math.sin(T + i * 2) * 8); x.rotate(Math.sin(T * .5 + i) * .35 * (.3 + g.ev(1))); kopfbild(x, 0, 0, gr); x.restore(); } if (g.tog) txt(x, 'HOLD', W - 20, 206, F.gelb, 24, 'right'); },
+      pegel: function () { return .35 + .3 * g.ev(0) + .15 * Math.sin(Date.now() / 700); }
+    };
+  };
+
+  M['moochla'] = function (g) {
+    var SK = [0, 3, 5, 7, 10, 12, 15, 17, 19], ri = [4, 1, 6, 3, 0, 5, 2, 7], an = 0, sp = -9, ch = 0, ks = '';
+    function falt(v) { var k = 1 + (g.ev(1) + (g.tog ? ch * .5 : 0)) * 6; return Math.sin(v * k * 1.57); } function de() { return .06 + g.ev(2) * .7; }
+    return {
+      neu: function () { ri = ri.map(function () { return Math.floor(Math.random() * 9); }); g.setz(0, rnd(.1, .8)); g.setz(1, rnd(.1, 1)); g.setz(2, rnd(.15, .8)); g.setz(3, Math.random()); }, werte: function () { return [['TUNE', Math.round(hz(40 + g.ev(0) * 24)) + ' Hz'], ['FOLD', pz(g.ev(1))], ['DECAY', Math.round(de() * 1000) + ' ms'], ['CHAOS', pz(g.ev(3))]]; },
+      an: function (z) { var w = this.w = A.ctx.createWaveShaper(), l = this.l = A.ctx.createBiquadFilter(); w.oversample = '4x'; w.connect(l); l.connect(gain(.5, z)); var e = gain(.4); l.connect(e); e.connect(A.echo); ks = ''; }, aus: function () {},
+      schritt: function (n, t) {
+        if (n % 2 && Math.random() > g.ev(3) * .7) return; ch = Math.random() * 2 - 1; an = Math.random() < g.ev(3) * .5 ? Math.floor(Math.random() * 8) : (an + 1) % 8; sp = Date.now(); if (t === null) return; if (n % 8 === 0) A.kick(t, .45, g.z);
+        var k = (g.ev(1) + (g.tog ? ch * .5 : 0)).toFixed(2); if (k !== ks) { ks = k; this.w.curve = verzerr(falt); } var c = A.ctx, o = c.createOscillator(), m = c.createOscillator(), mg = c.createGain(), e = c.createGain(), f = hz(40 + Math.round(g.ev(0) * 24) + SK[ri[an]]), d = de(); o.type = 'sine'; o.frequency.value = f; m.frequency.value = f * 1.5; mg.gain.setValueAtTime(f * g.ev(3) * 1.8, t); mg.gain.exponentialRampToValueAtTime(1, t + d); m.connect(mg); mg.connect(o.frequency);
+        e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.95, t + .003); e.gain.exponentialRampToValueAtTime(.001, t + d); this.l.frequency.setValueAtTime(7000, t); this.l.frequency.exponentialRampToValueAtTime(500, t + d); o.connect(e); e.connect(this.w); o.start(t); m.start(t); o.stop(t + d + .02); m.stop(t + d + .02);
+      },
+      bild: function (x, p, W, H) { var s = [], i, le = Math.exp(-seit(sp) / de() * 2), T = Date.now() / 1000; for (i = 0; i <= 560; i += 2) { var u = i / 560 * 3 - T * .3; s.push([16 + i, 126 - falt(Math.sin(TAU * u) * (.35 + le * .65)) * 62]); } linie(x, s, F.gelb, 2.6); var cx = 730, cy = 126, P = ri.map(function (q, k) { var w = k / 8 * TAU - 1.57, r = 26 + q * 6; return [cx + Math.cos(w) * r * 1.35, cy + Math.sin(w) * r]; }); x.strokeStyle = F.grid; x.lineWidth = 1.5; [40, 78].forEach(function (r) { x.beginPath(); x.ellipse(cx, cy, r * 1.35, r, 0, 0, TAU); x.stroke(); }); linie(x, P.concat([P[0]]), null, 2); P.forEach(function (q, k) { x.fillStyle = k === an ? F.pink : F.mint; x.beginPath(); x.arc(q[0], q[1], k === an ? 8 + le * 6 : 5, 0, TAU); x.fill(); }); if (g.tog) { x.strokeStyle = '#ff9a3d'; x.lineWidth = 5; x.beginPath(); x.moveTo(P[an][0], P[an][1]); x.quadraticCurveTo(600, 230, 470, 126); x.stroke(); } },
+      pegel: function () { return Math.exp(-seit(sp) / de() * 2); },
+      tipp: function (u, v) { var a = (u * 880 - 730) / 1.35, b = v * 220 - 126, r = Math.hypot(a, b); if (r > 95) return; ri[mod(Math.round((Math.atan2(b, a) + 1.57) / TAU * 8), 8)] = Math.max(0, Math.min(8, Math.round((r - 26) / 6))); }
+    };
+  };
+
+  M['hay-wire'] = function (g) {
+    var SK = [0, 3, 5, 7, 10, 12, 15], h = [2, 5, 1, 6, 3, 4, 0, 5], ho = [1, 2, 1, 3, 1, 2, 1, 4], an = 0, rest = 1, sp = -9, von = 0;
+    return {
+      neu: function () { h = h.map(function () { return Math.floor(Math.random() * 7); }); ho = ho.map(function () { return 1 + Math.floor(Math.random() * 4); }); g.setz(2, Math.random()); g.setz(3, Math.random() * .7); }, werte: function () { return [['SPEED', ['1/4', '1/8', '1/16'][idx(g.ev(0), 3)]], ['LENGTH', pz(g.ev(1))], ['HOPS', pz(g.ev(2))], ['HAYWIRE', pz(g.ev(3))]]; }, an: function () {}, aus: function () {},
+      schritt: function (n, t) { var r = [4, 2, 1][idx(g.ev(0), 3)]; if (t !== null) beat(n, t, g.z, .7); if (n % r) return; if (--rest <= 0) { von = an; an = Math.random() < g.ev(3) ? Math.floor(Math.random() * 8) : (an + 1) % 8; rest = 1 + Math.round((ho[an] - 1) * g.ev(2) * 1.6); } else von = an; sp = Date.now(); if (t === null) return; var f = hz(45 + SK[h[an]] + (rest % 2 ? 0 : 12)), l = (.08 + g.ev(1) * 1.2) * r * g.sek; if (g.tog) A.ton(t, f * 2, Math.min(l, .5), { typ: 'triangle', v: .3, cut: 5000, zu: 500, z: g.z, echo: true }); else A.ton(t, f, l, { typ: 'sawtooth', v: .26, cut: 2600, zu: 350, z: g.z, echo: true }); },
+      bild: function (x, p, W, H) { var br = W / 8, d = [4, 2, 1][idx(g.ev(0), 3)] * g.sek, u = kl(seit(sp) / Math.min(.22, d)), i, k; function Y(q) { return 190 - (h[q] + 1) * 12; } for (i = 0; i < 8; i++) { for (k = 0; k <= h[i]; k++) { x.fillStyle = i === an ? '#ffd75c' : '#b98a2e'; x.fillRect(i * br + 14, 191 - (k + 1) * 12, br - 28, 10); x.fillStyle = i === an ? '#c2902a' : '#7d5a18'; x.fillRect(i * br + 30, 191 - (k + 1) * 12, 3, 10); x.fillRect((i + 1) * br - 33, 191 - (k + 1) * 12, 3, 10); } for (k = 0; k < ho[i]; k++) { x.fillStyle = i === an ? F.pink : F.v2; x.fillRect(i * br + br / 2 - ho[i] * 7 + k * 14 + 2, 198, 10, 7); } } var cx = (von + (an - von) * u + .5) * br, cy = Y(von) + (Y(an) - Y(von)) * u - Math.sin(u * Math.PI) * 32; kopfbild(x, cx, cy - 26, 62); },
+      pegel: function () { return Math.exp(-seit(sp) * 6) * (.4 + h[an] / 10); }, tipp: function (u, v) { h[idx(u, 8)] = Math.max(0, Math.min(6, Math.round((190 - v * 220) / 12) - 1)); }
+    };
+  };
+
+  M['cow-lapse'] = function (g) {
+    var or = [], pi = [], ho = [], an = 0, sp = -9, roh = [], buf = null, rueck = null; for (var i = 0; i < 16; i++) { or.push(i); pi.push(0); ho.push(Math.random()); }
+    function wuerfel() { or = or.map(function () { return Math.floor(Math.random() * 16); }); pi = pi.map(function () { return wahl([-12, -7, -5, 3, 5, 7, 12]); }); ho = ho.map(function () { return Math.random(); }); } wuerfel(); for (i = 0; i < 16; i++) roh.push([1, .3, .55, .35, .9, .4, .6, .3, 1, .45, .5, .7, .9, .3, .65, .5][i]);
+    function quelle(i) { return ho[i] < g.ev(1) ? or[i] : i; } function wh(i) { return ho[(i + 5) % 16] < g.ev(0) ? 2 + Math.floor(ho[i] * 3) : 1; } function to(i) { return ho[(i + 9) % 16] < g.ev(2) ? pi[i] : 0; }
+    function baue() { var c = A.ctx, n = c.sampleRate, L = Math.round(16 * g.sek * n), i, q, d; buf = c.createBuffer(1, L, n); d = buf.getChannelData(0); function da(s, f) { var a = Math.floor(s * g.sek * n); for (i = 0; i < n * .45 && a + i < L; i++) d[a + i] += f(i / n); } [0, 4, 8, 12].forEach(function (s) { da(s, function (t) { return .8 * Math.sin(TAU * (46 * t + 2.6 * (1 - Math.exp(-t * 45)))) * Math.exp(-t * 11); }); }); [4, 12].forEach(function (s) { da(s, function (t) { return (Math.random() - .5) * .8 * Math.exp(-t * 20); }); }); for (q = 0; q < 16; q += 2) da(q, function (t) { return (Math.random() - .5) * .22 * Math.exp(-t * 60); }); [[0, 45], [3, 57], [6, 60], [9, 64], [11, 57], [14, 67]].forEach(function (m) { var f = hz(m[1]); da(m[0], function (t) { return .22 * (2 * mod(f * t, 1) - 1) * Math.exp(-t * 7) + .2 * Math.sin(TAU * f * 2 * t) * Math.exp(-t * 10); }); }); rueck = c.createBuffer(1, L, n); var r = rueck.getChannelData(0); for (i = 0; i < L; i++) r[i] = d[L - 1 - i]; }
+    return {
+      neu: function () { wuerfel(); g.setz(0, Math.random()); g.setz(1, rnd(.2, 1)); g.setz(2, Math.random() * .8); }, werte: function () { return [['REPEAT', pz(g.ev(0))], ['SHUFFLE', pz(g.ev(1))], ['PITCH', pz(g.ev(2))], ['MIX', pz(g.ev(3))]]; },
+      an: function (z) { if (!buf) baue(); this.n = gain(1, z); this.t = gain(0, z); }, aus: function () {},
+      schritt: function (n, t) { an = mod(n, 16); sp = Date.now(); if (t === null) return; this.n.gain.setTargetAtTime(g.ev(3), t, .01); this.t.gain.setTargetAtTime(1 - g.ev(3), t, .01); var s = g.sek, q = quelle(an), w = wh(an), r = Math.pow(2, to(an) / 12), k, c = A.ctx, self = this; function stueck(b, of, ra, zt, du, z) { var o = c.createBufferSource(), e = c.createGain(); o.buffer = b; o.playbackRate.value = ra; e.gain.setValueAtTime(0, zt); e.gain.linearRampToValueAtTime(1, zt + .002); e.gain.setValueAtTime(1, zt + du - .003); e.gain.linearRampToValueAtTime(0, zt + du); o.connect(e); e.connect(z); o.start(zt, of); o.stop(zt + du + .01); } for (k = 0; k < w; k++) stueck(g.tog ? rueck : buf, g.tog ? (15 - q) * s : q * s, r, t + k * s / w, s / w, self.n); stueck(buf, an * s, 1, t, s, self.t); },
+      bild: function (x, p, W, H) { var br = W / 16, i, k, j; for (i = 0; i < 16; i++) { var q = quelle(i), w = wh(i), to2 = to(i), neu = q !== i || w > 1 || to2, a = i === an, o = i * br + 3, b = br - 6, le = a ? Math.exp(-seit(sp) * 6) : 0, y = 124 - to2 * 2.6; x.fillStyle = a ? F.pink : neu ? 'rgba(255,61,139,.38)' : 'rgba(91,47,156,.45)'; x.fillRect(o, y - 56, b, 112); for (k = 0; k < w; k++) for (j = 0; j < b / w - 3; j += 3) { var u = g.tog ? 1 - j / (b / w) : j / (b / w), v = roh[q] * Math.exp(-u * 2.4) * (.6 + .4 * Math.abs(Math.sin(j * 1.7 + q))) * (46 + le * 8); x.fillStyle = a ? '#ffffff' : neu ? '#ffb3d1' : F.mint; x.fillRect(o + k * b / w + j + 2, y - v, 2, v * 2); } txt(x, String(q + 1), i * br + br / 2, 208, neu ? F.gelb : F.nul, 20, 'center'); } },
+      pegel: function () { return roh[quelle(an)] * Math.exp(-seit(sp) * 5); }
+    };
+  };
+
+  M['cow-rus'] = function (g) {
+    return {
+      neu: function () { g.setz(0, rnd(.2, 1)); g.setz(1, rnd(.05, .8)); g.setz(2, rnd(.3, 1)); g.setz(3, rnd(.4, 1)); }, werte: function () { return [['DEPTH', pz(g.ev(0))], ['RATE', band(g.ev(1), .08, 6).toFixed(1) + ' Hz'], ['WIDTH', pz(g.ev(2))], ['MIX', pz(g.ev(3))]]; },
+      an: function (z) { var c = A.ctx, s = this, n = s.e = gain(1); s.t = gain(1, z); n.connect(s.t); s.v = []; [-1, 1, -1, 1].forEach(function (d, i) { var de = c.createDelay(.06), p = pan(0, z), h = gain(0, p); de.delayTime.value = .012 + i * .004; n.connect(de); de.connect(h); s.v.push({ d: de, p: p, g: h, r: d, i: i }); }); s.a = A.flaeche([45, 57, 60, 64, 69], 2600, n, 2); s.a.g.gain.value = .13; }, aus: function () { if (this.a) this.a.aus(); },
+      schritt: function (n, t) { if (t === null) return; var s = this, q, f = band(g.ev(1), .08, 6), m = g.ev(3); beat(n, t, g.z, .5); if (n % 8 === 0) A.ton(t, hz([69, 72, 76, 71][mod(n / 8, 4)]), .3, { typ: 'triangle', v: .25, cut: 5000, z: s.e }); s.t.gain.setTargetAtTime(1 - m * .5, t, .02); s.v.forEach(function (v) { v.g.gain.setTargetAtTime(m * (v.i < 2 ? .85 : g.tog ? .7 : 0), t, .03); if (v.p.pan) v.p.pan.setTargetAtTime(v.r * g.ev(2), t, .03); for (q = 0; q < 4; q++) v.d.delayTime.setTargetAtTime(.014 + v.i * .004 + Math.sin(TAU * f * (n + q / 4) * g.sek + v.i * 1.9) * .0075 * g.ev(0), t + q * g.sek / 4, .012); }); },
+      bild: function (x, p, W, H) { var T = Date.now() / 1000, l = 150 + g.ev(2) * 440 * (.45 + .55 * g.ev(3)), f = band(g.ev(1), .08, 6), v = Math.sin(TAU * f * T) * g.ev(0) * 26; if (g.tog) { x.globalAlpha = .45; kuh(x, 430 + v, 118, l, 66, F.rosa, T); x.globalAlpha = .45; kuh(x, 430 - v, 130, l, 66, '#b79bff', T); x.globalAlpha = 1; } kuh(x, 430, 124 + v * .15, l + v, 66, F.mint, T); txt(x, 'L', 18, 206, F.nul, 26); txt(x, 'R', W - 18, 206, F.nul, 26, 'right'); }, pegel: function () { return .2 + g.ev(2) * g.ev(3) * .7; }
+    };
+  };
+
+  /* Echos werden einzeln gespielt, dadurch darf jedes seine eigene Tonhöhe und Seite haben */
+  function zupf(t, f, v, seite, cut) { A.ton(t, f, .09, { typ: 'sawtooth', v: v, cut: cut || 3200, zu: 500, z: seite ? pan(seite, g0.z) : g0.z }); } var g0 = null;
+  M['herd-again'] = function (g) {
+    var mel = [57, 0, 0, 64, 0, 0, 60, 0, 0, 0, 67, 0, 0, 0, 0, 0], ba = [], sp = -9, ZN = ['1/16', '1/8', '3/16', '1/4', '3/8', '1/2'], Z = [1, 2, 3, 4, 6, 8]; function ze(i) { return Z[idx(g.ev(i), 6)]; } function pt() { return Math.round((g.ev(3) - .5) * 14); }
+    return {
+      neu: function () { mel = mel.map(function (_, i) { return i === 0 || Math.random() < .2 ? wahl([57, 60, 62, 64, 67, 69]) : 0; }); g.setz(0, Math.random()); g.setz(1, Math.random()); g.setz(2, rnd(.3, .9)); g.setz(3, Math.random() < .5 ? .5 : rnd(.2, .9)); }, werte: function () { return [['A', ZN[idx(g.ev(0), 6)]], ['B', ZN[idx(g.ev(1), 6)]], ['REPEATS', String(Math.round(1 + g.ev(2) * 9))], ['PITCH', (pt() > 0 ? '+' : '') + pt() + ' st']]; }, an: function () {}, aus: function () {},
+      schritt: function (n, t) { var m = mel[mod(n, 16)], k, r = Math.round(1 + g.ev(2) * 9); if (t !== null) beat(n, t, g.z, .55); if (!m) return; sp = Date.now(); g0 = g; ba = ba.filter(function (b) { return Date.now() < b.t + 900; }); if (t !== null) zupf(t, hz(m), .3); [0, 1].forEach(function (s) { var d = ze(s) * g.sek; for (k = 1; k <= r; k++) { var se = (s ? 1 : -1) * (g.tog ? (k % 2 ? 1 : -1) : 1) * .85; ba.push({ t: Date.now() + k * d * 1000, s: se, k: k / r, h: k * pt() }); if (t !== null) zupf(t + k * d, hz(Math.min(100, m + k * pt())), .22 * Math.pow(.45 + g.ev(2) * .4, k), se, 3400 * Math.pow(.86, k)); } }); },
+      bild: function (x, p, W, H) { var le = Math.exp(-seit(sp) * 5); [34, 62, 92].forEach(function (r, i) { x.strokeStyle = i % 2 ? F.pink : F.mint; x.globalAlpha = .25 + le * .6; x.lineWidth = 2.5; x.beginPath(); x.arc(440, 126, r + le * 8, i % 2 ? -.9 : 2.2, i % 2 ? .9 : 4.1); x.stroke(); }); x.globalAlpha = 1; x.fillStyle = F.pink; x.beginPath(); x.ellipse(440, 104 - le * 6, 27, 32, 0, 0, TAU); x.fill(); x.strokeStyle = F.gelb; x.lineWidth = 2; x.beginPath(); x.moveTo(420, 126 - le * 6); x.lineTo(428, 152 - le * 6); x.moveTo(460, 126 - le * 6); x.lineTo(452, 152 - le * 6); x.stroke(); kopfbild(x, 440, 160 - le * 6, 38); ba.forEach(function (b) { var a = (Date.now() - b.t) / 1000; if (a < 0 || a > .8) return; var cx = 440 + (b.s < 0 ? -1 : 1) * (100 + b.k * 300), cy = 126 - b.h * 1.6; x.globalAlpha = (1 - a / .8) * (1 - b.k * .55); x.fillStyle = b.s < 0 ? F.mint : '#b79bff'; x.beginPath(); x.ellipse(cx, Math.max(56, Math.min(196, cy)) - a * 16, 17 - b.k * 8 + a * 10, 20 - b.k * 9 + a * 10, 0, 0, TAU); x.fill(); x.globalAlpha = 1; }); txt(x, 'A', 18, 206, F.mint, 26); txt(x, 'B', W - 18, 206, '#b79bff', 26, 'right'); },
+      pegel: function () { return Math.exp(-seit(sp) * 2.5) * .9; }
+    };
+  };
+
+  M['deja-moo'] = function (g) {
+    var SK = [-12, -7, -5, 0, 3, 5, 7, 10, 12, 15, 19, 24], mu = [], blitz = [], mel = [57, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 60, 0]; function eins() { return { h: Math.floor(Math.random() * 12), s: rnd(-1, 1), z: rnd(-.3, .3), l: Math.random() < .12 }; } for (var i = 0; i < 12; i++) { mu.push(eins()); blitz.push(-9); } function anz() { return Math.round(2 + g.ev(1) * 10); }
+    function hoehe(q) { return SK[Math.max(0, Math.min(11, Math.round(3 + (q.h - 3) * g.ev(2) * 1.4)))]; }
+    return {
+      neu: function () { mu = mu.map(eins); }, werte: function () { return [['TIME', Math.round((.5 + g.ev(0) * 2.5) * g.sek * 1000) + ' ms'], ['REPEATS', String(anz())], ['SPREAD', pz(g.ev(2))], ['MEMORY', g.tog ? 'KEPT' : 'ROLLING']]; }, an: function () {}, aus: function () {},
+      schritt: function (n, t) { var m = mel[mod(n, 16)], k, d = (.5 + g.ev(0) * 2.5) * g.sek, a = anz(); if (t !== null) beat(n, t, g.z, .55); if (!m) return; if (!g.tog) mu = mu.map(function (q) { return Math.random() < g.ev(3) ? eins() : q; }); g0 = g; if (t !== null) zupf(t, hz(m), .32); for (k = 0; k < a; k++) { var q = mu[k], v = (k + 1 + q.z * .5) * d; if (q.l) continue; (function (j, ms) { setTimeout(function () { blitz[j] = Date.now(); }, ms); })(k, v * 1000); if (t !== null) zupf(t + v, hz(m + hoehe(q)), .24 * Math.pow(.9, k), q.s * .8, 4200 * Math.pow(.93, k)); } },
+      bild: function (x, p, W, H) { var a = anz(), br = W / a, k; x.fillStyle = F.grid; x.fillRect(0, 187, W, 2); for (k = 0; k < a; k++) { var q = mu[k], le = Math.exp(-seit(blitz[k]) * 5), cx = (k + .5 + q.z * .5) * br, cy = 172 - (hoehe(q) + 12) * 3.1, r = Math.min(19, br * .3) * (1 + le * .5); if (q.l) { x.strokeStyle = F.nul; x.setLineDash([4, 5]); x.lineWidth = 2; x.beginPath(); x.arc(cx, 172, r, 0, TAU); x.stroke(); x.setLineDash([]); continue; } x.strokeStyle = 'rgba(122,92,255,.5)'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx, 187); x.stroke(); var v = x.createRadialGradient(cx - r * .3, cy - r * .3, 1, cx, cy, r); v.addColorStop(0, '#ffffff'); v.addColorStop(.35, le > .15 ? F.gelb : ['#7dffe6', '#ff8dbb', '#b79bff'][k % 3]); v.addColorStop(1, '#2a1c5c'); x.fillStyle = v; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); } },
+      pegel: function () { return Math.exp(-seit(Math.max.apply(null, blitz)) * 4); }, tipp: function (u, v, erst) { var k = idx(u, anz()), q = mu[k]; if (erst && v * 220 > 184) { q.l = !q.l; return; } var w = (172 - v * 220) / 3.1 - 12, b = 0; SK.forEach(function (s, i) { if (Math.abs(s - w) < Math.abs(SK[b] - w)) b = i; }); q.h = g.ev(2) > .05 ? 3 + (b - 3) / (g.ev(2) * 1.4) : b; q.l = false; }
+    };
+  };
+
+  M['dub-bull'] = function (g) {
+    var ak2 = [57, 60, 64], sp = -9, ks = '', Z = [2, 3, 4, 6, 8], ZN = ['1/8', '3/16', '1/4', '3/8', '1/2']; function ze() { return Z[idx(g.ev(0), 5)] * g.sek; } function fr() { return band(g.ev(1), 220, 4200); }
+    return {
+      neu: function () { var v = wahl([-5, -3, 0, 2, 4]); ak2 = wahl([[57, 60, 64], [57, 60, 65], [55, 60, 64]]).map(function (q) { return q + v; }); g.setz(0, Math.random()); g.setz(1, rnd(.15, .85)); g.setz(2, rnd(.4, .85)); g.setz(3, Math.random()); }, werte: function () { return [['TIME', ZN[idx(g.ev(0), 5)]], ['HORNS', Math.round(fr()) + ' Hz'], ['REPEAT', pz(g.ev(2))], ['DIRT', pz(g.ev(3))]]; },
+      an: function (z) { var c = A.ctx, s = this; s.e = gain(1); s.d = c.createDelay(2); s.d.delayTime.value = ze(); s.f = c.createBiquadFilter(); s.f.type = 'bandpass'; s.h = c.createBiquadFilter(); s.h.type = 'highpass'; s.w = c.createWaveShaper(); s.r = gain(.5); s.e.connect(s.d); s.d.connect(s.f); s.f.connect(s.h); s.h.connect(s.w); s.w.connect(s.r); s.r.connect(s.d); s.w.connect(gain(.9, z)); ks = ''; }, aus: function () { this.r.gain.value = 0; this.r.disconnect(); },
+      schritt: function (n, t) { var i = mod(n, 32), st = i === 6 || i === 22 || i === 26; if (st) sp = Date.now(); if (t === null) return; var s = this, q = g.ev(3).toFixed(2); if (q !== ks) { ks = q; var k = 1 + g.ev(3) * 7; s.w.curve = verzerr(function (v) { return Math.tanh(v * k) / Math.tanh(k) * .92; }); } s.d.delayTime.setTargetAtTime(ze(), t, .12); s.f.frequency.setTargetAtTime(fr(), t, .04); s.f.Q.setTargetAtTime(.7, t, .02); s.h.frequency.setTargetAtTime(g.tog ? 900 : 70, t, .03); s.r.gain.setTargetAtTime(g.ev(2) * 1.12, t, .03);
+        if (n % 8 === 0) A.kick(t, .75, g.z); if (n % 16 === 8) { A.rausch(t, .3, .12, 'bandpass', 1700, g.z, .7); if (i > 16) A.rausch(t, .3, .1, 'bandpass', 1700, s.e, .7); } if (n % 4 === 2) A.rausch(t, .07, .04, 'highpass', 8200, g.z); var b = [33, 0, 0, 33, 0, 0, 36, 0, 0, 0, 31, 0, 33, 0, 0, 0][mod(n, 16)]; if (b) A.ton(t, hz(b + ak2[0] - 57), g.sek * 1.5, { typ: 'triangle', v: .5, cut: 500, z: g.z }); if (st) ak2.forEach(function (m) { A.ton(t, hz(m), .09, { typ: 'sawtooth', v: .14, cut: 2200, zu: 700, z: g.z }); A.ton(t, hz(m), .09, { typ: 'sawtooth', v: .2, cut: 2600, zu: 900, z: s.e }); }); },
+      bild: function (x, p, W, H) { var a = seit(sp), z = ze(), k, le = Math.exp(-mod(a, z) * 5) * Math.pow(Math.min(.97, g.ev(2)), Math.floor(a / z)); for (k = 0; k < 9; k++) { var u = a - k * z, r = 60 + u * 170; if (u < 0 || u > 2.2) continue; x.globalAlpha = Math.max(0, (1 - u / 2.2) * Math.pow(g.ev(2), k) * .8); x.strokeStyle = k % 2 ? F.pink : F.gelb; x.lineWidth = 4; x.beginPath(); x.ellipse(440, 128, r * 1.6, r * .62, 0, 0, TAU); x.stroke(); } x.globalAlpha = 1; x.save(); x.translate(440, 132); x.rotate((g.ev(1) - .5) * .9); x.strokeStyle = F.gelb; x.lineWidth = 11; x.lineCap = 'round'; [-1, 1].forEach(function (s) { x.beginPath(); x.moveTo(s * 34, -22); x.quadraticCurveTo(s * 100, -24, s * 96, -72); x.stroke(); }); x.lineCap = 'butt'; kopfbild(x, 0, 0, 104 + le * 16); x.restore(); },
+      pegel: function () { var a = seit(sp), z = ze(); return Math.exp(-mod(a, z) * 5) * Math.pow(Math.min(.97, g.ev(2)), Math.floor(a / z)); }
+    };
+  };
+
+  M['rumi-nate'] = function (g) {
+    var ks = '', sp = -9, dr = 0, mel = [57, 0, 0, 0, 0, 0, 64, 0, 0, 0, 60, 0, 0, 0, 0, 0]; function la() { return (.4 + g.ev(1) * 3.4) * (g.tog ? 3 : 1); }
+    function raum(s) { var c = A.ctx, n = c.sampleRate, l = Math.min(7, la()), L = Math.round(n * l), b = c.createBuffer(2, L, n), k, i, vor = Math.round(g.ev(0) * .05 * n), gl = .15 + (1 - g.ev(2)) * .8; for (k = 0; k < 2; k++) { var d = b.getChannelData(k), m = 0, dicht = .02 + (1 - g.ev(0)) * .3; for (i = vor; i < L; i++) { var u = (i - vor) / n, r = u < .06 && Math.random() > dicht ? 0 : Math.random() * 2 - 1, q = Math.min(.985, gl * .6 + u / l * gl * .55); m += (r - m) * (1 - q); d[i] = m * Math.pow(1 - i / L, 1.2) * Math.exp(-u / la() * 3.5); } } s.c.buffer = b; }
+    return {
+      neu: function () { [0, 1, 2].forEach(function (i) { g.setz(i, rnd(.05, .95)); }); g.setz(3, rnd(.35, .8)); mel = mel.map(function (_, i) { return i === 0 || Math.random() < .14 ? wahl([57, 60, 62, 64, 67, 69]) : 0; }); }, werte: function () { return [['BELLY', pz(g.ev(0))], ['DIGEST', la().toFixed(1) + ' s'], ['GAS', pz(g.ev(2))], ['MIX', pz(g.ev(3))]]; },
+      an: function (z) { var s = this; s.e = gain(1); s.t = gain(1, z); s.c = A.ctx.createConvolver(); s.n = gain(.5, z); s.e.connect(s.t); s.e.connect(s.c); s.c.connect(s.n); ks = ''; }, aus: function () {},
+      schritt: function (n, t) { var m = mel[mod(n, 16)]; if (m) sp = Date.now(); if (t === null) return; var s = this, q = [Math.round(g.ev(0) * 7), Math.round(g.ev(1) * 9), Math.round(g.ev(2) * 7), g.tog].join(); if (q !== ks && (ks === '' || (Date.now() - dr > 260 && g.greift < 0 && !g.mod))) { ks = q; dr = Date.now(); raum(s); } s.n.gain.setTargetAtTime(g.ev(3) * 2.2, t, .03); s.t.gain.setTargetAtTime(1 - g.ev(3) * .75, t, .03); if (m) [0, 7].forEach(function (d) { A.ton(t, hz(m + d), .12, { typ: 'sawtooth', v: .2, cut: 3600, zu: 500, z: s.e }); }); if (n % 16 === 8) A.rausch(t, .3, .08, 'bandpass', 1900, s.e, .7); if (n % 8 === 0) A.kick(t, .5, g.z); },
+      bild: function (x, p, W, H) { var T = Date.now() / 1000, l = 330 + g.ev(0) * 180, h = 74 + g.ev(0) * 22, le = Math.exp(-seit(sp) / la() * 2.5), i, a = 430 - l / 2; kuh(x, 430, 116, l, h, F.mint, T * .4); for (i = 0; i < 4; i++) { var cx = a + l * (.17 + i * .22), r = (13 + i * 4) * (1 + .08 * Math.sin(T * 1.5 + i)), v = kl(le * 1.5 - i * .15); x.globalAlpha = .25 + v * .75; x.fillStyle = ['#7a5cff', '#4f7dff', '#ff6ba6', '#ffe45c'][i]; x.beginPath(); x.ellipse(cx, 118, r * 1.25, r, 0, 0, TAU); x.fill(); for (var k = 0; k < 3; k++) { x.fillStyle = '#ffffff'; x.globalAlpha = v * .8; x.beginPath(); x.arc(cx + Math.sin(T * (1 + k * .4) + i + k * 2) * r * .7, 118 + Math.cos(T * (1.2 + k * .3) + k) * r * .55, 2.5, 0, TAU); x.fill(); } } x.globalAlpha = 1; },
+      pegel: function () { return Math.exp(-seit(sp) / la() * 2.5); }
+    };
+  };
+
+  M['pan-cow'] = function (g) {
+    var PN = ['SWING', 'STAIRS', 'CIRCLE', 'JUMP'], N = ['BASS', 'CHORD', 'HATS', 'LEAD'], FA = [F.mint, F.pink, F.gelb, '#b79bff'], v0 = [1, 1.5, 2, .75], mel = [0, 3, 7, 10, 12, 7, 3, 15]; function anz() { return 1 + idx(g.ev(3), 4); }
+    function ort(k, p) { var z = [32, 16, 8, 4][idx(g.ev(1), 4)] / (g.tog ? 1 : v0[k]), u = mod(p / z + k * (g.tog ? .25 : .13), 1), a = idx(g.ev(0), 4), y = a === 0 ? Math.sin(TAU * u) : a === 1 ? (Math.floor((u < .5 ? u : 1 - u) * 2 * 3.99) / 3) * 2 - 1 : a === 2 ? 1 - 4 * Math.abs(u - .5) : u < .5 ? -1 : 1; return y * g.ev(2); }
+    return {
+      neu: function () { [0, 1, 3].forEach(function (i) { g.setz(i, Math.random()); }); g.setz(2, rnd(.6, 1)); mel = mel.map(function () { return wahl([0, 3, 5, 7, 10, 12, 15]); }); }, werte: function () { return [['PATH', PN[idx(g.ev(0), 4)]], ['TIME', ['2 BARS', '1 BAR', '1/2', '1/4'][idx(g.ev(1), 4)]], ['WIDTH', pz(g.ev(2))], ['FLIES', String(anz())]]; }, an: function (z) { this.p = [0, 1, 2, 3].map(function () { return pan(0, z); }); }, aus: function () {},
+      schritt: function (n, t) { if (t === null) return; var P = this.p, i = mod(n, 16), q; P.forEach(function (o, k) { if (o.pan) for (q = 0; q < 4; q++) o.pan.setTargetAtTime(k < anz() ? ort(k, n + q / 4) : 0, t + q * g.sek / 4, .008); }); if (n % 4 === 0) A.kick(t, .6, g.z); if (i % 4 === 2) A.ton(t, 110, g.sek * 1.4, { v: .3, cut: 700, z: P[0] }); if (i % 8 === 3) [57, 60, 64].forEach(function (m) { A.ton(t, hz(m), g.sek * 2, { v: .12, cut: 2200, zu: 600, z: P[1] }); }); A.rausch(t, n % 2 ? .09 : .15, .04, 'highpass', 7500, P[2]); if (n % 2 === 0) A.ton(t, hz(69 + mel[mod(n / 2, 8)]), g.sek * .8, { typ: 'square', v: .09, cut: 3500, z: P[3] }); },
+      bild: function (x, p, W, H) { var T = Date.now() / 1000, k; kopfbild(x, 440, 130, 120); for (k = 0; k < 4; k++) { var y = 62 + k * 38, da = k < anz(), cx = 440 + (da ? ort(k, p) : 0) * 320; x.globalAlpha = da ? 1 : .25; x.strokeStyle = FA[k]; x.lineWidth = 1.5; x.setLineDash([3, 6]); x.beginPath(); x.moveTo(440 - 320 * g.ev(2), y); x.lineTo(440 + 320 * g.ev(2), y); x.stroke(); x.setLineDash([]); txt(x, N[k], 16, y + 7, FA[k], 20); y += Math.sin(T * 9 + k) * 3; var fl = 6 + Math.abs(Math.sin(T * 40 + k)) * 9; x.fillStyle = 'rgba(232,224,255,.75)'; x.beginPath(); x.ellipse(cx - 7, y - 8, 5, fl, -.6, 0, TAU); x.ellipse(cx + 7, y - 8, 5, fl, .6, 0, TAU); x.fill(); x.fillStyle = FA[k]; x.beginPath(); x.ellipse(cx, y, 12, 7.5, 0, 0, TAU); x.fill(); } x.globalAlpha = 1; txt(x, 'L', 100, 208, F.nul, 24); txt(x, 'R', W - 24, 208, F.nul, 24, 'right'); }, pegel: function (p) { return Math.abs(ort(0, p)); }
+    };
+  };
+
+  M['moo-bius'] = function (g) {
+    var PN = ['PHASE', 'FLANGE', 'SHIFT', 'RING']; function art() { return idx(g.ev(0), 4); } function ph(T) { return T * band(g.ev(1), .03, 1.2) * (g.tog ? -1 : 1); }
+    return {
+      neu: function () { g.setz(0, Math.random()); g.setz(1, rnd(.1, .8)); g.setz(2, rnd(.5, 1)); }, werte: function () { return [['TWIST', PN[art()]], ['SPEED', (1 / band(g.ev(1), .03, 1.2)).toFixed(1) + ' s'], ['DEPTH', pz(g.ev(2))], ['MIX', pz(g.ev(3))]]; },
+      an: function (z) { var c = A.ctx, s = this, k; s.e = gain(1); s.t = gain(1, z); s.e.connect(s.t); s.n = gain(0, z); var v = s.e; s.f = []; for (k = 0; k < 6; k++) { var f = c.createBiquadFilter(); f.type = 'peaking'; f.Q.value = 3; v.connect(f); v = f; s.f.push(f); } s.a0 = gain(0, s.n); v.connect(s.a0); s.a1 = gain(0, s.n); s.e.connect(s.a1); s.dl = [0, 1].map(function () { var d = c.createDelay(.03), h = gain(0, s.a1), r = gain(.5); s.e.connect(d); d.connect(h); d.connect(r); r.connect(d); return { d: d, g: h }; }); s.o = c.createOscillator(); s.o.start(); s.a2 = gain(0, s.n); s.rm = gain(0, s.a2); s.rm.gain.value = 0; s.o.connect(s.rm.gain); s.e.connect(s.rm); s.a = A.flaeche([45, 52, 57, 60, 64, 71], 5200, s.e, 7); s.a.g.gain.value = .1; }, aus: function () { this.a.aus(); try { this.o.stop(); } catch (e) {} },
+      schritt: function (n, t) { if (t === null) return; var s = this, a = art(), m = g.ev(3), q; beat(n, t, g.z, .5); if (n % 4 === 2) A.rausch(t, .16, .09, 'highpass', 3000, s.e); s.t.gain.setTargetAtTime(1 - m * (a === 1 ? .4 : .95), t, .02); s.n.gain.setTargetAtTime(m, t, .02); s.a0.gain.setTargetAtTime(a === 0 ? 1.1 : 0, t, .02); s.a1.gain.setTargetAtTime(a === 1 ? .7 : 0, t, .02); s.a2.gain.setTargetAtTime(a > 1 ? 1.2 : 0, t, .02);
+        for (q = 0; q < 4; q++) { var zt = t + q * g.sek / 4, T = (n + q / 4) * g.sek, p = ph(T); if (a === 0) s.f.forEach(function (f, k) { var u = mod(p + k / 6, 1); f.frequency.setTargetAtTime(band(u, 120, 9000), zt, u < .04 || u > .96 ? .001 : .012); f.gain.setTargetAtTime((k % 2 ? 1 : -1.6) * 17 * g.ev(2) * Math.pow(Math.sin(Math.PI * u), 2), zt, .012); }); if (a === 1) s.dl.forEach(function (d, k) { var u = mod(p + k / 2, 1); d.d.delayTime.setTargetAtTime(band(1 - u, .0005, .011), zt, .01); d.g.gain.setTargetAtTime(Math.pow(Math.sin(Math.PI * u), 2) * g.ev(2) * 1.1, zt, .01); }); if (a === 2) s.o.frequency.setTargetAtTime(3 + g.ev(2) * 40 * (.6 + .4 * Math.sin(TAU * p)), zt, .02); if (a === 3) s.o.frequency.setTargetAtTime(band(g.ev(2), 60, 900) * Math.pow(2, Math.sin(TAU * p) * .8), zt, .02); } },
+      bild: function (x, p, W, H) { var T = Date.now() / 1000, P = ph(T), i, FA = [F.mint, F.pink, F.gelb, '#b79bff']; function O(u) { var w = u * TAU; return [440 + Math.sin(w) * 300, 128 + Math.sin(w * 2) * 52]; } for (i = 0; i < 90; i++) { var u = i / 90, a = O(u), dr = Math.cos(u * TAU * .5 + P * 2) * 17, e = O(u + .003), nx = -(e[1] - a[1]), ny = e[0] - a[0], l = Math.hypot(nx, ny) || 1; x.strokeStyle = mod(Math.floor(u * 22 - P * 4), 2) ? FA[art()] : F.v2; x.lineWidth = 15; x.beginPath(); x.moveTo(a[0] + nx / l * dr, a[1] + ny / l * dr); x.lineTo(a[0] - nx / l * dr, a[1] - ny / l * dr); x.stroke(); } var k = O(mod(P * .5, 1)); kopfbild(x, k[0], k[1] - 14, 66); }, pegel: function () { return .3 + g.ev(2) * .6 * Math.abs(Math.sin(Math.PI * mod(ph(Date.now() / 1000) * 2, 1))); }
+    };
+  };
+
+  M['moo-wer'] = function (g) {
+    var R = [[.24, .8], [.46, 1], [.63, .7], [.82, .95]], gier = [0, 0, 0, 0], alt = 0; function fr(u) { return band(u, 60, 12000); } function st(k, T) { return R[k][1] * (.78 + .22 * Math.sin(T * (.5 + k * .23) + k * 2)); }
+    return {
+      neu: function () { var u = rnd(.14, .24); R = R.map(function () { var q = [Math.min(.93, u), rnd(.6, 1)]; u += rnd(.15, .24); return q; }); g.setz(0, rnd(.4, 1)); g.setz(1, Math.random()); }, werte: function () { return [['AMOUNT', pz(g.ev(0))], ['FOCUS', pz(g.ev(1))], ['SPEED', pz(g.ev(2))], ['MIX', g.tog ? 'DELTA' : pz(g.ev(3))]]; },
+      an: function (z) { var c = A.ctx, s = this, v; s.q = gain(1); v = s.q; s.r = R.map(function () { var f = c.createBiquadFilter(); f.type = 'peaking'; f.Q.value = 9; v.connect(f); v = f; return f; }); s.t = gain(0, z); v.connect(s.t); s.dg = gain(0, z); s.d = R.map(function () { var f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 9; var h = gain(0, s.dg); v.connect(f); f.connect(h); return { f: f, g: h }; }); s.c = R.map(function () { var f = c.createBiquadFilter(); f.type = 'peaking'; v.connect(f); v = f; return f; }); s.n = gain(1, z); v.connect(s.n); s.a = A.flaeche([45, 57, 60, 64, 69], 9000, s.q, 8); s.a.g.gain.value = .045; }, aus: function () { this.a.aus(); },
+      schritt: function (n, t) { if (t === null) return; var s = this, T = n * g.sek, m = g.ev(3); if (n % 4 === 0) A.kick(t, .5, g.z); if (n % 2 === 0) A.rausch(t, .07, .06, 'highpass', 1500, s.q); s.t.gain.setTargetAtTime(g.tog ? 0 : 1 - m, t, .02); s.n.gain.setTargetAtTime(g.tog ? 0 : m, t, .02); s.dg.gain.setTargetAtTime(g.tog ? 1 : 0, t, .02); R.forEach(function (r, k) { var f = fr(r[0]), a = st(k, T) * 19; s.r[k].frequency.setTargetAtTime(f, t, .02); s.r[k].gain.setTargetAtTime(a, t, .05); s.c[k].frequency.setTargetAtTime(f, t, .02); s.c[k].Q.setTargetAtTime(2 + g.ev(1) * 10, t, .02); s.c[k].gain.setTargetAtTime(-a * g.ev(0) * 1.15, t, .25 - g.ev(2) * .22); s.d[k].f.frequency.setTargetAtTime(f, t, .02); s.d[k].g.gain.setTargetAtTime(g.ev(0) * a / 19, t, .05); }); },
+      bild: function (x, p, W, H) { var T = Date.now() / 1000, i, a = [], b = [], dt = Math.min(.1, T - alt); alt = T; R.forEach(function (r, k) { gier[k] += (st(k, T) * g.ev(0) - gier[k]) * Math.min(1, dt * (1.5 + g.ev(2) * 9)); }); for (i = 0; i <= W; i += 3) { var u = i / W, gr = 44 + 20 * Math.sin(u * 3) + 3 * Math.sin(u * 60 + T * 5) - Math.max(0, u - .8) * 130, s1 = 0, s2 = 0; R.forEach(function (r, k) { var d = Math.exp(-Math.pow((u - r[0]) / .016, 2)), e = Math.exp(-Math.pow((u - r[0]) / (.034 - g.ev(1) * .018), 2)); s1 += d * st(k, T) * 96; s2 += e * gier[k] * 96; }); a.push([i, 206 - gr - s1]); b.push([i, 206 - gr - s1 + Math.min(s1, s2 * g.ev(3))]); } R.forEach(function (r, k) { var q = kl(gier[k] * 1.4), cx = r[0] * W; if (q > .05) { x.globalAlpha = Math.min(1, q * 1.5); kopfbild(x, cx, 118 - q * 26 + Math.sin(T * 7 + k) * 2.5, 58 + q * 22); x.globalAlpha = 1; } }); x.fillStyle = 'rgba(8,16,44,.8)'; x.beginPath(); x.moveTo(0, H); b.forEach(function (q) { x.lineTo(q[0], q[1]); }); x.lineTo(W, H); x.fill(); x.fillStyle = 'rgba(125,255,230,.55)'; x.beginPath(); a.forEach(function (q, j) { j ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); b.slice().reverse().forEach(function (q) { x.lineTo(q[0], q[1]); }); x.fill(); linie(x, a, '#8f8ab8', 1.5); linie(x, b, '#ffffff', 2.5); },
+      pegel: function () { return (gier[0] + gier[1] + gier[2] + gier[3]) / 3; }, tipp: function (u) { var b = 0; R.forEach(function (r, k) { if (Math.abs(r[0] - u) < Math.abs(R[b][0] - u)) b = k; }); R[b][0] = Math.max(.08, Math.min(.94, u)); }
+    };
+  };
+
+  M['milk-bar'] = function (g) {
+    var SN = ['SINE', 'RAMP', 'SQUARE', 'STEPS', 'WANDER'], art = [0, 1, 2, 3, 4, 0, 3, 1], ZI = ['CUTOFF', 'PAN', 'ECHO', 'LENGTH', 'PITCH', 'RESO', 'VOLUME', 'DETUNE'], ra = [1, .5, 2, 1.5, .25, .75, 3, 1], zu = []; for (var i = 0; i < 128; i++) zu.push(Math.random() * 2 - 1); var w = [0, 0, 0, 0, 0, 0, 0, 0], sp = [[], [], [], [], [], [], [], []], T0 = 0, alt = 0, mel = [0, 7, 12, 3, 10, 7, 15, 12];
+    function form(a, u, k) { var f = mod(u, 1), q = Math.floor(u * 4) + k * 13; if (a === 0) return Math.sin(TAU * f); if (a === 1) return 1 - 2 * f; if (a === 2) return f < .5 ? 1 : -1; if (a === 3) return zu[mod(q, 128)]; var v = mod(u * 2, 1), p = Math.floor(u * 2) + k * 13; v = v * v * (3 - 2 * v); return zu[mod(p, 128)] * (1 - v) + zu[mod(p + 1, 128)] * v; }
+    function lauf() { var j = performance.now() / 1000, d = Math.min(.1, j - alt); alt = j; if (g.tog) return; T0 += d * band(g.ev(1), .1, 4); for (var k = 0; k < 8; k++) { var z = form((art[k] + idx(g.ev(0), 5)) % 5, T0 * ra[k], k); w[k] += (z - w[k]) * Math.min(1, d * band(1 - g.ev(3), 2, 90)); } } function aus(k) { return kl(.5 + w[k] * g.ev(2) * .5); }
+    return {
+      neu: function () { art = art.map(function () { return Math.floor(Math.random() * 5); }); ra = ra.map(function () { return wahl([.25, .5, .75, 1, 1.5, 2, 3]); }); g.setz(1, rnd(.2, .8)); }, werte: function () { return [['SHAPE', '+' + idx(g.ev(0), 5)], ['RATE', band(g.ev(1), .1, 4).toFixed(2) + ' Hz'], ['DEPTH', pz(g.ev(2))], ['SMOOTH', pz(g.ev(3))]]; },
+      an: function (z) { M.ochs(g).an.call(this, z); }, aus: function () { if (this.a) this.a.aus(); },
+      schritt: function (n, t) { if (t === null) return; var d = this; d.f.frequency.setTargetAtTime(band(aus(0), 180, 6500), t, .02); d.f.Q.setTargetAtTime(.5 + aus(5) * 12, t, .02); if (d.p.pan) d.p.pan.setTargetAtTime(aus(1) * 1.7 - .85, t, .03); d.e.gain.setTargetAtTime(aus(2) * .9, t, .04); d.v.gain.setTargetAtTime(.35 + aus(6) * .7, t, .03); d.a.os.forEach(function (o, i) { o.detune.setTargetAtTime((i % 2 ? 1 : -1) * (3 + aus(7) * 30), t, .04); }); if (n % 2 === 0) A.ton(t, hz(57 + mel[mod(Math.floor(n / 2) + Math.round(aus(4) * 5), 8)]), .04 + aus(3) * .25, { v: .2, cut: 6000, z: d.f }); beat(n, t, g.z, .6); },
+      bild: function (x, p, W, H) { lauf(); var br = W / 4, k, i, pt; for (k = 0; k < 8; k++) { var o = (k % 4) * br, y = 42 + (k > 3 ? 88 : 0), v = aus(k), s = sp[k]; if (!g.tog) { s.push(v); if (s.length > 100) s.shift(); } x.fillStyle = 'rgba(51,32,95,.35)'; x.fillRect(o + 5, y, br - 10, 82); txt(x, SN[(art[k] + idx(g.ev(0), 5)) % 5], o + 12, y + 19, F.rosa, 18); txt(x, ZI[k], o + br - 12, y + 19, F.mint, 18, 'right'); pt = []; for (i = 0; i < s.length; i++) pt.push([o + 12 + i * 1.86, y + 74 - s[i] * 46]); if (pt.length > 1) linie(x, pt, null, 2); x.fillStyle = F.gelb; x.fillRect(o + 9 + s.length * 1.86, y + 70 - v * 46, 8, 8); } },
+      pegel: function () { return 0; }, spur: function (l) { return aus(l); }
+    };
+  };
+
+  /* COW-BOY: nimmt die anderen Demos und legt die vier Knöpfe auf sie */
+  M['cow-boy'] = function (g) {
+    var K = ['lactic-acid', 'buck-it', 'dub-bull', 'milky-way', 'moochla', 'moo-bius'], nr = 0, S = K.map(function (id) { return NEU[id].regler.map(function (r) { return r[1]; }); }), sch = { tog: false, b0: false, greift: -1, ev: function (i) { return g.ev(i); }, setz: function () {}, get z() { return g.z; }, get sek() { return g.sek; }, get mod() { return g.mod; } }, m = M[K[0]](sch);
+    return {
+      neu: function () { if (g.tog) return; S[nr] = g.v.slice(); if (g.on) m.aus(); nr = (nr + 1) % K.length; m = M[K[nr]](sch); S[nr].forEach(function (v, i) { g.setz(i, v); }); if (g.on) m.an(g.z); }, sagt: function () { return g.tog ? 'LOCKED ON ' + D.geraete[K[nr]].name : D.geraete[K[nr]].name; },
+      werte: function () { return m.werte(); }, an: function (z) { m.an(z); }, aus: function () { m.aus(); }, schritt: function (n, t) { m.schritt(n, t); },
+      bild: function (x, p, W, H) { var N = NEU[K[nr]].regler, i, r; txt(x, 'ON THE LEASH', 22, 66, F.nul, 20); txt(x, D.geraete[K[nr]].name, 22, 98, F.gelb, 32); K.forEach(function (id, k) { txt(x, D.geraete[id].name, 22, 126 + k * 15, k === nr ? F.mint : F.nul, 17); }); for (i = 0; i < 4; i++) { var cx = 330 + i * 150, cy = 118, v = g.ev(i), FA = [F.mint, F.pink, F.gelb, '#b79bff'][i]; for (r = 0; r < 13; r++) { var w = 2.36 + r / 12 * 4.71, an = r / 12 <= v + .001; x.fillStyle = an ? FA : '#2a1f60'; x.beginPath(); x.arc(cx + Math.cos(w) * 46, cy + Math.sin(w) * 46, an ? 5.5 : 4, 0, TAU); x.fill(); } txt(x, pz(v), cx, cy + 9, '#e8e0ff', 26, 'center'); txt(x, N[i][0], cx, 196, FA, 24, 'center'); } }, pegel: function (p) { return m.pegel ? m.pegel(p) : 0; }
+    };
+  };
+
+  Object.keys(NEU).forEach(function (id) { var d = D.geraete[id], q = NEU[id]; if (!d) return; d.regler = q.regler; d.taster = q.taster || RO; d.schalter = q.schalter; d.tinte = q.tinte; d.holz = q.holz; d.fell = q.fell; d.ohne = 0; d.hinweis = 'PRESS ON FOR SOUND'; d.satz = 'Hover over the picture to see the real ' + d.name + '.'; });
+
   /* ---------- Gerät ---------- */
   function el(n, k, e) { var a = document.createElement(n); if (k) a.className = k; if (e) e.appendChild(a); return a; }
   function platz(a, x, y, w, h) { a.style.cssText += ';left:calc(' + x + '*var(--u));top:calc(' + y + '*var(--u));width:calc(' + w + '*var(--u));height:calc(' + h + '*var(--u))'; return a; }
@@ -342,8 +676,8 @@
     var su = el('div', 'dev-s hand', innen); su.textContent = d.zusatz; platz(su, 40, 68, 600, 30);
     var lo = platz(el('img', '', innen), 718, 36, 174, 46); lo.src = 'img/logo_dunkel.svg'; lo.alt = 'COPYCOW';
     var ca = g.ca = platz(el('canvas', 'dev-d', innen), 40, 130, 880, gz ? 250 : 220); g.dh = gz ? 250 : 220; ca.setAttribute('aria-hidden', 'true');
-    ca.addEventListener('pointerdown', function (o) { if (!g.m.tipp) return; ca.setPointerCapture(o.pointerId); g.tippt = true; tp(o); }); ca.addEventListener('pointermove', function (o) { if (g.tippt) tp(o); }); ca.addEventListener('pointerup', function () { g.tippt = false; }); ca.addEventListener('pointercancel', function () { g.tippt = false; });
-    function tp(o) { var r = ca.getBoundingClientRect(); g.m.tipp(kl((o.clientX - r.left) / r.width), kl((o.clientY - r.top) / r.height)); }
+    ca.addEventListener('pointerdown', function (o) { if (!g.m.tipp) return; ca.setPointerCapture(o.pointerId); g.tippt = true; tp(o, true); }); ca.addEventListener('pointermove', function (o) { if (g.tippt) tp(o); }); ca.addEventListener('pointerup', function () { g.tippt = false; }); ca.addEventListener('pointercancel', function () { g.tippt = false; });
+    function tp(o, erst) { var r = ca.getBoundingClientRect(); g.m.tipp(kl((o.clientX - r.left) / r.width), kl((o.clientY - r.top) / r.height), erst); }
 
     var std = !gz, plan = gz ? { k: [[96, 482, 54], [222, 482, 54], [348, 482, 54], [474, 482, 54], [600, 482, 54], [84, 624, 29], [160, 624, 29], [634, 624, 40], [236, 624, 29], [312, 624, 29], [722, 624, 29], [800, 624, 29], [872, 624, 29]], ly: function (r) { return r === 54 ? 547 : r === 40 ? 676 : 664; }, lg: function (r) { return r === 54 ? 22 : r === 40 ? 22 : 18; }, led: [144, 270, 396, 522, 648].map(function (x) { return [x, 436, 8]; }), tog: [384, 630], ty: 689, bt: [[718, 480, 34], [801, 480, 34], [884, 480, 34], [532, 622, 34]], fy: 741 }
       : { k: [115, 243, 371, 499].map(function (x) { return [x, 463, 51]; }), ly: function () { return 545; }, lg: function () { return 28; }, led: [598, 640, 682, 724, 766, 808, 850, 892].map(function (x) { return [x, 418, 10]; }), tog: [745, 487], ty: 551, bt: [[632, 487, 40], [858, 487, 40]], fy: 621 };
@@ -390,8 +724,8 @@
     ev: function (i) { return this.mod ? kl(this.v[i] + .24 * Math.sin(performance.now() / 1000 * (.55 + (i % 5) * .31) + i * 2.1)) : this.v[i]; },
     setz: function (i, v) { this.v[i] = kl(v); this.aus[i].setAttribute('aria-valuenow', Math.round(this.v[i] * 100)); if (this.greift === i || document.activeElement === this.aus[i]) this.sage(this.d.regler[i][0] + ' ' + pz(this.v[i]), 700); },
     sage: function (s, ms) { this.wort = s; this.wortBis = Date.now() + (ms || 1400); },
-    zufall: function () { this.m.neu(); this.name = wahl(N1) + ' ' + wahl(N2) + ' ' + wahl(N3); this.sage(this.name, 2600); },
-    look: function (l) { this.lo = l; var g = this; g.bild.src = 'img/geraete/' + g.id + '-' + l + '.webp'; g.e.style.setProperty('--tinte', g.d.tinte[LOOKS.indexOf(l)]); g.lk.forEach(function (b, i) { b.setAttribute('aria-pressed', LOOKS[i] === l); }); },
+    zufall: function () { this.m.neu(); this.name = this.m.sagt ? this.m.sagt() : wahl(N1) + ' ' + wahl(N2) + ' ' + wahl(N3); this.sage(this.name, 2600); },
+    look: function (l) { this.lo = l; var g = this; g.bild.src = 'img/geraete/' + (g.d[l] || g.id) + '-' + l + '.webp'; g.e.style.setProperty('--tinte', g.d.tinte[LOOKS.indexOf(l)]); g.lk.forEach(function (b, i) { b.setAttribute('aria-pressed', LOOKS[i] === l); }); },
     zeig: function () { var g = this; g.tb.forEach(function (t) { if (t.a === 'on') t.k.setAttribute('aria-pressed', g.on); if (t.a === 'b0' || t.a === 'wander') t.k.setAttribute('aria-pressed', !!g[t.a]); }); g.tgB.style.opacity = g.tog ? 1 : 0; g.tg.setAttribute('aria-pressed', g.tog); g.moB.src = 'img/hebel_' + (g.mod ? 'unten' : 'oben') + '.webp'; g.mk.setAttribute('aria-pressed', g.mod); g.e.classList.toggle('laeuft', g.on); },
     schalte: function (an) {
       var g = this; if (an === g.on) return;
@@ -418,5 +752,5 @@
     },
     weg: function () { this.schalte(false); this.lauf = false; }
   };
-  D.Geraet = Geraet; D.LOOKS = LOOKS;
+  D.Geraet = Geraet; D.LOOKS = LOOKS; D.klang = A;
 })();
