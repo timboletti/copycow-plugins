@@ -159,6 +159,36 @@ Der gewaehlte Regler leuchtet rot. Von Tim am 30.12.2026 freigegeben. Vorlage: H
 
 Offen: mouh-saic
 
+## Gleicher Pegel und Luft nach oben
+
+**Regel von Tim, 31.12.2026. Gilt auch fuer jedes neue Instrument.** Alle Instrumente kommen aehnlich laut heraus: Drums, Beats und Lines
+mit Spitzen um -6 dB, mehrstimmige Synths mit einem vollen Akkord um -6 dB (eine Note etwa -12 bis -9). Kein Preset ueber -3 dB, gemessen bei
+Anschlag 100 und LEVEL oder MASTER auf Standard. Das sind Richtwerte, 1 dB daneben ist egal. Wer alles aufdreht, darf darueber.
+
+- **Leiser nur ganz am Ausgang**, hinter Drive, Saettigung, Begrenzer und Platine. Nie davor, sonst aendert sich der Klang.
+- Als fester Faktor im Code, nicht ueber den Regler: LEVEL und MASTER zeigen weiter dieselben Werte. Die Pegelanzeige misst dahinter.
+- Alles ist Beta, alte Projekte muessen nicht geschuetzt werden. Im Changelog steht trotzdem, dass es leiser geworden ist.
+- Effekte bleiben so laut, wie der Ton hineingeht. MIDI-Plugins betrifft es nicht.
+- Keine Klangtests noetig, nur einmal nachmessen. Messprogramm: `werkzeug/pegel/mess.h`.
+
+Gemessen am 31.12.2026 (Linux, alle Presets), das ist je Plugin zu tun:
+
+| Plugin | Ueblich | Lautestes | Zu tun |
+|---|---|---|---|
+| nose-ring | Akkord -1,1 | +4,1 | Als Synth 6 dB leiser, als Effekt nichts. Danach messen und einzeln absenken, was noch ueber -3 dB liegt |
+| moochla | Akkord -1,2 | -0,5 | 5 dB leiser, hinter der Saettigung |
+| rump-shot | -1,6 | -0,2 | 4 dB leiser |
+| hay-hat | Pattern -1,6 | -0,1 | 4 dB leiser |
+| buck-it | -3,3 | -1,1 | 3 dB leiser |
+| cowa-bongo | Beat -2,7 | -0,5 | 3 dB leiser |
+| tri-moo | Akkord -6,2 | -0,3 | Nur diese Presets auf -3 dB: TIPSY AURORA, SHINY BAREFOOT, DARK THREE IDIOTS, SHINY PROCESSION, PLAIN CAMPFIRE, LOST CALF, SLEEPY LULLABY, SLEEPY GRANDMA, HAY FEVER, HUNGRY SUNDAY, SHINY MOONSHINE |
+| milky-way | Akkord -5,4 | -0,7 | Nur diese Presets auf -3 dB: PLAIN und HEAVY HAYWIRE, PLAIN und DARK SITAR, PLAIN FROST, HEAVY BOTTLES, PLAIN und DARK MOOTANT, HUNGRY HAIL, PLAIN, DARK und LOST CALVES, PLAIN und SLEEPY ROOF, HUNGRY UFO, PLAIN HARP |
+| electric-cowbell | -5,7 | +2,0 | Nur diese Presets auf -3 dB: Bottle Cap, Canoe, Closed Tin Hat, Fuse Box, Golf Audience, Knuckle Kick, Pasture Bongo, Rust Burst, Shaker of Seeds, Snappy Lunch, Snare by Halves, Table Tennis, Wet Clay |
+
+lactic-acid passt schon (Line -5,9, lautestes -2,8).
+
+Offen: nose-ring, moochla, rump-shot, hay-hat, buck-it, cowa-bongo, tri-moo, milky-way, electric-cowbell
+
 ## Audio Unit fehlt oder wird nicht streng geprueft
 
 Jedes Plugin gibt es immer als VST3 und AU, siehe README. Vorbild: `pump-house`.
