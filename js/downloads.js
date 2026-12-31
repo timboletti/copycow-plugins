@@ -6,7 +6,7 @@
 window.COPYCOW_SPENDE = 'https://ko-fi.com/timboletti';   // Ko-fi-Link, leer = kein Spendenknopf
 
 window.COPYCOW_DOWNLOADS = {
-  'electric-cowbell': { version: '2.6.0', datei: 'https://drive.google.com/uc?export=download&id=13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK' },
+  'electric-cowbell': { version: '2.7.0', datei: 'https://drive.google.com/uc?export=download&id=13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK' },
   'buck-it': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1npBH9KHquf56gNmB5Gqn8m-6ChaDMwxG', win: '1.4.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.BUCK-IT.1.4.0.Windows.Installer.exe', winbeta: 1 },
   'nose-ring': { version: '1.16.1', datei: 'https://drive.google.com/uc?export=download&id=1GAim0q6OMUTBJ9CXJWUkofqdfprinto9', win: '1.16.1', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.NOSE-RING.1.16.1.Windows.Installer.exe', winbeta: 1 },
   'tri-moo': { version: '2.3.2', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO', win: '2.3.2', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.TRI-MOO.2.3.2.Windows.Installer.exe', winbeta: 1 },
