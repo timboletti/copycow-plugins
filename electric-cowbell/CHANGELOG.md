@@ -1,5 +1,9 @@
 # CC ELECTRIC-COWBELL
 
+## 2.7.1 (2026-12-31)
+### Changed
+- Thirteen presets were too loud and are turned down, so their peaks stay below -3 dB: Bottle Cap, Canoe, Closed Tin Hat, Fuse Box, Golf Audience, Knuckle Kick, Pasture Bongo, Rust Burst, Shaker of Seeds, Snappy Lunch, Snare by Halves, Table Tennis and Wet Clay. Songs you already have keep their levels
+
 ## 2.7.0 (2026-12-30)
 ### New
 - There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND drifts out of tune and sounds dull
