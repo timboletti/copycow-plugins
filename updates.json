@@ -331,8 +331,14 @@
    ]
   },
   "tri-moo": {
-   "version": "2.4.0",
+   "version": "2.4.1",
    "changes": [
+    {
+     "version": "2.4.1",
+     "fixed": [
+      "SAVE said COULD NOT SAVE on some Macs, because another installer had locked the shared preset folder. Your presets now live in a folder of their own, and if that is locked too, TRI-MOO finds another place"
+     ]
+    },
     {
      "version": "2.4.0",
      "new": [
@@ -465,15 +471,6 @@
      "changed": [
       "The bottom row follows the sound now: how the cows play, then the tone, then RANDOM, and MASTER last. AUX sits before DECAY",
       "The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new"
-     ]
-    },
-    {
-     "version": "1.3.0",
-     "new": [
-      "A small red light next to the COPYCOW badge tells you when there is an update, and what is new"
-     ],
-     "changed": [
-      "Fewer presets, but every one of them is different. Your projects stay as they are"
      ]
     }
    ]
