@@ -4,7 +4,7 @@
   var C = window.COPYCOW, R = document.documentElement, stand = document.getElementById('geraet'), g = null;
   var look = C.LOOKS.indexOf(R.dataset.look) < 0 ? 'metall' : R.dataset.look;
 
-  C.look = function (l, still) { look = l; R.dataset.look = l; if (!still) try { localStorage.setItem('copycow-look', l); } catch (e) {} if (g) g.look(l); document.querySelectorAll('[data-look][type=button]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === l); }); };
+  C.look = function (l, still) { look = l; R.dataset.look = l; if (!still) try { localStorage.setItem('copycow-look', l); } catch (e) {} if (g) g.look(l); if (C.jam) C.jam.look(l); document.querySelectorAll('[data-look][type=button]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === l); }); };
 
   function knopf(a, id) {
     var d = (window.COPYCOW_DOWNLOADS || {})[id] || {}, b = a.querySelector('b'), s = a.querySelector('small'); a.dataset.laden = id;
