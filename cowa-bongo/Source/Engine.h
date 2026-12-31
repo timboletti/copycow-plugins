@@ -149,7 +149,7 @@ public:
 private:
     void setNoise (float t) { const float f = noiseHz * std::exp2 (-bend * .8f * std::exp (-t / .018f)); ng = std::tan ((float) kPi * std::min (.24f, f / os)); nq = 1 / kFill[fill].noiseQ; nd = 1 / (1 + ng * (ng + nq)); }
     double bendEnv = 1, bendFall = 1, indexEnv = 1, indexFall = 1, clickEnv = 1, clickFall = 1, noiseEnv = 1, noiseFall = 1;
-    Rng rng; int fill = 0, modes = 0; bool clap = false; float sr = 48000, os = 192000, level = 1, fade = 1, bend = 0, tau = .1f, hz = 100, tone = 0, hiss = 0, bendOct = 0, bendTau = .02f, index = 0, indexTau = .1f, ratio = 1, fold = 0, top = 2000, floorHz = 100, v = 0, a = 0, attack = .1f, ph = 0, mph = 0, s1 = 0, s2 = 0, left = 1, right = 1, click = 0, clickTau = .003f, kg = 0, kd = 1, k1 = 0, k2 = 0, noiseTau = .1f, noiseHz = 1000, soft = .001f, ne = 0, ng = 0, nq = 1, nd = 1, n1 = 0, n2 = 0, total = 1, silent[4] {}, bodyOn = 0, out_ = 0; F4 c1 {}, c2 {}, g {}, y1 {}, y2 {};
+    Rng rng; int fill = 0, modes = 0; bool clap = false; float sr = 48000, os = 192000, level = 1, fade = 1, bend = 0, tau = .1f, hz = 100, tone = 0, hiss = 0, bendOct = 0, bendTau = .02f, index = 0, indexTau = .1f, ratio = 1, fold = 0, top = 2000, floorHz = 100, v = 0, a = 0, attack = .1f, ph = 0, mph = 0, s1 = 0, s2 = 0, left = 1, right = 1, click = 0, clickTau = .003f, kg = 0, kd = 1, k1 = 0, k2 = 0, noiseTau = .1f, noiseHz = 1000, soft = .001f, ne = 0, ng = 0, nq = 1, nd = 1, n1 = 0, n2 = 0, total = 1, silent[4] {}, bodyOn = 0, out_ = 0; alignas (16) F4 c1 {}, c2 {}, g {}, y1 {}, y2 {};   // ohne alignas stuerzt die Windows-Fassung beim Oeffnen ab, je nachdem, wo die Stimmen im Speicher liegen
 };
 
 //==============================================================================
