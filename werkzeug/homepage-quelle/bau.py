@@ -133,13 +133,13 @@ def jamseite():
     k=kopf('Barn jam: play several COPYCOW boxes at once','Put your favourite COPYCOW boxes in one barn and play them together in your browser. All in time, no download.','')
     herden=''.join(f'<button type="button" class="jk hand" data-herde="{i}">{n}</button>' for i,n in (('techno','TECHNO'),('house','HOUSE'),('dub','DUB'),('ambient','AMBIENT'),('zufall','SURPRISE ME')))
     return k+f'''<section class="jam"><div class="leder schild">{H('BARN JAM','h1')}<p class="hand">EVERYBODY MOOS ON THE ONE</p></div>
-<div class="platte intro"><p>Put the boxes you like in one barn and press PLAY. They all follow the same beat. Turn the knobs, swap a cow, change the tempo while it runs.</p><p>These are the small online demos. The real plugins can do a lot more.</p>
+<div class="platte intro"><p>Each row is a chain. The sequencer plays the instrument, the effects bend it. Pick your boxes, press PLAY, and everything stays in time.</p><p>These are the small online demos. The real plugins can do a lot more.</p>
 <div class="herden"><span>Start with a herd:</span>{herden}</div></div>
-<div id="stall"><button type="button" class="hand" id="j-leer">PUT A BOX IN<small></small></button></div>
+<div id="stall"></div>
 <div class="platte pult" role="group" aria-label="Jam controls"><button type="button" class="jplay hand" id="j-play"><i aria-hidden="true"></i><b id="j-wort">PLAY</b></button>
 <label class="jtempo hand"><span>TEMPO</span><input type="range" id="j-tempo" min="60" max="180" value="122"><output id="j-bpm" for="j-tempo">122 BPM</output></label>
-<button type="button" class="jk hand" id="j-rein">ADD A BOX</button><button type="button" class="jk hand" id="j-zufall">RANDOM ALL</button><button type="button" class="jk hand" id="j-link" title="The link remembers boxes, knobs, volumes and tempo">COPY LINK</button></div>
-<dialog class="platte" id="j-wahl" aria-label="Choose boxes"><div class="wkopf hand"><span>WHO JOINS THE JAM?</span><button type="button" class="jk hand" id="j-fertig">DONE</button></div><div id="j-gruppen"></div></dialog></section>'''+FUSS.replace('<script src="js/seite.js">','<script src="js/jam.js"></script><script src="js/seite.js">')
+<button type="button" class="jk hand" id="j-rein">ADD A ROW</button><button type="button" class="jk hand" id="j-zufall">RANDOM ALL</button><button type="button" class="jk hand" id="j-link" title="The link remembers boxes, knobs, volumes and tempo">COPY LINK</button></div>
+<dialog class="platte" id="j-wahl" aria-label="Choose boxes"><div class="wkopf hand"><span id="j-titel">WHO JOINS THE JAM?</span><button type="button" class="jk hand" id="j-fertig">CLOSE</button></div><div id="j-gruppen"></div></dialog></section>'''+FUSS.replace('<script src="js/seite.js">','<script src="js/jam.js"></script><script src="js/seite.js">')
 w('index.html',startseite()); w('jam.html',jamseite())
 for i,g in enumerate(G): w(g['id']+'.html',geraeteseite(i))
 ICH='<p>Tim Reichelt<br>Büssemstr. 2<br>45136 Essen<br>Germany</p><p>Email: <a href="mailto:tim@rei-chelt.de">tim@rei-chelt.de</a></p>'
