@@ -644,8 +644,21 @@
    ]
   },
   "graze": {
-   "version": "3.0.0",
+   "version": "3.1.0",
    "changes": [
+    {
+     "version": "3.1.0",
+     "new": [
+      "SWAY: how wobbly the cow walks, straight on or zigzag across the fields",
+      "LEAP: now and then she leaps to a far field for one beat, and you can see her do it",
+      "MILK-SHAKE can move both"
+     ],
+     "changed": [
+      "MOOD is now GROOVE and only changes how the beat is played. Where the cow goes is all up to COW WALK",
+      "RANDOM moved next to FILL and ON",
+      "Your projects sound as before, DRUNK and SPACED OUT are carried over to SWAY and LEAP. Only if you automated those two in your DAW, that automation no longer moves the cow"
+     ]
+    },
     {
      "version": "3.0.0",
      "new": [
@@ -763,12 +776,6 @@
      ],
      "changed": [
       "The axes of the meadow have labels"
-     ]
-    },
-    {
-     "version": "1.0.1",
-     "new": [
-      "First version"
      ]
     }
    ]
