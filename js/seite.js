@@ -8,7 +8,7 @@
 
   function knopf(a, id) {
     var d = (window.COPYCOW_DOWNLOADS || {})[id] || {}, b = a.querySelector('b'), s = a.querySelector('small'); a.dataset.laden = id;
-    if (d.datei) { a.href = d.datei; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = 'Version ' + d.version + '<br>Free, ' + (id === 'ochs' || id === 'milk-bar' || id === 'cow-boy' ? 'Max for Live' : 'for Mac'); fenster(a, id, d); }
+    if (d.datei) { a.href = d.datei; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = 'Version ' + d.version + '<br>Free, ' + (id === 'ochs' || id === 'milk-bar' || id === 'cow-boy' || id === 'cow-tion' ? 'Max for Live' : 'for Mac'); fenster(a, id, d); }
     else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); b.textContent = 'Coming soon'; s.textContent = 'Still out on the meadow'; }
   }
   /* Zweiter Link unter dem Download, wenn es eine Windows-Fassung gibt (win in downloads.js, trägt der Abgleich ein) */
@@ -94,7 +94,7 @@
     document.querySelectorAll('.weide .gruppe').forEach(function (gr) {
       var kopf = neu('tr', 'k'), kt = neu('th'), zeilen = []; kt.colSpan = 5; kt.scope = 'colgroup'; kt.appendChild(gr.querySelector('.kat').cloneNode(true)); kopf.appendChild(kt);
       gr.querySelectorAll('a.tier').forEach(function (x) {
-        var id = x.getAttribute('href').replace('.html', ''), d = (window.COPYCOW_DOWNLOADS || {})[id], live = id === 'ochs' || id === 'milk-bar' || id === 'cow-boy'; if (da[id] || !d || !d.datei) return; da[id] = 1;
+        var id = x.getAttribute('href').replace('.html', ''), d = (window.COPYCOW_DOWNLOADS || {})[id], live = id === 'ochs' || id === 'milk-bar' || id === 'cow-boy' || id === 'cow-tion'; if (da[id] || !d || !d.datei) return; da[id] = 1;
         var z = neu('tr'), n = neu('th', 'name'), l = neu('a', '', x.querySelector('img').alt); n.scope = 'row'; l.href = x.getAttribute('href'); n.appendChild(l); z.appendChild(n);
         z.appendChild(neu('td', 'art', x.querySelector('.leder b').textContent)); var v = neu('td', 'v'); v.appendChild(neues(z, id, l.textContent, d.version)); z.appendChild(v);
         taste(z, 'm', d.datei, live ? 'Live device' : 'Mac', '', l.textContent);
