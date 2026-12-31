@@ -6,12 +6,12 @@ using namespace cowa;
 
 static CowProcessor::Layout makeLayout()
 {
-    fprintf (stderr, "PROBE layout\n"); fflush (stderr);
+    fprintf (stderr, "PROBE layout, align %d %d, size %d, engine at %d\n", (int) alignof (CowaProcessor), (int) alignof (cowa::Engine), (int) sizeof (CowaProcessor), (int) __builtin_offsetof (CowaProcessor, engine)); fflush (stderr);
     CowProcessor::Layout l; using P = CowProcessor; const char* names[kSounds] = { "Tune", "Hard", "Bend", "Decay", "Froth", "Milk" }; const StringArray fills (kFillNames, kFills);
     for (int c = 0; c < kCans; ++c) { const String n = "Can " + String (c + 1) + " "; P::choice (l, "d" + String (c + 1) + "fill", n + "Filling", fills, 0); P::knob (l, CowaProcessor::soundId (false, c, Loud), n + "Level", .75f); P::flag (l, "mute" + String (c + 1), n + "Mute", false); for (int s = 0; s < 2; ++s) for (int k = 0; k < kSounds; ++k) P::knob (l, CowaProcessor::soundId (s == 1, c, k), n + (s ? "Sour " : "") + names[k], .5f); }
     P::knob (l, "sour", "Fresh/Sour", 0); P::knob (l, "drips", "Drips", 0); P::knob (l, "drunk", "Drunk", 0); P::knob (l, "stoned", "Stoned", 0); P::knob (l, "spaced", "Spaced Out", 0); P::knob (l, "swing", "Swing", 0); P::knob (l, "punch", "Punch", .3f); P::knob (l, "room", "Room", .25f); P::knob (l, "vol", "Level", .75f); P::flag (l, "spill", "Spill", false);
     StringArray scales; for (auto& s : kScale) scales.add (s.name); P::choice (l, "scale", "Scale", scales, 0); P::choice (l, "key", "Key", StringArray (kKeyNames, 12), 7); P::choice (l, "beat", "Beat", { "A", "B", "C", "D" }, 0); P::choice (l, "chain", "Chain", { "1", "2", "3", "4" }, 0);
-    P::addMods (l, CowaProcessor::own(), { TTune, TDecay, THard, TFroth, TMilk, TDrips, TSour, TBend }); return l;
+    P::addMods (l, CowaProcessor::own(), { TTune, TDecay, THard, TFroth, TMilk, TDrips, TSour, TBend }); fprintf (stderr, "PROBE layout fertig\n"); fflush (stderr); return l;
 }
 // Eine AU kennt keine abgeschalteten Ausgaenge, dort waeren immer alle fuenf an und im Hauptausgang fehlten die Drums.
 // Deshalb gibt es die Einzelausgaenge nur in der VST3
