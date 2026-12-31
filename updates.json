@@ -287,8 +287,17 @@
    ]
   },
   "tri-moo": {
-   "version": "2.3.1",
+   "version": "2.3.2",
    "changes": [
+    {
+     "version": "2.3.2",
+     "new": [
+      "A new preset to start with: FRESH MILK. The bull plays VCF SAW, the cow TWO SAWS an octave up, and the calf puts airy STRINGS on top. It is the first one in the TECHNO list"
+     ],
+     "changed": [
+      "A new TRI-MOO now starts in STACK, so every key plays all three. Songs you already have keep the mode they were saved with"
+     ]
+    },
     {
      "version": "2.3.1",
      "changed": [
@@ -421,13 +430,6 @@
      ],
      "fixed": [
       "Switching on the sequencer moves PASS to SPLIT, so you hear all three"
-     ]
-    },
-    {
-     "version": "1.1.0",
-     "new": [
-      "PAN for each animal",
-      "WIDE for all three. The lows stay in the middle"
      ]
     }
    ]
