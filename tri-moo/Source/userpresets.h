@@ -1,6 +1,6 @@
-/*  COPYCOW Eigene Presets speichern und teilen, Fassung 3 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Eigene Presets speichern und teilen, Fassung 4 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
-    SAVE legt eine .moo-Datei in den Preset-Ordner, SHARE legt eine Kopie in den Musikordner und zeigt sie, FOLDER oeffnet den Preset-Ordner, eine .moo aufs Plugin gezogen
+    SAVE legt eine .moo-Datei in den Preset-Ordner, FOLDER oeffnet ihn und zeigt das gewaehlte Preset, zum Verschicken oder Hineinlegen. Eine .moo aufs Plugin gezogen
     spielt sofort und liegt unter USER. Der Ordner ist Mac: ~/Library/Application Support/COPYCOW/Presets/<PLUGIN>, Windows: %APPDATA%\COPYCOW\Presets\<PLUGIN>.
     Nicht ~/Library/Audio/Presets: Den legen manche Installer mit Admin-Rechten an, dann darf dort kein Plugin schreiben (Tims Mac, Fassung 1).
     Geht auch der eigene Ordner nicht, wird in spare gespeichert. Gelesen wird immer aus allen.
@@ -19,7 +19,7 @@
       6. Editor erbt zusaetzlich von copycow::PresetDrop, Member copycow::UserPresetsUi userUi; nach dem Display anlegen, dropTo = &userUi;
       7. userUi ueber das Display legen (gleiche Groesse) und einstellen: list, barRight, isDirty, openUser, onSaved. Siehe dort
       8. Preset-Liste: Gruppe USER ganz oben. Beim Zeichnen userUi.show (Liste offen, Gruppe USER gewaehlt). Ist USER gewaehlt, zeichnet der
-         Baustein die Namen selbst, sonst nur DELETE, SHARE, FOLDER und SAVE. CLOSE bleibt beim Plugin, rechts von barRight
+         Baustein die Namen selbst, sonst nur SAVE, FOLDER und DELETE. CLOSE bleibt beim Plugin, rechts von barRight
     Alles nur vom Nachrichten-Thread aus.                                                                                                */
 #pragma once
 #include <algorithm>
@@ -47,14 +47,14 @@ public:
     {
         processor = &p; plugin = pluginName; untouched = untouchedIds; named = std::move (n); write = std::move (w); read = std::move (r);
         const auto base = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
-        shareFolder = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("COPYCOW Presets"); spare = { shareFolder.getChildFile ("My Presets").getChildFile (plugin) };
+        spare = { juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("COPYCOW Presets").getChildFile ("My Presets").getChildFile (plugin) };
        #if JUCE_MAC
         folder = base.getChildFile ("Application Support/COPYCOW/Presets").getChildFile (plugin); spare.add (base.getChildFile ("Audio/Presets/COPYCOW").getChildFile (plugin));
        #else
         folder = base.getChildFile ("COPYCOW/Presets").getChildFile (plugin); spare.add (base.getChildFile ("COPYCOW").getChildFile (plugin));
        #endif
     }
-    juce::File folder, shareFolder, nameFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+    juce::File folder, nameFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
        #if JUCE_MAC
         .getChildFile ("Application Support")
        #endif
@@ -127,12 +127,6 @@ public:
     {
         const int i = current(); if (i < 0) return false; const auto f = list[(size_t) i].file; const auto text = f.loadFileAsString(); if (! f.deleteFile()) return false;
         thrown.resize ((size_t) cut); thrown.push_back ({ f, text }); ++cut; leave(); refresh(); return true;
-    }
-    /** Legt das gewaehlte Preset als NAME.moo in den Musikordner und gibt die Datei zurueck. */
-    juce::File share()
-    {
-        const int i = current(); if (i < 0) return {}; const auto& e = list[(size_t) i]; if (! shareFolder.createDirectory()) return e.file; const auto to = shareFolder.getChildFile (fileName (e.name) + ".moo");
-        return e.file.copyFileTo (to) ? to : e.file;   // geht das nicht, wird das Original gezeigt
     }
     /** Fuer FOLDER: das gewaehlte eigene Preset, sonst der Ordner, in dem gespeichert wird. */
     juce::File place() const { if (const int i = current(); i >= 0) return list[(size_t) i].file; if (folder.createDirectory()) return folder; for (auto& s : spare) if (s.createDirectory()) return s; return {}; }
@@ -220,7 +214,7 @@ private:
 };
 
 //==============================================================================
-// Liegt ueber dem Display: Knoepfe DELETE, SHARE, SAVE, die Namen unter USER, das Formular und DROP IT. Laesst alles andere durch
+// Liegt ueber dem Display: Knoepfe SAVE, FOLDER, DELETE, die Namen unter USER, das Formular, die Frage vor DELETE und DROP IT. Laesst alles andere durch
 class UserPresetsUi : public juce::Component, public juce::TooltipClient, private juce::TextEditor::Listener, private juce::Timer
 {
 public:
@@ -238,7 +232,7 @@ public:
 
     // Einstellen, in Pixeln des Displays:
     juce::Rectangle<float> list { 122, 38, 1066, 250 };                       // hier stehen die Namen, rechts von den Gruppen
-    float barRight = 1106, barY = 8, barH = 26;                               // rechte Kante von SAVE, daneben bleibt Platz fuer CLOSE
+    float barRight = 1106, barY = 8, barH = 26;                               // rechte Kante von DELETE, daneben bleibt Platz fuer CLOSE. Die Knoepfe reichen 248 nach links, PAGE bis 398
     int columns = 4;
     std::function<bool()> isDirty;                                            // hat das Preset einen Stern?
     std::function<void()> openUser;                                           // Preset-Liste mit der Gruppe USER oeffnen
@@ -247,9 +241,11 @@ public:
     void show (bool browserOpen, bool userGroup)
     {
         const auto now = juce::Time::getMillisecondCounter(); if (browserOpen && (! open || (userGroup && now - readAt > 1500))) { const auto had = store.entries().size(); store.refresh(); readAt = now; if (had != store.entries().size()) { page = juce::jlimit (0, pages() - 1, page); repaint(); } }   // auch, was von Hand in den Ordner kam
-         if (! browserOpen && open) closeForm(); if (open != browserOpen || group != userGroup) { if (group != userGroup) { closeForm(); page = 0; if (const int i = store.current(); userGroup && i >= 0) page = i / perPage(); } open = browserOpen; group = userGroup; repaint(); }
+        if (! browserOpen && open) closeForm(); if (ask.isNotEmpty() && (! browserOpen || group != userGroup || ! own() || store.name != ask)) { ask.clear(); repaint(); }   // anderes Preset oder Liste zu: Frage weg
+        if (open != browserOpen || group != userGroup) { if (group != userGroup) { closeForm(); page = 0; if (const int i = store.current(); userGroup && i >= 0) page = i / perPage(); } open = browserOpen; group = userGroup; repaint(); }
     }
     bool formOpen() const { return form; }
+    bool asking() const { return ask.isNotEmpty(); }
     void say (const juce::String& t) { note = t; noteUntil = juce::Time::getMillisecondCounter() + 3200; startTimer (100); repaint(); }
 
     //==============================================================================
@@ -263,7 +259,7 @@ public:
     void hoverEnd() { drop = {}; repaint(); }
     void dropped (const juce::StringArray& f)
     {
-        hoverEnd(); closeForm(); juce::Array<juce::File> m; for (auto& x : f) if (x.endsWithIgnoreCase (".moo") && m.size() < 500) m.add (juce::File (x)); int got = 0; juce::String bad, by;
+        hoverEnd(); closeForm(); ask.clear(); juce::Array<juce::File> m; for (auto& x : f) if (x.endsWithIgnoreCase (".moo") && m.size() < 500) m.add (juce::File (x)); int got = 0; juce::String bad, by;
         for (auto& x : m) { const auto o = store.receive (x, got == 0); if (o.check == UserPresets::Check::fine) { if (got++ == 0) by = o.by; } else bad = trouble (o); }
         if (got > 0) { if (openUser) openUser(); page = juce::jmax (0, store.current()) / perPage(); if (changed) changed(); }
         say (got == 0 ? bad : got > 1 ? "GOT " + juce::String (got) + " PRESETS" + (got < m.size() ? ", " + juce::String (m.size() - got) + " DID NOT FIT" : juce::String()) : bad.isNotEmpty() ? "GOT ONE. " + bad : "GOT IT. THANKS" + (by.isEmpty() ? juce::String() : " " + by));
@@ -272,7 +268,7 @@ public:
     //==============================================================================
     void openForm()
     {
-        form = true; nameBox.setText (store.active ? store.name : juce::String(), false); byBox.setText (store.madeBy(), false); layout(); nameBox.setVisible (true); byBox.setVisible (true); if (isShowing()) nameBox.grabKeyboardFocus(); repaint();
+        ask.clear(); form = true; nameBox.setText (store.active ? store.name : juce::String(), false); byBox.setText (store.madeBy(), false); layout(); nameBox.setVisible (true); byBox.setVisible (true); if (isShowing()) nameBox.grabKeyboardFocus(); repaint();
     }
     void closeForm()   // danach gehoeren die Tasten wieder der DAW
     {
@@ -286,35 +282,38 @@ public:
     juce::TextEditor nameBox, byBox;
 
     //==============================================================================
-    enum { none, del, shr, fol, sav, ok, no, back, next, item = 100 };
+    enum { none, del, fol, sav, ok, no, yes, keep, back, next, item = 100 };
     int at (juce::Point<float> p) const
     {
         if (form) return okBox().contains (p) ? ok : noBox().contains (p) ? no : none; if (! open) return none;
-        for (int k : { sav, fol, shr, del }) if ((k >= fol || own()) && button (k).expanded (2, 4).contains (p)) return k; if (! group) return none;
+        for (int k : { sav, fol, del }) if (button (k).expanded (3, 4).contains (p)) return k;
+        if (asking()) return yesBox().contains (p) ? yes : keepBox().contains (p) ? keep : none; if (! group) return none;
         if (pages() > 1) { if (pager (0).contains (p)) return back; if (pager (1).contains (p)) return next; }
         if (list.contains (p)) { const int c = (int) ((p.x - list.getX()) / (list.getWidth() / (float) columns)), r = (int) ((p.y - list.getY()) / row), i = page * perPage() + r * columns + c; if (c < columns && r < rows() && i < (int) store.entries().size()) return item + i; } return none;
     }
     void press (int k)
     {
+        if (k == del && ! own()) { say (store.current() >= 0 ? "SAVE YOUR CHANGES FIRST" : "PICK ONE OF YOUR OWN PRESETS FIRST"); return; }
+        if (k == yes && (! asking() || ! own() || store.name != ask)) k = keep; if (k != none && k != del) ask.clear();
         if (k == sav) openForm(); else if (k == ok) confirm(); else if (k == no) closeForm(); else if (k == back) page = (page + pages() - 1) % pages(); else if (k == next) page = (page + 1) % pages();
-        else if (k == del) { const auto n = store.name; if (store.remove()) { if (changed) changed(); page = juce::jlimit (0, pages() - 1, page); say (n + " IS GONE. UNDO BRINGS IT BACK"); } else say ("COULD NOT DELETE"); }
-        else if (k == shr) { const auto f = store.share(); if (f == juce::File()) say ("COULD NOT SHARE"); else { say (f.getFileNameWithoutExtension() + (f.getParentDirectory() == store.shareFolder ? ".moo IS IN YOUR MUSIC FOLDER" : ".moo IS READY TO SEND")); if (reveal) f.revealToUser(); } }
-        else if (k == fol) { const auto f = store.place(); if (f == juce::File()) say ("COULD NOT OPEN THE FOLDER"); else { say ("DROP .moo FILES IN HERE, THEY SHOW UP UNDER USER"); if (reveal) { if (f.isDirectory()) f.startAsProcess(); else f.revealToUser(); } } }
+        else if (k == del) ask = asking() ? juce::String() : store.name;   // erst fragen, DELETE noch einmal nimmt die Frage zurueck
+        else if (k == yes) { const auto n = store.name; if (store.remove()) { if (changed) changed(); page = juce::jlimit (0, pages() - 1, page); say (n + " IS GONE. UNDO BRINGS IT BACK"); } else say ("COULD NOT DELETE"); }
+        else if (k == fol) { const auto f = store.place(); if (f == juce::File()) say ("COULD NOT OPEN THE FOLDER"); else { say ("SEND .moo FILES TO FRIENDS, OR PUT THEIRS IN HERE"); if (reveal) { if (f.isDirectory()) f.startAsProcess(); else f.revealToUser(); } } }
         else if (k >= item) { if (store.loadEntry (k - item)) { if (changed) changed(); } else say ("THIS FILE IS BROKEN"); }
         repaint();
     }
     bool reveal = true;                                                       // die Tests schalten das Fenster ab
 
     //==============================================================================
-    bool hitTest (int x, int y) override { const juce::Point<float> p ((float) x, (float) y); return drop.on || form || (open && (at (p) != none || (group && list.contains (p)))); }
-    void mouseMove (const juce::MouseEvent& e) override { if (const int k = at (e.position); k != hot) { hot = k; setMouseCursor (k ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); repaint(); } }
+    bool hitTest (int x, int y) override { const juce::Point<float> p ((float) x, (float) y); return drop.on || form || (open && (at (p) != none || ((group || asking()) && list.contains (p)))); }
+    void mouseMove (const juce::MouseEvent& e) override { if (const int k = at (e.position); k != hot) { hot = k; setMouseCursor (k && (own() || k != del) ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); repaint(); } }
     void mouseExit (const juce::MouseEvent&) override { hot = none; repaint(); }
     void mouseDown (const juce::MouseEvent& e) override { press (at (e.position)); }
-    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& d) override { const auto now = juce::Time::getMillisecondCounter(); if (open && group && ! form && pages() > 1 && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; press (d.deltaY < 0 ? next : back); } }
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& d) override { const auto now = juce::Time::getMillisecondCounter(); if (open && group && ! form && ! asking() && pages() > 1 && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; press (d.deltaY < 0 ? next : back); } }
     bool keyPressed (const juce::KeyPress& k) override { if (! form) return false; if (k == juce::KeyPress::escapeKey) closeForm(); else if (k == juce::KeyPress::returnKey) confirm(); return true; }   // beim Tippen geht nichts an die DAW
     juce::String getTooltip() override
     {
-        const int k = at (getMouseXYRelative().toFloat()); return k == del ? "Throws your preset away. The sound stays, and UNDO brings the preset back." : k == shr ? "Makes a file you can send to a friend." : k == fol ? "Opens the folder with your presets. Files you put in there show up under USER." : k == sav ? "Keeps this sound under your own name." : k == back || k == next ? "More of your presets." : k >= item ? "Click a preset to load it." : juce::String();
+        const int k = at (getMouseXYRelative().toFloat()); return k == del ? (own() ? "Throws your preset away. It asks first." : "Only works on your own presets, right after SAVE or when you picked one under USER.") : k == yes ? "The sound stays, and UNDO brings the preset back." : k == fol ? "Opens the folder with your presets. Send them to friends, or put theirs in there." : k == sav ? "Keeps this sound under your own name." : k == back || k == next ? "More of your presets." : k >= item ? "Click a preset to load it." : juce::String();
     }
     void resized() override { layout(); }
     void paint (juce::Graphics& g) override
@@ -322,8 +321,14 @@ public:
         const auto all = getLocalBounds().toFloat().reduced (3);
         if (open)
         {
-            for (int k : { del, shr, fol, sav }) if (k >= fol || own()) key (g, button (k), k == del ? "DELETE" : k == shr ? "SHARE" : k == fol ? "FOLDER" : "SAVE", hot == k, k == sav && (isDirty && isDirty()), k == del);
-            if (group && ! form) paintList (g); if (form) paintForm (g);
+            for (int k : { sav, fol, del })
+            {
+                const bool off = k == del && ! own(); const auto r = button (k); if (off) g.beginTransparencyLayer (0.38f);   // geht nur mit eigenen Presets, der Platz bleibt aber
+                key (g, r, k == del ? "DELETE" : k == fol ? "FOLDER" : "SAVE", hot == k && ! off, k == sav && (isDirty && isDirty()), k == del, 21, k == fol ? -10.0f : 0.0f);
+                if (k == fol) { const float x = r.getRight() - 24, y = r.getCentreY() - 6; g.setColour (mint); juce::Path a; a.startNewSubPath (x, y + 12); a.lineTo (x + 12, y); a.startNewSubPath (x + 3, y); a.lineTo (x + 12, y); a.lineTo (x + 12, y + 9); g.strokePath (a, juce::PathStrokeType (2.4f, juce::PathStrokeType::mitered, juce::PathStrokeType::square)); }
+                if (off) g.endTransparencyLayer();
+            }
+            if (form || asking()) { g.setColour (dark); g.fillRect (list); } if (form) paintForm (g); else if (asking()) paintAsk (g); else if (group) paintList (g);
         }
         if (drop.on)
         {
@@ -351,16 +356,17 @@ private:
 
     static constexpr float row = 24; int rows() const { return juce::jmax (1, (int) (list.getHeight() / row)); } int perPage() const { return rows() * columns; } int pages() const { return juce::jmax (1, ((int) store.entries().size() + perPage() - 1) / perPage()); }
     bool own() const { return store.current() >= 0 && ! (isDirty && isDirty()); }
-    juce::Rectangle<float> button (int k) const { const float w = k == del || k == fol ? 78.0f : k == shr ? 70.0f : 62.0f, x = k == sav ? barRight : k == fol ? barRight - 70 : k == shr ? barRight - 156 : barRight - 234; return { x - w, barY, w, barH }; }   // feste Plaetze
-    juce::Rectangle<float> pager (int k) const { return { barRight - (k ? 354.0f : 458.0f), barY, 26, barH }; }
+    juce::Rectangle<float> button (int k) const { const float w = k == sav ? 62.0f : k == fol ? 100.0f : 78.0f, x = k == del ? barRight : k == fol ? barRight - 86 : barRight - 194; return { x - w, barY, w, barH }; }   // feste Plaetze
+    juce::Rectangle<float> pager (int k) const { return { barRight - (k ? 294.0f : 398.0f), barY, 26, barH }; }
+    juce::Rectangle<float> yesBox() const { const float a = widthOf ("DELETE", 26) + 34, b = widthOf ("KEEP IT", 26) + 34; return { list.getCentreX() - (a + b + 14) * 0.5f, list.getCentreY() + 14, a, 40 }; } juce::Rectangle<float> keepBox() const { return yesBox().withX (yesBox().getRight() + 14).withWidth (widthOf ("KEEP IT", 26) + 34); }
     juce::Rectangle<float> nameArea() const { return { list.getCentreX() - 180, list.getCentreY() - 86, 430, 40 }; }
     juce::Rectangle<float> okBox() const { return nameArea().translated (0, 104).withWidth (widthOf ("REPLACE", 26) + 34); } juce::Rectangle<float> noBox() const { return okBox().withX (okBox().getRight() + 14).withWidth (widthOf ("CANCEL", 26) + 34); }
     void layout() { nameBox.setBounds (nameArea().toNearestInt()); byBox.setBounds (nameArea().translated (0, 52).toNearestInt()); }
     static juce::String trouble (const UserPresets::Opened& o) { return o.check == UserPresets::Check::otherPlugin ? "THIS ONE IS FOR " + o.plugin : o.check == UserPresets::Check::tooBig ? "THIS FILE IS TOO BIG" : o.check == UserPresets::Check::tooNew ? "THIS ONE NEEDS A NEWER VERSION" : o.check == UserPresets::Check::noAccess ? "COULD NOT KEEP IT. NO FOLDER LETS ME WRITE" : "THIS FILE IS BROKEN"; }
 
-    void key (juce::Graphics& g, juce::Rectangle<float> r, const juce::String& t, bool over, bool bright, bool red, float px = 21) const
+    void key (juce::Graphics& g, juce::Rectangle<float> r, const juce::String& t, bool over, bool bright, bool red, float px = 21, float dx = 0) const
     {
-        g.setColour (bright ? (over ? juce::Colours::white : mint) : over ? purple : plum); g.fillRect (r); g.setColour (bright ? mint : violet); g.drawRect (r, 1.0f); text (g, t, r.getCentreX(), r.getCentreY() + px * 0.29f, bright ? dark : red ? rose : mint, px, 1);
+        g.setColour (bright ? (over ? juce::Colours::white : mint) : over ? purple : plum); g.fillRect (r); g.setColour (bright ? mint : violet); g.drawRect (r, 1.0f); text (g, t, r.getCentreX() + dx, r.getCentreY() + px * 0.29f, bright ? dark : red ? rose : mint, px, 1);
     }
     void paintList (juce::Graphics& g) const
     {
@@ -378,12 +384,17 @@ private:
         const auto a = nameArea(); text (g, "NAME", a.getX() - 16, a.getBottom() - 11, rose, 26, 2); text (g, "MADE BY", a.getX() - 16, a.getBottom() + 41, rose, 26, 2);
         key (g, okBox(), store.find (UserPresets::cleanName (nameBox.getText())) >= 0 ? "REPLACE" : "SAVE", hot == ok, true, false, 26); key (g, noBox(), "CANCEL", hot == no, false, false, 26);
     }
+    void paintAsk (juce::Graphics& g) const
+    {
+        text (g, "REALLY DELETE THIS ONE?", list.getCentreX(), list.getCentreY() - 58, rose, 30, 1); text (g, ask, list.getCentreX(), list.getCentreY() - 16, yellow, 36, 1);
+        key (g, yesBox(), "DELETE", hot == yes, false, true, 26); key (g, keepBox(), "KEEP IT", hot == keep, true, false, 26); lines (g, list);
+    }
     void textEditorTextChanged (juce::TextEditor&) override { repaint(); }
     void textEditorReturnKeyPressed (juce::TextEditor&) override { confirm(); }
     void textEditorEscapeKeyPressed (juce::TextEditor&) override { closeForm(); }
     void timerCallback() override { if (juce::Time::getMillisecondCounter() >= noteUntil) { stopTimer(); repaint(); } }
 
-    UserPresets& store; juce::Typeface::Ptr face; bool open = false, group = false, form = false; int hot = none, page = 0; juce::uint32 noteUntil = 0, wheelAt = 0, readAt = 0; juce::String note;
+    UserPresets& store; juce::Typeface::Ptr face; bool open = false, group = false, form = false; int hot = none, page = 0; juce::uint32 noteUntil = 0, wheelAt = 0, readAt = 0; juce::String note, ask;
     struct { bool on = false, bad = false; juce::String name, by; } drop;
 };
 

@@ -86,7 +86,7 @@ struct Screen : Component, TooltipClient
     void paintBrowser (Graphics& g)
     {
         text (g, base.presetName + (base.dirty ? " *" : ""), 14, 28, yellow, 24); const int listed = base.user.active ? -1 : base.findPreset (base.presetName), size = base.bankSize (bank), first = base.bankStart (bank); if (listed >= 0) text (g, String (listed + 1) + "/" + String (base.numPresets()), 360, 28, rose, 20); text (g, "CLOSE", 1182, 28, mint, 22, 2);
-        if (bank >= 0 && pages() > 1) { text (g, "<", 700, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 772, 28, pale, 20, 1); text (g, ">", 834, 28, mint, 24); }
+        if (bank >= 0 && pages() > 1) { text (g, "<", 716, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 784, 28, pale, 20, 1); text (g, ">", 842, 28, mint, 24); }
         if (base.user.active && base.user.by.isNotEmpty()) text (g, "BY " + base.user.by, 28 + widthOf (pixel (24), base.presetName + (base.dirty ? " *" : "")), 28, pale, 20); const float bh = groupH(); auto group = [&] (int b, const String& n, Colour c) { const float y = 38 + (float) (b + 1) * bh; if (b == bank) { g.setColour (purple); g.fillRect (10.0f, y, listX - 20, bh - 1); } text (g, n, 16, y + bh * 0.5f + 5.5f, b == bank ? Colours::white : c, jmin (19.0f, bh)); }; group (-1, "USER", yellow);
         for (int i = 0; i < base.numBanks(); ++i) group (i, base.bankName (i), rose);
         const float w = 1066.0f / cols;

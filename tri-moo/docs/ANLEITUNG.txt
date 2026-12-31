@@ -1,8 +1,8 @@
-COPYCOW TRI-MOO 2.4.2
+COPYCOW TRI-MOO 2.4.3
 Three is a herd
 
 INSTALLIEREN
-"CC TRI-MOO 2.4.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC TRI-MOO 2.4.3 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, TRI-MOO steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -60,10 +60,10 @@ oder ein Wurf mit RANDOM ist ein Schritt. Mit dem Schliessen des Projekts faengt
 
 EIGENE PRESETS
 Name anklicken, dann SAVE: Name eintippen, fertig. Es liegt unter USER ganz oben.
-SHARE legt eine .moo-Datei in den Musikordner, COPYCOW Presets. Die kannst du verschicken.
 Eine .moo bekommen: aufs Plugin ziehen. Sie spielt sofort und liegt unter USER.
-FOLDER oeffnet den Ordner mit deinen Presets. Was du dort hineinlegst, taucht unter USER auf.
-DELETE wirft ein eigenes Preset weg, UNDO holt es zurueck.
+FOLDER oeffnet den Ordner mit deinen Presets, das gewaehlte ist markiert. Jedes ist eine .moo-Datei, die kannst du verschicken.
+Was du dort hineinlegst, taucht unter USER auf.
+DELETE wirft ein eigenes Preset weg, fragt aber vorher. UNDO holt es zurueck.
 
 MIDI-KEYBOARD
 Pitchbend: zwei Halbtoene hoch und runter. Modwheel: Vibrato und mehr TIMBRE.

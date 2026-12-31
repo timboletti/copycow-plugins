@@ -192,7 +192,7 @@ tri-moo ist erledigt (2.3.4, jetzt hoechstens -3,2 in SPLIT). hay-hat ist erledi
 
 Offen: nose-ring, moochla, rump-shot
 
-## Eigene Presets speichern und teilen: SAVE, SHARE, USER
+## Eigene Presets speichern und teilen: SAVE, FOLDER, USER
 
 **Von Tim am 31.12.2026 freigegeben. Gilt auch fuer jedes neue Plugin mit Presets.** Freunde sollen Presets bauen und weitergeben koennen.
 Mockup, bedienbar, Artifact "Copycow Presets teilen Mockup": https://claude.ai/artifact/E3DdffeMLbmh2Y55v86ZaV
@@ -209,15 +209,15 @@ So einbauen, die acht Schritte stehen genauer oben in der Datei:
 3. Editor: zusaetzlich von `copycow::PresetDrop` erben, `UserPresetsUi` genau ueber das Display legen, `dropTo` setzen, dann `list`, `barRight`, `isDirty`, `openUser`,
    `changed` einstellen. Vorlage: `CowEditor::setScreen` in `tri-moo/Source/CowUi.cpp`.
 4. Preset-Liste: Gruppe USER ganz oben, `userUi->show (offen, USER gewaehlt)` bei jedem Klick und im Timer. Die Namen unter USER, Formular, DROP IT und Meldungen zeichnet
-   der Baustein. Rechts oben DELETE, SHARE, FOLDER, SAVE (FOLDER seit Fassung 3, Tims Wunsch vom 31.12.2026). Steht dort schon PAGE, nach links ruecken. Vorlage: `paintBrowser` und `mouseDown` in `tri-moo/Source/CowUi.h`.
+   der Baustein. Rechts oben SAVE, FOLDER mit Pfeil, DELETE (ab Fassung 4, Tims Wunsch vom 31.12.2026). SHARE gibt es nicht mehr, FOLDER zeigt dieselbe Datei. DELETE fragt vorher. Steht dort schon PAGE, nach links ruecken. Vorlage: `paintBrowser` und `mouseDown` in `tri-moo/Source/CowUi.h`.
 5. Was von Fremden im `<X>` kommt, selbst pruefen: Laenge, Bereich, NaN. Die Parameter prueft der Baustein.
 6. Tests: Block "Eigene Presets" in `tri-moo/Tests/Tests.cpp` uebernehmen. `folder`, `shareFolder` und `nameFile` immer in einen Wegwerf-Ordner umbiegen, `reveal = false`.
 
-SHARE legt die Datei in den Musikordner unter `COPYCOW Presets`, die Bibliothek ist auf dem Mac versteckt. DELETE laesst den Klang stehen.
+FOLDER oeffnet den Ordner direkt, denn die Bibliothek ist auf dem Mac versteckt. DELETE laesst den Klang stehen.
 
-- **Preset-Liste:** Gruppe USER ganz oben. Rechts oben fest an ihrer Stelle, von links: DELETE, SHARE, SAVE, mit Abstand CLOSE. DELETE und SHARE nur bei einem eigenen Preset.
+- **Preset-Liste:** Gruppe USER ganz oben. Rechts oben fest an ihrer Stelle, von links: SAVE, FOLDER mit Pfeil, DELETE, mit Abstand CLOSE. DELETE ist blass, solange kein eigenes Preset gewaehlt ist. DELETE fragt erst, ob wirklich.
 - **SAVE** fragt NAME und MADE BY. MADE BY bleibt fuer alle COPYCOW-Plugins gemerkt. Gibt es den Namen schon, heisst der Knopf REPLACE. In der Liste steht hinter dem Namen, von wem es ist.
-- **SHARE** legt `NAME.moo` ab und zeigt die Datei im Finder oder Explorer.
+- **FOLDER** oeffnet den Preset-Ordner im Finder oder Explorer, das gewaehlte eigene Preset ist markiert. Von dort verschicken oder fremde hineinlegen.
 - **Bekommen:** Datei aufs Plugin ziehen. Im Display steht DROP IT mit Name und Urheber, sie spielt sofort und liegt unter USER. Mehrere auf einmal gehen auch.
   Gibt es den Namen schon mit anderem Inhalt, bekommt der neue eine Zahl, nichts wird ueberschrieben.
 - **Falsches Plugin:** nichts laden, im Display steht zum Beispiel THIS ONE IS FOR MOOCHLA.
@@ -235,7 +235,7 @@ Darin je Regler `<P id="..." v="..."/>` mit der Parameter-ID und dem echten Wert
 
 Test: speichern, teilen, in einem zweiten Exemplar laden, Regler gleich. Dazu eine kaputte, eine zu grosse und eine fremde Datei.
 
-electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork und nose-ring haben schon ein eigenes SAVE: vorhandene Presets behalten, SHARE,
+electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork und nose-ring haben schon ein eigenes SAVE: vorhandene Presets behalten, FOLDER,
 `.moo` und das Hineinziehen ergaenzen. nose-ring ist ohne JUCE gebaut und kann nur das Dateiformat uebernehmen, nicht den Baustein.
 
 Offen: nose-ring, moochla, rump-shot, hay-hat, cowa-bongo, buck-it, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire

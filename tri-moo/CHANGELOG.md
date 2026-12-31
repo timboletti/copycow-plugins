@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.3 (2026-12-31)
+
+### Changed
+- Three preset buttons that stay in place: SAVE, FOLDER, DELETE. SHARE is gone, because FOLDER shows you the same .moo file, ready to send
+- DELETE is dimmed until you pick one of your own presets
+- DELETE asks before it throws a preset away
+
 ## 2.4.2 (2026-12-31)
 
 ### New
