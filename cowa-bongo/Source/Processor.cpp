@@ -212,6 +212,10 @@ void CowaProcessor::applyKit (const std::array<int, kCans>& names) { for (int c 
 void CowaProcessor::rollSound (int c)
 {
     const float loud = side (c, Loud, 0); float was[2]; for (int s = 0; s < 2; ++s) was[s] = side (c, Milk, (float) s) * kReach + (side (c, Tune, (float) s) - .5f) * 24;
+    if (scale() != kFree) for (float& x : was)   // steht der Ton genau auf der Kante zwischen zwei Stufen, ein Hauch zur Seite: sonst kippt er beim Umrechnen
+    {
+        auto at = [&] (float semi) { return semitones (semi / kReach, .5f, scale()); }; const float want = at (x); for (float by : { 0.0f, .01f, -.01f }) if (approximatelyEqual (at (x + by - .004f), want) && approximatelyEqual (at (x + by + .004f), want)) { x += by; break; }
+    }
     const bool any = random.nextFloat() < wild * .45f; const int n = any ? drumOf (kPerc[random.nextInt (kPercs)]) : drumOf (kVibe[vibe].drum[c][random.nextInt (2)]); loadDrum (c, n, random.nextInt (4)); setParam (soundId (false, c, Loud), loud); if (random.nextFloat() < wild * .35f) setParam ("d" + String (c + 1) + "fill", (float) random.nextInt (kFills));
     const float by = .04f + .24f * wild; for (int s = 0; s < 2; ++s) { for (int k : { (int) Hard, (int) Bend, (int) Decay }) { const String id = soundId (s == 1, c, k); setParam (id, jlimit (0.0f, 1.0f, value (id) + in (-by, by))); } const float milk = jlimit (0.0f, 1.0f, (was[s] - (side (c, Tune, (float) s) - .5f) * 24) / kReach); setParam (soundId (s == 1, c, Milk), milk); setParam (soundId (s == 1, c, Tune), jlimit (0.0f, 1.0f, .5f + (was[s] - milk * kReach) / 24)); }
 }

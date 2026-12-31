@@ -105,6 +105,8 @@ int main (int argc, char** argv)
     }
     {   // RANDOM: jeder Knopf aendert nur seinen Teil. MUTE und die Lautstaerken bleiben, auch beim Presetwechsel
         struct State { std::array<cowa::Beat, 4> beats; std::array<int, 5> notes; std::array<String, 5> drums; std::array<float, 50> sound; }; auto now = [&] { State s; for (int k = 0; k < 4; ++k) s.beats[(size_t) k] = p.beat (k); for (int c = 0; c < 5; ++c) { s.notes[(size_t) c] = p.note (c); s.drums[(size_t) c] = p.drumName (c); for (int k = 0; k < 5; ++k) for (int w = 0; w < 2; ++w) s.sound[(size_t) (c * 10 + k * 2 + w)] = p.side (c, k, (float) w); } return s; };
+        int kipp = 0; p.random.setSeed (11);   // derselbe Zufall auf jedem Rechner
+        for (int w = 0; w < 2; ++w) for (int t = 0; t < 20; ++t) for (int m = 0; m < 101; ++m) { P ("scale", (float) (t % 5)); P ("sour", (float) w); P (CP::soundId (w == 1, 2, Tune), (float) t * .05f); P (CP::soundId (w == 1, 2, Milk), (float) m * .01f); const int n = p.note (2); p.randomise (CP::Sounds, 2); kipp += p.note (2) != n; } P ("sour", 0); CHECK (kipp == 0, "SOUND haelt die Note, auch genau zwischen zwei Stufen (" << kipp << ")");
         int wrong = 0, dull = 0, hidden = 0, same = 0, touched = 0; Random r (3); P ("mute2", 1); P ("mute5", 1); for (int c = 0; c < 5; ++c) P ("lvl" + String (c + 1), .3f + .1f * (float) c); P ("vol", .6f);
         for (int i = 0; i < 400; ++i)
         {
