@@ -8,7 +8,7 @@ window.COPYCOW_SPENDE = 'https://ko-fi.com/timboletti';   // Ko-fi-Link, leer = 
 window.COPYCOW_DOWNLOADS = {
   'electric-cowbell': { version: '2.6.0', datei: 'https://drive.google.com/uc?export=download&id=13i0m3ZpNFGloKoBd0Nhm8jU30K_wwQpK' },
   'buck-it': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1npBH9KHquf56gNmB5Gqn8m-6ChaDMwxG', win: '1.4.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.BUCK-IT.1.4.0.Windows.Installer.exe', winbeta: 1 },
-  'nose-ring': { version: '1.15.0', datei: 'https://drive.google.com/uc?export=download&id=1GAim0q6OMUTBJ9CXJWUkofqdfprinto9' },
+  'nose-ring': { version: '1.16.0', datei: 'https://drive.google.com/uc?export=download&id=1GAim0q6OMUTBJ9CXJWUkofqdfprinto9' },
   'tri-moo': { version: '2.3.0', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO' },
   'milky-way': { version: '1.7.0', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT', win: '1.7.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.MILKY-WAY.1.7.0.Windows.Installer.exe', winbeta: 1 },
   'moochla': { version: '1.4.1', datei: 'https://drive.google.com/uc?export=download&id=1Zhymyng9qoK9iXzDpxzd9p5D9Q7vvNeZ' },
