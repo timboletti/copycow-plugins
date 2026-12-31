@@ -173,7 +173,7 @@ Anschlag 100 und LEVEL oder MASTER auf Standard. Das sind Richtwerte, 1 dB daneb
   misst sich ein Wurf nach dem Wuerfeln kurz selbst, unhoerbar, und wird nur wenn noetig leiser. Vorlagen: `level` in `buck-it/Source/Processor.cpp`,
   `even` in `rump-shot/Source/Processor.cpp`. LEVEL und MASTER stellt RANDOM nicht um. Gemessen mit je 80 Wuerfen:
   - reicht mit dem Faktor aus der Tabelle: buck-it, rump-shot, hay-hat, cowa-bongo, moochla. Schon gut: electric-cowbell, lactic-acid
-  - braucht die Selbstmessung: milky-way (18 von 80 Akkorden ueber -3 dB), tri-moo (5 von 80, einer an 0 dB)
+  - braucht die Selbstmessung: milky-way (18 von 80 Akkorden ueber -3 dB), tri-moo (5 von 80, einer an 0 dB). Bei tri-moo sind die Presets mit 2.3.3 erledigt, offen ist nur noch RANDOM
   - nose-ring: noch nicht gemessen, bitte mit pruefen. RANDOM setzt dort den Ausgleich `trim` auf 0
 - Keine Klangtests noetig, nur einmal nachmessen, Presets und etwa 80 Wuerfe. Messprogramm: `werkzeug/pegel/mess.h`.
 
@@ -192,7 +192,7 @@ Gemessen am 31.12.2026 (Linux, alle Presets), das ist je Plugin zu tun:
 
 tri-moo ist erledigt (2.3.3, jetzt hoechstens -3,2 in SPLIT). lactic-acid passt schon (Line -5,9, lautestes -2,8).
 
-Offen: nose-ring, moochla, rump-shot, hay-hat, buck-it, cowa-bongo, milky-way, electric-cowbell
+Offen: nose-ring, moochla, rump-shot, hay-hat, buck-it, cowa-bongo, milky-way, electric-cowbell, tri-moo
 
 ## Eigene Presets speichern und teilen: SAVE, SHARE, USER
 
