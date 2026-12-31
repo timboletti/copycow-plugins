@@ -244,7 +244,7 @@ Offen: nose-ring, moochla, hay-hat, electric-cowbell, milky-way, lactic-acid, du
 
 ## Lampen und Leuchttaster sauber
 
-Beim Umfaerben sind Taster und Laempchen flach und fleckig geworden, Tim mag das nicht (31.12.2026). `werkzeug/umfaerben.py` zeichnet sie jetzt neu.
+Beim Umfaerben sind Taster und Laempchen flach und fleckig geworden, Tim mag das nicht (31.12.2026). `werkzeug/umfaerben.py` macht sie jetzt richtig, mit der echten Spiegelung aus dem alten Bild.
 Beim naechsten Update die Bilder mit demselben Befehl noch einmal erzeugen (steht in der README des Plugins) und jeden Taster gross ansehen, an und aus.
 Der Lichtschein im Code darf den Chromring nicht einfaerben. Regel und Vorlage: README, "Neuer Look".
 - hay-hat: GO und RANDOM haben ausgeschaltet braune Stufen

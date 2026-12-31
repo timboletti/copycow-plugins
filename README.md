@@ -49,7 +49,8 @@ Tims eigene Handschrift-Font darf mit hinein.
 Rendern dauert zu lange. Soll ein Plugin anders aussehen, zuerst die vorhandenen Bilder umfaerben: `werkzeug/umfaerben.py`, dauert Sekunden.
 Fehlt eine Flaeche, eine passende Metallplatte aus einem anderen Plugin nehmen und notfalls etwas stauchen oder minimal strecken.
 **Achtung, Lampen und Leuchttaster nie nur umfaerben** (Tim bei TRI-MOO, 31.12.2026: "sehen mist aus"). Dabei gehen Woelbung und Glanz verloren,
-ausgeschaltet wird die Farbe braun, und an den Raendern bleiben Flecken. `umfaerben.py` zeichnet sie deshalb seit dem 31.12.2026 selbst neu, an und aus.
+ausgeschaltet wird die Farbe braun, und an den Raendern bleiben Flecken. `umfaerben.py` trennt deshalb Farbe und Glanz: Es nimmt die echte Kappe aus dem alten roten Bild
+und tauscht nur die Farbe, Spiegelung und Schatten bleiben. Frei gezeichnete Kappen (blasse Scheiben mit Lichtpunkt) fand Tim auch seltsam, das nicht noch einmal versuchen.
 Der Lichtschein darf den Chromring nicht einfaerben, er faengt erst ausserhalb davon an: `CowEditor::light` in `tri-moo/Source/CowUi.cpp`, ab TRI-MOO 2.5.0.
 Vor dem Mockup jeden Taster einmal gross ansehen, an und aus: satte Farbe, sauberer Ring, keine Flecken.
 Neu gerendert wird nur, wenn beides nicht geht, und dann vorher sagen, dass es dauert. Erst das Mockup zeigen, dann das Plugin aendern.
