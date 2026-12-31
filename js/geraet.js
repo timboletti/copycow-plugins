@@ -412,6 +412,7 @@
       neu: function () { P[2] = [3, 6, 7, 10, 11, 14, 15].filter(function () { return Math.random() < .45; }); P[0] = wahl([[4, 12], [4, 12, 15], [4, 11, 12], [12]]); P[1] = wahl([[4, 12], [4, 7, 12], [4, 9, 12]]); [0, 1, 2].forEach(function (i) { g.setz(i, rnd(.35, 1)); }); g.setz(3, Math.random()); },
       werte: function () { return [['CLAP', pz(g.ev(0))], ['SNARE', pz(g.ev(1))], ['RIM', pz(g.ev(2))], ['ROOM', pz(g.ev(3))]]; }, an: function () {}, aus: function () {},
       schritt: function (n, t) { var i = mod(n, 16); if (t !== null) { if (n % 4 === 0) A.kick(t, .7, g.z); if (n % 4 === 2) A.rausch(t, .07, .04, 'highpass', 8500, g.z); } if (!g.seq) P.forEach(function (q, k) { if (q.indexOf(i) >= 0) spiel(k, t, g.z); }); },
+      sparsam: function () { P = [[12], [12], []]; },
       schlag: function (t, l) { if (l === 1) { spiel(0, t, g.z); spiel(1, t, g.z); } else if (l === 3) spiel(2, t, g.z); else return false; return true; }, note: function (t, m) { spiel(mod(m, 3), t, g.z); },
       bild: function (x, p, W, H) {
         N.forEach(function (w, k) {
@@ -435,6 +436,7 @@
     return {
       neu: function () { var d = rnd(.4, .9); c = c.map(function (_, i) { return Math.random() < (i % 2 ? d * .8 : d) ? 1 : 0; }); o = o.map(function (_, i) { return i % 4 === 2 ? (Math.random() < .75 ? 1 : 0) : Math.random() < .08 ? 1 : 0; }); [0, 1, 2, 3].forEach(function (i) { g.setz(i, Math.random()); }); },
       werte: function () { return [['OPEN', Math.round(80 + g.ev(0) * 700) + ' ms'], ['CLOSED', Math.round(15 + g.ev(1) * 120) + ' ms'], ['COLOR', g.ev(2) < .5 ? 'METAL' : 'NOISE'], ['SWING', Math.round(50 + g.ev(3) * 25) + '%']]; }, an: function () { auf = null; }, aus: function () {},
+      sparsam: function () { o = o.map(function (_, i) { return i % 4 === 2 ? 1 : 0; }); c = c.map(function (_, i) { return i % 4 === 0 || i === 7 || i === 15 ? 1 : 0; }); },
       schlag: function (t, l, v) { if (l !== 2 && l !== 4) return false; hut(t, l === 4, v * .7); return true; }, note: function (t, m, d, v) { hut(t, d > .3 || mod(m, 12) > 8, v * .6); },
       schritt: function (n, t) { an = mod(n, 16); var u = t === null ? null : t + (an % 2 ? g.ev(3) * .5 * g.sek : 0) + (g.tog ? Math.random() * .03 : 0), v = (an % 4 === 2 ? .8 : an % 2 ? .4 : .6) * (g.tog ? rnd(.5, 1.1) : 1); if (g.seq) ; else if (o[an]) hut(u, true, v); else if (c[an]) hut(u, false, v); if (t !== null) { if (n % 4 === 0) A.kick(t, .7, g.z); if (n % 8 === 4) A.rausch(t, .22, .12, 'bandpass', 1900, g.z, .6); } },
       bild: function (x, p, W, H) {
@@ -484,6 +486,7 @@
         s.v.gain.setTargetAtTime(a ? .8 : .5, t, .002); if (!sl[an]) s.v.gain.setTargetAtTime(0, t + g.sek * .55, .012);
       },
       bild: function (x, p, W, H) { var br = W / 16, i; function Y(q) { return 196 - q * 15; } for (i = 0; i < 16; i++) { if (i === an) { x.fillStyle = 'rgba(122,92,255,.28)'; x.fillRect(i * br, 40, br, H); } var q = no[i], r = no[(i + 1) % 16], f = ak[i] ? F.pink : F.gelb; if (q < 0) continue; if (sl[i] && r >= 0 && i < 15) { x.strokeStyle = f; x.globalAlpha = .7; x.lineWidth = 11; x.lineCap = 'round'; x.beginPath(); x.moveTo((i + .5) * br, Y(q)); x.bezierCurveTo((i + 1) * br, Y(q), (i + 1) * br, Y(r), (i + 1.5) * br, Y(r)); x.stroke(); x.globalAlpha = 1; x.lineCap = 'butt'; } var gr = i === an ? 13 + 7 * Math.exp(-seit(sp) * 8) : 10; x.fillStyle = i === an ? '#ffffff' : f; x.beginPath(); x.arc((i + .5) * br, Y(q), gr, 0, TAU); x.fill(); } },
+      sparsam: function () { no = [0, -1, -1, 0, -1, -1, 5, -1, 0, -1, -1, 2, -1, -1, 7, -1]; ak = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]; sl = no.map(function () { return 0; }); },
       note: function (t, m, d, v) { var s = this, lo = band(g.ev(0), 90, 3200), ho = Math.min(9500, lo * Math.pow(2, g.ev(2) * 3.6)); if (!s.o) return; sp = Date.now(); s.o.frequency.setValueAtTime(hz(m > 50 ? m - 12 : m), t); [s.f, s.f2].forEach(function (f, i) { f.Q.setTargetAtTime(i ? 1 + g.ev(1) * 3 : 1 + g.ev(1) * 21, t, .01); f.frequency.setValueAtTime(ho, t); f.frequency.setTargetAtTime(lo, t + .003, (.03 + g.ev(3) * .3) / 2.4); }); s.v.gain.setTargetAtTime(.65 * v, t, .002); s.v.gain.setTargetAtTime(0, t + Math.max(.04, d), .012); },
       pegel: function () { return g.seq ? Math.exp(-seit(sp) * 5) : no[an] < 0 ? 0 : Math.exp(-seit(sp) * 5) * (ak[an] ? 1 : .65); },
       tipp: function (u, v, erst) { var i = idx(u, 16), q = Math.round((196 - v * 220) / 15); q = Math.max(0, Math.min(9, q)); if (erst && no[i] === q) { if (!ak[i]) ak[i] = 1; else { ak[i] = 0; no[i] = -1; } } else no[i] = q; }
@@ -538,6 +541,7 @@
       },
       bild: function (x, p, W, H) { var s = [], i, le = Math.exp(-seit(sp) / de() * 2), T = Date.now() / 1000; for (i = 0; i <= 560; i += 2) { var u = i / 560 * 3 - T * .3; s.push([16 + i, 126 - falt(Math.sin(TAU * u) * (.35 + le * .65)) * 62]); } linie(x, s, F.gelb, 2.6); var cx = 730, cy = 126, P = ri.map(function (q, k) { var w = k / 8 * TAU - 1.57, r = 26 + q * 6; return [cx + Math.cos(w) * r * 1.35, cy + Math.sin(w) * r]; }); x.strokeStyle = F.grid; x.lineWidth = 1.5; [40, 78].forEach(function (r) { x.beginPath(); x.ellipse(cx, cy, r * 1.35, r, 0, 0, TAU); x.stroke(); }); linie(x, P.concat([P[0]]), null, 2); P.forEach(function (q, k) { x.fillStyle = k === an ? F.pink : F.mint; x.beginPath(); x.arc(q[0], q[1], k === an ? 8 + le * 6 : 5, 0, TAU); x.fill(); }); if (g.tog) { x.strokeStyle = '#ff9a3d'; x.lineWidth = 5; x.beginPath(); x.moveTo(P[an][0], P[an][1]); x.quadraticCurveTo(600, 230, 470, 126); x.stroke(); } },
       pegel: function () { return Math.exp(-seit(sp) / de() * 2); },
+      sparsam: function () { ri = [0, 0, 5, 2, 0, 3, 0, 4]; },
       tipp: function (u, v) { var a = (u * 880 - 730) / 1.35, b = v * 220 - 126, r = Math.hypot(a, b); if (r > 95) return; ri[mod(Math.round((Math.atan2(b, a) + 1.57) / TAU * 8), 8)] = Math.max(0, Math.min(8, Math.round((r - 26) / 6))); }
     };
   };
