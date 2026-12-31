@@ -233,7 +233,15 @@ String TriProcessor::bankName (int b) const { return b < 7 ? banks[b].name : "MO
 int TriProcessor::numPresets() const { return 1 + numElementsInArray (kept) + numElementsInArray (trips); }
 int TriProcessor::bankOf (int i) const { if (i < 1) return 0; --i; return i < numElementsInArray (kept) ? kept[i] / perBank : i < numPresets() - 1 ? 7 : numBanks(); }
 String TriProcessor::presetTitle (int n) const { if (n < 1) return startName; --n; if (n >= numElementsInArray (kept)) return trips[n - numElementsInArray (kept)].name; const int i = kept[n]; return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].h[i % 6].name; }
+// Diese Presets waren zu laut (Tim, 31.12.2026): hoechstens -3 dB Spitze bei MASTER 0 dB, gemessen ueber STACK, SPLIT und PASS mit Akkorden. Alle drei Kuehe gleich viel leiser, in dB
+struct Cut { const char* name; float db, drive; };   // drive: ein Hauch mehr dazu, wo kurze Anschlaege die Spitzen machen. Das kappt sie, sonst muesste der Koerper viel leiser werden
+const Cut cuts[] = { { "TIPSY AURORA", 5.8f, 0 }, { "SHINY BAREFOOT", 3.7f, .04f }, { "DARK THREE IDIOTS", 6.4f, 0 }, { "SHINY PROCESSION", 4.5f, .07f }, { "PLAIN CAMPFIRE", 5.4f, .07f }, { "LOST CALF", 3.3f, 0 },
+    { "SLEEPY LULLABY", 3.8f, 0 }, { "SLEEPY GRANDMA", 1.6f, 0 }, { "HAY FEVER", 6.6f, 0 }, { "HUNGRY SUNDAY", 2.0f, 0 }, { "SHINY MOONSHINE", 3.7f, 0 } };
 void TriProcessor::applyPreset (int n)
+{
+    applyParts (n); const auto title = presetTitle (n); for (const auto& q : cuts) if (title == q.name) { if (q.drive > 0) setParam ("drive", value ("drive") + q.drive); for (int c = 0; c < 3; ++c) setParam (cid (c, "Level"), value (cid (c, "Level")) * std::pow (10.0f, -q.db / 40)); }   // LEVEL wirkt im Quadrat
+}
+void TriProcessor::applyParts (int n)
 {
     if (n < 1)
     {

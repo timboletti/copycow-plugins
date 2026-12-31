@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.3 (2026-12-31)
+
+### Changed
+- Eleven presets were too loud and are turned down, so their peaks stay below -3 dB: TIPSY AURORA, SHINY BAREFOOT, DARK THREE IDIOTS, SHINY PROCESSION, PLAIN CAMPFIRE, LOST CALF, SLEEPY LULLABY, SLEEPY GRANDMA, HAY FEVER, HUNGRY SUNDAY and SHINY MOONSHINE. Songs you already have keep their levels
+
 ## 2.3.2 (2026-12-31)
 
 ### New

@@ -15,7 +15,7 @@ public:
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     trimoo::Settings settings() const;
 
-    int numBanks() const override { return 8; } int numPresets() const override; int bankOf (int) const override; void applyRecipe (int);
+    int numBanks() const override { return 8; } int numPresets() const override; int bankOf (int) const override; void applyRecipe (int); void applyParts (int);
     juce::String bankName (int) const override;
     juce::String presetTitle (int) const override;
     void applyPreset (int) override;
