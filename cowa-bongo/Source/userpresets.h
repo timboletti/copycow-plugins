@@ -1,7 +1,8 @@
-/*  COPYCOW Eigene Presets speichern und teilen, Fassung 4 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Eigene Presets speichern und teilen, Fassung 7 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     SAVE legt eine .moo-Datei in den Preset-Ordner, FOLDER oeffnet ihn und zeigt das gewaehlte Preset, zum Verschicken oder Hineinlegen. Eine .moo aufs Plugin gezogen
     spielt sofort und liegt unter USER. Der Ordner ist Mac: ~/Library/Application Support/COPYCOW/Presets/<PLUGIN>, Windows: %APPDATA%\COPYCOW\Presets\<PLUGIN>.
+    Die Datei heisst NAME - PLUGIN.moo, damit man ihr von aussen ansieht, wohin sie gehoert. Was zaehlt, steht aber in der Datei: plugin und name.
     Nicht ~/Library/Audio/Presets: Den legen manche Installer mit Admin-Rechten an, dann darf dort kein Plugin schreiben (Tims Mac, Fassung 1).
     Geht auch der eigene Ordner nicht, wird in spare gespeichert. Gelesen wird immer aus allen.
     MADE BY merkt sich der Baustein fuer alle COPYCOW-Plugins gemeinsam. Dateien von Fremden werden streng geprueft.
@@ -111,6 +112,7 @@ public:
     {
         const auto n = cleanName (wanted), m = cleanBy (maker); if (n.isEmpty() || processor == nullptr) return false; refresh(); const int at = find (n); const auto x = capture (n, m);
         if (! (at >= 0 && put (list[(size_t) at].file, *x)) && ! putNew (n, *x)) return false;
+        if (at >= 0) if (const auto old = list[(size_t) at].file; ! old.getFileNameWithoutExtension().contains (tail())) old.moveFileTo (freeFile (old.getParentDirectory(), n));   // von Fassung 4 und aelter, noch ohne Plugin im Namen
         if (m.isNotEmpty() && m != madeBy()) { nameFile.getParentDirectory().createDirectory(); nameFile.replaceWithText (m); }
         active = true; name = n; by = m; if (named) named (n); refresh(); return true;
     }
@@ -151,7 +153,7 @@ public:
         Opened o; if (! f.existsAsFile()) return o; if (f.getSize() > maxBytes) { o.check = Check::tooBig; return o; } juce::MemoryBlock b; if (! f.loadFileAsData (b) || b.getSize() > (size_t) maxBytes) return o;
         const auto* d = static_cast<const char*> (b.getData()); const auto size = (int) b.getSize(); if (size < 20 || ! harmless (d, size) || ! juce::CharPointer_UTF8::isValidString (d, size)) return o;
         auto x = juce::parseXML (juce::String::fromUTF8 (d, size)); if (x == nullptr || ! x->hasTagName ("COPYCOWPRESET")) return o;
-        o.plugin = clean (x->getStringAttribute ("plugin"), 24); o.name = cleanName (x->getStringAttribute ("name")); o.by = cleanBy (x->getStringAttribute ("by")); if (o.name.isEmpty()) o.name = cleanName (f.getFileNameWithoutExtension()); if (o.name.isEmpty()) o.name = "NO NAME";
+        o.plugin = clean (x->getStringAttribute ("plugin"), 24); o.name = cleanName (x->getStringAttribute ("name")); o.by = cleanBy (x->getStringAttribute ("by")); if (o.name.isEmpty()) o.name = cleanName (f.getFileNameWithoutExtension().upToFirstOccurrenceOf (tail(), false, true)); if (o.name.isEmpty()) o.name = "NO NAME";
         if (o.plugin != plugin.toUpperCase()) { o.check = o.plugin.isEmpty() ? Check::broken : Check::otherPlugin; return o; } if (x->getIntAttribute ("format", 1) > 1) { o.check = Check::tooNew; return o; }
         o.check = Check::fine; o.xml = std::move (x); return o;
     }
@@ -196,7 +198,8 @@ private:
         juce::String s; for (auto p = n.getCharPointer(); ! p.isEmpty();) { const auto c = p.getAndAdvance(); if (c == ' ' || c == '-' || c == '_' || (c < 128 ? juce::CharacterFunctions::isLetterOrDigit (c) : allowed (c))) s << juce::String::charToString (c); } s = s.trim();
         static const juce::StringArray taken { "CON", "PRN", "AUX", "NUL" }; const bool port = s.length() == 4 && (s.startsWith ("COM") || s.startsWith ("LPT")); return s.isEmpty() ? juce::String ("PRESET") : taken.contains (s) || port ? s + "_" : s;   // die Namen sind bei Windows vergeben
     }
-    static juce::File freeFile (const juce::File& in, const juce::String& n) { const auto s = fileName (n); auto f = in.getChildFile (s + ".moo"); for (int k = 2; f.exists(); ++k) f = in.getChildFile (s + "_" + juce::String (k) + ".moo"); return f; }
+    juce::String tail() const { return " - " + plugin; }
+    juce::File freeFile (const juce::File& in, const juce::String& n) const { const auto s = fileName (n) + tail(); auto f = in.getChildFile (s + ".moo"); for (int k = 2; f.exists(); ++k) f = in.getChildFile (s + "_" + juce::String (k) + ".moo"); return f; }
     bool putNew (const juce::String& n, const juce::XmlElement& x) const { if (put (freeFile (folder, n), x)) return true; for (auto& s : spare) if (put (freeFile (s, n), x)) return true; return false; }
     static bool put (const juce::File& f, const juce::XmlElement& x) { return f.getParentDirectory().createDirectory() && f.replaceWithText (x.toString(), false, false, "\n"); }
 
@@ -223,10 +226,8 @@ public:
         for (auto* t : { &nameBox, &byBox })
         {
             addChildComponent (*t); t->addListener (this); t->setFont (font (28)); t->setIndents (10, 3); t->setSelectAllWhenFocused (true); t->setWantsKeyboardFocus (true); t->setPopupMenuEnabled (false);
-            t->setColour (juce::TextEditor::backgroundColourId, night); t->setColour (juce::TextEditor::textColourId, yellow); t->setColour (juce::TextEditor::outlineColourId, violet); t->setColour (juce::TextEditor::focusedOutlineColourId, mint);
-            t->setColour (juce::TextEditor::highlightColourId, purple); t->setColour (juce::TextEditor::highlightedTextColourId, juce::Colours::white); t->setColour (juce::CaretComponent::caretColourId, mint);
         }
-        nameBox.setInputFilter (new Filter (UserPresets::maxName), true); byBox.setInputFilter (new Filter (UserPresets::maxBy), true); nameBox.setTitle ("Name"); byBox.setTitle ("Made by"); nameBox.setTooltip ("The name of your preset."); byBox.setTooltip ("Your name. Friends see it next to the preset."); setWantsKeyboardFocus (true); setMouseClickGrabsKeyboardFocus (false);
+        coloured(); nameBox.setInputFilter (new Filter (UserPresets::maxName), true); byBox.setInputFilter (new Filter (UserPresets::maxBy), true); nameBox.setTitle ("Name"); byBox.setTitle ("Made by"); nameBox.setTooltip ("The name of your preset."); byBox.setTooltip ("Your name. Friends see it next to the preset."); setWantsKeyboardFocus (true); setMouseClickGrabsKeyboardFocus (false);
     }
     ~UserPresetsUi() override { stopTimer(); }
 
@@ -234,6 +235,19 @@ public:
     juce::Rectangle<float> list { 122, 38, 1066, 250 };                       // hier stehen die Namen, rechts von den Gruppen
     float barRight = 1106, barY = 8, barH = 26;                               // rechte Kante von DELETE, daneben bleibt Platz fuer CLOSE. Die Knoepfe reichen 248 nach links, PAGE bis 398
     int columns = 4;
+    // Farben, ab Fassung 6 je Plugin einstellbar. Danach coloured() aufrufen
+    juce::Colour dark { 0xff08061a }, night { 0xff201648 }, plum { 0xff33205f }, purple { 0xff5b2f9c }, violet { 0xff7a5cff }, mint { 0xff7dffe6 }, pink { 0xffff3d8b }, rose { 0xffff6ba6 }, yellow { 0xffffe45c }, pale { 0xffb3a6ea };
+    void coloured()
+    {
+        for (auto* t : { &nameBox, &byBox })
+        {
+            t->setColour (juce::TextEditor::backgroundColourId, night); t->setColour (juce::TextEditor::textColourId, yellow); t->setColour (juce::TextEditor::outlineColourId, violet); t->setColour (juce::TextEditor::focusedOutlineColourId, mint);
+            t->setColour (juce::TextEditor::highlightColourId, purple); t->setColour (juce::TextEditor::highlightedTextColourId, juce::Colours::white); t->setColour (juce::CaretComponent::caretColourId, mint);
+        }
+    }
+    // Ab Fassung 7: Ist list schmaler als 540, rueckt alles enger zusammen und PAGE steht unten in der Liste (RUMP-SHOT, drei Displays nebeneinander).
+    // Liegt der Baustein ueber mehreren Displays, sagen diese beiden, in welchem DROP IT und die Meldungen stehen. Leer: ueberall
+    juce::Rectangle<float> dropArea, noteArea;
     std::function<bool()> isDirty;                                            // hat das Preset einen Stern?
     std::function<void()> openUser;                                           // Preset-Liste mit der Gruppe USER oeffnen
     std::function<void()> changed;                                            // etwas ist passiert: neu zeichnen und history.poke()
@@ -332,17 +346,17 @@ public:
         }
         if (drop.on)
         {
-            g.setColour (dark.withAlpha (0.94f)); g.fillRect (all); juce::Path b, d; b.addRectangle (all.reduced (3)); const float dash[] = { 14, 9 }; juce::PathStrokeType (3).createDashedStroke (d, b, dash, 2); g.setColour (drop.bad ? pink : mint); g.fillPath (d);
-            const float y = all.getCentreY(); if (drop.bad) text (g, drop.name, all.getCentreX(), y + 12, rose, 40, 1); else { text (g, "DROP IT", all.getCentreX(), y - 32, mint, 40, 1); text (g, drop.name, all.getCentreX(), y + 14, yellow, 40, 1); if (drop.by.isNotEmpty()) text (g, "BY " + drop.by, all.getCentreX(), y + 50, pale, 26, 1); } lines (g, all);
+            const auto in = dropArea.isEmpty() ? all : dropArea; auto fit = [&] (const juce::String& t, float px) { return px * juce::jmin (1.0f, (in.getWidth() - 24) / juce::jmax (1.0f, widthOf (t, px))); };
+            g.setColour (dark.withAlpha (0.94f)); g.fillRect (in); juce::Path b, d; b.addRectangle (in.reduced (3)); const float dash[] = { 14, 9 }; juce::PathStrokeType (3).createDashedStroke (d, b, dash, 2); g.setColour (drop.bad ? pink : mint); g.fillPath (d);
+            const float y = in.getCentreY(); if (drop.bad) text (g, drop.name, in.getCentreX(), y + 12, rose, fit (drop.name, 40), 1); else { text (g, "DROP IT", in.getCentreX(), y - 32, mint, 40, 1); text (g, drop.name, in.getCentreX(), y + 14, yellow, fit (drop.name, 40), 1); if (drop.by.isNotEmpty()) text (g, "BY " + drop.by, in.getCentreX(), y + 50, pale, 26, 1); } lines (g, in);
         }
         else if (juce::Time::getMillisecondCounter() < noteUntil)
         {
-            const float w = widthOf (note, 24) + 26; const juce::Rectangle<float> r (all.getRight() - w - 8, all.getBottom() - 38, w, 30); g.setColour (dark); g.fillRect (r); g.setColour (violet); g.drawRect (r, 1.5f); text (g, note, r.getX() + 13, r.getBottom() - 8, yellow, 24);
+            const auto in = noteArea.isEmpty() ? all : noteArea; const float px = 24 * juce::jmin (1.0f, (in.getWidth() - 34) / juce::jmax (1.0f, widthOf (note, 24))), w = widthOf (note, px) + 26; const juce::Rectangle<float> r (in.getRight() - w - 8, in.getBottom() - 38, w, 30); g.setColour (dark); g.fillRect (r); g.setColour (violet); g.drawRect (r, 1.5f); text (g, note, r.getX() + 13, r.getCentreY() + px * 0.3f, yellow, px);
         }
     }
 
 private:
-    const juce::Colour dark { 0xff08061a }, night { 0xff201648 }, plum { 0xff33205f }, purple { 0xff5b2f9c }, violet { 0xff7a5cff }, mint { 0xff7dffe6 }, pink { 0xffff3d8b }, rose { 0xffff6ba6 }, yellow { 0xffffe45c }, pale { 0xffb3a6ea };
     struct Filter : juce::TextEditor::InputFilter
     {
         explicit Filter (int n) : most (n) {}
@@ -354,14 +368,14 @@ private:
     void text (juce::Graphics& g, const juce::String& t, float x, float baseline, juce::Colour c, float px, int align = 0) const { const float w = align ? widthOf (t, px) : 0; g.setFont (font (px)); g.setColour (c); g.drawSingleLineText (t, juce::roundToInt (align == 1 ? x - w * 0.5f : align == 2 ? x - w : x), juce::roundToInt (baseline)); }
     static void lines (juce::Graphics& g, juce::Rectangle<float> r) { g.setColour (juce::Colours::black.withAlpha (0.2f)); for (float y = r.getY(); y < r.getBottom(); y += 3) g.fillRect (r.getX(), y, r.getWidth(), 1.0f); }
 
-    static constexpr float row = 24; int rows() const { return juce::jmax (1, (int) (list.getHeight() / row)); } int perPage() const { return rows() * columns; } int pages() const { return juce::jmax (1, ((int) store.entries().size() + perPage() - 1) / perPage()); }
+    static constexpr float row = 24; bool narrow() const { return list.getWidth() < 540; } int rows() const { const int n = juce::jmax (1, (int) (list.getHeight() / row)); return narrow() && n > 2 && (int) store.entries().size() > n * columns ? n - 1 : n; } int perPage() const { return rows() * columns; } int pages() const { return juce::jmax (1, ((int) store.entries().size() + perPage() - 1) / perPage()); }
     bool own() const { return store.current() >= 0 && ! (isDirty && isDirty()); }
     juce::Rectangle<float> button (int k) const { const float w = k == sav ? 62.0f : k == fol ? 100.0f : 78.0f, x = k == del ? barRight : k == fol ? barRight - 86 : barRight - 194; return { x - w, barY, w, barH }; }   // feste Plaetze
-    juce::Rectangle<float> pager (int k) const { return { barRight - (k ? 294.0f : 398.0f), barY, 26, barH }; }
+    juce::Rectangle<float> pager (int k) const { if (narrow()) return { list.getCentreX() + (k ? 48.0f : -74.0f), list.getBottom() - row, 26, row }; return { barRight - (k ? 294.0f : 398.0f), barY, 26, barH }; }
     juce::Rectangle<float> yesBox() const { const float a = widthOf ("DELETE", 26) + 34, b = widthOf ("KEEP IT", 26) + 34; return { list.getCentreX() - (a + b + 14) * 0.5f, list.getCentreY() + 14, a, 40 }; } juce::Rectangle<float> keepBox() const { return yesBox().withX (yesBox().getRight() + 14).withWidth (widthOf ("KEEP IT", 26) + 34); }
-    juce::Rectangle<float> nameArea() const { return { list.getCentreX() - 180, list.getCentreY() - 86, 430, 40 }; }
+    juce::Rectangle<float> nameArea() const { if (narrow()) return { list.getX() + 82, list.getCentreY() - 86, list.getWidth() - 88, 40 }; return { list.getCentreX() - 180, list.getCentreY() - 86, 430, 40 }; }
     juce::Rectangle<float> okBox() const { return nameArea().translated (0, 104).withWidth (widthOf ("REPLACE", 26) + 34); } juce::Rectangle<float> noBox() const { return okBox().withX (okBox().getRight() + 14).withWidth (widthOf ("CANCEL", 26) + 34); }
-    void layout() { nameBox.setBounds (nameArea().toNearestInt()); byBox.setBounds (nameArea().translated (0, 52).toNearestInt()); }
+    void layout() { for (auto* t : { &nameBox, &byBox }) t->applyFontToAllText (font (narrow() ? 24.0f : 28.0f)); nameBox.setBounds (nameArea().toNearestInt()); byBox.setBounds (nameArea().translated (0, 52).toNearestInt()); }
     static juce::String trouble (const UserPresets::Opened& o) { return o.check == UserPresets::Check::otherPlugin ? "THIS ONE IS FOR " + o.plugin : o.check == UserPresets::Check::tooBig ? "THIS FILE IS TOO BIG" : o.check == UserPresets::Check::tooNew ? "THIS ONE NEEDS A NEWER VERSION" : o.check == UserPresets::Check::noAccess ? "COULD NOT KEEP IT. NO FOLDER LETS ME WRITE" : "THIS FILE IS BROKEN"; }
 
     void key (juce::Graphics& g, juce::Rectangle<float> r, const juce::String& t, bool over, bool bright, bool red, float px = 21, float dx = 0) const
@@ -370,8 +384,8 @@ private:
     }
     void paintList (juce::Graphics& g) const
     {
-        const auto& e = store.entries(); const int me = store.current(); const float w = list.getWidth() / (float) columns; if (pages() > 1) { text (g, "<", pager (0).getCentreX(), barY + barH - 6, mint, 24, 1); text (g, ">", pager (1).getCentreX(), barY + barH - 6, mint, 24, 1); text (g, "PAGE " + juce::String (page + 1) + "/" + juce::String (pages()), (pager (0).getRight() + pager (1).getX()) * 0.5f, barY + barH - 6, pale, 19, 1); }
-        if (e.empty()) { text (g, "NOTHING HERE YET", list.getCentreX(), list.getCentreY() - 14, yellow, 30, 1); text (g, "SAVE KEEPS YOUR SOUND.  FRIENDS' PRESETS: DROP THE .MOO FILE ANYWHERE ON THE PLUGIN", list.getCentreX(), list.getCentreY() + 20, pale, 21, 1); }
+        const auto& e = store.entries(); const int me = store.current(); const float w = list.getWidth() / (float) columns; if (pages() > 1) { text (g, "<", pager (0).getCentreX(), pager (0).getBottom() - 6, mint, 24, 1); text (g, ">", pager (1).getCentreX(), pager (0).getBottom() - 6, mint, 24, 1); text (g, "PAGE " + juce::String (page + 1) + "/" + juce::String (pages()), (pager (0).getRight() + pager (1).getX()) * 0.5f, pager (0).getBottom() - 6, pale, 19, 1); }
+        if (e.empty()) { text (g, "NOTHING HERE YET", list.getCentreX(), list.getCentreY() - 14, yellow, 30, 1); if (narrow()) { const char* const t[] = { "SAVE KEEPS YOUR SOUND.", "FRIENDS' PRESETS: DROP THE", ".MOO FILE ANYWHERE ON THE PLUGIN" }; for (int i = 0; i < 3; ++i) text (g, t[i], list.getCentreX(), list.getCentreY() + 14 + 22 * (float) i, pale, 21, 1); } else text (g, "SAVE KEEPS YOUR SOUND.  FRIENDS' PRESETS: DROP THE .MOO FILE ANYWHERE ON THE PLUGIN", list.getCentreX(), list.getCentreY() + 20, pale, 21, 1); }
         for (int k = 0; k < perPage(); ++k)
         {
             const int i = page * perPage() + k; if (i >= (int) e.size()) break; const juce::Rectangle<float> r (list.getX() + (float) (k % columns) * w, list.getY() + (float) (k / columns) * row, w - 5, row - 2); const bool on = i == me; if (on || hot == item + i) { g.setColour (on ? pink : night); g.fillRect (r); }
@@ -381,7 +395,7 @@ private:
     }
     void paintForm (juce::Graphics& g) const
     {
-        const auto a = nameArea(); text (g, "NAME", a.getX() - 16, a.getBottom() - 11, rose, 26, 2); text (g, "MADE BY", a.getX() - 16, a.getBottom() + 41, rose, 26, 2);
+        const auto a = nameArea(); const float px = narrow() ? 22.0f : 26.0f, x = a.getX() - (narrow() ? 10.0f : 16.0f); text (g, "NAME", x, a.getBottom() - 11, rose, px, 2); text (g, "MADE BY", x, a.getBottom() + 41, rose, px, 2);
         key (g, okBox(), store.find (UserPresets::cleanName (nameBox.getText())) >= 0 ? "REPLACE" : "SAVE", hot == ok, true, false, 26); key (g, noBox(), "CANCEL", hot == no, false, false, 26);
     }
     void paintAsk (juce::Graphics& g) const

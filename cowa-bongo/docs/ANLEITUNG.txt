@@ -1,8 +1,8 @@
-COPYCOW COWA-BONGO 1.5.0
+COPYCOW COWA-BONGO 1.6.0
 Bang the herd
 
 INSTALLIEREN
-"CC COWA-BONGO 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COWA-BONGO 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, COWA-BONGO steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -44,6 +44,8 @@ Mit SHIFT nur die zuletzt angefasste Drum. Steht der Song, spielt RANDOM den Bea
 
 PRESETS
 Klick auf den Namen oben links zeigt alle, nach Stimmung sortiert. USER sind die eigenen.
+Ist die Liste offen, gehen die Pfeiltasten: hoch und runter ein Preset, links und rechts die Stimmung daneben,
+mit SHIFT gleich eine ganze Stimmung. ENTER oder ESC schliesst die Liste.
 SAVE       fragt nach Name und MADE BY. Gibt es den Namen schon, wird er ersetzt
 FOLDER     oeffnet den Ordner mit den eigenen Presets. Die .moo-Datei von dort an Freunde schicken
 DELETE     geht nur bei eigenen und fragt vorher

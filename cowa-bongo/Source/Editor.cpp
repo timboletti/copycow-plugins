@@ -8,6 +8,7 @@ constexpr float pi = MathConstants<float>::pi;
 const Colour canColour[kCans] = { Colour (0xffff6ba6), Colour (0xffffb35c), Colour (0xffffe45c), Colour (0xff7dffe6), Colour (0xffa98bff) };
 const Colour milkColour[kFills] = { Colour (0xfff6ecd0), Colour (0xffffd9a0), Colour (0xffffe45c), Colour (0xffffb35c), Colour (0xff9fe9ff) };
 const Colour bg (0xff08061a), box (0xff1d1645), grey (0xffa79ce0), edge (0xff6f62b0), amber (0xffffb35c);
+const Colour onPlate[kCans] = { Colour (0xffff8dbb), Colour (0xffffc07a), Colour (0xffffec85), Colour (0xffa0ffec), Colour (0xffd0beff) };   // dieselben Farben etwas heller, fuer die Schrift in den Fenstern und die Zeiger
 constexpr float floorY = 229; constexpr float CX (int i) { return 72 + 184 * (float) i; } constexpr float GX (int s) { return 106 + (float) s * 41 + (float) (s >> 2) * 7; } constexpr float GY (int i) { return 244 + (float) i * 25; }   // Kannen und Raster im Display
 constexpr float plateX (int i) { return 24 + 184 * (float) i; }   // die fuenf Platten auf dem Geraet
 float hash (int a, int b, int c) { uint32 h = ((uint32) (a + 11) * 374761393u) ^ ((uint32) (b + 7) * 668265263u) ^ ((uint32) (c + 3) * 2246822519u); h = (h ^ (h >> 15)) * 2246822519u; h = (h ^ (h >> 13)) * 3266489917u; return (float) (h ^ (h >> 16)) / 4294967296.0f; }
@@ -330,6 +331,7 @@ void CowaEditor::canKnob (int i, int k, float x, float y, float r, float labelY,
         s.hold = [this, i, k] (bool on) { if (! on) { cowa.release(); return; } all = ModifierKeys::getCurrentModifiers().isShiftDown(); cowa.select (i); cowa.grab (all ? -1 : i, { k }); from = cowa.side (i, k, cowa.sour()); noteWas = cowa.note (i); };
         s.put = [this, i, k] (float v) { if ((k == Bend || k == Pan) && std::abs (v - .5f) < .025f) v = .5f; cowa.turnBy (k, v - from); if (k != Milk) stage->listen (i); else if (const int n = cowa.note (i); n != noteWas) { noteWas = n; cowa.audition (i, .7f); } };
     }
+    if (k != Fill) s.tint = [i] { return onPlate[i]; };   // der Zeiger traegt die Farbe der Drum, FILL die Farbe der Fuellung
     if (r < 16) s.labelX = x < 100 ? -2.5f : x > 140 ? 2.5f : 0.0f; addKnob (std::move (s)); roles.push_back ({ i, k });
 }
 // Pfeiltasten: ein Druck ist 1 %, an der Tonhoehe ein Ton der Leiter
@@ -389,7 +391,7 @@ void CowaEditor::paintPanel (Graphics& g)
     for (int i = 0; i < kCans; ++i)   // je Drum: Fenster mit dem Namen, darunter eine Linie, die mit jedem Schlag leuchtet, und MUTE
     {
         const float x = plateX (i); const auto w = windowOf (i); const auto& s = plates[(size_t) i]; if (! clip.intersects (Rectangle<float> { x, 534, 176, 172 })) continue;
-        g.setColour (Colours::white.withAlpha (.5f)); g.drawRoundedRectangle (w.translated (.6f, .8f), 4, 1.6f); g.setColour (bg); g.fillRoundedRectangle (w, 4); g.setColour (Colour (0xff3c3b40)); g.drawRoundedRectangle (w, 4, 1.4f); text (g, "<", x + 39, 555, grey, 19, 1); text (g, ">", x + 137, 555, grey, 19, 1); text (g, s.name, x + 88, 555, canColour[i], 20, 1); if (s.open) { g.setColour (canColour[i]); g.drawRoundedRectangle (w.reduced (1), 3.5f, 1.8f); }
+        g.setColour (Colours::black.withAlpha (.35f)); g.drawRoundedRectangle (w.translated (.6f, 1), 4, 2); g.setColour (bg); g.fillRoundedRectangle (w, 4); g.setColour (Colour (0xff24173a)); g.drawRoundedRectangle (w, 4, 1.4f); text (g, "<", x + 39, 555, cream, 19, 1); text (g, ">", x + 137, 555, cream, 19, 1); text (g, s.name, x + 88, 555, onPlate[i], 20, 1); if (s.open) { g.setColour (canColour[i]); g.drawRoundedRectangle (w.reduced (1), 3.5f, 1.8f); }
         g.setColour (canColour[i].withAlpha (.3f + .175f * (float) s.hit)); g.fillRoundedRectangle (x + 30, 562, 116, 2.6f, 1.3f); handText (g, "MUTE", x + 42, 692, 13.4f, 1, ink, .45f); if (s.muted) light (g, Rectangle<float> (23, 23).withCentre ({ x + 42, 673 }), 1, true, 8);
     }
     const Colour sign = ink.withAlpha (.8f); handText (g, "FUN", 163, 736, 16, 1, sign, .4f); handText (g, "PUSH ME", 372, 736, 16, 1, sign, .4f); handText (g, "RANDOM", 612, 736, 16, 1, sign, .4f); handText (g, "OUTPUT", 863, 736, 16, 1, sign, .4f);

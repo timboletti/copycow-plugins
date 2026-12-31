@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 (2026-12-31)
+### New
+- Browse the presets with the arrow keys: open the list, up and down for the next one, left and right for the vibe next door, SHIFT jumps a whole vibe. ENTER or ESC closes it
+### Changed
+- New look in deep purple, for metal, wood and fur. Every drum keeps its color, now on its knobs, too
+- Lighter, larger writing in MILK-SHAKE
+- Shared presets carry the name of the plugin in the file name, so your friends know where they belong
+
 ## 1.5.0 (2026-12-31)
 ### New
 - PAN for every drum, on its plate. Presets and RANDOM leave it alone, double-click puts a drum back to where its can stands. MILK-SHAKE can move it, too

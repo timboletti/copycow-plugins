@@ -58,7 +58,7 @@ public:
     virtual juce::String presetTitle (int) const = 0;
     virtual void applyPreset (int) = 0;
     virtual void randomise() = 0;
-    virtual void mark (bool) {} virtual void settle() {} virtual void nudge (const void*) {}                      // UNDO: mark vor einer Aenderung (true: per Maus, dann beendet settle sie). nudge: wie mark, aber schnelle Schritte am selben Regler zaehlen als einer (Pfeiltasten, Mausrad)
+    virtual void mark (bool) {} virtual void settle() {} virtual void nudge (const void*) {} virtual void watch() {} virtual void watched() {}                      // UNDO: mark vor einer Aenderung (true: per Maus, dann beendet settle sie). nudge: wie mark, aber schnelle Schritte am selben Regler zaehlen als einer (Pfeiltasten, Mausrad)
     virtual void saveExtra (juce::ValueTree&) const {}
     virtual void loadExtra (const juce::ValueTree&) {}
     virtual void convert (juce::ValueTree&) {}                               // alte Projekte umschreiben, bevor sie geladen werden

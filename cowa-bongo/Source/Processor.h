@@ -49,7 +49,7 @@ public:
     void loadDrum (int can, int n, int offset); void nextDrum (int can, int dir); void pickDrum (int can, int pos); juce::String saveDrum (int can); bool renameDrum (int can, juce::String); bool deleteDrum (int can);
 
     // --- UNDO: ganze Schnappschuesse aus Reglern, Beats und Drums ---
-    void mark (bool byMouse) override; void settle() override; void nudge (const void* who) override; void hoodMoved(); void watch() { before = photo(); } void watched();   // eigene Presets laden und loeschen: watch merkt sich den Stand davor, watched macht daraus einen Schritt fuer UNDO
+    void mark (bool byMouse) override; void settle() override; void nudge (const void* who) override; void hoodMoved(); void watch() override { before = photo(); } void watched() override;   // eigene Presets laden und loeschen: watch merkt sich den Stand davor, watched macht daraus einen Schritt fuer UNDO
     bool undo (bool redo = false); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); } void forget() { past.clear(); future.clear(); }
     bool muted (int can) const { return sound[(size_t) can].mute->load() > .5f; }
 

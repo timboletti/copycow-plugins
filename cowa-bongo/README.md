@@ -27,7 +27,7 @@ Drum-Synth mit Sequencer (VST3 und AU, macOS): eine Kuh trommelt auf fuenf Milch
 - Der COW-Schalter im Display ist zugleich der Schalter fuer Animationen
 - `Source/Editor.cpp`: `Stage` ist das Display, `canKnob` baut die Regler auf den Platten der Drums. Namen, Trefferlinie und MUTE malt `paintPanel`, neu gezeichnet wird nur das Stueck, das sich aendert (`tickPanel`)
 - `Source/Cow*`: Geruest aus LACTIC-ACID. Neu: `KnobSpec` kann eigene Funktionen statt eines Parameters bedienen, MAP darf auch ins Display zeigen, UNDO, der Wert statt des Namens beim Drehen
-- `design/`: Layouts fuer `render_device.py`, Lack milchblau
+- `design/`: Layouts fuer `render_device.py`, Lack milchblau. Seit 1.6.0 lila umgefaerbt: `python3 werkzeug/umfaerben.py cowa-bongo lila c7192424 cowa-bongo/Assets`, danach dasselbe mit `schublade` am Ende fuer MILK-SHAKE
 
 ## CPU (30.12.2026, 1.3.0)
 

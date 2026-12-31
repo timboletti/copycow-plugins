@@ -11,7 +11,7 @@ namespace cowui
 {
 using namespace juce;
 constexpr int W = 960, DW = 960, MW = 424, MH = 903, gap = 6, foot = 27; constexpr float shrink = 1.0f;   // DW: Geraet bei 100 %, MW x MH: Schublade, foot: Fusszeile von unten
-const Colour ink (0xff14110f), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffb3a6ea), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
+const Colour ink (0xfff3ecfb), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), roseLight (0xffffa3c8), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffc6bbf5), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
 inline Typeface::Ptr timFace()   { static auto t = Typeface::createSystemTypefaceFor (BinaryData::Tim_ttf, BinaryData::Tim_ttfSize); return t; }
@@ -86,7 +86,27 @@ struct Screen : Component, TooltipClient
             text (g, base.bankName (b), cell (b, -1).getX() + 5, cell (b, -1).getBottom() - 3, rose, 21); for (int k = 0; k < base.bankSize (b); ++k) { const auto r = cell (b, k); const int i = base.bankStart (b) + k; const bool on = i == now && base.presetTitle (i) == base.presetName; if (on) { g.setColour (pink); g.fillRect (r); } text (g, base.presetTitle (i), r.getX() + 5, r.getBottom() - 3, on ? dark : mint, 19); }
         }
     }
-    void mouseDown (const MouseEvent& e) override
+    // Pfeiltasten in der offenen Liste: hoch und runter ein Preset, links und rechts der Nachbarblock auf derselben Zeile, mit Shift ein ganzer Block.
+    // USER liegt zwischen dem letzten und dem ersten und wird uebersprungen, solange es leer ist. In USER laufen die Pfeile durch dessen Zeilen und Spalten
+    void go (int dx, int dy, bool whole)
+    {
+        base.user.refresh(); const int mine = (int) base.user.entries().size(), all = base.numPresets(), d = dx + dy;
+        auto user = [&] (int i) { base.watch(); if (! base.user.loadEntry (i)) return; base.watched(); bank = -1; if (turnUser) turnUser(); }; auto ours = [&] (int i) { base.loadPreset (i); bank = 0; if (browsing) browsing(); };
+        if (bank < 0)
+        {
+            const int me = base.user.current(); if (mine == 0) ours (d > 0 ? 0 : all - 1); else if (me < 0) user (d > 0 ? 0 : mine - 1); else { const int to = whole ? (d > 0 ? mine : -1) : me + dx + dy * userCols; if (to >= mine) ours (0); else if (to < 0) ours (all - 1); else user (to); }
+        }
+        else if (base.user.active) ours (d > 0 ? 0 : all - 1);
+        else
+        {
+            const int i = base.presetIndex, b = base.bankOf (i), n = base.numBanks(); if (dy != 0 && ! whole) { if (i + dy < 0 || i + dy >= all) { if (mine) user (dy < 0 ? mine - 1 : 0); else ours (dy < 0 ? all - 1 : 0); } else ours (i + dy); }
+            else { const int to = b + d; if (to < 0 || to >= n) { if (mine) user (to < 0 ? mine - 1 : 0); else ours (base.bankStart (to < 0 ? n - 1 : 0) + (whole ? 0 : i - base.bankStart (b))); } else ours (base.bankStart (to) + (whole ? 0 : jmin (i - base.bankStart (b), base.bankSize (to) - 1))); }
+        }
+        repaint();
+    }
+    int userCols = 4; std::function<void()> turnUser, focus;
+    void mouseDown (const MouseEvent& e) override { pressedAt (e); if (browser && focus) focus(); }
+    void pressedAt (const MouseEvent& e)
     {
         const auto p = e.position;
         if (! browser)
@@ -109,7 +129,7 @@ public:
     ~CowEditor() override;
     void paint (Graphics& g) override { g.fillAll (Colour (0xff1d1e20)); }
     void resized() override;
-    bool keyPressed (const KeyPress& k) override { if (mapping >= 0 && k == KeyPress::escapeKey) { setMapping (-1); return true; } return false; }
+    bool keyPressed (const KeyPress& k) override; bool listKeys = false;
 
     virtual void paintPanel (Graphics&) = 0;       // Beschriftung und Lichter auf der Platte
     virtual int lights() const = 0;                // aendert sich der Wert, wird neu gezeichnet

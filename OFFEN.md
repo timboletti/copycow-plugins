@@ -240,8 +240,6 @@ electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork un
 
 Ab Fassung 7 passt der Baustein auch in schmale Displays: `list` unter 540 Pixeln rueckt alles enger, `dropArea` und `noteArea` sagen, in welchem Display DROP IT und Meldungen stehen. Vorlage: `rump-shot/Source/Editor.cpp`.
 
-cowa-bongo hat noch Fassung 4: beim naechsten Update `userpresets.h` neu kopieren, dann diese Zeile loeschen.
-
 Offen: nose-ring, moochla, hay-hat, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
 
 ## Pfeiltasten in der Preset-Liste
@@ -259,7 +257,7 @@ Ist eine Gruppe nur angeklickt, nimmt der erste Pfeil deren erstes Preset. Bei m
 - Kleiner Hinweis im Kopf der Liste, wenn Platz ist: ARROW KEYS BROWSE.
 - Test: Block "Pfeiltasten in der offenen Liste" in `buck-it/Tests/Tests.cpp`.
 
-Offen: nose-ring, moochla, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire, tri-moo, cowa-bongo
+Offen: nose-ring, moochla, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire, tri-moo
 
 ## Pitchbend, Modwheel und Sustain-Pedal
 
