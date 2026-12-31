@@ -276,3 +276,11 @@ dt{font-weight:600}dd{margin:0}
  .liste td,.liste .name{padding:0}.liste .name{grid-area:1/1}.liste .art{grid-area:2/1;font-size:15px}.liste .v{grid-area:3/1;font-size:15px}
  .liste .m,.liste .w{width:auto;grid-row:1/4}.liste .m{grid-column:2}.liste .w{grid-column:3}.liste .dl,.liste .nein{width:72px;font-size:14px}.liste .name{font-size:16px;white-space:normal}
 }
+/* Download-Liste: Änderungen zum Ausklappen unter der Versionsnummer */
+.liste .neues{display:block;min-height:44px;padding:4px 8px 4px 0;border:0;background:none;color:inherit;font:inherit;line-height:1.15;text-align:left;cursor:pointer}
+.liste .neues b{display:block;font-weight:400}.liste .neues small{font-size:14px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.liste .neues small::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 2px 8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.liste .neues[aria-expanded=true] small::after{margin-bottom:-2px;transform:rotate(225deg)}
+.liste tbody .log{border:0}.liste .log[hidden]{display:none}.liste .log>td{padding:4px 0 18px}.liste .geschichte{margin:0}.liste .geschichte>div{padding:4px 22px 14px}
+.liste .verlauf{margin:0;max-width:none}.liste .verlauf>li:first-child{border:0}.liste .alles{margin:10px 0 0}.liste .alles a{color:#ffe45c}
+@media(max-width:720px){.liste tbody .log{display:block;padding:0 0 12px}.liste .log>td{display:block;padding:0}.liste .geschichte>div{padding:4px 14px 12px}.liste .verlauf>li:nth-child(n+2){display:none}.liste .verlauf dl>div{grid-template-columns:minmax(0,1fr);gap:0}}

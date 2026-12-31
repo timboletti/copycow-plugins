@@ -73,12 +73,28 @@
   if (dl) {
     var da = {}, neu = function (t, k, x) { var n = document.createElement(t); if (k) n.className = k; if (x) n.textContent = x; return n; };
     var taste = function (z, k, ziel, wort, klein, name) { var t = neu('td', k), a; if (ziel) { a = neu('a', 'dl', wort); a.href = ziel; a.rel = 'noopener'; a.setAttribute('aria-label', name + ' for ' + wort + (klein ? ', ' + klein : '')); if (klein) a.appendChild(neu('small', '', klein)); } else a = neu('span', 'nein', wort); t.appendChild(a); z.appendChild(t); };
+    /* Versionsnummer anklicken: Änderungen klappen unter der Zeile auf. Sie kommen erst beim Klick aus der Change History der Plugin-Seite, sind also immer aktuell */
+    var neues = function (z, id, name, version) {
+      var k = neu('button', 'neues'), r = null; k.type = 'button'; k.appendChild(neu('b', '', version)); k.appendChild(neu('small', '', 'What’s new'));
+      k.setAttribute('aria-expanded', 'false'); k.setAttribute('aria-label', name + ' ' + version + ', what’s new');
+      k.addEventListener('click', function () {
+        var auf = k.getAttribute('aria-expanded') !== 'true'; k.setAttribute('aria-expanded', auf);
+        if (r) { r.hidden = !auf; return; }
+        r = neu('tr', 'log'); var t = neu('td'), kasten = neu('div', 'geschichte'), innen = neu('div', '', 'One moment …'); t.colSpan = 5; kasten.appendChild(innen); t.appendChild(kasten); r.appendChild(t); z.after(r);
+        var mehr = function (text) { var p = neu('p', 'alles'), a = neu('a', '', text); a.href = id + '.html#manual'; p.appendChild(a); innen.appendChild(p); };
+        fetch(id + '.html').then(function (x) { if (!x.ok) throw 0; return x.text(); }).then(function (h) {
+          var ol = new DOMParser().parseFromString(h, 'text/html').querySelector('.verlauf'); if (!ol) throw 0;
+          innen.textContent = ''; innen.appendChild(document.importNode(ol, true)); if (ol.children.length > 1) mehr('Full history on the ' + name + ' page');
+        }).catch(function () { innen.textContent = ''; mehr('See the change history on the ' + name + ' page'); });
+      });
+      return k;
+    };
     document.querySelectorAll('.weide .gruppe').forEach(function (gr) {
       var kopf = neu('tr', 'k'), kt = neu('th'), zeilen = []; kt.colSpan = 5; kt.scope = 'colgroup'; kt.appendChild(gr.querySelector('.kat').cloneNode(true)); kopf.appendChild(kt);
       gr.querySelectorAll('a.tier').forEach(function (x) {
         var id = x.getAttribute('href').replace('.html', ''), d = (window.COPYCOW_DOWNLOADS || {})[id], live = id === 'ochs' || id === 'milk-bar' || id === 'cow-boy'; if (da[id] || !d || !d.datei) return; da[id] = 1;
         var z = neu('tr'), n = neu('th', 'name'), l = neu('a', '', x.querySelector('img').alt); n.scope = 'row'; l.href = x.getAttribute('href'); n.appendChild(l); z.appendChild(n);
-        z.appendChild(neu('td', 'art', x.querySelector('.leder b').textContent)); z.appendChild(neu('td', 'v', d.version));
+        z.appendChild(neu('td', 'art', x.querySelector('.leder b').textContent)); var v = neu('td', 'v'); v.appendChild(neues(z, id, l.textContent, d.version)); z.appendChild(v);
         taste(z, 'm', d.datei, live ? 'Live device' : 'Mac', '', l.textContent);
         if (live) taste(z, 'w', '', id === 'cow-boy' ? 'soon' : 'same file'); else taste(z, 'w', d.win && d.windatei, d.win ? 'Windows' : 'soon', d.win ? ((d.win !== d.version ? d.win + ' ' : '') + (d.winbeta ? 'beta' : '')).trim() : '', l.textContent);
         zeilen.push(z);
