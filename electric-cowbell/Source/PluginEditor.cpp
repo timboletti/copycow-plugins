@@ -15,10 +15,10 @@ void ZapEditor::Backdrop::paint (juce::Graphics& g)
     drawCasing (g, Assets::Panel, fade, getLocalBounds().toFloat());
     // name, line below it, name plate: places and sizes from the design pack
     const auto tb = assets().title->getDrawableBounds(); const float titleH = 41.0f, titleW = titleH * tb.getWidth() / tb.getHeight();
-    assets().title->drawWithin (g, { 40, 25, titleW, titleH }, juce::RectanglePlacement::centred, 1.0f);
+    drawTitle (g, *assets().title, { 40, 25, titleW, titleH }, juce::RectanglePlacement::centred, hot);
     handText (g, "ZAPPEL BEEPLE BLUB BLUB BOINK", 40, 83, 27, ink, juce::Justification::left);
     const juce::Rectangle<float> print (1198, 36, 174, 46); assets().badgeEdge->drawWithin (g, print.translated (0, 1), juce::RectanglePlacement::centred, 0.55f); assets().badge->drawWithin (g, print, juce::RectanglePlacement::centred, 1.0f);
-    inkText (g, "SIZE", panel::SizeX[0] - 20, panel::FootY, 22); inkText (g, "LOOKS", panel::LookX[0] - 20, panel::FootY, 22); inkText (g, "MOD", panel::ModX - 32, panel::FootY, 22);
+    inkText (g, "SIZE", panel::SizeX[0] - 20, panel::FootY, 22, ink); inkText (g, "LOOKS", panel::LookX[0] - 20, panel::FootY, 22, ink); inkText (g, "MOD", panel::ModX - 32, panel::FootY, 22, ink);
 
     for (auto& t : panel::signs) plateSign (g, t.text, t.x, t.y);
     for (auto& t : panel::groups) bracket (g, t.x0, t.x1, 509, t.text, 17);
@@ -91,6 +91,11 @@ ZapEditor::ZapEditor (ZapProcessor& p) : AudioProcessorEditor (p), proc (p), ctx
     updates.attach (content, badgeTip, screen->getBounds().withWidth (Screen::Half), theme::assets().screen, "electric-cowbell", "ELECTRIC-COWBELL", JucePlugin_VersionString);
     hood.attach (content, badgeTip, theme::assets().screen, "ELECTRIC-COWBELL", JucePlugin_VersionString, proc.hood, [this] (const juce::String&, const juce::String&) { proc.history.poke(); proc.updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); });
     updates.useHood (hood); arrows.attach (*this);
+    screen->onKeys = [this] (bool open) // the open preset list listens to the arrow keys; closed, all keys belong to the host
+    {
+        if (open) { if (arrows.selected() == nullptr && isShowing() && ! hasKeyboardFocus (false)) grabKeyboardFocus(); }
+        else if (arrows.selected() == nullptr && hasKeyboardFocus (false)) { giveAwayKeyboardFocus(); unfocusAllComponents(); }
+    };
 }
 ZapEditor::~ZapEditor() { proc.stateChanged.removeChangeListener (this); tips.setLookAndFeel (nullptr); setLookAndFeel (nullptr); }
 void ZapEditor::resized() { const float s = (float) getWidth() / (float) contentWidth(); content.setTransform (juce::AffineTransform::scale (s)); proc.uiScale = s; }
@@ -126,6 +131,15 @@ void ZapEditor::setMapping (int m)
 {
     if (m == ctx.mapping) m = -1;
     ctx.mapping = m; if (m >= 0) { screen->showBrowser (false); map->start(); } else { map->setVisible (false); map->giveAwayKeyboardFocus(); } // the computer keyboard goes back to the host
+}
+bool ZapEditor::keyPressed (const juce::KeyPress& k)
+{
+    if (! screen->browsing() || arrows.selected() != nullptr) return false; // a chosen control goes first
+    const auto m = k.getModifiers(); if (m.isCommandDown() || m.isCtrlDown() || m.isAltDown()) return false;
+    using K = juce::KeyPress; const auto is = [&k] (int code) { return k.isKeyCode (code); }; const int dx = is (K::rightKey) ? 1 : is (K::leftKey) ? -1 : 0, dy = is (K::downKey) ? 1 : is (K::upKey) ? -1 : 0;
+    if (is (K::escapeKey) || is (K::returnKey)) { screen->showBrowser (false); return true; }
+    if (dx == 0 && dy == 0) return false;
+    screen->browse (dx, dy, m.isShiftDown()); return true;
 }
 void ZapEditor::requestChanged() { proc.updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }
 void ZapEditor::askText (juce::String title, juce::String start, std::function<void (juce::String)> done)

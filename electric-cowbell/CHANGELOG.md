@@ -1,5 +1,13 @@
 # CC ELECTRIC-COWBELL
 
+## 2.8.0 (2026-12-31)
+### New
+- With the preset list open, the arrow keys browse and load. Up and down go one preset on, left and right one column, SHIFT a whole group. ENTER or ESC closes the list
+### Changed
+- New look in black and orange, like the newer COPYCOW plugins: dark plates without screws and signs, light writing, orange frames around the displays. Metal, wood and fur all follow, and so does MILK-SHAKE
+- The displays are calmer: orange for what moves, white and grey for the rest
+- The sound is unchanged
+
 ## 2.7.2 (2026-12-31)
 ### Changed
 - RANDOM and the RANDOM in MILK-SHAKE no longer roll sounds that are too loud. After a roll the plugin checks the level and turns it down only if it has to. The sound itself stays the same

@@ -29,7 +29,7 @@ float handWidth (const juce::String& t, float s) { return textWidth (handFont (s
 static void inked (juce::Graphics& g, const juce::String& t, float x, float midY, float s)
 {
     juce::GlyphArrangement a; a.addLineOfText (handFont (s), t, x, midY + s * 0.36f); // capitals only: centre on their height
-    juce::Path p; a.createPath (p); g.fillPath (p); g.strokePath (p, juce::PathStrokeType (1.1f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    juce::Path p; a.createPath (p); g.fillPath (p); g.strokePath (p, juce::PathStrokeType (s < 20 ? 0.75f : 0.9f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 void handText (juce::Graphics& g, const juce::String& t, float x, float y, float s, juce::Colour c, juce::Justification j)
 {
@@ -49,19 +49,13 @@ void drawCasing (juce::Graphics& g, Assets::Picture p, const Fade& f, juce::Rect
     juce::Graphics::ScopedSaveState s (g); g.setImageResamplingQuality (juce::Graphics::highResamplingQuality); if (f.mix < 1) g.drawImage (assets().casing (p, f.from), r);
     if (f.mix > 0) { g.setOpacity (f.mix); g.drawImage (assets().casing (p, f.to), r); }
 }
-void inkText (juce::Graphics& g, const juce::String& t, float right, float y, float s)
+void inkText (juce::Graphics& g, const juce::String& t, float right, float y, float s, juce::Colour c)
 {
     juce::GlyphArrangement a; a.addLineOfText (handFont (s), t, 0, 0); juce::Path p; a.createPath (p); const auto b = p.getBounds(); p.applyTransform (juce::AffineTransform::translation (right - b.getRight(), y - b.getCentreY()));
-    g.setColour (ink); g.fillPath (p); g.strokePath (p, juce::PathStrokeType (1.1f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour (c); g.fillPath (p); g.strokePath (p, juce::PathStrokeType (1.1f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
-void plateSign (juce::Graphics& g, const juce::String& t, float x, float y)
-{
-    using juce::Colour; const auto f = handFont (18); juce::GlyphArrangement a; float at = 0; for (int i = 0; i < t.length(); ++i) { const auto c = t.substring (i, i + 1); a.addLineOfText (f, c, at, 0); at += textWidth (f, c) + 1.5f; }
-    juce::Path p; a.createPath (p); const auto b = p.getBounds(); const juce::Rectangle<float> r (x, y, b.getWidth() + 22, 23);
-    g.setColour (juce::Colours::black.withAlpha (0.2f)); g.fillRoundedRectangle (r.translated (1, 2).expanded (1), 3); g.setColour (juce::Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (r.translated (1, 1.5f), 2);
-    g.setGradientFill (juce::ColourGradient (Colour (0xff2a272d), 0, r.getY(), Colour (0xff131116), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 2); g.setColour (juce::Colours::white.withAlpha (0.18f)); g.fillRect (r.getX() + 1, r.getY(), r.getWidth() - 2, 1.0f);
-    p.applyTransform (juce::AffineTransform::translation (r.getCentreX() - b.getCentreX(), r.getCentreY() - b.getCentreY())); g.setColour (pointer); g.fillPath (p); g.strokePath (p, juce::PathStrokeType (0.5f));
-}
+void drawTitle (juce::Graphics& g, const juce::Drawable& d, juce::Rectangle<float> r, juce::RectanglePlacement p, juce::Colour c) { auto k = d.createCopy(); k->replaceColour (juce::Colour (0xff111111), c); k->drawWithin (g, r, p, 1.0f); }
+void plateSign (juce::Graphics& g, const juce::String& t, float x, float y) { handText (g, t, x + 4, y + 11, 20, sand, juce::Justification::left); } // no sign, just the name
 Look::Look()
 {
     setDefaultSansSerifTypeface (assets().screen);

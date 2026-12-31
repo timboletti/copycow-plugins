@@ -1,4 +1,4 @@
-# CC ELECTRIC-COWBELL 2.7.2
+# CC ELECTRIC-COWBELL 2.8.0
 
 *Zappel Beeple Blub Blub Boink*
 
@@ -88,6 +88,6 @@ Checked once for 2.7 (rule "SKIM, WHOLE, CREAM"), percent of one core at 48 kHz,
 Silent voices are not calculated, and 4x oversampling is already the least that keeps the oscillators clean. At the default setting this is below the 5 % where a quality switch would pay off, so there is none. The picture was the bigger part: it now runs at 40 instead of 60 frames, and only the channel that moves is drawn again.
 
 ## Licences
-JUCE is available under AGPLv3 or a commercial licence. Check which one fits before you distribute the plugin. Fonts: VT323 (SIL Open Font License), BILLE-Tim (Tim's own). The panel is rendered with `design/render_zap.py`.
+JUCE is available under AGPLv3 or a commercial licence. Check which one fits before you distribute the plugin. Fonts: VT323 (SIL Open Font License), BILLE-Tim (Tim's own). The panel is rendered with `design/render_zap.py`; the black and orange look since 2.8 comes from `design/umfaerben.py`, which recolours those renders before `design/make_assets.py`.
 
 More: `docs/HARDWARE_RESEARCH.md`, `docs/ARCHITECTURE.md`, `docs/PARAMETERS.md`.

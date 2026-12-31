@@ -18,7 +18,7 @@ public:
     void level (int channel, float left, float right) { bars[channel].push (left, right); }
     void hit (int channel);            // starts the dot that rides along the waveform
     void typeValue (int index);
-    void showBrowser (bool);
+    void showBrowser (bool); bool browsing() const; void browse (int dx, int dy, bool wholeGroup); std::function<void (bool open)> onKeys; // the preset list and the arrow keys
     std::vector<std::unique_ptr<ParamCell>> fields;
 private:
     struct Browser; struct Button : juce::TextButton { Button() { setWantsKeyboardFocus (false); } };

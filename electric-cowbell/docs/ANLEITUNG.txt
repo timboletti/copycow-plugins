@@ -1,4 +1,4 @@
-CC ELECTRIC-COWBELL 2.7.2
+CC ELECTRIC-COWBELL 2.8.0
 Zappel Beeple Blub Blub Boink
 von COPYCOW, für macOS 11 oder neuer (Apple Silicon und Intel), VST3 und AU
 
@@ -38,13 +38,15 @@ Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert.
 
 DISPLAYS (links Kanal 1, rechts Kanal 2)
 <  >                 Voriges und nächstes Preset
-Preset-Name          Öffnet die Presets: links die Kategorien, rechts die Liste
+Preset-Name          Öffnet die Presets: links die Kategorien, rechts die Liste.
+                     Pfeiltasten blättern und laden, mit Umschalttaste gleich
+                     eine ganze Kategorie. Enter oder Esc schließt die Liste
 Wellenform           So sieht ein Schlag des Kanals aus
 Kuhglocke            Schwingt beim Anschlag ihres Kanals. Tiefes TUNE: große
                      Glocke, hohes TUNE: kleine. Langes DECAY: Sie pendelt
                      länger. NOISE: zackige Schallwellen. Kanal aus: dunkel
 BELLS                Glocken schwingen lassen oder anhalten, der Klang bleibt gleich
-L und R              Pegel des Kanals, links und rechts. Rot heißt zu laut
+L und R              Pegel des Kanals, links und rechts. Orange heißt zu laut
 Gebogene Pfeile      Rückgängig und Wiederholen, bis zu 100 Schritte. Ein
                      Preset oder ein Wurf mit RANDOM ist ein Schritt
 KEYS                 KEYS ONLY: Alle Tasten spielen melodisch

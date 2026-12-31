@@ -42,9 +42,9 @@ struct Milkshake::Knob : Slider, copycow::ArrowTarget
         if (shown != 0)
         {
             const float to = jlimit (0.0f, 1.0f, n + shown); Path arc; arc.addCentredArc (c.x, c.y, r * 0.92f, r * 0.92f, 0, rad (jmin (n, to)), rad (jmax (n, to)), true);
-            g.setColour (curveGlow.withAlpha (0.9f)); g.strokePath (arc, PathStrokeType (2.4f, PathStrokeType::curved, PathStrokeType::rounded)); const auto t = c.getPointOnCircumference (r * 0.92f, rad (to)); g.setColour (Colour (0xffe8fffa)); g.fillEllipse (t.x - 2.4f, t.y - 2.4f, 4.8f, 4.8f);
+            g.setColour (curveGlow.withAlpha (0.9f)); g.strokePath (arc, PathStrokeType (2.4f, PathStrokeType::curved, PathStrokeType::rounded)); const auto t = c.getPointOnCircumference (r * 0.92f, rad (to)); g.setColour (Colour (0xfffff6e0)); g.fillEllipse (t.x - 2.4f, t.y - 2.4f, 4.8f, 4.8f);
         }
-        const float w = jmax (3.0f, r * 0.12f); Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); p.applyTransform (AffineTransform::rotation (rad (n)).translated (c)); if (arrowOn) { copycow::ArrowKeys::glowRing (g, c, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (pointer); g.fillPath (p); }
+        const float w = jmax (3.0f, r * 0.12f); Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); p.applyTransform (AffineTransform::rotation (rad (n)).translated (c)); if (arrowOn) { copycow::ArrowKeys::glowRing (g, c, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (hot); g.fillPath (p); }
     }
     SliderParameterAttachment attachment;
 };
@@ -87,7 +87,7 @@ struct Milkshake::Lamp : Component
     {
         const float r = milk::LedR; if (level < 0.02f) return; const Point<float> c (milk::LedX - (float) getX(), y - (float) getY());
         { Graphics::ScopedSaveState s (g); g.addTransform (AffineTransform::translation (c.x - r * 1.5f, c.y - r * 1.5f)); lit (g, milk::LedX, y, r * 1.5f, level, look); }
-        g.setGradientFill (ColourGradient (Colour (0xffff2814).withAlpha (0.45f * level), c, Colour (0x00ff2814), { c.x + r * 2.6f, c.y }, true)); g.fillEllipse (c.x - r * 2.6f, c.y - r * 2.6f, r * 5.2f, r * 5.2f);
+        g.setGradientFill (ColourGradient (Colour (0xffff7a10).withAlpha (0.45f * level), c, Colour (0x00ff7a10), { c.x + r * 2.6f, c.y }, true)); g.fillEllipse (c.x - r * 2.6f, c.y - r * 2.6f, r * 5.2f, r * 5.2f);
     }
 };
 
@@ -126,14 +126,14 @@ struct Milkshake::Display : Component, TooltipClient
     }
     void paintRows (Graphics& g)
     {
-        const Colour dimText (0xff9a8fd0), dimBox (0xff3b2f78); word (g, "MODULATORS", 10, 15, 19, dot); g.setColour (bar); g.fillRect (PW - 58, 5.0f, 52.0f, 21.0f); word (g, "GRID", PW - 32, 15.5f, 19, curve, 0);
+        const Colour dimText (0xff9a9ca6), dimBox (0xff34363e); word (g, "MODULATORS", 10, 15, 19, dot); g.setColour (bar); g.fillRect (PW - 58, 5.0f, 52.0f, 21.0f); word (g, "GRID", PW - 32, 15.5f, 19, curve, 0);
         for (int m = 0; m < kMods; ++m)
         {
             const float y = Head + (float) m * Pitch; const bool isOn = s.modOn (m); const float al = isOn ? 1.0f : 0.42f, depth = s.mod (m, mDepth); const int shape = (int) s.mod (m, mShape), target = (int) s.mod (m, mTarget), reach = s.modRange (m); const bool sync = s.mod (m, mSync) > 0.5f, dice = shape == milkshake::Dice;
             g.setColour (barDark.withAlpha (isOn ? 0.42f : 0.2f)); g.fillRect (4.0f, y + 2, PW - 8, Pitch - 4); g.setColour ((isOn ? zero : dimBox).withAlpha (0.9f)); g.fillRect (4.0f, y + 2, PW - 8, 1.5f); const bool picking = ctx.mapping == m;
             // dim: the whole shape, bright: what arrives of it
             const float mid = y + Mid, w = X1 - X0, sign = depth < 0 ? -1.0f : 1.0f; const bool up = milkshake::isUnipolar (shape); const float base = up ? mid + sign * Amp : mid, tall = up ? 2 * Amp : Amp;
-            g.setColour (Colour (0xff0b0820).withAlpha (0.75f)); g.fillRect (X0 - 2, y + 5, w + 6, 2 * Amp + 6); g.setColour (zero.withAlpha (0.3f * al)); for (float x = X0; x < X1; x += 7) g.fillRect (x, base - (up ? sign : 0.5f), 3.0f, 1.0f);
+            g.setColour (Colour (0xff0c0c0f).withAlpha (0.75f)); g.fillRect (X0 - 2, y + 5, w + 6, 2 * Amp + 6); g.setColour (zero.withAlpha (0.3f * al)); for (float x = X0; x < X1; x += 7) g.fillRect (x, base - (up ? sign : 0.5f), 3.0f, 1.0f);
             Path full, line, fill; float px = 0, py = 0; fill.startNewSubPath (X0, base);
             for (int k = 0; k < Len; ++k)
             {
@@ -141,7 +141,7 @@ struct Milkshake::Display : Component, TooltipClient
                 if (k) { full.lineTo (px, a); line.lineTo (px, py); } else { full.startNewSubPath (px, a); line.startNewSubPath (px, py); } fill.lineTo (px, py);
             }
             fill.lineTo (X1, base); fill.closeSubPath(); g.setColour (zero.withAlpha (0.55f * al)); g.strokePath (full, PathStrokeType (1.2f));
-            if (isOn) { g.setColour (curve.withAlpha (0.16f)); g.fillPath (fill); g.setColour (curve); g.strokePath (line, PathStrokeType (2.2f, PathStrokeType::curved)); g.setColour (dot.withAlpha (0.3f)); g.fillEllipse (px - 6, py - 6, 12, 12); g.setColour (dot); g.fillEllipse (px - 3.2f, py - 3.2f, 6.4f, 6.4f); }
+            if (isOn) { g.setColour (hot.withAlpha (0.16f)); g.fillPath (fill); g.setColour (hot); g.strokePath (line, PathStrokeType (2.2f, PathStrokeType::curved)); g.setColour (curve.withAlpha (0.3f)); g.fillEllipse (px - 6, py - 6, 12, 12); g.setColour (curve); g.fillEllipse (px - 3.2f, py - 3.2f, 6.4f, 6.4f); }
             if (picking) { g.setColour (Colours::white); g.drawRect (4.0f, y + 1, PW - 8, Pitch - 1, 2.5f); } word (g, String (m + 1), 10, y + 13, 22, picking ? Colours::white : dot.withAlpha (al)); int more = 0; for (int t = 0; t < kTargets; ++t) more += t != target && std::abs (modAmount (s, m, t)) > 0.004f; if (more > 0) word (g, "+" + String (more), 7, y + 42, 17, name);
             const int pc = roundToInt (depth * 100) * reach; word (g, (pc > 0 ? "+" : "") + String (pc) + "%", PW - 9, y + 13, 19, name.withAlpha (al), 1);
             char t[32]; milkshake::rateText (s.mod (m, mRate), sync, shape, t, sizeof t); if (! dice) word (g, sync ? "SYNC" : "FREE", PW - 9, y + 29, 17, name.withAlpha (0.8f * al), 1); word (g, t, PW - 9, y + (dice ? 36.0f : 45.0f), 19, curve.withAlpha (al), 1);
@@ -157,14 +157,14 @@ struct Milkshake::Display : Component, TooltipClient
     void paintGrid (Graphics& g) // columns: modulators, rows: targets
     {
         g.setColour (barDark.withAlpha (0.7f)); g.fillRect (0.0f, 0.0f, PW, Head - 1); g.setColour (bar); g.fillRect (5.0f, 5.0f, Names - 10, Head - 9); word (g, "BACK", Names / 2, 14.5f, 18, curve, 0);
-        for (int m = 0; m < kMods; ++m) word (g, String (m + 1), Names + ((float) m + 0.5f) * Col, 14.5f, 19, s.modOn (m) ? dot : Colour (0xffb06f9c), 0);
+        for (int m = 0; m < kMods; ++m) word (g, String (m + 1), Names + ((float) m + 0.5f) * Col, 14.5f, 19, s.modOn (m) ? dot : Colour (0xff70727c), 0);
         for (int t = 0; t < kTargets; ++t)
         {
             const float y = Head + (float) t * Cell, mid = y + Cell / 2, hh = Cell / 2 - 1.5f; word (g, targetName (t), 7, mid, 15, t < kOwnTargets ? curve : name);
             for (int m = 0; m < kMods; ++m)
             {
-                const float a = modAmount (s, m, t), x = Names + (float) m * Col + 1, w = Col - 2; g.setColour (barDark.withAlpha (0.35f)); g.fillRect (x, y + 1.5f, w, 2 * hh); if (std::abs (a) < 0.004f) { g.setColour (Colour (0xff6a5bb0)); g.fillRect (x + w / 2 - 1.5f, mid - 1, 3.0f, 2.0f); continue; }
-                g.setColour ((a > 0 ? hot : Colour (0xff3a6cff)).withAlpha (s.modOn (m) ? 0.75f : 0.25f)); g.fillRect (x, a > 0 ? mid - a * hh : mid, w, std::abs (a) * hh); word (g, String (std::abs (roundToInt (a * 100) * s.modRange (m))), x + w / 2 + 0.5f, mid, 15, t == (int) s.mod (m, mTarget) ? Colour (0xfffff08c) : Colours::white, 0);
+                const float a = modAmount (s, m, t), x = Names + (float) m * Col + 1, w = Col - 2; g.setColour (barDark.withAlpha (0.35f)); g.fillRect (x, y + 1.5f, w, 2 * hh); if (std::abs (a) < 0.004f) { g.setColour (Colour (0xff555862)); g.fillRect (x + w / 2 - 1.5f, mid - 1, 3.0f, 2.0f); continue; }
+                g.setColour ((a > 0 ? hot : Colour (0xffb9bcc8)).withAlpha (s.modOn (m) ? 0.75f : 0.25f)); g.fillRect (x, a > 0 ? mid - a * hh : mid, w, std::abs (a) * hh); word (g, String (std::abs (roundToInt (a * 100) * s.modRange (m))), x + w / 2 + 0.5f, mid, 15, t == (int) s.mod (m, mTarget) ? Colour (0xffffe2a0) : Colours::white, 0);
             }
         }
     }
@@ -240,8 +240,8 @@ Milkshake::~Milkshake() = default;
 void Milkshake::paint (Graphics& g)
 {
     drawCasing (g, Assets::DrawerOff, fade, getLocalBounds().toFloat());
-    if (auto* t = assets().milkTitle.get()) t->drawWithin (g, { 26, 14, 240, 22 }, RectanglePlacement (RectanglePlacement::xLeft | RectanglePlacement::yTop), 1.0f);
-    handText (g, "SHAKES THE WHOLE COW", 26, 47, 17, ink, Justification::left); inkText (g, "RANDOM", milk::RandomX - 28, milk::ButtonY, 18); inkText (g, "CLEAR", milk::ClearX - 28, milk::ButtonY, 18);
+    if (auto* t = assets().milkTitle.get()) drawTitle (g, *t, { 26, 14, 240, 22 }, RectanglePlacement (RectanglePlacement::xLeft | RectanglePlacement::yTop), hot);
+    handText (g, "SHAKES THE WHOLE COW", 26, 47, 17, ink, Justification::left); inkText (g, "RANDOM", milk::RandomX - 28, milk::ButtonY, 18, ink); inkText (g, "CLEAR", milk::ClearX - 28, milk::ButtonY, 18, ink);
     for (int m = 0; m < kMods; ++m) { const float y = milk::row (m); handText (g, String (m + 1), milk::NumberX, y + milk::LedY, 18, label); handText (g, "RATE", milk::RateX, y + milk::LabelY, 12.5f, label); handText (g, "DEPTH", milk::DepthX, y + milk::LabelY, 12.5f, label); g.setColour (label.withAlpha (0.28f)); g.fillRect (318.5f, y + 12, 1.0f, 54.0f); g.setColour (Colours::white.withAlpha (0.3f)); g.fillRect (319.5f, y + 12, 1.0f, 54.0f); } // the line: RATE here, DEPTH with its slider there
 }
 void Milkshake::setCasing (const Fade& f) { fade = f; random->look = clear->look = f.look(); for (auto& l : lamp) l->look = f.look(); repaint(); }
@@ -277,7 +277,7 @@ void ModArcs::paint (Graphics& g)
         if (! on[t]) continue;
         const float r = item[t]->r * 0.98f, cx = item[t]->x, cy = item[t]->y; auto ang = [] (float n) { return (n * 270 - 135) * MathConstants<float>::pi / 180; }; const float a = ang (from[t]), b = ang (to[t]);
         Path p; p.addCentredArc (cx, cy, r, r, 0, a, b, true); g.setColour (curveGlow.withAlpha (0.9f)); g.strokePath (p, PathStrokeType (2.4f, PathStrokeType::curved, PathStrokeType::rounded));
-        const float x = cx + std::sin (b) * r, y = cy - std::cos (b) * r; g.setColour (curveGlow.withAlpha (0.25f)); g.fillEllipse (x - 6, y - 6, 12, 12); g.setColour (Colour (0xffe8fffa)); g.fillEllipse (x - 3, y - 3, 6, 6);
+        const float x = cx + std::sin (b) * r, y = cy - std::cos (b) * r; g.setColour (curveGlow.withAlpha (0.25f)); g.fillEllipse (x - 6, y - 6, 12, 12); g.setColour (Colour (0xfffff6e0)); g.fillEllipse (x - 3, y - 3, 6, 6);
     }
 }
 

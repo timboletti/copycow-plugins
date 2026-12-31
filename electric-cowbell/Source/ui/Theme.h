@@ -3,9 +3,11 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 namespace theme
 {
-const juce::Colour ink { 0xff111111 }, label { 0xff14110f }, pointer { 0xfff6ecd0 };
-const juce::Colour screenBg { 0xff08061a }, grid { 0xff3b2f78 }, zero { 0xff7a5cff }, curve { 0xff7dffe6 }, curveGlow { 0xff2df5d0 };
-const juce::Colour barDark { 0xff33205f }, bar { 0xff5b2f9c }, hot { 0xffff3d8b }, dot { 0xffffe45c }, name { 0xffff6ba6 };
+const juce::Colour label { 0xfff4efe2 }, sand { 0xffc9c2b0 }, pointer { 0xfff6ecd0 }; // on the plates, names of the plates, signs on the small buttons
+const juce::Colour screenBg { 0xff08080a }, grid { 0xff34363e }, zero { 0xff555862 }, curve { 0xfff2f3f6 }, curveGlow { 0xffff7a10 }; // one accent colour, everything else white and cool grey
+const juce::Colour barDark { 0xff24252b }, bar { 0xff3a3c45 }, hot { 0xffff7a10 }, dot { 0xffff7a10 }, name { 0xff9a9ca6 };
+
+const juce::Colour ink { 0xfff2f3f6 }; // writing on the casing, the name itself is orange
 
 struct Assets
 {
@@ -26,7 +28,8 @@ void drawPart (juce::Graphics&, const int (&atlas)[4], juce::Rectangle<float> de
 struct Fade { int from = 0, to = 0; float mix = 1; int look() const { return mix > 0.5f ? to : from; } }; // from one look to the other
 void drawCasing (juce::Graphics&, Assets::Picture, const Fade&, juce::Rectangle<float>);
 void plateSign (juce::Graphics&, const juce::String&, float x, float y); // the small black sign at the top left of a plate, the same on every COPYCOW device
-void inkText (juce::Graphics&, const juce::String&, float rightX, float y, float size); // handwriting, right-aligned, centred on what is visible
+void inkText (juce::Graphics&, const juce::String&, float rightX, float y, float size, juce::Colour);
+void drawTitle (juce::Graphics&, const juce::Drawable&, juce::Rectangle<float>, juce::RectanglePlacement, juce::Colour); // handwriting, right-aligned, centred on what is visible
 
 struct Look : juce::LookAndFeel_V4 // everything that lives on the screen, plus menus and dialogs
 {

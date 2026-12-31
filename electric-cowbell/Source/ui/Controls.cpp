@@ -9,7 +9,7 @@ static void drawPointer (juce::Graphics& g, juce::Point<float> c, float r, float
     const juce::Point<float> dir (std::sin (a), -std::cos (a)); juce::Path p, shape; p.startNewSubPath (c + dir * (R - len)); p.lineTo (c + dir * R);
     const juce::PathStrokeType st (w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
     if (chosen) { st.createStrokedPath (shape, p); copycow::ArrowKeys::glowRing (g, c, r); copycow::ArrowKeys::glow (g, shape, w); return; } // for the arrow keys
-    g.setColour (juce::Colours::black.withAlpha (0.45f)); g.strokePath (p, st, juce::AffineTransform::translation (0.8f, 1.0f)); g.setColour (hover ? juce::Colours::white : pointer); g.strokePath (p, st);
+    g.setColour (juce::Colours::black.withAlpha (0.45f)); g.strokePath (p, st, juce::AffineTransform::translation (0.8f, 1.0f)); g.setColour (hover ? juce::Colours::white : hot); g.strokePath (p, st);
 }
 
 struct ParamCell::Dial : juce::Slider, copycow::ArrowTarget
@@ -128,7 +128,7 @@ void Led::paint (juce::Graphics& g)
 {
     if (light < 0.02f) return; const auto c = getLocalBounds().toFloat().getCentre(); const float r = item.r;
     g.setOpacity (light); drawPart (g, item.on, juce::Rectangle<float> (item.patch * 2, item.patch * 2).withCentre (c)); g.setOpacity (1);
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xffff2814).withAlpha (0.5f * light), c, juce::Colour (0x00ff2814), { c.x + r * 2.7f, c.y }, true)); g.fillEllipse (juce::Rectangle<float> (r * 5.4f, r * 5.4f).withCentre (c));
+    g.setGradientFill (juce::ColourGradient (hot.withAlpha (0.5f * light), c, hot.withAlpha (0.0f), { c.x + r * 2.7f, c.y }, true)); g.fillEllipse (juce::Rectangle<float> (r * 5.4f, r * 5.4f).withCentre (c));
 }
 void ParamCell::setConnected (bool c) { if (connected == c) return; connected = c; dial->setAlpha (c || (item != nullptr && dial->isSwitch()) ? 1.0f : 0.4f); repaint(); }
 void ParamCell::showMenu()
@@ -170,7 +170,7 @@ void SoundPicker::paintOverChildren (juce::Graphics& g) { g.setColour (juce::Col
 static void redGlow (juce::Graphics& g, juce::Point<float> c, float r, float a)
 {
     if (a < 0.01f) return;
-    const juce::Colour red (255, 40, 20); juce::ColourGradient gr (red.withAlpha (a), c.x, c.y, red.withAlpha (0.0f), c.x + r, c.y, true); gr.addColour (0.45, red.withAlpha (a * 0.75f)); g.setGradientFill (gr); g.fillEllipse (c.x - r, c.y - r, r * 2, r * 2);
+    const juce::Colour red (hot); juce::ColourGradient gr (red.withAlpha (a), c.x, c.y, red.withAlpha (0.0f), c.x + r, c.y, true); gr.addColour (0.45, red.withAlpha (a * 0.75f)); g.setGradientFill (gr); g.fillEllipse (c.x - r, c.y - r, r * 2, r * 2);
 }
 void RedButton::paintButton (juce::Graphics& g, bool, bool down)
 {
@@ -187,7 +187,7 @@ void LevelBars::paint (juce::Graphics& g)
     for (int k = 0; k < 2; ++k)
     {
         const float x = (float) k * 20; // steps of 6: the dark lines of the screen fall into the gaps
-        for (int i = 0; i < Steps; ++i) { const auto c = i >= 18 ? hot : i >= 15 ? dot : curve; g.setColour (c.withAlpha (i < shown[k] || (top[k] > 0 && i == top[k] - 1) ? 1.0f : 0.13f)); g.fillRect (x, 114.0f - (float) i * 6, 16.0f, 4.0f); }
+        for (int i = 0; i < Steps; ++i) { const auto c = i >= 18 ? hot : curve; g.setColour (c.withAlpha (i < shown[k] || (top[k] > 0 && i == top[k] - 1) ? 1.0f : 0.13f)); g.fillRect (x, 114.0f - (float) i * 6, 16.0f, 4.0f); }
         g.setColour (name); g.setFont (screenFont (17)); g.drawText (k ? "R" : "L", (int) x, 122, 16, 16, juce::Justification::centred, false);
     }
 }

@@ -12,6 +12,7 @@ public:
     ~ZapEditor() override;
     void resized() override;
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff181510)); }
+    bool keyPressed (const juce::KeyPress&) override; // only while the preset list is open
     void showBrowser (bool s) { screen->showBrowser (s); }
     void openDrawer (bool);
     void stepSize (int direction); // 0: back to 90 %

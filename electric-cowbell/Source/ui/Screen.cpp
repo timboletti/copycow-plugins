@@ -35,6 +35,16 @@ struct Screen::Browser : juce::Component
         scroll = juce::jlimit (0, maxScroll(), scroll); const bool user = sel >= 0 && all()[(size_t) list[(size_t) sel]].isUser(); bRename.setEnabled (user); bDelete.setEnabled (user);
         bRestore.setEnabled (std::any_of (all().begin(), all().end(), [] (auto& p) { return p.isChangedFactory(); })); repaint();
     }
+    void go (int dx, int dy, bool wholeGroup) // up and down: one preset, left and right: one column, past the edge: the next group that is not empty
+    {
+        refresh(); const int d = dx + dy, n = (int) list.size(), i = selected(); int to;
+        auto turn = [this] (int by) { do { cat = (cat + by + cats.size()) % cats.size(); scroll = 0; refresh(); } while (list.empty()); return (int) list.size(); };
+        if (wholeGroup || n == 0) { turn (d); to = 0; }
+        else if (i < 0) to = d > 0 ? 0 : n - 1; // the group was only clicked
+        else if (dy != 0) { to = i + dy; if (to < 0) to = turn (-1) - 1; else if (to >= n) { turn (1); to = 0; } }
+        else { to = i + dx * Rows; if (to >= n) { if (i / Rows < (n - 1) / Rows) to = n - 1; else { const int m = turn (1); to = juce::jmin (i % Rows, m - 1); } } else if (to < 0) { const int m = turn (-1); to = juce::jmin (m - 1, (m - 1) / Rows * Rows + i % Rows); } }
+        const auto info = all()[(size_t) list[(size_t) to]]; s.proc.loadPreset (info); refresh (true);
+    }
     juce::Rectangle<float> catArea (int i) const { return { 12 + (float) (i / CatRows) * (CatW + 4), CatY + (float) (i % CatRows) * CatH, CatW, CatH }; }
     int catAt (juce::Point<float> p) const { for (int i = 0; i < cats.size(); ++i) if (catArea (i).contains (p)) return i; return -1; }
     bool hitTest (int x, int) override { return x < Half || x >= Second; }
@@ -46,6 +56,7 @@ struct Screen::Browser : juce::Component
         if (const int c = catAt (e.position); c >= 0) { cat = c; scroll = 0; refresh(); }
         else if (const int i = itemAt (e.position); i >= 0) s.proc.loadPreset (all()[(size_t) list[(size_t) i]]);
         else scrollTo (e);
+        if (s.onKeys) s.onKeys (true);
     }
     void mouseDrag (const juce::MouseEvent& e) override { if ((float) e.getMouseDownX() > BarX - 6) scrollTo (e); }
     void scrollTo (const juce::MouseEvent& e) { if ((float) e.getMouseDownX() > BarX - 6 && maxScroll() > 0) { scroll = juce::jlimit (0, maxScroll(), (int) ((e.position.y - ListY) / (RowH * Rows) * (float) (maxScroll() + 1))); repaint(); } }
@@ -56,6 +67,7 @@ struct Screen::Browser : juce::Component
         g.setColour (screenBg); g.fillRect (0, 0, Half, Height); g.fillRect (Second, 0, Half, Height);
         word (g, "PRESETS", 296, 22, 24, name); word (g, s.proc.presetName.toUpperCase(), 296, 48, 22, curve); word (g, s.proc.presetCategory.toUpperCase(), 296, 70, 17, name);
         for (int i = 0; i < cats.size(); ++i) { const auto r = catArea (i); if (i == cat || i == hoverCat) { g.setColour (i == cat ? bar : barDark); g.fillRect (r); } word (g, cats[i].toUpperCase(), r.getX() + 5, r.getCentreY(), 17, curve); }
+        word (g, "ARROW KEYS BROWSE", Half - 14, 22, 17, name.withAlpha (0.75f), juce::Justification::centredRight);
         const int sel = selected();
         for (int i = scroll * Rows; i < juce::jmin ((int) list.size(), (scroll + Cols) * Rows); ++i)
         {
@@ -96,8 +108,8 @@ struct Screen::Bells : juce::Component, juce::SettableTooltipClient
     Screen& s; explicit Bells (Screen& o) : s (o) { setTitle ("Bells"); setTooltip ("Lets the drawn bells swing or hang still. The sound stays the same."); setMouseCursor (juce::MouseCursor::PointingHandCursor); }
     void paint (juce::Graphics& g) override
     {
-        const bool on = s.proc.bells; const auto c = on ? curve : juce::Colour (0xff7f74b8); word (g, "BELLS", 0, 11, 18, c); const juce::Rectangle<float> r (42, 4, 30, 14);
-        g.setColour (on ? curveGlow.withAlpha (0.35f) : juce::Colour (0xff241a52)); g.fillRoundedRectangle (r, 7); g.setColour (c); g.drawRoundedRectangle (r, 7, 1.4f); g.fillEllipse (on ? 60.0f : 44.0f, 6.0f, 10.0f, 10.0f);
+        const bool on = s.proc.bells; const auto c = on ? curve : juce::Colour (0xff9a9ca6); word (g, "BELLS", 0, 11, 18, c); const juce::Rectangle<float> r (42, 4, 30, 14);
+        g.setColour (on ? curveGlow.withAlpha (0.35f) : juce::Colour (0xff24252b)); g.fillRoundedRectangle (r, 7); g.setColour (c); g.drawRoundedRectangle (r, 7, 1.4f); g.fillEllipse (on ? 60.0f : 44.0f, 6.0f, 10.0f, 10.0f);
     }
     void mouseDown (const juce::MouseEvent&) override { s.proc.setBells (! s.proc.bells); repaint(); s.repaint(); }
 };
@@ -147,7 +159,9 @@ void Screen::stepPreset (int d)
     const auto& all = proc.presets.all(); if (all.empty()) return;
     int i = proc.presets.indexOf (proc.presetName, proc.presetFactory); const int n = (int) all.size(); i = i < 0 ? 0 : (i + d + n) % n; proc.loadPreset (all[(size_t) i]);
 }
-void Screen::showBrowser (bool s) { if (s) { proc.presets.refresh(); browser->refresh (true); } browser->setVisible (s); browser->toFront (false); }
+void Screen::showBrowser (bool s) { if (s) { proc.presets.refresh(); browser->refresh (true); } browser->setVisible (s); browser->toFront (false); if (onKeys) onKeys (s); }
+bool Screen::browsing() const { return browser->isVisible(); }
+void Screen::browse (int dx, int dy, bool g) { browser->go (dx, dy, g); }
 void Screen::sync()
 {
     bPreset.setButtonText (proc.presetName.isEmpty() ? "INIT" : proc.presetName.toUpperCase());
@@ -239,12 +253,12 @@ void Screen::paint (juce::Graphics& g)
                 float a = wave[c][i].first, b = wave[c][i].second; const float a0 = a, b0 = b; if (i) { a = juce::jmin (a, pb); b = juce::jmax (b, pa); } pa = a0; pb = b0;
                 const float top = mid - b * amp - 0.7f, h = (b - a) * amp + 1.4f; const size_t part = playing && i > head ? 1 : 0; core[part].addWithoutMerging ({ ox + (float) i * 0.5f, top, 0.8f, h }); halo[part].addWithoutMerging ({ ox + (float) i * 0.5f, top - 2.5f, 0.5f, h + 5 });
             }
-            g.setColour (curveGlow.withAlpha (0.22f * bright)); g.fillRectList (halo[0]); g.setColour (curve.withAlpha (bright)); g.fillRectList (core[0]);
-            g.setColour (curve.withAlpha (0.30f * bright)); g.fillRectList (core[1]); // still to come
+            g.setColour (hot.withAlpha (0.22f * bright)); g.fillRectList (halo[0]); g.setColour (hot.withAlpha (bright)); g.fillRectList (core[0]);
+            g.setColour (hot.withAlpha (0.30f * bright)); g.fillRectList (core[1]); // still to come
             if (playing) // the dot rides on the curve; where the curve is a solid block, on its upper edge
             {
                 const auto& w = wave[c][juce::jmin (head, wave[c].size() - 1)]; const float v = w.second - w.first > 0.45f ? w.second : 0.5f * (w.first + w.second), hx = ox + (float) head * 0.5f, hy = mid - v * amp;
-                g.setColour (hot.withAlpha (0.75f)); g.fillRect (hx - 0.75f, y0, 1.5f, h0); g.setColour (dot.withAlpha (0.30f)); g.fillEllipse (hx - 9, hy - 9, 18, 18); g.setColour (dot); g.fillEllipse (hx - 4.5f, hy - 4.5f, 9, 9);
+                g.setColour (curve.withAlpha (0.75f)); g.fillRect (hx - 0.75f, y0, 1.5f, h0); g.setColour (curve.withAlpha (0.30f)); g.fillEllipse (hx - 9, hy - 9, 18, 18); g.setColour (curve); g.fillEllipse (hx - 4.5f, hy - 4.5f, 9, 9);
             }
         }
         if (mute) { g.setColour (screenBg); g.fillRect (x0 + w0 / 2 - 24, mid - 12, 48.0f, 24.0f); word (g, "OFF", x0 + w0 / 2 - 14, mid, 24, hot); }
