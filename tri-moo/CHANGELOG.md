@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.2 (2026-12-31)
+
+### New
+- FOLDER next to SAVE opens the folder with your presets. Files you put in there show up under USER by themselves
+
 ## 2.4.1 (2026-12-31)
 
 ### Fixed

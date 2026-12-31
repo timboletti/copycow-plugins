@@ -209,7 +209,7 @@ So einbauen, die acht Schritte stehen genauer oben in der Datei:
 3. Editor: zusaetzlich von `copycow::PresetDrop` erben, `UserPresetsUi` genau ueber das Display legen, `dropTo` setzen, dann `list`, `barRight`, `isDirty`, `openUser`,
    `changed` einstellen. Vorlage: `CowEditor::setScreen` in `tri-moo/Source/CowUi.cpp`.
 4. Preset-Liste: Gruppe USER ganz oben, `userUi->show (offen, USER gewaehlt)` bei jedem Klick und im Timer. Die Namen unter USER, Formular, DROP IT und Meldungen zeichnet
-   der Baustein. Rechts oben DELETE, SHARE, SAVE. Steht dort schon PAGE, nach links ruecken. Vorlage: `paintBrowser` und `mouseDown` in `tri-moo/Source/CowUi.h`.
+   der Baustein. Rechts oben DELETE, SHARE, FOLDER, SAVE (FOLDER seit Fassung 3, Tims Wunsch vom 31.12.2026). Steht dort schon PAGE, nach links ruecken. Vorlage: `paintBrowser` und `mouseDown` in `tri-moo/Source/CowUi.h`.
 5. Was von Fremden im `<X>` kommt, selbst pruefen: Laenge, Bereich, NaN. Die Parameter prueft der Baustein.
 6. Tests: Block "Eigene Presets" in `tri-moo/Tests/Tests.cpp` uebernehmen. `folder`, `shareFolder` und `nameFile` immer in einen Wegwerf-Ordner umbiegen, `reveal = false`.
 
