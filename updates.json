@@ -558,8 +558,14 @@
    ]
   },
   "moochla": {
-   "version": "1.4.1",
+   "version": "1.4.2",
    "changes": [
+    {
+     "version": "1.4.2",
+     "changed": [
+      "5 dB quieter, so it sits better next to your other instruments. The sound itself is the same, only the output is turned down. In projects you already have, turn the track up by 5 dB if you want the old volume"
+     ]
+    },
     {
      "version": "1.4.1",
      "changed": [
