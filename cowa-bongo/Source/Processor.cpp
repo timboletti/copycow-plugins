@@ -6,6 +6,7 @@ using namespace cowa;
 
 static CowProcessor::Layout makeLayout()
 {
+    fprintf (stderr, "PROBE layout\n"); fflush (stderr);
     CowProcessor::Layout l; using P = CowProcessor; const char* names[kSounds] = { "Tune", "Hard", "Bend", "Decay", "Froth", "Milk" }; const StringArray fills (kFillNames, kFills);
     for (int c = 0; c < kCans; ++c) { const String n = "Can " + String (c + 1) + " "; P::choice (l, "d" + String (c + 1) + "fill", n + "Filling", fills, 0); P::knob (l, CowaProcessor::soundId (false, c, Loud), n + "Level", .75f); P::flag (l, "mute" + String (c + 1), n + "Mute", false); for (int s = 0; s < 2; ++s) for (int k = 0; k < kSounds; ++k) P::knob (l, CowaProcessor::soundId (s == 1, c, k), n + (s ? "Sour " : "") + names[k], .5f); }
     P::knob (l, "sour", "Fresh/Sour", 0); P::knob (l, "drips", "Drips", 0); P::knob (l, "drunk", "Drunk", 0); P::knob (l, "stoned", "Stoned", 0); P::knob (l, "spaced", "Spaced Out", 0); P::knob (l, "swing", "Swing", 0); P::knob (l, "punch", "Punch", .3f); P::knob (l, "room", "Room", .25f); P::knob (l, "vol", "Level", .75f); P::flag (l, "spill", "Spill", false);
@@ -18,12 +19,14 @@ CowaProcessor::BusesProperties CowaProcessor::outputs()
 {
     auto b = BusesProperties().withOutput ("Output", AudioChannelSet::stereo(), true); if (PluginHostType::getPluginLoadedAs() != AudioProcessor::wrapperType_AudioUnit) for (int c = 1; c <= kCans; ++c) b = b.withOutput ("Can " + String (c), AudioChannelSet::stereo(), false); return b;
 }
+#define PRB(...) (fprintf (stderr, __VA_ARGS__), fflush (stderr))
 CowaProcessor::CowaProcessor() : CowProcessor (makeLayout(), "COWABONGO", own(), -1, outputs())
 {
+    PRB ("PROBE this %d engine %d align %d %d size %d\n", (int) ((size_t) this & 63), (int) ((size_t) &engine & 63), (int) alignof (CowaProcessor), (int) alignof (cowa::Engine), (int) sizeof (*this));
     auto raw = [this] (const String& id) { auto* q = apvts.getRawParameterValue (id); jassert (q); return q; }; static std::atomic<float> none { 0 };
     for (int c = 0; c < kCans; ++c) { auto& a = sound[(size_t) c]; a.fill = raw ("d" + String (c + 1) + "fill"); a.mute = raw ("mute" + String (c + 1)); for (int k = 0; k < kAll; ++k) { a.d[(size_t) k] = raw (soundId (false, c, k)); a.s[(size_t) k] = raw (soundId (true, c, k)); } }
     for (size_t t = 0; t < kTargets; ++t) knobs[t] = *kGlobalIds[t] ? raw (kGlobalIds[t]) : &none; p = { raw ("scale"), raw ("key"), raw ("beat"), raw ("chain"), raw ("spill") };
-    readShelf(); loadPreset (0); mine = bank; forget();
+    PRB ("PROBE raw\n"); readShelf(); PRB ("PROBE shelf\n"); loadPreset (0); PRB ("PROBE preset\n"); mine = bank; forget(); PRB ("PROBE fertig\n");
 }
 
 //==============================================================================
@@ -243,10 +246,11 @@ String CowaProcessor::bankName (int b) const { return kPresetBanks[b].name; }
 String CowaProcessor::presetTitle (int i) const { return kPresets[i].name; }
 void CowaProcessor::applyPreset (int i)
 {
+    PRB ("PROBE apply\n");
     release(); const auto& q = kPresets[i];   // MUTE und die Lautstaerken der Drums bleiben, wie sie sind
-    sel.store (0); calf = 0; std::array<int, kCans> names {}; for (int c = 0; c < kCans; ++c) names[(size_t) c] = drumOf (q.drum[c]); applyKit (names); Rng rnd ((uint32_t) i * 77 + 5);
+    sel.store (0); calf = 0; std::array<int, kCans> names {}; for (int c = 0; c < kCans; ++c) names[(size_t) c] = drumOf (q.drum[c]); PRB ("PROBE names\n"); applyKit (names); PRB ("PROBE kit\n"); Rng rnd ((uint32_t) i * 77 + 5);
     for (int c = 0; c < kCans; ++c) { const float shift[5] = { 0, q.hard, q.bend, q.decay, q.froth }; for (int s = 0; s < 2; ++s) for (int k = 1; k < 5; ++k) if (! approximatelyEqual (shift[k], 0.0f)) { const String id = soundId (s == 1, c, k); setParam (id, jlimit (0.0f, 1.0f, value (id) + shift[k])); } setParam (soundId (false, c, Milk), q.milk[c]); setParam (soundId (true, c, Milk), jlimit (0.0f, 1.0f, q.milk[4 - c] * .7f + rnd() * .3f)); }
-    vibe = bankOf (i); setParam ("sour", 0); setParam ("drips", q.drips); setParam ("swing", q.swing); setParam ("drunk", q.drunk); setParam ("stoned", q.stoned); setParam ("spaced", q.spaced); setParam ("room", q.room); setParam ("punch", q.punch); setParam ("scale", (float) q.scale); setParam ("key", (float) q.key); setParam ("beat", 0); setParam ("chain", 0); setParam ("spill", 0);
+    PRB ("PROBE milk\n"); vibe = bankOf (i); setParam ("sour", 0); setParam ("drips", q.drips); setParam ("swing", q.swing); setParam ("drunk", q.drunk); setParam ("stoned", q.stoned); setParam ("spaced", q.spaced); setParam ("room", q.room); setParam ("punch", q.punch); setParam ("scale", (float) q.scale); setParam ("key", (float) q.key); setParam ("beat", 0); setParam ("chain", 0); setParam ("spill", 0);
     Beat a; for (int c = 0; c < kCans; ++c) for (int s = 0; s < kSteps; ++s) a.c[c][s] = cellOf (q.row[c][s]); { const SpinLock::ScopedLockType l (lock); bank[0] = a; bank[1] = mutate (a, 4, rnd); bank[2] = mutate (a, 8, rnd); bank[3] = mutate (bank[1], 10, rnd); } if (! running.load()) shownBeat.store (0);
 }
 
