@@ -189,7 +189,7 @@ Gemessen am 31.12.2026 (Linux, alle Presets), das ist je Plugin zu tun:
 | cowa-bongo | Beat -2,7 | -0,5 | 3 dB leiser |
 | milky-way | Akkord -5,4 | -0,7 | Nur diese Presets auf -3 dB: PLAIN und HEAVY HAYWIRE, PLAIN und DARK SITAR, PLAIN FROST, HEAVY BOTTLES, PLAIN und DARK MOOTANT, HUNGRY HAIL, PLAIN, DARK und LOST CALVES, PLAIN und SLEEPY ROOF, HUNGRY UFO, PLAIN HARP |
 
-tri-moo ist erledigt (2.3.3, jetzt hoechstens -3,2 in SPLIT). lactic-acid passt schon (Line -5,9, lautestes -2,8).
+tri-moo ist erledigt (2.3.4, jetzt hoechstens -3,2 in SPLIT). lactic-acid passt schon (Line -5,9, lautestes -2,8).
 
 Offen: nose-ring, moochla, rump-shot, hay-hat, buck-it, cowa-bongo, milky-way, tri-moo
 

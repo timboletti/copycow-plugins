@@ -1,9 +1,14 @@
 # Changelog
 
+## 2.3.4 (2026-12-31)
+
+### Fixed
+- The eleven presets that got quieter in 2.3.3 sound and look like before again. They are only up to 3 dB quieter now, at the very output, and no knob is moved for it. Load the preset again if you saved a song with 2.3.3
+
 ## 2.3.3 (2026-12-31)
 
 ### Changed
-- Eleven presets were a little too loud. They are up to 3 dB quieter now, only at the very output, so the sound and all knobs stay the same: TIPSY AURORA, SHINY BAREFOOT, DARK THREE IDIOTS, SHINY PROCESSION, PLAIN CAMPFIRE, LOST CALF, SLEEPY LULLABY, SLEEPY GRANDMA, HAY FEVER, HUNGRY SUNDAY and SHINY MOONSHINE. Songs you already have keep their levels
+- Eleven presets were too loud and are turned down, so their peaks stay below -3 dB: TIPSY AURORA, SHINY BAREFOOT, DARK THREE IDIOTS, SHINY PROCESSION, PLAIN CAMPFIRE, LOST CALF, SLEEPY LULLABY, SLEEPY GRANDMA, HAY FEVER, HUNGRY SUNDAY and SHINY MOONSHINE. Songs you already have keep their levels
 
 ## 2.3.2 (2026-12-31)
 
