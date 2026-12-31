@@ -31,14 +31,16 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 werkzeug/abgleich.py lauf seite
-          cd seite
-          git add -A
-          git diff --cached --quiet || git commit -qm "Homepage auf dem Stand vom Google Drive"
-          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/gh-pages)" ]; then
-            git push origin HEAD:gh-pages
-            gh api -X POST "repos/$GH_REPO/pages/builds" >/dev/null || true
-          fi
+          # Laedt gleichzeitig ein Chat etwas hoch, wird der Push abgelehnt: dann auf dessen Stand noch einmal
+          for i in 1 2 3; do
+            python3 werkzeug/abgleich.py lauf seite
+            git -C seite add -A
+            git -C seite diff --cached --quiet || git -C seite commit -qm "Homepage auf dem Stand vom Google Drive"
+            [ "$(git -C seite rev-parse HEAD)" = "$(git -C seite rev-parse origin/gh-pages)" ] && break
+            if git -C seite push origin HEAD:gh-pages; then gh api -X POST "repos/$GH_REPO/pages/builds" >/dev/null || true; break; fi
+            [ $i = 3 ] && exit 1
+            git -C seite fetch -q origin gh-pages:refs/remotes/origin/gh-pages; git -C seite reset -q --hard origin/gh-pages
+          done
       - name: Releases anlegen
         run: python3 werkzeug/abgleich.py releases seite
       - name: Changelogs pruefen

@@ -265,7 +265,7 @@ def windows(seite):
         if not passt: continue
         v = passt[-1]; beta = '' if 'geprueft' in w else ', winbeta: 1'
         s = re.sub(rf"('{p}': \{{ version: '[^']*', datei: '[^']*')[^}}]*\}}", lambda m: f"{m[1]}, win: '{v}', windatei: '{da[p][v]['browser_download_url']}'{beta} }}", s)
-        for alt in passt[:-1]: subprocess.run(['gh', 'api', '-X', 'DELETE', da[p][alt]['url'].split('github.com/')[1]], capture_output=True)   # aelter als die auf der Homepage
+        for alt in passt[:-2]: subprocess.run(['gh', 'api', '-X', 'DELETE', da[p][alt]['url'].split('github.com/')[1]], capture_output=True)   # die vorletzte bleibt liegen: scheitert danach das Hochladen der Seite, zeigt der alte Knopf sonst ins Leere
         if v != S[p]: warne(f'{p}: Windows ist noch bei {v}, Mac bei {S[p]}')
     HP.schreib(d, s)
 
