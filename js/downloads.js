@@ -10,7 +10,7 @@ window.COPYCOW_DOWNLOADS = {
   'buck-it': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1npBH9KHquf56gNmB5Gqn8m-6ChaDMwxG', win: '1.4.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.BUCK-IT.1.4.0.Windows.Installer.exe', winbeta: 1 },
   'nose-ring': { version: '1.15.0', datei: 'https://drive.google.com/uc?export=download&id=1GAim0q6OMUTBJ9CXJWUkofqdfprinto9' },
   'tri-moo': { version: '2.3.0', datei: 'https://drive.google.com/uc?export=download&id=1tLeFhajfFpcRwQo1F-dYw9jM8FRNEOxO' },
-  'milky-way': { version: '1.6.0', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT', win: '1.6.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.MILKY-WAY.1.6.0.Windows.Installer.exe', winbeta: 1 },
+  'milky-way': { version: '1.7.0', datei: 'https://drive.google.com/uc?export=download&id=1nysih6e_r7Mw_m4ORbUn5JRve71MYlHT', win: '1.7.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.MILKY-WAY.1.7.0.Windows.Installer.exe', winbeta: 1 },
   'moochla': { version: '1.4.0', datei: 'https://drive.google.com/uc?export=download&id=1Zhymyng9qoK9iXzDpxzd9p5D9Q7vvNeZ' },
   'graze': { version: '3.0.0', datei: 'https://drive.google.com/uc?export=download&id=1IJAF8YE7xo_UVfaNG2Hv3U7puKTaOyZY', win: '3.0.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.GRAZE.3.0.0.Windows.Installer.exe', winbeta: 1 },
   'mooseq': { version: '1.3.0', datei: 'https://drive.google.com/uc?export=download&id=1DLdjhsNnvVfaBNv8qUHdGN-9uX64LhX5' },
