@@ -30,3 +30,4 @@ hay-wire msvc
 pitch-fork msvc
 moochla msvc
 tri-moo clang
+mooseq msvc

@@ -65,12 +65,15 @@ juce_add_plugin(Mooseq
     COPY_PLUGIN_AFTER_BUILD     FALSE)
 
 # The same arpeggiator as a MIDI effect for Logic Pro: it sits in front of any instrument on the same track.
-# Only the AU is shipped. Elsewhere it is built as VST3, so that the tests can run it.
+# Only the AU is shipped, so Windows does without it. On Linux it is built as VST3, so that the tests can run it.
+set(COPYCOW_PLUGINS Mooseq)
 if(APPLE)
     set(COPYCOW_MIDI_FORMAT AU)
 else()
     set(COPYCOW_MIDI_FORMAT VST3)
 endif()
+if(NOT WIN32)
+list(APPEND COPYCOW_PLUGINS MooseqMidi)
 juce_add_plugin(MooseqMidi
     PRODUCT_NAME                "CC MOOSEQ MIDI"
     COMPANY_NAME                "COPYCOW"
@@ -84,6 +87,7 @@ juce_add_plugin(MooseqMidi
     IS_MIDI_EFFECT              TRUE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD     FALSE)
+endif()
 
 juce_add_binary_data(MooseqAssets SOURCES
     Assets/device_metall.jpg Assets/device_holz.jpg Assets/device_fell.jpg
@@ -95,7 +99,7 @@ juce_add_binary_data(MooseqAssets SOURCES
     Assets/VT323-Regular.ttf)
 set_target_properties(MooseqAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-foreach(PLUGIN Mooseq MooseqMidi)
+foreach(PLUGIN ${COPYCOW_PLUGINS})
     target_sources(${PLUGIN} PRIVATE
         Source/PluginProcessor.cpp
         Source/ShakeBank.cpp
