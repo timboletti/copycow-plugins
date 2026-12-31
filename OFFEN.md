@@ -242,6 +242,18 @@ Ab Fassung 7 passt der Baustein auch in schmale Displays: `list` unter 540 Pixel
 
 Offen: nose-ring, moochla, hay-hat, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
 
+## Lampen und Leuchttaster sauber
+
+Beim Umfaerben sind Taster und Laempchen flach und fleckig geworden, Tim mag das nicht (31.12.2026). `werkzeug/umfaerben.py` zeichnet sie jetzt neu.
+Beim naechsten Update die Bilder mit demselben Befehl noch einmal erzeugen (steht in der README des Plugins) und jeden Taster gross ansehen, an und aus.
+Der Lichtschein im Code darf den Chromring nicht einfaerben. Regel und Vorlage: README, "Neuer Look".
+- hay-hat: GO und RANDOM haben ausgeschaltet braune Stufen
+- cowa-bongo: grauer, fleckiger Hof um MUTE
+- buck-it: der Schein faerbt den Chromring
+- rump-shot: Kappen flach
+
+Offen: hay-hat, cowa-bongo, buck-it, rump-shot
+
 ## Pfeiltasten in der Preset-Liste
 
 Wunsch von Tim, 31.12.2026. Gilt auch fuer jedes neue Plugin mit Presets. Erst pruefen, ob es noetig ist: Hat ein Plugin keine Preset-Liste
