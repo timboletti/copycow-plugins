@@ -1,0 +1,50 @@
+otype	Open Type
+otune	Open Tune
+odecay	Open Decay
+ocolor	Open Color
+odirt	Open Dirt
+owide	Open Wide
+olevel	Open Level
+ctype	Closed Type
+ctune	Closed Tune
+cdecay	Closed Decay
+ccolor	Closed Color
+ctak	Closed Tak
+cwide	Closed Wide
+clevel	Closed Level
+swing	Swing
+human	Human
+choke	Choke
+swirl	Swirl
+graze	Graze
+rate	Move Rate
+shape	Move Shape
+drunk	Drunk
+stoned	Stoned
+spaced	Spaced Out
+fill	Fill Type
+every	Fill Every
+go	Fill Go
+what	Random What
+level	Level
+seq	Sequencer
+atype	Layer 1 Type
+atune	Layer 1 Tune
+adecay	Layer 1 Decay
+acolor	Layer 1 Color
+apan	Layer 1 Pan
+alevel	Layer 1 Level
+btype	Layer 2 Type
+btune	Layer 2 Tune
+bdecay	Layer 2 Decay
+bcolor	Layer 2 Color
+bpan	Layer 2 Pan
+blevel	Layer 2 Level
+ocut	Open Cut
+ccut	Closed Cut
+acut	Layer 1 Cut
+bcut	Layer 2 Cut
+swirlon	Swirl Hat
+grazeon	Graze Hat
+opan	Open Pan
+cpan	Closed Pan

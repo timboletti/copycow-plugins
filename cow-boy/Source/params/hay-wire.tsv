@@ -1,0 +1,48 @@
+wire	Haywire
+drunk	Drunk
+stoned	Stoned
+spaced	Spaced Out
+route	Route
+speed	Speed
+length	Length
+swing	Swing
+home	Home
+run	Run
+sound	Sound
+key	Key
+scale	Scale
+octave	Octave
+s1Note	Stack 1 Note
+s1Hops	Stack 1 Hops
+s1Hold	Stack 1 Hold
+s1Skip	Stack 1 Skip
+s2Note	Stack 2 Note
+s2Hops	Stack 2 Hops
+s2Hold	Stack 2 Hold
+s2Skip	Stack 2 Skip
+s3Note	Stack 3 Note
+s3Hops	Stack 3 Hops
+s3Hold	Stack 3 Hold
+s3Skip	Stack 3 Skip
+s4Note	Stack 4 Note
+s4Hops	Stack 4 Hops
+s4Hold	Stack 4 Hold
+s4Skip	Stack 4 Skip
+s5Note	Stack 5 Note
+s5Hops	Stack 5 Hops
+s5Hold	Stack 5 Hold
+s5Skip	Stack 5 Skip
+s6Note	Stack 6 Note
+s6Hops	Stack 6 Hops
+s6Hold	Stack 6 Hold
+s6Skip	Stack 6 Skip
+s7Note	Stack 7 Note
+s7Hops	Stack 7 Hops
+s7Hold	Stack 7 Hold
+s7Skip	Stack 7 Skip
+s8Note	Stack 8 Note
+s8Hops	Stack 8 Hops
+s8Hold	Stack 8 Hold
+s8Skip	Stack 8 Skip
+tone	Sound Type
+master	Master

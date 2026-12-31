@@ -1,0 +1,32 @@
+tune	Tune
+ratio	Ratio
+twist	Twist
+fold	Fold
+skew	Skew
+attack	Attack
+decay	Decay
+tone	Tone
+wood	Wood
+speed	Speed
+drunk	Drunk
+stoned	Stoned
+spaced	Spaced Out
+room	Room
+level	Level
+aloop	Loop Amount
+achaos	Chaos Amount
+akeys	Keys Amount
+apress	Pressure Amount
+loop	Loop
+chew	Chew
+seq	Sequencer
+sync	Sync
+start	Ring Start
+pitch	Ring Pitch
+stray	Ring Stray
+way	Ring Way
+wheel	Ring Wheel
+tloop	Loop Time
+tchaos	Chaos Time
+tkeys	Keys Time
+tpress	Pressure Time

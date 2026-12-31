@@ -1,0 +1,23 @@
+amount	Amount
+focus	Focus
+speed	Speed
+mix	Mix
+low	Low Edge
+high	High Edge
+line	Line
+mode	Mode
+ruffle	Ruffle
+delta	Delta
+bypass	Matched Bypass
+p1On	Point 1 On
+p1Freq	Point 1 Frequency
+p1Eat	Point 1 Eat
+p1Q	Point 1 Q
+p2On	Point 2 On
+p2Freq	Point 2 Frequency
+p2Eat	Point 2 Eat
+p2Q	Point 2 Q
+p3On	Point 3 On
+p3Freq	Point 3 Frequency
+p3Eat	Point 3 Eat
+p3Q	Point 3 Q

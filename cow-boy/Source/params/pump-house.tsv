@@ -1,0 +1,12 @@
+amount	Amount
+sync	Timing
+division	Division
+rate	Rate
+shape	Curve
+skew	Skew
+phase	Phase
+smooth	Smooth
+lowCut	Low Cut
+highCut	High Cut
+output	Output
+bypass	Bypass

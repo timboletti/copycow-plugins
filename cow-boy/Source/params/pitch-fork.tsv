@@ -1,0 +1,44 @@
+quality	Quality
+character	Character
+range	Pitch Range
+fine	Fine
+depth	Pitch Depth
+motion	Motion Amount
+scale	Scale Snap
+sync	Sync
+rate	Rate
+feel	Feel
+length	Curve Length
+freeRate	Free Rate
+phase	Phase
+trigger	Retrigger
+threshold	Trigger Threshold
+loop	Loop
+every	Every
+attack	Attack
+release	Release
+smoothing	Smoothing
+freeze	Freeze
+mutate	Mutate
+randomAmount	Random Amount
+humanize	Humanize
+drift	Drift
+stepChance	Random Steps
+seed	Seed
+seedLock	Seed Lock
+stereoOffset	Stereo Offset
+stereoSpread	Stereo Spread
+lfoDepth	LFO Depth
+lfoShape	LFO Shape
+lfoSync	LFO Sync
+lfoRate	LFO Rate
+lfoNote	LFO Note
+formant	Formant
+formantLink	Formant Link
+drive	Drive
+mix	Dry/Wet
+gain	Output Gain
+bypass	Bypass
+drunk	Drunk
+stoned	Stoned
+spaced	Spaced Out

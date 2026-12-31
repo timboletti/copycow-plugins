@@ -8,7 +8,7 @@
 
   function knopf(a, id) {
     var d = (window.COPYCOW_DOWNLOADS || {})[id] || {}, b = a.querySelector('b'), s = a.querySelector('small'); a.dataset.laden = id;
-    if (d.datei) { a.href = d.datei; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = 'Version ' + d.version + '<br>Free, ' + (id === 'ochs' || id === 'milk-bar' ? 'Max for Live' : 'for Mac'); fenster(a, id, d); }
+    if (d.datei) { a.href = d.datei; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('aria-disabled'); b.textContent = 'Get ' + C.geraete[id].name; s.innerHTML = 'Version ' + d.version + '<br>Free, ' + (id === 'ochs' || id === 'milk-bar' || id === 'cow-boy' ? 'Max for Live' : 'for Mac'); fenster(a, id, d); }
     else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); b.textContent = 'Coming soon'; s.textContent = 'Still out on the meadow'; }
   }
   /* Zweiter Link unter dem Download, wenn es eine Windows-Fassung gibt (win in downloads.js, trägt der Abgleich ein) */
@@ -36,8 +36,8 @@
   function Bild(id) {
     var e = document.createElement('div'), i = document.createElement('img'), o = this; e.className = 'echtbild ' + id; e.appendChild(i); stand.textContent = ''; stand.appendChild(e);
     this.m = { direkt: true }; this.on = false; this.schalte = function () {}; this.weg = function () { e.remove(); };
-    this.look = function (l) { i.src = 'img/echt/' + id + (l === 'metall' ? '' : '-' + l) + '.webp'; i.alt = C.geraete[id].name + ', the real plugin'; };
-    C.LOOKS.forEach(function (l, n) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Look: ' + ['metal', 'wood', 'cowhide'][n]); b.style.left = KN[id][0][n] + '%'; b.style.top = KN[id][1] + '%'; b.addEventListener('click', function () { C.look(l); }); e.appendChild(b); });
+    this.look = function (l) { i.src = 'img/echt/' + id + (l === 'metall' || !KN[id] ? '' : '-' + l) + '.webp'; i.alt = C.geraete[id].name + ', the real plugin'; };
+    if (KN[id]) C.LOOKS.forEach(function (l, n) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Look: ' + ['metal', 'wood', 'cowhide'][n]); b.style.left = KN[id][0][n] + '%'; b.style.top = KN[id][1] + '%'; b.addEventListener('click', function () { C.look(l); }); e.appendChild(b); });
     o.look(look);
   }
   function waehle(id) {
@@ -76,11 +76,11 @@
     document.querySelectorAll('.weide .gruppe').forEach(function (gr) {
       var kopf = neu('tr', 'k'), kt = neu('th'), zeilen = []; kt.colSpan = 5; kt.scope = 'colgroup'; kt.appendChild(gr.querySelector('.kat').cloneNode(true)); kopf.appendChild(kt);
       gr.querySelectorAll('a.tier').forEach(function (x) {
-        var id = x.getAttribute('href').replace('.html', ''), d = (window.COPYCOW_DOWNLOADS || {})[id], live = id === 'ochs' || id === 'milk-bar'; if (da[id] || !d || !d.datei) return; da[id] = 1;
+        var id = x.getAttribute('href').replace('.html', ''), d = (window.COPYCOW_DOWNLOADS || {})[id], live = id === 'ochs' || id === 'milk-bar' || id === 'cow-boy'; if (da[id] || !d || !d.datei) return; da[id] = 1;
         var z = neu('tr'), n = neu('th', 'name'), l = neu('a', '', x.querySelector('img').alt); n.scope = 'row'; l.href = x.getAttribute('href'); n.appendChild(l); z.appendChild(n);
         z.appendChild(neu('td', 'art', x.querySelector('.leder b').textContent)); z.appendChild(neu('td', 'v', d.version));
         taste(z, 'm', d.datei, live ? 'Live device' : 'Mac', '', l.textContent);
-        if (live) taste(z, 'w', '', 'same file'); else taste(z, 'w', d.win && d.windatei, d.win ? 'Windows' : 'soon', d.win ? ((d.win !== d.version ? d.win + ' ' : '') + (d.winbeta ? 'beta' : '')).trim() : '', l.textContent);
+        if (live) taste(z, 'w', '', id === 'cow-boy' ? 'soon' : 'same file'); else taste(z, 'w', d.win && d.windatei, d.win ? 'Windows' : 'soon', d.win ? ((d.win !== d.version ? d.win + ' ' : '') + (d.winbeta ? 'beta' : '')).trim() : '', l.textContent);
         zeilen.push(z);
       });
       if (zeilen.length) { dl.appendChild(kopf); zeilen.forEach(function (z) { dl.appendChild(z); }); }

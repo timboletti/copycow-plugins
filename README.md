@@ -82,6 +82,7 @@ sonst aendert sich der Download-Link. Chats koennen in den Drive-Ordner nicht se
 sonst meldet die Update-Lampe etwas, das man noch nicht laden kann.
 
 Bei Max-for-Live-Devices (`OCHS`) liegt dort statt dessen nur die aktuelle `.amxd`.
+Ausnahme COW-BOY: Sein Paket liegt nie im Drive, sondern direkt auf der Homepage, siehe `cow-boy/README.md`.
 
 Nicht dorthin: Quellcode, Build-Ordner, alte Versionen, lose `.vst3` und `.component`, Zips, Protokolle.
 

@@ -9,12 +9,13 @@ Massgeblich ist der Installer im Drive: Erst wenn er dort liegt, nennt die Homep
 sonst meldet die Update-Lampe etwas, das man noch nicht laden kann.
 Texte: Zweige `homepage-*` (von gh-pages abgezweigt) werden uebernommen, sobald alle Versionen darin im Drive liegen.
 """
-import glob, os, re, struct, subprocess, sys, tempfile, time, urllib.request, zlib
+import glob, os, re, shutil, struct, subprocess, sys, tempfile, time, urllib.request, zlib
 import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import homepage as HP
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GERAETE = {'ochs': 'COPYCOW OCHS.amxd', 'milk-bar': 'CC MILK-BAR.amxd'}   # Max-Devices, liegen fertig im Projekt
+EIGEN = {'cow-boy': 'CC COW-BOY.zip'}   # Paket liegt im Projekt und direkt auf der Homepage (download/), nicht im Drive (Tim, 31.12.2026)
 n = HP.n
 warnungen = []
 def warne(t): warnungen.append(t); print('ACHTUNG ', t)
@@ -93,6 +94,8 @@ _drive = {}
 def drive(seite):
     """{plugin: (version, Kennung im Drive)} fuer alles, was die Homepage verlinkt"""
     if not _drive:
+        for p in EIGEN:
+            if p in HP.stand(seite): _drive[p] = (quelle(p), None)
         for p, i in links(seite).items():
             try:
                 if p in GERAETE:
@@ -268,6 +271,8 @@ def windows(seite):
 
 def lauf(seite):
     D = drive(seite); halt = zweige(seite, D); S = HP.stand(seite)
+    for p, f in EIGEN.items():
+        if p in D: os.makedirs(f'{seite}/download', exist_ok=True); shutil.copy(f'{REPO}/{p}/{f}', f'{seite}/download/{f.replace(" ", "-")}')
     for p in plugins():
         f = fehler(p)
         if f: warne(f)
@@ -294,16 +299,16 @@ def releases(seite):
     import random
     L = list(drive(seite).items()); random.shuffle(L)                         # jedes Mal ein anderes zuerst, damit keins hängen bleibt
     for p, (v, b) in L:
-        name = GERAETE.get(p, f'CC {p.upper()} {v} Installer.pkg'); tag = f'{p}-{v}'; titel = f'CC {p.upper()} {v}'
+        name = GERAETE.get(p) or EIGEN.get(p, f'CC {p.upper()} {v} Installer.pkg'); tag = f'{p}-{v}'; titel = f'CC {p.upper()} {v}'
         da = gh('release', 'view', tag, '--json', 'assets', '--jq', '.assets[].name')
         if da.returncode == 0 and name.replace(' ', '.') in da.stdout.split('\n'): continue
         e = HP.eintraege(f'{REPO}/{p}/CHANGELOG.md').get(v)
         if not e: warne(f'{p} {v}: kein Release, weil der Eintrag in CHANGELOG.md fehlt'); continue
         text = '\n\n'.join(f'### {t}\n' + '\n'.join(f'- {x}' for x in e[1][t]) for t in ('New', 'Changed', 'Fixed') if e[1].get(t)) or titel
         with tempfile.TemporaryDirectory() as T:
-            try: b = hole(b)                                                  # ganz geladen wird nur, was als Release noch fehlt
+            try: b = open(f'{REPO}/{p}/{EIGEN[p]}', 'rb').read() if p in EIGEN else hole(b)                                                  # ganz geladen wird nur, was als Release noch fehlt
             except OSError as x: warne(f'{p} {v}: Installer nicht ladbar ({x})'); continue
-            if p not in GERAETE and b[:4] != b'xar!': warne(f'{p} {v}: Google sperrt gerade (zu oft geladen), Releases beim naechsten Lauf'); break   # nicht weiter anklopfen, sonst haelt die Sperre an
+            if p not in GERAETE and p not in EIGEN and b[:4] != b'xar!': warne(f'{p} {v}: Google sperrt gerade (zu oft geladen), Releases beim naechsten Lauf'); break   # nicht weiter anklopfen, sonst haelt die Sperre an
             open(f'{T}/{name}', 'wb').write(b)
             if da.returncode:
                 r = gh('release', 'create', tag, '--title', titel, '--notes', text, f'{T}/{name}')
@@ -316,7 +321,7 @@ if __name__ == '__main__':
     if a == ['pruefen']:
         F = [f for f in map(fehler, plugins()) if f]
         print('\n'.join(F) or f'{len(plugins())} Changelogs in Ordnung')
-        ohne = [p for p in plugins() if p not in GERAETE and not any(re.search(r'(APPEND \w+|FORMAT) AU\b', open(f, errors='ignore').read()) for f in [f'{REPO}/{p}/CMakeLists.txt'] if os.path.exists(f)) and not os.path.exists(f'{REPO}/{p}/packaging/Info-AU.plist')]   # ohne JUCE: nose-ring
+        ohne = [p for p in plugins() if p not in GERAETE and p not in EIGEN and not any(re.search(r'(APPEND \w+|FORMAT) AU\b', open(f, errors='ignore').read()) for f in [f'{REPO}/{p}/CMakeLists.txt'] if os.path.exists(f)) and not os.path.exists(f'{REPO}/{p}/packaging/Info-AU.plist')]   # ohne JUCE: nose-ring
         if ohne: print('\nOhne AU, es muss immer VST3 und AU geben: ' + ', '.join(ohne))
         O = offen()
         if O: print('\nBeim naechsten Update mit hinein, siehe OFFEN.md:\n' + '\n'.join(f'  {p}: {", ".join(r)}' for p, r in sorted(O.items())))

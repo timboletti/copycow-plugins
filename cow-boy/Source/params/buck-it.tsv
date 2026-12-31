@@ -1,0 +1,27 @@
+tune	Tune
+sweep	Sweep
+decay	Decay
+snap	Snap
+hold	Hold
+click	Click
+attack	Attack
+shape	Shape
+drive	Drive
+boom	Boom
+comp	Comp
+rumble	Rumble
+vary	Vary
+out	Trim
+circuit	Circuit
+eqLow	EQ Low
+eqMid	EQ Mid
+eqHigh	EQ High
+eqMidHz	EQ Mid Freq
+eqOn	EQ On
+keys	Keys
+hq	HQ
+dice	Random Kind
+level	Level
+on	On
+mix	Dry/Wet
+curve	Curve

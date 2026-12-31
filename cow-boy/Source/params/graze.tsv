@@ -1,0 +1,90 @@
+kick	Kick
+snare	Snare
+ltom	Low Tom
+mtom	Mid Tom
+htom	High Tom
+rim	Rim
+clap	Clap
+hats	Closed Hat
+ohat	Open Hat
+crash	Crash
+ride	Ride
+chaos	Chaos (old)
+swing	Swing
+roam	Drunk (old)
+steps	Steps
+human	Human (old)
+x	Cow X
+y	Cow Y
+drunk	Wander
+euclid	Euclid
+fill	Fill
+on	On
+corner1	Genre Top Left
+corner2	Genre Top Right
+corner3	Genre Bottom Left
+corner4	Genre Bottom Right
+out	Output
+note1	Kick Note
+note2	Snare Note
+note3	Low Tom Note
+note4	Mid Tom Note
+note5	High Tom Note
+note6	Rim Note
+note7	Clap Note
+note8	Closed Hat Note
+note9	Open Hat Note
+note10	Crash Note
+note11	Ride Note
+lane1	Kick On
+lane2	Snare On
+lane3	Low Tom On
+lane4	Mid Tom On
+lane5	High Tom On
+lane6	Rim On
+lane7	Clap On
+lane8	Closed Hat On
+lane9	Open Hat On
+lane10	Crash On
+lane11	Ride On
+kit1	Kick Kit
+kit2	Snare Kit
+kit3	Low Tom Kit
+kit4	Mid Tom Kit
+kit5	High Tom Kit
+kit6	Rim Kit
+kit7	Clap Kit
+kit8	Closed Hat Kit
+kit9	Open Hat Kit
+kit10	Crash Kit
+kit11	Ride Kit
+range	Range
+speed	Speed
+loop	Loop
+shift1	Kick Shift
+shift2	Snare Shift
+shift3	Low Tom Shift
+shift4	Mid Tom Shift
+shift5	High Tom Shift
+shift6	Rim Shift
+shift7	Clap Shift
+shift8	Closed Hat Shift
+shift9	Open Hat Shift
+shift10	Crash Shift
+shift11	Ride Shift
+level1	Kick Level
+level2	Snare Level
+level3	Low Tom Level
+level4	Mid Tom Level
+level5	High Tom Level
+level6	Rim Level
+level7	Clap Level
+level8	Closed Hat Level
+level9	Open Hat Level
+level10	Crash Level
+level11	Ride Level
+tipsy	Drunk
+stoned	Stoned
+spaced	Spaced Out
+sway	Sway
+leap	Leap

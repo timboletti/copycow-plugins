@@ -1,0 +1,27 @@
+density	Density
+size	Size
+shape	Shape
+time	Time
+pitch	Pitch
+rsize	Size Random
+rshape	Shape Random
+rtime	Time Random
+rpitch	Pitch Random
+mode	Mode
+seed	Trigger
+rate	Sync Rate
+sense	Hit Sense
+scale	Scale
+freeze	Freeze
+freak	Freak
+flip	Flip
+hop	Hop
+hiccup	Hiccup
+glide	Drool
+wander	Wander
+moo	Moo
+feedback	Feedback
+reverb	Reverb
+quality	Quality
+mix	Mix
+output	Output

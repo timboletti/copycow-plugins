@@ -1,0 +1,45 @@
+cut	Cutoff
+res	Resonance
+env	Envelope
+dec	Decay
+sub	Sub
+acc	Accent Punch
+drv	Drive
+notes	Notes
+accs	Accents
+slides	Slides
+st	Slide Time
+swing	Swing
+ferm	Mutate
+drunk	Drunk
+stoned	Stoned
+spaced	Spaced Out
+pa	Phaser
+pl	Phaser Low Cut
+ea	Echo
+ra	Reverb
+rt	Reverb Time
+snap	Snap
+vol	Master
+sq	Square
+subsq	Sub Square
+synth	Synth
+input	Input
+dir	Direction
+start	Start Step
+reset	Reset
+chain	Chain
+kt	Keep Tones
+kr	Keep Beat
+hold	Accent Hold
+moo	Moo
+char	Character
+ty	Drive Type
+style	Style
+pr	Phaser Rate
+et	Echo Time
+key	Key
+scale	Scale
+pat	Pattern
+unit	Best Before
+div	Grid

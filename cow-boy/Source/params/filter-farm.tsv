@@ -1,0 +1,28 @@
+run	Run
+reset	Reset
+sync	Clock
+freeRate	Free Rate
+division	Old Division
+feel	Old Feel
+swing	Swing
+length	Length
+direction	Direction
+restart	Start From
+transition	Transition
+glide	Glide Time
+rest	Off Steps
+release	Gate Release
+skipMuted	Skip Muted Steps
+morph	Morph
+character	Filter Character
+cutoffOffset	Cutoff Offset
+resOffset	Resonance Offset
+driveOffset	Drive Offset
+envSens	Follow Sensitivity
+input	Input
+output	Output
+mix	Mix
+safety	Safety
+bypass	Bypass
+hq	HQ
+stepLength	Step Length

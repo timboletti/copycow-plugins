@@ -1,0 +1,50 @@
+c1Tune	Bull Tune
+c1Harmo	Bull Harmo
+c1Timbre	Bull Timbre
+c1Morph	Bull Morph
+c1Decay	Bull Decay
+c1Aux	Bull Blend
+c1Color	Bull Color
+c1Level	Bull Level
+c1Pan	Bull Pan
+c1Attack	Bull Attack
+c1Sound1	Bull Sound
+c1On	Bull On
+c1Lock	Bull Lock
+c2Tune	Cow Tune
+c2Harmo	Cow Harmo
+c2Timbre	Cow Timbre
+c2Morph	Cow Morph
+c2Decay	Cow Decay
+c2Aux	Cow Blend
+c2Color	Cow Color
+c2Level	Cow Level
+c2Pan	Cow Pan
+c2Attack	Cow Attack
+c2Sound1	Cow Sound
+c2On	Cow On
+c2Lock	Cow Lock
+c3Tune	Calf Tune
+c3Harmo	Calf Harmo
+c3Timbre	Calf Timbre
+c3Morph	Calf Morph
+c3Decay	Calf Decay
+c3Aux	Calf Blend
+c3Color	Calf Color
+c3Level	Calf Level
+c3Pan	Calf Pan
+c3Attack	Calf Attack
+c3Sound1	Calf Sound
+c3On	Calf On
+c3Lock	Calf Lock
+filter	Filter
+drive	Drive
+chase	Cow Chase
+chase2	Calf Chase
+wide	Wide
+master	Master
+drunk	Drunk
+stoned	Stoned
+spaced	Spaced Out
+mode	Mode
+on	On

@@ -1,0 +1,364 @@
+c1_mode	CH1 Osc Mode
+c1_tune	CH1 Tune
+c1_decay	CH1 Decay
+c1_width	CH1 Width
+c1_sweep_speed	CH1 Sweep Speed
+c1_sweep_range	CH1 Sweep Range
+c1_sweep_dir	CH1 Sweep Direction
+c1_lfo_speed	CH1 LFO Speed
+c1_lfo_depth	CH1 LFO Depth
+c1_lfo_wave	CH1 LFO Wave
+c1_sh	CH1 Sample & Hold
+c1_output	CH1 Output
+c1_sense	CH1 Sensitivity
+c1_mute	CH1 Mute
+c1_pedal	CH1 Tune Pedal
+c1_pan	CH1 Pan
+c1_osc1_wave	CH1 Wave
+c1_osc_mix	CH1 Osc Mix
+c1_osc2_detune	CH1 Osc 2 Detune
+c1_fm	CH1 FM Amount
+c1_noise	CH1 Noise
+c2_mode	CH2 Osc Mode
+c2_tune	CH2 Tune
+c2_decay	CH2 Decay
+c2_width	CH2 Width
+c2_sweep_speed	CH2 Sweep Speed
+c2_sweep_range	CH2 Sweep Range
+c2_sweep_dir	CH2 Sweep Direction
+c2_lfo_speed	CH2 LFO Speed
+c2_lfo_depth	CH2 LFO Depth
+c2_lfo_wave	CH2 LFO Wave
+c2_sh	CH2 Sample & Hold
+c2_output	CH2 Output
+c2_sense	CH2 Sensitivity
+c2_mute	CH2 Mute
+c2_pedal	CH2 Tune Pedal
+c2_pan	CH2 Pan
+c2_osc1_wave	CH2 Wave
+c2_osc_mix	CH2 Osc Mix
+c2_osc2_detune	CH2 Osc 2 Detune
+c2_fm	CH2 FM Amount
+c2_noise	CH2 Noise
+mode_e_source	Mode E Source
+master	Master
+note1	Channel 1 Note
+note2	Channel 2 Note
+note_both	Both Channels Note
+midi_ch	MIDI Channel
+bend	Pitch Wheel Range
+keys	Drum Notes
+voices	Voices
+play	Play Channel
+mod1Shape	MOD 1 Shape
+mod1Rate	MOD 1 Rate
+mod1Depth	MOD 1 Depth
+mod1Target	MOD 1 Target
+mod1Sync	MOD 1 Sync
+mod1ToTune1	MOD 1 to TUNE 1
+mod1ToDecay1	MOD 1 to DECAY 1
+mod1ToWidth1	MOD 1 to WIDTH 1
+mod1ToSweep1	MOD 1 to RANGE 1
+mod1ToMix1	MOD 1 to MIX 1
+mod1ToNoise1	MOD 1 to NOISE 1
+mod1ToFm1	MOD 1 to FM 1
+mod1ToPan1	MOD 1 to PAN 1
+mod1ToTune2	MOD 1 to TUNE 2
+mod1ToDecay2	MOD 1 to DECAY 2
+mod1ToWidth2	MOD 1 to WIDTH 2
+mod1ToSweep2	MOD 1 to RANGE 2
+mod1ToMix2	MOD 1 to MIX 2
+mod1ToNoise2	MOD 1 to NOISE 2
+mod1ToFm2	MOD 1 to FM 2
+mod1ToPan2	MOD 1 to PAN 2
+mod1ToMOD1RATE	MOD 1 to MOD1 RATE
+mod1ToMOD2RATE	MOD 1 to MOD2 RATE
+mod1ToMOD3RATE	MOD 1 to MOD3 RATE
+mod1ToMOD4RATE	MOD 1 to MOD4 RATE
+mod1ToMOD5RATE	MOD 1 to MOD5 RATE
+mod1ToMOD6RATE	MOD 1 to MOD6 RATE
+mod1ToMOD7RATE	MOD 1 to MOD7 RATE
+mod1ToMOD8RATE	MOD 1 to MOD8 RATE
+mod1ToMOD1DEPTH	MOD 1 to MOD1 DEPTH
+mod1ToMOD2DEPTH	MOD 1 to MOD2 DEPTH
+mod1ToMOD3DEPTH	MOD 1 to MOD3 DEPTH
+mod1ToMOD4DEPTH	MOD 1 to MOD4 DEPTH
+mod1ToMOD5DEPTH	MOD 1 to MOD5 DEPTH
+mod1ToMOD6DEPTH	MOD 1 to MOD6 DEPTH
+mod1ToMOD7DEPTH	MOD 1 to MOD7 DEPTH
+mod1ToMOD8DEPTH	MOD 1 to MOD8 DEPTH
+mod2Shape	MOD 2 Shape
+mod2Rate	MOD 2 Rate
+mod2Depth	MOD 2 Depth
+mod2Target	MOD 2 Target
+mod2Sync	MOD 2 Sync
+mod2ToTune1	MOD 2 to TUNE 1
+mod2ToDecay1	MOD 2 to DECAY 1
+mod2ToWidth1	MOD 2 to WIDTH 1
+mod2ToSweep1	MOD 2 to RANGE 1
+mod2ToMix1	MOD 2 to MIX 1
+mod2ToNoise1	MOD 2 to NOISE 1
+mod2ToFm1	MOD 2 to FM 1
+mod2ToPan1	MOD 2 to PAN 1
+mod2ToTune2	MOD 2 to TUNE 2
+mod2ToDecay2	MOD 2 to DECAY 2
+mod2ToWidth2	MOD 2 to WIDTH 2
+mod2ToSweep2	MOD 2 to RANGE 2
+mod2ToMix2	MOD 2 to MIX 2
+mod2ToNoise2	MOD 2 to NOISE 2
+mod2ToFm2	MOD 2 to FM 2
+mod2ToPan2	MOD 2 to PAN 2
+mod2ToMOD1RATE	MOD 2 to MOD1 RATE
+mod2ToMOD2RATE	MOD 2 to MOD2 RATE
+mod2ToMOD3RATE	MOD 2 to MOD3 RATE
+mod2ToMOD4RATE	MOD 2 to MOD4 RATE
+mod2ToMOD5RATE	MOD 2 to MOD5 RATE
+mod2ToMOD6RATE	MOD 2 to MOD6 RATE
+mod2ToMOD7RATE	MOD 2 to MOD7 RATE
+mod2ToMOD8RATE	MOD 2 to MOD8 RATE
+mod2ToMOD1DEPTH	MOD 2 to MOD1 DEPTH
+mod2ToMOD2DEPTH	MOD 2 to MOD2 DEPTH
+mod2ToMOD3DEPTH	MOD 2 to MOD3 DEPTH
+mod2ToMOD4DEPTH	MOD 2 to MOD4 DEPTH
+mod2ToMOD5DEPTH	MOD 2 to MOD5 DEPTH
+mod2ToMOD6DEPTH	MOD 2 to MOD6 DEPTH
+mod2ToMOD7DEPTH	MOD 2 to MOD7 DEPTH
+mod2ToMOD8DEPTH	MOD 2 to MOD8 DEPTH
+mod3Shape	MOD 3 Shape
+mod3Rate	MOD 3 Rate
+mod3Depth	MOD 3 Depth
+mod3Target	MOD 3 Target
+mod3Sync	MOD 3 Sync
+mod3ToTune1	MOD 3 to TUNE 1
+mod3ToDecay1	MOD 3 to DECAY 1
+mod3ToWidth1	MOD 3 to WIDTH 1
+mod3ToSweep1	MOD 3 to RANGE 1
+mod3ToMix1	MOD 3 to MIX 1
+mod3ToNoise1	MOD 3 to NOISE 1
+mod3ToFm1	MOD 3 to FM 1
+mod3ToPan1	MOD 3 to PAN 1
+mod3ToTune2	MOD 3 to TUNE 2
+mod3ToDecay2	MOD 3 to DECAY 2
+mod3ToWidth2	MOD 3 to WIDTH 2
+mod3ToSweep2	MOD 3 to RANGE 2
+mod3ToMix2	MOD 3 to MIX 2
+mod3ToNoise2	MOD 3 to NOISE 2
+mod3ToFm2	MOD 3 to FM 2
+mod3ToPan2	MOD 3 to PAN 2
+mod3ToMOD1RATE	MOD 3 to MOD1 RATE
+mod3ToMOD2RATE	MOD 3 to MOD2 RATE
+mod3ToMOD3RATE	MOD 3 to MOD3 RATE
+mod3ToMOD4RATE	MOD 3 to MOD4 RATE
+mod3ToMOD5RATE	MOD 3 to MOD5 RATE
+mod3ToMOD6RATE	MOD 3 to MOD6 RATE
+mod3ToMOD7RATE	MOD 3 to MOD7 RATE
+mod3ToMOD8RATE	MOD 3 to MOD8 RATE
+mod3ToMOD1DEPTH	MOD 3 to MOD1 DEPTH
+mod3ToMOD2DEPTH	MOD 3 to MOD2 DEPTH
+mod3ToMOD3DEPTH	MOD 3 to MOD3 DEPTH
+mod3ToMOD4DEPTH	MOD 3 to MOD4 DEPTH
+mod3ToMOD5DEPTH	MOD 3 to MOD5 DEPTH
+mod3ToMOD6DEPTH	MOD 3 to MOD6 DEPTH
+mod3ToMOD7DEPTH	MOD 3 to MOD7 DEPTH
+mod3ToMOD8DEPTH	MOD 3 to MOD8 DEPTH
+mod4Shape	MOD 4 Shape
+mod4Rate	MOD 4 Rate
+mod4Depth	MOD 4 Depth
+mod4Target	MOD 4 Target
+mod4Sync	MOD 4 Sync
+mod4ToTune1	MOD 4 to TUNE 1
+mod4ToDecay1	MOD 4 to DECAY 1
+mod4ToWidth1	MOD 4 to WIDTH 1
+mod4ToSweep1	MOD 4 to RANGE 1
+mod4ToMix1	MOD 4 to MIX 1
+mod4ToNoise1	MOD 4 to NOISE 1
+mod4ToFm1	MOD 4 to FM 1
+mod4ToPan1	MOD 4 to PAN 1
+mod4ToTune2	MOD 4 to TUNE 2
+mod4ToDecay2	MOD 4 to DECAY 2
+mod4ToWidth2	MOD 4 to WIDTH 2
+mod4ToSweep2	MOD 4 to RANGE 2
+mod4ToMix2	MOD 4 to MIX 2
+mod4ToNoise2	MOD 4 to NOISE 2
+mod4ToFm2	MOD 4 to FM 2
+mod4ToPan2	MOD 4 to PAN 2
+mod4ToMOD1RATE	MOD 4 to MOD1 RATE
+mod4ToMOD2RATE	MOD 4 to MOD2 RATE
+mod4ToMOD3RATE	MOD 4 to MOD3 RATE
+mod4ToMOD4RATE	MOD 4 to MOD4 RATE
+mod4ToMOD5RATE	MOD 4 to MOD5 RATE
+mod4ToMOD6RATE	MOD 4 to MOD6 RATE
+mod4ToMOD7RATE	MOD 4 to MOD7 RATE
+mod4ToMOD8RATE	MOD 4 to MOD8 RATE
+mod4ToMOD1DEPTH	MOD 4 to MOD1 DEPTH
+mod4ToMOD2DEPTH	MOD 4 to MOD2 DEPTH
+mod4ToMOD3DEPTH	MOD 4 to MOD3 DEPTH
+mod4ToMOD4DEPTH	MOD 4 to MOD4 DEPTH
+mod4ToMOD5DEPTH	MOD 4 to MOD5 DEPTH
+mod4ToMOD6DEPTH	MOD 4 to MOD6 DEPTH
+mod4ToMOD7DEPTH	MOD 4 to MOD7 DEPTH
+mod4ToMOD8DEPTH	MOD 4 to MOD8 DEPTH
+mod5Shape	MOD 5 Shape
+mod5Rate	MOD 5 Rate
+mod5Depth	MOD 5 Depth
+mod5Target	MOD 5 Target
+mod5Sync	MOD 5 Sync
+mod5ToTune1	MOD 5 to TUNE 1
+mod5ToDecay1	MOD 5 to DECAY 1
+mod5ToWidth1	MOD 5 to WIDTH 1
+mod5ToSweep1	MOD 5 to RANGE 1
+mod5ToMix1	MOD 5 to MIX 1
+mod5ToNoise1	MOD 5 to NOISE 1
+mod5ToFm1	MOD 5 to FM 1
+mod5ToPan1	MOD 5 to PAN 1
+mod5ToTune2	MOD 5 to TUNE 2
+mod5ToDecay2	MOD 5 to DECAY 2
+mod5ToWidth2	MOD 5 to WIDTH 2
+mod5ToSweep2	MOD 5 to RANGE 2
+mod5ToMix2	MOD 5 to MIX 2
+mod5ToNoise2	MOD 5 to NOISE 2
+mod5ToFm2	MOD 5 to FM 2
+mod5ToPan2	MOD 5 to PAN 2
+mod5ToMOD1RATE	MOD 5 to MOD1 RATE
+mod5ToMOD2RATE	MOD 5 to MOD2 RATE
+mod5ToMOD3RATE	MOD 5 to MOD3 RATE
+mod5ToMOD4RATE	MOD 5 to MOD4 RATE
+mod5ToMOD5RATE	MOD 5 to MOD5 RATE
+mod5ToMOD6RATE	MOD 5 to MOD6 RATE
+mod5ToMOD7RATE	MOD 5 to MOD7 RATE
+mod5ToMOD8RATE	MOD 5 to MOD8 RATE
+mod5ToMOD1DEPTH	MOD 5 to MOD1 DEPTH
+mod5ToMOD2DEPTH	MOD 5 to MOD2 DEPTH
+mod5ToMOD3DEPTH	MOD 5 to MOD3 DEPTH
+mod5ToMOD4DEPTH	MOD 5 to MOD4 DEPTH
+mod5ToMOD5DEPTH	MOD 5 to MOD5 DEPTH
+mod5ToMOD6DEPTH	MOD 5 to MOD6 DEPTH
+mod5ToMOD7DEPTH	MOD 5 to MOD7 DEPTH
+mod5ToMOD8DEPTH	MOD 5 to MOD8 DEPTH
+mod6Shape	MOD 6 Shape
+mod6Rate	MOD 6 Rate
+mod6Depth	MOD 6 Depth
+mod6Target	MOD 6 Target
+mod6Sync	MOD 6 Sync
+mod6ToTune1	MOD 6 to TUNE 1
+mod6ToDecay1	MOD 6 to DECAY 1
+mod6ToWidth1	MOD 6 to WIDTH 1
+mod6ToSweep1	MOD 6 to RANGE 1
+mod6ToMix1	MOD 6 to MIX 1
+mod6ToNoise1	MOD 6 to NOISE 1
+mod6ToFm1	MOD 6 to FM 1
+mod6ToPan1	MOD 6 to PAN 1
+mod6ToTune2	MOD 6 to TUNE 2
+mod6ToDecay2	MOD 6 to DECAY 2
+mod6ToWidth2	MOD 6 to WIDTH 2
+mod6ToSweep2	MOD 6 to RANGE 2
+mod6ToMix2	MOD 6 to MIX 2
+mod6ToNoise2	MOD 6 to NOISE 2
+mod6ToFm2	MOD 6 to FM 2
+mod6ToPan2	MOD 6 to PAN 2
+mod6ToMOD1RATE	MOD 6 to MOD1 RATE
+mod6ToMOD2RATE	MOD 6 to MOD2 RATE
+mod6ToMOD3RATE	MOD 6 to MOD3 RATE
+mod6ToMOD4RATE	MOD 6 to MOD4 RATE
+mod6ToMOD5RATE	MOD 6 to MOD5 RATE
+mod6ToMOD6RATE	MOD 6 to MOD6 RATE
+mod6ToMOD7RATE	MOD 6 to MOD7 RATE
+mod6ToMOD8RATE	MOD 6 to MOD8 RATE
+mod6ToMOD1DEPTH	MOD 6 to MOD1 DEPTH
+mod6ToMOD2DEPTH	MOD 6 to MOD2 DEPTH
+mod6ToMOD3DEPTH	MOD 6 to MOD3 DEPTH
+mod6ToMOD4DEPTH	MOD 6 to MOD4 DEPTH
+mod6ToMOD5DEPTH	MOD 6 to MOD5 DEPTH
+mod6ToMOD6DEPTH	MOD 6 to MOD6 DEPTH
+mod6ToMOD7DEPTH	MOD 6 to MOD7 DEPTH
+mod6ToMOD8DEPTH	MOD 6 to MOD8 DEPTH
+mod7Shape	MOD 7 Shape
+mod7Rate	MOD 7 Rate
+mod7Depth	MOD 7 Depth
+mod7Target	MOD 7 Target
+mod7Sync	MOD 7 Sync
+mod7ToTune1	MOD 7 to TUNE 1
+mod7ToDecay1	MOD 7 to DECAY 1
+mod7ToWidth1	MOD 7 to WIDTH 1
+mod7ToSweep1	MOD 7 to RANGE 1
+mod7ToMix1	MOD 7 to MIX 1
+mod7ToNoise1	MOD 7 to NOISE 1
+mod7ToFm1	MOD 7 to FM 1
+mod7ToPan1	MOD 7 to PAN 1
+mod7ToTune2	MOD 7 to TUNE 2
+mod7ToDecay2	MOD 7 to DECAY 2
+mod7ToWidth2	MOD 7 to WIDTH 2
+mod7ToSweep2	MOD 7 to RANGE 2
+mod7ToMix2	MOD 7 to MIX 2
+mod7ToNoise2	MOD 7 to NOISE 2
+mod7ToFm2	MOD 7 to FM 2
+mod7ToPan2	MOD 7 to PAN 2
+mod7ToMOD1RATE	MOD 7 to MOD1 RATE
+mod7ToMOD2RATE	MOD 7 to MOD2 RATE
+mod7ToMOD3RATE	MOD 7 to MOD3 RATE
+mod7ToMOD4RATE	MOD 7 to MOD4 RATE
+mod7ToMOD5RATE	MOD 7 to MOD5 RATE
+mod7ToMOD6RATE	MOD 7 to MOD6 RATE
+mod7ToMOD7RATE	MOD 7 to MOD7 RATE
+mod7ToMOD8RATE	MOD 7 to MOD8 RATE
+mod7ToMOD1DEPTH	MOD 7 to MOD1 DEPTH
+mod7ToMOD2DEPTH	MOD 7 to MOD2 DEPTH
+mod7ToMOD3DEPTH	MOD 7 to MOD3 DEPTH
+mod7ToMOD4DEPTH	MOD 7 to MOD4 DEPTH
+mod7ToMOD5DEPTH	MOD 7 to MOD5 DEPTH
+mod7ToMOD6DEPTH	MOD 7 to MOD6 DEPTH
+mod7ToMOD7DEPTH	MOD 7 to MOD7 DEPTH
+mod7ToMOD8DEPTH	MOD 7 to MOD8 DEPTH
+mod8Shape	MOD 8 Shape
+mod8Rate	MOD 8 Rate
+mod8Depth	MOD 8 Depth
+mod8Target	MOD 8 Target
+mod8Sync	MOD 8 Sync
+mod8ToTune1	MOD 8 to TUNE 1
+mod8ToDecay1	MOD 8 to DECAY 1
+mod8ToWidth1	MOD 8 to WIDTH 1
+mod8ToSweep1	MOD 8 to RANGE 1
+mod8ToMix1	MOD 8 to MIX 1
+mod8ToNoise1	MOD 8 to NOISE 1
+mod8ToFm1	MOD 8 to FM 1
+mod8ToPan1	MOD 8 to PAN 1
+mod8ToTune2	MOD 8 to TUNE 2
+mod8ToDecay2	MOD 8 to DECAY 2
+mod8ToWidth2	MOD 8 to WIDTH 2
+mod8ToSweep2	MOD 8 to RANGE 2
+mod8ToMix2	MOD 8 to MIX 2
+mod8ToNoise2	MOD 8 to NOISE 2
+mod8ToFm2	MOD 8 to FM 2
+mod8ToPan2	MOD 8 to PAN 2
+mod8ToMOD1RATE	MOD 8 to MOD1 RATE
+mod8ToMOD2RATE	MOD 8 to MOD2 RATE
+mod8ToMOD3RATE	MOD 8 to MOD3 RATE
+mod8ToMOD4RATE	MOD 8 to MOD4 RATE
+mod8ToMOD5RATE	MOD 8 to MOD5 RATE
+mod8ToMOD6RATE	MOD 8 to MOD6 RATE
+mod8ToMOD7RATE	MOD 8 to MOD7 RATE
+mod8ToMOD8RATE	MOD 8 to MOD8 RATE
+mod8ToMOD1DEPTH	MOD 8 to MOD1 DEPTH
+mod8ToMOD2DEPTH	MOD 8 to MOD2 DEPTH
+mod8ToMOD3DEPTH	MOD 8 to MOD3 DEPTH
+mod8ToMOD4DEPTH	MOD 8 to MOD4 DEPTH
+mod8ToMOD5DEPTH	MOD 8 to MOD5 DEPTH
+mod8ToMOD6DEPTH	MOD 8 to MOD6 DEPTH
+mod8ToMOD7DEPTH	MOD 8 to MOD7 DEPTH
+mod8ToMOD8DEPTH	MOD 8 to MOD8 DEPTH
+mod1On	MOD 1 On
+mod2On	MOD 2 On
+mod3On	MOD 3 On
+mod4On	MOD 4 On
+mod5On	MOD 5 On
+mod6On	MOD 6 On
+mod7On	MOD 7 On
+mod8On	MOD 8 On
+mod1Range	MOD 1 Range
+mod2Range	MOD 2 Range
+mod3Range	MOD 3 Range
+mod4Range	MOD 4 Range
+mod5Range	MOD 5 Range
+mod6Range	MOD 6 Range
+mod7Range	MOD 7 Range
+mod8Range	MOD 8 Range
