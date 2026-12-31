@@ -82,7 +82,7 @@ public:
     }
     int latency() const { return PlaitsVoice::latency (rate); }
     float level() const { return peak; }
-    std::atomic<bool> tooLoud { false }; std::array<std::atomic<float>, 2> meter {};   // Pegel: die Anzeige holt ihn ab und stellt auf 0
+    std::atomic<bool> tooLoud { false }; std::array<std::atomic<float>, 2> meter {}; std::atomic<float> out { 1 };   // Pegel: die Anzeige holt ihn ab und stellt auf 0
 
     void noteOn (int note, float velocity, const Settings& s)
     {
@@ -230,7 +230,7 @@ private:
                 z[j] = y * (on0 + (sOn - on0) * u); if (! std::isfinite (z[j])) { z[j] = 0; low[ch] = band[ch] = lastIn[ch] = 0; } peak = std::max (std::abs (z[j]), peak * 0.9996f);
             }
         }
-        loudest = std::max (side[0], side[1]); for (int ch = 0; ch < 2; ++ch) if (const float v = side[ch] * sOn; v > meter[(size_t) ch].load (std::memory_order_relaxed)) meter[(size_t) ch].store (v, std::memory_order_relaxed);
+        loudest = std::max (side[0], side[1]); for (int ch = 0; ch < 2; ++ch) if (const float v = side[ch] * sOn * out.load (std::memory_order_relaxed); v > meter[(size_t) ch].load (std::memory_order_relaxed)) meter[(size_t) ch].store (v, std::memory_order_relaxed);
         if (loudest > 1.06f && s.on) tooLoud.store (true, std::memory_order_relaxed);   // hier drueckt die Sicherung hoerbar
         first = false;
     }

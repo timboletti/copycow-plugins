@@ -44,9 +44,9 @@ TriProcessor::TriProcessor() : CowProcessor (makeLayout(), "TRIMOO", own(), 1u <
     }
     filter = raw ("filter"); drive = raw ("drive"); chase[0] = nullptr; chase[1] = raw ("chase"); chase[2] = raw ("chase2"); wide = raw ("wide"); master = raw ("master"); mode = raw ("mode"); on = raw ("on"); for (int k = 0; k < 3; ++k) mood[k] = raw (kMoodIds[k]);
     loadPreset (0);
-    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load(), bankText[0], bankText[1], bankText[2] }); }, [this] (const var& v)
+    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load(), bankText[0], bankText[1], bankText[2], presetTrim }); }, [this] (const var& v)
     {
-        auto* a = v.getArray(); if (a == nullptr || a->size() != 8) return; presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4];
+        auto* a = v.getArray(); if (a == nullptr || a->size() != 9) return; setTrim ((float) (*a)[8]); presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4];
         for (int b = 0; b < 3; ++b) if (const auto t = (*a)[5 + b].toString(); t != bankText[(size_t) b]) { MemoryOutputStream m; if (t.isNotEmpty() && Base64::convertFromBase64 (m, t) && m.getDataSize() == 4096) setBank (b, static_cast<const uint8*> (m.getData())); else { engine.bank[b].store (nullptr); bankText[(size_t) b].clear(); } }
     });
 }
@@ -63,7 +63,7 @@ Settings TriProcessor::settings() const
     s.filter = filter->load(); s.drive = drive->load(); s.wide = wide->load(); s.master = master->load(); for (int k = 0; k < 3; ++k) s.mood[k] = mood[k]->load(); s.mode = at (mode, 0, 2); s.on = yes (on); return s;
 }
 
-void TriProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitchMask); chunkPos = 0; modAt = 0; envelope = 0; current.fill (0); engine.prepare (sr); setLatencySamples (engine.latency()); }
+void TriProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitchMask); chunkPos = 0; modAt = 0; envelope = 0; current.fill (0); engine.prepare (sr); trimNow = -1; trimPace = (float) (1 - std::exp (-1 / (0.01 * sr))); setLatencySamples (engine.latency()); }
 
 void TriProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
 {
@@ -82,7 +82,7 @@ void TriProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             engineMod.process (2.0 * trimoo::Engine::chunk / rate, m, { playing, ppq + at * perSample, bpm }, jmin (1.0f, envelope));
             for (int t = 0; t < numOwn; ++t) offsets[(size_t) t].store (current[(size_t) t] = engineMod.offset (t), std::memory_order_relaxed);
         }
-        engine.hood.begin (s.on ? hood.mode.load (std::memory_order_relaxed) : 0, s.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n); engine.process (l, r, n, s, current.data()); engine.hood.finish (l, r, n); engine.lowCut.run (l, r, n, engine.hood.active()); for (int c = 0; c < 3; ++c) if (engine.fresh[c]) engineMod.hit (c);
+        engine.hood.begin (s.on ? hood.mode.load (std::memory_order_relaxed) : 0, s.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n); engine.process (l, r, n, s, current.data()); engine.hood.finish (l, r, n); engine.lowCut.run (l, r, n, engine.hood.active()); const float quiet = engine.out.load (std::memory_order_relaxed); if (trimNow < 0) trimNow = quiet; if (quiet != 1 || trimNow != 1) for (int j = 0; j < n; ++j) { trimNow += (quiet - trimNow) * trimPace; if (std::abs (quiet - trimNow) < 1.0e-5f) trimNow = quiet; l[j] *= trimNow; r[j] *= trimNow; } for (int c = 0; c < 3; ++c) if (engine.fresh[c]) engineMod.hit (c);
         envelope = jmax (engine.level(), envelope * fall);
         if (stereo) { audio.copyFrom (0, at, l, n); audio.copyFrom (1, at, r, n); } else for (int i = 0; i < n; ++i) audio.setSample (0, at + i, 0.7071f * (l[i] + r[i]));
         chunkPos = (chunkPos + n) % trimoo::Engine::chunk; at += n;
@@ -106,7 +106,7 @@ String TriProcessor::patchName (int bank, float harmo) const { const int i = jli
 
 void TriProcessor::saveExtra (ValueTree& s) const
 {
-    if (moves >= 0) s.setProperty ("moves", moves, nullptr); s.setProperty ("format", 5, nullptr); hood.save (s); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
+    if (moves >= 0) s.setProperty ("moves", moves, nullptr); s.setProperty ("format", 5, nullptr); s.setProperty ("trim", presetTrim, nullptr); hood.save (s); s.removeProperty ("pattern", nullptr);   // Schritte aus Projekten bis 1.4.1
     for (int c = 0; c < 3; ++c) { s.removeProperty ("slot" + String (c + 1), nullptr); if (bankText[(size_t) c].isNotEmpty()) s.setProperty ("dx7_" + String (c + 1), bankText[(size_t) c], nullptr); }
 }
 // Projekte bis 2.2.0: SOUND war noch kein Ziel. Projekte bis 2.1.0: die drei Stimmungen gab es noch nicht. Projekte bis 2.0.1: 16 statt 30 Notenwerte, NEXT RATE und NEXT DEPTH statt aller acht, und AUX hiess bis 1.4.0 so
@@ -129,7 +129,7 @@ void TriProcessor::convert (ValueTree& s)
 }
 void TriProcessor::loadExtra (const ValueTree& s)
 {
-    moves = jlimit (-1, 1, (int) s.getProperty ("moves", -1)); hood.load (s);
+    moves = jlimit (-1, 1, (int) s.getProperty ("moves", -1)); hood.load (s); setTrim (jlimit (0.1f, 1.0f, (float) s.getProperty ("trim", 1.0)));
     if (const auto one = s.getChildWithProperty ("id", "chase"); one.isValid() && (int) s.getProperty ("format", 1) < 2) { setParam ("chase2", (float) one.getProperty ("value")); for (int c = 0; c < 3; ++c) setParam (cid (c, "Attack"), 0); }   // Projekte bis 1.4.1
     for (int c = 0; c < 3; ++c)
     {
@@ -233,16 +233,13 @@ String TriProcessor::bankName (int b) const { return b < 7 ? banks[b].name : "MO
 int TriProcessor::numPresets() const { return 1 + numElementsInArray (kept) + numElementsInArray (trips); }
 int TriProcessor::bankOf (int i) const { if (i < 1) return 0; --i; return i < numElementsInArray (kept) ? kept[i] / perBank : i < numPresets() - 1 ? 7 : numBanks(); }
 String TriProcessor::presetTitle (int n) const { if (n < 1) return startName; --n; if (n >= numElementsInArray (kept)) return trips[n - numElementsInArray (kept)].name; const int i = kept[n]; return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].h[i % 6].name; }
-// Diese Presets waren zu laut (Tim, 31.12.2026): hoechstens -3 dB Spitze bei MASTER 0 dB, gemessen ueber STACK, SPLIT und PASS mit Akkorden. Alle drei Kuehe gleich viel leiser, in dB
-struct Cut { const char* name; float db, drive; };   // drive: ein Hauch mehr dazu, wo kurze Anschlaege die Spitzen machen. Das kappt sie, sonst muesste der Koerper viel leiser werden
-const Cut cuts[] = { { "TIPSY AURORA", 5.8f, 0 }, { "SHINY BAREFOOT", 3.7f, .04f }, { "DARK THREE IDIOTS", 6.4f, 0 }, { "SHINY PROCESSION", 4.5f, .07f }, { "PLAIN CAMPFIRE", 5.4f, .07f }, { "LOST CALF", 3.3f, 0 },
-    { "SLEEPY LULLABY", 3.8f, 0 }, { "SLEEPY GRANDMA", 1.6f, 0 }, { "HAY FEVER", 6.6f, 0 }, { "HUNGRY SUNDAY", 2.0f, 0 }, { "SHINY MOONSHINE", 3.7f, 0 } };
+// Regel "Gleicher Pegel" (OFFEN.md, 31.12.2026): kein Preset ueber -3 dB. In dB, nachgemessen mit werkzeug/pegel/mess.h in STACK, SPLIT und PASS
+struct Cut { const char* name; float db; };
+const Cut cuts[] = { { "TIPSY AURORA", 2.9f }, { "SHINY BAREFOOT", 2.4f }, { "DARK THREE IDIOTS", 2.4f }, { "SHINY PROCESSION", 2.1f }, { "PLAIN CAMPFIRE", 2.0f }, { "SLEEPY LULLABY", 2.0f }, { "HAY FEVER", 2.0f },
+    { "LOST CALF", 1.3f }, { "SLEEPY GRANDMA", 1.0f }, { "HUNGRY SUNDAY", 0.5f }, { "SHINY MOONSHINE", 0.3f } };
 void TriProcessor::applyPreset (int n)
 {
-    applyParts (n); const auto title = presetTitle (n); for (const auto& q : cuts) if (title == q.name) { if (q.drive > 0) setParam ("drive", value ("drive") + q.drive); for (int c = 0; c < 3; ++c) setParam (cid (c, "Level"), value (cid (c, "Level")) * std::pow (10.0f, -q.db / 40)); }   // LEVEL wirkt im Quadrat
-}
-void TriProcessor::applyParts (int n)
-{
+    float db = 0; const auto title = presetTitle (n); for (const auto& q : cuts) if (title == q.name) db = q.db; setTrim (Decibels::decibelsToGain (-db));
     if (n < 1)
     {
         applyRecipe (kept[0]); for (int c = 0; c < 3; ++c) { const auto& q = start[c]; setParam (soundId (c), (float) q.sound); const float v[] = { (float) q.tune, q.h, q.t, q.m, q.d, q.a, 0.5f, q.l }; for (int k = 0; k < kPerCow; ++k) setParam (cid (c, knobNames[k]), v[k]); }
@@ -269,6 +266,7 @@ void TriProcessor::applyRecipe (int i)
 
 void TriProcessor::randomise()
 {
+    setTrim (1);
     static const StringArray a { "MUDDY", "TANGLED", "NOSY", "CURLY", "SILKY", "GRUMPY", "FUZZY", "WOBBLY", "LOOPY", "GREASY", "CROOKED", "SPICY" }, n { "TRIO", "BARNYARD", "HEIFER", "STEW", "GALLOP", "FLYSWATTER", "PASTURE", "MOOHAWK", "GOSSIP", "PICNIC", "HULLABALOO", "RODEO" };
     static const int pool[3][10] = { { Vcf, Phase, FmBass, Saws, Fold, Fm, Kick, Kick, Moo, Terra }, { FmKeys, Strg, Form, Harm, Wave, Chord, Moo, Swarm, Fence, Phase }, { FmBell, Chip, Wind, Hail, Fence, Bell, Snare, Hat, Hat, Harm } }; auto dice = [this] (int k) { return random.nextInt (k); }; auto chance = [this] (float q) { return random.nextFloat() < q; };
     for (int c = 0; c < 3; ++c)
