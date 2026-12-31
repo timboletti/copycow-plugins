@@ -243,6 +243,23 @@ cowa-bongo hat noch Fassung 4: beim naechsten Update `userpresets.h` neu kopiere
 
 Offen: nose-ring, moochla, rump-shot, hay-hat, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
 
+## Pfeiltasten in der Preset-Liste
+
+Wunsch von Tim, 31.12.2026. Gilt auch fuer jedes neue Plugin mit Presets. Erst pruefen, ob es noetig ist: Hat ein Plugin keine Preset-Liste
+oder kann sie das schon, nur aus der Liste unten austragen.
+
+Ist die Preset-Liste offen, gehen die Pfeiltasten: links und rechts ein Preset, hoch und runter eine Zeile. Am Rand geht es in die naechste Gruppe,
+USER gehoert dazu und wird uebersprungen, solange es leer ist. Mit Shift gleich eine ganze Gruppe. Enter und Esc schliessen die Liste.
+Ist eine Gruppe nur angeklickt, nimmt der erste Pfeil deren erstes Preset. Bei mehreren Seiten blaettert die Liste mit.
+
+- Vorlage: `go`, `turnUser` und `focus` in `buck-it/Source/CowUi.h`, `CowEditor::keyPressed`, `setScreen` und `timerCallback` in `buck-it/Source/CowUi.cpp`.
+  `arrowkeys.h` und `userpresets.h` bleiben dabei unveraendert.
+- Ein gewaehlter Regler geht vor. Beim Tippen im Formular und bei der Frage vor DELETE tun die Pfeile nichts. Ist die Liste zu, gehoeren alle Tasten der DAW.
+- Kleiner Hinweis im Kopf der Liste, wenn Platz ist: ARROW KEYS BROWSE.
+- Test: Block "Pfeiltasten in der offenen Liste" in `buck-it/Tests/Tests.cpp`.
+
+Offen: nose-ring, moochla, rump-shot, hay-hat, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire, tri-moo, cowa-bongo
+
 ## Pitchbend, Modwheel und Sustain-Pedal
 
 31.12.2026. Synths, die man mit den Tasten spielt, reagieren auf alle drei. Pitchbend zwei Halbtoene hoch und runter. Modwheel auf etwas, das man sofort hoert,
