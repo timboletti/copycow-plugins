@@ -194,6 +194,54 @@ tri-moo ist erledigt (2.3.3, jetzt hoechstens -3,2 in SPLIT). lactic-acid passt 
 
 Offen: nose-ring, moochla, rump-shot, hay-hat, buck-it, cowa-bongo, milky-way, electric-cowbell
 
+## Eigene Presets speichern und teilen: SAVE, SHARE, USER
+
+**Von Tim am 31.12.2026 freigegeben. Gilt auch fuer jedes neue Plugin mit Presets.** Freunde sollen Presets bauen und weitergeben koennen.
+Mockup, bedienbar, Artifact "Copycow Presets teilen Mockup": https://claude.ai/artifact/E3DdffeMLbmh2Y55v86ZaV
+
+**TRI-MOO baut es zuerst** und legt den gemeinsamen Teil als `userpresets.h` an, ohne etwas, das nur zu TRI-MOO gehoert.
+Alle anderen warten darauf und uebernehmen die Datei unveraendert. Kein weiteres Mockup noetig, solange es ins Display passt.
+
+- **Preset-Liste:** Gruppe USER ganz oben. Rechts oben fest an ihrer Stelle, von links: DELETE, SHARE, SAVE, mit Abstand CLOSE. DELETE und SHARE nur bei einem eigenen Preset.
+- **SAVE** fragt NAME und MADE BY. MADE BY bleibt fuer alle COPYCOW-Plugins gemerkt. Gibt es den Namen schon, heisst der Knopf REPLACE. In der Liste steht hinter dem Namen, von wem es ist.
+- **SHARE** legt `NAME.moo` ab und zeigt die Datei im Finder oder Explorer.
+- **Bekommen:** Datei aufs Plugin ziehen. Im Display steht DROP IT mit Name und Urheber, sie spielt sofort und liegt unter USER. Mehrere auf einmal gehen auch.
+  Gibt es den Namen schon mit anderem Inhalt, bekommt der neue eine Zahl, nichts wird ueberschrieben.
+- **Falsches Plugin:** nichts laden, im Display steht zum Beispiel THIS ONE IS FOR MOOCHLA.
+- `<` und `>` laufen auch durch USER. DELETE und Laden gehen mit UNDO zurueck.
+- Tasten beim Tippen nicht an die DAW durchlassen, danach den Fokus wieder abgeben.
+
+**Datei `.moo`**, ueberall gleich: Text, XML, UTF-8. Wurzel `COPYCOWPRESET` mit `format="1"`, `plugin="TRI-MOO"`, `version`, `name`, `by`.
+Darin je Regler `<P id="..." v="..."/>` mit der Parameter-ID und dem echten Wert, dazu `<X>` fuer alles, was ein Preset sonst noch braucht (Sequenz, Kurve, Kabel, MILK-SHAKE).
+- Nicht hinein: LEVEL und MASTER, Fenstergroesse, Look, Platine, alles, was ein Preset auch heute nicht anfasst.
+- Dateien kommen von Fremden: hoechstens 2 MB, Werte auf ihren Bereich begrenzen, NaN und Unbekanntes ueberspringen, Fehlendes auf Standard, Name auf 22 Zeichen und ohne Sonderzeichen fuer den Dateinamen. Nie abstuerzen.
+- Eigene Presets liegen als dieselben `.moo`-Dateien im Ordner: Mac `~/Library/Audio/Presets/COPYCOW/<NAME>`, Windows `%APPDATA%\COPYCOW\<NAME>`.
+- Projekte speichern weiter alles selbst und klingen auch ohne die Datei gleich.
+
+Test: speichern, teilen, in einem zweiten Exemplar laden, Regler gleich. Dazu eine kaputte, eine zu grosse und eine fremde Datei.
+
+electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork und nose-ring haben schon ein eigenes SAVE: vorhandene Presets behalten, SHARE,
+`.moo` und das Hineinziehen ergaenzen. nose-ring ist ohne JUCE gebaut und kann nur das Dateiformat uebernehmen, nicht den Baustein.
+
+Offen: tri-moo, nose-ring, moochla, rump-shot, hay-hat, cowa-bongo, buck-it, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
+
+## Pitchbend, Modwheel und Sustain-Pedal
+
+31.12.2026. Synths, die man mit den Tasten spielt, reagieren auf alle drei. Pitchbend zwei Halbtoene hoch und runter. Modwheel auf etwas, das man sofort hoert,
+in Ruhe aendert es nichts. Das Pedal haelt losgelassene Toene, bis es hochgeht, auch bei All Notes Off und beim Stoppen darf nichts haengen bleiben.
+Vorlage: `milky-way/Source/Processor.cpp`. Kurz in Anleitung und Changelog nennen.
+tri-moo fehlt alles, nose-ring Modwheel und Pedal, moochla das Pedal.
+
+Offen: tri-moo, nose-ring, moochla
+
+## Ausgeschaltet genau im Takt bleiben
+
+31.12.2026, im Code gefunden, in der DAW noch nicht getestet. Diese Plugins melden der DAW eine Verzoegerung, verzoegern den Ton im ausgeschalteten Zustand aber nicht.
+Dann kann die Spur beim Ausschalten um diese Zeit verrutschen. Erst pruefen, ob es wirklich so ist, dann `processBlockBypassed` mit derselben Verzoegerung bauen.
+Stimmt alles schon, einfach austragen.
+
+Offen: fat-cow, herd-again, mad-cow, rumi-nate, deja-moo, dub-bull, moo-bius, cow-rus, cow-lapse, mouh-saic
+
 ## Audio Unit fehlt oder wird nicht streng geprueft
 
 Jedes Plugin gibt es immer als VST3 und AU, siehe README. Vorbild: `pump-house`.
