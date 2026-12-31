@@ -1,8 +1,8 @@
-COPYCOW COWA-BONGO 1.3.1
+COPYCOW COWA-BONGO 1.4.0
 Bang the herd
 
 INSTALLIEREN
-"CC COWA-BONGO 1.3.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COWA-BONGO 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, COWA-BONGO steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -14,20 +14,33 @@ Steht die Maus auf einem Regler oder Taster, erscheint ein kurzer Hinweis.
 DIE KANNEN
 Klick            spielen, am Rand lauter
 Ziehen           hoch und runter: Milchstand = Tonhoehe
+Deckel           Klick macht ihn zu: diese Kanne ist stumm
 COW              schickt die Kuh weg, dann zeigen fuenf Saeulen Ton, Schlag und Rauschen
 
-DER KLANG, UNTER JEDER KANNE
-Bild             den weissen Punkt ziehen: rechts laenger, oben haerter. Klick spielt
+EINE PLATTE JE DRUM
+VOLUME           Lautstaerke dieser Drum
+MUTE             stumm, der Taster leuchtet. VOLUME und MUTE bleiben bei jedem Preset und jedem RANDOM stehen
+PITCH            Tonhoehe, dasselbe wie die Milch
+HARD             weiche Hand oder harter Stock
 BEND             links faellt der Ton, rechts steigt er, Mitte aus
-FROTH            mischt Rauschen dazu: Mitte Snare, rechts Shaker und Hats
-LEVEL            Lautstaerke dieser Drum
-FILLING          MILK rund, CREAM dick und lang, BUTTER gedaempft, CHEESE holzig, ICE glasig
-SHIFT beim Ziehen bewegt alle fuenf zusammen, ihre Unterschiede bleiben. Doppelklick stellt zurueck.
+DECAY            wie lange sie klingt
+FROTH            mischt Rauschen dazu, ganz rechts nur noch Shaker
+FILL             MILK rund, CREAM dick und lang, BUTTER gedaempft, CHEESE holzig, ICE glasig
+SHIFT beim Ziehen dreht alle fuenf zusammen, ihre Unterschiede bleiben. Doppelklick stellt zurueck.
 
 DRUMS WAEHLEN UND SPEICHERN
-Pfeile am Namen links im Beat: 24 Drums, dahinter die eigenen.
-SAVE speichert die Drum, die man zuletzt angefasst hat (steht rechts), fuer alle Songs.
-Danach kann man gleich einen Namen tippen, Enter behaelt ihn. DELETE nimmt sie wieder von der Liste.
+Pfeile im Fenster: vorige und naechste Drum. Klick auf den Namen zeigt alle im Display: 19 Percussion-Klaenge, darunter die eigenen.
+SAVE speichert die Drum fuer alle Songs, danach kann man gleich einen Namen tippen, Enter behaelt ihn.
+DELETE nimmt sie wieder von der Liste. In alten Songs bleiben KICK, SNARE, CLAP und HAT, waehlen kann man sie nicht mehr.
+
+RANDOM
+VIBE       die Stimmung: BONGOS, AFRO, LATIN, DESERT, WOOD, GLASS, DUBBY, WEIRD. Ziehen, oder klicken fuer die naechste
+WILD       wie weit RANDOM davon abweicht
+SEQ        nur ein neuer Beat
+SOUND      nur neue Klaenge, die Noten bleiben
+MELODY     nur neue Noten fuer die fuenf Kannen
+ALL        alles neu
+Mit SHIFT nur die zuletzt angefasste Drum. Steht der Song, spielt RANDOM den Beat einmal vor.
 
 ZURUECK
 Die zwei Pfeile oben rechts im Display: UNDO und REDO, auch fuer RANDOM, CLEAR, Presets, MILK-SHAKE und die Platine.
@@ -36,13 +49,12 @@ DER BEAT
 Klick            Schlag, lauter Schlag, aus. Laute Schlaege klingen auch haerter und laenger
 Seitlich ziehen  malen
 Hochziehen       Roll mit 2 bis 4 Schlaegen
-Punkt links      Kanne stumm
 A B C D          vier Beats, Wechsel mit dem naechsten Takt. Darueberziehen spielt sie nacheinander
 SWING            hoch und runter ziehen
 G PENTA          Grundton und Tonleiter, FREE laesst jeden Ton durch
-NEW BEAT, CLEAR  neuer Beat, leerer Beat
-WAV              in eine Spur ziehen: nahtloser Loop. Liegt auch im Musikordner unter COPYCOW
-MIDI             in eine Spur ziehen: der Beat als Noten C1 bis E1. Hier danach CLEAR, sonst spielt er doppelt
+CLEAR            leerer Beat
+DRAG WAV         in eine Spur ziehen: nahtloser Loop. Liegt auch im Musikordner unter COPYCOW
+DRAG MIDI        in eine Spur ziehen: der Beat als Noten C1 bis E1. Hier danach CLEAR, sonst spielt er doppelt
 
 FUN, PUSH ME, OUTPUT
 DRIPS      jeder Schlag tropft nach, immer schneller
@@ -52,7 +64,6 @@ SPACED     Echos links und rechts, ab der Mitte steigen sie
 SOUR       blendet alle fuenf in einen zweiten Satz Klang und Toene. Steht er rechts, formt man die saure Seite
 SPILL      halten: die Kannen kippen, der Beat steht. Loslassen fuellt sie wieder
 BREED      ein Kalb: fast derselbe Beat. Noch einmal fuer ein anderes, dann KEEP oder BACK
-RANDOM     alles neu, mit SHIFT nur die zuletzt angefasste Drum. LEVEL und MILK-SHAKE bleiben
 PUNCH      mehr Druck, ganz rechts dreckig
 ROOM       eine grosse Scheune aus Holz
 LEVEL      Lautstaerke, Presets lassen sie in Ruhe
@@ -66,14 +77,14 @@ In Ableton eine Audiospur anlegen, bei "Audio From" die Spur mit COWA-BONGO waeh
 Can 1 bis Can 5, Monitor auf In. Diese Drum fehlt dann im Hauptausgang, ihr Raum (ROOM) bleibt dort.
 
 MILK-SHAKE, DIE MODULATION
-MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler, die Milch, das Klangbild oder einen Schieber.
+MOD unten rechts klappt die Schublade auf. MAP anklicken, dann einen Regler oder die Milch.
 Weiss heisst: das bewegt dieser Modulator schon. Noch einmal anklicken laesst es wieder los.
 Das kleine X neben MAP leert nur diesen Modulator, der Knopf CLEAR unten alle acht.
 Jeder Schlag holt sich seinen eigenen Wert. HIT und DICE reagieren auf jeden Schlag.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner. Was gewaehlt ist, leuchtet rot.
-Das geht auch im Display: bei der Milch ist ein Druck der naechste Ton der Leiter, beim Klangbild wird es haerter oder weicher.
+Bei PITCH und der Milch ist ein Druck der naechste Ton der Leiter.
 
 UNTER DER PLAKETTE
 Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.

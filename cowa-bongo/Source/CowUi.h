@@ -1,5 +1,5 @@
 // Oberflaeche: Geraet, Regler, Fusszeile, Preset-Liste, MILK-SHAKE. Aus MOO-BIUS uebernommen, Hinweise aus TRI-MOO.
-// Das Geraet ist 960 x 885, die Schublade klappt rechts auf und ist genau so hoch. KnobSpec kann statt eines Parameters eigene Funktionen bedienen (Klangregler fuer eine oder alle Kannen).
+// Das Geraet ist 960 x 903, die Schublade klappt rechts auf und ist genau so hoch. KnobSpec kann statt eines Parameters eigene Funktionen bedienen (Klangregler fuer eine oder alle Kannen).
 #pragma once
 #include <BinaryData.h>
 #include "CowCore.h"
@@ -10,7 +10,7 @@
 namespace cowui
 {
 using namespace juce;
-constexpr int W = 960, DW = 960, MW = 424, MH = 885, gap = 6, foot = 27; constexpr float shrink = 1.0f;   // DW: Geraet bei 100 %, MW x MH: Schublade, foot: Fusszeile von unten
+constexpr int W = 960, DW = 960, MW = 424, MH = 903, gap = 6, foot = 27; constexpr float shrink = 1.0f;   // DW: Geraet bei 100 %, MW x MH: Schublade, foot: Fusszeile von unten
 const Colour ink (0xff14110f), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffb3a6ea), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
@@ -28,6 +28,7 @@ inline void text (Graphics& g, const String& t, float x, float baseline, Colour 
 // Handschrift ist duenn, deshalb mit Kontur. Mittig zur sichtbaren Schrift
 inline void handText (Graphics& g, const String& t, float x, float centreY, float size, int align, Colour c, float stroke = 0.6f)
 {
+    if (const float w = size * .8f * (float) t.length() + 8; ! g.getClipBounds().toFloat().intersects (Rectangle<float> { align == 1 ? x - w * .5f : align == 2 ? x - w : x, centreY - size, w, 2 * size })) return;   // gemalt wird oft nur ein kleines Stueck
     GlyphArrangement a; a.addLineOfText (tim (size), t, 0, 0); Path p; a.createPath (p); const auto b = p.getBounds();
     p.applyTransform (AffineTransform::translation (align == 1 ? x - b.getCentreX() : align == 2 ? x - b.getRight() : x - b.getX(), centreY - b.getCentreY()));
     g.setColour (c); g.fillPath (p); g.strokePath (p, PathStrokeType (stroke));
@@ -35,7 +36,7 @@ inline void handText (Graphics& g, const String& t, float x, float centreY, floa
 inline Image picture (const char* data, int size) { return ImageCache::getFromMemory (data, size); }
 inline std::unique_ptr<Drawable> vector (const char* data, int size) { auto xml = parseXML (String::fromUTF8 (data, size)); return xml ? Drawable::createFromSVG (*xml) : nullptr; }
 
-struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName, tip; float labelX = 0, hw = 0; std::function<float()> get; std::function<void (float)> put; std::function<void (bool)> hold; std::function<void()> reset; int steps = 0; };   // hw > 0: Schieber, fuer MAP ein Rechteck, gezeichnet wird er vom Geraet selbst
+struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; int target; String mapName, tip; float labelX = 0, hw = 0; std::function<float()> get; std::function<void (float)> put; std::function<void (bool)> hold; std::function<void()> reset; int steps = 0; std::function<void (int, bool)> step; std::function<void()> tap; std::function<Colour()> tint; std::function<String()> who; };   // step: Pfeiltaste. tap: Klick ohne Ziehen. tint: Farbe des Zeigers. who: Name in der Meldung, wenn er sich aendern kann. hw > 0: Schieber, fuer MAP ein Rechteck, gezeichnet wird er vom Geraet selbst
 
 class CowEditor;
 
@@ -65,7 +66,7 @@ struct Screen : Component, TooltipClient
     }
     void paint (Graphics& g) override
     {
-        g.setColour (dark); g.fillRect (3.0f, 3.0f, w - 6, (float) h - 6); if (browser) paintBrowser (g); else paintMain (g);
+        g.fillAll (Colour (0xff030208)); g.setColour (dark); g.fillRect (3.0f, 3.0f, w - 6, (float) h - 6); if (browser) paintBrowser (g); else paintMain (g);
         g.setColour (Colours::black.withAlpha (browser ? 0.2f : 0.3f)); for (int y = 3; y < h - 3; y += 3) g.fillRect (3.0f, (float) y, w - 6, 1.0f);
     }
     void header (Graphics& g)

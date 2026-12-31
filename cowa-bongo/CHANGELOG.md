@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.0 (2026-12-31)
+### New
+- COWA-BONGO is all about percussion now, made to play on top of your own beat. Five new drums: DARBUKA, UDU, BLOCK, CLAVE and SHEKERE
+- Every drum has its own metal plate: a big VOLUME knob, MUTE, and PITCH, HARD, BEND, DECAY, FROTH and FILL right next to it
+- RANDOM has its own plate with four red buttons. SEQ rolls only the beat, SOUND only the drums, MELODY only the notes, ALL everything. With SHIFT only the drum you touched last
+- VIBE picks the mood RANDOM rolls in: BONGOS, AFRO, LATIN, DESERT, WOOD, GLASS, DUBBY or WEIRD. WILD sets how far it strays
+- When the song is stopped, RANDOM plays you the new beat once
+- Click the name of a drum to see all of them in the display. SAVE and DELETE for your own drums live there, too
+- Click the lid of a can to mute it
+### Changed
+- VOLUME and MUTE stay as they are when you change the preset or roll RANDOM
+- 56 presets, all percussion, sorted by vibe
+- KICK, SNARE, CLAP and HAT can no longer be picked, and a few others with them. In songs you already have they stay and sound the same
+- Smaller display, bigger cans. The milk is still the pitch
+- NEW BEAT is now SEQ on the RANDOM plate
+### Fixed
+- With SWING up, a roll on the very last step made the dragged MIDI clip a little too long
+
 ## 1.3.1 (2026-12-31)
 ### Changed
 - 3 dB quieter, right at the output, so COWA-BONGO is about as loud as the other COPYCOW instruments and leaves room in your mix. The sound itself, all presets and the LEVEL knob stay the same

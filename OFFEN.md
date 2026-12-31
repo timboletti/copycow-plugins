@@ -186,7 +186,7 @@ Gemessen am 31.12.2026 (Linux, alle Presets), das ist je Plugin zu tun:
 | nose-ring | Akkord -1,1 | +4,1 | Als Synth 6 dB leiser, als Effekt nichts. Danach messen und einzeln absenken, was noch ueber -3 dB liegt |
 | moochla | Akkord -1,2 | -0,5 | 5 dB leiser, hinter der Saettigung |
 | rump-shot | -1,6 | -0,2 | 4 dB leiser |
-| cowa-bongo | Beat -5,7 | -3,5 | Erledigt mit 1.3.1, auch RANDOM |
+| cowa-bongo | Beat -5,5 | -3,5 | Erledigt mit 1.3.1, auch RANDOM. Mit den neuen Presets in 1.4.0 nachgemessen |
 
 tri-moo ist erledigt (2.3.4, jetzt hoechstens -3,2 in SPLIT). hay-hat ist erledigt (1.4.1, hoechstens -4,2, mit RANDOM -4,1). milky-way ist erledigt (1.7.1, Presets hoechstens -3,1, RANDOM misst sich mit `chordPeak` selbst). lactic-acid passt schon (Line -5,9, lautestes -2,8).
 
