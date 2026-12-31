@@ -115,8 +115,19 @@
    ]
   },
   "buck-it": {
-   "version": "1.4.0",
+   "version": "1.5.0",
    "changes": [
+    {
+     "version": "1.5.0",
+     "new": [
+      "TRACED: many presets that follow the measured pitch and volume of real kicks. All knobs still bend them",
+      "CROSSBRED: many presets that sit between two traced kicks",
+      "DRY/WET, the small fader on the WEIGHT plate. It mixes DRIVE, BOOM, COMP and RUMBLE with the plain kick"
+     ],
+     "changed": [
+      "The output is 3 dB lower, the same for every preset and for DRAG WAV. Your projects get 3 dB quieter too"
+     ]
+    },
     {
      "version": "1.4.0",
      "new": [
