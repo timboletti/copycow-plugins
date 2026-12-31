@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.4 (2026-12-31)
+
+### Changed
+- The display now says MODE in front of STACK, SPLIT and PASS, right in the middle
+
 ## 2.4.3 (2026-12-31)
 
 ### Changed

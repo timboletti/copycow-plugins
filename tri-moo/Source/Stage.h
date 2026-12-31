@@ -207,7 +207,8 @@ struct TriEditor::Stage : cowui::Screen, juce::FileDragAndDropTarget
         using namespace cowui; if (view == Sounds) { paintSounds (g); return; }
         const auto s = proc.settings(); for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? proc.history.canRedo() : proc.history.canUndo());
         if (over < 0) { header (g, 1052, "COWS"); paintSlider (g); } else { const float x = turnBox (0).getX() - 18; header (g, x, {}); if (Time::getMillisecondCounter() >= msgUntil) text (g, over ? "REDO" : "UNDO", x, 28, (over ? proc.history.canRedo() : proc.history.canUndo()) ? mint : pale.withAlpha (0.45f), 24, 2); }   // unter der Maus macht der Schalter dem Wort Platz
-        const char* what[] = { "ALL TOGETHER", "EACH ITS OWN KEYS", "ONE BY ONE" }; text (g, trimoo::kModeNames[s.mode], 594, 28, rose, 24, 2); text (g, what[s.mode], 606, 28, pale, 22); for (int c = 0; c < 3; ++c) paintPanelOf (g, c, s);
+        const char* what[] = { "ALL TOGETHER", "EACH ITS OWN KEYS", "ONE BY ONE" }; const String m = trimoo::kModeNames[s.mode], w = what[s.mode]; const float wo = widthOf (pixel (22), "MODE"), wm = widthOf (pixel (24), m), x0 = 600 - (wo + wm + widthOf (pixel (22), w) + 24) * 0.5f;   // alles zusammen genau in der Mitte
+        text (g, "MODE", x0, 28, pale, 22); text (g, m, x0 + wo + 12, 28, rose, 24); text (g, w, x0 + wo + wm + 24, 28, pale, 22); for (int c = 0; c < 3; ++c) paintPanelOf (g, c, s);
         if (dropping) { g.setColour (dark.withAlpha (0.85f)); g.fillRect (3, 38, 1194, 254); text (g, "DROP YOUR DX7 BANK", 600, 170, yellow, 40, 1); }
     }
 
