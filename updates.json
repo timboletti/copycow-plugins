@@ -2,8 +2,19 @@
  "format": 1,
  "plugins": {
   "electric-cowbell": {
-   "version": "2.7.2",
+   "version": "2.8.0",
    "changes": [
+    {
+     "version": "2.8.0",
+     "new": [
+      "With the preset list open, the arrow keys browse and load. Up and down go one preset on, left and right one column, SHIFT a whole group. ENTER or ESC closes the list"
+     ],
+     "changed": [
+      "New look in black and orange, like the newer COPYCOW plugins: dark plates without screws and signs, light writing, orange frames around the displays. Metal, wood and fur all follow, and so does MILK-SHAKE",
+      "The displays are calmer: orange for what moves, white and grey for the rest",
+      "The sound is unchanged"
+     ]
+    },
     {
      "version": "2.7.2",
      "changed": [
