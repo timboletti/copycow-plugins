@@ -12,7 +12,8 @@ namespace cowui
 {
 using namespace juce;
 constexpr int W = 1160, SW = 1004;   // SW: Breite des Displays, daneben steht das Pegelfenster
-const Colour ink (0xff14110f), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffb3a6ea), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
+// Graphit mit einer einzigen Akzentfarbe (Tim, 31.12.2026). Alles andere ist Weiss oder kuehles Grau
+const Colour hot (0xffff5a30), black (0xff111111), cream (0xfff4efe2), sand (0xffc9c2b0), white (0xfff2f3f6), grey (0xff9a9ca6), dark (0xff08080a), edge (0xff555862), slate (0xff3a3c45);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
 inline Typeface::Ptr timFace()   { static auto t = Typeface::createSystemTypefaceFor (BinaryData::Tim_ttf, BinaryData::Tim_ttfSize); return t; }
@@ -65,10 +66,10 @@ struct Screen : Component
     }
     void header (Graphics& g, float right, float room, const String& idle, Colour idleColour)
     {
-        const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, mint, 26); text (g, ">", 42, 28, mint, 26); text (g, n, 68, 28, yellow, 24);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
+        const String n = base.presetName + (base.dirty ? " *" : ""); text (g, "<", 14, 28, white, 26); text (g, ">", 42, 28, white, 26); text (g, n, 68, 28, white, 24);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
         nameEnd = 68 + widthOf (pixel (24), n);
         // Lange Texte werden kleiner, damit sie nicht in den Taster daneben laufen
-        if (Time::getMillisecondCounter() < msgUntil) { const float z = 24 * jmin (1.0f, (room - 10) / jmax (1.0f, widthOf (pixel (24), msgA + msgB))); text (g, msgB, right, 28, mint, z, 2); text (g, msgA, right - 10 - widthOf (pixel (z), msgB), 28, rose, z, 2); }
+        if (Time::getMillisecondCounter() < msgUntil) { const float z = 24 * jmin (1.0f, (room - 10) / jmax (1.0f, widthOf (pixel (24), msgA + msgB))); text (g, msgB, right, 28, white, z, 2); text (g, msgA, right - 10 - widthOf (pixel (z), msgB), 28, grey, z, 2); }
         else text (g, idle, right, 28, idleColour, 22 * jmin (1.0f, room / jmax (1.0f, widthOf (pixel (22), idle))), 2);
     }
     // Rueckgaengig und wieder vor, jeder Pfeil im eigenen Kaestchen, fest ganz rechts oben (Tim, 30.12.2026)
@@ -76,9 +77,9 @@ struct Screen : Component
     static int turnAt (Point<float> p) { for (int i = 0; i < 2; ++i) if (turnBox (i).expanded (2, 6).contains (p)) return i; return -1; }
     static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
     {
-        g.setColour (can ? (hover ? pale : Colour (0xff3b2f78)) : Colour (0xff3b2f78).withAlpha (0.5f)); g.fillRoundedRectangle (r, 5); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+        g.setColour (can ? (hover ? grey : slate) : slate.withAlpha (0.5f)); g.fillRoundedRectangle (r, 5); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
         Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
-        g.setColour (can ? (hover ? dark : mint) : pale.withAlpha (0.4f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
+        g.setColour (can ? (hover ? dark : white) : grey.withAlpha (0.4f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
     }
     void turns (Graphics& g, int over) { for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? base.history.canRedo() : base.history.canUndo()); }
     void turn (int k) { const auto what = k ? base.history.redo() : base.history.undo(); message (k ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); if (getParentComponent()) getParentComponent()->repaint(); }
@@ -86,17 +87,17 @@ struct Screen : Component
     float groupH() const { return (float) (h - 46) / (float) (base.numBanks() + 1); }   // USER steht ganz oben
     void paintBrowser (Graphics& g)
     {
-        const String n = base.presetName + (base.dirty ? " *" : ""); const bool own = base.user.active; text (g, n, 14, 28, yellow, 24); if (! own) text (g, String (base.presetIndex + 1) + "/" + String (base.numPresets()), 330, 28, rose, 20); else if (base.user.by.isNotEmpty()) text (g, "BY " + base.user.by, 28 + widthOf (pixel (24), n), 28, pale, 20); text (g, "CLOSE", SW - 18, 28, mint, 22, 2);
-        if (pages() > 1) { text (g, "<", 514, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 574, 28, pale, 20, 1); text (g, ">", 624, 28, mint, 24); }
-        if (bank >= 0 && pages() < 2) text (g, "ARROW KEYS BROWSE", 520, 28, pale.withAlpha (0.7f), 18, 1);
+        const String n = base.presetName + (base.dirty ? " *" : ""); const bool own = base.user.active; text (g, n, 14, 28, white, 24); if (! own) text (g, String (base.presetIndex + 1) + "/" + String (base.numPresets()), 330, 28, grey, 20); else if (base.user.by.isNotEmpty()) text (g, "BY " + base.user.by, 28 + widthOf (pixel (24), n), 28, grey, 20); text (g, "CLOSE", SW - 18, 28, white, 22, 2);
+        if (pages() > 1) { text (g, "<", 514, 28, white, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 574, 28, grey, 20, 1); text (g, ">", 624, 28, white, 24); }
+        if (bank >= 0 && pages() < 2) text (g, "ARROW KEYS BROWSE", 520, 28, grey.withAlpha (0.7f), 18, 1);
         const float bh = groupH();
-        for (int i = -1; i < base.numBanks(); ++i) { const float y = 38 + (float) (i + 1) * bh; if (i == bank) { g.setColour (purple); g.fillRect (10.0f, y, listX - 20, bh - 1); } text (g, i < 0 ? String ("USER") : base.bankName (i), 16, y + bh * 0.5f + 5.5f, i == bank ? Colours::white : i < 0 ? yellow : rose, jmin (19.0f, bh)); }
+        for (int i = -1; i < base.numBanks(); ++i) { const float y = 38 + (float) (i + 1) * bh; if (i == bank) { g.setColour (slate); g.fillRect (10.0f, y, listX - 20, bh - 1); } text (g, i < 0 ? String ("USER") : base.bankName (i), 16, y + bh * 0.5f + 5.5f, i == bank ? Colours::white : i < 0 ? cream : grey, jmin (19.0f, bh)); }
         if (bank < 0) return;   // die eigenen zeichnet userpresets.h
         const float w = listW / cols;
         for (int k = 0; k < rows() * cols; ++k)
         {
             const int q = page * rows() * cols + k; if (q >= base.bankSize (bank)) break; const int i = base.bankStart (bank) + q; const float x = listX + (float) (k % cols) * w, y = 38 + (float) (k / cols) * rowH; const bool on = ! own && i == base.presetIndex;
-            if (on) { g.setColour (pink); g.fillRect (x, y, w - 4, rowH - 2); } text (g, base.presetTitle (i), x + 5, y + 14.5f, on ? dark : mint, 19);
+            if (on) { g.setColour (hot); g.fillRect (x, y, w - 4, rowH - 2); } text (g, base.presetTitle (i), x + 5, y + 14.5f, on ? dark : white, 19);
         }
     }
     // Pfeiltasten in der offenen Liste: links und rechts ein Preset weiter, hoch und runter eine Zeile, am Rand in die naechste Gruppe.
@@ -159,7 +160,7 @@ public:
     void finish();                                 // nach allen Reglern aufrufen
     void attachLamp (copycow::UpdateLamp&, const String& folder);   // zuletzt im Konstruktor
     void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
-    void tag (Graphics&, const String&, float x, float y);   // schwarzes Schild auf einer Platte
+    void tag (Graphics&, const String&, float x, float y);   // Name einer Platte
     void say (const String& a, const String& b) { screen->message (a, b); }
     void setLook (int); void stepSize (int); void applySize(); void redraw(); void redraw (Rectangle<int>);
 
@@ -168,9 +169,9 @@ public:
     std::unique_ptr<Device> device; std::unique_ptr<Screen> screen; std::unique_ptr<copycow::UserPresetsUi> userUi; int screenY = 130; Press* badge = nullptr; bool listKeys = false;
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
-        static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }
+        static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xfff2f3f6)); TextLayout l; l.createLayout (a, w); return l; }
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
-        void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
+        void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08080a)); g.setColour (Colour (0xfff2f3f6)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
     TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:

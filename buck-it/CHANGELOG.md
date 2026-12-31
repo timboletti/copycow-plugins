@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0 (2026-12-31)
+### Changed
+- A new look in graphite. Dark plates, white writing, no screws, and one single orange for everything that is on. Wood is charcoal now, and the cowhide is black with orange spots. The sound stays the same
+
 ## 1.9.0 (2026-12-31)
 ### New
 - Browse the open preset list with the arrow keys. Left and right go one preset, up and down go one row, and at the edge you land in the next group. Hold Shift to jump a whole group. Return or Escape closes the list

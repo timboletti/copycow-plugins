@@ -1,4 +1,4 @@
-/*  COPYCOW Eigene Presets speichern und teilen, Fassung 5 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
+/*  COPYCOW Eigene Presets speichern und teilen, Fassung 6 (31.12.2026). Fuer alle Plugins dieselbe Datei, bitte nicht je Plugin aendern.
 
     SAVE legt eine .moo-Datei in den Preset-Ordner, FOLDER oeffnet ihn und zeigt das gewaehlte Preset, zum Verschicken oder Hineinlegen. Eine .moo aufs Plugin gezogen
     spielt sofort und liegt unter USER. Der Ordner ist Mac: ~/Library/Application Support/COPYCOW/Presets/<PLUGIN>, Windows: %APPDATA%\COPYCOW\Presets\<PLUGIN>.
@@ -226,10 +226,8 @@ public:
         for (auto* t : { &nameBox, &byBox })
         {
             addChildComponent (*t); t->addListener (this); t->setFont (font (28)); t->setIndents (10, 3); t->setSelectAllWhenFocused (true); t->setWantsKeyboardFocus (true); t->setPopupMenuEnabled (false);
-            t->setColour (juce::TextEditor::backgroundColourId, night); t->setColour (juce::TextEditor::textColourId, yellow); t->setColour (juce::TextEditor::outlineColourId, violet); t->setColour (juce::TextEditor::focusedOutlineColourId, mint);
-            t->setColour (juce::TextEditor::highlightColourId, purple); t->setColour (juce::TextEditor::highlightedTextColourId, juce::Colours::white); t->setColour (juce::CaretComponent::caretColourId, mint);
         }
-        nameBox.setInputFilter (new Filter (UserPresets::maxName), true); byBox.setInputFilter (new Filter (UserPresets::maxBy), true); nameBox.setTitle ("Name"); byBox.setTitle ("Made by"); nameBox.setTooltip ("The name of your preset."); byBox.setTooltip ("Your name. Friends see it next to the preset."); setWantsKeyboardFocus (true); setMouseClickGrabsKeyboardFocus (false);
+        coloured(); nameBox.setInputFilter (new Filter (UserPresets::maxName), true); byBox.setInputFilter (new Filter (UserPresets::maxBy), true); nameBox.setTitle ("Name"); byBox.setTitle ("Made by"); nameBox.setTooltip ("The name of your preset."); byBox.setTooltip ("Your name. Friends see it next to the preset."); setWantsKeyboardFocus (true); setMouseClickGrabsKeyboardFocus (false);
     }
     ~UserPresetsUi() override { stopTimer(); }
 
@@ -237,6 +235,16 @@ public:
     juce::Rectangle<float> list { 122, 38, 1066, 250 };                       // hier stehen die Namen, rechts von den Gruppen
     float barRight = 1106, barY = 8, barH = 26;                               // rechte Kante von DELETE, daneben bleibt Platz fuer CLOSE. Die Knoepfe reichen 248 nach links, PAGE bis 398
     int columns = 4;
+    // Farben, ab Fassung 6 je Plugin einstellbar. Danach coloured() aufrufen
+    juce::Colour dark { 0xff08061a }, night { 0xff201648 }, plum { 0xff33205f }, purple { 0xff5b2f9c }, violet { 0xff7a5cff }, mint { 0xff7dffe6 }, pink { 0xffff3d8b }, rose { 0xffff6ba6 }, yellow { 0xffffe45c }, pale { 0xffb3a6ea };
+    void coloured()
+    {
+        for (auto* t : { &nameBox, &byBox })
+        {
+            t->setColour (juce::TextEditor::backgroundColourId, night); t->setColour (juce::TextEditor::textColourId, yellow); t->setColour (juce::TextEditor::outlineColourId, violet); t->setColour (juce::TextEditor::focusedOutlineColourId, mint);
+            t->setColour (juce::TextEditor::highlightColourId, purple); t->setColour (juce::TextEditor::highlightedTextColourId, juce::Colours::white); t->setColour (juce::CaretComponent::caretColourId, mint);
+        }
+    }
     std::function<bool()> isDirty;                                            // hat das Preset einen Stern?
     std::function<void()> openUser;                                           // Preset-Liste mit der Gruppe USER oeffnen
     std::function<void()> changed;                                            // etwas ist passiert: neu zeichnen und history.poke()
@@ -345,7 +353,6 @@ public:
     }
 
 private:
-    const juce::Colour dark { 0xff08061a }, night { 0xff201648 }, plum { 0xff33205f }, purple { 0xff5b2f9c }, violet { 0xff7a5cff }, mint { 0xff7dffe6 }, pink { 0xffff3d8b }, rose { 0xffff6ba6 }, yellow { 0xffffe45c }, pale { 0xffb3a6ea };
     struct Filter : juce::TextEditor::InputFilter
     {
         explicit Filter (int n) : most (n) {}

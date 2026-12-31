@@ -21,12 +21,12 @@ struct CowEditor::Knob : Component, SettableTooltipClient, copycow::ArrowTarget
         if (spec().slide > 0)   // im Code gezeichnet, darum ohne neue Bilder
         {
             const float L = spec().slide, x = mid.x - L * 0.5f + L * v; const auto slot = Rectangle<float> (L + 14, 8).withCentre (mid);
-            g.setColour (Colours::white.withAlpha (0.35f)); g.fillRoundedRectangle (slot.expanded (1).translated (0, 1), 5); g.setGradientFill ({ Colour (0xff050508), 0, slot.getY(), Colour (0xff2a2a30), 0, slot.getBottom(), false }); g.fillRoundedRectangle (slot, 4);
+            g.setColour (Colours::white.withAlpha (0.1f)); g.fillRoundedRectangle (slot.expanded (1).translated (0, 1), 5); g.setGradientFill ({ Colour (0xff050508), 0, slot.getY(), Colour (0xff2a2a30), 0, slot.getBottom(), false }); g.fillRoundedRectangle (slot, 4);
             const auto cap = Rectangle<float> (15, 20).withCentre ({ x, mid.y }); g.setColour (Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (cap.expanded (1.5f).translated (1, 2), 4); g.setGradientFill ({ Colour (0xff4a4a52), 0, cap.getY(), Colour (0xff141418), 0, cap.getBottom(), false }); g.fillRoundedRectangle (cap, 3); g.setColour (Colours::white.withAlpha (0.18f)); g.drawRoundedRectangle (cap.reduced (0.5f), 3, 1);
-            Path l; l.addRoundedRectangle (x - 1.4f, cap.getY() + 3.5f, 2.8f, 13, 1.4f); if (arrowOn) copycow::ArrowKeys::glow (g, l, 2.8f); else { g.setColour (cream); g.fillPath (l); } return;
+            Path l; l.addRoundedRectangle (x - 1.4f, cap.getY() + 3.5f, 2.8f, 13, 1.4f); if (arrowOn) copycow::ArrowKeys::glow (g, l, 2.8f); else { g.setColour (hot); g.fillPath (l); } return;
         }
         Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); p.applyTransform (AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * v)).translated (mid));
-        if (arrowOn) { copycow::ArrowKeys::glowRing (g, mid, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (cream); g.fillPath (p); }
+        if (arrowOn) { copycow::ArrowKeys::glowRing (g, mid, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (hot); g.fillPath (p); }
     }
     void mouseDown (const MouseEvent&) override { held = &param(); start = raw = held->getValue(); lastY = 0; held->beginChangeGesture(); moved = false; tell(); }
     void mouseDrag (const MouseEvent& e) override
@@ -61,11 +61,11 @@ struct CowEditor::Device : Component
     }
     void paint (Graphics& g) override
     {
-        g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = look == 3 ? black : Colours::white; const float fy = (float) ed.H - 29;
+        g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = Colours::white; const float fy = (float) ed.H - 29;
         g.drawImage (look == 3 ? ed.pics.fur : look == 2 ? ed.pics.wood : ed.pics.metal, getLocalBounds().toFloat());
-        if (auto& t = title[look == 3 ? 1 : 0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 918, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        if (auto& t = title[0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 918, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
         handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", 563, fy, 22, 2, name, 0.5f); g.setOpacity (1.0f);
-        ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x + s.shift, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
+        ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x + s.shift, s.labelY, s.font, 1, cream, s.font < 20 ? 0.45f : 0.6f);
     }
     CowEditor& ed; std::unique_ptr<Drawable> title[2], minis, logo; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
 };
@@ -79,7 +79,7 @@ CowEditor::CowEditor (BuckProcessor& p, int height, String n, String m, Pictures
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
 void CowEditor::attachLamp (copycow::UpdateLamp& u, const String& folder) { u.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), folder, title, JucePlugin_VersionString); }
 void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); screenY = y;
-    userUi = std::make_unique<copycow::UserPresetsUi> (proc.user, pixelFace()); auto& u = *userUi; device->addAndMakeVisible (u); u.setBounds (screen->getBounds()); u.list = { Screen::listX, 38, Screen::listW, (float) screen->h - 46 }; u.barRight = SW - 90; u.barY = 7; u.columns = screen->userCols; u.resized(); dropTo = &u;
+    userUi = std::make_unique<copycow::UserPresetsUi> (proc.user, pixelFace()); auto& u = *userUi; device->addAndMakeVisible (u); u.setBounds (screen->getBounds()); u.list = { Screen::listX, 38, Screen::listW, (float) screen->h - 46 }; u.barRight = SW - 90; u.barY = 7; u.columns = screen->userCols; u.resized(); u.dark = dark; u.night = Colour (0xff17181c); u.plum = Colour (0xff202127); u.purple = slate; u.violet = edge; u.mint = white; u.pink = u.rose = hot; u.yellow = Colours::white; u.pale = grey; u.coloured(); dropTo = &u;
     u.isDirty = [this] { return proc.dirty; }; u.openUser = [this] { screen->browser = true; screen->bank = -1; screen->browsing(); };
     u.changed = [this] { proc.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); if (std::exchange (proc.freshUser, false)) proc.audition(); screen->repaint(); if (screen->browser && ! userUi->formOpen()) screen->focus(); };
     screen->browsing = [this] { userUi->show (screen->browser, screen->bank < 0); };
@@ -109,7 +109,7 @@ void CowEditor::finish()
 }
 void CowEditor::light (Graphics& g, Rectangle<float> r, float amount, bool round, float spread)
 {
-    if (amount < 0.02f) return; Graphics::ScopedSaveState save (g); const Colour red (255, 40, 20);
+    if (amount < 0.02f) return; Graphics::ScopedSaveState save (g); const Colour red = hot;
     if (spread > 0) { const auto c = r.getCentre(); ColourGradient q (red.withAlpha (0.45f * amount), c, red.withAlpha (0.0f), c.translated (r.getWidth() * 0.5f + spread, 0), true); q.addColour (0.55, red.withAlpha (0.4f * amount)); g.setGradientFill (q); g.fillEllipse (r.expanded (spread)); }
     Path clip; if (round) clip.addEllipse (r); else clip.addRectangle (r); g.reduceClipRegion (clip); g.setOpacity (jmin (1.0f, amount)); g.drawImage (pics.lit, Rectangle<float> (0, 0, (float) W, (float) H));
 }
@@ -117,14 +117,7 @@ void CowEditor::resized() { if (device) device->setTransform (AffineTransform::s
 void CowEditor::applySize() { setSize (roundToInt (W * proc.sizePercent / 100.0), roundToInt (H * proc.sizePercent / 100.0)); resized(); }
 void CowEditor::stepSize (int dir) { int i = 0; while (i < numElementsInArray (sizes) - 1 && sizes[i] < proc.sizePercent) ++i; proc.sizePercent = sizes[jlimit (0, numElementsInArray (sizes) - 1, i + dir)]; applySize(); say ("SIZE", String (proc.sizePercent) + "%"); }
 void CowEditor::setLook (int l) { proc.look = l; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("look", l); a.saveIfNeeded(); device->repaint(); }
-void CowEditor::tag (Graphics& g, const String& t, float x, float y)
-{
-    const auto f = tim (18); GlyphArrangement a; float at = 0; for (int i = 0; i < t.length(); ++i) { const String c = t.substring (i, i + 1); a.addLineOfText (f, c, at, 0); at += widthOf (f, c) + 1.5f; }
-    Path p; a.createPath (p); const auto b = p.getBounds(); const Rectangle<float> r (x, y, b.getWidth() + 22, 23);
-    g.setColour (Colours::black.withAlpha (0.2f)); g.fillRoundedRectangle (r.translated (1, 2).expanded (1), 3); g.setColour (Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (r.translated (1, 1.5f), 2);
-    g.setGradientFill (ColourGradient (Colour (0xff2a272d), 0, r.getY(), Colour (0xff131116), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 2); g.setColour (Colours::white.withAlpha (0.18f)); g.fillRect (r.getX() + 1, r.getY(), r.getWidth() - 2, 1.0f);
-    p.applyTransform (AffineTransform::translation (r.getCentreX() - b.getCentreX(), r.getCentreY() - b.getCentreY())); g.setColour (cream); g.fillPath (p); g.strokePath (p, PathStrokeType (0.5f));
-}
+void CowEditor::tag (Graphics& g, const String& t, float x, float y) { handText (g, t, x, y, 20, 0, sand, 0.4f); }   // Name der Platte, ohne Schild
 void CowEditor::timerCallback()
 {
     if (flash > 0) --flash; const int now = lights() * 2 + (flash > 0 ? 1 : 0); if (now != state) { state = now; device->repaint(); screen->setAlpha (proc.value ("on") > 0.5f ? 1.0f : 0.35f); }
