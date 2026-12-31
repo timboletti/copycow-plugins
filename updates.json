@@ -2441,8 +2441,14 @@
    ]
   },
   "hay-hat": {
-   "version": "1.5.0",
+   "version": "1.5.1",
    "changes": [
+    {
+     "version": "1.5.1",
+     "changed": [
+      "All plates are light silver now and stand out from a slightly deeper blue case"
+     ]
+    },
     {
      "version": "1.5.0",
      "new": [
