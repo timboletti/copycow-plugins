@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 (2026-12-31)
+### Changed
+- All plates are light silver now and stand out from a slightly deeper blue case
+
 ## 1.5.0 (2026-12-31)
 ### New
 - Arrow keys in the open preset list: left and right for the next preset, up and down for a whole row, Shift for a group. Enter or Esc closes it
