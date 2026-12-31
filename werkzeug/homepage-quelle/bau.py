@@ -55,7 +55,7 @@ def kopf(titel,besch,seite):
 <body>
 <a class="sprung" href="#inhalt">Skip to content</a>
 <header class="schiene"><a class="logo" href="index.html"><img src="img/logo_dunkel.svg" alt="COPYCOW home" width="150" height="40"></a>
-<nav aria-label="Main" class="hand">{n(('#herd' if seite else 'index.html#herd'),'PLUGINS')}{n(('#downloads' if seite=='index.html' else 'index.html#downloads'),'DOWNLOADS')}{n(('#install' if seite else 'index.html#install'),'INSTALL')}{n(('#questions' if seite else 'index.html#questions'),'QUESTIONS')}</nav></header>
+<nav aria-label="Main" class="hand">{n('jam.html','JAM')}{n(('#herd' if seite else 'index.html#herd'),'PLUGINS')}{n(('#downloads' if seite=='index.html' else 'index.html#downloads'),'DOWNLOADS')}{n(('#install' if seite else 'index.html#install'),'INSTALL')}{n(('#questions' if seite else 'index.html#questions'),'QUESTIONS')}</nav></header>
 <main id="inhalt">'''
 FUSS='''<section class="heu" data-heu hidden><div class="platte schraub"><a class="laden" data-spende href="#" rel="noopener" target="_blank"><span class="taster" aria-hidden="true"></span><span class="lt"><b>Buy the cow some hay</b><small>Donations welcome, on Ko-fi</small></span></a><p>The plugins are free and stay free. If one of them ended up in your track, the cow accepts hay.</p></div></section></main>
 <footer class="fuss platte"><img src="img/logo_dunkel.svg" alt="COPYCOW" width="190" height="50">
@@ -107,7 +107,7 @@ def startseite():
 <div class="platte spielfuss"><p><b id="s-name"></b><span id="s-art"></span></p><button type="button" class="hand" id="s-neu">NEXT BOX</button><a id="s-mehr" href="#herd">Manual and download</a></div></div>
 <div class="platte intro"><p>COPYCOW is a record label with a cow problem. They stood around the studio, chewed on the cables and had opinions about every kick drum. So we gave them something to do.</p>
 <p>Now they stretch, chop, shake and digest your sound, and some of them even sing. No subscription, no account, no bull. They work for hay.</p>
-<div class="probe"><p><b>Pick a box and play it right here in your browser.</b> The online demos are smaller than the real plugins, but they moo just as loud.</p><a class="laden" id="probe" href="hay-wire.html"><span class="taster" aria-hidden="true"></span><span class="lt"><b>Play one now</b><small>Surprise me, no download</small></span></a></div></div>
+<div class="probe"><p><b>Pick a box and play it right here in your browser.</b> The online demos are smaller than the real plugins, but they moo just as loud.<br>Or put several in one barn at the <a href="jam.html">barn jam</a>, all in time.</p><a class="laden" id="probe" href="hay-wire.html"><span class="taster" aria-hidden="true"></span><span class="lt"><b>Play one now</b><small>Surprise me, no download</small></span></a></div></div>
 '''+unterteil().split('</div>\n',1)[1].replace('<section class="einbau"',LISTE+'<section class="einbau"',1)+FUSS
 def verlauf(id,erst=True):
     # CHANGELOG.md (nur Einträge mit New, Changed, Fixed) und die Übersetzungen aus verlauf.py, höchstens bis zur Version im Drive
@@ -128,7 +128,19 @@ def geraeteseite(i):
 '''+unterteil(id)+FUSS
 def recht(t,body): return kopf(t.title()+' | COPYCOW',t.title(),'')+f'<section class="anleitung"><div class="platte schraub recht">{H(t)}{body}</div></section>'+FUSS
 def w(p,s): open(Z+'/'+p,'w').write(s)
-w('index.html',startseite())
+# ---------- Jam: mehrere Demos im selben Takt ----------
+def jamseite():
+    k=kopf('Barn jam: play several COPYCOW boxes at once','Put your favourite COPYCOW boxes in one barn and play them together in your browser. All in time, no download.','')
+    herden=''.join(f'<button type="button" class="jk hand" data-herde="{i}">{n}</button>' for i,n in (('techno','TECHNO'),('house','HOUSE'),('dub','DUB'),('ambient','AMBIENT'),('zufall','SURPRISE ME')))
+    return k+f'''<section class="jam"><div class="leder schild">{H('BARN JAM','h1')}<p class="hand">EVERYBODY MOOS ON THE ONE</p></div>
+<div class="platte intro"><p>Put the boxes you like in one barn and press PLAY. They all follow the same beat. Turn the knobs, swap a cow, change the tempo while it runs.</p><p>These are the small online demos. The real plugins can do a lot more.</p>
+<div class="herden"><span>Start with a herd:</span>{herden}</div></div>
+<div id="stall"><button type="button" class="hand" id="j-leer">PUT A BOX IN<small></small></button></div>
+<div class="platte pult" role="group" aria-label="Jam controls"><button type="button" class="jplay hand" id="j-play"><i aria-hidden="true"></i><b id="j-wort">PLAY</b></button>
+<label class="jtempo hand"><span>TEMPO</span><input type="range" id="j-tempo" min="60" max="180" value="122"><output id="j-bpm" for="j-tempo">122 BPM</output></label>
+<button type="button" class="jk hand" id="j-rein">ADD A BOX</button><button type="button" class="jk hand" id="j-zufall">RANDOM ALL</button><button type="button" class="jk hand" id="j-link" title="The link remembers boxes, knobs, volumes and tempo">COPY LINK</button></div>
+<dialog class="platte" id="j-wahl" aria-label="Choose boxes"><div class="wkopf hand"><span>WHO JOINS THE JAM?</span><button type="button" class="jk hand" id="j-fertig">DONE</button></div><div id="j-gruppen"></div></dialog></section>'''+FUSS.replace('<script src="js/seite.js">','<script src="js/jam.js"></script><script src="js/seite.js">')
+w('index.html',startseite()); w('jam.html',jamseite())
 for i,g in enumerate(G): w(g['id']+'.html',geraeteseite(i))
 ICH='<p>Tim Reichelt<br>Büssemstr. 2<br>45136 Essen<br>Germany</p><p>Email: <a href="mailto:tim@rei-chelt.de">tim@rei-chelt.de</a></p>'
 w('imprint.html',recht('IMPRINT',ICH+'<p>COPYCOW is a small label from Essen. The plugins are free and come without any warranty.</p>'))
@@ -157,7 +169,7 @@ window.COPYCOW_SPENDE = 'https://ko-fi.com/timboletti';   // Ko-fi-Link, leer = 
 
 window.COPYCOW_DOWNLOADS = {
 '''+',\n'.join(f"  '{g['id']}': {{ version: '{VER[g['id']]}', datei: '{DL.get(g['id'],('',''))[1]}' }}" for g in G)+'\n};\n')
-for f in ('geraet.js','seite.js'): shutil.copy(f,Z+'/js/'+f)
+for f in ('geraet.js','seite.js','jam.js'): shutil.copy(f,Z+'/js/'+f)
 shutil.copy('copycow.css',Z+'/css/copycow.css')
 # Schriften eingebettet, damit sie auch per Doppelklick in jedem Browser laden
 def woff(f,uni=None):
