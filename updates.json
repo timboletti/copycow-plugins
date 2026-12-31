@@ -456,6 +456,14 @@
    "version": "1.7.0",
    "changes": [
     {
+     "version": "1.7.1",
+     "changed": [
+      "Sixteen loud presets are up to 3 dB quieter now, only at the very output, so the sound and all knobs stay the same: PLAIN and HEAVY HAYWIRE, PLAIN and DARK SITAR, PLAIN FROST, HEAVY BOTTLES, PLAIN and DARK MOOTANT, HUNGRY HAIL, PLAIN, DARK and LOST CALVES, PLAIN and SLEEPY ROOF, HUNGRY UFO and PLAIN HARP",
+      "RANDOM checks how loud the new sound is and turns it down at the output if needed, in MILK-SHAKE too. No more rolls that jump at you",
+      "Songs you already have keep their levels"
+     ]
+    },
+    {
      "version": "1.7.0",
      "new": [
       "UNDO and REDO, the two arrows at the top right of the display. They cover knobs, switches, presets, RANDOM and MILK-SHAKE, up to 100 steps back",
@@ -2351,8 +2359,14 @@
    ]
   },
   "hay-hat": {
-   "version": "1.4.0",
+   "version": "1.4.1",
    "changes": [
+    {
+     "version": "1.4.1",
+     "changed": [
+      "4 dB quieter at the very end, so all COPYCOW instruments come out about equally loud and leave some headroom. The sound itself is the same"
+     ]
+    },
     {
      "version": "1.4.0",
      "new": [
