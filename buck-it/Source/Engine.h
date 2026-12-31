@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
+#include "Curves.h"
 
 namespace buck
 {
@@ -20,7 +21,7 @@ constexpr double kPi = 3.14159265358979323846;
 struct Settings
 {
     std::array<float, kKnobs> v { .29f, .5f, .45f, .5f, .1f, .3f, .5f, .3f, .2f, 0, 0, 0, 0, .75f };
-    int circuit = Punch; float low = 0, mid = 0, midHz = 400, high = 0; bool eq = true, hq = true, on = true; float level = .75f;   // level und on gehoeren zum Ausgang, Presets lassen sie in Ruhe
+    int circuit = Punch, curve = 0; float low = 0, mid = 0, midHz = 400, high = 0; bool eq = true, hq = true, on = true; float level = .75f, mix = 1;   // mix: DRY/WET fuer DRIVE, BOOM, COMP und RUMBLE. level und on gehoeren zum Ausgang, Presets lassen sie in Ruhe
 };
 
 // Umrechnungen, auch fuers Display
@@ -40,6 +41,15 @@ inline double sweepAt (double t, double st, double snap, float shape, int c)
     if (c == Rubber) s += (3 + 11 * shape) * std::sin (2 * kPi * (13 * t - 9 * t * t * std::exp (-t))) * std::exp (-t / (.09 + .12 * shape));
     if (c == Dust) s += shape * .35 * std::sin (2 * kPi * 5.3 * t); return s;
 }
+
+// Punkte gerade verbinden. "i" merkt sich, wo es zuletzt war
+template <int N> inline double follow (const float (&p)[N][2], int n, double ms, int& i) { if (ms <= p[0][0]) return p[0][1]; if (i > 0 && ms < p[i][0]) i = 0; while (i + 1 < n && ms >= p[i + 1][0]) ++i; if (i + 1 >= n) return p[n - 1][1]; return p[i][1] + (p[i + 1][1] - p[i][1]) * (ms - p[i][0]) / (p[i + 1][0] - p[i][0]); }
+inline const Curve* curveOf (const Settings& s);
+// Gemessene Kurven gibt es fuer die Schaltungen, deren Ton aus einer Tonhoehe und einer Huellkurve entsteht
+inline bool canFollow (int c) { return c == Skin || c == Punch || c == Hard || c == Metal || c == Dust; }
+#ifndef BUCK_CURVES
+inline const Curve* curveOf (const Settings& s) { return s.curve > 0 && s.curve < kNumCurves && canFollow (s.circuit) ? &kCurves[s.curve] : nullptr; }
+#endif
 
 //==============================================================================
 struct Biquad
@@ -99,10 +109,11 @@ private:
         double p1 = 0, p2 = 0, p3 = 0, sa = 0, sb = 0, hiss = 0, crack = 0, z1 = 0, z2 = 0, m[5] {}, ma[5] { 1, .7, .55, .42, .35 };
         double c1 = 0, c2 = 0, kick = 1, tone = 0, vd = 0;   // MOO: Spannung und ihr Tempo
         double ph = .25, pn = 0, fm = 1, be = 1, te = 1, bl = 0, tl = 0, hfl = 0, k1 = 0, k2 = 0, n1 = .5, n2 = .5, bright = 0; uint32_t seed = 1;   // HOOF
+        const Curve* real = nullptr; double rs = 1, rt = 1, ra = 1; int ip = 0, ia = 0;   // gemessene Kurve, gestaucht und gestreckt von SWEEP, SNAP und DECAY
     };
     struct State
     {
-        Voice v; double tail = 0, last = 0, last2 = 0, sinceHit = 1e9, smooth[4] {}, bias1 = 0, bias2 = 0, hp = 0, hpx = 0, d1 = 0, dx = 0, dy = 0, boom[2] {}, choke = 0, bf = 50, det = 0, gr = 0, gg = 1, gd = 0, z[6] {}, out = 1; uint32_t hits = 420, cn = 0;
+        Voice v; double tail = 0, last = 0, last2 = 0, sinceHit = 1e9, smooth[5] {}, hpD = 0, hpxD = 0, bias1 = 0, bias2 = 0, hp = 0, hpx = 0, d1 = 0, dx = 0, dy = 0, boom[2] {}, choke = 0, bf = 50, det = 0, gr = 0, gg = 1, gd = 0, z[6] {}, out = 1; uint32_t hits = 420, cn = 0;
     };
 
     void setFactor (int f)
@@ -119,7 +130,7 @@ private:
     {
         snaps[(size_t) (tick & (kSnaps - 1))] = s;
         // Stille kostet nichts
-        if (! s.v.alive && s.tail == 0 && std::abs (s.boom[0]) + std::abs (s.boom[1]) < 3e-5 && std::abs (s.last2) < 1e-5 && s.gr < .02 && std::abs (s.bias1) + std::abs (s.bias2) < 1e-4) { if (++quiet > sr / 25) { s.hp = s.hpx = s.boom[0] = s.boom[1] = 0; s.gr = s.gd = s.det = s.bias1 = s.bias2 = 0; s.gg = 1; for (auto& z : s.z) z = 0; if (dirty || quiet < sr / 25 + 2) { settle(); control(); } for (int i = 0; i < os; ++i) push (0); ++tick; return; } } else quiet = 0;
+        if (! s.v.alive && s.tail == 0 && std::abs (s.boom[0]) + std::abs (s.boom[1]) < 3e-5 && std::abs (s.last2) < 1e-5 && s.gr < .02 && std::abs (s.bias1) + std::abs (s.bias2) < 1e-4) { if (++quiet > sr / 25) { s.hp = s.hpx = s.hpD = s.hpxD = s.boom[0] = s.boom[1] = 0; s.gr = s.gd = s.det = s.bias1 = s.bias2 = 0; s.gg = 1; for (auto& z : s.z) z = 0; if (dirty || quiet < sr / 25 + 2) { settle(); control(); } for (int i = 0; i < os; ++i) push (0); ++tick; return; } } else quiet = 0;
         control(); for (int i = 0; i < os; ++i) push (step()); ++tick;
     }
 
@@ -134,12 +145,12 @@ private:
     static double clamp (double x) { return std::min (1.0, std::max (0.0, x)); }
 
     // In der Stille muss nichts gleiten: der naechste Schlag beginnt genau mit dem, was eingestellt ist
-    void settle() { const int k[4] = { Drive, Boom, Comp, Attack }; for (int i = 0; i < 4; ++i) s.smooth[i] = now.v[(size_t) k[i]]; s.out = loud; eqNow = { now.eq ? now.low : 0, now.eq ? now.mid : 0, now.eq ? now.high : 0, std::log (now.midHz) }; }
+    void settle() { const int k[4] = { Drive, Boom, Comp, Attack }; for (int i = 0; i < 4; ++i) s.smooth[i] = now.v[(size_t) k[i]]; s.smooth[4] = now.mix; s.out = loud; eqNow = { now.eq ? now.low : 0, now.eq ? now.mid : 0, now.eq ? now.high : 0, std::log (now.midHz) }; }
     // Regler gleiten in rund 3 ms, die Filter folgen
     void control()
     {
-        const double target[4] = { now.v[Drive], now.v[Boom], now.v[Comp], now.v[Attack] }, k = smoothK;
-        for (int i = 0; i < 4; ++i) { if (s.smooth[i] < 0) s.smooth[i] = target[i]; const double d = target[i] - s.smooth[i]; if (std::abs (d) > 1e-5) s.smooth[i] += d * k; else s.smooth[i] = target[i]; }
+        const double target[5] = { now.v[Drive], now.v[Boom], now.v[Comp], now.v[Attack], now.mix }, k = smoothK;
+        for (int i = 0; i < 5; ++i) { if (s.smooth[i] < 0) s.smooth[i] = target[i]; const double d = target[i] - s.smooth[i]; if (std::abs (d) > 1e-5) s.smooth[i] += d * k; else s.smooth[i] = target[i]; }
         if (dirty && ((tick & 15) == 0 || silent()))
         {
             bool still = true; auto go = [&still] (double& a, double b, double e) { if (std::abs (b - a) > e) { a += (b - a) * .12; still = false; } else a = b; };
@@ -159,6 +170,7 @@ private:
         const auto& k = now.v; const double y = k[Vary]; auto r = [&] (double a) { return rnd (s.hits) * y * a; }; const double old = s.v.alive ? s.last : 0; Voice v; v.alive = true; v.c = now.circuit;
         v.vel = .25 + .75 * velocity; v.f0 = s.bf = noteHz (note + r (.45)); v.st = sweepSemis ((float) clamp (k[Sweep] + r (.05))); v.snap = snapSeconds ((float) clamp (k[Snap] + r (.08))); v.hold = holdSeconds (k[Hold]);
         v.t60 = decaySeconds ((float) clamp (k[Decay] + r (.07)), v.c); v.click = clamp (k[Click] * (.7 + .3 * velocity + r (.4))); v.shape = clamp (k[Shape] + r (.12)); v.seed = s.hits * 2654435761u + 1; rnd (s.hits);
+        if ((v.real = curveOf (now)) != nullptr) { const auto& q = *v.real; v.rs = v.st / sweepSemis (q.sweep); v.rt = 1000 * snapSeconds (q.snap) / v.snap; v.ra = 1000 * decaySeconds (q.decay, v.c) / v.t60; }
         s.v = v; s.tail += old; s.sinceHit = 0; s.choke = 1; s.cn = 0;
     }
 
@@ -168,9 +180,9 @@ private:
         auto& v = s.v; const double t = v.t, S = v.shape; v.t += 1 / fs; const int c = v.c; static const double rise[kCircuits] = { .0006, .0003, .0002, .0003, .0010, .0035, .0003, .0003 }, len[kCircuits] = { .006, .005, .003, .012, .008, .006, .004, .004 };
         const bool block = (v.n++ & 7) == 0; if (block)   // Huellkurven alle 8 Schritte (mindestens 44 kHz), dazwischen gerade verbunden
         {
-            auto env = [&] (double x) { const double u = std::min (1.0, x / rise[c]); return u * u * (3 - 2 * u) * levelAt (x, v.hold, v.t60, c); }; v.am = v.n == 1 ? 0 : v.am1; v.am1 = env (t + 8 / fs); v.dam = (v.am1 - v.am) / 8; const double u = t + 8 / fs;
+            auto env = [&] (double x) { if (v.real) return follow (v.real->a, v.real->na, (x <= .012 ? x : std::max (.012, x - v.hold)) * v.ra, v.ia); const double u = std::min (1.0, x / rise[c]); return u * u * (3 - 2 * u) * levelAt (x, v.hold, v.t60, c); }; v.am = v.n == 1 ? 0 : v.am1; v.am1 = env (t + 8 / fs); v.dam = (v.am1 - v.am) / 8; const double u = t + 8 / fs;
             if (t > .02 && v.am1 < 2e-5 && (c != Moo || std::abs (v.c1) + std::abs (v.c2) / (6.3 * v.f0) < 2e-5)) { v.alive = false; return 0; }
-            auto freq = [&] (double x) { return std::pow (2.0, sweepAt (x, v.st, v.snap, (float) S, c) / 12); }; v.f = v.n == 1 ? freq (0) : v.fn; v.fn = freq (u); v.df = (v.fn - v.f) / 8; v.cn = std::exp (-t / len[c]);
+            auto freq = [&] (double x) { if (v.real) return std::pow (2.0, follow (v.real->p, v.real->np, x * v.rt, v.ip) * v.rs / 12); return std::pow (2.0, sweepAt (x, v.st, v.snap, (float) S, c) / 12); }; v.f = v.n == 1 ? freq (0) : v.fn; v.fn = freq (u); v.df = (v.fn - v.f) / 8; v.cn = std::exp (-t / len[c]);
             auto bendy = [&] (double x) { return c == Punch ? 1 + .22 * std::exp (-x / .018) : c == Metal ? S * 5.5 * std::exp (-x / (.035 + v.t60 * .10)) : c == Rubber ? (.45 + 1.5 * S) * std::exp (-x / (.07 + v.t60 * .16)) : 0; }; v.e1 = v.n == 1 ? bendy (0) : v.en; v.en = c == Dust ? std::pow (v.am1, .35) * std::min (1.0, v.am1 * 60) : bendy (u); v.de = (v.en - v.e1) / 8;
             v.e2 = c == Rubber ? std::exp (-t / (.04 + v.t60 * .1)) : 0;
             if (c == Skin) { static const double mt[5] = { .075, .05, .042, .032, .026 }; for (int i = 0; i < 5; ++i) v.ma[i] *= std::exp (-8 / fs / (mt[i] * (1.25 - .7 * S))); }
@@ -235,6 +247,8 @@ private:
     double step()
     {
         double x = s.v.alive ? voice() : 0; s.last = x + s.tail; x += s.tail; s.tail *= chokeStep; if (std::abs (s.tail) < 1e-7) s.tail = 0; const double t = s.sinceHit; s.sinceHit += 1 / fs;
+        // Der trockene Weg fuer DRY/WET nimmt dieselben Filter, damit beide in Phase bleiben
+        double dry = x - s.hpxD + (1 - 2 * kPi * 9 / fs) * s.hpD; s.hpxD = x; s.hpD = dry;
         // DRIVE: zwei Transistorstufen. Jede verschiebt unter Last ihren Arbeitspunkt, darum zerrt der Anschlag anders als der Bauch
         if (const double d = s.smooth[0]; d > 0)
         {
@@ -244,7 +258,7 @@ private:
         // Gleichanteil weg
         const double y0 = x - s.hpx + (1 - 2 * kPi * 9 / fs) * s.hp; s.hpx = x; s.hp = y0; x = y0;
         // ATTACK kennt den Schlag und muss ihn nicht erst suchen
-        const double T = s.smooth[3] * 2 - 1; if (T > .01 || T < -.01) { const double d = std::exp (-t / .022); x *= T > 0 ? 1 + T * .22 - T * .62 * (1 - d) : 1 + T * .8 * d; }
+        const double T = s.smooth[3] * 2 - 1; if (T > .01 || T < -.01) { const double d = std::exp (-t / .022), g = T > 0 ? 1 + T * .22 - T * .62 * (1 - d) : 1 + T * .8 * d; x *= g; dry *= g; }
         // BOOM: Schwingkreis auf der Note der Kick, von ihr selbst angestossen und darum immer in Phase
         if (s.choke > 0) { if (t > .004) s.choke = 0; s.boom[0] *= chokeStep; s.boom[1] *= chokeStep; }
         if (s.smooth[1] > .001 || std::abs (s.boom[0]) + std::abs (s.boom[1]) > 1e-6) { const double re = s.boom[0] * bc - s.boom[1] * bs + x * bg, im = s.boom[0] * bs + s.boom[1] * bc; s.boom[0] = re; s.boom[1] = im; x = x * (1 - s.smooth[1] * .15) + 1.05 * tanhq (re); }
@@ -254,6 +268,7 @@ private:
             const double a = std::abs (x); s.det = a > s.det ? a : s.det * (1 - 1 / (.02 * fs)); if ((s.cn++ & 7) == 0) { const double o = 8.685889638 * std::log (s.det + 1e-6) + 26, cr = 5.0 / 6, g = o > 3 ? o * cr : o > -3 ? cr * (o + 3) * (o + 3) / 12 : 0; s.gr += (g - s.gr) * (g > s.gr ? 8 / (.004 * fs) : 8 / (.05 * fs)); s.gd = (std::exp (-s.gr * .1151292546) - s.gg) / 8; }
             s.gg += s.gd; x = x * (1 - .25 * c) + x * s.gg * 7.2 * c * .85;
         } else { s.gr = 0; s.gg = 1; }
+        if (s.smooth[4] < 1) x = dry + (x - dry) * s.smooth[4];
         if (eqUsed) x = tone.high.run (tone.mid.run (tone.low.run (x, s.z), s.z + 2), s.z + 4); return s.last2 = clip (x * s.out);
     }
     static double clip (double x) { const double a = std::abs (x); return a < .78 ? x : (x < 0 ? -1 : 1) * (.78 + .12 * tanhq ((a - .78) / .12)); }
@@ -267,7 +282,7 @@ private:
             const double fb = .5 + .4 * now.v[Rumble]; double a[4], sum = 0; for (int j = 0; j < 4; ++j) { ld[j] += (line[j][(size_t) at[j]] - ld[j]) * std::min (1.0, .06 * 48000 / sr); a[j] = ld[j]; sum += a[j]; } sum *= .5; const bool feed = now.v[Rumble] > .001f; rumbling = false;
             for (int j = 0; j < 4; ++j) { line[j][(size_t) at[j]] = (float) ((feed ? x / std::max (.05, outSmooth) * .5 : 0) + (a[j] - sum) * fb); if (++at[j] >= (int) line[j].size()) at[j] = 0; if (std::abs (a[j]) > 1e-4) rumbling = true; }
             const double k = 1 - std::exp (-2 * kPi * 120 / sr); rq[0] += ((a[0] - a[1] + a[2] + a[3]) * 1.15 - rq[0]) * k; rq[1] += (rq[0] - rq[1]) * k; rq[2] += (std::tanh (rq[1] * 4.5) - rq[2]) * k * 1.5; rq[3] += (rq[2] - rq[3]) * (2 * kPi * 28 / sr);
-            double R = (rq[2] - rq[3]) * std::pow (std::max (0.0, rum), .8) * .95 * (1 - .88 * std::min (1.0, duck * 1.7)); R = toneOut.high.run (toneOut.mid.run (toneOut.low.run (R, rz), rz + 2), rz + 4); x = clip (x + R * outSmooth);
+            double R = (rq[2] - rq[3]) * std::pow (std::max (0.0, rum), .8) * .95 * (1 - .88 * std::min (1.0, duck * 1.7)); R = toneOut.high.run (toneOut.mid.run (toneOut.low.run (R, rz), rz + 2), rz + 4); x = clip (x + R * outSmooth * s.smooth[4]);
         }
         return x;
     }

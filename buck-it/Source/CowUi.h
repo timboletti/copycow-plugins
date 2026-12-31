@@ -36,7 +36,7 @@ inline Image picture (const char* data, int size) { return ImageCache::getFromMe
 inline std::unique_ptr<Drawable> vector (const char* data, int size) { auto xml = parseXML (String::fromUTF8 (data, size)); return xml ? Drawable::createFromSVG (*xml) : nullptr; }
 
 struct KnobSpec { std::function<String()> label, id; float x, y, r, labelY, font; String mapName, tip;
-    Image strip; int steps = 0; std::function<void()> next; int snap = 0; float shift = 0, half = 82; };   // snap: rastet in so vielen Schritten, mit Shift frei. strip: Schalter mit Nase, 7 x 7 Bilder von links nach rechts. Klick = next, Ziehen rastet
+    Image strip; int steps = 0; std::function<void()> next; int snap = 0; float shift = 0, half = 82, slide = 0; };   // slide: kleiner liegender Schieber mit diesem Weg. snap: rastet in so vielen Schritten, mit Shift frei. strip: Schalter mit Nase, 7 x 7 Bilder von links nach rechts. Klick = next, Ziehen rastet
 
 class CowEditor;
 

@@ -14,13 +14,15 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
     NormalisableRange<float> hz (120, 7500); hz.setSkewForCentre (950); l.add (std::make_unique<F> (ParameterID { "eqMidHz", 1 }, "EQ Mid Freq", hz, 400.0f, AudioParameterFloatAttributes().withLabel ("Hz")));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "eqOn", 1 }, "EQ On", true)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "keys", 1 }, "Keys", false)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "hq", 1 }, "HQ", true)); StringArray d; for (auto* n : kDiceNames) d.add (n); l.add (std::make_unique<AudioParameterChoice> (ParameterID { "dice", 1 }, "Random Kind", d, (int) Clean, AudioParameterChoiceAttributes().withAutomatable (false)));
     l.add (std::make_unique<F> (ParameterID { "level", 1 }, "Level", NormalisableRange<float> (0, 1), .75f, percent)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "on", 1 }, "On", true));
+    l.add (std::make_unique<F> (ParameterID { "mix", 1 }, "Dry/Wet", NormalisableRange<float> (0, 1), 1.0f, percent));
+    l.add (std::make_unique<AudioParameterInt> (ParameterID { "curve", 1 }, "Curve", 0, 127, 0, AudioParameterIntAttributes().withAutomatable (false)));   // welche gemessene Kurve, 0 = keine. Kommt mit dem Preset
     return l;
 }
 
 BuckProcessor::BuckProcessor() : AudioProcessor (BusesProperties().withOutput ("Output", AudioChannelSet::stereo(), true)), apvts (*this, nullptr, "BUCKIT", makeLayout())
 {
     auto raw = [this] (const char* id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
-    for (int k = 0; k < kKnobs; ++k) knob[(size_t) k] = raw (knobId (k)); circuit = raw ("circuit"); low = raw ("eqLow"); mid = raw ("eqMid"); midHz = raw ("eqMidHz"); high = raw ("eqHigh"); eq = raw ("eqOn"); hq = raw ("hq"); keys = raw ("keys"); level = raw ("level"); on = raw ("on");
+    for (int k = 0; k < kKnobs; ++k) knob[(size_t) k] = raw (knobId (k)); circuit = raw ("circuit"); low = raw ("eqLow"); mid = raw ("eqMid"); midHz = raw ("eqMidHz"); high = raw ("eqHigh"); eq = raw ("eqOn"); hq = raw ("hq"); keys = raw ("keys"); level = raw ("level"); on = raw ("on"); mix = raw ("mix"); curve = raw ("curve");
     loadPreset (0);
     history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }); },
                     [this] (const var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 5) { presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
@@ -28,7 +30,7 @@ BuckProcessor::BuckProcessor() : AudioProcessor (BusesProperties().withOutput ("
 Settings BuckProcessor::settings() const
 {
     Settings s; for (size_t k = 0; k < kKnobs; ++k) s.v[k] = jlimit (0.0f, 1.0f, knob[k]->load()); s.circuit = jlimit (0, (int) kCircuits - 1, roundToInt (circuit->load()));
-    s.low = low->load(); s.mid = mid->load(); s.midHz = midHz->load(); s.high = high->load(); s.eq = eq->load() > 0.5f; s.hq = hq->load() > 0.5f; s.level = level->load(); s.on = on->load() > 0.5f; return s;
+    s.low = low->load(); s.mid = mid->load(); s.midHz = midHz->load(); s.high = high->load(); s.eq = eq->load() > 0.5f; s.hq = hq->load() > 0.5f; s.level = level->load(); s.on = on->load() > 0.5f; s.mix = jlimit (0.0f, 1.0f, mix->load()); s.curve = roundToInt (curve->load()); return s;
 }
 
 //==============================================================================
@@ -73,6 +75,7 @@ void BuckProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
         for (; next != last && ((*next).samplePosition < end || end == total); ++next) { run (jlimit (at, end, (*next).samplePosition)); note ((*next).getMessage()); } run (end);
         hoodSound.finish (l + from, r ? r + from : nullptr, n); makeUp.run (l + from, r ? r + from : nullptr, n, live ? hood.mode.load (std::memory_order_relaxed) : 0, rate.load()); lowCut.run (l + from, r ? r + from : nullptr, n, hoodSound.active());
     }
+    for (int c = 0; c < jmin (2, channels); ++c) audio.applyGain (c, 0, total, kTrim);
     midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total);
     const float m = audio.getMagnitude (0, 0, total); if (m > peak.load()) peak = m; int p = scopeAt.load(); for (int i = 0; i < total; ++i) { scope[(size_t) p].store (l[i], std::memory_order_relaxed); p = (p + 1) & 4095; } scopeAt = p;
 }
@@ -92,7 +95,7 @@ std::vector<float> BuckProcessor::renderKick (double sr, int factor, double seco
 }
 File BuckProcessor::writeWav() const
 {
-    const double sr = rate.load(); auto x = renderKick (sr, 16, 8, false, true); size_t n = x.size(); while (n > 64 && std::abs (x[n - 1]) < 1.0e-4f) --n; const size_t fade = jmin (n, (size_t) (sr * 0.005)); for (size_t i = 0; i < fade; ++i) x[n - 1 - i] *= (float) i / (float) fade; if (n < 65) return {};
+    const double sr = rate.load(); auto x = renderKick (sr, 16, 8, false, true); size_t n = x.size(); for (auto& y : x) y *= kTrim; while (n > 64 && std::abs (x[n - 1]) < 1.0e-4f) --n; const size_t fade = jmin (n, (size_t) (sr * 0.005)); for (size_t i = 0; i < fade; ++i) x[n - 1 - i] *= (float) i / (float) fade; if (n < 65) return {};
     // Im Musikordner, damit Projekte die Datei auch morgen noch finden
     const String name = File::createLegalFileName (presetName + " " + MidiMessage::getMidiNoteName (roundToInt (shownNote()), true, true, 3)); const auto f = File::getSpecialLocation (File::userMusicDirectory).getChildFile ("COPYCOW/BUCK-IT").getNonexistentChildFile (name, ".wav", false);
     if (f.getParentDirectory().createDirectory().failed()) return {}; auto os = f.createOutputStream(); if (os == nullptr) return {}; WavAudioFormat w; std::unique_ptr<AudioFormatWriter> wr (w.createWriterFor (os.get(), sr, 1, 24, {}, 0)); if (wr == nullptr) return {}; os.release();
@@ -111,7 +114,7 @@ void BuckProcessor::setParam (const String& id, float v)
 void BuckProcessor::loadPreset (int i)
 {
     const int n = numPresets(); presetIndex = (i % n + n) % n; const auto& q = kPresets[presetIndex]; for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), (float) q.v[k] / 100); setParam ("circuit", (float) q.circuit); setParam ("tune", (float) (q.note - kLowest) / kTuneRange);
-    setParam ("eqLow", q.low); setParam ("eqMid", q.mid); setParam ("eqMidHz", q.midHz); setParam ("eqHigh", q.high); setParam ("eqOn", 1); presetName = q.name; dirty = false;
+    setParam ("eqLow", q.low); setParam ("eqMid", q.mid); setParam ("eqMidHz", q.midHz); setParam ("eqHigh", q.high); setParam ("eqOn", 1); setParam ("mix", 1); setParam ("curve", (float) q.curve); presetName = q.name; dirty = false;
 }
 // Das Rad sagt, was herauskommen darf. Grundton immer zwischen E und H. ANY wuerfelt erst die Art, meistens sauber
 void BuckProcessor::randomise()
@@ -136,7 +139,7 @@ void BuckProcessor::randomise()
     if (d == Any) { static const int often[] = { Clean, Clean, Clean, Clean, Tight, Tight, Deep, Deep, Drum, Dirty, Odd }; d = often[random.nextInt (numElementsInArray (often))]; }
     const auto& q = kinds[d]; auto of = [this] (Span x) { return in (x.a, x.b); }; const int c = q.circuits[(size_t) random.nextInt ((int) q.circuits.size())]; setParam ("circuit", (float) c); set (Tune, (float) (q.noteA + random.nextInt (q.noteB - q.noteA + 1) - kLowest) / kTuneRange);
     set (Sweep, of (q.sweep)); set (Decay, of (q.decay)); set (Snap, of (q.snap)); set (Hold, of (q.hold)); set (Click, of (q.click)); set (Attack, of (q.attack)); set (Shape, of (q.shape) * (d != Dirty && d != Odd && c == Metal ? .4f : 1)); set (Drive, of (q.drive)); set (Boom, random.nextFloat() < .5f ? of (q.boom) : 0); set (Comp, of (q.comp)); set (Vary, of (q.vary)); set (Rumble, random.nextFloat() < q.rumble ? in (.3f, .65f) : 0);
-    setParam ("eqLow", std::round (of (q.low))); setParam ("eqMid", std::round (of (q.mid))); setParam ("eqMidHz", in (240, 700)); setParam ("eqHigh", std::round (of (q.high))); setParam ("eqOn", 1); level();
+    setParam ("eqLow", std::round (of (q.low))); setParam ("eqMid", std::round (of (q.mid))); setParam ("eqMidHz", in (240, 700)); setParam ("eqHigh", std::round (of (q.high))); setParam ("eqOn", 1); setParam ("mix", 1); setParam ("curve", 0); level();
     presetName = String (a[random.nextInt (numElementsInArray (a))]) + " " + b[random.nextInt (numElementsInArray (b))]; dirty = false;
 }
 

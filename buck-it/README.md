@@ -22,3 +22,10 @@ CREAM (8-fach) im Mittel 3.8, hoechstens 5.9. Stille 0.2. Der Klang war schon in
 - Kein SKIM: WHOLE liegt schon unter 5 %
 - Parameter `hq`: aus = WHOLE, an = CREAM, neue Instanzen starten wie bisher mit CREAM
 - Das Display zeichnet nur noch, wenn sich etwas bewegt, die ruhig stehende Kuh mit halber Bildrate
+
+## Gemessene Kurven
+
+`Source/Curves.h` haelt je Kick Tonhoehe und Lautstaerke als Punkte. TRACED sind 20 echte Kicks, CROSSBRED 40 Mischungen aus je zwei davon.
+Abweichung zum Vorbild im Mittel 0.7 dB in der Lautstaerke und 0.2 Halbtoene in der Tonhoehe. Der Parameter `curve` merkt sich die Nummer, darum die Reihenfolge
+nie aendern, nur hinten anhaengen (hoechstens 127). Kurven laufen bei SKIN, PUNCH, HARD, METAL und DUST, die anderen Schaltungen haben ihren eigenen Verlauf.
+`mix` ist DRY/WET, `kTrim` sind die 3 dB ganz am Ausgang.

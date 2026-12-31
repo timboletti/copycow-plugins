@@ -4,10 +4,10 @@ namespace cowui
 {
 struct CowEditor::Knob : Component, SettableTooltipClient, copycow::ArrowTarget
 {
-    Knob (CowEditor& e, int i) : ed (e), index (i) { setMouseCursor (MouseCursor::UpDownResizeCursor); setTitle (spec().mapName); setTooltip (spec().tip); }
+    Knob (CowEditor& e, int i) : ed (e), index (i) { setMouseCursor (e.specs[(size_t) i].slide > 0 ? MouseCursor::LeftRightResizeCursor : MouseCursor::UpDownResizeCursor); setTitle (spec().mapName); setTooltip (spec().tip); }
     const KnobSpec& spec() const { return ed.specs[(size_t) index]; }
     RangedAudioParameter& param() const { return *ed.proc.apvts.getParameter (spec().id()); }
-    bool hitTest (int x, int y) override { return Point<float> ((float) x, (float) y).getDistanceFrom (getLocalBounds().toFloat().getCentre()) <= spec().r; }
+    bool hitTest (int x, int y) override { if (spec().slide > 0) return true; return Point<float> ((float) x, (float) y).getDistanceFrom (getLocalBounds().toFloat().getCentre()) <= spec().r; }
     void paint (Graphics& g) override
     {
         const float r = spec().r, w = jmax (3.6f, r * 0.12f), v = param().getValue(); const auto mid = getLocalBounds().toFloat().getCentre();
@@ -18,6 +18,13 @@ struct CowEditor::Knob : Component, SettableTooltipClient, copycow::ArrowTarget
             if (arrowOn) { const float hf = spec().half, a = degreesToRadians (-105.0f + 210.0f * (float) f / 48), t = 0.072f * hf; copycow::ArrowKeys::glowRing (g, mid, 1.02f * hf); Path l; l.addRectangle (-t * 0.5f, -0.69f * hf, t, 0.662f * hf); l.applyTransform (AffineTransform::rotation (a).translated (mid)); copycow::ArrowKeys::glow (g, l, t); }   // sitzt auf dem Strich im Bild
             return;
         }
+        if (spec().slide > 0)   // im Code gezeichnet, darum ohne neue Bilder
+        {
+            const float L = spec().slide, x = mid.x - L * 0.5f + L * v; const auto slot = Rectangle<float> (L + 14, 8).withCentre (mid);
+            g.setColour (Colours::white.withAlpha (0.35f)); g.fillRoundedRectangle (slot.expanded (1).translated (0, 1), 5); g.setGradientFill ({ Colour (0xff050508), 0, slot.getY(), Colour (0xff2a2a30), 0, slot.getBottom(), false }); g.fillRoundedRectangle (slot, 4);
+            const auto cap = Rectangle<float> (15, 20).withCentre ({ x, mid.y }); g.setColour (Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (cap.expanded (1.5f).translated (1, 2), 4); g.setGradientFill ({ Colour (0xff4a4a52), 0, cap.getY(), Colour (0xff141418), 0, cap.getBottom(), false }); g.fillRoundedRectangle (cap, 3); g.setColour (Colours::white.withAlpha (0.18f)); g.drawRoundedRectangle (cap.reduced (0.5f), 3, 1);
+            Path l; l.addRoundedRectangle (x - 1.4f, cap.getY() + 3.5f, 2.8f, 13, 1.4f); if (arrowOn) copycow::ArrowKeys::glow (g, l, 2.8f); else { g.setColour (cream); g.fillPath (l); } return;
+        }
         Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); p.applyTransform (AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * v)).translated (mid));
         if (arrowOn) { copycow::ArrowKeys::glowRing (g, mid, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (cream); g.fillPath (p); }
     }
@@ -25,6 +32,7 @@ struct CowEditor::Knob : Component, SettableTooltipClient, copycow::ArrowTarget
     void mouseDrag (const MouseEvent& e) override
     {
         if (held == nullptr) return;
+        if (spec().slide > 0) { const float x = (float) e.getDistanceFromDragStartX(); raw = jlimit (0.0f, 1.0f, raw + (x - lastY) / (e.mods.isShiftDown() ? 5.0f : 1.0f) / spec().slide); lastY = x; set (raw); return; }
         if (spec().steps > 0) { const float d = (float) (e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY()), n = (float) spec().steps - 1; if (std::abs (d) > 6) moved = true; if (moved) set (std::round (jlimit (0.0f, 1.0f, start + d / 26 / n) * n) / n); return; }
         const float y = (float) -e.getDistanceFromDragStartY(); raw = jlimit (0.0f, 1.0f, raw + (y - lastY) / (e.mods.isShiftDown() ? 900.0f : 180.0f)); lastY = y; const float n = (float) spec().snap; set (n > 0 && ! e.mods.isShiftDown() ? std::round (raw * n) / n : raw);
     }
@@ -78,7 +86,7 @@ void CowEditor::redraw() { device->repaint(); }
 void CowEditor::redraw (Rectangle<int> r) { device->repaint (r); }
 void CowEditor::finish()
 {
-    for (int i = 0; i < (int) specs.size(); ++i) { auto& s = specs[(size_t) i]; auto* k = device->knobs.add (new Knob (*this, i)); device->addAndMakeVisible (k); k->setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (s.steps > 0 ? s.half - s.r : 6).toNearestInt()); k->drawn = k->param().getValue(); }
+    for (int i = 0; i < (int) specs.size(); ++i) { auto& s = specs[(size_t) i]; auto* k = device->knobs.add (new Knob (*this, i)); device->addAndMakeVisible (k); k->setBounds (Rectangle<float> (s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r).expanded (s.steps > 0 ? s.half - s.r : 6).toNearestInt()); if (s.slide > 0) k->setBounds (Rectangle<float> (s.slide + 24, 28).withCentre ({ s.x, s.y }).toNearestInt()); k->drawn = k->param().getValue(); }
     const int fy = H - 29; addPress ({ 30, fy - 17, 60, 34 }, "90 %", [this] { proc.sizePercent = 90; applySize(); say ("SIZE", "90%"); }, "Back to 90 %"); addPress ({ 92, fy - 17, 32, 34 }, "Smaller", [this] { stepSize (-1); }); addPress ({ 124, fy - 17, 32, 34 }, "Bigger", [this] { stepSize (1); });
     badge = addPress ({ 890, 26, 230, 66 }, title + " " + JucePlugin_VersionString, {}); badge->setMouseCursor (MouseCursor::NormalCursor);
     const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 567 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); });

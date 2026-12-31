@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 (2026-12-31)
+### New
+- TRACED: 20 presets that follow the measured pitch and volume of real kicks. All knobs still bend them
+- CROSSBRED: 40 presets that sit between two traced kicks
+- DRY/WET, the small fader on the WEIGHT plate. It mixes DRIVE, BOOM, COMP and RUMBLE with the plain kick
+### Changed
+- The output is 3 dB lower, the same for every preset and for DRAG WAV. Your projects get 3 dB quieter too
+
 ## 1.4.0 (2026-12-30)
 ### New
 - Move the mouse over the COPYCOW badge: there is a small circuit board underneath. CLEAN is the plugin as it is, ANALOG is warmer and a little uneven, BARN FIND wobbles and is out of tune from kick to kick. NOISE adds soft hiss that follows the kick
