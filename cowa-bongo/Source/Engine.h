@@ -176,6 +176,7 @@ private:
 };
 
 //==============================================================================
+constexpr float kTrim = .7079458f;   // 3 dB leiser, ganz am Ausgang hinter allem anderen: Regel "Gleicher Pegel" in OFFEN.md. Der Klang bleibt gleich
 // Sanfter Tiefschnitt hinter der Platine, 12 dB je Oktave bei 25 Hz. Nimmt ANALOG, BARN FIND und NOISE das Rumpeln, den Drums nichts.
 // Laeuft nur mit, wenn die Platine etwas tut. CLEAN ohne NOISE bleibt Bit fuer Bit gleich
 struct LowCut
@@ -201,7 +202,7 @@ public:
     // aux: je Kanne ein eigener Ausgang oder nullptr. Wer einen hat, fehlt im Hauptausgang, der ROOM bleibt dort
     void run (float* L, float* R, int n, const Bus& want, float* const (*aux)[2] = nullptr)
     {
-        if (fresh) { smooth = want; fresh = false; } const float k = 1 - (float) std::exp (-1 / (.012 * rate)), cool = (float) std::exp (-1 / (.38 * rate)); float pk[2] {};
+        if (fresh) { smooth = want; fresh = false; } const float k = 1 - (float) std::exp (-1 / (.012 * rate)), cool = (float) std::exp (-1 / (.38 * rate));
         // Drei Sekunden nach dem letzten Ton ist auch der Raum leer: bis zum naechsten Schlag gibt es nichts zu rechnen
         bool any = false; for (auto& v : voices) any |= v.on; if (any) quiet = 0; else if (quiet > (int) (3 * rate)) { if (quiet < 1 << 30) { quiet = 1 << 30; for (auto& s : strip) s.reset(); room.clear(); charge.fill (0); } smooth = want; std::fill (L, L + n, 0.0f); std::fill (R, R + n, 0.0f); if (aux) for (int c = 0; c < kCans; ++c) for (int s = 0; s < 2; ++s) if (aux[c][s]) std::fill (aux[c][s], aux[c][s] + n, 0.0f); return; } else quiet += n;
         for (int from = 0; from < n; from += kBlock) { const int m = std::min (kBlock, n - from); float x[kCans + 1][2][kBlock * kOver]; const int used = aux ? kCans + 1 : 1; for (int q = 0; q < used; ++q) for (auto& c : x[q]) std::fill (c, c + m * kOver, 0.0f);
@@ -212,9 +213,8 @@ public:
             const float p = smooth.punch * smooth.punch, in = .85f + p * 5.2f, bias = .10f * std::min (1.0f, p * 2), base = std::tanh (bias), back = .74f / (1 + p * 1.75f); float y[2], send[2]; for (int c = 0; c < 2; ++c) send[c] = y[c] = strip[0].run (x[0][c] + j * kOver, c, in, bias, base, back);
             if (aux) for (int k = 0; k < kCans; ++k) if (aux[k][0]) for (int c = 0; c < 2; ++c) { const float s = strip[(size_t) k + 1].run (x[k + 1][c] + j * kOver, c, in, bias, base, back); send[c] += s; aux[k][c][i] = limit (s * smooth.level); }
             float rl, rr; room.run (send[0], send[1], rl, rr); const float wet = smooth.room * (.35f + smooth.room * .9f); y[0] = (y[0] + rl * wet) * smooth.level; y[1] = (y[1] + rr * wet) * smooth.level;
-            for (int c = 0; c < 2; ++c) { const float s = y[c] = limit (y[c]); pk[c] = std::max (pk[c], std::abs (s)); } L[i] = y[0]; R[i] = y[1];
+            for (int c = 0; c < 2; ++c) y[c] = limit (y[c]); L[i] = y[0]; R[i] = y[1];
         } }
-        for (int c = 0; c < 2; ++c) { float old = peak[c].load(); while (pk[c] > old && ! peak[c].compare_exchange_weak (old, pk[c])) {} }
     }
     std::array<float, kCans> lean { 1, 1, 1, 1, 1 };   // Verstimmung je Kanne, setzt die Platine
     std::atomic<float> peak[2] { { 0 }, { 0 } };

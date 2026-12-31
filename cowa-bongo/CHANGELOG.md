@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 (2026-12-31)
+### Changed
+- 3 dB quieter, right at the output, so COWA-BONGO is about as loud as the other COPYCOW instruments and leaves room in your mix. The sound itself, all presets and the LEVEL knob stay the same
+- This also goes for the separate outputs and for loops you drag out. In a project you already have, turn the track up by 3 dB if you want it as loud as before
+
 ## 1.3.0 (2026-12-30)
 ### New
 - There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull. Every can drifts on its own and the hits stay in time

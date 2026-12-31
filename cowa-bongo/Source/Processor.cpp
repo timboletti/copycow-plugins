@@ -183,8 +183,9 @@ void CowaProcessor::processBlock (AudioBuffer<float>& whole, MidiBuffer& midi)
             while (queued > 0 && queue[0].at <= clock && done < n) { const auto q = queue[0].n; std::pop_heap (queue.begin(), queue.begin() + queued); --queued; fire (q); }
         }
         // Platine und Tiefschnitt, jeder Ausgang fuer sich
-        { const bool two = audio.getNumChannels() > 1; float *a = audio.getWritePointer (0, at), *b = two ? audio.getWritePointer (1, at) : nullptr; if (! two) FloatVectorOperations::multiply (a, .5f, n); board.finish (a, b, n); lowCut[0].run (a, b, n, board.active()); }
-        if (split) for (int c = 0; c < kCans; ++c) if (out[c][0] != nullptr) { auto& q = circuit[(size_t) c + 1]; q.begin (mode, hiss, n); q.finish (out[c][0] + at, out[c][1] + at, n); lowCut[(size_t) c + 1].run (out[c][0] + at, out[c][1] + at, n, q.active()); }
+        { const bool two = audio.getNumChannels() > 1; float *a = audio.getWritePointer (0, at), *b = two ? audio.getWritePointer (1, at) : nullptr; if (! two) FloatVectorOperations::multiply (a, .5f, n); board.finish (a, b, n); lowCut[0].run (a, b, n, board.active());
+          for (int c = 0; c < 2; ++c) { float* x = c == 0 || ! two ? a : b; if (c == 0 || two) FloatVectorOperations::multiply (x, cowa::kTrim, n); const auto r = FloatVectorOperations::findMinAndMax (x, n); const float now = jmax (-r.getStart(), r.getEnd()); auto& p = engine.peak[c]; float old = p.load(); while (now > old && ! p.compare_exchange_weak (old, now)) {} } }   // die Anzeige misst, was wirklich herauskommt
+        if (split) for (int c = 0; c < kCans; ++c) if (out[c][0] != nullptr) { auto& q = circuit[(size_t) c + 1]; q.begin (mode, hiss, n); q.finish (out[c][0] + at, out[c][1] + at, n); lowCut[(size_t) c + 1].run (out[c][0] + at, out[c][1] + at, n, q.active()); for (int s = 0; s < 2; ++s) FloatVectorOperations::multiply (out[c][s] + at, cowa::kTrim, n); }
         chunkPos = (chunkPos + n) & 31; at += n;
     }
     expected = playing ? ppq + total * perSample : -1e9; midi.clear();
