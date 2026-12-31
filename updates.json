@@ -748,8 +748,25 @@
    ]
   },
   "mooseq": {
-   "version": "1.3.0",
+   "version": "1.4.0",
    "changes": [
+    {
+     "version": "1.4.0",
+     "new": [
+      "RANDOM has ideas now. Choose a recipe with the new STYLE knob: CLASSIC repeats a phrase and ends it differently, ROLLING never stops, ANSWER asks and replies, HYPNO circles against the bar, WILD does anything",
+      "Turn STYLE after a throw, and the same throw is cooked again in another way. What you changed by hand stays",
+      "UNDO and REDO, the two bent arrows at the top right of the display. They cover knobs, steps, figures, drawings, cows, presets, RANDOM and MILK-SHAKE, up to 100 steps back",
+      "There is something under the COPYCOW badge. Move the mouse over it for a small circuit board: CLEAN is the built-in sound as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull",
+      "NOISE, next to it, adds a soft hiss that follows the music and goes quiet in the gaps",
+      "Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps",
+      "MILK-SHAKE: a small X next to MAP clears only that modulator"
+     ],
+     "changed": [
+      "MAP: everything a modulator already moves is white now. Click it again to let it go",
+      "HOLD, JAM, SOUND, DRAG MIDI and RESTART moved to the left, next to the preset name",
+      "The display only draws what moves, which saves CPU"
+     ]
+    },
     {
      "version": "1.3.0",
      "new": [
