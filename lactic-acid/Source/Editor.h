@@ -21,5 +21,6 @@ private:
     void nose (const char* id, juce::Point<float> at, float r, float size, const char* const* names, int count, int first, const char* caption, float capY, const char* what, const char* const* tips);
     juce::OwnedArray<Fader> faders; juce::OwnedArray<Nose> noses; float level[2] {}; int shown[2] {}; int pressed[4] {};   // pressed: RANDOM, UNDO blinken kurz
 public:
+    copycow::Hood hood;
     copycow::UpdateLamp updates;   // muss das letzte Member bleiben
 };

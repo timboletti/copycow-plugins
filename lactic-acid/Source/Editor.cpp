@@ -129,7 +129,34 @@ struct AcidEditor::Stage : Screen
     }
 
     //==========================================================================
-    static void chip (Graphics& g, float x, float y, float w, float h, const String& s, bool on, Colour c = yellow) { g.setColour (on ? c : Colour (0xff1d164a)); g.fillRect (x, y, w, h); text (g, s, x + w / 2, y + h / 2 + 6, on ? dark : pale, 20, 1); }
+    // Rueckgaengig und wieder vor, fest ganz rechts oben, gespiegelt zu den Presets. Hell: es geht etwas
+    static Rectangle<float> turnBox (int i) { return { 1026 + 40 * (float) i, 7, 36, 24 }; } int turnAt (P m) const { for (int i = 0; i < 2; ++i) if (! browser && turnBox (i).expanded (2, 6).contains (m)) return i; return -1; }
+    static void turnBack (Graphics& g, Rectangle<float> r, bool forward, bool hover, bool can)
+    {
+        g.setColour (can ? (hover ? mint : purple) : Colour (0xff1d164a)); g.fillRect (r); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre()); Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+        g.setColour (can ? (hover ? dark : mint) : pale.withAlpha (.4f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
+    }
+    void turn (bool forward) { const auto what = forward ? proc.history.redo() : proc.history.undo(); for (auto& f : flash) f = what == "SETTING" ? 1.0f : 0.0f; say (forward ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what == "SETTING" ? String ("YOUR LINE") : what); ed.redraw(); }
+
+    // Aufklapplisten: START und Laenge als 4 x 4 Felder, eine Zeile ist ein Viertel. RESET als Liste
+    enum List { NoList, StartList, ResetList, LengthList };
+    static void list (Graphics& g, float x, float w, const String& s, bool on, bool open) { chip (g, x, 7, w, 24, s, on || open, mint, 14); Path t; t.addTriangle (x + w - 16, 16, x + w - 6, 16, x + w - 11, 22.5f); g.setColour (on || open ? dark : pale); g.fillPath (t); }
+    int cells() const { return drop == ResetList ? 6 : kSteps; } Rectangle<float> dropBox() const { return drop == StartList ? Rectangle<float> (548, 34, 228, 168) : drop == ResetList ? Rectangle<float> (640, 34, 132, 222) : Rectangle<float> (76, 124, 228, 168); }
+    Rectangle<float> cell (int i) const { const auto b = dropBox(); return drop == ResetList ? Rectangle<float> (b.getX() + 6, b.getY() + 6 + 35 * (float) i, 120, 33) : Rectangle<float> (b.getX() + 6 + 54.5f * (float) (i % 4), b.getY() + 6 + 39.5f * (float) (i / 4), 52, 37); }
+    int cellAt (P m) const { if (drop) for (int i = 0; i < cells(); ++i) if (cell (i).expanded (1.2f).contains (m)) return i; return -1; }
+    static String resetName (int r) { return r == 0 ? String ("OFF") : r == 1 ? String ("1 BAR") : String (1 << (r - 1)) + " BARS"; }
+    void paintDrop (Graphics& g) const
+    {
+        const auto b = dropBox(); const int hot = over ? cellAt (mouse) : -1, now = drop == StartList ? q.start : drop == ResetList ? roundToInt (proc.value ("reset")) : p.R - 1; g.setColour (dark.withAlpha (.45f)); g.fillRect (0, 38, 1114, 262); g.setColour (Colour (0xff171040)); g.fillRect (b); g.setColour (mint); g.drawRect (b, 2);
+        for (int i = 0; i < cells(); ++i) { const auto r = cell (i); const bool on = i == now, out = drop == StartList && i >= p.R; g.setColour (on ? pink : out ? Colour (0xff120d33) : i == hot ? plum : Colour (0xff0d0a26)); g.fillRect (r); text (g, drop == ResetList ? resetName (i) : String (i + 1), r.getCentreX(), r.getCentreY() + 7.5f, on ? dark : out ? pale.withAlpha (.25f) : drop != ResetList && i % beat == 0 ? yellow : mint, 23, 1); }
+    }
+    void clickDrop (P m)
+    {
+        const int i = cellAt (m), what = drop; if (i < 0) { drop = NoList; return; } if (what == StartList && i >= p.R) { say ("ONLY", String (p.R) + " STEPS"); return; } drop = NoList; proc.dirty = true;
+        if (what == StartList) { proc.setParam ("start", (float) i); say ("START", "STEP " + String (i + 1)); } else if (what == ResetList) { proc.setParam ("reset", (float) i); say ("RESET", i ? "EVERY " + resetName (i) : String ("OFF")); } else { change ([&] (Pattern& a) { a.R = a.P = i + 1; }); say ("LENGTH", String (i + 1) + (i ? " STEPS" : " STEP")); }
+    }
+
+    static void chip (Graphics& g, float x, float y, float w, float h, const String& s, bool on, Colour c = yellow, float room = 0) { g.setColour (on ? c : Colour (0xff1d164a)); g.fillRect (x, y, w, h); text (g, s, x + (w - room) / 2, y + h / 2 + 6, on ? dark : pale, 20, 1); }
     static ColourGradient across (Colour a, Colour b, float x0, float x1) { ColourGradient c (a, x0, 0, b, x1, 0, false); c.addColour (.25, a); c.addColour (.75, b); return c; }
     std::vector<P> path (const Note& a, const Note& b) const { std::vector<P> v; for (int i = 0; i < 33; ++i) { const float u = std::pow ((float) i / 32, 1.5f); v.emplace_back (mix (a.x + (float) a.h * CW, b.x, u), mix (a.y, b.y, bend (u))); } return v; }
     bool joined (const std::vector<Note>& n, size_t k) const { return n[k].s && k + 1 < n.size() && n[k + 1].i == n[k].i + n[k].h + 1; }
@@ -139,9 +166,9 @@ struct AcidEditor::Stage : Screen
         const float cut = proc.live (Cutoff); const Colour live ((uint8) mix (60, 214, cut), (uint8) 255, (uint8) mix (225, 36, cut)), col = charColour[jlimit (0, 5, roundToInt (proc.value ("char")))]; const double ms = Time::getMillisecondCounterHiRes();
         header (g); for (int i = 0; i < 4; ++i) chip (g, 234 + (float) i * 32, 7, 28, 24, String::charToString ((juce_wchar) ('A' + i)), i == cur, pink); chip (g, 364, 7, 60, 24, "CHAIN", proc.value ("chain") > .5f); chip (g, 432, 7, 62, 24, kDivNames[roundToInt (proc.value ("div"))], div != 4, mint);
         chip (g, 502, 7, 40, 24, "", q.dir != 0, mint); { g.setColour (q.dir ? dark : pale); Path a; if (q.dir) a.addTriangle (508, 19, 517, 13, 517, 25); if (q.dir != 1) a.addTriangle (536, 19, 527, 13, 527, 25); a.addRectangle (q.dir ? 516.0f : 509.0f, 17.5f, q.dir == 1 ? 19.0f : q.dir ? 12.0f : 19.0f, 3.0f); g.fillPath (a); }
-        chip (g, 548, 7, 76, 24, "START " + String (q.start + 1), q.start > 0, mint); { const int r = roundToInt (proc.value ("reset")); chip (g, 630, 7, 82, 24, r ? "RESET " + String (1 << (r - 1)) : String ("RESET"), r > 0, mint); }
-        chip (g, 720, 7, 156, 24, "DRAG MIDI", clipDrag, mint); g.setColour (clipDrag ? dark : pale); for (int j = 0; j < 6; ++j) g.fillRect (730 + (float) (j % 2) * 5, 12 + (float) (j / 2) * 5, 2.5f, 2.5f);
-        const int input = roundToInt (proc.value ("input")); const bool pinned = input == 2 && ! menu; chip (g, 896, 7, 206, 24, pinned ? (q.chord ? String (kKeyNames[q.root]) + "  " + chordName (q.chord, q.root) : String ("PLAY A CHORD")) : String (kKeyNames[q.key]) + "  " + kScale[q.scale].name, menu || (pinned && q.chord), menu ? mint : pink); { Path t; t.addTriangle (1082, 16, 1094, 16, 1088, 23); g.setColour (menu ? dark : pale); g.fillPath (t); }
+        list (g, 548, 86, "START " + String (q.start + 1), q.start > 0, drop == StartList); { const int r = roundToInt (proc.value ("reset")); list (g, 640, 86, r ? "RESET " + String (1 << (r - 1)) : String ("RESET"), r > 0, drop == ResetList); }
+        chip (g, 732, 7, 110, 24, {}, clipDrag, mint); text (g, "DRAG MIDI", 795, 25, clipDrag ? dark : pale, 20, 1); g.setColour (clipDrag ? dark : pale); for (int j = 0; j < 6; ++j) g.fillRect (742 + (float) (j % 2) * 5, 12 + (float) (j / 2) * 5, 2.5f, 2.5f);
+        const int input = roundToInt (proc.value ("input")); const bool pinned = input == 2 && ! menu; chip (g, 848, 7, 160, 24, pinned ? (q.chord ? String (kKeyNames[q.root]) + "  " + chordName (q.chord, q.root) : String ("PLAY A CHORD")) : String (kKeyNames[q.key]) + "  " + kScale[q.scale].name, menu || (pinned && q.chord), menu ? mint : pink, 14); { Path t; t.addTriangle (990, 16, 1002, 16, 996, 23); g.setColour (menu || (pinned && q.chord) ? dark : pale); g.fillPath (t); } for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over && turnAt (mouse) == i, i ? proc.history.canRedo() : proc.history.canUndo());
         std::vector<Note> N; const int M = q.mood(); const float dr = q.drunk * 2, sp = q.spaced * 2;
         for (int i = 0; i < p.R; ++i) if (q.on (p.s[(size_t) i])) { const bool a = q.acc (p.s[(size_t) i]); const float f = (float) i; N.push_back ({ i, tail (i) - i, CX (i) + dr * 4 * std::sin (time * 2.1f + f * .9f), TY (ys[i]) + dr * 2.5f * std::cos (time * 1.7f + f * 1.3f) - sp * (3 + std::sin (time * 1.2f + f) * 3) - (proc.value ("moo") > .5f ? 10 + std::sin (time * 9 - f * .7f) * 7 : 0), a, q.sld (p.s[(size_t) i]), a ? pink : col }); }
         {
@@ -151,7 +178,7 @@ struct AcidEditor::Stage : Screen
             if (const float pa = proc.live (Phaser); pa > .01f) veil (g, pa);
             for (auto& w : waves) { const float z = 1 - w.q, R = 14 + std::sqrt (z) * (46 + proc.live (RevTime) * 95), A = jmin (1.0f, proc.live (acid::Reverb) * 1.35f + .12f) * w.a * w.q * w.q; const Colour c = Colours::white; ColourGradient k (c.withAlpha (0.0f), w.x, w.y, c.withAlpha (0.0f), w.x + R, w.y, true); k.addColour (.35, c.withAlpha (0.0f)); k.addColour (.8, c.withAlpha (A * .2f)); k.addColour (.95, c.withAlpha (A * .75f)); g.setGradientFill (k); g.fillEllipse (w.x - R, w.y - R, 2 * R, 2 * R); }
             for (auto& z : bubbles) { g.setColour (live.withAlpha (jmin (1.0f, z.q * 1.6f) * .8f)); g.drawEllipse (z.x + std::sin (time * 2 + z.p) * 5 - z.r, z.y - z.r, 2 * z.r, 2 * z.r, 1.5f); }
-            int hv = -1, gi = -1, cutAt = -1; if (over && ! menu) { const int k = column (mouse.x); if (mouse.y > NB && mouse.y < 266 && mouse.x >= X0 && k < p.R) { const int o = owner (k); if (o >= 0 && std::abs (mouse.y - TY (row (p.t[(size_t) toneAt (o)]))) < 20) hv = o; else { cutAt = thread (mouse); if (cutAt < 0) gi = k; } } }
+            int hv = -1, gi = -1, cutAt = -1; if (over && ! menu && ! drop) { const int k = column (mouse.x); if (mouse.y > NB && mouse.y < 266 && mouse.x >= X0 && k < p.R) { const int o = owner (k); if (o >= 0 && std::abs (mouse.y - TY (row (p.t[(size_t) toneAt (o)]))) < 20) hv = o; else { cutAt = thread (mouse); if (cutAt < 0) gi = k; } } }
             if (gi >= 0) { const int n = lev (mouse.y); Path c, dash; c.addEllipse (CX (gi) - 12, TY ((float) n) - 12, 24, 24); const float ds[] = { 3, 3 }; PathStrokeType (2).createDashedStroke (dash, c, ds, 2); g.setColour (col.withAlpha (.4f)); g.fillPath (dash); text (g, noteName (n), CX (gi), TY ((float) n) + (n > 11 ? 29.0f : -17.0f), pale, 18, 1); }
             drops_ (g, N, hv); for (auto& a : N) if (flash[a.i] > 0) { const float r = 12 + (1 - flash[a.i]) * 18; g.setColour (Colours::white.withAlpha (flash[a.i])); g.drawEllipse (a.x - r, a.y - r, 2 * r, 2 * r, 2); }
             for (auto& r : rings) if (r.at <= ms) { const float al = jlimit (0.0f, 1.0f, r.echo ? r.q * 1.25f : r.q), y = r.y - (M & 4 && ! r.echo ? (1 - r.q) * 16 : 0); if (r.echo) { g.setColour (col.withAlpha (al * .22f)); g.drawEllipse (r.x - 11, y - 11, 22, 22, 9); } g.setColour ((r.echo ? Colour (0xfffff6a8) : M & 4 ? Colour (0xffb79bff) : Colour (0xffff9d3d)).withAlpha (al)); g.drawEllipse (r.x - 11, y - 11, 22, 22, r.echo ? 3.0f : 2.2f); }
@@ -170,14 +197,14 @@ struct AcidEditor::Stage : Screen
             }
         }
         const char* keep[2] = { "TONES", "BEAT" }; for (int k = 0; k < 2; ++k) { const bool on = proc.value (k ? "kr" : "kt") > .5f; const float y = k ? 90.0f : 44.0f; g.setColour (on ? yellow : Colour (0xff1d164a)); g.fillRect (8.0f, y, 64.0f, 41.0f); text (g, "KEEP", 40, y + 18, on ? dark : pale, 20, 1); text (g, keep[k], 40, y + 35, on ? dark : pale, 20, 1); }
-        text (g, p.P == p.R ? String (p.R) + " STEPS" : String (p.P) + " : " + String (p.R), 40, 158, p.P == p.R ? Colour (0xff8f84c4) : live, 20, 1);
+        { const bool open = drop == LengthList, odd = p.P != p.R, lit = open || p.R < kSteps || odd; g.setColour (lit ? mint : Colour (0xff1d164a)); g.fillRect (8.0f, 136.0f, 64.0f, 39.0f); const Colour c = lit ? dark : pale; text (g, odd ? String (p.P) + " : " + String (p.R) : String (p.R), 40, 154, c, 22, 1); text (g, "STEPS", 34, 170, c, 18, 1); Path t; t.addTriangle (57, 161, 67, 161, 62, 167.5f); g.setColour (c); g.fillPath (t); }   // Laenge, klappt auf
         g.setColour (Colour (p.sh ? 0xff33205f : 0xff1d164a)); g.fillRect (8, 180, 64, 84); text (g, "SHIFT", 40, 199, pale, 20, 1); text (g, keyText (p.sh), 40, 229, p.sh ? yellow : mint, 36, 1); text (g, (p.sh > 0 ? "+" : "") + String (p.sh), 40, 254, pale, 19, 1); g.setColour (pale); g.fillRect (13, 247, 11, 3); g.fillRect (56, 247, 11, 3); g.fillRect (60, 243, 3, 11);
         if (q.chord) { g.setColour (dark.withAlpha (.7f)); g.fillRect (8, 180, 64, 84); }   // SHIFT ruht, der Akkord gibt den Grundton vor
         const bool keys = input == 1; if (keys)   // INPUT auf NOTES: der Sequencer ruht, nur der Presetname bleibt hell
         {
-            g.setColour (dark.withAlpha (.74f)); g.fillRect (0, 38, 1114, 262); g.fillRect (228, 0, 886, 38); if (! menu) { text (g, "NOTES", 597, 158, mint, 44, 1); text (g, "YOUR KEYS PLAY THE SYNTH", 597, 186, pale, 20, 1); }
+            g.setColour (dark.withAlpha (.74f)); g.fillRect (0, 38, 1114, 262); g.fillRect (228, 0, 784, 38); if (! menu) { text (g, "NOTES", 597, 158, mint, 44, 1); text (g, "YOUR KEYS PLAY THE SYNTH", 597, 186, pale, 20, 1); }
         }
-        if (menu) paintMenu (g); if (! playing && ! keys && ! menu) text (g, "PRESS PLAY IN YOUR DAW, OR PLAY SOME KEYS", 597, 60, pale.withAlpha (.75f), 20, 1);
+        if (menu) paintMenu (g); if (drop) paintDrop (g); if (! playing && ! keys && ! menu && ! drop) text (g, "PRESS PLAY IN YOUR DAW, OR PLAY SOME KEYS", 597, 60, pale.withAlpha (.75f), 20, 1);
     }
     // PHASER: ein Schleier zieht im Takt durchs Bild. LOW CUT laesst ihn unten auslaufen
     void veil (Graphics& g, float pa) const
@@ -221,7 +248,7 @@ struct AcidEditor::Stage : Screen
 
     //==========================================================================
     void mouseMove (const MouseEvent& e) override { over = true; mouse = e.position; } void mouseExit (const MouseEvent&) override { over = false; }
-    void mouseDown (const MouseEvent& e) override { mode = None; mouse = e.position; over = true; if (menu && ! browser && e.position.y >= 40) { clickMenu (e.position); return; } Screen::mouseDown (e); if (browser) menu = false; }
+    void mouseDown (const MouseEvent& e) override { mode = None; mouse = e.position; over = true; if (! browser) { if (const int t = turnAt (mouse); t >= 0) { drop = NoList; turn (t == 1); return; } if (drop && (mouse.y >= 34 || cellAt (mouse) >= 0)) { clickDrop (mouse); return; } } if (menu && ! browser && e.position.y >= 40) { clickMenu (e.position); return; } const int was = drop; drop = NoList; closed = was; Screen::mouseDown (e); if (browser) { menu = false; drop = NoList; } }
     void clickMenu (P m) { if (Rectangle<float> (280, 42, 638, 248).contains (m)) { const int k = keyAt (m), j = scaleAt (m); if (k >= 0) proc.setParam ("key", (float) k); if (j >= 0) proc.setParam ("scale", (float) j); if (k >= 0 || j >= 0) { proc.dirty = true; say (kKeyNames[(int) proc.value ("key")], kScale[(int) proc.value ("scale")].name); } if (m.x > 880 && m.y < 74) menu = false; } else menu = false; }
     void put (int k, int n) { const int ti = toneAt (k); change ([&] (Pattern& a) { auto& z = a.s[(size_t) k]; if (! (z.w < 0)) z.wa = z.ws = 2; z.w = -1; z.h = false; a.t[(size_t) ti] = n; }); }
     void sayStep (int k) { say ("STEP " + String (k + 1), noteName (p.t[(size_t) toneAt (k)])); }
@@ -234,13 +261,13 @@ struct AcidEditor::Stage : Screen
             else if (m.x >= 360 && m.x < 432) { const bool on = proc.value ("chain") > .5f; proc.setParam ("chain", on ? 0.0f : 1.0f); say ("CHAIN", on ? "OFF" : "A B C D IN A ROW"); }
             else if (m.x > 430 && m.x < 498) { const int k = (roundToInt (proc.value ("div")) + 1) % kDivs; proc.setParam ("div", (float) k); const char* const names[kDivs] = { "STRAIGHT 16THS", "8TH TRIPLETS", "16TH TRIPLETS" }; say ("GRID", names[k]); }
             else if (m.x > 500 && m.x < 544) { const int k = (q.dir + 1) % 3; proc.setParam ("dir", (float) k); const char* const n[] = { "FORWARD", "BACKWARD", "BACK AND FORTH" }; say ("DIRECTION", n[k]); }
-            else if (m.x >= 546 && m.x < 626) { mode = Begin; v0 = q.start; }
-            else if (m.x >= 628 && m.x < 714) { const int k = (roundToInt (proc.value ("reset")) + 1) % 6; proc.setParam ("reset", (float) k); say ("RESET", k ? "EVERY " + String (1 << (k - 1)) + (k > 1 ? " BARS" : " BAR") : String ("OFF")); }
-            else if (m.x > 896) menu = ! menu; else if (m.x > 716 && m.x < 880) { mode = Clip; say ("MIDI CLIP", "DROP IT IN A TRACK"); } return;
+            else if (m.x >= 546 && m.x < 636) drop = closed == StartList ? NoList : StartList;
+            else if (m.x >= 638 && m.x < 728) drop = closed == ResetList ? NoList : ResetList;
+            else if (m.x > 846 && m.x < 1012) menu = ! menu; else if (m.x > 730 && m.x < 844) { mode = Clip; say ("MIDI CLIP", "DROP IT IN A TRACK"); } if (drop) menu = false; return;
         }
         if (m.x < X0 - 6)
         {
-            if (m.y > 42 && m.y < 88) ed.toggle ("kt", "KEEP TONES"); else if (m.y >= 88 && m.y < 134) ed.toggle ("kr", "KEEP BEAT"); else if (m.y > 176 && m.y < 264) { mode = Shift; v0 = p.sh; } return;
+            if (m.y > 42 && m.y < 88) ed.toggle ("kt", "KEEP TONES"); else if (m.y >= 88 && m.y < 134) ed.toggle ("kr", "KEEP BEAT"); else if (m.y >= 134 && m.y < 177) { drop = closed == LengthList ? NoList : LengthList; menu = false; } else if (m.y > 176 && m.y < 264) { mode = Shift; v0 = p.sh; } return;
         }
         const int i = jlimit (0, 15, column (m.x)); if (m.y < NB) { change ([&] (Pattern& a) { a.R = i + 1; }); say ("STEPS", String (i + 1)); return; } if (i >= p.R) { say ("STEPS", "ONLY " + String (p.R)); return; }
         if (m.y > 268) { const bool on = q.on (p.s[(size_t) i]); if (on) splash (CX (i), TY (row (p.t[(size_t) toneAt (i)])), charColour[(int) proc.value ("char")]); else flash[i] = 1; change ([&] (Pattern& a) { a.s[(size_t) i].w = on ? 2.0f : -1.0f; a.s[(size_t) i].h = false; }); say ("STEP " + String (i + 1), on ? "REST" : "NOTE"); return; }
@@ -253,7 +280,6 @@ struct AcidEditor::Stage : Screen
     {
         mouse = e.position; if (browser || mode == None) return; const float far = mouse.getDistanceFrom (down);
         if (mode == Clip) { if (far > 6 && ! clipDrag) { const auto f = proc.writeMidiClip(); if (f.existsAsFile()) { clipDrag = true; repaint(); DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this, [s = SafePointer<Stage> (this)] { if (s) s->clipDrag = false; }); } } return; }
-        if (mode == Begin) { const int d = roundToInt ((down.y - mouse.y) / 9 + (mouse.x - down.x) / 14); if (d || moved) { moved = true; setStart (v0 + d); } return; }
         if (mode == Shift) { const int d = roundToInt ((down.y - mouse.y) / 9); if (d || moved) { moved = true; setShift (v0 + d); } return; }
         if (! moved && far < 7) return; moved = true; const int k = jlimit (0, p.R - 1, column (mouse.x)), n = lev (mouse.y);
         while (end < k)
@@ -269,28 +295,27 @@ struct AcidEditor::Stage : Screen
     }
     void mouseUp (const MouseEvent&) override
     {
-        const auto was = mode; mode = None; if (was == Shift && ! moved) setShift (v0 + (down.x < 42 ? -1 : 1)); if (was == Begin && ! moved) setStart (v0 + 1); if (was != Draw || moved || fresh || browser) return;
+        const auto was = mode; mode = None; if (was == Shift && ! moved) setShift (v0 + (down.x < 42 ? -1 : 1)); if (was != Draw || moved || fresh || browser) return;
         const int a = grabbed; const float X = CX (a), Y = TY (row (p.t[(size_t) toneAt (a)])); const auto& s = p.s[(size_t) a]; const int from = first, to = oldTail;
         if (first > a) { change ([&] (Pattern& x) { for (int k = from; k <= to; ++k) x.s[(size_t) k].h = false; }); splash (CX (first), Y, charColour[(int) proc.value ("char")]); say ("LONG NOTE", "CUT"); }
         else if (! q.acc (s)) { change ([&] (Pattern& x) { x.s[(size_t) a].wa = -1; x.s[(size_t) a].w = -1; }); splash (X, Y, pink); say ("STEP " + String (a + 1), "ACCENT"); }
         else { change ([&] (Pattern& x) { auto& z = x.s[(size_t) a]; z.w = z.wa = z.ws = 2; for (int k = a + 1; k <= to; ++k) x.s[(size_t) k].h = false; }); splash (X, Y, pink); say ("STEP " + String (a + 1), "GONE"); }
     }
-    void setStart (int v) { v = wrap (v, kSteps); proc.setParam ("start", (float) v); say ("START", "STEP " + String (v + 1)); }
     void setShift (int v) { v = jlimit (-12, 12, v); change ([&] (Pattern& a) { a.sh = v; }); say ("SHIFT " + String::charToString ((juce_wchar) ('A' + cur)), (v > 0 ? "+" : "") + String (v) + " = " + keyText (v)); }
     String tipMain (P m) override
     {
-        if (ed.mapping >= 0) return {}; if (menu && m.y > 40) return keyAt (m) >= 0 ? "Makes this the root note. The dots show the scale." : scaleAt (m) >= 0 ? "Picks the scale. The line keeps its shape." : "";
-        struct Zone { float a, b, c, d; const char* t; }; static const Zone z[] = { { 232, 0, 360, 36, "Four lines to switch between. Each one has its own SHIFT." }, { 361, 0, 430, 36, "Plays A, B, C and D one after another." }, { 430, 0, 498, 36, "How fast the steps run: straight 16ths, 8th triplets or 16th triplets. Click to switch." }, { 500, 0, 544, 36, "Plays the line forward, backward or back and forth. Click to switch." }, { 546, 0, 626, 36, "The step the line starts on. Click for the next one, or drag." }, { 628, 0, 714, 36, "Starts the line over after this many bars. Useful when it drifts away from the beat." }, { 716, 0, 880, 36, "Drag this into a track: your line becomes a MIDI clip for any other synth." }, { 896, 0, 1104, 36, "Root note and scale. With INPUT on CHORD it shows the chord. Click for the keyboard." }, { 6, 42, 74, 88, "KEEP TONES: RANDOM and MUTATE leave the melody alone." }, { 6, 88, 74, 134, "KEEP BEAT: RANDOM and MUTATE leave the rhythm alone." }, { 6, 176, 74, 266, "Moves this pattern to another root note. Click left for down, right for up, or drag." }, { 84, 268, 1106, 300, "Click a step to switch it on or off." }, { 84, 36, 1106, NB, "Step numbers. Click one and the loop ends there, same as STEPS. A green mark shows where TONES starts over." }, { 84, NB, 1106, 268, "Click for a note, click it again for an accent, once more and it is gone. Drag sideways for slides and long notes." } };
+        if (ed.mapping >= 0) return {}; if (const int t = turnAt (m); t >= 0) return t ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (drop && m.y > 34) return {}; if (menu && m.y > 40) return keyAt (m) >= 0 ? "Makes this the root note. The dots show the scale." : scaleAt (m) >= 0 ? "Picks the scale. The line keeps its shape." : "";
+        struct Zone { float a, b, c, d; const char* t; }; static const Zone z[] = { { 232, 0, 360, 36, "Four lines to switch between. Each one has its own SHIFT." }, { 361, 0, 430, 36, "Plays A, B, C and D one after another." }, { 430, 0, 498, 36, "How fast the steps run: straight 16ths, 8th triplets or 16th triplets. Click to switch." }, { 500, 0, 544, 36, "Plays the line forward, backward or back and forth. Click to switch." }, { 546, 0, 636, 36, "The step the line starts on. Click to pick one." }, { 638, 0, 728, 36, "Starts the line over after this many bars. Useful when it drifts away from the beat. Click to pick." }, { 730, 0, 844, 36, "Drag this into a track: your line becomes a MIDI clip for any other synth." }, { 6, 134, 74, 177, "How long the line is, 1 to 16 steps. Click to pick. For longer lines switch on CHAIN, it plays A to D in a row." }, { 846, 0, 1010, 36, "Root note and scale. With INPUT on CHORD it shows the chord. Click for the keyboard." }, { 6, 42, 74, 88, "KEEP TONES: RANDOM and MUTATE leave the melody alone." }, { 6, 88, 74, 134, "KEEP BEAT: RANDOM and MUTATE leave the rhythm alone." }, { 6, 176, 74, 266, "Moves this pattern to another root note. Click left for down, right for up, or drag." }, { 84, 268, 1106, 300, "Click a step to switch it on or off." }, { 84, 36, 1106, NB, "Step numbers. Click one and the loop ends there, same as STEPS. A green mark shows where TONES starts over." }, { 84, NB, 1106, 268, "Click for a note, click it again for an accent, once more and it is gone. Drag sideways for slides and long notes." } };
         for (auto& a : z) if (m.x >= a.a && m.x < a.c && m.y >= a.b && m.y < a.d) return a.t; return {};
     }
 
     AcidEditor& ed; AcidProcessor& proc; Pattern p; Play q; int div = 4, beat = 4, cur = 0, base = 0, step = -1, running = -1, zapAt = 0, pearl = -1; bool playing = false, menu = false, over = false, clipDrag = false; P mouse, down; float time = 0, dt = 0, hit = 0, zap = 0, ys[kSteps] {}, flash[kSteps] {}; double lastMs = 0, pearlMs = 0; juce::Random dieRoll;
-    std::vector<Ring> rings; std::vector<Wave> waves; std::vector<Drop> drops; std::vector<Bubble> bubbles; enum Mode { None, Clip, Shift, Begin, Draw } mode = None; bool moved = false, fresh = false, near = false, own_ = true; int v0 = 0, first = 0, grabbed = 0, head = 0, end = 0, oldTail = 0;
+    std::vector<Ring> rings; std::vector<Wave> waves; std::vector<Drop> drops; std::vector<Bubble> bubbles; int drop = NoList, closed = NoList; enum Mode { None, Clip, Shift, Draw } mode = None; bool moved = false, fresh = false, near = false, own_ = true; int v0 = 0, first = 0, grabbed = 0, head = 0, end = 0, oldTail = 0;
 };
 
 //==============================================================================
 // Rasten-Schieber wie in MILK-SHAKE
-struct AcidEditor::Fader : Component, SettableTooltipClient
+struct AcidEditor::Fader : Component, SettableTooltipClient, copycow::ArrowTarget
 {
     Fader (AcidEditor& e, const String& n, int count, int target) : ed (e), steps (count), modTarget (target) { setTitle (n); setMouseCursor (MouseCursor::LeftRightResizeCursor); }
     float X (float i) const { return 13 + 124 * i / (float) (steps - 1); }
@@ -299,18 +324,19 @@ struct AcidEditor::Fader : Component, SettableTooltipClient
         const Rectangle<float> t (0, 7, 150, 20); g.setColour (Colours::white.withAlpha (.5f)); g.fillRoundedRectangle (t.translated (0, 1), 10); g.setGradientFill (ColourGradient (Colour (0xff050406), 0, 7, Colour (0xff1d1a20), 0, 27, false)); g.fillRoundedRectangle (t, 10); g.setColour (Colours::black.withAlpha (.5f)); g.drawRoundedRectangle (t.reduced (.5f), 9.5f, 1);
         for (int i = 0; i < steps; ++i) { const bool lit = i < shown; const float r = lit ? 1.7f : 1.5f; g.setColour (Colour (lit ? 0xffff4a35 : 0xff6d6874)); g.fillEllipse (X ((float) i) - r, 17 - r, 2 * r, 2 * r); }
         if (std::abs (off) > .01f) { const float a = X ((float) shown), b = jlimit (13.0f, 137.0f, a + off * 124); g.setColour (teal.withAlpha (.9f)); g.drawLine (a, 17, b, 17, 3); g.setColour (mint.withAlpha (.35f)); g.fillEllipse (b - 6, 11, 12, 12); g.setColour (Colour (0xffe8fffa)); g.fillEllipse (b - 3, 14, 6, 6); }
-        const Rectangle<float> c (X ((float) shown) - 12, 4, 24, 26); g.setColour (Colours::black.withAlpha (.45f)); g.fillRoundedRectangle (c.translated (1.5f, 2.5f), 8); g.setGradientFill (ColourGradient (Colour (0xffc6c4c1), 0, 4, Colour (0xff77757a), 0, 30, false)); g.fillRoundedRectangle (c, 8); g.setGradientFill (ColourGradient (Colour (0xff55535a), c.getX(), 4, Colour (0xff1a181c), c.getX() + 14, 30, false)); g.fillRoundedRectangle (c.reduced (2), 6); g.setColour (cream); g.fillRoundedRectangle (c.getCentreX() - 1.8f, 9, 3.6f, 16, 1.8f);
+        const Rectangle<float> c (X ((float) shown) - 12, 4, 24, 26); g.setColour (Colours::black.withAlpha (.45f)); g.fillRoundedRectangle (c.translated (1.5f, 2.5f), 8); g.setGradientFill (ColourGradient (Colour (0xffc6c4c1), 0, 4, Colour (0xff77757a), 0, 30, false)); g.fillRoundedRectangle (c, 8); g.setGradientFill (ColourGradient (Colour (0xff55535a), c.getX(), 4, Colour (0xff1a181c), c.getX() + 14, 30, false)); g.fillRoundedRectangle (c.reduced (2), 6); Path l; l.addRoundedRectangle (c.getCentreX() - 1.8f, 9, 3.6f, 16, 1.8f); if (arrowOn) copycow::ArrowKeys::glow (g, l, 3.6f); else { g.setColour (cream); g.fillPath (l); }
     }
     void tick() { const int v = get(); const float o = modTarget >= 0 && ed.moves (modTarget) ? ed.acid.liveOffset (modTarget) : 0; if (v != shown || std::abs (o - off) > .004f) { shown = v; off = o; repaint(); } }
     void go (int v) { v = jlimit (0, steps - 1, v); if (v != get()) { set (v); ed.proc.dirty = true; } ed.say (getTitle(), say ? say() : String (v)); tick(); }
     int at (const MouseEvent& e) const { return roundToInt ((e.position.x - 13) / 124 * (float) (steps - 1)); }
-    void mouseDown (const MouseEvent& e) override { if (hold) hold (true); go (at (e)); } void mouseDrag (const MouseEvent& e) override { if (at (e) != get()) go (at (e)); } void mouseUp (const MouseEvent&) override { if (hold) hold (false); } void mouseDoubleClick (const MouseEvent&) override { go (def); }
+    void mouseDown (const MouseEvent& e) override { if (hold) hold (true); go (at (e)); } void mouseDrag (const MouseEvent& e) override { if (at (e) != get()) go (at (e)); } void mouseUp (const MouseEvent&) override { if (hold) hold (false); } void mouseDoubleClick (const MouseEvent&) override { if (hold) hold (true); go (def); if (hold) hold (false); }
+    void arrow (int d, bool) override { go (get() + d); } RangedAudioParameter* arrowParameter() override { return param; }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (std::abs (d.deltaY) < .02f || now - wheelAt < 120) return; wheelAt = now; if (hold) hold (true); go (get() + (d.deltaY > 0 ? 1 : -1)); if (hold) hold (false); }
-    AcidEditor& ed; int steps, modTarget, shown = 0, def = 0; float off = 0; uint32 wheelAt = 0; std::function<int()> get; std::function<void (int)> set; std::function<void (bool)> hold; std::function<String()> say;
+    RangedAudioParameter* param = nullptr; AcidEditor& ed; int steps, modTarget, shown = 0, def = 0; float off = 0; uint32 wheelAt = 0; std::function<int()> get; std::function<void (int)> set; std::function<void (bool)> hold; std::function<String()> say;
 };
 
 // Klickschalter mit Nase: Klick springt weiter, Ziehen rastet
-struct AcidEditor::Nose : Component, SettableTooltipClient
+struct AcidEditor::Nose : Component, SettableTooltipClient, copycow::ArrowTarget
 {
     Nose (AcidEditor& e, const char* i, int n, int a, float s) : ed (e), id (i), count (n), first (a), per (n > 5 ? n - 1 : 4), size (s) { setMouseCursor (MouseCursor::DraggingHandCursor); strip = picture (BinaryData::nase_png, BinaryData::nase_pngSize); drawn = want(); }
     int value() const { return roundToInt (ed.proc.value (id)); } float want() const { return (float) (value() + first) / (float) per; }
@@ -318,7 +344,9 @@ struct AcidEditor::Nose : Component, SettableTooltipClient
     {
         const auto b = Rectangle<float> (size, size).withCentre (getLocalBounds().toFloat().getCentre()); for (int i = 4; i > 0; --i) { g.setColour (Colours::black.withAlpha (.09f)); g.fillEllipse (b.reduced (size * .1f - (float) i * 1.6f).translated (4, 6)); }
         const int f = roundToInt (jlimit (0.0f, 1.0f, drawn) * 48), z = strip.getWidth() / 7; g.setImageResamplingQuality (Graphics::highResamplingQuality); g.setOpacity (1); g.drawImage (strip, roundToInt (b.getX()), roundToInt (b.getY()), roundToInt (size), roundToInt (size), f % 7 * z, f / 7 * z, z, z);
+        if (arrowOn) { Path l; l.addRoundedRectangle (-size * .35f, -1.7f, size * .35f, 3.4f, 1.7f); l.applyTransform (AffineTransform::rotation (pi * jlimit (0.0f, 1.0f, drawn)).translated (b.getCentre())); copycow::ArrowKeys::glow (g, l, 3.4f); }
     }
+    void arrow (int d, bool) override { pick (jlimit (0, count - 1, value() + d)); }
     void tick() { const float w = want(); if (std::abs (w - drawn) < .004f) { if (! approximatelyEqual (w, drawn)) { drawn = w; repaint(); } return; } drawn += (w - drawn) * .45f; repaint(); }
     void mouseDown (const MouseEvent&) override { start = value(); moved = false; }
     void mouseDrag (const MouseEvent& e) override { const int d = e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY(); if (std::abs (d) > 6) moved = true; if (moved) pick (jlimit (0, count - 1, roundToInt ((float) start + (float) d / 42))); }
@@ -373,7 +401,7 @@ AcidEditor::AcidEditor (AcidProcessor& p) : CowEditor (p, 1106, "LACTIC-ACID", "
     knob ("DRUNK", Drunk, 734, 954, 40, 1015, 20, "Staggers around the beat and sometimes slips to a wrong note. 0 is sober.", 4); knob ("STONED", Stoned, 858, 954, 40, 1015, 20, "Plays late, lets notes hang and forgets some. Accents are never forgotten. 0 is sober."); knob ("SPACED OUT", Spaced, 982, 954, 40, 1015, 20, "Jumps up an octave now and then and fills gaps with echo notes. 0 is sober.", -4); knob ("MASTER", -1, 1284, 954, 44, 1015, 24, "How loud everything comes out. The lamps show the level. Presets leave it alone.");
 
     auto fader = [this] (const char* name, int target, float x, float y, int steps, const char* tip) { auto* f = faders.add (new Fader (*this, name, steps, target)); f->setTooltip (tip); place (*f, { (int) x - 75, (int) y - 17, 150, 34 }); KnobSpec k { [name] { return String (name); }, [] { return String(); }, x, y, 13, y - 29, 20, target, name }; k.hw = 75; if (target < 0) k.target = -1; addKnob (k); return f; };
-    auto param = [this] (Fader* f, int target, int def, std::function<String()> say) { const String id = kIds[target]; const int m = f->steps - 1; f->def = def; f->get = [this, id, m] { return roundToInt (proc.value (id) * (float) m); }; f->set = [this, id, m] (int v) { proc.apvts.getParameter (id)->setValueNotifyingHost ((float) v / (float) m); }; f->hold = [this, id] (bool on) { auto* a = proc.apvts.getParameter (id); if (on) a->beginChangeGesture(); else a->endChangeGesture(); }; f->say = std::move (say); };
+    auto param = [this] (Fader* f, int target, int def, std::function<String()> say) { const String id = kIds[target]; const int m = f->steps - 1; f->def = def; f->param = proc.apvts.getParameter (id); f->get = [this, id, m] { return roundToInt (proc.value (id) * (float) m); }; f->set = [this, id, m] (int v) { proc.apvts.getParameter (id)->setValueNotifyingHost ((float) v / (float) m); }; f->hold = [this, id] (bool on) { auto* a = proc.apvts.getParameter (id); if (on) a->beginChangeGesture(); else a->endChangeGesture(); }; f->say = std::move (say); };
     auto count = [this] (int which) { return [this, which] { const auto a = acid.play(); const auto b = acid.pattern (stage->cur); int n = 0; for (int i = 0; i < b.R; ++i) { const auto& t = b.s[(size_t) i]; n += which == 0 ? a.on (t) : which == 1 ? a.acc (t) : a.sld (t); } return String (n) + " OF " + String (b.R); }; };
     param (fader ("NOTES", Notes, 130, 753, 17, "How many steps play. Turn it back and you get exactly the same line again."), Notes, 13, count (0)); param (fader ("ACCENTS", Accents, 291, 753, 17, "How many notes become accents, the big pink drops."), Accents, 6, count (1)); param (fader ("SLIDES", Slides, 452, 753, 17, "How many notes glide into the next one."), Slides, 5, count (2));
     param (fader ("SLIDE TIME", SlideTime, 613, 753, 12, "How long a slide takes to reach the next note: quick chirp left, slow rubber band right."), SlideTime, 4, [this] { return String (roundToInt (slideMs (proc.value ("st")))) + " MS"; }); param (fader ("SWING", Swing, 452, 821, 9, "Plays every second 16th later. 0 is straight."), Swing, 0, [this] { const float v = proc.value ("swing"); return v < .01f ? String ("STRAIGHT") : percent (v); }); param (fader ("MUTATE", Mutate, 613, 821, 9, "After every round a note or two changes by itself, so the line keeps moving. Further right: more changes. UNDO brings your line back."), Mutate, 0, [this] { return percent (proc.value ("ferm")); });
@@ -382,9 +410,9 @@ AcidEditor::AcidEditor (AcidProcessor& p) : CowEditor (p, 1106, "LACTIC-ACID", "
     auto lever = [this] (int x, int y, const char* id, const char* name, const String& up, const String& dn, const char* tip) { const String i (id), n (name); addPress ({ x - 36, y - 48, 72, 92 }, n, [this, i, n, up, dn] { const bool on = proc.value (i) > .5f; proc.setParam (i, on ? 0.0f : 1.0f); proc.dirty = true; say (n, on ? up : dn); }, tip); };
     lever (336, 222, "sq", "WAVE", "SAW", "SQUARE", "Waveform. Up is SAW, bright and buzzing. Down is SQUARE, hollow and woody."); lever (550, 222, "subsq", "SUB", "SINE", "SQUARE", "Sound of the SUB. Up is SINE, pure and deep. Down is SQUARE, fuller and easier to hear."); addPress ({ 1074, 908, 72, 92 }, "INPUT", [this] { const int order[3] = { 2, 0, 1 }, k = order[roundToInt (proc.value ("input"))]; proc.setParam ("input", (float) k); const char* const n[] = { "SEQUENCER", "YOUR NOTES", "YOUR CHORDS" }; say ("INPUT", n[k]); }, "What your MIDI notes do. SEQ: the line plays and a key shifts it. CHORD: hold a chord and the line plays its notes. NOTES: the line rests and you play the synth.");
     auto round = [] (int x, int y, int d) { return Rectangle<int> (d, d).withCentre ({ x, y }); };
-    addPress (round (1054, 756, 72), "RANDOM", [this] { acid.randomise(); pressed[0] = 6; stage->browser = false; for (auto& f : stage->flash) f = 1; say ("RANDOM", kStyleNames[(int) proc.value ("style")]); }, "Rolls a new line in the chosen STYLE. KEEP TONES or KEEP BEAT saves that part."); addPress (round (1130, 756, 58), "UNDO", [this] { acid.undo (stage->cur); pressed[1] = 6; for (auto& f : stage->flash) f = 1; say ("UNDO", "YOUR OWN LINE"); }, "Brings back your own line after MUTATE has changed it.");
+    addPress (round (1054, 756, 72), "RANDOM", [this] { acid.randomise(); pressed[0] = 6; stage->browser = false; for (auto& f : stage->flash) f = 1; say ("RANDOM", kStyleNames[(int) proc.value ("style")]); }, "Rolls a new line in the chosen STYLE. KEEP TONES or KEEP BEAT saves that part."); addPress (round (1130, 756, 58), "UNDO", [this] { pressed[1] = 6; if (acid.strayed (stage->cur)) { acid.undo (stage->cur); for (auto& f : stage->flash) f = 1; say ("UNDO", "YOUR OWN LINE"); } else stage->turn (false); }, "Brings back your own line after MUTATE has changed it. Otherwise it takes back your last change, like the arrow in the display.");
     addPress (round (1254, 760, 82), "ACCENT", [this] { proc.setParam ("hold", 1); say ("ACCENT", "HOLD ON"); }, "Hold it: every note becomes an accent, and filter, resonance and drive open up more and more. Let go and it snaps back.", [this] { proc.setParam ("hold", 0); }); addPress (round (1384, 760, 92), "MOO", [this] { proc.setParam ("moo", 1); }, "Hold it: the synth moos on the root note while the beat goes on.", [this] { proc.setParam ("moo", 0); });
-    finish(); attachLamp (updates, "lactic-acid");
+    finish(); attachLamp (updates, hood, acid.hood, [this] { acid.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }, "lactic-acid");
 }
 AcidEditor::~AcidEditor() { stopTimer(); proc.setParam ("hold", 0); proc.setParam ("moo", 0); }
 bool AcidEditor::moves (int t) const { const auto m = proc.modSettings(); for (int s = 0; s < 8; ++s) if (proc.modOn (s) && std::abs (milkshake::amount (m.slot[s], t)) > .004f) return true; return false; }

@@ -1,8 +1,8 @@
-COPYCOW LACTIC-ACID 1.9.0
+COPYCOW LACTIC-ACID 1.10.0
 Best after expiry
 
 INSTALLIEREN
-"CC LACTIC-ACID 1.9.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC LACTIC-ACID 1.10.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, LACTIC-ACID steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -25,11 +25,15 @@ Name             Presets in sechs Gruppen, die Pfeile blaettern
 A B C D          vier Lines. CHAIN spielt sie nacheinander
 1/16             Raster: gerade 16tel, Achteltriolen (1/8T) oder 16tel-Triolen (1/16T)
 PFEIL            Richtung: vorwaerts, rueckwaerts oder hin und her
-START            mit diesem Schritt beginnt die Line. Klicken oder ziehen
+START            mit diesem Schritt beginnt die Line. Klick oeffnet die Auswahl
 RESET            nach so vielen Takten beginnt die Line von vorn, gut bei verschiedenen TONES und STEPS
+ZWEI PFEILE rechts   letzte Aenderung zurueck oder wieder vor: Regler, gemalte Noten, RANDOM, Presets.
+                 Hell heisst, es geht etwas. Bis zu 100 Schritte
 DRAG MIDI        in eine Spur ziehen: die Line wird ein MIDI-Clip
 A MINOR          Grundton und Tonleiter
 KEEP TONES, KEEP BEAT   RANDOM und MUTATE lassen Melodie oder Rhythmus stehen
+STEPS            Laenge der Line, 1 bis 16 Schritte. Klick oeffnet die Auswahl. Laenger geht es mit CHAIN,
+                 dann spielen A bis D nacheinander
 SHIFT            verschiebt nur diese Line auf einen anderen Grundton
 
 SOUND, SUB, FILTER, DRIVE
@@ -57,7 +61,7 @@ NEW LINE
 STYLE      Rezept fuer RANDOM: CLASSIC, ROLLING, ANSWER, HYPNO, WILD.
            Drehen kocht den letzten Wurf neu, selbst Gemaltes bleibt
 RANDOM     neue Line
-UNDO       holt die eigene Line zurueck, nachdem MUTATE daran war
+UNDO       holt die eigene Line zurueck, nachdem MUTATE daran war, sonst nimmt es die letzte Aenderung zurueck
 
 HOLD
 ACCENT     gedrueckt halten: alles wird Accent, Filter, RESO und DRIVE gehen immer weiter auf
@@ -99,10 +103,21 @@ MOD unten rechts klappt die Schublade rechts auf. Jeder Modulator steht neben se
 Helle Kurve: was am Ziel ankommt. Matte Kurve: die ganze Form. Ein Klick auf die Zeit zeigt alle Notenwerte.
 Mit MAP kann jeder Modulator auch RATE und DEPTH jedes anderen bewegen. Bewegt er TONES oder STEPS,
 beginnt die Line in jedem Takt neu. MAP anklicken, dann einen Regler.
+Weiss leuchtet, was er schon bewegt. Noch ein Klick darauf laesst es wieder los.
+Das kleine X neben MAP leert nur diesen Modulator.
 HIT und DICE reagieren auf jede Note, FOLLOW folgt den Anschlaegen.
 Der Schieber unter jedem Modulator verstaerkt ihn bis auf 400 %.
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
+Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner. Der gewaehlte leuchtet rot.
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      das Plugin, wie es ist
+ANALOG     waermer und ein Hauch ungenau
+BARN FIND  leiert, ist verstimmt und klingt dumpf
+NOISE      weiches Rauschen, folgt der Musik und schweigt in Pausen
+Presets und RANDOM lassen die Platine in Ruhe.
 
 UPDATES
 Gibt es eine neuere Version, leuchtet die Lampe links neben der COPYCOW-Plakette rot.

@@ -18,12 +18,28 @@ static CowProcessor::Layout makeLayout()
     P::choice (l, "key", "Key", StringArray (kKeyNames, 12), 9); P::choice (l, "scale", "Scale", scales, 0); P::choice (l, "pat", "Pattern", { "A", "B", "C", "D" }, 0); P::choice (l, "unit", "Best Before", units, 0); P::choice (l, "div", "Grid", StringArray (kDivNames, kDivs), 0);
     P::addMods (l, AcidProcessor::own(), { Cutoff, Reso, Decay, Pitch, Echo, Phaser, Punch, Cutoff }); return l;
 }
+static String pack (const Pattern& q) { String s; s << q.P << " " << q.R << " " << q.sh << " " << (int64) q.seed << " " << (q.hand ? 1 : 0); for (int i = 0; i < kSteps; ++i) { const auto& a = q.s[(size_t) i]; s << " " << q.t[(size_t) i] << " " << String (a.w, 5) << " " << String (a.wa, 5) << " " << String (a.ws, 5) << " " << (a.h ? 1 : 0); } return s; }
+static bool unpack (const String& s, Pattern& q)
+{
+    auto t = StringArray::fromTokens (s, " ", ""); if (t.size() != 5 + kSteps * 5) return false; q.P = jlimit (1, kSteps, t[0].getIntValue()); q.R = jlimit (1, kSteps, t[1].getIntValue()); q.sh = jlimit (-12, 12, t[2].getIntValue()); q.seed = (uint32) t[3].getLargeIntValue(); q.hand = t[4] == "1";
+    for (int i = 0; i < kSteps; ++i) { const int k = 5 + i * 5; q.t[(size_t) i] = jlimit (0, kTop, t[k].getIntValue()); q.s[(size_t) i] = { t[k + 1].getFloatValue(), t[k + 2].getFloatValue(), t[k + 3].getFloatValue(), t[k + 4] == "1" }; } return true;
+}
 AcidProcessor::AcidProcessor() : CowProcessor (makeLayout(), "LACTICACID", own(), Pitch)
 {
     auto raw = [this] (const char* id) { auto* q = apvts.getRawParameterValue (id); jassert (q); return q; }; static std::atomic<float> none { 0 }; for (size_t k = 0; k < kTargets; ++k) knobs[k] = *kIds[k] ? raw (kIds[k]) : &none;
     p = { raw ("sq"), raw ("subsq"), raw ("synth"), raw ("input"), raw ("char"), raw ("ty"), raw ("style"), raw ("pr"), raw ("et"), raw ("key"), raw ("scale"), raw ("pat"), raw ("chain"), raw ("kt"), raw ("kr"), raw ("hold"), raw ("moo"), raw ("unit"), raw ("vol"), raw ("div"), raw ("dir"), raw ("start"), raw ("reset") };
     loadPreset (0); mine = bank;
+    // UNDO: ausser den Parametern gehoeren die eigenen Lines A bis D dazu. Was MUTATE daraus gemacht hat, zaehlt nicht. HOLD, MOO und die Wahl von A bis D auch nicht
+    history.attach (*this, { "hold", "moo", "pat" }, [this] { Array<var> a { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }; const SpinLock::ScopedLockType l (lock); for (auto& q : original) a.add (pack (q)); return var (a); },
+        [this] (const var& v)
+        {
+            auto* a = v.getArray(); if (a == nullptr || a->size() != 5 + kPatterns) return; presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; int moved = -1, count = 0;
+            for (int k = 0; k < kPatterns; ++k) { Pattern q; const String s = (*a)[5 + k].toString(); if (! unpack (s, q)) continue; const SpinLock::ScopedLockType l (lock); if (pack (original[(size_t) k]) != s) { bank[(size_t) k] = original[(size_t) k] = q; moved = k; ++count; } }
+            if (count == 1) setParam ("pat", (float) moved);   // zeigen, wo sich etwas getan hat
+            updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+        });
 }
+bool AcidProcessor::strayed (int k) const { const SpinLock::ScopedLockType l (lock); return pack (bank[(size_t) k]) != pack (original[(size_t) k]); }
 Play AcidProcessor::play (const float* o) const
 {
     auto on = [] (const std::atomic<float>* a) { return a->load() > .5f; }; auto num = [] (const std::atomic<float>* a) { return roundToInt (a->load()); }; auto v = [&] (int t) { return jlimit (0.0f, 1.0f, knobs[(size_t) t]->load() + (o ? o[t] : 0)); };
@@ -97,7 +113,7 @@ void AcidProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
     }
     wasPlaying = seq; running.store (seq, std::memory_order_relaxed); expected = ppq + total * perSample;
 
-    const auto m = modSettings (true); { bool c = false; for (auto& x : m.slot) for (int t : { (int) Tones, (int) Steps }) c = c || std::abs (milkshake::amount (x, t)) > .004f; cutting.store (c); } auto ev = in.cbegin(); std::array<float, 32> l {}, r {}; const float fall = (float) std::exp (-32.0 / (.25 * rate));
+    engine.circuit = hood.mode.load (std::memory_order_relaxed); engine.noise = hood.noise.load (std::memory_order_relaxed); const auto m = modSettings (true); { bool c = false; for (auto& x : m.slot) for (int t : { (int) Tones, (int) Steps }) c = c || std::abs (milkshake::amount (x, t)) > .004f; cutting.store (c); } auto ev = in.cbegin(); std::array<float, 32> l {}, r {}; const float fall = (float) std::exp (-32.0 / (.25 * rate));
     for (int at = 0; at < total;)
     {
         const int n = jmin (32 - chunkPos, total - at); const double here = ppq + at * perSample;
@@ -176,13 +192,7 @@ void AcidProcessor::applyPreset (int n)
 }
 
 //==============================================================================
-static String pack (const Pattern& q) { String s; s << q.P << " " << q.R << " " << q.sh << " " << (int64) q.seed << " " << (q.hand ? 1 : 0); for (int i = 0; i < kSteps; ++i) { const auto& a = q.s[(size_t) i]; s << " " << q.t[(size_t) i] << " " << String (a.w, 5) << " " << String (a.wa, 5) << " " << String (a.ws, 5) << " " << (a.h ? 1 : 0); } return s; }
-static bool unpack (const String& s, Pattern& q)
-{
-    auto t = StringArray::fromTokens (s, " ", ""); if (t.size() != 5 + kSteps * 5) return false; q.P = jlimit (1, kSteps, t[0].getIntValue()); q.R = jlimit (1, kSteps, t[1].getIntValue()); q.sh = jlimit (-12, 12, t[2].getIntValue()); q.seed = (uint32) t[3].getLargeIntValue(); q.hand = t[4] == "1";
-    for (int i = 0; i < kSteps; ++i) { const int k = 5 + i * 5; q.t[(size_t) i] = jlimit (0, kTop, t[k].getIntValue()); q.s[(size_t) i] = { t[k + 1].getFloatValue(), t[k + 2].getFloatValue(), t[k + 3].getFloatValue(), t[k + 4] == "1" }; } return true;
-}
-void AcidProcessor::saveExtra (ValueTree& s) const { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { s.setProperty ("line" + String (k), pack (bank[(size_t) k]), nullptr); s.setProperty ("undo" + String (k), pack (original[(size_t) k]), nullptr); } s.setProperty ("chord", chord.load(), nullptr); s.setProperty ("timings", 6, nullptr); }
+void AcidProcessor::saveExtra (ValueTree& s) const { const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { s.setProperty ("line" + String (k), pack (bank[(size_t) k]), nullptr); s.setProperty ("undo" + String (k), pack (original[(size_t) k]), nullptr); } s.setProperty ("chord", chord.load(), nullptr); s.setProperty ("timings", 6, nullptr); hood.save (s); }
 // Projekte bis 1.3: DRUNK, STONED und SPACED OUT waren Schalter mit gemeinsamer Staerke DOSE. Bis 1.2: MILK-SHAKE hatte 16 Notenwerte statt 30 und nur NEXT RATE und NEXT DEPTH statt aller acht
 void AcidProcessor::convert (ValueTree& s)
 {
@@ -222,7 +232,7 @@ void AcidProcessor::loadExtra (const ValueTree& s)
         const int pr = (int) value ("pr"), et = (int) value ("et"); setParam ("pr", (float) place (kSweepSteps, was < 2 ? kSweepV1[jlimit (0, 5, pr)] : kSweepV2[jlimit (0, 12, pr)])); setParam ("et", (float) place (kEchoSteps, was < 2 ? kEchoV1[jlimit (0, 5, et)] : kEchoV2[jlimit (0, 10, et)]));
     }
     { const int c = (int) s.getProperty ("chord", 0); chord.store ((c & 0xfff) && (c >> 12) >= 0 && (c >> 12) < 12 ? c : 0); }
-    setParam ("hold", 0); setParam ("moo", 0);
+    setParam ("hold", 0); setParam ("moo", 0); hood.load (s); history.reset();
 }
 
 // Die Line als MIDI-Datei: so lang, bis sich STEPS und TONES wieder treffen, hoechstens 16 Takte

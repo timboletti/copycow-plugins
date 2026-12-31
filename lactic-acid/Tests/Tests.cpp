@@ -27,10 +27,13 @@ static void save (const File& f, const Image& i) { f.deleteFile(); FileOutputStr
 static bool balanced (const std::vector<Ev>& e, int& ons) { std::map<int, int> n; ons = 0; for (auto& x : e) { if (x.m.isNoteOn()) { ++n[x.m.getNoteNumber()]; ++ons; } else if (x.m.isNoteOff()) { if (--n[x.m.getNoteNumber()] < 0) return false; } } for (auto& x : n) if (x.second) return false; return true; }
 static void click (Component* c, Point<float> a, std::vector<Point<float>> way = {}) { const auto src = Desktop::getInstance().getMainMouseSource(); auto ev = [&] (Point<float> p, bool d) { return MouseEvent (src, p, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), a, Time(), 1, d); }; c->mouseDown (ev (a, false)); for (auto& p : way) c->mouseDrag (ev (p, true)); c->mouseUp (ev (way.empty() ? a : way.back(), ! way.empty())); }
 
+#include "HoodTests.h"
+
 int main (int argc, char** argv)
 {
-    std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; AP p; Host h; auto P = [&] (const char* id, float v) { p.setParam (id, v); };
+    std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; if (argc > 1) File (String (argv[1])).createDirectory(); AP p; Host h; auto P = [&] (const char* id, float v) { p.setParam (id, v); };
     auto plain = [&] { for (auto* id : { "input", "dir", "start", "reset" }) p.setParam (id, 0); p.loadPreset (0); for (auto* id : { "pa", "ea", "ra", "sub", "drv", "swing", "ferm", "acc" }) P (id, 0); for (auto* id : { "drunk", "stoned", "spaced" }) P (id, 0); P ("unit", 0); };
+    newTests (p, h, argc > 1 ? File (String (argv[1])) : File()); if (argc > 2) { std::cout << "FEHLER: " << failures << "  " << misses.str() << "\n"; return failures; }   // drittes Wort: nur das Neue
     // Presets
     {
         std::set<String> names, states; int bad = 0, longest = 0; double lo = 99, hi = -99; String ln, hn;

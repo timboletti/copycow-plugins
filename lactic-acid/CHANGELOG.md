@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.10.0 (2026-12-31)
+### New
+- STEPS on the left of the display opens a small list: pick how long your line is, 1 to 16 steps. START and RESET open lists too
+- UNDO and REDO, the two arrows at the top right of the display. They cover knobs, notes you draw, RANDOM, presets and MILK-SHAKE, up to 100 steps back
+- There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull
+- NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default
+- Click a knob, slider or switch and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps
+- MAP shows in white what a modulator already moves. Click a white knob to let it go
+- A small X next to MAP clears only that one modulator
+### Changed
+- Needs less CPU and sounds the same
+- The red UNDO button still brings back your line after MUTATE. If there is nothing to bring back, it takes back your last change
+- The list of news opens with a click on the small lamp next to the badge, no longer with a click on the badge
+
 ## 1.9.0 (2026-12-29)
 ### New
 - WHEY, a sixth CHARACTER: clear and bright, with a filter that lets the highs through. Every BEST BEFORE unit opens it differently

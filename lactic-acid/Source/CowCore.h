@@ -92,7 +92,8 @@ public:
         }
         return m;
     }
-    void clearMods() { for (int s = 0; s < 8; ++s) { setParam ("mod" + juce::String (s + 1) + "Depth", 0); setParam ("mod" + juce::String (s + 1) + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); } }
+    void clearMod (int s) { const juce::String id = "mod" + juce::String (s + 1); setParam (id + "Depth", 0); setParam (id + "Range", 0); for (int t = 0; t < targets.size(); ++t) setParam (cellId (s, t), 0); }
+    void clearMods() { for (int s = 0; s < 8; ++s) clearMod (s); }
     // meist gerade und Triolen, jeder vierte Wurf etwas Krummes
     double syncBeats() { static const double plain[] = { 32, 16, 8, 4, 3, 2, 1.5, 4.0 / 3, 1, 0.75, 2.0 / 3, 0.5, 1.0 / 3, 0.25 }, odd[] = { 12, 6, 5, 3.5, 2.5, 1.75, 1.25, 0.875, 0.375 }; return random.nextInt (4) == 0 ? odd[random.nextInt (9)] : plain[random.nextInt (14)]; }
     void randomiseMods()

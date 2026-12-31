@@ -2,6 +2,7 @@
 #include "CowCore.h"
 #include "Engine.h"
 #include "Seq.h"
+#include "history.h"
 
 namespace acid
 {
@@ -43,7 +44,8 @@ public:
     acid::Pattern pattern (int k) const { const juce::SpinLock::ScopedLockType l (lock); return bank[(size_t) k]; }
     acid::Bank patterns() const { const juce::SpinLock::ScopedLockType l (lock); return bank; }
     template <typename F> void edit (int k, F&& f) { { const juce::SpinLock::ScopedLockType l (lock); f (bank[(size_t) k]); f (original[(size_t) k]); bank[(size_t) k].hand = original[(size_t) k].hand = true; } touched(); }
-    void roll (int k, juce::uint32 seed); void undo (int k); void setStyle (int);
+    void roll (int k, juce::uint32 seed); void undo (int k); bool strayed (int k) const;   // strayed: MUTATE hat die Line veraendert
+     void setStyle (int);
     acid::Play play (const float* offsets = nullptr) const; acid::Tone tone (const float* offsets = nullptr, double bpm = 120) const;
     acid::Play livePlay() const { float o[acid::kTargets]; for (int i = 0; i < acid::kTargets; ++i) o[i] = liveOffset (i); return play (o); }
     float live (int target) const { return juce::jlimit (0.0f, 1.0f, knobs[(size_t) target]->load() + liveOffset (target)); }
@@ -55,7 +57,8 @@ public:
     std::array<Show, 64> shows {}; juce::AbstractFifo fifo { 64 };
     std::atomic<bool> running { false }; std::atomic<int> played { -1 }, chord { 0 };   // chord: letzter Akkord, Maske der Tonklassen, Grundton ab Bit 12
     std::atomic<double> bpmNow { 120 }, turnNow { 0 };
-    acid::Engine engine;
+    acid::Engine engine; copycow::HoodState hood;   // hood: Schalter und NOISE unter der Plakette
+    copycow::History history;
 
 private:
     struct Event { enum Kind { On, Off, Shown } kind = On; juce::int64 at = 0; int note = 0, id = 0, tone = -1, sh = 0; bool acc = false, slide = false, ahead = false; Show show; };
@@ -64,7 +67,7 @@ private:
     void fire (const Event&, juce::MidiBuffer&, int at);
     void silence (juce::MidiBuffer&, int at);
     void readChord();
-    void touched() { dirty = true; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
+    void touched() { dirty = true; history.poke(); updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     std::array<std::atomic<float>*, acid::kTargets> knobs {};
     struct { std::atomic<float>*square, *subSquare, *synth, *input, *character, *type, *style, *sweep, *echo, *key, *scale, *pat, *chain, *keepTones, *keepBeat, *hold, *moo, *unit, *vol, *div, *dir, *start, *reset; } p {};
