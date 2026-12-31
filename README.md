@@ -44,6 +44,12 @@ Das Projekt ist oeffentlich, Bauen kostet deshalb nichts. Vor dem Hochladen prue
 keine Passwoerter, keine privaten Daten, keine fremden Schriftdateien.
 Tims eigene Handschrift-Font darf mit hinein.
 
+## Neuer Look: umfaerben statt rendern (Tim, 31.12.2026)
+
+Rendern dauert zu lange. Soll ein Plugin anders aussehen, zuerst die vorhandenen Bilder umfaerben: `werkzeug/umfaerben.py`, dauert Sekunden.
+Fehlt eine Flaeche, eine passende Metallplatte aus einem anderen Plugin nehmen und notfalls etwas stauchen oder minimal strecken.
+Neu gerendert wird nur, wenn beides nicht geht, und dann vorher sagen, dass es dauert. Erst das Mockup zeigen, dann das Plugin aendern.
+
 ## Regel fuer Tims Mac
 
 Alles liegt in `Downloads/COPYCOW Plugins`, ein Unterordner je Plugin, benannt wie das Plugin
