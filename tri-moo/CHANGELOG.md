@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.2 (2026-12-31)
+
+### New
+- A new preset to start with: FRESH MILK. The bull plays VCF SAW, the cow TWO SAWS an octave up, and the calf puts airy STRINGS on top. It is the first one in the TECHNO list
+
+### Changed
+- A new TRI-MOO now starts in STACK, so every key plays all three. Songs you already have keep the mode they were saved with
+
 ## 2.3.1 (2026-12-31)
 
 ### Changed

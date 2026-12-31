@@ -29,7 +29,7 @@ static CowProcessor::Layout makeLayout()
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "filter", 1 }, "Filter", NormalisableRange<float> (0, 1), 1.0f, AudioParameterFloatAttributes().withLabel ("Hz").withStringFromValueFunction ([] (float v, int) { return String (roundToInt (cutoffHz (v))); })));
     P::knob (l, "drive", "Drive", 0); P::knob (l, "chase", "Cow Chase", 0); P::knob (l, "chase2", "Calf Chase", 0);   // bis 1.4.1 galt "chase" fuer beide
     P::knob (l, "wide", "Wide", 0); P::knob (l, "master", "Master", 0.75f); P::knob (l, kMoodIds[0], "Drunk", 0); P::knob (l, kMoodIds[1], "Stoned", 0); P::knob (l, kMoodIds[2], "Spaced Out", 0);
-    P::choice (l, "mode", "Mode", modes, Split); P::flag (l, "on", "On", true);
+    P::choice (l, "mode", "Mode", modes, Stack); P::flag (l, "on", "On", true);
     P::addMods (l, TriProcessor::own(), { Harmo, 8 + Timbre, Timbre, 16 + Morph, 8 + Morph, 24, 16 + Timbre, 16 + Harmo });
     return l;
 }
@@ -112,7 +112,8 @@ void TriProcessor::saveExtra (ValueTree& s) const
 // Projekte bis 2.2.0: SOUND war noch kein Ziel. Projekte bis 2.1.0: die drei Stimmungen gab es noch nicht. Projekte bis 2.0.1: 16 statt 30 Notenwerte, NEXT RATE und NEXT DEPTH statt aller acht, und AUX hiess bis 1.4.0 so
 void TriProcessor::convert (ValueTree& s)
 {
-    const int format = s.getProperty ("format", 1); if (format >= 5) return; constexpr int oldOwn = 30, own210 = 36, own220 = 39;
+    const int format = s.getProperty ("format", 1); if (! s.getChildWithProperty ("id", "mode").isValid()) { ValueTree c ("PARAM"); c.setProperty ("id", "mode", nullptr); c.setProperty ("value", (float) Split, nullptr); s.appendChild (c, nullptr); }   // SPLIT war bis 2.3.1 der Anfang
+    if (format >= 5) return; constexpr int oldOwn = 30, own210 = 36, own220 = 39;
     auto at = [&s] (const String& id) { return s.getChildWithProperty ("id", id); }; auto put = [&] (const String& id, float v) { auto c = at (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); s.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
     if (format < 4) for (auto* id : kMoodIds) put (id, 0);
     if (const int was = format == 4 ? own220 : own210; format >= 3) { for (int k = 0; k < 8; ++k) if (auto c = at ("mod" + String (k + 1) + "Target"); c.isValid()) if (const int t = roundToInt ((float) c["value"]); t >= was) c.setProperty ("value", (float) (t + numOwn - was), nullptr); return; }   // RATE und DEPTH rutschen hinter die neuen Ziele
@@ -220,6 +221,8 @@ const int kept[] = {
     240, 249, 254, 257, 271, 283, 286,
     314, 323, 325, 327, 330, 334, 344,
     367, 369, 376, 378, 404, 413 };
+// Damit faengt jede neue Instanz an, zusammen mit STACK: drei Saegen im Oktavabstand, oben luftige STRINGS ohne Akkord (HARMO ganz links)
+const char* const startName = "FRESH MILK"; const Part start[3] = { { Vcf, 0, .35f, .46f, .30f, .55f, 0, .80f }, { Saws, 0, .56f, .45f, .40f, .58f, 0, .70f }, { Strg, 0, 0, .50f, .50f, .68f, 0, .62f } };
 // Bank MOOD: eine Herde, dazu DRUNK, STONED, SPACED OUT
 struct Trip { const char* name; int recipe; float drunk, stoned, spaced; };
 const Trip trips[] = { { "LAST ORDERS", 122, .55f, 0, 0 }, { "BARN SPINS", 184, .85f, 0, .30f }, { "COUCH COW", 92, 0, .70f, 0 }, { "LATE MILKING", 151, .20f, .85f, 0 },
@@ -227,11 +230,17 @@ const Trip trips[] = { { "LAST ORDERS", 122, .55f, 0, 0 }, { "BARN SPINS", 184, 
 }
 
 String TriProcessor::bankName (int b) const { return b < 7 ? banks[b].name : "MOOD"; }
-int TriProcessor::numPresets() const { return numElementsInArray (kept) + numElementsInArray (trips); }
-int TriProcessor::bankOf (int i) const { return i < numElementsInArray (kept) ? kept[i] / perBank : i < numPresets() ? 7 : numBanks(); }
-String TriProcessor::presetTitle (int n) const { if (n >= numElementsInArray (kept)) return trips[n - numElementsInArray (kept)].name; const int i = kept[n]; return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].h[i % 6].name; }
-void TriProcessor::applyPreset (int n) 
+int TriProcessor::numPresets() const { return 1 + numElementsInArray (kept) + numElementsInArray (trips); }
+int TriProcessor::bankOf (int i) const { if (i < 1) return 0; --i; return i < numElementsInArray (kept) ? kept[i] / perBank : i < numPresets() - 1 ? 7 : numBanks(); }
+String TriProcessor::presetTitle (int n) const { if (n < 1) return startName; --n; if (n >= numElementsInArray (kept)) return trips[n - numElementsInArray (kept)].name; const int i = kept[n]; return String (moods[i % perBank / 6].name) + " " + banks[i / perBank].h[i % 6].name; }
+void TriProcessor::applyPreset (int n)
 {
+    if (n < 1)
+    {
+        applyRecipe (kept[0]); for (int c = 0; c < 3; ++c) { const auto& q = start[c]; setParam (soundId (c), (float) q.sound); const float v[] = { (float) q.tune, q.h, q.t, q.m, q.d, q.a, 0.5f, q.l }; for (int k = 0; k < kPerCow; ++k) setParam (cid (c, knobNames[k]), v[k]); }
+        setParam (cid (1, "Pan"), 0.42f); setParam (cid (2, "Pan"), 0.58f); setParam ("wide", 0.35f); setParam ("filter", 0.95f); setParam ("drive", 0.08f); setParam ("chase", 0); setParam ("chase2", 0); return;
+    }
+    --n;
     if (n < numElementsInArray (kept)) { applyRecipe (kept[n]); return; } const auto& t = trips[n - numElementsInArray (kept)]; applyRecipe (t.recipe); setParam (kMoodIds[0], t.drunk); setParam (kMoodIds[1], t.stoned); setParam (kMoodIds[2], t.spaced);
 }
 void TriProcessor::applyRecipe (int i)
