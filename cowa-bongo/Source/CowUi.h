@@ -60,7 +60,7 @@ struct Screen : Component, TooltipClient
     String getTooltip() override
     {
         const auto p = getMouseXYRelative().toFloat();
-        if (browser) return p.y < 36 ? (p.x > w - 90 ? "Back to the beat." : "") : p.x < listX - 6 ? "Pick a group." : "Click a preset to load it.";
+        if (browser) return p.x > w - 78 && p.y < 38 ? "Back to the beat." : tab (0).contains (p) ? "Your own presets and the ones from friends." : tab (1).contains (p) ? "The presets that come with the cow, sorted by vibe." : bank >= 0 && presetAt (p) >= 0 ? "Click a preset to load it." : "";
         if (p.y < 34 && p.x < nameEnd + 5) return p.x < 26 ? "Previous preset." : p.x < 50 ? "Next preset." : "Opens the preset list. A star means you changed something.";
         return tipMain (p);
     }
@@ -71,20 +71,19 @@ struct Screen : Component, TooltipClient
     }
     void header (Graphics& g)
     {
-        const String n = base.presetName + (base.dirty ? "*" : ""); text (g, "<", 10, 27, mint, 26); text (g, ">", 32, 27, mint, 26); text (g, n, 54, 27, yellow, 24); nameEnd = 54 + widthOf (pixel (24), n);   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
+        const String n = base.presetName + (base.dirty ? "*" : ""); text (g, "<", 10, 27, mint, 26); text (g, ">", 32, 27, mint, 26); const float px = jmin (24.0f, 24 * 186 / widthOf (pixel (24), n)); text (g, n, 54, 27, yellow, px); nameEnd = 54 + widthOf (pixel (px), n);   // lange eigene Namen werden kleiner, daneben steht A B C D   // Pfeile fest nebeneinander, damit man ohne Mausbewegung blaettern kann
     }
-    static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112; float listW() const { return w - 124; } int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
+    // Alle mitgelieferten auf einen Blick, je Bank ein Block. Daneben USER: die eigenen, die zeichnet userpresets.h
+    static constexpr int cols = 4; static constexpr float rowH = 19.5f; static Rectangle<float> tab (int i) { return { i ? 300.0f : 236.0f, 8, i ? 62.0f : 58.0f, 26 }; }
+    Rectangle<float> cell (int b, int k) const { const float w = (this->w - 24) / cols; return { 14 + (float) (b % cols) * w, 62 + (float) (b / cols) * 164 + (float) k * rowH, w - 8, rowH - 2 }; }   // k -1 ist die Ueberschrift
+    int presetAt (Point<float> p) const { for (int b = 0; b < base.numBanks(); ++b) for (int k = 0; k < base.bankSize (b); ++k) if (cell (b, k).expanded (0, 1).contains (p)) return base.bankStart (b) + k; return -1; }
     void paintBrowser (Graphics& g)
     {
-        text (g, base.presetName, 14, 28, yellow, 24); text (g, String (base.presetIndex + 1) + "/" + String (base.numPresets()), 330, 28, rose, 20); text (g, "CLOSE", w - 18, 28, mint, 22, 2);
-        if (pages() > 1) { text (g, "<", w - 240, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), w - 168, 28, pale, 20, 1); text (g, ">", w - 106, 28, mint, 24); }
-        const float bh = (float) (h - 46) / (float) base.numBanks();
-        for (int i = 0; i < base.numBanks(); ++i) { const float y = 38 + (float) i * bh; if (i == bank) { g.setColour (purple); g.fillRect (10.0f, y, listX - 20, bh - 1); } text (g, base.bankName (i), 16, y + bh * 0.5f + 5.5f, i == bank ? Colours::white : rose, jmin (19.0f, bh)); }
-        const float cw = listW() / cols;
-        for (int k = 0; k < rows() * cols; ++k)
+        text (g, base.presetName + (base.dirty ? "*" : ""), 14, 28, yellow, 24); text (g, "CLOSE", w - 16, 28, mint, 22, 2); for (int i = 0; i < 2; ++i) { const auto t = tab (i); const bool on = (bank < 0) == (i == 0); g.setColour (on ? purple : night); g.fillRoundedRectangle (t, 5); text (g, i ? "VIBES" : "USER", t.getCentreX(), 27, on ? Colours::white : i ? rose : yellow, 21, 1); }
+        if (bank < 0) return; const int now = base.user.active ? -1 : base.presetIndex;
+        for (int b = 0; b < base.numBanks(); ++b)
         {
-            const int q = page * rows() * cols + k; if (q >= base.bankSize (bank)) break; const int i = base.bankStart (bank) + q; const float x = listX + (float) (k % cols) * cw, y = 38 + (float) (k / cols) * rowH; const bool on = i == base.presetIndex;
-            if (on) { g.setColour (pink); g.fillRect (x, y, cw - 4, rowH - 2); } text (g, base.presetTitle (i), x + 5, y + 14.5f, on ? dark : mint, 19);
+            text (g, base.bankName (b), cell (b, -1).getX() + 5, cell (b, -1).getBottom() - 3, rose, 21); for (int k = 0; k < base.bankSize (b); ++k) { const auto r = cell (b, k); const int i = base.bankStart (b) + k; const bool on = i == now && base.presetTitle (i) == base.presetName; if (on) { g.setColour (pink); g.fillRect (r); } text (g, base.presetTitle (i), r.getX() + 5, r.getBottom() - 3, on ? dark : mint, 19); }
         }
     }
     void mouseDown (const MouseEvent& e) override
@@ -92,20 +91,17 @@ struct Screen : Component, TooltipClient
         const auto p = e.position;
         if (! browser)
         {
-            if (p.y < 34 && p.x < nameEnd + 5) { if (p.x < 26) base.loadPreset (base.presetIndex - 1); else if (p.x < 50) base.loadPreset (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
+            if (p.y < 34 && p.x < nameEnd + 5) { if (p.x < 26) base.stepPreset (-1); else if (p.x < 50) base.stepPreset (1); else { browser = true; bank = base.user.active ? -1 : 0; } repaint(); if (browsing) browsing(); return; }
             clickMain (e); return;
         }
-        if (p.y < 36) { if (p.x > w - 90) browser = false; else if (pages() < 2) {} else if (p.x > w - 255 && p.x < w - 215) page = (page + pages() - 1) % pages(); else if (p.x > w - 125) page = (page + 1) % pages(); repaint(); return; }
-        if (p.x < listX - 6) { bank = jlimit (0, base.numBanks() - 1, (int) ((p.y - 38) / ((float) (h - 46) / (float) base.numBanks()))); page = 0; }
-        else { const int c = (int) ((p.x - listX) / (listW() / cols)), r = (int) ((p.y - 38) / rowH), q = page * rows() * cols + r * cols + c; if (c >= 0 && c < cols && r < rows() && q < base.bankSize (bank)) base.loadPreset (base.bankStart (bank) + q); }
-        repaint();
+        if (p.x > w - 78 && p.y < 38) browser = false; else if (tab (0).expanded (2, 6).contains (p)) bank = -1; else if (tab (1).expanded (2, 6).contains (p)) bank = 0; else if (bank >= 0) if (const int i = presetAt (p); i >= 0) base.loadPreset (i);
+        repaint(); if (browsing) browsing();
     }
-    void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (browser && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; page = (page + (d.deltaY < 0 ? 1 : pages() - 1)) % pages(); repaint(); } }
-    CowProcessor& base; int h; float w; bool browser = false; int bank = 0, page = 0; float nameEnd = 200; uint32 wheelAt = 0;
+    CowProcessor& base; int h; float w; bool browser = false; int bank = 0; std::function<void()> browsing; float nameEnd = 200;   // bank -1: USER
 };
 
 //==============================================================================
-class CowEditor : public AudioProcessorEditor, protected Timer
+class CowEditor : public AudioProcessorEditor, public copycow::PresetDrop, protected Timer
 {
 public:
     struct Pictures { Image metal, wood, fur, lit; };
@@ -119,6 +115,7 @@ public:
     virtual int lights() const = 0;                // aendert sich der Wert, wird neu gezeichnet
     virtual String knobText (int index) const = 0;
     virtual void tickPanel() {}
+    virtual void presetChanged() {}                 // ein eigenes Preset wurde geladen, gespeichert oder geloescht
     virtual int screenTarget (Point<float>) const { return -1; }   // bei MAP: worauf ein Klick ins Display zeigt
     virtual std::vector<Rectangle<float>> screenAreas (int) const { return {}; }   // und wo dieses Ziel im Display liegt
 
@@ -136,7 +133,7 @@ public:
 
     struct Knob; struct Device; struct Drawer; struct MapLayer;
     CowProcessor& proc; const int H; const String title, motto, prefsName; Pictures pics, drawerPics; std::vector<KnobSpec> specs; int mapping = -1, turning = -1, closedSize = 0, autoSize = 0, fitting = 0, state = -1, flash = 0;
-    std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr;
+    std::unique_ptr<Device> device; std::unique_ptr<Drawer> drawer; std::unique_ptr<MapLayer> mapLayer; std::unique_ptr<Screen> screen; std::unique_ptr<copycow::UserPresetsUi> userUi; int screenY = 130; Press* badge = nullptr;
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
         static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }

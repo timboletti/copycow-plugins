@@ -10,7 +10,8 @@ static CowProcessor::Layout makeLayout()
     for (int c = 0; c < kCans; ++c) { const String n = "Can " + String (c + 1) + " "; P::choice (l, "d" + String (c + 1) + "fill", n + "Filling", fills, 0); P::knob (l, CowaProcessor::soundId (false, c, Loud), n + "Level", .75f); P::flag (l, "mute" + String (c + 1), n + "Mute", false); for (int s = 0; s < 2; ++s) for (int k = 0; k < kSounds; ++k) P::knob (l, CowaProcessor::soundId (s == 1, c, k), n + (s ? "Sour " : "") + names[k], .5f); }
     P::knob (l, "sour", "Fresh/Sour", 0); P::knob (l, "drips", "Drips", 0); P::knob (l, "drunk", "Drunk", 0); P::knob (l, "stoned", "Stoned", 0); P::knob (l, "spaced", "Spaced Out", 0); P::knob (l, "swing", "Swing", 0); P::knob (l, "punch", "Punch", .3f); P::knob (l, "room", "Room", .25f); P::knob (l, "vol", "Level", .75f); P::flag (l, "spill", "Spill", false);
     StringArray scales; for (auto& s : kScale) scales.add (s.name); P::choice (l, "scale", "Scale", scales, 0); P::choice (l, "key", "Key", StringArray (kKeyNames, 12), 7); P::choice (l, "beat", "Beat", { "A", "B", "C", "D" }, 0); P::choice (l, "chain", "Chain", { "1", "2", "3", "4" }, 0);
-    P::addMods (l, CowaProcessor::own(), { TTune, TDecay, THard, TFroth, TMilk, TDrips, TSour, TBend }); return l;
+    P::addMods (l, CowaProcessor::own(), { TTune, TDecay, THard, TFroth, TMilk, TDrips, TSour, TBend });
+    for (int c = 0; c < kCans; ++c) P::knob (l, CowaProcessor::soundId (false, c, Pan), "Can " + String (c + 1) + " Pan", panOf (c)); return l;   // neue Parameter ganz ans Ende
 }
 // Eine AU kennt keine abgeschalteten Ausgaenge, dort waeren immer alle fuenf an und im Hauptausgang fehlten die Drums.
 // Deshalb gibt es die Einzelausgaenge nur in der VST3
@@ -23,6 +24,16 @@ CowaProcessor::CowaProcessor() : CowProcessor (makeLayout(), "COWABONGO", own(),
     auto raw = [this] (const String& id) { auto* q = apvts.getRawParameterValue (id); jassert (q); return q; }; static std::atomic<float> none { 0 };
     for (int c = 0; c < kCans; ++c) { auto& a = sound[(size_t) c]; a.fill = raw ("d" + String (c + 1) + "fill"); a.mute = raw ("mute" + String (c + 1)); for (int k = 0; k < kAll; ++k) { a.d[(size_t) k] = raw (soundId (false, c, k)); a.s[(size_t) k] = raw (soundId (true, c, k)); } }
     for (size_t t = 0; t < kTargets; ++t) knobs[t] = *kGlobalIds[t] ? raw (kGlobalIds[t]) : &none; p = { raw ("scale"), raw ("key"), raw ("beat"), raw ("chain"), raw ("spill") };
+    // Eigene Presets: was auch die mitgelieferten nicht anfassen, steht nicht in der Datei
+    StringArray fixed { "vol", "spill" }; for (int c = 0; c < kCans; ++c) for (auto id : { "mute" + String (c + 1), soundId (false, c, Loud), soundId (false, c, Pan) }) fixed.add (id);
+    user.attach (*this, "COWA-BONGO", fixed, [this] (const String& n) { presetName = n; dirty = false; },
+        [this] (XmlElement& x) { for (int k = 0; k < kPatterns; ++k) { String t; const auto b = beat (k); for (auto& row : b.c) for (auto& q : row) t << String::charToString ((juce_wchar) charOf (q)); x.setAttribute ("beat" + String::charToString ((juce_wchar) ('A' + k)), t); } for (int c = 0; c < kCans; ++c) x.setAttribute ("drum" + String (c + 1), kit[(size_t) c]); x.setAttribute ("vibe", kVibe[vibe].name); },
+        [this] (const XmlElement& x)   // kommt von Fremden: was nicht passt, wird ein leerer Beat oder ein leerer Name
+        {
+            release(); calf = 0; Bank fresh; for (int k = 0; k < kPatterns; ++k) { const auto t = x.getStringAttribute ("beat" + String::charToString ((juce_wchar) ('A' + k))); if (t.length() == kCans * kSteps) for (int i = 0; i < kCans * kSteps; ++i) { const auto q = t[i]; fresh[(size_t) k].c[i / kSteps][i % kSteps] = q < 128 ? cellOf ((char) q) : Cell(); } }
+            { const SpinLock::ScopedLockType l (lock); bank = fresh; } for (int c = 0; c < kCans; ++c) { const auto n = x.getStringAttribute ("drum" + String (c + 1)).toUpperCase().retainCharacters ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -+!?&.").substring (0, 8).trim(); kit[(size_t) c] = n.isEmpty() ? String ("CAN ") + String (c + 1) : n; }
+            for (int i = 0; i < kVibes; ++i) if (x.getStringAttribute ("vibe") == kVibe[i].name) vibe = i; sel.store (0); if (! running.load()) shownBeat.store (chainStart());
+        });
     readShelf(); loadPreset (0); mine = bank; forget();
 }
 
@@ -35,11 +46,11 @@ void CowaProcessor::grab (int can, std::initializer_list<int> which)
 void CowaProcessor::release() { for (auto& h : held) h.param->endChangeGesture(); held.clear(); }
 void CowaProcessor::turnBy (int k, float move)
 {
-    const float w = sour(); for (auto& h : held) if (h.k == k) { const float x = jlimit (0.0f, 1.0f, mix (h.a, h.b, w) + move), y = k == Loud ? x : heldSour ? (x - (1 - w) * h.a) / jmax (.01f, w) : (x - w * h.b) / jmax (.01f, 1 - w); h.param->setValueNotifyingHost (jlimit (0.0f, 1.0f, y)); } dirty = true;
+    const float w = sour(); for (auto& h : held) if (h.k == k) { const float x = jlimit (0.0f, 1.0f, mix (h.a, h.b, w) + move), y = k >= Loud ? x : heldSour ? (x - (1 - w) * h.a) / jmax (.01f, w) : (x - w * h.b) / jmax (.01f, 1 - w); h.param->setValueNotifyingHost (jlimit (0.0f, 1.0f, y)); } dirty = true;
 }
 void CowaProcessor::resetSound (int can, int k)
 {
-    release(); const bool sr = sour() >= .5f; for (int c = 0; c < kCans; ++c) if (can < 0 || can == c) { const int n = drumIndex (kit[(size_t) c]); float v = k == Milk ? .5f : .75f; if (k == Milk) {} else if (n >= kDrums && ! sr) v = k == Loud ? shelf[(size_t) (n - kDrums)].loud : shelf[(size_t) (n - kDrums)].v[k]; else if (k != Loud) v = kDrum[sr ? sourOf (n, c) : jmax (0, n)].v[k]; setParam (soundId (sr, c, k), v); } dirty = true;
+    release(); const bool sr = sour() >= .5f; for (int c = 0; c < kCans; ++c) if (can < 0 || can == c) { const int n = drumIndex (kit[(size_t) c]); float v = k == Pan ? panOf (c) : k == Milk ? .5f : .75f; if (k == Milk || k == Pan) {} else if (n >= kDrums && ! sr) v = k == Loud ? shelf[(size_t) (n - kDrums)].loud : shelf[(size_t) (n - kDrums)].v[k]; else if (k != Loud) v = kDrum[sr ? sourOf (n, c) : jmax (0, n)].v[k]; setParam (soundId (sr, c, k), v); } dirty = true;
 }
 void CowaProcessor::setFill (int can, int f) { for (int c = 0; c < kCans; ++c) if (can < 0 || can == c) setParam ("d" + String (c + 1) + "fill", (float) f); dirty = true; }
 
@@ -81,7 +92,8 @@ bool CowaProcessor::deleteDrum (int can) { readShelf(); const int i = drumIndex 
 
 //==============================================================================
 // UNDO
-CowaProcessor::Snap CowaProcessor::photo() const { Snap s; for (auto* q : getParameters()) s.knobs.push_back (q == apvts.getParameter ("spill") ? 0.0f : q->getValue()); { const SpinLock::ScopedLockType l (lock); s.bank = bank; } s.kit = kit; s.name = presetName; s.preset = presetIndex; s.circuit = hood.mode.load(); s.noise = hood.noise.load(); s.vibe = vibe; s.wild = wild; return s; }
+CowaProcessor::Snap CowaProcessor::photo() const { Snap s; for (auto* q : getParameters()) s.knobs.push_back (q == apvts.getParameter ("spill") ? 0.0f : q->getValue()); { const SpinLock::ScopedLockType l (lock); s.bank = bank; } s.kit = kit; s.name = presetName; s.preset = presetIndex; s.circuit = hood.mode.load(); s.noise = hood.noise.load(); s.vibe = vibe; s.wild = wild; s.dirty = dirty; s.mine = user.take(); return s; }
+void CowaProcessor::watched() { auto s = before; before = photo(); if (s.knobs.empty() || s == before) return; past.push_back (std::move (s)); if (past.size() > 60) past.erase (past.begin()); future.clear(); lastNudge = nullptr; updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 void CowaProcessor::mark (bool byMouse)
 {
     lastNudge = nullptr; if (marking || ! MessageManager::existsAndIsCurrentThread()) return; auto s = photo(); held_ = byMouse; if (! past.empty() && past.back() == s) { if (! byMouse) future.clear(); return; } past.push_back (std::move (s)); if (past.size() > 60) past.erase (past.begin()); if (! byMouse) future.clear();
@@ -98,7 +110,7 @@ bool CowaProcessor::undo (bool redo)
 {
     auto &from = redo ? future : past, &to = redo ? past : future; const auto now = photo(); while (! from.empty() && from.back() == now) from.pop_back(); if (from.empty()) return false; const Snap s = from.back(); from.pop_back(); to.push_back (now); marking = true; lastNudge = nullptr; hood.mode = hoodWas = s.circuit; hood.noise = noiseWas = s.noise; release(); calf = 0;
     const auto& all = getParameters(); for (int i = 0; i < all.size(); ++i) if (all[i] != apvts.getParameter ("spill") && ! approximatelyEqual (all[i]->getValue(), s.knobs[(size_t) i])) { all[i]->beginChangeGesture(); all[i]->setValueNotifyingHost (s.knobs[(size_t) i]); all[i]->endChangeGesture(); }
-    { const SpinLock::ScopedLockType l (lock); bank = s.bank; } kit = s.kit; presetName = s.name; presetIndex = s.preset; vibe = s.vibe; wild = s.wild; if (! running.load()) shownBeat.store (chainStart()); marking = false; touched(); return true;
+    { const SpinLock::ScopedLockType l (lock); bank = s.bank; } kit = s.kit; presetName = s.name; presetIndex = s.preset; vibe = s.vibe; wild = s.wild; if (! running.load()) shownBeat.store (chainStart()); user.give (s.mine); marking = false; touched(); dirty = s.dirty; before = {}; return true;
 }
 
 int CowaProcessor::note (int can) const { const int k = roundToInt (p.key->load()); return rootOf (k) + roundToInt (semitones (liveSound (can, Milk), liveSound (can, Tune), scale())); }
@@ -142,7 +154,7 @@ void CowaProcessor::schedule (double ppq, double perSample, int n)
 void CowaProcessor::fire (const Note& n)
 {
     const float w = now (TSour); auto v = [&] (int k) { return jlimit (0.0f, 1.0f, side (n.can, k, w) + current[(size_t) (k == Milk ? (int) TMilk : k)]); }; const float milk = v (Milk) * (1 - tip), tune = v (Tune), st = now (TStoned); const int key = roundToInt (p.key->load());
-    Hit h; h.can = n.can; h.fill = fill (n.can); h.vel = n.vel; h.hard = v (Hard); h.bend = v (Bend); h.decay = v (Decay); h.froth = v (Froth); h.pan = (float) (n.can - 2) * .22f + n.pan; h.length = 1 + st; h.stretch = n.stretch; h.snap = now (TPunch); { const float g = sound[(size_t) n.can].d[Loud]->load(); if (g < .01f) return; h.gain = g / .75f * (g / .75f); } h.shade = tune - .5f + (milk - .5f) * .33f; h.seed = ++seeds;
+    Hit h; h.can = n.can; h.fill = fill (n.can); h.vel = n.vel; h.hard = v (Hard); h.bend = v (Bend); h.decay = v (Decay); h.froth = v (Froth); h.pan = (jlimit (0.0f, 1.0f, sound[(size_t) n.can].d[Pan]->load() + current[TPan]) - .5f) * 2 + n.pan; h.length = 1 + st; h.stretch = n.stretch; h.snap = now (TPunch); { const float g = sound[(size_t) n.can].d[Loud]->load(); if (g < .01f) return; h.gain = g / .75f * (g / .75f); } h.shade = tune - .5f + (milk - .5f) * .33f; h.seed = ++seeds;
     const float semi = semitones (milk, tune, tip > .02f ? kFree : scale()) + n.up - st * 5 + (chance() - .5f) * now (TDrunk) * 3; h.hz = 440 * std::pow (2.0, (rootOf (key) + semi - 69) / 12); engine.strike (h);
     if (! n.drip && ! n.ghost) { engineMod.hit(); envelope = jmax (envelope, n.vel); }
     int a, b, c, d; fifo.prepareToWrite (1, a, b, c, d); if (b > 0) shows[(size_t) a] = n; fifo.finishedWrite (b);
@@ -236,7 +248,7 @@ void CowaProcessor::randomise (int parts, int only)
     if (parts == All && only < 0)
     {
         setParam ("drunk", maybe (0, .5f, .1f, .5f)); setParam ("stoned", maybe (0, .4f, .1f, .6f)); setParam ("punch", in (.2f, .5f));
-        static const char* const a[] = { "SOUR", "HOLY", "WOBBLY", "STOLEN", "MIDNIGHT", "CURDLED", "LUKEWARM", "LUCKY", "RUSTY", "FOAMY", "SLEEPY", "ILLEGAL" }; static const char* const b[] = { "BUCKET", "CHURN", "YOGHURT", "PUDDLE", "MILKMAN", "MOUSTACHE", "TEASPOON", "FRIDGE", "BATHTUB", "CEREAL", "UDDER", "KETTLE" }; presetName = String (a[random.nextInt (12)]) + " " + b[random.nextInt (12)];
+        static const char* const a[] = { "SOUR", "HOLY", "WOBBLY", "STOLEN", "MIDNIGHT", "CURDLED", "LUKEWARM", "LUCKY", "RUSTY", "FOAMY", "SLEEPY", "ILLEGAL" }; static const char* const b[] = { "BUCKET", "CHURN", "YOGHURT", "PUDDLE", "MILKMAN", "MOUSTACHE", "TEASPOON", "FRIDGE", "BATHTUB", "CEREAL", "UDDER", "KETTLE" }; user.leave(); presetName = String (a[random.nextInt (12)]) + " " + b[random.nextInt (12)];
     }
     marking = false; touched(); taste();
 }
@@ -255,6 +267,11 @@ void CowaProcessor::applyPreset (int i)
 }
 
 //==============================================================================
+// Vor 1.5.0 gab es das Ziel PAN nicht, RATE und DEPTH der Modulatoren lagen eine Stelle weiter vorn
+void CowaProcessor::convert (ValueTree& s)
+{
+    if (s.getChildWithProperty ("id", "pan1").isValid()) return; for (int m = 1; m < 9; ++m) if (auto q = s.getChildWithProperty ("id", "mod" + String (m) + "Target"); q.isValid()) if (const int t = roundToInt ((float) q["value"]); t >= TPan) q.setProperty ("value", (float) (t + 1), nullptr);
+}
 void CowaProcessor::saveExtra (ValueTree& s) const
 {
     const SpinLock::ScopedLockType l (lock); for (int k = 0; k < kPatterns; ++k) { String t; for (auto& row : bank[(size_t) k].c) for (auto& x : row) t << String::charToString ((juce_wchar) charOf (x)); s.setProperty ("beat" + String::charToString ((juce_wchar) ('A' + k)), t, nullptr); }

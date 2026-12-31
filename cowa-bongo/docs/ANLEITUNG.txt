@@ -1,8 +1,8 @@
-COPYCOW COWA-BONGO 1.4.0
+COPYCOW COWA-BONGO 1.5.0
 Bang the herd
 
 INSTALLIEREN
-"CC COWA-BONGO 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC COWA-BONGO 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, COWA-BONGO steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -19,8 +19,8 @@ COW              schickt die Kuh weg, dann zeigen fuenf Saeulen Ton, Schlag und 
 
 EINE PLATTE JE DRUM
 VOLUME           Lautstaerke dieser Drum
-MUTE             stumm, der Taster leuchtet. VOLUME und MUTE bleiben bei jedem Preset und jedem RANDOM stehen
-PITCH            Tonhoehe, dasselbe wie die Milch
+MUTE             stumm, der Taster leuchtet. VOLUME, MUTE und PAN bleiben bei jedem Preset und jedem RANDOM stehen
+PAN              links oder rechts. Bleibt auch stehen, Doppelklick stellt die Drum zurueck an ihren Platz
 HARD             weiche Hand oder harter Stock
 BEND             links faellt der Ton, rechts steigt er, Mitte aus
 DECAY            wie lange sie klingt
@@ -42,6 +42,14 @@ MELODY     nur neue Noten fuer die fuenf Kannen
 ALL        alles neu
 Mit SHIFT nur die zuletzt angefasste Drum. Steht der Song, spielt RANDOM den Beat einmal vor.
 
+PRESETS
+Klick auf den Namen oben links zeigt alle, nach Stimmung sortiert. USER sind die eigenen.
+SAVE       fragt nach Name und MADE BY. Gibt es den Namen schon, wird er ersetzt
+FOLDER     oeffnet den Ordner mit den eigenen Presets. Die .moo-Datei von dort an Freunde schicken
+DELETE     geht nur bei eigenen und fragt vorher
+Eine .moo-Datei von jemand anderem einfach aufs Plugin ziehen. Sie spielt sofort und liegt unter USER.
+VOLUME, MUTE, PAN und LEVEL stehen nicht in der Datei, die gehoeren zu deinem Song.
+
 ZURUECK
 Die zwei Pfeile oben rechts im Display: UNDO und REDO, auch fuer RANDOM, CLEAR, Presets, MILK-SHAKE und die Platine.
 
@@ -52,9 +60,9 @@ Hochziehen       Roll mit 2 bis 4 Schlaegen
 A B C D          vier Beats, Wechsel mit dem naechsten Takt. Darueberziehen spielt sie nacheinander
 SWING            hoch und runter ziehen
 G PENTA          Grundton und Tonleiter, FREE laesst jeden Ton durch
-CLEAR            leerer Beat
 DRAG WAV         in eine Spur ziehen: nahtloser Loop. Liegt auch im Musikordner unter COPYCOW
 DRAG MIDI        in eine Spur ziehen: der Beat als Noten C1 bis E1. Hier danach CLEAR, sonst spielt er doppelt
+CLEAR            leerer Beat
 
 FUN, PUSH ME, OUTPUT
 DRIPS      jeder Schlag tropft nach, immer schneller
@@ -84,7 +92,7 @@ Jeder Schlag holt sich seinen eigenen Wert. HIT und DICE reagieren auf jeden Sch
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner. Was gewaehlt ist, leuchtet rot.
-Bei PITCH und der Milch ist ein Druck der naechste Ton der Leiter.
+Bei der Milch ist ein Druck der naechste Ton der Leiter.
 
 UNTER DER PLAKETTE
 Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.

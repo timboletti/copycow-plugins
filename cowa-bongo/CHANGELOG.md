@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0 (2026-12-31)
+### New
+- PAN for every drum, on its plate. Presets and RANDOM leave it alone, double-click puts a drum back to where its can stands. MILK-SHAKE can move it, too
+- Save your own presets: SAVE gives them a name, FOLDER opens the place where they live, DELETE asks before it throws one away
+- Share them with friends: send the .moo file from the folder. Got one? Drop it anywhere on the plugin and it plays right away
+### Changed
+- PAN takes the place of PITCH. The pitch is still the milk: drag it, or click a can and use the arrow keys
+- All presets at a glance, sorted by vibe, with your own ones next door under USER
+- CLEAR moved to the bottom, away from the key, so you do not hit it by accident
+- The VIBE knob is labelled VIBE, the display shows which one is on
+
 ## 1.4.0 (2026-12-31)
 ### New
 - COWA-BONGO is all about percussion now, made to play on top of your own beat. Five new drums: DARBUKA, UDU, BLOCK, CLAVE and SHEKERE

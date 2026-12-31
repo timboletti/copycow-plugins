@@ -17,7 +17,8 @@ struct Beat
 using Bank = std::array<Beat, kPatterns>;
 
 // Klangregler je Kanne. Level ist die Milchhoehe
-enum Sound { Tune, Hard, Bend, Decay, Froth, Milk, kSounds, Loud = kSounds, kAll };   // Loud (LEVEL) gibt es nur einmal, ohne saure Seite
+enum Sound { Tune, Hard, Bend, Decay, Froth, Milk, kSounds, Loud = kSounds, Pan, kAll };   // Loud (LEVEL) und Pan gibt es nur einmal, ohne saure Seite
+constexpr float panOf (int can) { return .5f + (float) (can - 2) * .11f; }   // ab Werk stehen die Kannen wie im Bild, von links nach rechts
 inline const char* const kSoundIds[kSounds] = { "tune", "hard", "bend", "dec", "froth", "milk" };
 inline const char* const kFillNames[kFills] = { "MILK", "CREAM", "BUTTER", "CHEESE", "ICE" };
 

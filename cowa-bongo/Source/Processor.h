@@ -4,9 +4,9 @@
 
 namespace cowa
 {
-enum Target { TTune, THard, TBend, TDecay, TFroth, TDrips, TDrunk, TStoned, TSpaced, TPunch, TRoom, TLevel, TSour, TMilk, TSwing, kTargets };
-inline const char* const kTargetNames[kTargets] = { "TUNE", "HARD", "BEND", "DECAY", "FROTH", "DRIPS", "DRUNK", "STONED", "SPACED OUT", "PUNCH", "ROOM", "LEVEL", "SOUR", "MILK", "SWING" };
-inline const char* const kGlobalIds[kTargets] = { "", "", "", "", "", "drips", "drunk", "stoned", "spaced", "punch", "room", "vol", "sour", "", "swing" };   // die ersten fuenf und MILK gibt es je Kanne
+enum Target { TTune, THard, TBend, TDecay, TFroth, TDrips, TDrunk, TStoned, TSpaced, TPunch, TRoom, TLevel, TSour, TMilk, TSwing, TPan, kTargets };
+inline const char* const kTargetNames[kTargets] = { "TUNE", "HARD", "BEND", "DECAY", "FROTH", "DRIPS", "DRUNK", "STONED", "SPACED OUT", "PUNCH", "ROOM", "LEVEL", "SOUR", "MILK", "SWING", "PAN" };
+inline const char* const kGlobalIds[kTargets] = { "", "", "", "", "", "drips", "drunk", "stoned", "spaced", "punch", "room", "vol", "sour", "", "swing", "" };   // die ersten fuenf, MILK und PAN gibt es je Kanne
 struct Note { int can = 0; float vel = 1; float up = 0, stretch = 1, pan = 0; bool ghost = false, drip = false, fromBeat = false; };   // ein Schlag, bevor die Regler dazukommen
 }
 
@@ -15,7 +15,7 @@ class CowaProcessor : public CowProcessor
 public:
     CowaProcessor();
     static const juce::StringArray& own() { static const juce::StringArray a (cowa::kTargetNames, cowa::kTargets); return a; }
-    static juce::String soundId (bool sour, int can, int k) { return k == cowa::Loud ? "lvl" + juce::String (can + 1) : (sour ? "s" : "d") + juce::String (can + 1) + cowa::kSoundIds[k]; }
+    static juce::String soundId (bool sour, int can, int k) { return k == cowa::Pan ? "pan" + juce::String (can + 1) : k == cowa::Loud ? "lvl" + juce::String (can + 1) : (sour ? "s" : "d") + juce::String (can + 1) + cowa::kSoundIds[k]; }
     void prepareToPlay (double, int) override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
@@ -23,8 +23,9 @@ public:
     juce::String bankName (int) const override; juce::String presetTitle (int) const override;
     void applyPreset (int) override;
     enum Part { Seq = 1, Sounds = 2, Melody = 4, All = 7 }; void randomise() override { randomise (All, -1); } void randomise (int parts, int only); int vibe = 0; float wild = .3f;   // only: nur diese Kanne. VIBE und WILD stehen im Projekt, sind aber keine Parameter
-    bool calmTarget (int t) const override { return t == cowa::TSpaced || t == cowa::TRoom || t == cowa::TDrunk || t == cowa::TStoned; }
+    bool calmTarget (int t) const override { return t == cowa::TSpaced || t == cowa::TRoom || t == cowa::TDrunk || t == cowa::TStoned || t == cowa::TPan; }
     bool skipTarget (int t) const override { return t == cowa::TLevel || t == cowa::TSwing; }
+    void convert (juce::ValueTree&) override;
     void saveExtra (juce::ValueTree&) const override;
     void loadExtra (const juce::ValueTree&) override;
     juce::AudioProcessorEditor* createEditor() override;
@@ -33,7 +34,7 @@ public:
     float side (int can, int k, float w) const { const auto& a = sound[(size_t) can]; return cowa::mix (a.d[(size_t) k]->load(), a.s[(size_t) k]->load(), w); }
     float sour() const { return knobs[cowa::TSour]->load(); }
     float live (int target) const { return juce::jlimit (0.0f, 1.0f, knobs[(size_t) target]->load() + liveOffset (target)); }
-    float liveSound (int can, int k) const { return juce::jlimit (0.0f, 1.0f, side (can, k, live (cowa::TSour)) + (k == cowa::Loud ? 0.0f : liveOffset (k == cowa::Milk ? (int) cowa::TMilk : k))); }
+    float liveSound (int can, int k) const { return juce::jlimit (0.0f, 1.0f, side (can, k, live (cowa::TSour)) + (k == cowa::Loud ? 0.0f : liveOffset (k == cowa::Milk ? (int) cowa::TMilk : k == cowa::Pan ? (int) cowa::TPan : k))); }
     void grab (int can, std::initializer_list<int> which); void turnBy (int k, float move); void release();   // eine Bewegung mit der Maus. can -1: alle fuenf um denselben Weg, die Unterschiede bleiben
     void resetSound (int can, int k);                     // zurueck auf den Wert der geladenen Drum, can -1: alle
     int selected() const { return sel.load(); } void select (int can) { sel.store (can); }   // zuletzt angefasst: fuer SAVE und die Tasten
@@ -48,7 +49,8 @@ public:
     void loadDrum (int can, int n, int offset); void nextDrum (int can, int dir); void pickDrum (int can, int pos); juce::String saveDrum (int can); bool renameDrum (int can, juce::String); bool deleteDrum (int can);
 
     // --- UNDO: ganze Schnappschuesse aus Reglern, Beats und Drums ---
-    void mark (bool byMouse) override; void settle() override; void nudge (const void* who) override; void hoodMoved(); bool undo (bool redo = false); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); } void forget() { past.clear(); future.clear(); }
+    void mark (bool byMouse) override; void settle() override; void nudge (const void* who) override; void hoodMoved(); void watch() { before = photo(); } void watched();   // eigene Presets laden und loeschen: watch merkt sich den Stand davor, watched macht daraus einen Schritt fuer UNDO
+    bool undo (bool redo = false); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); } void forget() { past.clear(); future.clear(); }
     bool muted (int can) const { return sound[(size_t) can].mute->load() > .5f; }
 
     // --- Beat ---
@@ -84,7 +86,7 @@ private:
     struct Can { std::array<std::atomic<float>*, cowa::kAll> d {}, s {}; std::atomic<float>*fill = nullptr, *mute = nullptr; }; std::array<Can, cowa::kCans> sound {};
     std::array<std::atomic<float>*, cowa::kTargets> knobs {}; struct { std::atomic<float>*scale, *key, *beat, *chain, *spill; } p {};
     std::array<juce::String, cowa::kCans> kit; std::vector<Own> shelf; std::atomic<int> sel { 0 };
-    struct Snap { std::vector<float> knobs; cowa::Bank bank; std::array<juce::String, cowa::kCans> kit; juce::String name; int preset = 0, circuit = 0, vibe = 0; float noise = 0, wild = 0; bool operator== (const Snap& o) const { return knobs == o.knobs && bank == o.bank && kit == o.kit && circuit == o.circuit && vibe == o.vibe && juce::approximatelyEqual (wild, o.wild) && juce::approximatelyEqual (noise, o.noise); } }; std::vector<Snap> past, future; bool marking = false, held_ = false; Snap photo() const; const void* lastNudge = nullptr; juce::uint32 nudgeAt = 0; int hoodWas = 0; float noiseWas = 0;   // Platine vor der letzten Aenderung
+    struct Snap { std::vector<float> knobs; cowa::Bank bank; std::array<juce::String, cowa::kCans> kit; juce::String name; int preset = 0, circuit = 0, vibe = 0; float noise = 0, wild = 0; bool dirty = false; juce::var mine; bool operator== (const Snap& o) const { return knobs == o.knobs && bank == o.bank && kit == o.kit && circuit == o.circuit && vibe == o.vibe && mine == o.mine && juce::approximatelyEqual (wild, o.wild) && juce::approximatelyEqual (noise, o.noise); } }; std::vector<Snap> past, future; Snap before; bool marking = false, held_ = false; Snap photo() const; const void* lastNudge = nullptr; juce::uint32 nudgeAt = 0; int hoodWas = 0; float noiseWas = 0;   // Platine vor der letzten Aenderung
     struct Held { juce::RangedAudioParameter* param; int can, k; float a, b; }; std::vector<Held> held; bool heldSour = false;
     mutable juce::SpinLock lock; cowa::Bank bank, mine; cowa::Beat mum; int mumAt = 0;
     std::array<Tap, 512> taps {}; juce::AbstractFifo tapFifo { 512 }; std::atomic<bool> hush { false };

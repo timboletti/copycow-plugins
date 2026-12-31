@@ -9,7 +9,10 @@ Drum-Synth mit Sequencer (VST3 und AU, macOS): eine Kuh trommelt auf fuenf Milch
 - `Source/Processor.cpp`: `strike` macht aus einem Schlag alle Wiederholungen (DRIPS, SPACED OUT), `fire` liest die Regler erst im Moment des Schlags. So trifft MILK-SHAKE jeden Schlag einzeln
 - SOUR: je Kanne zwei Saetze Parameter (`d1tune`, `s1tune` ...), nur LEVEL (`lvl1`) gibt es einmal. `grab`, `turnBy`, `release` sind eine Bewegung mit der Maus und schreiben immer in den naeheren Satz. Mit SHIFT gehen alle fuenf denselben Weg, auch ueber den Anschlag hinaus und zurueck
 - RANDOM: `randomise (parts, only)`, Teile `Seq`, `Sounds`, `Melody`. SOUND haelt die Noten, indem Milch und TUNE sich ausgleichen (`rollSound`). VIBE und WILD stehen im Projekt, sind aber keine Parameter
-- MUTE und die Lautstaerken (`mute1`, `lvl1` ...) fassen weder Presets noch RANDOM an, nur eine eigene Drum bringt ihre Lautstaerke mit
+- MUTE, die Lautstaerken und PAN (`mute1`, `lvl1`, `pan1` ...) fassen weder Presets noch RANDOM an, nur eine eigene Drum bringt ihre Lautstaerke mit
+- PAN: `panOf` ist der Platz ab Werk. Die Parameter stehen ganz am Ende. Das Ziel `TPan` hat RATE und DEPTH um eine Stelle verschoben, `convert` gleicht das bei Projekten vor 1.5.0 aus
+- Eigene Presets: `Source/userpresets.h` ist der gemeinsame Baustein, hier nicht aendern. Was nicht in die Datei kommt, steht im Konstruktor (`fixed`). Fuer UNDO merkt sich `watch` den Stand davor, `watched` macht den Schritt daraus
+- Preset-Liste: alle Baenke auf einen Blick, je Bank ein Block mit hoechstens 7 (`Screen::cell`)
 - Steht der Song, spielt `taste` den neuen Beat einmal vor. `hush` raeumt den vorigen weg
 - UNDO: `mark` macht vor jeder Aenderung einen Schnappschuss von Reglern, Beats und Drums, `settle` wirft ihn nach einem Klick ohne Wirkung wieder weg. Neue Bedienteile muessen `mark` selbst rufen, fuer Mausrad und Pfeiltasten `nudge` (schnelle Schritte zaehlen als einer). Die Platine meldet sich ueber `hoodMoved`
 - Platine: `circuit` und `lowCut` im Prozessor, einmal fuer den Hauptausgang und je einmal fuer die Einzelausgaenge, jeder mit eigenem Rauschen. Geleiert wird je Kanne ueber die Tonhoehe (`engine.lean`), nicht ueber eine Verzoegerung. Tiefschnitt bei 25 Hz, weil CREAM und Toms weit hinuntergehen

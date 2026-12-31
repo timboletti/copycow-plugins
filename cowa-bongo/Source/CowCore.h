@@ -4,6 +4,7 @@
 #include <atomic>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "milkshake.h"
+#include "userpresets.h"
 
 class CowProcessor : public juce::AudioProcessor
 {
@@ -114,14 +115,16 @@ public:
     void loadPreset (int i)
     {
         mark (false); const int n = numPresets(); presetIndex = (i % n + n) % n; applyPreset (presetIndex); clearMods(); for (int s = 1; s < 9; ++s) setParam ("mod" + juce::String (s) + "On", 1);
-        presetName = presetTitle (presetIndex); dirty = false;
+        presetName = presetTitle (presetIndex); dirty = false; user.leave();
     }
+
+    void stepPreset (int d) { user.step (d, presetIndex, numPresets(), [this] (int i) { loadPreset (i); }); }   // < und >, laeuft auch durch die eigenen
 
     //==============================================================================
     void getStateInformation (juce::MemoryBlock& data) override
     {
         auto s = apvts.copyState(); s.setProperty ("preset", presetIndex, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr);
-        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); if (cows >= 0) s.setProperty ("cows", cows == 1, nullptr); s.setProperty ("size", sizePercent, nullptr); saveExtra (s);
+        s.setProperty ("look", look, nullptr); s.setProperty ("modOpen", modOpen, nullptr); if (cows >= 0) s.setProperty ("cows", cows == 1, nullptr); s.setProperty ("size", sizePercent, nullptr); user.save (s); saveExtra (s);
         if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
     }
     void setStateInformation (const void* data, int size) override
@@ -129,7 +132,7 @@ public:
         auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
         auto s = juce::ValueTree::fromXml (*xml); convert (s); apvts.replaceState (s);
         presetName = s.getProperty ("presetName", "COW").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern koennen sich aendern
-        dirty = s.getProperty ("dirty", false);
+        dirty = s.getProperty ("dirty", false); user.load (s);
         look = juce::jlimit (0, 3, (int) s.getProperty ("look", 1)); modOpen = s.getProperty ("modOpen", false); cows = s.hasProperty ("cows") ? ((bool) s["cows"] ? 1 : 0) : -1; sizePercent = juce::jlimit (50, 150, (int) s.getProperty ("size", 90)); loadExtra (s);
     }
     bool hasEditor() const override { return true; }
@@ -145,7 +148,7 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     const juce::StringArray targets; const int numOwn, pitchTarget;
-    milkshake::Engine engineMod;
+    milkshake::Engine engineMod; copycow::UserPresets user;
     int presetIndex = 0, look = 0, sizePercent = 90, cows = -1; juce::String presetName; bool dirty = false, modOpen = false;
     juce::Random random;
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }

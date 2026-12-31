@@ -238,7 +238,7 @@ Test: speichern, teilen, in einem zweiten Exemplar laden, Regler gleich. Dazu ei
 electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork und nose-ring haben schon ein eigenes SAVE: vorhandene Presets behalten, FOLDER,
 `.moo` und das Hineinziehen ergaenzen. nose-ring ist ohne JUCE gebaut und kann nur das Dateiformat uebernehmen, nicht den Baustein.
 
-Offen: nose-ring, moochla, rump-shot, hay-hat, cowa-bongo, buck-it, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
+Offen: nose-ring, moochla, rump-shot, hay-hat, buck-it, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
 
 ## Pitchbend, Modwheel und Sustain-Pedal
 

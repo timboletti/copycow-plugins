@@ -360,7 +360,11 @@ CowEditor::CowEditor (CowProcessor& p, int height, String n, String m, Pictures 
 }
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
 void CowEditor::attachLamp (copycow::UpdateLamp& u, const String& folder) { u.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), folder, title, JucePlugin_VersionString); }
-void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, roundToInt (screen->w), screen->h); }
+void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, roundToInt (screen->w), screen->h);
+    userUi = std::make_unique<copycow::UserPresetsUi> (proc.user, pixelFace()); auto& u = *userUi; device->addAndMakeVisible (u); u.setBounds (screen->getBounds()); u.list = { 12, 44, screen->w - 24, (float) screen->h - 52 }; dropTo = &u; u.barRight = screen->w - 84;
+    u.isDirty = [this] { return proc.dirty; }; u.openUser = [this] { screen->browser = true; screen->bank = -1; screen->browsing(); }; u.changed = [this] { presetChanged(); redraw(); };
+    screen->browsing = [this] { userUi->show (screen->browser, screen->bank < 0); };
+}
 void CowEditor::place (Component& c, Rectangle<int> r) { device->addAndMakeVisible (c); c.setBounds (r); }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
 Press* CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f, const String& tip, std::function<void()> up) { auto* b = device->presses.add (new Press (n, std::move (f), std::move (up))); b->setTooltip (tip); b->setBounds (r); device->addAndMakeVisible (b); return b; }
