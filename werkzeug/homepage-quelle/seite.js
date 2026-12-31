@@ -55,6 +55,8 @@
     var h = document.querySelector('[data-manual]:not([hidden]) .geschichte'); o.preventDefault(); h.open = true; h.scrollIntoView({ block: h.offsetHeight > innerHeight - 100 ? 'start' : 'center' });
   }); });
   if (stand) waehle(stand.dataset.geraet);
+  /* Startseite: der rote Knopf führt zu irgendeinem Gerät mit Demo */
+  var probe = document.getElementById('probe'); if (probe) { var alle = Object.keys(C.geraete).filter(function (id) { return !C.geraete[id].ohne; }); var neuesZiel = function () { probe.href = alle[Math.floor(Math.random() * alle.length)] + '.html'; }; neuesZiel(); addEventListener('pageshow', neuesZiel); }
   /* Startseite am Handy: oben steht gleich ein spielbares Gerät, NEXT BOX holt das nächste. Karten mit Demo sagen es dazu */
   var spiel = document.getElementById('spiel'), klein = matchMedia('(max-width:720px)');
   if (spiel) {

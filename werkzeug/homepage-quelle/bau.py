@@ -29,6 +29,9 @@ def H(s,tag='h2',k=''):
         w+=f'<svg viewBox="{p["x0"]:.0f} {o} {p["w"]:.0f} {hh}" aria-hidden="true" style="aspect-ratio:{p["w"]:.0f}/{hh}"><path d="{p["d"]}"/></svg>'
     return f'<{tag} class="hv {k}"><span class="vo">{html.escape(s)}</span>{w}</{tag}>'
 e=html.escape
+# Welche Geraete eine Online-Demo haben, sagt geraet.js. Eine neue Demo braucht dort M['id'], eine Zeile in NEU und img/geraete/id-metall.webp
+DEMO=set(re.findall(r"M\['([a-z-]+)'\] = ",open('geraet.js').read()))
+for g in G: g['ohne']=int(g['id'] not in DEMO)
 # Echte Bilder: liegt img/echt/<id>.webp da, taucht es überall von selbst auf
 ECHT={g['id']:f'img/echt/{g["id"]}.webp' for g in G if os.path.exists(f'{Z}/img/echt/{g["id"]}.webp')}
 def masse(p):
@@ -86,7 +89,7 @@ def unterteil(hier=''):
 <li><b>Find them in your program</b><p>In Ableton: Settings, Plug-Ins, Rescan. In Logic Pro and GarageBand look under Audio Units, COPYCOW. The names start with CC, for example CC PITCH-FORK. OCHS and MILK-BAR need no installer, just drag the file onto a MIDI track. COW-BOY comes with a small setup file.</p></li></ol></div></section>
 <section class="fragen" id="questions"><div class="schirm"><h2 class="pixel">Questions from the barn</h2>
 <details open><summary>What do they cost?</summary><p>Nothing. All plugins are free downloads, no sign-up. Donations welcome. <a data-spende hidden rel="noopener" target="_blank">Buy the cow some hay on Ko-fi</a></p></details>
-<details><summary>Do the real plugins sound like the online demos?</summary><p>They sound better. Many plugin pages have an online demo that your browser plays live. It shows the idea with a handful of knobs. The real plugins have many more controls and their own sound engines.</p></details>
+<details><summary>Do the real plugins sound like the online demos?</summary><p>They sound better. The plugin pages have an online demo that your browser plays live. It shows the idea with a handful of knobs. The real plugins have many more controls and their own sound engines.</p></details>
 <details><summary>Is there a Windows version?</summary><p>They are coming one by one, as VST3 for 64-bit Windows 10 and 11. If a plugin has a Windows version, its page shows a second link under the download button. “Beta” means it has not been tested on many computers yet. OCHS, MILK-BAR and COW-BOY run inside Ableton Live with Max for Live.</p></details>
 <details><summary>What is MILK-SHAKE?</summary><p>A drawer with eight modulators that turn the knobs for you. In most of the real plugins you open it with the small MOD switch at the bottom right. Click MAP, then click a knob, and it moves. For every other knob in Ableton Live there is <a href="milk-bar.html">MILK-BAR</a>.</p></details>
 <details><summary>What are LOOKS 1, 2 and 3?</summary><p>Every device comes in metal, wood and cowhide. It does not change the sound. Press the small buttons at the bottom of the device and the whole page changes clothes too.</p></details>
@@ -103,7 +106,8 @@ def startseite():
 <div class="spiel"><div id="spiel" class="stand"></div>
 <div class="platte spielfuss"><p><b id="s-name"></b><span id="s-art"></span></p><button type="button" class="hand" id="s-neu">NEXT BOX</button><a id="s-mehr" href="#herd">Manual and download</a></div></div>
 <div class="platte intro"><p>COPYCOW is a record label with a cow problem. They stood around the studio, chewed on the cables and had opinions about every kick drum. So we gave them something to do.</p>
-<p>Now they stretch, chop, shake and digest your sound, and some of them even sing. No subscription, no account, no bull. They work for hay.</p></div>
+<p>Now they stretch, chop, shake and digest your sound, and some of them even sing. No subscription, no account, no bull. They work for hay.</p>
+<div class="probe"><p><b>Pick a box and play it right here in your browser.</b> The online demos are smaller than the real plugins, but they moo just as loud.</p><a class="laden" id="probe" href="hay-wire.html"><span class="taster" aria-hidden="true"></span><span class="lt"><b>Play one now</b><small>Surprise me, no download</small></span></a></div></div>
 '''+unterteil().split('</div>\n',1)[1].replace('<section class="einbau"',LISTE+'<section class="einbau"',1)+FUSS
 def verlauf(id,erst=True):
     # CHANGELOG.md (nur Einträge mit New, Changed, Fixed) und die Übersetzungen aus verlauf.py, höchstens bis zur Version im Drive
