@@ -6,6 +6,7 @@
 ### Changed
 - New look in deep purple, for metal, wood and fur. Every drum keeps its color, now on its knobs, too
 - Lighter, larger writing in MILK-SHAKE
+- ICE in the cans is a softer blue
 - Shared presets carry the name of the plugin in the file name, so your friends know where they belong
 
 ## 1.5.0 (2026-12-31)

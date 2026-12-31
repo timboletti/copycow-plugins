@@ -6,9 +6,9 @@ namespace
 {
 constexpr float pi = MathConstants<float>::pi;
 const Colour canColour[kCans] = { Colour (0xffff6ba6), Colour (0xffffb35c), Colour (0xffffe45c), Colour (0xff7dffe6), Colour (0xffa98bff) };
-const Colour milkColour[kFills] = { Colour (0xfff6ecd0), Colour (0xffffd9a0), Colour (0xffffe45c), Colour (0xffffb35c), Colour (0xff9fe9ff) };
+const Colour milkColour[kFills] = { Colour (0xfff6ecd0), Colour (0xffffd9a0), Colour (0xffffe45c), Colour (0xffffb35c), Colour (0xffa9c6d6) };
 const Colour bg (0xff08061a), box (0xff1d1645), grey (0xffa79ce0), edge (0xff6f62b0), amber (0xffffb35c);
-const Colour onPlate[kCans] = { Colour (0xffff8dbb), Colour (0xffffc07a), Colour (0xffffec85), Colour (0xffa0ffec), Colour (0xffd0beff) };   // dieselben Farben etwas heller, fuer die Schrift in den Fenstern und die Zeiger
+const Colour onPlate[kCans] = { Colour (0xffff8dbb), Colour (0xffffc07a), Colour (0xffffec85), Colour (0xffa0ffec), Colour (0xffe0d4ff) };   // dieselben Farben etwas heller, fuer die Schrift in den Fenstern und die Zeiger
 constexpr float floorY = 229; constexpr float CX (int i) { return 72 + 184 * (float) i; } constexpr float GX (int s) { return 106 + (float) s * 41 + (float) (s >> 2) * 7; } constexpr float GY (int i) { return 244 + (float) i * 25; }   // Kannen und Raster im Display
 constexpr float plateX (int i) { return 24 + 184 * (float) i; }   // die fuenf Platten auf dem Geraet
 float hash (int a, int b, int c) { uint32 h = ((uint32) (a + 11) * 374761393u) ^ ((uint32) (b + 7) * 668265263u) ^ ((uint32) (c + 3) * 2246822519u); h = (h ^ (h >> 15)) * 2246822519u; h = (h ^ (h >> 13)) * 3266489917u; return (float) (h ^ (h >> 16)) / 4294967296.0f; }
