@@ -122,8 +122,14 @@
    ]
   },
   "buck-it": {
-   "version": "1.5.0",
+   "version": "1.6.0",
    "changes": [
+    {
+     "version": "1.6.0",
+     "new": [
+      "VELO, next to KEYS in the display. On is how it always was: soft notes are quieter and cleaner. Off, every note hits at full strength"
+     ]
+    },
     {
      "version": "1.5.0",
      "new": [
