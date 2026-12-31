@@ -331,8 +331,22 @@
    ]
   },
   "tri-moo": {
-   "version": "2.4.1",
+   "version": "2.4.3",
    "changes": [
+    {
+     "version": "2.4.3",
+     "changed": [
+      "Three preset buttons that stay in place: SAVE, FOLDER, DELETE. SHARE is gone, because FOLDER shows you the same .moo file, ready to send",
+      "DELETE is dimmed until you pick one of your own presets",
+      "DELETE asks before it throws a preset away"
+     ]
+    },
+    {
+     "version": "2.4.2",
+     "new": [
+      "FOLDER next to SAVE opens the folder with your presets. Files you put in there show up under USER by themselves"
+     ]
+    },
     {
      "version": "2.4.1",
      "fixed": [
@@ -453,24 +467,6 @@
       "CHASE has its own knob for COW and for CALF",
       "The bottom row is split into small plates",
       "Presets that only differed in their steps are gone"
-     ]
-    },
-    {
-     "version": "1.4.1",
-     "changed": [
-      "AUX is called BLEND now. It fades to a second version of the sound, and when you hover over it, it tells you which one",
-      "DECAY moved up next to HARMO, TIMBRE and MORPH. All four are the same size now"
-     ]
-    },
-    {
-     "version": "1.4.0",
-     "new": [
-      "MASTER sets the overall volume, up to +6 dB, with a red light that warns you when it gets too loud. Presets and RANDOM leave it alone",
-      "Every knob, button and field explains itself when you hover over it. HARMO, TIMBRE and MORPH tell you what they do for the chosen sound"
-     ],
-     "changed": [
-      "The bottom row follows the sound now: how the cows play, then the tone, then RANDOM, and MASTER last. AUX sits before DECAY",
-      "The update light next to the badge is always there now: dark when you are up to date, glowing red when there is something new"
      ]
     }
    ]
