@@ -252,5 +252,5 @@ void Engine::process(const float* inL,const float* inR,float* oL,float* oR,int n
       if((i&63)==0&&ag_!=1.f) autoDb.store(20*log10f(ag_),memory_order_relaxed); } }
     oL[i]=on_*gain_*ag_*(dl*gd+wl*gw)+(1-on_)*dl*byp; oR[i]=on_*gain_*ag_*(drr*gd+wr*gw)+(1-on_)*drr*byp; pkL=max(pkL,fabsf(oL[i])); pkR=max(pkR,fabsf(oR[i]));
   }
-  if(pkL>peak[0].load(memory_order_relaxed)) peak[0].store(pkL,memory_order_relaxed); if(pkR>peak[1].load(memory_order_relaxed)) peak[1].store(pkR,memory_order_relaxed);
+  pkL*=outGain; pkR*=outGain; if(pkL>peak[0].load(memory_order_relaxed)) peak[0].store(pkL,memory_order_relaxed); if(pkR>peak[1].load(memory_order_relaxed)) peak[1].store(pkR,memory_order_relaxed);
 }

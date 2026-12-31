@@ -15,6 +15,7 @@ class Engine {
   static const int kScope=4096;
   void prepare(double sampleRate, bool synth);
   void reset();
+  float outGain=1;                       // what follows after the engine, for the meter only
   float detune=0;                        // semitones, from the board under the badge (ANALOG and BARN FIND)
   int latency() const { return latency_; }
   void noteOn(float midiNote, float velocity);

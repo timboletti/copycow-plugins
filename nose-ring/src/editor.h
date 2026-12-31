@@ -11,9 +11,9 @@ inline const char* const kLooks[3]={"METAL","WOOD","COWHIDE"};   // stored by nu
 // Platform independent editor: owns pixels, gets mouse events, talks to the plugin through Host.
 struct EditorHost { virtual ~EditorHost(){} virtual float get(int id)=0; virtual void begin(int id)=0; virtual void set(int id,float v)=0; virtual void end(int id)=0;
   virtual Engine& engine()=0; virtual bool synth()=0; virtual char* presetName()=0; virtual bool& modOpen()=0; virtual float& uiScale()=0; virtual int& housing()=0; virtual bool& bull(){ static bool b=true; return b; }
-  copycow::HoodState hood; History<EditorHost> history; float ref[kNumParams]={0};      // board under the badge, UNDO, and the preset as it was loaded (for the star)
-  Extra extra(){ Extra e; memcpy(e.name,presetName(),32); e.name[31]=0; memcpy(e.ref,ref,sizeof ref); e.hood=hood.mode; e.noise=hood.noise; return e; }
-  void setExtra(const Extra& e){ memcpy(presetName(),e.name,32); memcpy(ref,e.ref,sizeof ref); if(e.hood!=hood.mode||e.noise!=hood.noise){ hood.mode=e.hood; hood.noise=e.noise; extraChanged(); } }
+  copycow::HoodState hood; History<EditorHost> history; float ref[kNumParams]={0}; std::atomic<float> trim{0};      // trim: dB, came with the preset, heard in the synth only. Board under the badge, UNDO, and the preset as it was loaded (for the star)
+  Extra extra(){ Extra e; memcpy(e.name,presetName(),32); e.name[31]=0; memcpy(e.ref,ref,sizeof ref); e.hood=hood.mode; e.noise=hood.noise; e.trim=trim; return e; }
+  void setExtra(const Extra& e){ memcpy(presetName(),e.name,32); memcpy(ref,e.ref,sizeof ref); trim=e.trim; if(e.hood!=hood.mode||e.noise!=hood.noise){ hood.mode=e.hood; hood.noise=e.noise; extraChanged(); } }
   virtual void extraChanged(){} };      // something outside the parameters changed: the project is no longer saved
 #include <functional>
 struct Layer { int x,y,w,h; std::vector<uint32_t> px; bool dirty=true, hidden=false, moved=false; };   // points; pixels are 2x

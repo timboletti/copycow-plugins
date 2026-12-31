@@ -1,6 +1,13 @@
 # Changelog
 
-Aktuelle Version: **1.16.0**
+Aktuelle Version: **1.16.1**
+
+## 1.16.1 (2026-12-31)
+
+### Changed
+- NOSE-RING SYNTH is 6 dB quieter at the output, so chords have room and no longer clip. If a song needs the old volume, turn LEVEL up by 6 dB
+- 20 loud presets are another 0.5 to 1.5 dB quieter in the synth. With a chord no factory preset goes above -3 dB now
+- NOSE-RING as an effect sounds exactly as before
 
 ## 1.16.0 (2026-12-31)
 

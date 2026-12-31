@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <set>
+using std::string;
 static int bad=0;
 #define CK(x) do{ if(!(x)){ printf("FEHLER Zeile %d: %s\n",__LINE__,#x); bad++; } }while(0)
 struct H : EditorHost { float v[kNumParams]; Engine* e; char n[32]="Milkshake"; bool o=false; float sc=1; int cs=0, open=0, dirt=0; std::set<int> hit; float get(int i) override { return v[i]; } void begin(int) override { open++; } void end(int) override { open--; } void set(int i,float x) override { CK(open>0); hit.insert(i); v[i]=x; } void extraChanged() override { dirt++; } Engine& engine() override { return *e; } bool synth() override { return false; } char* presetName() override { return n; } bool& modOpen() override { return o; } float& uiScale() override { return sc; } int& housing() override { return cs; } };
@@ -31,6 +32,9 @@ int main(){ setenv("HOME","/tmp/nrneu",1); static Engine e; H h; h.e=&e; for(int
     CK(fabsf(amt(1,tPosition))>.1f); run(15); click(lx+84,ly+66); CK(fabsf(amt(0,tBright))<1e-4f&&fabsf(amt(1,tPosition))>.1f); undo(); CK(fabsf(amt(0,tBright))>.1f); click(lx+50,ly+66); click(40+500,130+172); CK(ed.mapping()&&fabsf(amt(0,tBright))<1e-4f); ed.endMap();
     // Drehknopf in der Schublade: ein Notenwert je Druck
     click(966+295,145+79); const float r=h.v[modId(1,mRate)]; ed.arrow(1,false); CK(modNote(h.v[modId(1,mRate)])==modNote(r)+1); click(900,787); CK(!h.o&&!ed.selected()); run(30); CK(h.open==0);
+    // 1.16.1: die eigene Absenkung kommt mit dem Preset, geht mit UNDO zurueck und bleibt beim Speichern erhalten
+    { const float w=h.trim; const string nw=h.n; int k=0; while(strcmp(h.n,"Drunk Harp")&&k++<200) click(40+35,130+16); CK(h.trim==-1.5f); run(15); click(40+35,130+16); run(15); CK(h.trim==0); undo(); CK(!strcmp(h.n,"Drunk Harp")&&h.trim==-1.5f); click(884,660); CK(h.trim==0); undo(); CK(h.trim==-1.5f);
+      CK(savePreset("Leise",h.v,h.trim)&&savePreset("Normal",h.v)); int f=0; for(auto& p:userPresets()) f+=(p.name=="Leise"&&p.trim==-1.5f)||(p.name=="Normal"&&p.trim==0); CK(f==2); deletePreset("Leise"); deletePreset("Normal"); h.trim=w; snprintf(h.n,32,"%s",nw.c_str()); }
     // ein geladenes Projekt faengt leer an
     h.history.ready=false; run(1); CK(!h.history.canUndo()&&!h.history.canRedo()); click(198,456); ed.arrow(1,false); }
   CK(h.open==0); puts(bad?"1.16 FEHLER":"1.16 ok"); return bad!=0; }

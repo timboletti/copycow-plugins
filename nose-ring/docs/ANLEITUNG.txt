@@ -1,4 +1,4 @@
-COPYCOW NOSE-RING 1.16.0
+COPYCOW NOSE-RING 1.16.1
 Ring my bull
 
 NOSE-RING ist ein Resonator: Er bringt Glocken, Saiten, Staebe, FM-Klaenge und Akkorde
@@ -7,7 +7,7 @@ spielst du ihn mit MIDI.
 
 
 INSTALLIEREN
-"CC NOSE-RING 1.16.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC NOSE-RING 1.16.1 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei, unter
 Audio Units, COPYCOW: CC NOSE-RING im Effekt-Slot, CC NOSE-RING SYNTH als Instrument.
 Auf einer Monospur in Logic "Mono->Stereo" waehlen, sonst bleibt es mono. Blockiert macOS den Installer: Systemeinstellungen,
@@ -130,7 +130,7 @@ MIX
   Links nur das Original, rechts nur der Resonator. Beim Synth ganz rechts lassen.
 LEVEL
   Lautstaerke, bis +12 dB. Ganz links ist es stumm.
-  Presets veraendern LEVEL nicht.
+  Presets veraendern LEVEL nicht. Der Synth ist am Ausgang 6 dB leiser, damit Akkorde Platz haben.
 ON
   Schaltet das Plugin aus und an.
 AUTO GAIN (nur Effekt, oben im Display neben SAVE, ein Klick schaltet um)

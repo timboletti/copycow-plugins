@@ -8,8 +8,8 @@
 #include <map>
 #include <string>
 #include "params.h"
-struct Extra { char name[32]={0}; float ref[kNumParams]={0}; int hood=0; float noise=0;      // what belongs to a step besides the parameters
-  bool operator==(const Extra& o) const { return !strcmp(name,o.name)&&hood==o.hood&&noise==o.noise&&!memcmp(ref,o.ref,sizeof ref); } };
+struct Extra { char name[32]={0}; float ref[kNumParams]={0}; int hood=0; float noise=0,trim=0;      // what belongs to a step besides the parameters
+  bool operator==(const Extra& o) const { return !strcmp(name,o.name)&&hood==o.hood&&noise==o.noise&&trim==o.trim&&!memcmp(ref,o.ref,sizeof ref); } };
 template<class Host> class History { public:
   bool ready=false;                                            // false after a project was loaded: starts empty
   void reset(Host& h){ past_.clear(); future_.clear(); pending_.clear(); held_=0; wait_=0; rest_=h.extra(); ready=true; }

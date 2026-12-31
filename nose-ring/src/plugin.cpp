@@ -86,10 +86,10 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
     if(old){ float t[kNumParams]; for(int i=0;i<kNumParams;i++) t[i]=v_[i]; if(hd[1]<=pMod+20) upgradeFourMods(t); convertOld(t); for(int i=0;i<kNumParams;i++) v_[i]=t[i]; }
     if(hd[1]<=pAgc) v_[pAgc]=0;   // projects from before 1.12 keep their mix
     if(hd[0]==0x3152534E){ float o=v_[pDrive]; v_[pDrive]=o>.5f?(o-.5f)*2:0; }   // 1.0 stored Drive as -24..+24 dB
-    char nm[32]={0}; int32 o[6]={0},k=0; if(s->read(nm,32,&g)==kResultOk&&g==32){ nm[31]=0; memcpy(name_,nm,32); while(k<6&&s->read(&o[k],4,&g)==kResultOk&&g==4) k++;
+    char nm[32]={0}; int32 o[7]={0},k=0; if(s->read(nm,32,&g)==kResultOk&&g==32){ nm[31]=0; memcpy(name_,nm,32); while(k<7&&s->read(&o[k],4,&g)==kResultOk&&g==4) k++;
       if(!viewUp&&k>0){ open_=o[0]==1; if(k>1&&o[1]>=40&&o[1]<=200) scale_=o[1]/100.f; case_=k>2&&o[2]>=0&&o[2]<3?o[2]:0; if(k>3) bull_=o[3]!=0; } }
-    hood.mode=k>5&&o[4]>=0&&o[4]<3?o[4]:0; hood.noise=k>5&&o[5]>0?fminf(1,o[5]/10000.f):0.f; history.ready=false; return kResultOk; }      // projects from before 1.16 stay CLEAN
-  tresult PLUGIN_API getState(IBStream* s) override { if(!s) return kInvalidArgument; int32 hd[2]={0x3252534E,kNumParams},g; if(s->write(hd,8,&g)!=kResultOk) return kResultFalse; for(auto& a:v_){ float f=a; s->write(&f,4,&g);} s->write(name_,32,&g); int32 o=open_; s->write(&o,4,&g); o=(int32)lroundf(scale_*100); s->write(&o,4,&g); o=case_; s->write(&o,4,&g); o=bull_; s->write(&o,4,&g); o=hood.mode; s->write(&o,4,&g); o=(int32)lroundf(hood.noise*10000); s->write(&o,4,&g); return kResultOk; }
+    hood.mode=k>5&&o[4]>=0&&o[4]<3?o[4]:0; hood.noise=k>5&&o[5]>0?fminf(1,o[5]/10000.f):0.f; trim=k>6&&o[6]<0&&o[6]>=-2400?o[6]/100.f:0.f; history.ready=false; return kResultOk; }      // projects from before 1.16 stay CLEAN
+  tresult PLUGIN_API getState(IBStream* s) override { if(!s) return kInvalidArgument; int32 hd[2]={0x3252534E,kNumParams},g; if(s->write(hd,8,&g)!=kResultOk) return kResultFalse; for(auto& a:v_){ float f=a; s->write(&f,4,&g);} s->write(name_,32,&g); int32 o=open_; s->write(&o,4,&g); o=(int32)lroundf(scale_*100); s->write(&o,4,&g); o=case_; s->write(&o,4,&g); o=bull_; s->write(&o,4,&g); o=hood.mode; s->write(&o,4,&g); o=(int32)lroundf(hood.noise*10000); s->write(&o,4,&g); o=(int32)lroundf(trim*100); s->write(&o,4,&g); return kResultOk; }
   // IAudioProcessor
   tresult PLUGIN_API setBusArrangements(SpeakerArrangement* in,int32 ni,SpeakerArrangement* out,int32 no) override {
     if(no!=1||ni!=(syn_?0:1)||out[0]!=SpeakerArr::kStereo) return kResultFalse; if(ni){ if(in[0]!=SpeakerArr::kStereo&&in[0]!=SpeakerArr::kMono) return kResultFalse; inArr_=in[0]; } return kResultTrue; }
@@ -118,9 +118,12 @@ class Plugin: public IComponent, public IAudioProcessor, public IProcessContextR
     fire(1<<30);
     for(int j=0;j<m;j++){ int32 o; ParamValue x; int id=qs[j]->getParameterId(); if(qs[j]->getPoint(qs[j]->getPointCount()-1,o,x)==kResultOk&&id!=pPluck) { v_[id]=(float)(x<0?0:x>1?1:x); } }
     return kResultOk; }
-  void prepare(){ eng_.prepare(sr_,syn_); board_.prepare(sr_); low_.prepare(sr_); }
+  void prepare(){ eng_.prepare(sr_,syn_); board_.prepare(sr_); low_.prepare(sr_); out_=-1; }
+  float out_=-1;                          // output gain of the synth, moves in a few ms when a preset brings another trim
+  float outWant(){ return syn_?kSynthOut*powf(10.f,trim.load()/20):1.f; }
   // the engine, then the board under the badge. Its wobble goes to the pitch of the resonator, so hits stay on time and the dry signal stays put. CLEAN without NOISE changes nothing
-  void sound(const float* iL,const float* iR,float* oL,float* oR,int n,const float* cur,const Transport& t){ const bool on=cur[pBypass]<.5f; board_.begin(on?hood.mode.load():0,on?hood.noise.load():0.f,n); eng_.detune=on&&hood.mode.load()?board_.cents(0)/100:0.f; eng_.process(iL,iR,oL,oR,n,cur,t); board_.finish(oL,oR,n); low_.run(oL,oR,n,board_.active()); }
+  void sound(const float* iL,const float* iR,float* oL,float* oR,int n,const float* cur,const Transport& t){ const bool on=cur[pBypass]<.5f; board_.begin(on?hood.mode.load():0,on?hood.noise.load():0.f,n); eng_.detune=on&&hood.mode.load()?board_.cents(0)/100:0.f; const float w=outWant(); eng_.outGain=w; eng_.process(iL,iR,oL,oR,n,cur,t); board_.finish(oL,oR,n); low_.run(oL,oR,n,board_.active());
+    if(syn_){ if(out_<0) out_=w; const float k=1-expf(-1.f/(float)(sr_*.005)); for(int i=0;i<n;i++){ if(out_!=w){ out_+=(w-out_)*k; if(fabsf(out_-w)<1e-6f) out_=w; } oL[i]*=out_; oR[i]*=out_; } } }
   void run(IParamValueQueue** qs,float* st,int m,float* cur,int pos,int c,int){ for(int j=0;j<m;j++){ int id=qs[j]->getParameterId(); float x=at(qs[j],pos+c-1,st[j]); cur[id]=x<0?0:x>1?1:x; } }
   // IEditController
   tresult PLUGIN_API setComponentState(IBStream*) override { return kResultOk; }

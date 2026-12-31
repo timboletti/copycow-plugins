@@ -307,14 +307,14 @@ void Editor::tick(float dt){ stepCase(); if(!h_->history.ready){ findRef(); h_->
 
 bool Editor::edited(){ for(int i=0;i<kNumParams;i++) if(inPreset(i)&&!(i==pMix&&h_->synth())&&fabsf(h_->ref[i]-h_->get(i))>2e-4f) return true; return false; }
 void Editor::setName(const string& n){ snprintf(h_->presetName(),32,"%s",n.c_str()); }
-void Editor::load(const Preset& p){ for(int i=0;i<kNumParams;i++) if(inPreset(i)&&!(i==pMix&&h_->synth())){ beg(i); h_->set(i,p.v[i]); fin(i); } memcpy(h_->ref,p.v,sizeof h_->ref); setName(p.name); touched_=-1; msg_.clear(); }
+void Editor::load(const Preset& p){ for(int i=0;i<kNumParams;i++) if(inPreset(i)&&!(i==pMix&&h_->synth())){ beg(i); h_->set(i,p.v[i]); fin(i); } memcpy(h_->ref,p.v,sizeof h_->ref); h_->trim=p.trim; setName(p.name); touched_=-1; msg_.clear(); }
 void Editor::step(int d){ user_=userPresets(); auto& f=factoryPresets(); int n=(int)(f.size()+user_.size()), cur=-1; string nm=h_->presetName()[0]?h_->presetName():"Init"; auto at=[&](int i)->const Preset&{ return i<(int)f.size()?f[i]:user_[i-f.size()]; };
   for(int i=0;i<n;i++) if(at(i).name==nm) cur=i; cur=cur<0?(d>0?0:n-1):(cur+d+n)%n; Preset p=at(cur); load(p); }
 void Editor::openSave(){ page_=Save; msg_.clear(); overwrite_.clear(); string n=h_->presetName(); for(auto& p:factoryPresets()) if(p.name==n) n.clear(); if(n.empty()) n="My Bull"; if(ui) ui->openText(40+200,130+66,480,34,n.c_str()); }
 void Editor::submitName(){ if(page_!=Save) return; string n=cleanName(ui?ui->text():h_->presetName()); if(n.empty()){ msg_="PLEASE TYPE A NAME"; return; }
   for(auto& p:factoryPresets()) if(!strcasecmp(p.name.c_str(),n.c_str())){ msg_="NAME IS TAKEN BY A FACTORY PRESET"; return; }
   user_=userPresets(); for(auto& p:user_) if(!strcasecmp(p.name.c_str(),n.c_str())&&overwrite_!=n){ overwrite_=n; msg_="NAME EXISTS. SAVE AGAIN TO OVERWRITE"; return; }
-  float v[kNumParams]; for(int i=0;i<kNumParams;i++) v[i]=h_->get(i); if(!savePreset(n,v)){ msg_="COULD NOT SAVE. TRY ANOTHER NAME"; return; }
+  float v[kNumParams]; for(int i=0;i<kNumParams;i++) v[i]=h_->get(i); if(!savePreset(n,v,h_->trim)){ msg_="COULD NOT SAVE. TRY ANOTHER NAME"; return; }
   h_->history.commit(*h_); setName(n); snap(); h_->history.sync(*h_); user_=userPresets(); if(ui) ui->closeText(); page_=Main; msg_="SAVED"; msgT_=2; }
 void Editor::drawPresetPage(){ Layer& l=layers[1]; int w=l.w*2,h=l.h*2; rect(l,0,0,w,h,{8,6,26},.9f);
   if(page_==Save){ text(l,"SAVE AS",60,190-20,54,label,1); const char* t[2]={"SAVE","CANCEL"}; for(int i=0;i<2;i++){ int x0=(200+i*150)*2; rect(l,x0,240,x0+260,296,i?C{0x33,0x20,0x5f}:C{0x5b,0x2f,0x9c},1); float tw=text(l,t[i],0,0,46,cyan,1,false); text(l,t[i],x0+130-tw/2,283,46,cyan,1); } if(!msg_.empty()) text(l,msg_.c_str(),60,60,42,yellow,1); return; }
@@ -373,7 +373,7 @@ void Editor::wheel(float x,float y,float d,bool fine){ hideHint(); hintOff_=true
   v=min(1.f,max(0.f,v)); if(id==pMode&&v!=h_->get(id)) h_->engine().audition=true; beg(id); h_->set(id,v); fin(id); touch(id); }
 void Editor::randomize(){ auto r=[&]{ seed_=seed_*1664525u+1013904223u; return (seed_>>8)/16777216.f; }; auto put=[&](int id,float v){ beg(id); h_->set(id,v); fin(id); };
   put(pMode,(int)(r()*5.999f)/5.f); put(pStructure,r()); put(pBright,.2f+.65f*r()); put(pDamping,.25f+.65f*r()); put(pPosition,r()); put(pPoly,(int)(r()*3.999f)/3.f); put(pDrunk,r()<.5f?0.f:r()*r()); put(pStoned,r()<.75f?0.f:r()); put(pSpaced,r()<.7f?0.f:.2f+.6f*r());
-  snprintf(h_->presetName(),32,"%s %s",A[(int)(r()*15.99f)],B[(int)(r()*15.99f)]); snap(); touched_=-1; msg_.clear(); if(page_==Save&&ui) ui->closeText(); page_=Main; }
+  snprintf(h_->presetName(),32,"%s %s",A[(int)(r()*15.99f)],B[(int)(r()*15.99f)]); h_->trim=0; snap(); touched_=-1; msg_.clear(); if(page_==Save&&ui) ui->closeText(); page_=Main; }
 
 #include "board.h"
 #include "hints.h"
