@@ -2,7 +2,7 @@
 
 ## 1.7.0 (2026-12-31)
 ### New
-- 120 more kicks bred from the traced ones, sorted by length: SHORTBRED, WELLBRED and LONGBRED, 40 each. Clean and punchy, and no two are alike. That makes 272 presets
+- SHORTBRED, WELLBRED and LONGBRED: 120 new presets bred from the traced kicks, sorted from short to long. Clean and punchy, and no two are alike
 
 ## 1.6.0 (2026-12-31)
 ### New
