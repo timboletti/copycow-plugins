@@ -76,17 +76,18 @@ void PresetManager::adoptMilkshake1 (juce::XmlElement& x, bool project)
         }
     }
 }
-bool PresetManager::load (const PresetInfo& p, State& s) const
+bool PresetManager::load (const PresetInfo& p, State& s, float* trim) const
 {
     if (p.file == juce::File())
     {
         if (p.factoryIndex < 0) return false;
-        s = makeState (factoryPresets()[(size_t) p.factoryIndex], s);
+        const auto& f = factoryPresets()[(size_t) p.factoryIndex]; s = makeState (f, s); if (trim != nullptr) *trim = juce::Decibels::decibelsToGain (f.trim);
         return true;
     }
     auto xml = juce::parseXML (p.file);
     if (xml == nullptr || ! xml->hasTagName ("ZapstockPreset")) return false;
     if (xml->getIntAttribute ("version", 1) < 3) adoptMilkshake1 (*xml, false);
+    if (trim != nullptr) { const double t = xml->getDoubleAttribute ("trim", 1.0); *trim = std::isfinite (t) ? (float) juce::jlimit (0.05, 1.0, t) : 1.0f; }
     for (int i = 0; i < kNumParams; ++i)
         if (isSoundParam (i))
         {
@@ -104,14 +105,14 @@ bool PresetManager::load (const PresetInfo& p, State& s) const
     for (int c = 0; c < 2; ++c) if (const int i = chParam (c, pMute); xml->hasAttribute (fullId (i).c_str())) s.v[i] = xml->getDoubleAttribute (fullId (i).c_str()) > 0.5 ? 1.0f : 0.0f; // which channels are on
     return true;
 }
-bool PresetManager::save (const juce::String& name, const juce::String& category, const State& s, bool overFactory)
+bool PresetManager::save (const juce::String& name, const juce::String& category, const State& s, bool overFactory, float trim)
 {
     const auto n = safeName (name);
     if (n.isEmpty()) return false;
     const auto dir = overFactory ? folder().getChildFile ("Changed Factory") : folder();
     if (dir.createDirectory().failed()) return false;
     juce::XmlElement xml ("ZapstockPreset");
-    xml.setAttribute ("version", 3); xml.setAttribute ("name", overFactory ? name : n); xml.setAttribute ("category", category);
+    xml.setAttribute ("version", 3); xml.setAttribute ("name", overFactory ? name : n); xml.setAttribute ("category", category); xml.setAttribute ("trim", juce::String (trim, 5));
     for (int i = 0; i < kNumParams; ++i) if (isSoundParam (i)) xml.setAttribute (juce::Identifier (fullId (i).c_str()), juce::String (s.v[i], 7));
     for (int m = 0; m < kMods; ++m) { const int i = modParam (m, mTarget); xml.setAttribute (juce::Identifier (fullId (i).c_str()), juce::String (targetName ((int) s.v[i]))); }
     for (int c = 0; c < 2; ++c) xml.setAttribute (juce::Identifier (fullId (chParam (c, pMute)).c_str()), juce::String (s.ch (c, pMute), 0));

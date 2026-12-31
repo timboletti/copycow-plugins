@@ -2,7 +2,7 @@ Dusseldorf Tom|5.5|5.5
 Pad Sensitive|5.8|5.91
 Hold That Thought|5.6|5.64
 Two-Tone Siren|5.3|5.3
-Snare by Halves|5.32|7.55
+Snare by Halves|6|8.52|-2.1
 Rising Doubt|5.3|5.41
 Sequin Rain|5.5|5.5
 Afro Pick|5.6|5.5
@@ -16,13 +16,13 @@ Hit Harder|6.1|6.06
 Barn Door|5.07|5.91
 Long Goodbye|5.51|6.34
 Cardboard Kick|6.26|6.71
-Knuckle Kick|5.75|7.07
+Knuckle Kick|5.88|7.23|-0.4
 Electro Tom High|5.5|5.6
 Rubber Conga|6|6.2
 Hexagon Dreams|5.27|5.13
 Double Skin|6.27|6.26
 Gated Holiday|4.82|4.82
-Pasture Bongo|6.72|6.96
+Pasture Bongo|7|7.25|-0.7
 Paper Tom|6.6|6.73
 Down the Well|5.3|5.3
 Bungee Cow|5.4|5.3
@@ -31,19 +31,19 @@ Slow Pulse|5.3|5.34
 Cellar Tabla|6|6
 Warm Stable|5|7.35
 Dub Bucket|5.35|5.75
-Canoe|6.53|6.29
-Wet Clay|5.3|9.3
+Canoe|6.8|6.55|-0.7
+Wet Clay|5.42|9.52|-0.4
 Slow Breather|5.58|5.61
 Cheap Snare|5.93|6.4
-Snappy Lunch|7.79|6.2
-Golf Audience|7.81|6.56
-Table Tennis|6.37|6.1
-Bottle Cap|6.15|7.37
+Snappy Lunch|8.54|6.8|-1.6
+Golf Audience|8.56|7.19|-1.6
+Table Tennis|7.31|7|-2.4
+Bottle Cap|8.35|10|-5.3
 Open House Hat|5.3|6.14
 Ride the Tram|5.18|5.34
 Hubcap|5.76|5.55
 Trophy Cabinet|6.18|5.63
-Shaker of Seeds|6.19|6.49
+Shaker of Seeds|6.95|7.28|-2.0
 Zap No. 1|5.6|5.5
 Backwards Ray|5.3|5.3
 Dirty Blaster|5.5|6.02
@@ -70,7 +70,7 @@ Crystal Cow|5.76|5.39
 Sideband Reunion|5.38|5.94
 Milk Bottle|5.9|6
 Fence Post|6.7|6.93
-Closed Tin Hat|6.27|5.41
+Closed Tin Hat|7.45|6.43|-3.0
 Ring Gate|5.76|5.79
 Alpine Cowbell|5.49|6.11
 Radiator Tap|5.78|6.11
@@ -85,10 +85,10 @@ Spring Mattress|5.08|5.43
 Press Shop|5.38|6.04
 Zeche Kick|5.86|6.58
 Broken Conveyor|5.3|5.79
-Rust Burst|7.17|7.64
+Rust Burst|7.34|7.82|-0.4
 Night Shift|5.19|7.09
 Chainsaw Choir|6.24|6.07
-Fuse Box|7.75|6.19
+Fuse Box|8.5|6.79|-1.6
 Rubber Bass|5.99|5.05
 Barn Bass|5.27|5.05
 Acid Reflux|4.99|5.13

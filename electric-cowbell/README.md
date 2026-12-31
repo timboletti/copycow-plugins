@@ -1,4 +1,4 @@
-# CC ELECTRIC-COWBELL 2.7.1
+# CC ELECTRIC-COWBELL 2.7.2
 
 *Zappel Beeple Blub Blub Boink*
 
@@ -72,6 +72,9 @@ The plugin is not signed with an Apple developer certificate. On other people's 
 
 ## Projects from before 2.5
 They open, but second filter, SAT, CLIP, DRIFT, PUNCH, envelope extras, LFO 2, SPREAD, PHASE, S/H extras, master WIDTH and VELOCITY no longer exist, so sounds that used them change. Automation of these controls does nothing. If the two oscillators had different waveforms, the more audible one stays. Do not install two versions side by side: they are the same plugin to the host.
+
+## Level
+No factory preset and no roll of RANDOM or MILK-SHAKE goes above about -3 dB (velocity 100, LEVEL at 0 dB). Loud ones are turned down at the very end, behind the circuit under the badge, so their sound stays the same and VOLUME and LEVEL keep their values. Factory presets carry the amount in `docs/preset_levels.txt` (fourth column, dB). After a roll the plugin plays the sound to itself (`ZapProcessor::tame`, silent, about 0.1 s) and only ever turns it down. The amount is kept in projects and in your own presets, and UNDO knows it.
 
 ## CPU
 Checked once for 2.7 (rule "SKIM, WHOLE, CREAM"), percent of one core at 48 kHz, all factory presets, on a busy 2-core Linux machine:

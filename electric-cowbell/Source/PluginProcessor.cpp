@@ -82,8 +82,8 @@ ZapProcessor::ZapProcessor() : AudioProcessor (BusesProperties().withOutput ("Ou
     }
     look = lookFrom (lookFile().loadFileAsString().trim(), PresetManager::folder().getChildFile ("casing.txt").loadFileAsString().trim() == "WOOD"); // a new instance starts with the last choice
     bells = bellsFile().loadFileAsString().trim() != "OFF";
-    history.attach (*this, {}, [this] { return juce::var (juce::Array<juce::var> { presetName, presetCategory, presetFactory, hood.mode.load(), hood.noise.load() }); },
-                    [this] (const juce::var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 5) { presetName = (*a)[0].toString(); presetCategory = (*a)[1].toString(); presetFactory = (bool) (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
+    history.attach (*this, {}, [this] { return juce::var (juce::Array<juce::var> { presetName, presetCategory, presetFactory, hood.mode.load(), hood.noise.load(), trim.load() }); },
+                    [this] (const juce::var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 6) { presetName = (*a)[0].toString(); presetCategory = (*a)[1].toString(); presetFactory = (bool) (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; trim = (float) (*a)[5]; } });
     startTimerHz (60);
 }
 void ZapProcessor::setBells (bool b)
@@ -105,7 +105,7 @@ bool ZapProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 }
 void ZapProcessor::prepareToPlay (double fs, int block)
 {
-    engine.prepare (fs); modulation.prepare (fs); hoodSound.prepare (fs); lowCut.prepare (fs); hoodGain = hoodLevel (hood.mode.load());
+    engine.prepare (fs); modulation.prepare (fs); hoodSound.prepare (fs); lowCut.prepare (fs); hoodGain = hoodLevel (hood.mode.load()) * trim.load();
     scratch.setSize (2, juce::jmax (64, block));
     setLatencySamples (engine.latency());
 }
@@ -145,7 +145,7 @@ void ZapProcessor::render (juce::AudioBuffer<float>& out, int start, int num)
         auto* L = scratch.getWritePointer (0); auto* R = scratch.getWritePointer (1);
         modulation.render (engine, L, R, n);
         hoodSound.finish (L, R, n);
-        if (const float to = hoodLevel (mode); hoodGain != to || to != 1.0f) { float next = hoodGain + (to - hoodGain) * juce::jmin (1.0f, (float) (n / (0.05 * getSampleRate()))); if (std::abs (to - next) < 0.0005f) next = to; for (int i = 0; i < n; ++i) { const float g = hoodGain + (next - hoodGain) * (float) (i + 1) / (float) n; L[i] *= g; R[i] *= g; } hoodGain = next; }
+        if (const float to = hoodLevel (mode) * trim.load (std::memory_order_relaxed); hoodGain != to || to != 1.0f) { float next = hoodGain + (to - hoodGain) * juce::jmin (1.0f, (float) (n / (0.05 * getSampleRate()))); if (std::abs (to - next) < 0.0005f) next = to; for (int i = 0; i < n; ++i) { const float g = hoodGain + (next - hoodGain) * (float) (i + 1) / (float) n; L[i] *= g; R[i] *= g; } hoodGain = next; }
         lowCut.run (L, R, n, hoodSound.active());
         if (out.getNumChannels() >= 2) { out.copyFrom (0, start, L, n); out.copyFrom (1, start, R, n); }
         else if (out.getNumChannels() == 1) { auto* d = out.getWritePointer (0, start); for (int i = 0; i < n; ++i) d[i] = 0.5f * (L[i] + R[i]); }
@@ -174,7 +174,7 @@ void ZapProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuf
     for (int c = 0; c < 2; ++c)
     {
         if (const float h = engine.takeHit (c); h > 0) hitMeter[c].store (h);
-        for (int side = 0; side < 2; ++side) if (const float p = engine.takeLevel (c, side); p > outMeter[c][side].load()) outMeter[c][side].store (p); // each channel has its own meter
+        for (int side = 0; side < 2; ++side) if (const float p = engine.takeLevel (c, side) * hoodGain; p > outMeter[c][side].load()) outMeter[c][side].store (p); // each channel has its own meter
     }
 }
 
@@ -220,18 +220,33 @@ void ZapProcessor::nameRandomSound() // every roll gets a name of its own; SAVE 
     juce::String n; do { const auto a = pick (first), b = pick (second); n = a + " " + b; if (a == b) n.clear(); else if (r.nextInt (3) == 0) n << " " << pick (third); } while (n.isEmpty() || n.length() > 26 || n == presetName || presets.indexOf (n, true) >= 0 || presets.indexOf (n, false) >= 0 || recently (n));
     presetName = n; presetFactory = false; recentNames.add (n); if (recentNames.size() > 200) recentNames.remove (0);
 }
+float ZapProcessor::tame (const State& now)
+{
+    constexpr double fs = 48000; constexpr int block = 480, shots = 10, blocks = 28; // 0.28 s each, spread over 32 bars so slow modulators show up
+    auto e = std::make_unique<Engine>(); auto m = std::make_unique<Modulation>(); e->prepare (fs); m->prepare (fs);
+    State s = now; s.gl (gMaster) = defOf (glParam (gMaster)).def; s.gl (gKeys) = 1; s.gl (gPlay) = 1; s.gl (gMidiCh) = 0;
+    static const int notes[] = { 36, 48, 60, 48 }; std::array<float, (size_t) block> L, R; float peak = 0; milkshake::Transport t; t.bpm = 120; t.playing = true;
+    for (int k = 0; k < shots; ++k)
+        for (int b = 0; b < blocks; ++b)
+        {
+            t.ppq = k * 12.85 + b * 0.02; m->begin (*e, s, t);
+            if (b == 0) { m->hit (*e); if (k % 5 == 4) { e->hit (0, 100 / 127.0f); e->hit (1, 100 / 127.0f); } else { e->noteOn (notes[k % 5], 100 / 127.0f); if (k % 5 == 3) for (int n : { 55, 60, 64 }) e->noteOn (n, 100 / 127.0f); } }
+            m->render (*e, L.data(), R.data(), block); for (int i = 0; i < block; ++i) peak = std::max ({ peak, std::abs (L[(size_t) i]), std::abs (R[(size_t) i]) });
+        }
+    return juce::jlimit (0.05f, 1.0f, juce::Decibels::decibelsToGain (-3.9f) / juce::jmax (peak, 1.0e-6f)); // never louder, only quieter where it has to be
+}
 void ZapProcessor::randomize()
 {
-    apply (randomizer.generate (currentState(), request), true);
+    apply (randomizer.generate (currentState(), request), true); trim = tame (currentState());
     nameRandomSound();
     stateChanged.sendChangeMessage();
 }
 void ZapProcessor::loadPreset (const PresetInfo& info)
 {
     const PresetInfo p = info;
-    State s = currentState();
-    if (! presets.load (p, s)) return;
-    apply (s, true);
+    State s = currentState(); float level = 1;
+    if (! presets.load (p, s, &level)) return;
+    apply (s, true); trim = level;
     presetName = p.name; presetCategory = p.category; presetFactory = ! p.isUser();
     stateChanged.sendChangeMessage();
 }
@@ -280,12 +295,12 @@ void ZapProcessor::randomizeMods()
     }
     for (int m = 0; m < kMods; ++m) { s.v[modOnParam (m)] = 1; s.v[modRangeParam (m)] = 0; }
     NormState n = normState(); for (int i = kModFirst; i < kNumParams; ++i) n[(size_t) i] = toNorm (defOf (i), s.v[i]);
-    applyNorm (n); stateChanged.sendChangeMessage();
+    applyNorm (n); trim = tame (currentState()); stateChanged.sendChangeMessage();
 }
 bool ZapProcessor::savePreset (const juce::String& name, const juce::String& category)
 {
     const int f = presets.indexOf (name.trim(), true);
-    if (! presets.save (name.trim(), f >= 0 ? presets.all()[(size_t) f].category : category, currentState(), f >= 0)) return false;
+    if (! presets.save (name.trim(), f >= 0 ? presets.all()[(size_t) f].category : category, currentState(), f >= 0, trim.load())) return false;
     presetName = name.trim(); presetCategory = category; presetFactory = f >= 0;
     stateChanged.sendChangeMessage();
     return true;
@@ -296,7 +311,7 @@ void ZapProcessor::getStateInformation (juce::MemoryBlock& block)
 {
     juce::XmlElement xml ("ZAPSTOCK");
     xml.setAttribute ("version", 4); { juce::ValueTree t ("HOOD"); hood.save (t); for (auto* id : { "hoodMode", "hoodNoise" }) xml.setAttribute (id, t[id].toString()); }
-    xml.setAttribute ("preset", presetName); xml.setAttribute ("category", presetCategory); xml.setAttribute ("factory", presetFactory);
+    xml.setAttribute ("trim", juce::String (trim.load(), 5)); xml.setAttribute ("preset", presetName); xml.setAttribute ("category", presetCategory); xml.setAttribute ("factory", presetFactory);
     xml.setAttribute ("uiScale", uiScale); xml.setAttribute ("drawer", drawerOpen); xml.setAttribute ("look", look + 1); xml.setAttribute ("bells", bells);
     auto* v = xml.createNewChildElement ("PARAMS");
     for (auto* p : params) v->setAttribute (p->paramID, juce::String ((double) p->getValue(), 9, true)); // normalised: restores bit-exactly
@@ -330,7 +345,7 @@ void ZapProcessor::setStateInformation (const void* data, int size)
         State s = currentState(); for (int c = 0; c < 2; ++c) { auto old = [&] (const char* id, double d, int steps) { return juce::roundToInt (v->getDoubleAttribute (juce::String (c == 0 ? "c1_" : "c2_") + id, d) * steps); }; s.adoptBefore25 (c, old ("sweep_dir", 0.5, 2), old ("lfo_wave", 0.5, 2), old ("osc1_wave", 0, 4), old ("osc2_wave", 0, 4)); for (int q : { pSwDir, pSwRange, pLfoWave, pLfoDepth, xWave }) param (chParam (c, q)).setValueNotifyingHost (toNorm (channelDefs()[(size_t) q], s.ch (c, q))); }
     }
     drawerOpen = xml->getBoolAttribute ("drawer", false); look = lookFrom (xml->getStringAttribute ("look"), xml->getStringAttribute ("casing") == "wood"); // older projects: metal
-    bells = xml->getBoolAttribute ("bells", bells);
+    bells = xml->getBoolAttribute ("bells", bells); { const double t = xml->getDoubleAttribute ("trim", 1.0); trim = std::isfinite (t) ? (float) juce::jlimit (0.05, 1.0, t) : 1.0f; }
     presetName = xml->getStringAttribute ("preset"); presetCategory = xml->getStringAttribute ("category"); presetFactory = xml->getBoolAttribute ("factory", true);
     uiScale = juce::jlimit (0.38f, 2.0f, (float) xml->getDoubleAttribute ("uiScale", standardSize));
     if (auto* r = xml->getChildByName ("RANDOM"))

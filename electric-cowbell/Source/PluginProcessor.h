@@ -73,6 +73,8 @@ public:
     void setTarget (int mod, int target); // an extra field on the new main target is emptied, so nothing counts twice
     void clearMod (int mod);     // only this one: amounts to 0, range to 100 %
     void setChannelOn (int channel, bool); // the one switch of a channel: off is silent and off the keys
+    std::atomic<float> trim { 1.0f }; // at the very end, behind the circuit: keeps loud presets and rolls below -3 dB without touching their sound. Belongs to the preset, not a parameter
+    static float tame (const zap::State&); // plays the sound to itself and says how much quieter it has to be
     copycow::HoodState hood;     // CLEAN, ANALOG, BARN FIND and NOISE: kept in the project, not a parameter
     copycow::History history;    // UNDO and REDO
     void loadPreset (const PresetInfo&);

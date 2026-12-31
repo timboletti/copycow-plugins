@@ -1,4 +1,4 @@
-CC ELECTRIC-COWBELL 2.7.1
+CC ELECTRIC-COWBELL 2.7.2
 Zappel Beeple Blub Blub Boink
 von COPYCOW, für macOS 11 oder neuer (Apple Silicon und Intel), VST3 und AU
 

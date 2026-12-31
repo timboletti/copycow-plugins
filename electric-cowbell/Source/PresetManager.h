@@ -21,8 +21,8 @@ public:
     int indexOf (const juce::String& name, bool factory) const;
 
     static void adoptMilkshake1 (juce::XmlElement&, bool project); // MILK-SHAKE settings from before 2.6
-    bool load (const PresetInfo&, zap::State&) const;                       // sound parameters only
-    bool save (const juce::String& name, const juce::String& category, const zap::State&, bool overFactory);
+    bool load (const PresetInfo&, zap::State&, float* trim = nullptr) const;                       // sound parameters only
+    bool save (const juce::String& name, const juce::String& category, const zap::State&, bool overFactory, float trim = 1);
     bool rename (const PresetInfo&, const juce::String& newName);
     bool remove (const PresetInfo&);          // user presets; goes to the Trash
     int restoreFactory();                     // drops every changed version of a factory preset

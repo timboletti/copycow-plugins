@@ -1,5 +1,10 @@
 # CC ELECTRIC-COWBELL
 
+## 2.7.2 (2026-12-31)
+### Changed
+- RANDOM and the RANDOM in MILK-SHAKE no longer roll sounds that are too loud. After a roll the plugin checks the level and turns it down only if it has to. The sound itself stays the same
+- The thirteen presets from 2.7.1 are turned down at the very end of the output now, so VOLUME is back where it was. They are as loud as in 2.7.1
+
 ## 2.7.1 (2026-12-31)
 ### Changed
 - Thirteen presets were too loud and are turned down, so their peaks stay below -3 dB: Bottle Cap, Canoe, Closed Tin Hat, Fuse Box, Golf Audience, Knuckle Kick, Pasture Bongo, Rust Burst, Shaker of Seeds, Snappy Lunch, Snare by Halves, Table Tennis and Wet Clay. Songs you already have keep their levels

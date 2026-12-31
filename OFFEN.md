@@ -172,7 +172,9 @@ Anschlag 100 und LEVEL oder MASTER auf Standard. Das sind Richtwerte, 1 dB daneb
 - **RANDOM haelt sich an dieselben Grenzen** (Tim, 31.12.2026), auch RANDOM in der Schublade MILK-SHAKE. Reicht der feste Faktor am Ausgang nicht,
   misst sich ein Wurf nach dem Wuerfeln kurz selbst, unhoerbar, und wird nur wenn noetig leiser. Vorlagen: `level` in `buck-it/Source/Processor.cpp`,
   `even` in `rump-shot/Source/Processor.cpp`. LEVEL und MASTER stellt RANDOM nicht um. Gemessen mit je 80 Wuerfen:
-  - reicht mit dem Faktor aus der Tabelle: buck-it, rump-shot, hay-hat, cowa-bongo, moochla. Schon gut: electric-cowbell, lactic-acid
+  - reicht mit dem Faktor aus der Tabelle: buck-it, rump-shot, hay-hat, cowa-bongo, moochla. Schon gut: lactic-acid
+  - erledigt: electric-cowbell 2.7.2, Presets und RANDOM. Die erste Messung war dort zu knapp: Mit den lautesten Presets als Start und allen TYPE lagen bis zu 17 % ueber -3 dB.
+    Bitte auch so messen. Vorlage: `tame` in `electric-cowbell/Source/PluginProcessor.cpp`
   - braucht die Selbstmessung: milky-way (18 von 80 Akkorden ueber -3 dB), tri-moo (5 von 80, einer an 0 dB). tri-moo ist mit 2.4.0 erledigt, Vorlage: `loudest` und `even` in `tri-moo/Source/Processor.cpp`
   - nose-ring: noch nicht gemessen, bitte mit pruefen. RANDOM setzt dort den Ausgleich `trim` auf 0
 - Keine Klangtests noetig, nur einmal nachmessen, Presets und etwa 80 Wuerfe. Messprogramm: `werkzeug/pegel/mess.h`.
