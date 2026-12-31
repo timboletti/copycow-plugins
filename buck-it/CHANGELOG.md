@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0 (2026-12-31)
+### New
+- 120 more kicks bred from the traced ones, sorted by length: SHORTBRED, WELLBRED and LONGBRED, 40 each. Clean and punchy, and no two are alike. That makes 272 presets
+
 ## 1.6.0 (2026-12-31)
 ### New
 - VELO, next to KEYS in the display. On is how it always was: soft notes are quieter and cleaner. Off, every note hits at full strength

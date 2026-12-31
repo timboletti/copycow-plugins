@@ -1,8 +1,8 @@
-COPYCOW BUCK-IT 1.6.0
+COPYCOW BUCK-IT 1.7.0
 Low end to die for
 
 INSTALLIEREN
-"CC BUCK-IT 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC BUCK-IT 1.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, BUCK-IT steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -70,7 +70,8 @@ QUALITY     WHOLE ist der normale Klang (4-fache Abtastrate), CREAM der feinste 
 Pfeile oben rechts  UNDO und REDO, bis zu 100 Schritte, auch fuer Presets und RANDOM
 EQ          drei Baender. Punkte ziehen, Doppelklick stellt zurueck
 Presets     < und > stehen fest vor dem Namen und blaettern, Klick auf den Namen oeffnet alle.
-            TRACED folgt echten Kicks, gemessen in Tonhoehe und Lautstaerke. CROSSBRED liegt dazwischen
+            TRACED folgt echten Kicks, gemessen in Tonhoehe und Lautstaerke. CROSSBRED liegt dazwischen.
+            SHORTBRED, WELLBRED und LONGBRED sind daraus gezuechtet: kurz, mittel und lang
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner. Der gewaehlte Regler leuchtet rot.
