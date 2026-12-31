@@ -313,8 +313,29 @@
    ]
   },
   "tri-moo": {
-   "version": "2.3.3",
+   "version": "2.4.0",
    "changes": [
+    {
+     "version": "2.4.0",
+     "new": [
+      "Save your own presets. Click the preset name, then SAVE. They live in the new group USER at the top of the list, with the name of who made them",
+      "SHARE makes a small .moo file you can send to a friend. It lands in your Music folder, in COPYCOW Presets",
+      "Got a .moo file? Drop it anywhere on TRI-MOO. It plays right away and stays under USER",
+      "Pitch bend, two semitones up and down",
+      "The mod wheel adds vibrato and opens TIMBRE",
+      "The sustain pedal holds your notes. You hear it most with DECAY all the way up"
+     ],
+     "changed": [
+      "RANDOM, also the one in MILK-SHAKE, checks how loud the new sound is and turns it down if it would be too loud",
+      "The arrows next to the preset name also go through your own presets"
+     ]
+    },
+    {
+     "version": "2.3.4",
+     "fixed": [
+      "The eleven presets that got quieter in 2.3.3 sound and look like before again. They are only up to 3 dB quieter now, at the very output, and no knob is moved for it. Load the preset again if you saved a song with 2.3.3"
+     ]
+    },
     {
      "version": "2.3.3",
      "changed": [
@@ -435,19 +456,6 @@
      ],
      "changed": [
       "Fewer presets, but every one of them is different. Your projects stay as they are"
-     ]
-    },
-    {
-     "version": "1.2.0",
-     "changed": [
-      "One sound for each animal, the four slots are gone",
-      "Steps and keys in the display are almost twice as tall"
-     ]
-    },
-    {
-     "version": "1.1.3",
-     "changed": [
-      "Presets and RANDOM leave STACK, SPLIT and PASS as you set them"
      ]
     }
    ]
