@@ -926,8 +926,25 @@
    ]
   },
   "lactic-acid": {
-   "version": "1.9.0",
+   "version": "1.10.0",
    "changes": [
+    {
+     "version": "1.10.0",
+     "new": [
+      "STEPS on the left of the display opens a small list: pick how long your line is, 1 to 16 steps. START and RESET open lists too",
+      "UNDO and REDO, the two arrows at the top right of the display. They cover knobs, notes you draw, RANDOM, presets and MILK-SHAKE, up to 100 steps back",
+      "There is something under the COPYCOW badge. Move the mouse over it for a small circuit board with a switch: CLEAN is the plugin as you know it, ANALOG is warmer and a little uneven, BARN FIND wobbles, drifts out of tune and sounds dull",
+      "NOISE on the same board adds soft hiss that follows the music and goes quiet in the gaps. Off by default",
+      "Click a knob, slider or switch and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps",
+      "MAP shows in white what a modulator already moves. Click a white knob to let it go",
+      "A small X next to MAP clears only that one modulator"
+     ],
+     "changed": [
+      "Needs less CPU and sounds the same",
+      "The red UNDO button still brings back your line after MUTATE. If there is nothing to bring back, it takes back your last change",
+      "The list of news opens with a click on the small lamp next to the badge, no longer with a click on the badge"
+     ]
+    },
     {
      "version": "1.9.0",
      "new": [
@@ -1031,21 +1048,6 @@
      "fixed": [
       "The arrows for the presets stay next to each other in front of the name, so you can click through without moving the mouse",
       "The word SQUARE under the SUB switch disappeared when the switch was down"
-     ]
-    },
-    {
-     "version": "1.0.0",
-     "new": [
-      "First version: acid step sequencer with its own synth. Plays the built-in sound, sends its notes to any other synth, or drops them into a track as a MIDI clip",
-      "Draw in the display: click for a note, again for an accent, drag sideways for slides and long notes",
-      "NOTES, ACCENTS and SLIDES add or remove steps one by one and never forget your line. TONES and STEPS can have different lengths, so the line drifts against the beat",
-      "Five STYLEs for RANDOM, MUTATE changes the line a little after every round, UNDO brings yours back, KEEP TONES and KEEP BEAT protect half of it",
-      "Four patterns with their own SHIFT, CHAIN plays them in a row",
-      "Five CHARACTERs, a clean SUB, three kinds of DRIVE, PHASER with LOW CUT, ECHO and REVERB",
-      "BEST BEFORE: eight units from different years, each one sounds a little different",
-      "DRUNK, STONED and SPACED OUT, DOSE sets how far gone. Hold ACCENT for a fill, hold MOO and it moos",
-      "The cow in the second display pulls a face for every knob",
-      "MOTION switches the show in the display off, many presets and the MILK-SHAKE modulation"
      ]
     }
    ]
