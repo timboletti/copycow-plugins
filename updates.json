@@ -307,8 +307,14 @@
    ]
   },
   "tri-moo": {
-   "version": "2.3.2",
+   "version": "2.3.3",
    "changes": [
+    {
+     "version": "2.3.3",
+     "changed": [
+      "Eleven presets were a little too loud. They are up to 3 dB quieter now, only at the very output, so the sound and all knobs stay the same: TIPSY AURORA, SHINY BAREFOOT, DARK THREE IDIOTS, SHINY PROCESSION, PLAIN CAMPFIRE, LOST CALF, SLEEPY LULLABY, SLEEPY GRANDMA, HAY FEVER, HUNGRY SUNDAY and SHINY MOONSHINE. Songs you already have keep their levels"
+     ]
+    },
     {
      "version": "2.3.2",
      "new": [
@@ -436,20 +442,6 @@
      "version": "1.1.3",
      "changed": [
       "Presets and RANDOM leave STACK, SPLIT and PASS as you set them"
-     ]
-    },
-    {
-     "version": "1.1.1",
-     "new": [
-      "Drag the corner to make the window any size"
-     ],
-     "changed": [
-      "Starts on the keys instead of the sequencer",
-      "Presets and RANDOM leave RUN and SEQ alone",
-      "Low keys are the bull, the middle is the cow, high keys are the calf"
-     ],
-     "fixed": [
-      "Switching on the sequencer moves PASS to SPLIT, so you hear all three"
      ]
     }
    ]
