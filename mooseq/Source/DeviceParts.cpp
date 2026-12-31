@@ -82,12 +82,26 @@ void DeviceKnob::paint (juce::Graphics& g)
         g.setColour (juce::Colour (0xffe8fffa));
         g.fillEllipse (juce::Rectangle<float> (7, 7).withCentre (tip));
     }
+    if (arrowOn)
+        copycow::ArrowKeys::glowRing (g, getLocalBounds().toFloat().getCentre(), radius);
     const float width = juce::jmax (3.6f, 0.12f * radius);
     juce::Path p;
     p.addRoundedRectangle (-width / 2, -0.64f * radius, width, 0.35f * radius, width / 2);
+    p.applyTransform (juce::AffineTransform::rotation (-knobAngle + 2.0f * knobAngle * position)
+                                            .translated (getLocalBounds().toFloat().getCentre()));
+    if (arrowOn)
+        return copycow::ArrowKeys::glow (g, p, width);
     g.setColour (juce::Colour (0xfff6ecd0));
-    g.fillPath (p, juce::AffineTransform::rotation (-knobAngle + 2.0f * knobAngle * position)
-                                          .translated (getLocalBounds().toFloat().getCentre()));
+    g.fillPath (p);
+}
+
+void DeviceKnob::arrow (int direction, bool fine)
+{
+    const juce::ScopedValueSetter<bool> now (byArrow, true, false);
+    if (parameter == nullptr)
+        setValue (getValue() + direction, juce::sendNotificationSync);
+    else
+        parameter->setValueNotifyingHost (nextValue ? nextValue (direction, fine) : copycow::ArrowKeys::next (*parameter, direction, fine));
 }
 
 bool DeviceKnob::hitTest (int x, int y)

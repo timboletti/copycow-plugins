@@ -3,6 +3,8 @@
 #include "Engine/ArpEngine.h"
 #include "Engine/Presets.h"
 #include "Engine/Voices.h"
+#include "history.h"
+#include "hoodsound.h"
 #include "ShakeBank.h"
 
 /** What the audio thread reports to the UI. Written there, only read here. */
@@ -64,8 +66,9 @@ public:
     // Belt and herd (message thread)
     void randomise();
     void loadPreset (int);
-    void undo();
-    bool canUndo() const                                { return ! history.empty(); }
+    /** The recipe of RANDOM. Cooks the last throw again, unless its food or figures were changed by hand. */
+    void setStyle (int);
+    int style() const                                   { return recipe; }
     int presetIndex() const                             { return preset; }
     juce::String presetName() const                     { return name + (dirty ? " *" : ""); }
     void setFoods (int place, copycow::Foods);
@@ -100,8 +103,10 @@ public:
     void treat (int rank, copycow::Food f)              { treatRequests[(size_t) rank] = (int) f + 1; }
     void setValue (const char* id, float value)         { change (*state.getParameter (id), value); }
     float value (const char* id) const                  { return state.getRawParameterValue (id)->load(); }
-    /** Remembers the present state for undo(). */
-    void remember();
+    /** While a hand draws or drags, everything it does is one step for UNDO. */
+    void holdHistory (bool on, bool withFigure = false);
+    copycow::History history;
+    copycow::HoodState hood;                            // under the badge: CLEAN, ANALOG, BARN FIND and NOISE
     /** Four bars of what is set now, as a MIDI file to drag into a clip. */
     juce::File writeMidiClip();
 
@@ -114,11 +119,13 @@ public:
     void applyMods (const ModSet&);
     /** MAP: makes a target the main one, or adds it. */
     void assign (int modulator, int target, bool add);
+    void letGo (int modulator, int target);
+    void clearModulator (int);
     void selectShake (int);
     void randomShake();
     void clearShake();
     /** Files changes made with the knobs. Called when no mouse button is down. */
-    void syncShake()                    { if (shakes.sync (readMods())) tellHostAboutChange(); }
+    void syncShake()                    { if (shakes.sync (readMods())) updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); }
 
     juce::AudioProcessorValueTreeState state;
     ShakeBank shakes;
@@ -140,6 +147,11 @@ private:
 
     void apply (const copycow::presets::Preset&, bool withRate);
     void changed()                                      { dirty = true; tellHostAboutChange(); }
+    void byHand()                                       { untouched = false; changed(); }
+    void cookThrow();
+    juce::String readExtras() const;
+    void applyExtras (const juce::String&);
+    void render (juce::AudioBuffer<float>&, const copycow::NoteOutput&, bool audible, bool bypassed);
 
     struct Raw { std::atomic<float> *rate, *gate, *swing, *wild, *marbles, *memory, *restart, *hold, *skip, *order, *climb, *drunk, *stoned, *spaced, *keep, *sound, *length; } raw {};
     juce::AudioParameterBool* bypass;
@@ -169,14 +181,18 @@ private:
     Pattern readPattern() const;
     void applyPattern (const Pattern&);
     static void convert (juce::XmlElement&, const juce::XmlElement* extra);
-    struct Snapshot { copycow::presets::Preset now; Pattern pattern; uint32_t line; uint8_t asleep; int preset; juce::String name; bool dirty; };
-    std::vector<Snapshot> history;
+    int recipe = copycow::presets::classic;                         // STYLE
+    uint32_t thrown = 0;                                            // seed of the last RANDOM, 0: none yet
+    bool untouched = false;                                         // what it cooked is still on the belt
+    bool busyHand = false, figureHeld = false;
 
     std::array<std::array<juce::RangedAudioParameter*, numModParts>, milkshake::kMods> mods {};
     std::array<std::array<std::atomic<float>*, numModParts>, milkshake::kMods> modValues {};
 
     copycow::ArpEngine engine;
     copycow::Voices voices;
+    copycow::HoodSound hoodSound;
+    copycow::LowCut lowCut;
     std::array<copycow::MidiIn, 1024> input;
     juce::MidiBuffer output;
     double lastBpm = 120.0;

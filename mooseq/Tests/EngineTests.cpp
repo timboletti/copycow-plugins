@@ -202,7 +202,12 @@ static Mods shaken (std::mt19937& r)
 static void use (ArpSettings& s, const presets::Preset& p)
 {
     s.belt = p.belt; s.order = p.order; s.climb = p.climb; s.gate = p.gate * 0.01; s.swing = p.swing * 0.01; s.wild = p.wild * 0.01; s.marbles = p.marbles * 0.01; s.memory = p.memory * 0.01;
-    s.drunk = p.drunk * 0.01; s.stoned = p.stoned * 0.01; s.spaced = p.spaced * 0.01; s.length = p.length; s.figs = p.figs; s.skip = p.skip; s.restart = p.restart; s.seed = p.seed; s.stepLength = divisions[(size_t) p.rate].quarters;
+    s.drunk = p.drunk * 0.01; s.stoned = p.stoned * 0.01; s.spaced = p.spaced * 0.01; s.length = p.length; s.skip = p.skip; s.restart = p.restart; s.seed = p.seed; s.stepLength = divisions[(size_t) p.rate].quarters;
+}
+
+static void use (ArpSettings& s, const presets::Throw& t)
+{
+    s.belt = t.belt; s.figs = t.figs; s.order = t.figs[0]; s.climb = t.climb; s.length = t.length; s.split = t.split; s.low = t.low; s.high = t.high; s.restart = t.restart; s.seed = t.seed;
 }
 
 static void fuzz()
@@ -223,7 +228,7 @@ static void fuzz()
                 case 4: h.ppq = (int) (r() % 6400) / 100.0 - 4; break;
                 case 5: h.looping = r() & 1; h.loopStart = r() % 16; h.loopEnd = h.loopStart + (1 + r() % 64) / 16.0; h.splitsAtLoop = r() & 1; break;
                 case 6: h.bypass = r() % 3 == 0; break;
-                case 7: { const auto step = h.s.stepLength; use (h.s, presets::random (r())); h.s.stepLength = step; h.s.wild = (r() % 101) / 100.0; h.s.marbles = r() % 2 ? 0 : (r() % 101) / 100.0; h.s.memory = (r() % 101) / 100.0; h.s.swing = (r() % 101) / 100.0; h.s.hold = r() % 3 == 0; h.s.jam = r() % 5 == 0;
+                case 7: { use (h.s, presets::cook ((int) (r() % presets::numStyles), r(), 1 + (int) (r() % 4), 1 << (r() % 3))); h.s.gate = 0.5; h.s.wild = (r() % 101) / 100.0; h.s.marbles = r() % 2 ? 0 : (r() % 101) / 100.0; h.s.memory = (r() % 101) / 100.0; h.s.swing = (r() % 101) / 100.0; h.s.hold = r() % 3 == 0; h.s.jam = r() % 5 == 0;
                           h.s.drunk = r() % 2 ? 0 : (r() % 101) / 100.0; h.s.stoned = r() % 2 ? 0 : (r() % 101) / 100.0; h.s.spaced = r() % 2 ? 0 : (r() % 101) / 100.0;
                           h.s.bars = 1 + (int) (r() % 4); h.s.split = 1 << (r() % 3); h.s.length = (int) (r() % lengths.size()); h.s.low = (int) (r() % 3); h.s.high = (int) (r() % 3); h.s.steady = r() % 4 != 0; h.s.over = r() % 5 ? -1 : (int) (r() % numOrders); h.s.stutter = r() % 4 ? 0 : 1 + (int) (r() % 4); h.s.stutterFrom = h.e.stepNumber() - 1;
                           for (auto& f : h.s.figs) f = (uint8_t) (r() % numOrders); for (auto& bar : h.s.drawing) for (auto& d : bar) d = (uint8_t) (r() % 24);
@@ -438,13 +443,35 @@ static void presetTest()
         if (p.skip) { int n = 0; for (auto f : p.belt) n += f != 0; CHECK (n != 8 && n != 16 && n != 4); }
     }
     CHECK (names.size() == presets::total); CHECK (tunes.size() == presets::total);
-    std::set<Belt> belts;
-    for (uint32_t i = 0; i < 5000; ++i)
+}
+
+static void styles()
+{
+    std::puts ("STYLE: every recipe keeps its promise, the same throw is always the same");
+    for (int style = 0; style < presets::numStyles; ++style)
     {
-        const auto p = presets::random (i); int n = 0; for (auto f : p.belt) { n += f != 0; CHECK (! (has (f, apple) && has (f, pumpkin)) && ! (has (f, hay) && f != bit (hay))); }
-        CHECK (n >= 3 && p.climb >= 1 && p.climb <= 4 && p.gate > 0 && p.gate <= 100 && p.order < numOrders); belts.insert (p.belt);
+        std::set<std::pair<Belt, std::array<uint8_t, maxParts>>> all; int repeated = 0, turned = 0;
+        for (uint32_t i = 1; i <= 2000; ++i)
+        {
+            const int bars = 1 + (int) (i % 4), split = 1 << (i % 3);
+            const auto t = presets::cook (style, i * 2654435761u, bars, split), again = presets::cook (style, i * 2654435761u, bars, split), other = presets::cook ((style + 1) % presets::numStyles, i * 2654435761u, bars, split);
+            CHECK (t.belt == again.belt && t.figs == again.figs && t.name == again.name && t.name == other.name && t.seed == other.seed);
+            int n = 0; for (auto f : t.belt) { n += f != 0; CHECK (! (has (f, apple) && has (f, pumpkin)) && ! (has (f, hay) && f != bit (hay))); }
+            for (auto f : t.figs) CHECK (std::count (figures.begin(), figures.end(), (int) f) == 1 && f != drawn);
+            CHECK (n >= 4 && t.belt[0] != 0 && t.climb >= 1 && t.climb <= 3 && t.length >= 0 && t.length < (int) lengths.size() && (t.split == split || (style == presets::answer && split == 1 && t.split == 2)));
+            all.insert ({ t.belt, t.figs });
+            if (style == presets::classic) { int same = 0; for (size_t k = 1; k < 8; ++k) same += t.belt[k] == t.belt[k + 8]; repeated += same >= 5; }
+            if (style == presets::rolling) CHECK (n == 16);
+            if (style == presets::answer) turned += t.figs[0] != t.figs[(size_t) t.split - 1] && t.belt[15] == 0;
+            if (style == presets::hypno) { bool cell = false; for (size_t size : { 3u, 5u, 6u, 7u }) { bool fits = true; for (size_t k = size; k < 16; ++k) fits = fits && t.belt[k] == t.belt[k - size]; cell = cell || fits; } CHECK (cell && t.length > 0 && ! t.restart); }
+            else CHECK (t.length == 0 && t.restart);
+            Host h; h.in = { { 0, on (60) }, { 0, on (64) }, { 0, on (67) } }; use (h.s, t); h.run (48000 * 2, 4096); CHECK (h.ons().size() >= 4);
+        }
+        std::printf ("  %-8s %zu different of 2000\n", presets::styleNames[(size_t) style], all.size());
+        CHECK (all.size() > 900);
+        if (style == presets::classic) CHECK (repeated == 2000);
+        if (style == presets::answer)  CHECK (turned == 2000);
     }
-    CHECK (belts.size() > 4400);
 }
 
 static void shakes()
@@ -588,7 +615,7 @@ static void longRun()
 
 int main()
 {
-    gridAndOrder(); allDivisions(); transport(); loops(); liveInput(); bypassAndPanic(); foods(); herdTest(); swingTest(); holdTest(); moods(); marbleTest(); presetTest(); shakes(); patternTest(); fuzz(); longRun();
+    gridAndOrder(); allDivisions(); transport(); loops(); liveInput(); bypassAndPanic(); foods(); herdTest(); swingTest(); holdTest(); moods(); marbleTest(); presetTest(); styles(); shakes(); patternTest(); fuzz(); longRun();
     std::printf ("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

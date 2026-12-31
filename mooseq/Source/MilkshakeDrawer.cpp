@@ -53,7 +53,8 @@ void ShakeScreen::refresh()
             trace[i][now] = m.on[i] ? juce::jlimit (-1.0f, 1.0f, v * std::abs (s.depth) * (float) s.range) : 0.0f;
         }
     }
-    repaint();
+    if (playing || isMouseOverOrDragging() || ++nap % 5 == 0)       // nothing moves: a few times a second is enough
+        repaint();
 }
 
 int ShakeScreen::choiceAt (juce::Point<float> p) { return p.y < 34 ? -1 : (int) ((p.y - 34) / choice) * 2 + (p.x > width / 2.0f ? 1 : 0); }
@@ -96,6 +97,12 @@ void ShakeScreen::paintModulators (juce::Graphics& g, const ModSet& m) const
         g.fillRect (4.0f, y + 2, width - 8.0f, pitch - 4);
         g.setColour ((on ? violet : grid).withAlpha (0.9f));
         g.fillRect (4.0f, y + 2, width - 8.0f, 1.5f);
+
+        if (i == mapping)                       // the one that looks for its targets
+        {
+            g.setColour (juce::Colours::white);
+            g.drawRect (juce::Rectangle<float> (3, y + 1, width - 6.0f, pitch - 2), 2.0f);
+        }
 
         // Dim: the whole shape. Bright: what arrives of it
         const bool up = milkshake::isUnipolar (s.shape);
@@ -156,7 +163,7 @@ void ShakeScreen::paintModulators (juce::Graphics& g, const ModSet& m) const
         text (g, on ? "ON" : "OFF", onKey.getCentreX(), base, on ? juce::Colours::white : juce::Colour (0xff9a8fd0), 18, centre);
         if (i == mapping)
         {
-            g.setColour (juce::Time::getMillisecondCounter() / 300 % 2 ? pink : purple);
+            g.setColour (juce::Colours::white);
             g.fillRect (mapKey);
         }
         else
@@ -164,8 +171,20 @@ void ShakeScreen::paintModulators (juce::Graphics& g, const ModSet& m) const
             g.setColour (violet);
             g.drawRect (mapKey, 1.0f);
         }
-        text (g, "MAP", mapKey.getCentreX(), base, i == mapping ? juce::Colours::white : mint, 18, centre);
-        text (g, targetNames[(size_t) s.target], 81, base, (on ? yellow : mint).withAlpha (alpha), 18);
+        text (g, "MAP", mapKey.getCentreX(), base, i == mapping ? dark : mint, 18, centre);
+        const bool busy = m.hasAmount (i);
+        if (busy)
+        {
+            const auto c = clearKey (i);
+            const auto middleOf = c.getCentre();
+            g.setColour (c.contains (getMouseXYRelative().toFloat()) ? juce::Colours::white : rose);
+            g.drawRect (c, 1.0f);
+            g.drawLine (middleOf.x - 4, middleOf.y - 4, middleOf.x + 4, middleOf.y + 4, 2);
+            g.drawLine (middleOf.x - 4, middleOf.y + 4, middleOf.x + 4, middleOf.y - 4, 2);
+        }
+        const juce::String aim (targetNames[(size_t) s.target]);
+        const float from = busy ? 99.0f : 81.0f, room = edge - ScreenText::width (milkshake::kShapeNames[s.shape], 18) - 5 - from, wide2 = ScreenText::width (aim, 18);
+        text (g, aim, from, base, (on ? yellow : mint).withAlpha (alpha), wide2 > room ? 18 * room / wide2 : 18.0f);
         text (g, milkshake::kShapeNames[s.shape], edge, base, mint.withAlpha (alpha), 18, right);
     }
 }
@@ -257,7 +276,8 @@ juce::String ShakeScreen::tipAt (juce::Point<float> p) const
         if (s.shape == milkshake::Dice)    return "Rolls on every step, so it has no speed.";
         return y < 45 ? "SYNC follows the song, FREE does not. Click to switch." : "Its speed. Click for the list of all note values.";
     }
-    return p.x < 39 ? "This modulator on or off." : p.x < 78 ? "Click MAP, then click what you want to move. Shift adds more, Esc cancels."
+    return p.x < 39 ? "This modulator on or off." : p.x < 78 ? "Click MAP, then click what you want to move. White is what it moves already, another click lets go. Shift adds more, Esc cancels."
+         : m.hasAmount (i) && p.x < 97 ? "Clears only this modulator. The others stay."
          : p.x < 156 ? "What it moves. Click to pick something else." : "Its shape. Click to pick another one.";
 }
 
@@ -357,6 +377,8 @@ void ShakeScreen::mouseDown (const juce::MouseEvent& e)
         if (onMap)
             onMap (i);
     }
+    else if (m.hasAmount (i) && p.x < 97)
+        processor.clearModulator (i);
     else
         open (p.x < 156 ? Page::targets : Page::shapes, i);
     repaint();
@@ -418,7 +440,7 @@ void ShakeScreen::mouseDoubleClick (const juce::MouseEvent&)
 //============================================================================== range switch
 RangeSwitch::RangeSwitch (juce::RangedAudioParameter& p)
     : numbers (juce::ImageCache::getFromMemory (BinaryData::prozent_png, BinaryData::prozent_pngSize)),
-      attachment (p, [this] (float v) { position = juce::roundToInt (v); repaint(); })
+      parameter (p), attachment (p, [this] (float v) { position = juce::roundToInt (v); repaint(); })
 {
     setTitle (p.getName (40));
     setTooltip ("Multiplies DEPTH: up to four times stronger.");
@@ -439,7 +461,14 @@ void RangeSwitch::paint (juce::Graphics& g)
     cap (x, y, 15, 10.5f, 4.5f, juce::Colour (0xff0c0c0e));
     cap (x, y - 0.5f, 13, 8, 3.5f, juce::Colour (0xff4a4950));
     cap (x, y + 0.7f, 12.5f, 6.5f, 3, juce::Colour (0xff2b2a2f));
-    cap (x, y, 7.5f, 1.8f, 0.9f, juce::Colour (0xfff6ecd0));
+    if (arrowOn)
+    {
+        juce::Path line;
+        line.addRoundedRectangle (x - 3.75f, y - 0.9f, 7.5f, 1.8f, 0.9f);
+        copycow::ArrowKeys::glow (g, line, 1.8f);
+    }
+    else
+        cap (x, y, 7.5f, 1.8f, 0.9f, juce::Colour (0xfff6ecd0));
     g.setOpacity (1.0f);
     g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
     g.drawImage (numbers, juce::roundToInt (x) - 16, 62, 32, 14, 0, 28 * position, 64, 28);
@@ -480,9 +509,18 @@ MilkshakeDrawer::MilkshakeDrawer (MooseqProcessor& p)
         attachments[n] = attach (P::modRate, *rates[n]);
         attachments[n + milkshake::kMods] = attach (P::modDepth, *depths[n]);
         depths[n]->setDoubleClickReturnValue (true, 0.0);
+        rates[n]->parameter = &p.modParameter (i, P::modRate);
+        rates[n]->nextValue = [this, i] (int direction, bool fine)
+        {
+            const auto now = processor.readMods().slot[i];     // SYNC: from one note value to the next
+            return now.sync ? juce::jlimit (0.0f, 1.0f, (float) (milkshake::noteIndex (now.rate) + direction) / (float) (milkshake::kNumNotes - 1))
+                            : copycow::ArrowKeys::next (processor.modParameter (i, P::modRate), direction, fine);
+        };
+        depths[n]->parameter = &p.modParameter (i, P::modDepth);
+        depths[n]->nextValue = [this, i] (int direction, bool fine) { return copycow::ArrowKeys::next (processor.modParameter (i, P::modDepth), direction, fine, 0.005f); };
     }
     random.setTooltip ("Rolls new modulations.");
-    clear.setTooltip ("Sets all eight back to nothing.");
+    clear.setTooltip ("Clears all eight. The X next to MAP clears only that one.");
     random.onClick = [this] { processor.randomShake(); };
     clear.onClick  = [this] { processor.clearShake(); };
     addAndMakeVisible (random);

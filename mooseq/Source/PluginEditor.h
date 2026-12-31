@@ -3,6 +3,7 @@
 #include "MapOverlay.h"
 #include "MilkshakeDrawer.h"
 #include "LadderScreen.h"
+#include "hood.h"
 #include "updatelamp.h"
 
 /** The COPYCOW device at 100 %: housing and lettering are one rendered picture per look
@@ -44,7 +45,7 @@ private:
     juce::Image housing;
     int look = 1;
 
-    DeviceKnob arp, rate, climb, length, gate, swing, wild, marbles, memory, drunk, stoned, spaced;
+    DeviceKnob arp, rate, climb, length, gate, swing, wild, marbles, memory, drunk, stoned, spaced, style;
     DeviceButton skip, keep, random;
     std::array<DeviceLed, 3> moodLeds;
 
@@ -93,6 +94,11 @@ private:
     int size = 100, sizeWhenClosed = 0;     // 0: opening the drawer didn't have to shrink the window
     int mapping = -1;
     uint32_t seenLoads = 0;
+    copycow::ArrowKeys arrows;
+public:
+    copycow::ArrowKeys& arrowKeys()         { return arrows; }
+    copycow::Hood hood;                     // under the badge
+private:
     copycow::UpdateLamp updates;            // last, so that it goes first
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MooseqEditor)

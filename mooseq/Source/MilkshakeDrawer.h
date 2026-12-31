@@ -26,6 +26,7 @@ public:
     std::function<void (int)> onMap;
     void showMapping (int modulator)            { mapping = modulator; repaint(); }
     static float rowY (int m)                   { return head + pitch * (float) m; }
+    static juce::Rectangle<float> clearKey (int m) { return { 78, rowY (m) + 72, 17, 18 }; }
     static float targetHeight()                 { return (height - head - 5) / (float) copycow::allTargets; }
 
 private:
@@ -43,7 +44,7 @@ private:
     int mapping = -1, chosen = 0;
     static constexpr int points = 96;
     std::array<std::array<float, points>, milkshake::kMods> trace {}, wave {};
-    int tracePosition = 0;
+    int tracePosition = 0, nap = 0;
 
     juce::RangedAudioParameter* dragged = nullptr;
     float dragStart = 0;
@@ -51,7 +52,7 @@ private:
 };
 
 /** 100, 200, 300 or 400 % for one modulator. Drawn here, not part of the picture. */
-class RangeSwitch final : public juce::Component, public juce::SettableTooltipClient
+class RangeSwitch final : public juce::Component, public juce::SettableTooltipClient, public copycow::ArrowTarget
 {
 public:
     explicit RangeSwitch (juce::RangedAudioParameter&);
@@ -60,11 +61,14 @@ public:
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     static constexpr float bottom = 46, notch = 11;
+    void arrow (int direction, bool fine) override          { parameter.setValueNotifyingHost (copycow::ArrowKeys::next (parameter, direction, fine)); }
+    juce::RangedAudioParameter* arrowParameter() override   { return &parameter; }
 
 private:
     void slide (float y);
     juce::Image numbers;
     int position = 0;
+    juce::RangedAudioParameter& parameter;
     juce::ParameterAttachment attachment;
 };
 

@@ -1,8 +1,12 @@
 #pragma once
 #include "Types.h"
+#include <algorithm>
+#include <initializer_list>
 #include <iterator>
 #include <random>
 #include <string>
+#include <utility>
+#include <vector>
 
 /** Hand-made belts, each with its own way through the herd. A recipe is a belt and a way; the presets are the
     recipes that really differ from each other. Not for the audio thread. */
@@ -19,7 +23,6 @@ struct Preset
     int order = onward, climb = 1, rate = defaultDivision;
     int gate = 50, swing = 0, wild = 0, marbles = 0, memory = 70, drunk = 0, stoned = 0, spaced = 0;   // percent
     int length = 0;                                                                // position in lengths
-    std::array<uint8_t, maxParts> figs {};                                         // RANDOM: one for every part
     bool skip = false, restart = true;
     uint32_t seed = 1;
 };
@@ -140,35 +143,152 @@ inline int find (const std::string& name)
 /** The first one a new instance plays: something straight. */
 inline constexpr int start = 1;
 
-/** Something new to eat and another way through the herd, built on one of the hand-made belts so that it
-    stays music. Everything that is about time and mood is left to the player. */
-inline Preset random (uint32_t seed)
+/** RANDOM cooks by a recipe, so that every throw has an idea: something that comes back, something that answers.
+    The same seed with another style is the same throw, cooked differently. */
+enum Style { classic, rolling, answer, hypno, wildStyle, numStyles };
+inline constexpr std::array<const char*, numStyles> styleNames { "CLASSIC", "ROLLING", "ANSWER", "HYPNO", "WILD" };
+
+struct Throw
 {
-    std::mt19937 r (seed);
-    const auto below = [&r] (int n) { return (int) (r() % (uint32_t) n); };
-    auto p = recipe (below (numRecipes));
-    for (auto& foods : p.belt)
+    std::string name;
+    Belt belt {};
+    std::array<uint8_t, maxParts> figs {};
+    int climb = 1, length = 0;                  // length: position in lengths
+    int split = 1;                              // parts per bar. ANSWER needs at least two
+    bool restart = true;
+    int low = wayUp, high = wayDown;
+    uint32_t seed = 1;                          // for the dice while it plays
+};
+
+/** Everything that is about time and mood is left to the player. Not for the audio thread. */
+inline Throw cook (int style, uint32_t seed, int bars, int partsPerBar)
+{
+    Throw t;
     {
-        static constexpr Food pot[] = { apple, apple, chili, salt, salt, pumpkin, turnip, marble, trough };
-        const int x = below (100);
-        if (x < 7)                      foods = foods == 0 ? bit (hay) : Foods (0);
-        else if (x < 18 && foods != 0)  foods = bit (pot[below (9)]);
-        else if (x < 28 && foods != 0)  foods = with (foods, pot[below (9)]);
+        std::mt19937 names (seed);              // the name belongs to the throw, not to the style
+        const auto below = [&names] (int n) { return (int) (names() % (uint32_t) n); };
+        const int first = below (20), bank = below (numBanks), second = below (3);
+        t.name = std::string (firstNames[first]) + " " + secondNames[bank][second];
+        t.seed = names();
     }
-    int full = 0;
-    for (auto f : p.belt)
-        full += f != 0 ? 1 : 0;
-    if (full < 3)
-        for (size_t i : { 0u, 4u, 8u })
-            p.belt[i] = bit (hay);
-    static constexpr int orders[] = { onward, onward, backward, thereAndBack, thereAndBack, outIn, leader, leader, stairs, split, stroll, shuffle, diceOrder, choir };
-    for (auto& f : p.figs)
-        f = (uint8_t) orders[below ((int) std::size (orders))];
-    p.order = p.figs[0];
-    p.climb = 1 + below (3);
-    p.seed = r();
-    const int first = below (20), bank = below (numBanks), second = below (3);
-    p.name = std::string (firstNames[first]) + " " + secondNames[bank][second];
-    return p;
+    std::mt19937 r (seed + 7919u * (uint32_t) (style + 1));
+    const auto below = [&r] (int n) { return (int) (r() % (uint32_t) n); };
+    const auto often = [&r] (int percent) { return (int) (r() % 100u) < percent; };
+    const auto one = [&below] (std::initializer_list<int> list) { return list.begin()[below ((int) list.size())]; };
+    const auto lengthOf = [] (int notes) { for (size_t i = 0; i < lengths.size(); ++i) if (lengths[i] == notes) return (int) i; return 0; };
+
+    auto& b = t.belt;
+    b.fill (bit (hay));
+    const auto add = [&b] (int place, Food f) { b[(size_t) place] = with (b[(size_t) place], f); };
+    const auto put = [&b] (int place, int food) { b[(size_t) place] = bit ((Food) food); };
+    const auto figuresAre = [&t] (std::initializer_list<int> list)
+    {
+        for (size_t i = 0; i < t.figs.size(); ++i)
+            t.figs[i] = (uint8_t) list.begin()[i % list.size()];
+    };
+    t.split = partsPerBar;
+    const int parts = bars * partsPerBar;
+
+    if (style == classic)                       // one idea of eight steps, the second time it ends differently
+    {
+        std::array<std::pair<int, int>, 7> order {};
+        for (int i = 1; i < 8; ++i)
+            order[(size_t) i - 1] = { below (1000) + (i % 2 ? 0 : 350), i };       // off the beat goes first
+        std::sort (order.begin(), order.end());
+        for (int i = 0, rests = 1 + below (3); i < rests; ++i)
+        {
+            put (order[(size_t) i].second, empty);
+            put (order[(size_t) i].second + 8, empty);
+        }
+        add (0, salt);
+        if (often (50)) add (8, salt);
+        std::vector<int> full;
+        for (int i = 2; i < 8; ++i)
+            if (b[(size_t) i] != 0) full.push_back (i);
+        const int up = full[(size_t) below ((int) full.size())], loud = full[(size_t) below ((int) full.size())];
+        add (up, apple); add (up + 8, apple);
+        if (often (50) && loud != up) { add (loud, salt); add (loud + 8, salt); }
+        put (one ({ 13, 14, 15 }), one ({ chili, apple, turnip, hay }));
+        if (often (40)) put (one ({ 12, 14, 15 }), empty);
+        t.climb = 1 + below (3);
+        const int f = one ({ onward, thereAndBack, thereAndBack, backward, leader, stairs, outIn });
+        const int last = f == onward || f == backward || f == outIn ? (int) thereAndBack : (int) onward;
+        figuresAre ({ f });
+        if (parts > 1 && often (70))            // the last part turns off
+            for (int i = parts - 1; i < maxParts; i += parts)
+                t.figs[(size_t) i] = (uint8_t) last;
+    }
+    else if (style == rolling)                  // no rests, the push comes from the accents
+    {
+        static constexpr uint16_t accents[] = { 0x4949, 0x5249, 0x4141, 0x4444, 0x1491 };   // 0 3 6 8 11 14, 0 3 6 9 12 14, 0 6 8 14, 2 6 10 14, 0 4 7 10 12
+        const auto a = accents[below (5)];
+        for (int i = 0; i < numSteps; ++i)
+            if (a >> i & 1) add (i, salt);
+        const int gap = one ({ 3, 4, 6, 8 });
+        for (int i = below (gap); i < numSteps; i += gap)
+            if (often (85)) add (i, apple);
+        if (often (50)) put (15, chili);
+        if (often (30)) put (7, chili);
+        if (often (35)) put (one ({ 1, 5, 9, 13 }), pumpkin);
+        t.climb = one ({ 1, 2, 2, 3 });
+        const int f = one ({ leader, leader, onward, stairs, shuffle });
+        figuresAre ({ f, often (50) ? f : one ({ onward, stairs, shuffle }) });
+    }
+    else if (style == answer)                   // the first half asks, the second answers the other way round
+    {
+        t.split = std::max (2, partsPerBar);
+        for (int i = 1; i < 8; ++i)
+            if (often (32)) put (i, empty);
+        if (std::all_of (b.begin() + 1, b.begin() + 8, [] (Foods f) { return f == 0; })) put (3, hay);
+        std::copy (b.begin(), b.begin() + 8, b.begin() + 8);
+        add (0, salt);
+        put (one ({ 4, 5, 6, 7 }), apple);
+        if (often (40)) put (10, chili);
+        const int end = one ({ 12, 13, 14 });
+        for (int i = end + 1; i < numSteps; ++i)
+            put (i, empty);
+        put (end, one ({ turnip, turnip, pumpkin }));
+        t.climb = one ({ 1, 2, 2 });
+        static constexpr int pairs[][2] = { { onward, backward }, { stairs, backward }, { thereAndBack, leader }, { outIn, onward }, { backward, onward } };
+        const auto& q = pairs[below (5)];
+        if (t.split == 2) figuresAre ({ q[0], q[1] });
+        else              figuresAre ({ q[0], q[0], q[1], q[1] });
+    }
+    else if (style == hypno)                    // a short cell circles against the bar
+    {
+        const int size = one ({ 3, 5, 5, 6, 7 });
+        std::array<int, 7> cell {};
+        bool rest = false;
+        for (int i = 0; i < size; ++i)
+        {
+            cell[(size_t) i] = i == 0 ? (int) salt : one ({ hay, hay, hay, apple, salt, empty });
+            rest = rest || cell[(size_t) i] == empty;
+        }
+        if (! rest && often (60))
+            cell[(size_t) (1 + below (size - 1))] = empty;
+        for (int i = 0; i < numSteps; ++i)
+            put (i, cell[(size_t) (i % size)]);
+        t.length = lengthOf (one ({ 3, 5, 5, 6 }));
+        t.restart = false;
+        t.climb = one ({ 1, 2, 2, 3 });
+        figuresAre ({ one ({ onward, leader, stairs, outIn, thereAndBack }) });
+    }
+    else                                        // a bit of everything
+    {
+        for (int i = 0; i < numSteps; ++i)
+            put (i, often (16) ? (int) empty : one ({ hay, hay, hay, apple, apple, salt, chili, turnip, pumpkin, marble, trough }));
+        for (int i = 0; i < 3; ++i)
+        {
+            const int place = below (numSteps);
+            add (place, (Food) one ({ apple, chili, salt }));
+        }
+        if (b[0] == 0) put (0, salt);
+        t.low = below (numWays);
+        t.high = below (numWays);
+        t.climb = 1 + below (3);
+        for (auto& f : t.figs)
+            f = (uint8_t) one ({ onward, backward, thereAndBack, outIn, leader, stairs, stroll, shuffle, shuffle, diceOrder, choir, split, split });
+    }
+    return t;
 }
 }

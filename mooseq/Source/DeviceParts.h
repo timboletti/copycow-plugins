@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <BinaryData.h>
+#include "arrowkeys.h"
 
 /** A lit part of the device that fades over the unlit picture behind it. */
 class LitPart
@@ -18,7 +19,7 @@ private:
 };
 
 /** Only the pointer is drawn and turned; the light on the knob stays put. */
-class DeviceKnob final : public juce::Slider
+class DeviceKnob final : public juce::Slider, public copycow::ArrowTarget
 {
 public:
     DeviceKnob (const juce::String& title, float radius);
@@ -26,6 +27,13 @@ public:
     bool hitTest (int, int) override;
     /** Glowing arc from the setting to where the modulators have it. Negative: none. */
     void showModulated (float position);
+
+    // Arrow keys: a knob with a parameter moves it, any other one goes on by a step
+    juce::RangedAudioParameter* parameter = nullptr;
+    std::function<float (int direction, bool fine)> nextValue;      // 0..1, if it isn't just 1 %
+    bool byArrow = false;                                           // while a key moves it
+    void arrow (int direction, bool fine) override;
+    juce::RangedAudioParameter* arrowParameter() override           { return parameter; }
 
 private:
     float radius, modulated = -1.0f;

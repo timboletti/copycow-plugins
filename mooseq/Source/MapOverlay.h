@@ -21,16 +21,22 @@ public:
     void show (int modulator, std::vector<Spot>);
     void hide()                                         { setVisible (false); }
     std::function<void()> onDone;
+    /** CLEAR: only this modulator. */
+    std::function<void()> onClear;
+    juce::Rectangle<int> clearKey() const               { return message.withTrimmedLeft (message.getWidth() - 74).reduced (6, 5); }
+    const std::vector<Spot>& all() const                { return spots; }
 
     void paint (juce::Graphics&) override;
     bool hitTest (int, int) override;
     void mouseMove (const juce::MouseEvent&) override;
-    void mouseExit (const juce::MouseEvent&) override   { hover (-1); }
+    void mouseExit (const juce::MouseEvent&) override   { overClear = false; hovered = -1; repaint(); }
     void mouseDown (const juce::MouseEvent&) override;
     bool keyPressed (const juce::KeyPress&) override;
 
 private:
     int spotAt (juce::Point<float>) const;
+    bool onClearKey (juce::Point<float>) const;
+    bool taken (int spot) const;
     void hover (int);
 
     ScreenText::Keep typeface;
@@ -38,4 +44,5 @@ private:
     const juce::Rectangle<int> display, message;
     std::vector<Spot> spots;
     int modulator = 0, hovered = -1;
+    bool overClear = false;
 };

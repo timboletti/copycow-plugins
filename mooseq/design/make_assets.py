@@ -74,7 +74,7 @@ def lettering(im):
     d = ImageDraw.Draw(im)
     label(d, 40, 84, 'FEED THE PATTERN', 27, 'l', INK)
     for x, row, text, size in ((94, R1, 'ARP', 25), (194, R1, 'CLIMB', 22), (292, R1, 'LENGTH', 22), (434, R1, 'RATE', 24), (524, R1, 'GATE', 22), (604, R1, 'SWING', 21), (694, R1, 'SKIP MUTED', 18), (849, R1, 'KEEP', 23),
-                               (96, R2, 'WILD', 25), (198, R2, 'MARBLES', 22), (294, R2, 'MEMORY', 21), (424, R2, 'DRUNK', 22), (544, R2, 'STONED', 22), (664, R2, 'SPACED OUT', 22), (849, R2, 'RANDOM', 23)):
+                               (96, R2, 'WILD', 25), (198, R2, 'MARBLES', 22), (294, R2, 'MEMORY', 21), (424, R2, 'DRUNK', 22), (544, R2, 'STONED', 22), (664, R2, 'SPACED OUT', 22), (821, R2, 'STYLE', 17), (893, R2, 'RANDOM', 18)):
         label(d, x, row + 144, text, size)
     for x, text in ((868, 'MOD'), (88, 'SIZE'), (463, 'LOOKS')):
         label(d, x, F, text, 22, 'r', INK)
@@ -124,7 +124,7 @@ for look in ('metall', 'holz', 'fell'):
 on = load('main_metall_b.png', 960)
 lit(on, 'skip_on.png', 694, 619, 30, 50, (30, 95))
 lit(on, 'keep_on.png', 849, 619, 35, 60, (35, 95))
-lit(on, 'random_on.png', 849, 789, 35, 60, (35, 95))
+lit(on, 'random_on.png', 893, 789, 31, 60, (31, 95))
 lit(on, 'mood_led.png', 466, 757, 8, 18, (8, 120))
 
 # --- MILK-SHAKE drawer

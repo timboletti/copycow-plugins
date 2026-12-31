@@ -129,7 +129,7 @@ MooseqProcessor::MooseqProcessor()
         }
     output.ensureSize (32768);
     loadPreset (presets::start);
-    history.clear();
+    history.attach (*this, { "bypass", "keep" }, [this] { return juce::var (readExtras()); }, [this] (const juce::var& v) { applyExtras (v.toString()); });
 }
 
 bool MooseqProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -144,6 +144,8 @@ bool MooseqProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 void MooseqProcessor::prepareToPlay (double sampleRate, int)
 {
     voices.prepare (sampleRate);
+    hoodSound.prepare (sampleRate);
+    lowCut.prepare (sampleRate);
     // Notes that were sounding when the host stopped us are released in the next block.
     engine.panic();
 }
@@ -234,6 +236,41 @@ static bool isForTheInstrument (const juce::uint8* d, int numBytes)
     return (status == 0xc0 || status == 0xd0) ? numBytes == 2 : status == 0xe0 && numBytes == 3;
 }
 
+/** The built-in sound, and what is under the badge. */
+void MooseqProcessor::render (juce::AudioBuffer<float>& audio, const NoteOutput& notes, bool audible, bool bypassed)
+{
+    if (! audible)
+        voices.silence();
+    const int channels = audio.getNumChannels(), total = audio.getNumSamples();
+    const bool on = audible && ! bypassed;
+    float* const left = channels > 0 ? audio.getWritePointer (0) : nullptr;
+    float* const right = channels > 1 ? audio.getWritePointer (1) : nullptr;
+    for (int next = 0, start = 0; start < total; start += 64)
+    {
+        const int n = juce::jmin (64, total - start);
+        hoodSound.begin (on ? hood.mode.load (std::memory_order_relaxed) : 0, on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n);
+        for (int v = 0; v < Voices::count; ++v)
+            voices.detune (v, hoodSound.cents (v));
+        for (int i = start; i < start + n; ++i)
+        {
+            for (; next < notes.size() && notes[next].sample <= i; ++next)
+            {
+                if (! notes[next].isOn) voices.off (notes[next].note);
+                else if (audible)       voices.on (notes[next].note, (float) notes[next].velocity / 127.0f);
+            }
+            const float x = voices.next();
+            if (left != nullptr)  left[i] = x;
+            if (right != nullptr) right[i] = x;
+        }
+        if (left != nullptr)
+        {
+            float* const r = right != nullptr ? right + start : nullptr;
+            hoodSound.finish (left + start, r, n);
+            lowCut.process (left + start, r, n, hoodSound.active());
+        }
+    }
+}
+
 void MooseqProcessor::run (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi, bool bypassed)
 {
     audio.clear();
@@ -312,22 +349,7 @@ void MooseqProcessor::run (juce::AudioBuffer<float>& audio, juce::MidiBuffer& mi
     midi.clear();
     midi.addEvents (output, 0, -1, 0);
 
-    // --- built-in sound
-    const bool audible = raw.sound->load() > 0.5f && ! JucePlugin_IsMidiEffect;
-    if (! audible)
-        voices.silence();
-    int next = 0;
-    for (int n = 0; n < audio.getNumSamples(); ++n)
-    {
-        for (; next < out.size() && out[next].sample <= n; ++next)
-        {
-            if (! out[next].isOn) voices.off (out[next].note);
-            else if (audible)     voices.on (out[next].note, (float) out[next].velocity / 127.0f);
-        }
-        const float x = voices.next();
-        for (int channel = 0; channel < audio.getNumChannels(); ++channel)
-            audio.setSample (channel, n, x);
-    }
+    render (audio, out, raw.sound->load() > 0.5f && ! JucePlugin_IsMidiEffect, bypassed);
 
     // --- display
     if (! bypassed)
@@ -375,33 +397,8 @@ void MooseqProcessor::processBlockBypassed (juce::AudioBuffer<float>& a, juce::M
 void MooseqProcessor::tellHostAboutChange()
 {
     updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
-}
-
-void MooseqProcessor::remember()
-{
-    presets::Preset p;
-    for (size_t i = 0; i < belt.size(); ++i)
-        p.belt[i] = belt[i].load();
-    const auto s = readSettings();
-    p.order = s.order; p.climb = s.climb; p.rate = juce::roundToInt (raw.rate->load());
-    p.gate = juce::roundToInt (raw.gate->load()); p.swing = juce::roundToInt (raw.swing->load()); p.wild = juce::roundToInt (raw.wild->load());
-    p.marbles = juce::roundToInt (raw.marbles->load()); p.memory = juce::roundToInt (raw.memory->load()); p.restart = s.restart;
-    p.drunk = juce::roundToInt (raw.drunk->load()); p.stoned = juce::roundToInt (raw.stoned->load()); p.spaced = juce::roundToInt (raw.spaced->load()); p.length = s.length; p.skip = s.skip; p.seed = s.seed;
-    if (history.size() >= 50)
-        history.erase (history.begin());
-    history.push_back ({ p, readPattern(), line.load(), asleep.load(), preset, name, dirty });
-}
-
-void MooseqProcessor::undo()
-{
-    if (history.empty())
-        return;
-    const auto s = history.back();
-    history.pop_back();
-    apply (s.now, true);
-    applyPattern (s.pattern);
-    line = s.line; asleep = s.asleep; preset = s.preset; name = s.name; dirty = s.dirty;
-    tellHostAboutChange();
+    if (! busyHand)
+        history.poke();
 }
 
 void MooseqProcessor::apply (const presets::Preset& p, bool withRate)
@@ -419,8 +416,6 @@ void MooseqProcessor::apply (const presets::Preset& p, bool withRate)
 
 void MooseqProcessor::loadPreset (int i)
 {
-    if (name.isNotEmpty())
-        remember();
     preset = juce::negativeAwareModulo (i, presets::total);
     const auto p = presets::make (preset);
     apply (p, true);
@@ -430,26 +425,50 @@ void MooseqProcessor::loadPreset (int i)
     line = sorted;
     asleep = 0;
     name = juce::String (p.name);
-    dirty = false;
+    dirty = untouched = false;
     tellHostAboutChange();
 }
 
 void MooseqProcessor::randomise()
 {
-    remember();
-    const auto p = presets::random ((uint32_t) juce::Random::getSystemRandom().nextInt());
-    // Only the food and the way through the herd. Timing, moods and marbles are the player's choice
+    thrown = 1u + (uint32_t) juce::Random::getSystemRandom().nextInt (0x7ffffffe);
+    cookThrow();
+}
+
+void MooseqProcessor::setStyle (int s)
+{
+    s = juce::jlimit (0, (int) presets::numStyles - 1, s);
+    if (s == recipe)
+        return;
+    recipe = s;
+    if (thrown != 0 && untouched)
+        cookThrow();
+    else
+        tellHostAboutChange();
+}
+
+/** Only the food and the way through the herd. Timing, moods, marbles and the number of bars are the player's choice. */
+void MooseqProcessor::cookThrow()
+{
+    const auto t = presets::cook (recipe, thrown, bars(), split());
     setValue ("keep", 0);
+    if (t.split != split())
+        setSplit (t.split);
     for (size_t i = 0; i < belt.size(); ++i)
-        belt[i] = p.belt[i];
-    seed = p.seed;
+        belt[i] = t.belt[i];
+    seed = t.seed;
     for (int i = 0; i < maxParts; ++i)
-        setFigure (i, p.figs[(size_t) i]);
-    setValue ("climb", (float) p.climb);
+        setFigure (i, t.figs[(size_t) i]);
+    lowWay = t.low;
+    highWay = t.high;
+    setValue ("climb", (float) t.climb);
+    setValue ("length", (float) t.length);
+    setValue ("restart", t.restart ? 1.0f : 0.0f);
     asleep = 0;
     steady = true;
-    name = juce::String (p.name);
+    name = juce::String (t.name);
     dirty = false;
+    untouched = true;
     tellHostAboutChange();
 }
 
@@ -458,14 +477,28 @@ void MooseqProcessor::setFoods (int place, Foods f)
     if (foods (place) == f)
         return;
     belt[(size_t) place] = f;
-    changed();
+    byHand();
 }
 
 void MooseqProcessor::setFigure (int part, int f)
 {
-    if (part == 0) setValue ("order", (float) placeOfOrder (f));
+    auto& order = *state.getParameter ("order");
+    if (part == 0 && figureHeld) order.setValueNotifyingHost (order.convertTo0to1 ((float) placeOfOrder (f)));     // the gesture is already open
+    else if (part == 0) change (order, (float) placeOfOrder (f));
     else           figs[(size_t) part] = (uint8_t) f;
-    changed();
+    byHand();
+}
+
+void MooseqProcessor::holdHistory (bool on, bool withFigure)
+{
+    if (figureHeld)
+        state.getParameter ("order")->endChangeGesture();
+    figureHeld = on && withFigure;
+    if (figureHeld)
+        state.getParameter ("order")->beginChangeGesture();
+    busyHand = on;
+    if (! on)
+        history.poke();
 }
 
 void MooseqProcessor::setBars (int n)
@@ -494,7 +527,7 @@ void MooseqProcessor::setSplit (int n)
 void MooseqProcessor::draw (int bar, int place, int to)
 {
     drawing[(size_t) bar][(size_t) place] = (uint8_t) juce::jlimit (0, 23, to);
-    changed();
+    byHand();
 }
 
 MooseqProcessor::Pattern MooseqProcessor::readPattern() const
@@ -645,14 +678,28 @@ void MooseqProcessor::assign (int m, int target, bool add)
 
     if (add && now.hasAmount (m) && target != slot.target)
     {
-        if (std::abs (slot.extra[target]) < 0.004f)
-            change (modParameter (m, modTo + target), 0.4f);
+        change (modParameter (m, modTo + target), 0.4f);
         return;
     }
     change (modParameter (m, modTo + target), 0);          // or it would count twice
     change (modParameter (m, modTarget), (float) target);
     if (std::abs (slot.depth) < 0.004f)
         change (modParameter (m, modDepth), 0.4f);
+}
+
+void MooseqProcessor::letGo (int m, int target)
+{
+    if (readMods().slot[m].target == target)
+        change (modParameter (m, modDepth), 0);
+    change (modParameter (m, modTo + target), 0);
+}
+
+void MooseqProcessor::clearModulator (int m)
+{
+    change (modParameter (m, modDepth), 0);
+    change (modParameter (m, modRange), 0);
+    for (int t = 0; t < allTargets; ++t)
+        change (modParameter (m, modTo + t), 0);
 }
 
 void MooseqProcessor::selectShake (int i) { syncShake(); applyMods (shakes.select ((i + shakes.size()) % shakes.size())); }
@@ -674,6 +721,60 @@ void MooseqProcessor::clearShake()
     syncShake();
 }
 
+/** Everything UNDO has to know that is no parameter. */
+juce::String MooseqProcessor::readExtras() const
+{
+    juce::XmlElement x ("EXTRAS");
+    const auto p = readPattern();
+    const auto hex = [] (const auto& list) { juce::String s; for (const auto& v : list) s << juce::String::toHexString ((int) v).paddedLeft ('0', 2); return s; };
+    x.setAttribute ("pattern", juce::String (p.bars) + " " + juce::String (p.split) + " " + juce::String (p.low) + " " + juce::String (p.high) + " " + juce::String (p.steady ? 1 : 0));
+    x.setAttribute ("figures", hex (p.figs).substring (2));          // the first one is a parameter
+    for (size_t b = 0; b < p.drawing.size(); ++b)
+        x.setAttribute ("drawing" + juce::String ((int) b), hex (p.drawing[b]));
+    x.setAttribute ("foods", hex (readSettings().belt));
+    x.setAttribute ("line", (int) line.load());
+    x.setAttribute ("asleep", (int) asleep.load());
+    x.setAttribute ("seed", juce::String ((juce::int64) seed.load()));
+    x.setAttribute ("preset", preset);
+    x.setAttribute ("name", name);
+    x.setAttribute ("dirty", dirty ? 1 : 0);
+    x.setAttribute ("style", juce::String (recipe) + " " + juce::String ((juce::int64) thrown) + " " + juce::String (untouched ? 1 : 0));
+    x.setAttribute ("hood", juce::String (hood.mode.load()) + " " + juce::String (hood.noise.load(), 4));
+    shakes.save (x);
+    return x.toString (juce::XmlElement::TextFormat().singleLine().withoutHeader());
+}
+
+void MooseqProcessor::applyExtras (const juce::String& text)
+{
+    const auto x = juce::parseXML (text);
+    if (x == nullptr)
+        return;
+    const auto numbers = [&x] (const char* id) { return juce::StringArray::fromTokens (x->getStringAttribute (id), " ", {}); };
+    const auto read = [&x] (const juce::String& id, auto& list, size_t from) { const auto s = x->getStringAttribute (id); for (size_t i = from; i < list.size(); ++i) list[i] = (uint8_t) s.substring (2 * (int) (i - from), 2 * (int) (i - from) + 2).getHexValue32(); };
+    const auto p = numbers ("pattern");
+    Pattern pattern;
+    pattern.bars = p[0].getIntValue(); pattern.split = p[1].getIntValue(); pattern.low = p[2].getIntValue(); pattern.high = p[3].getIntValue(); pattern.steady = p[4] == "1";
+    read ("figures", pattern.figs, 1);
+    for (size_t b = 0; b < pattern.drawing.size(); ++b)
+        read ("drawing" + juce::String ((int) b), pattern.drawing[b], 0);
+    applyPattern (pattern);
+    Belt foodsNow {};
+    read ("foods", foodsNow, 0);
+    for (size_t i = 0; i < belt.size(); ++i)
+        belt[i] = foodsNow[i];
+    line = (uint32_t) x->getIntAttribute ("line");
+    asleep = (uint8_t) x->getIntAttribute ("asleep");
+    seed = (uint32_t) x->getStringAttribute ("seed").getLargeIntValue();
+    preset = x->getIntAttribute ("preset");
+    name = x->getStringAttribute ("name");
+    dirty = x->getIntAttribute ("dirty") != 0;
+    const auto s = numbers ("style"), h = numbers ("hood");
+    recipe = s[0].getIntValue(); thrown = (uint32_t) s[1].getLargeIntValue(); untouched = s[2] == "1";
+    hood.mode = h[0].getIntValue(); hood.noise = h[1].getFloatValue();
+    shakes.load (*x);
+    tellHostAboutChange();
+}
+
 void MooseqProcessor::getStateInformation (juce::MemoryBlock& data)
 {
     if (const auto xml = state.copyState().createXml())
@@ -693,6 +794,11 @@ void MooseqProcessor::getStateInformation (juce::MemoryBlock& data)
         extra->setAttribute ("line", (int) line.load());
         extra->setAttribute ("asleep", (int) asleep.load());
         extra->setAttribute ("keepFrom", juce::String (keepFrom.load()));
+        extra->setAttribute ("style", recipe);
+        extra->setAttribute ("throw", juce::String ((juce::int64) thrown));
+        extra->setAttribute ("untouched", untouched ? 1 : 0);
+        extra->setAttribute ("hoodMode", hood.mode.load());
+        extra->setAttribute ("hoodNoise", hood.noise.load());
         const auto hex = [] (const auto& list) { juce::String s; for (const auto& x : list) s << juce::String::toHexString ((int) x).paddedLeft ('0', 2); return s; };
         const auto p = readPattern();
         extra->setAttribute ("bars", p.bars);
@@ -768,7 +874,6 @@ void MooseqProcessor::setStateInformation (const void* data, int size)
     const bool before1 = xml->getChildByAttribute ("id", "order") == nullptr;
     auto* extra = xml->getChildByName ("MOOSEQ");
     shakes.reset();
-    history.clear();
     if (extra != nullptr)
     {
         look = extra->getIntAttribute ("look");
@@ -845,7 +950,13 @@ void MooseqProcessor::setStateInformation (const void* data, int size)
     for (int i = 0; i < maxCows; ++i)
         seen |= 1 << (stored >> (3 * i) & 7);
     line = seen == 63 ? stored : sorted;
+    recipe = juce::jlimit (0, (int) presets::numStyles - 1, saved.getIntAttribute ("style"));
+    thrown = (uint32_t) saved.getStringAttribute ("throw").getLargeIntValue();
+    untouched = saved.getIntAttribute ("untouched") != 0;
+    hood.mode = juce::jlimit (0, 2, saved.getIntAttribute ("hoodMode"));      // not in projects from before 1.4: CLEAN
+    hood.noise = juce::jlimit (0.0f, 1.0f, (float) saved.getDoubleAttribute ("hoodNoise"));
     ++loads;
+    history.reset();
 }
 
 juce::AudioProcessorEditor* MooseqProcessor::createEditor() { return new MooseqEditor (*this); }

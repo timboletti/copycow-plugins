@@ -1,4 +1,4 @@
-COPYCOW MOOSEQ 1.3.0
+COPYCOW MOOSEQ 1.4.0
 Feed the pattern
 
 MOOSEQ ist ein Arpeggiator mit einer Kuhherde. Dein Akkord ist eine Leiter: jede Taste, die
@@ -8,7 +8,7 @@ aus deinem Akkord.
 
 
 INSTALLIEREN
-"CC MOOSEQ 1.3.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC MOOSEQ 1.4.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 
@@ -97,6 +97,8 @@ nimmt es ihr wieder weg.
 
 ALLE REGLER BEDIENEN
 Hoch und runter ziehen. Doppelklick stellt zurueck. Der Wert steht oben im Display.
+Oder einmal anklicken, dann leuchtet der Regler rot: Pfeil hoch und runter stellt ihn ein, mit
+Umschalt feiner. Alle anderen Tasten gehen an die DAW.
 Laesst du die Maus kurz auf etwas liegen, steht da, was es tut.
 
 
@@ -132,8 +134,17 @@ SPACED OUT  Springt in andere Oktaven und zieht drei leiser werdende Echos hinte
 Ganz links ist jede aus, dann ist auch ihre Lampe dunkel.
 
 LUCK
-RANDOM      Neues Futter, neue Figuren, neues CLIMB. RATE, SWING, WILD, MARBLES und die
-            Launen bleiben, wie sie sind.
+STYLE       Das Rezept fuer RANDOM.
+            CLASSIC  Eine Idee, die wiederkommt und beim zweiten Mal anders endet.
+            ROLLING  Laeuft ohne Pausen durch, der Druck kommt aus den Betonungen.
+            ANSWER   Die erste Takthaelfte fragt, die zweite antwortet.
+            HYPNO    Eine kurze Figur kreist gegen den Takt.
+            WILD     Alles darf.
+            Drehst du STYLE nach einem Wurf, wird derselbe Wurf neu gekocht. Hast du danach
+            selbst Futter oder Figuren geaendert, bleibt alles stehen bis zum naechsten RANDOM.
+RANDOM      Neues Futter, neue Figuren, CLIMB, LENGTH und RESTART nach diesem Rezept. RATE,
+            SWING, WILD, MARBLES, die Launen und die Zahl der Takte bleiben, wie sie sind.
+            ANSWER teilt den Takt in zwei Haelften, wenn er noch ganz ist.
 
 Der erste Ton in jedem Takt bleibt immer genau, egal was CHANCE und MOOD treiben. Ein gelbes
 Dreieck zeigt ihn. Dieselbe Stelle im Song klingt immer gleich, beim Abspielen und beim
@@ -142,20 +153,30 @@ Export. Nur Futter auf einer Kuh, Stottern und eine gehaltene Figur sind live.
 
 OBEN IM DISPLAY
 < Name >    Preset wechseln. Klick auf den Namen zeigt alle.
-UNDO        Zurueck zu dem, was du vorher hattest, bis zu 50 Schritte.
 HOLD        Der Akkord singt weiter, bis du einen neuen spielst.
 JAM         Ohne Tasten singt die Herde einen eigenen Akkord.
 SOUND       Eingebauter Klang und MIDI. MIDI: nur Noten.
 DRAG MIDI   In einen Clip-Slot ziehen: vier Takte.
 RESTART     BAR: In jedem Takt und jedem Teil faengt die Figur neu an. LOOP: Sie laeuft
             einfach weiter. Mit LENGTH 5 klingt dann jeder Takt anders.
+PFEILE      Ganz rechts: UNDO und REDO, bis zu 100 Schritte. Alles zaehlt, auch Regler,
+            Presets, RANDOM und MILK-SHAKE. Blass heisst, es gibt nichts zurueckzunehmen.
 
 
 UNTEN AM RAND
 SIZE        Fenstergroesse. Klick auf das Wort stellt 90 % ein.
 LOOKS       1 Metall, 2 Holz, 3 Kuhfell.
 MOD         Klappt MILK-SHAKE nach rechts auf.
-Plakette    Maus drauf: Versionsnummer.
+
+
+UNTER DER PLAKETTE
+Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.
+CLEAN      Der eingebaute Klang, wie er ist.
+ANALOG     Waermer und ein Hauch ungenau.
+BARN FIND  Leiert, ist verstimmt und klingt dumpf.
+NOISE      Weiches Rauschen, das der Musik folgt und in Pausen schweigt. 0 ist aus.
+Beides bleibt beim Wechseln der Presets stehen und wird im Projekt gespeichert. Es betrifft
+nur den eingebauten Klang, nicht die Noten. CC MOOSEQ MIDI hat deshalb keine Platine.
 
 
 MILK-SHAKE, DIE MODULATION
@@ -176,12 +197,15 @@ ON         Schaltet einen Modulator aus und an. Hat er noch keine Wirkung, start
            erste Klick mit +40 %.
 MAP        Danach auf einen Regler mit Ring klicken: schon ist er das Ziel. CLIMB steht
            fuer OCTAVE, die Leiter fuer NOTE, die Schritte fuer VELOCITY, das Futter fuer
-           CHANCE. Mit Umschalt kommen weitere Ziele dazu, Esc bricht ab.
+           CHANCE. Mit Umschalt kommen weitere Ziele dazu, Esc bricht ab. Weiss ist, was
+           dieser Modulator schon bewegt. Noch ein Klick darauf laesst es wieder los.
+X          Neben MAP: leert nur diesen einen Modulator. CLEAR in der Zeile oben im
+           Display tut dasselbe, solange MAP an ist.
 GRID       Alles als Tabelle, dort kann ein Modulator mehrere Ziele haben. Klick setzt
            +40 %, Ziehen aendert, Doppelklick loescht.
 NAME OBEN  12 fertige Einstellungen und deine eigenen, Klick zeigt alle.
 RANDOM     Wuerfelt 2 bis 5 Modulatoren.
-CLEAR      Setzt alle Staerken auf 0.
+CLEAR      Setzt alle Staerken aller acht auf 0.
 
 
 AUTOMATISIEREN
@@ -190,7 +214,7 @@ Zeichnung und Herde liegen im Projekt.
 
 
 ALTE PROJEKTE
-Projekte aus 1.0 bis 1.2 klingen wie vorher. IN OUT und AS PLAYED spielen dort weiter, auch
+Projekte aus 1.0 bis 1.3 klingen wie vorher. IN OUT und AS PLAYED spielen dort weiter, auch
 wenn sie nicht mehr in der Liste stehen. Den immer genauen ersten Ton bekommen sie erst mit
 einem neuen Preset oder RANDOM.
 1.0 ist ein neues Instrument. Projekte mit 0.5 oder aelter oeffnen mit ihren Werten fuer

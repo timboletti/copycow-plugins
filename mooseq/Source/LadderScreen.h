@@ -29,6 +29,8 @@ public:
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override { turn = -1; }
 
     /** The part that ARP and the figures belong to. */
     int part() const                            { return juce::jmin (chosenPart, processor.numParts() - 1); }
@@ -41,8 +43,9 @@ public:
     uint32_t picked() const                     { return pick; }
 
     // Where things are
-    enum Chip { undoChip, holdChip, jamChip, soundChip, clipChip, restartChip, numChips };
+    enum Chip { holdChip, jamChip, soundChip, clipChip, restartChip, numChips };
     static juce::Rectangle<int> chip (int);
+    static juce::Rectangle<float> turnKey (int forward);
     static juce::Rectangle<float> tile (int index)    { return { 8 + tileWidth * (float) index, 39, tileWidth - 4, 38 }; }
     static juce::Rectangle<float> barKey (int bars)   { return { 44 + 27 * (float) (bars - 1), 86, 24, 26 }; }
     static juce::Rectangle<float> splitKey (int i)    { return { 774 + 33 * (float) i, 86, 30, 26 }; }
@@ -65,6 +68,10 @@ private:
     struct Layer { juce::Image image; juce::String key { "none" }; float scale = 0; };
     void cached (juce::Graphics&, Layer&, const juce::String& key, juce::Rectangle<int>, const std::function<void (juce::Graphics&)>&) const;
     mutable Layer barLayer, tileLayer, foodLayer;
+    juce::String barState() const, tileState() const, foodState() const;
+    void repaintWhatMoves();
+    juce::String seenBar, seenTiles, seenFood;
+    int nap = 0;
 
     void paintBar (juce::Graphics&) const;
     void paintTiles (juce::Graphics&) const;
@@ -87,6 +94,8 @@ private:
     void play (const LiveView::Step&);
     void clickBar (juce::Point<float>);
     void clickList (juce::Point<float>);
+    int turnAt (juce::Point<float>) const;
+    void drawTurn (juce::Graphics&, int forward, bool hover, bool can) const;
     int stepAt (juce::Point<float>, float from, float to) const;
     int cowAt (juce::Point<float>) const;
     void feed (copycow::Food, bool onlyAdd);
@@ -111,6 +120,7 @@ private:
     uint32_t pick = 1;                          // steps to feed, one bit each
     bool cowsOn = true, popover = false, listOpen = false;
     int bank = 0;
+    int turn = -1;                              // UNDO or REDO under the mouse
 
     enum class Drag { none, figure, ladder, drawing, stutter, steps, food, cow, clip };
     Drag drag = Drag::none;

@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 
-project(COPYCOW_MOOSEQ VERSION 1.3.0 LANGUAGES C CXX)
+project(COPYCOW_MOOSEQ VERSION 1.4.0 LANGUAGES C CXX)
 
 if(APPLE)
     enable_language(OBJC OBJCXX)
@@ -136,7 +136,7 @@ if(COPYCOW_BUILD_TESTS)
     juce_add_console_app(UiSnapshot PRODUCT_NAME "UiSnapshot")
     # The editor once more, without looking for updates on the internet
     target_sources(UiSnapshot PRIVATE Tests/UiSnapshot.cpp Source/PluginEditor.cpp)
-    target_compile_definitions(UiSnapshot PRIVATE COPYCOW_UPDATES_OFF=1)
+    target_compile_definitions(UiSnapshot PRIVATE COPYCOW_UPDATES_OFF=1 JUCE_MODAL_LOOPS_PERMITTED=1)
     target_link_libraries(UiSnapshot PRIVATE Mooseq MooseqEngine MooseqAssets juce::juce_audio_utils)
 
     add_test(NAME UiTest COMMAND UiSnapshot ui)

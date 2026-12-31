@@ -45,8 +45,17 @@ LadderScreen::LadderScreen (MooseqProcessor& p) : processor (p)
 
 juce::Rectangle<int> LadderScreen::chip (int c)
 {
-    const int x[] = { 262, 474, 532, 582, 648, 772 }, w[] = { 54, 54, 46, 62, 94, 100 };
+    const int x[] = { 268, 322, 368, 430, 518 }, w[] = { 50, 42, 58, 84, 92 };
     return { x[c], 6, w[c], 23 };
+}
+/** UNDO and REDO, at the right end: the mirror image of the preset arrows. */
+juce::Rectangle<float> LadderScreen::turnKey (int forward) { return { 798 + 40 * (float) forward, 4.5f, 36, 24 }; }
+int LadderScreen::turnAt (juce::Point<float> p) const
+{
+    for (int i = 0; i < 2; ++i)
+        if (! listOpen && turnKey (i).expanded (2, 5).contains (p))
+            return i;
+    return -1;
 }
 juce::Rectangle<float> LadderScreen::foodKey (int food)
 {
@@ -151,7 +160,7 @@ void LadderScreen::tick (float dt)
     }
     update (dt);
     messageLife = juce::jmax (0.0f, messageLife - dt);
-    repaint();
+    repaintWhatMoves();
 }
 
 /** The notes of the round that plays, worked out like the engine does it. */
@@ -226,6 +235,56 @@ juce::Point<float> LadderScreen::lineAt (float x) const
 }
 
 //============================================================================== picture
+// What the parts of the display that rarely change look like. As long as these stay the same, they aren't drawn again
+juce::String LadderScreen::barState() const
+{
+    juce::String state;
+    for (const char* id : { "hold", "sound", "restart" })
+        state << (processor.value (id) > 0.5f ? 1 : 0);
+    for (const char* id : { "drunk", "stoned", "spaced" })
+        state << (processor.value (id) > 0 ? 1 : 0);
+    state << (processor.jam ? "j" : "") << (processor.history.canUndo() ? "u" : "") << (processor.history.canRedo() ? "r" : "") << turn << processor.presetName();
+    if (messageLife > 0)
+        state << "|" << messageWhat << "|" << messageValue;
+    return state;
+}
+juce::String LadderScreen::tileState() const
+{
+    const int held_ = processor.readSettings().over;
+    return juce::String (held_ >= 0 ? held_ : processor.figure (part())) + "/" + juce::String (processor.way (false)) + juce::String (processor.way (true));
+}
+juce::String LadderScreen::foodState() const
+{
+    int all = 0;
+    for (int f = 0; f < numFoods; ++f)
+    {
+        bool on = true;
+        for (int i = 0; i < numSteps; ++i)
+            if (pick >> i & 1)
+                on = on && (f == empty ? processor.foods (i) == 0 : has (processor.foods (i), (Food) f));
+        all |= on ? 1 << f : 0;
+    }
+    return juce::String (all) + (cowsOn ? "c" : "");
+}
+
+/** Most of the work of a plugin window is drawing. So only what moves is drawn 30 times a second. */
+void LadderScreen::repaintWhatMoves()
+{
+    const auto bar = barState() + (processor.value ("bypass") > 0.5f ? "b" : ""), tiles = tileState(), food = foodState();
+    const bool everything = listOpen || drag == Drag::food || bar.endsWithChar ('b') != seenBar.endsWithChar ('b');
+    const bool asleep = current < 0 && drag == Drag::none && ! isMouseOver() && std::abs (low - lowTo) + std::abs (high - highTo) < 0.01f && bar == seenBar && tiles == seenTiles && food == seenFood;
+    if (everything)
+        repaint();
+    else if (! asleep || ++nap % 5 == 0)
+    {
+        repaint (0, 80, width, 263);
+        if (bar != seenBar)     repaint (0, 0, width, 36);
+        if (tiles != seenTiles) repaint (0, 34, width, 46);
+        if (food != seenFood)   repaint (0, 343, width, height - 343);
+    }
+    seenBar = bar; seenTiles = tiles; seenFood = food;
+}
+
 void LadderScreen::paint (juce::Graphics& g)
 {
     g.fillAll (back);
@@ -233,34 +292,14 @@ void LadderScreen::paint (juce::Graphics& g)
         paintList (g);
     else
     {
-        juce::String state;
-        for (const char* id : { "hold", "sound", "restart" })
-            state << (processor.value (id) > 0.5f ? 1 : 0);
-        for (const char* id : { "drunk", "stoned", "spaced" })
-            state << (processor.value (id) > 0 ? 1 : 0);
-        state << (processor.jam ? "j" : "") << (processor.canUndo() ? "u" : "") << processor.presetName();
-        if (messageLife > 0)
-            state << "|" << messageWhat << "|" << messageValue;
-        cached (g, barLayer, state, { 0, 0, width, 33 }, [this] (auto& layer) { paintBar (layer); });
+        cached (g, barLayer, barState(), { 0, 0, width, 33 }, [this] (auto& layer) { paintBar (layer); });
 
-        const auto s = processor.readSettings();
-        const int lit = s.over >= 0 ? s.over : processor.figure (part());
-        const auto ways = juce::String (s.low) + juce::String (s.high);
-        cached (g, tileLayer, juce::String (lit) + "/" + ways, { 0, 36, width, 44 }, [this] (auto& layer) { paintTiles (layer); });
+        cached (g, tileLayer, tileState(), { 0, 36, width, 44 }, [this] (auto& layer) { paintTiles (layer); });
         paintParts (g);
         paintLadder (g);
         paintHerd (g);
         paintSteps (g);
-        int all = 0;
-        for (int f = 0; f < numFoods; ++f)
-        {
-            bool on = true;
-            for (int i = 0; i < numSteps; ++i)
-                if (pick >> i & 1)
-                    on = on && (f == empty ? processor.foods (i) == 0 : has (processor.foods (i), (Food) f));
-            all |= on ? 1 << f : 0;
-        }
-        cached (g, foodLayer, juce::String (all) + (cowsOn ? "c" : ""), { 0, 343, width, 41 }, [this, all] (auto& layer) { juce::ignoreUnused (all); paintFood (layer); });
+        cached (g, foodLayer, foodState(), { 0, 343, width, 41 }, [this] (auto& layer) { paintFood (layer); });
         if (drag == Drag::food && moved)
             drawIcon (g, (Food) grabbed, hand.translated (0, -8), 38);
         if (popover && processor.figure (part()) == split)
@@ -279,6 +318,8 @@ void LadderScreen::paint (juce::Graphics& g)
 
 void LadderScreen::cached (juce::Graphics& g, Layer& layer, const juce::String& now, juce::Rectangle<int> area, const std::function<void (juce::Graphics&)>& draw) const
 {
+    if (! g.clipRegionIntersects (area))
+        return;
     const float scale = juce::jlimit (1.0f, 4.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
     if (layer.key != now || ! juce::approximatelyEqual (layer.scale, scale))
     {
@@ -311,19 +352,25 @@ void LadderScreen::paintBar (juce::Graphics& g) const
         g.fillRect (r);
         ScreenText::draw (g, text, (float) r.getCentreX(), (float) r.getCentreY(), size, colour, ScreenText::centre);
     };
-    tag (undoChip, "UNDO", false, processor.canUndo() ? mint : grid.brighter (0.3f));
     const bool hold = processor.value ("hold") > 0.5f, sound = processor.value ("sound") > 0.5f && ! processor.isMidiEffect(), restart = processor.value ("restart") > 0.5f;
     tag (holdChip, "HOLD", hold, hold ? juce::Colours::white : pale);
     tag (jamChip, "JAM", processor.jam, processor.jam ? juce::Colours::white : pale);
     tag (soundChip, sound ? "SOUND" : "MIDI", sound, sound ? juce::Colours::white : rose);
     tag (clipChip, "DRAG MIDI", false, mint);
     tag (restartChip, restart ? "RESTART BAR" : "RESTART LOOP", restart, restart ? juce::Colours::white : pale, 17);
+    for (int i = 0; i < 2; ++i)
+        drawTurn (g, i, i == turn, i == 1 ? processor.history.canRedo() : processor.history.canUndo());
+    if (turn >= 0)
+    {
+        ScreenText::draw (g, turn == 1 ? "REDO" : "UNDO", turnKey (0).getX() - 14, 17, 20, mint, ScreenText::right);
+        return;
+    }
 
     if (messageLife > 0)
     {
         const float x = ScreenText::width (messageValue, 20), what = ScreenText::width (messageWhat, 20);
-        const bool both = messageWhat.isNotEmpty() && x + what < 142;
-        const float from = 395 - (x + (both ? what + 8 : 0)) / 2;
+        const bool both = messageWhat.isNotEmpty() && x + what < 158;
+        const float from = 704 - (x + (both ? what + 8 : 0)) / 2;
         if (both)
             ScreenText::draw (g, messageWhat, from, 17, 20, rose);
         ScreenText::draw (g, messageValue, from + (both ? what + 8 : 0), 17, 20, mint);
@@ -332,7 +379,23 @@ void LadderScreen::paintBar (juce::Graphics& g) const
     static const char* const names[] = { "SOBER", "DRUNK", "STONED", "CROSSFADED", "SPACED OUT", "LOST IN SPACE", "HIGH ORBIT", "TOTALLY GONE" };
     static const juce::uint32 colours[] = { 0xffa79ae0, 0xffff9d3d, 0xff8dff6a, 0xffffe45c, 0xffb79bff, 0xffff6ba6, 0xff7dffe6, 0xffff3d8b };
     const int mood = (processor.value ("drunk") > 0 ? 1 : 0) | (processor.value ("stoned") > 0 ? 2 : 0) | (processor.value ("spaced") > 0 ? 4 : 0);
-    ScreenText::draw (g, names[mood], 395, 17, 22, juce::Colour (colours[mood]), ScreenText::centre);
+    ScreenText::draw (g, names[mood], 704, 17, 22, juce::Colour (colours[mood]), ScreenText::centre);
+}
+
+/** A strong bent arrow in a box of its own. Pale: there is nothing to take back. */
+void LadderScreen::drawTurn (juce::Graphics& g, int forward, bool hover, bool can) const
+{
+    const auto r = turnKey (forward);
+    g.setColour (can ? (hover ? mint : key) : chipBack);
+    g.fillRect (r);
+    const auto place = juce::AffineTransform::scale (forward == 1 ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+    juce::Path bow, tip;
+    bow.startNewSubPath (-8, 7.5f);
+    bow.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f);
+    tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f);
+    g.setColour (can ? (hover ? ink : mint) : pale.withAlpha (0.42f));
+    g.strokePath (bow, juce::PathStrokeType (3.2f), place);
+    g.fillPath (tip, place);
 }
 
 /** The way of a figure as a small line, 28 x 18. */
@@ -934,7 +997,8 @@ juce::String LadderScreen::tipAt (juce::Point<float> p) const
         if (p.x < 26)  return "Previous preset.";
         if (p.x < 50)  return "Next preset.";
         if (p.x < 258) return "Opens the preset list. A star means you changed something.";
-        if (at (undoChip))    return "Takes back the last change to steps, figures and cows.";
+        if (const int t = turnAt (p); t >= 0)
+            return t == 1 ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too.";
         if (at (holdChip))    return "The chord goes on after you let go, until you play a new one.";
         if (at (jamChip))     return "Without any key it plays a chord of its own. The first key you play switches it off.";
         if (at (soundChip))   return processor.isMidiEffect() ? "Plays the instrument that comes after it on this track." : "SOUND: the built-in sound and MIDI. MIDI: only notes, for another instrument.";
@@ -972,7 +1036,12 @@ void LadderScreen::clickBar (juce::Point<float> p)
     if (p.x < 26)              processor.loadPreset (processor.presetIndex() - 1);
     else if (p.x < 50)         processor.loadPreset (processor.presetIndex() + 1);
     else if (p.x < 258)        { bank = presets::bankOf (processor.presetIndex()); listOpen = true; popover = false; }
-    else if (at (undoChip))    processor.undo();
+    else if (const int t = turnAt (p); t >= 0)
+    {
+        const auto what = t == 1 ? processor.history.redo() : processor.history.undo();
+        turn = -1;                              // so that the display can say what it was
+        message (t == 1 ? "REDO" : "UNDO", what.isEmpty() ? juce::String ("NOTHING LEFT") : what == "SETTING" ? juce::String ("PATTERN") : what);
+    }
     else if (at (clipChip))    { drag = Drag::clip; message ("", "INTO A SLOT"); }
     else if (at (jamChip))     { processor.jam = ! processor.jam; message ("JAM", processor.jam ? "ON" : "OFF"); }
     else if (at (restartChip))
@@ -1023,9 +1092,9 @@ void LadderScreen::makeDrawn (int i)
 
 void LadderScreen::beginDrawing()
 {
-    processor.remember();
-    processor.repeatBar (true);
     const int bar = currentBar();
+    processor.holdHistory (true, bar == 0);
+    processor.repeatBar (true);
     for (int i = 0; i < processor.split(); ++i)
         if (processor.figure (bar * processor.split() + i) != drawn)
             makeDrawn (bar * processor.split() + i);
@@ -1058,7 +1127,6 @@ void LadderScreen::feed (Food f, bool onlyAdd)
     for (int i = 0; i < numSteps; ++i)
         if (pick >> i & 1)
             all = all && has (processor.foods (i), f);
-    processor.remember();
     for (int i = 0; i < numSteps; ++i)
         if (pick >> i & 1)
             processor.setFoods (i, f == empty ? Foods (0) : all && ! onlyAdd ? without (processor.foods (i), f) : with (processor.foods (i), f));
@@ -1086,7 +1154,6 @@ void LadderScreen::mouseDown (const juce::MouseEvent& e)
                 for (int i = 0; i < numWays; ++i)
                     if (wayKey (isHigh, i).contains (p))
                     {
-                        processor.remember();
                         processor.setWay (isHigh, i);
                         message (isHigh ? "HIGH" : "LOW", wayNames[i]);
                     }
@@ -1114,7 +1181,6 @@ void LadderScreen::mouseDown (const juce::MouseEvent& e)
         if (p.x < partsLeft - 4)
         {
             const int n = juce::jlimit (1, maxBars, (int) ((p.x - 42) / 27) + 1);
-            processor.remember();
             processor.setBars (n);
             chosenPart = part();
             message ("", juce::String (n) + (n > 1 ? " BARS" : " BAR"));
@@ -1122,7 +1188,6 @@ void LadderScreen::mouseDown (const juce::MouseEvent& e)
         else if (p.x > partsLeft + partsWidth)
         {
             const int n = 1 << juce::jlimit (0, 2, (int) ((p.x - 772) / 33)), before = processor.split();
-            processor.remember();
             chosenPart = part() * n / before;
             processor.setSplit (n);
             message ("", n == 1 ? "WHOLE BARS" : n == 2 ? "HALF BARS" : "QUARTER BARS");
@@ -1152,7 +1217,6 @@ void LadderScreen::mouseDown (const juce::MouseEvent& e)
         const auto now = juce::Time::getMillisecondCounter();
         if (lastTap == s && now - lastTapTime < 350)
         {
-            processor.remember();
             processor.setFoods (s, processor.foods (s) != 0 ? Foods (0) : bit (hay));
             lastTap = -1;
         }
@@ -1183,7 +1247,7 @@ void LadderScreen::mouseDrag (const juce::MouseEvent& e)
     {
         moved = true;
         if (drag == Drag::cow)
-            processor.remember();
+            processor.holdHistory (true);
         if (drag == Drag::ladder)
         {
             drag = Drag::drawing;
@@ -1228,6 +1292,11 @@ void LadderScreen::mouseDrag (const juce::MouseEvent& e)
     repaint();
 }
 
+void LadderScreen::mouseMove (const juce::MouseEvent& e)
+{
+    turn = turnAt (e.position);
+}
+
 void LadderScreen::mouseUp (const juce::MouseEvent& e)
 {
     hand = e.position;
@@ -1237,13 +1306,12 @@ void LadderScreen::mouseUp (const juce::MouseEvent& e)
             processor.holdFigure (-1);
             if (juce::Time::getMillisecondCounter() - downTime < 300)
             {
-                processor.remember();
                 chooseFigure (grabbed);
                 popover = grabbed == split;      // its directions
             }
             break;
         case Drag::stutter: processor.stutter (0); break;
-        case Drag::drawing: processor.repeatBar (false); break;
+        case Drag::drawing: processor.repeatBar (false); processor.holdHistory (false); break;
         case Drag::food:
             if (const int s = moved ? stepAt (hand, 200, 343) : -1; s >= 0)
             {
@@ -1261,10 +1329,11 @@ void LadderScreen::mouseUp (const juce::MouseEvent& e)
         case Drag::cow:
             if (! moved)
             {
-                processor.remember();
                 processor.toggleSleep (grabbed);
                 message (noteName (processor.view.notes[(size_t) grabbed].load()), processor.isAsleep (grabbed) ? "MUTED" : "SINGS");
             }
+            else
+                processor.holdHistory (false);
             break;
         case Drag::none: case Drag::ladder: case Drag::steps: case Drag::clip: break;
     }

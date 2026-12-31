@@ -78,6 +78,39 @@ static int screenshots (const juce::String& folder)
     return save (editor, folder + "/milkshake.png") && ok ? 0 : 1;
 }
 
+/** What it costs, in percent of one core at 48 kHz. */
+static int cpu()
+{
+    const auto seconds = [] (const std::function<void()>& f) { const auto a = juce::Time::getHighResolutionTicks(); f(); return juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - a); };
+    const auto sound = [&] (const char* what, std::function<void (MooseqProcessor&)> set, int keys, int size = 512)
+    {
+        MooseqProcessor p; Transport t; p.setPlayHead (&t); p.setRateAndBufferSizeDetails (48000, size); p.prepareToPlay (48000, size); set (p); juce::AudioBuffer<float> a (2, size); juce::MidiBuffer m;
+        for (int i = 0; i < keys; ++i) m.addEvent (juce::MidiMessage::noteOn (1, 48 + 4 * i, (juce::uint8) 100), 0);
+        const int blocks = 48000 * 60 / size; const double s = seconds ([&] { for (int i = 0; i < blocks; ++i) { p.processBlock (a, m); m.clear(); t.ppq += size / 24000.0; } });
+        std::printf ("%-46s %.3f %%\n", what, s / 60 * 100); p.setPlayHead (nullptr);
+    };
+    sound ("nothing played", [] (auto& p) { p.jam = false; }, 0);
+    sound ("first preset, 3 keys", [] (auto&) {}, 3);
+    sound ("first preset, 3 keys, blocks of 64", [] (auto&) {}, 3, 64);
+    const auto heavy = [] (auto& p) { for (int i = 0; i < numSteps; ++i) p.setFoods (i, bit (trough) | bit (turnip) | bit (chili)); p.setValue ("rate", 19); p.setValue ("gate", 100); p.setValue ("spaced", 100); p.randomShake(); };
+    sound ("everything at once, 6 keys", heavy, 6);
+    sound ("everything at once, MIDI only", [&] (auto& p) { heavy (p); p.setValue ("sound", 0); }, 6);
+    sound ("everything at once, BARN FIND and NOISE", [&] (auto& p) { heavy (p); p.hood.mode = 2; p.hood.noise = 1; }, 6);
+
+    MooseqProcessor p; Transport t; p.look = 1; p.cows = 1; p.sizePercent = 90; p.setPlayHead (&t); p.setRateAndBufferSizeDetails (48000, 512); p.prepareToPlay (48000, 512);
+    MooseqEditor e (p); e.setVisible (true); Player run { p, t, &e }; run.chord ({ 48, 55, 60, 64 }); run (300);
+    const auto picture = [&] (const char* what, juce::Component& c, bool withTick)
+    {
+        const float scale = 0.9f * 2; juce::Image image (juce::Image::RGB, juce::roundToInt ((float) c.getWidth() * scale), juce::roundToInt ((float) c.getHeight() * scale), true); double s = 0;
+        for (int i = 0; i < 200; ++i) { run (3); s += seconds ([&] { juce::Graphics g (image); g.addTransform (juce::AffineTransform::scale (scale)); if (withTick) g.reduceClipRegion (0, 80, c.getWidth(), 263); c.paintEntireComponent (g, false); }); }
+        std::printf ("%-46s %.2f ms, %.1f %% at 30 pictures a second\n", what, s / 200 * 1000, s / 200 * 30 * 100);
+    };
+    picture ("the whole display, retina", e.panel.screen, false);
+    picture ("what moves in it while playing", e.panel.screen, true);
+    e.panel.mod.onClick(); picture ("MILK-SHAKE's display", e.drawer.screen, false);
+    return 0;
+}
+
 static juce::String playNotes (MooseqProcessor& p, int seed)
 {
     Transport t; p.setPlayHead (&t); p.setRateAndBufferSizeDetails (48000, 512); p.prepareToPlay (48000, 512); juce::AudioBuffer<float> a (2, 512); juce::MidiBuffer m; juce::Random r (seed); juce::String s;
@@ -107,6 +140,8 @@ int main (int argc, char** argv)
         return screenshots (argv[2]);
     if (argc > 2 && juce::String (argv[1]) == "--projects")
         return oldProjects (argv[2]);
+    if (argc > 1 && juce::String (argv[1]) == "--cpu")
+        return cpu();
     const juce::String name = argc > 1 ? argv[1] : "ui";
     int failures = 0;
     auto check = [&] (bool ok, const char* what) { std::printf ("%s  %s\n", ok ? "ok  " : "FAIL", what); failures += ok ? 0 : 1; };
@@ -134,23 +169,25 @@ int main (int argc, char** argv)
     const auto cow = [&] (int place) { return juce::Point<float> (60, screen.cowY (place)); };
     const auto chip = [] (int c) { return L::chip (c).getCentre().toFloat(); };
     const auto tile = [] (int f) { return L::tile ((int) (std::find (figures.begin(), figures.end(), f) - figures.begin())).getCentre(); };
+    const auto turn = [] (int forward) { return L::turnKey (forward).getCentre(); };
+    const auto settle = [] { juce::MessageManager::getInstance()->runDispatchLoopUntil (450); };       // from here on it is a step of its own for UNDO
     const auto belt = [&] { std::vector<int> v; for (int i = 0; i < numSteps; ++i) v.push_back (p.foods (i)); return v; };
 
     // --- every control is there, clickable where it is drawn, explains itself and does its job
     struct Place { const char* title; int x, y; };
     bool all = true, hints = true;
     for (auto& w : { Place { "Arp", 94, 619 }, { "Climb", 194, 619 }, { "Length", 292, 619 }, { "Rate", 434, 619 }, { "Gate", 524, 619 }, { "Swing", 604, 619 }, { "Skip Muted", 694, 619 }, { "Keep", 849, 619 }, { "Wild", 96, 789 }, { "Marbles", 198, 789 }, { "Memory", 294, 789 },
-                     { "Drunk", 424, 789 }, { "Stoned", 544, 789 }, { "Spaced Out", 664, 789 }, { "Random", 849, 789 }, { "Mod", 900, 897 }, { "Smaller", 108, 897 }, { "Larger", 140, 897 }, { "Metal", 483, 897 }, { "Wood", 515, 897 }, { "Cowhide", 547, 897 } })
+                     { "Drunk", 424, 789 }, { "Stoned", 544, 789 }, { "Spaced Out", 664, 789 }, { "Style", 818, 789 }, { "Random", 893, 789 }, { "Mod", 900, 897 }, { "Smaller", 108, 897 }, { "Larger", 140, 897 }, { "Metal", 483, 897 }, { "Wood", 515, 897 }, { "Cowhide", 547, 897 } })
     {
         auto* c = find (w.title);
         if (c == nullptr || panel.getComponentAt (w.x, w.y) != c) { all = false; std::printf ("      %s\n", w.title); continue; }
         auto* tip = dynamic_cast<juce::TooltipClient*> (c);
         if (tip == nullptr || tip->getTooltip().length() < 15) { hints = false; std::printf ("      no hint: %s\n", w.title); }
     }
-    check (all, "all 21 controls are clickable where they are drawn");
+    check (all, "all 22 controls are clickable where they are drawn");
     if (! all) return 1;
     run (4);
-    for (auto at : { juce::Point<float> { 12, 17 }, { 36, 17 }, { 120, 17 }, chip (0), chip (1), chip (2), chip (3), chip (4), chip (5), { 60, 99 }, { 400, 99 }, { 800, 99 }, { 40, 316 }, { 60, 200 }, { 500, 200 }, slot (3) }) if (screen.tipAt (at).length() < 12) { hints = false; std::printf ("      no hint at %.0f %.0f\n", at.x, at.y); }
+    for (auto at : { juce::Point<float> { 12, 17 }, { 36, 17 }, { 120, 17 }, chip (0), chip (1), chip (2), chip (3), chip (4), turn (0), turn (1), { 60, 99 }, { 400, 99 }, { 800, 99 }, { 40, 316 }, { 60, 200 }, { 500, 200 }, slot (3) }) if (screen.tipAt (at).length() < 12) { hints = false; std::printf ("      no hint at %.0f %.0f\n", at.x, at.y); }
     for (int f = 0; f < numFoods; ++f) hints = hints && screen.tipAt (food (f)).length() > 12;
     for (int f : figures) hints = hints && screen.tipAt (tile (f)).length() > 30;
     check (hints, "every knob, button and field has a hint");
@@ -183,8 +220,8 @@ int main (int argc, char** argv)
     click (screen, slot (2)); check (screen.picked() == 4, "click a step: chosen");
     click (screen, food (chili)); check (p.foods (2) == bit (chili), "then food: it lies there");
     click (screen, food (chili)); check (p.foods (2) == empty, "the same food again takes it away");
-    drag (screen, slot (9), slot (4)); click (screen, food (chili)); { bool row = true; for (int i = 4; i <= 9; ++i) row = row && has (p.foods (i), chili); check (row && ! has (p.foods (10), chili) && ! has (p.foods (3), chili), "drag across steps: all of them get it"); }
-    click (screen, chip (L::undoChip)); { bool row = true; for (int i = 4; i <= 9; ++i) row = row && ! has (p.foods (i), chili); check (row, "UNDO takes all of them back at once"); }
+    settle(); drag (screen, slot (9), slot (4)); click (screen, food (chili)); { bool row = true; for (int i = 4; i <= 9; ++i) row = row && has (p.foods (i), chili); check (row && ! has (p.foods (10), chili) && ! has (p.foods (3), chili), "drag across steps: all of them get it"); }
+    click (screen, turn (0)); { bool row = true; for (int i = 4; i <= 9; ++i) row = row && ! has (p.foods (i), chili); check (row, "UNDO takes all of them back at once"); }
     drag (screen, food (salt), slot (12)); check (has (p.foods (12), salt) && screen.picked() == 1u << 12, "drag food onto a step");
     drag (screen, food (salt), slot (12)); check (has (p.foods (12), salt), "dragging never takes away");
     click (screen, slot (6)); click (screen, food (empty)); check (p.foods (6) == 0, "X: a rest");
@@ -198,10 +235,64 @@ int main (int argc, char** argv)
     click (screen, food (salt)); check (p.foods (4) == (bit (apple) | bit (chili)), "one of them goes alone");
 
     const auto before = belt();
-    set ("swing", 7); set ("drunk", 40); p.setBars (2); button ("Random")->onClick(); check (std::abs (value ("swing") - 7) < 0.1f && value ("drunk") > 39 && juce::roundToInt (value ("rate")) == 13 && p.bars() == 2, "RANDOM leaves timing, moods and the number of bars alone"); set ("drunk", 0); set ("swing", 0);
+    set ("swing", 7); set ("drunk", 40); p.setBars (2); settle(); button ("Random")->onClick(); check (std::abs (value ("swing") - 7) < 0.1f && value ("drunk") > 39 && juce::roundToInt (value ("rate")) == 13 && p.bars() == 2, "RANDOM leaves timing, moods and the number of bars alone"); set ("drunk", 0); set ("swing", 0);
     check (belt() != before && p.presetName().containsChar (' '), "RANDOM: new food, new name");
     std::printf ("      %s\n", p.presetName().toRawUTF8());
-    click (screen, chip (L::undoChip)); check (belt() == before, "UNDO brings the old steps back");
+    { const auto thrown = belt(); const auto name2 = p.presetName(); settle(); p.history.undo(); check (belt() == before, "UNDO brings the old steps back"); p.history.redo(); check (belt() == thrown && p.presetName() == name2, "REDO the new ones, with their name"); }
+
+    // --- STYLE: the recipe of RANDOM
+    {
+        bool cooked = true; std::set<std::vector<int>> dishes; const auto title = p.presetName();
+        for (int s = 0; s < presets::numStyles; ++s) { knob ("Style")->setValue (s, juce::sendNotificationSync); cooked = cooked && p.style() == s && p.presetName() == title; dishes.insert (belt()); run (6); save (editor, name + "_style" + juce::String (s) + ".png"); }
+        check (cooked && dishes.size() == presets::numStyles, "STYLE cooks the same throw five ways, under the same name");
+        knob ("Style")->setValue (presets::hypno, juce::sendNotificationSync); check (value ("length") > 0.5f && value ("restart") < 0.5f, "HYPNO circles against the bar"); knob ("Style")->setValue (presets::classic, juce::sendNotificationSync); check (value ("length") < 0.5f && value ("restart") > 0.5f, "and CLASSIC is back in it");
+        p.setBars (1); p.setSplit (1); p.setStyle (presets::answer); check (p.split() == 2 && p.figure (0) != p.figure (1), "ANSWER cuts the bar in halves");
+        p.setFoods (5, bit (marble)); const auto own = belt(); p.setStyle (presets::rolling); check (belt() == own, "what you changed by hand stays when STYLE turns"); button ("Random")->onClick(); const auto next = belt(); check (next != own && std::count (next.begin(), next.end(), 0) == 0, "RANDOM throws again: ROLLING has no rests");
+        juce::MemoryBlock b; p.getStateInformation (b); MooseqProcessor z; z.setStateInformation (b.getData(), (int) b.getSize()); z.setStyle (presets::hypno); p.setStyle (presets::hypno); check (z.readSettings().belt == p.readSettings().belt && z.presetName() == p.presetName(), "the project remembers style and throw"); p.setStyle (presets::classic);
+    }
+
+    // --- UNDO and REDO: everything counts, one move is one step
+    {
+        p.loadPreset (0); settle(); p.history.reset(); check (! p.history.canUndo() && ! p.history.canRedo(), "nothing to take back at first");
+        juce::MemoryBlock a, b2; const auto state = [&] { p.syncShake(); juce::MemoryBlock m; p.getStateInformation (m); auto x = juce::AudioProcessor::getXmlFromBinary (m.getData(), (int) m.getSize()); return x->toString(); };
+        std::vector<juce::String> steps { state() };
+        const auto did = [&] { settle(); steps.push_back (state()); };
+        set ("gate", 73); did(); click (screen, slot (3)); click (screen, food (salt)); did(); p.loadPreset (9); did(); p.setStyle (presets::hypno); did(); button ("Random")->onClick(); did(); p.setBars (3); p.setSplit (4); did(); p.setFigure (5, shuffle); did(); p.randomShake(); did(); p.toggleSleep (0); did(); p.setWay (true, wayDice); did(); editor.hood.setMode (2); editor.hood.setNoise (0.4f); did(); p.clearModulator (2); p.selectShake (4); did();
+        bool back = true, forth = true; for (size_t i = steps.size() - 1; i-- > 0;) { p.history.undo(); if (state() != steps[i]) { back = false; std::printf ("      back to %d differs\n", (int) i); } } check (back && ! p.history.canUndo(), "twelve steps back, every one exactly");
+        for (size_t i = 1; i < steps.size(); ++i) { p.history.redo(); if (state() != steps[i]) { forth = false; std::printf ("      on to %d differs\n", (int) i); } } check (forth && ! p.history.canRedo(), "and twelve forward again");
+        p.history.undo(); set ("gate", 12); settle(); check (! p.history.canRedo(), "a new change ends REDO");
+        p.history.reset(); p.state.getParameter ("wild")->setValueNotifyingHost (0.3f); settle(); check (! p.history.canUndo(), "automation doesn't count");
+        for (int k = 0; k < 4; ++k) { knob ("Arp")->onDragStart(); for (int i = 1; i < 6; ++i) { knob ("Arp")->setValue (i, juce::sendNotificationSync); if (i == 3) settle(); } knob ("Arp")->onDragEnd(); settle(); if (k == 0) break; }
+        p.history.undo(); check (! p.history.canUndo(), "turning ARP, however slowly, is one step");
+        editor.hood.setMode (0); editor.hood.setNoise (0); p.loadPreset (0); p.selectShake (0); set ("wild", 0); settle(); p.history.reset(); juce::ignoreUnused (a, b2);
+        set ("gate", 61); settle(); click (screen, turn (0)); check (std::abs (value ("gate") - 50) < 11 && p.history.canRedo(), "a click on the arrow in the display"); screen.mouseMove (mouse (screen, turn (1), turn (1), false)); run (3); save (editor, name + "_undo.png"); click (screen, turn (1)); check (std::abs (value ("gate") - 61) < 0.1f, "and on the other one"); screen.mouseExit (mouse (screen, turn (1), turn (1), false));
+    }
+
+    // --- arrow keys
+    {
+        auto& arrows = editor.arrowKeys(); const auto key = [&] (int code, int mods = 0) { return arrows.keyPressed (juce::KeyPress (code, juce::ModifierKeys (mods), 0), nullptr); }; const int up = juce::KeyPress::upKey, down = juce::KeyPress::downKey;
+        arrows.select (nullptr); check (! key (up), "without a chosen knob the arrows go to the host");
+        const float gate = value ("gate"); arrows.select (find ("Gate")); check (key (up) && value ("gate") > gate + 0.4f && value ("gate") < gate + 1.6f, "up: 1 % more"); const float after = value ("gate"); key (down, juce::ModifierKeys::shiftModifier); check (after - value ("gate") > 0.04f && after - value ("gate") < 0.16f, "with Shift: finer"); run (3); save (editor, name + "_arrows.png");
+        check (! key (juce::KeyPress::spaceKey) && ! key (juce::KeyPress::leftKey) && ! key (up, juce::ModifierKeys::commandModifier), "every other key goes to the host");
+        const float rate = value ("rate"); arrows.select (find ("Rate")); key (up); check (std::abs (value ("rate") - rate - 1) < 0.01f, "RATE goes from note to note"); key (down); arrows.select (find ("Arp")); const int f = (int) knob ("Arp")->getValue(); key (up); check ((int) knob ("Arp")->getValue() == f + 1 && p.figure (0) == figures[(size_t) f + 1], "ARP from figure to figure"); key (down);
+        p.setStyle (presets::classic); panel.refresh (true); arrows.select (find ("Style")); key (up); check (p.style() == presets::rolling, "STYLE from recipe to recipe"); key (down); int targets = 0; for (auto* c : panel.getChildren()) targets += dynamic_cast<ArrowTarget*> (c) != nullptr ? 1 : 0; check (targets == 14, "all 13 knobs and the badge"); arrows.select (nullptr);
+    }
+
+    // --- under the badge
+    {
+        p.loadPreset (0); auto& h = editor.hood; h.open(); check (h.isVisible() && h.getBounds() == panel.badge.getBounds(), "the badge opens, the board has its size"); run (3); save (editor, name + "_hood.png");
+        const auto record = [&] (int mode, float noise, bool chord = true) { MooseqProcessor z; Transport t2; z.setPlayHead (&t2); z.setRateAndBufferSizeDetails (48000, 512); z.prepareToPlay (48000, 512); z.jam = false; z.hood.mode = mode; z.hood.noise = noise; juce::AudioBuffer<float> all2 (2, 512 * 700), part (2, 512); juce::MidiBuffer m; if (chord) for (int n : { 36, 48, 55, 64 }) m.addEvent (juce::MidiMessage::noteOn (1, n, (juce::uint8) 100), 0); for (int i = 0; i < 700; ++i) { z.processBlock (part, m); m.clear(); for (int c = 0; c < 2; ++c) all2.copyFrom (c, i * 512, part, c, 0, 512); t2.ppq += 512 / 24000.0; } z.setPlayHead (nullptr); return all2; };
+        const auto level = [] (const juce::AudioBuffer<float>& x) { return juce::Decibels::gainToDecibels (x.getRMSLevel (0, 0, x.getNumSamples())); };
+        const auto clean = record (0, 0), analog = record (1, 0), barn = record (2, 0), hiss = record (0, 1);
+        std::printf ("      ANALOG %+.2f dB, BARN FIND %+.2f dB, NOISE %+.2f dB\n", level (analog) - level (clean), level (barn) - level (clean), level (hiss) - level (clean));
+        check (std::abs (level (analog) - level (clean)) < 2.5f && std::abs (level (barn) - level (clean)) < 2.5f && barn.getMagnitude (0, barn.getNumSamples()) < 1.2f, "ANALOG and BARN FIND are about as loud");
+        check (record (2, 1, false).getMagnitude (0, 512 * 700) < 1.0e-5f, "NOISE is quiet without music");
+        const auto rumble = [] (const juce::AudioBuffer<float>& x) { double z1 = 0, z2 = 0, sum = 0; const double k = 1 - std::exp (-6.2831853 * 12 / 48000); for (int i = 48000; i < x.getNumSamples(); ++i) { z1 += k * (x.getSample (0, i) - z1); z2 += k * (z1 - z2); sum += z2 * z2; } return 10 * std::log10 (sum / x.getNumSamples() + 1e-20); };
+        std::printf ("      below 12 Hz: clean %.1f, ANALOG %.1f, BARN FIND %.1f, NOISE %.1f dB\n", rumble (clean), rumble (analog), rumble (barn), rumble (hiss)); check (juce::jmax (rumble (analog), rumble (barn), rumble (hiss)) < rumble (clean) + 1.5, "no new rumble");
+        h.setMode (2); h.setNoise (0.4f); juce::MemoryBlock b; p.getStateInformation (b); p.loadPreset (3); p.randomise(); check (p.hood.mode == 2 && p.hood.noise > 0.39f, "presets and RANDOM leave it alone");
+        { MooseqProcessor z; z.setStateInformation (b.getData(), (int) b.getSize()); check (z.hood.mode == 2 && std::abs (z.hood.noise - 0.4f) < 0.001f, "the project remembers it"); auto x = juce::AudioProcessor::getXmlFromBinary (b.getData(), (int) b.getSize()); auto* m = x->getChildByName ("MOOSEQ"); m->removeAttribute ("hoodMode"); m->removeAttribute ("hoodNoise"); juce::AudioProcessor::copyXmlToBinary (*x, b); z.setStateInformation (b.getData(), (int) b.getSize()); check (z.hood.mode == 0 && juce::exactlyEqual (z.hood.noise.load(), 0.0f), "older projects stay CLEAN"); }
+        h.setMode (0); h.setNoise (0); h.close(); p.loadPreset (0); settle();
+    }
 
     // --- figures and parts
     p.loadPreset (0); set ("climb", 1);
@@ -211,7 +302,7 @@ int main (int argc, char** argv)
     check (all, "ARP goes through the same twelve"); panel.refresh (true);
     click (screen, tile (onward)); panel.refresh (true); check (knob ("Arp")->getValue() < 0.5, "and turns along with a click in the display");
     click (screen, L::barKey (2).getCentre()); click (screen, L::splitKey (1).getCentre()); check (p.bars() == 2 && p.split() == 2 && p.numParts() == 4, "two bars in halves: four parts");
-    int turn = 0; for (int f : { onward, backward, stairs, thereAndBack }) { click (screen, screen.partKey (turn).getCentre()); all = all && screen.part() == turn; click (screen, tile (f)); ++turn; }
+    int nth = 0; for (int f : { onward, backward, stairs, thereAndBack }) { click (screen, screen.partKey (nth).getCentre()); all = all && screen.part() == nth; click (screen, tile (f)); ++nth; }
     check (all && p.figure (0) == onward && p.figure (1) == backward && p.figure (2) == stairs && p.figure (3) == thereAndBack, "every part gets its own figure");
     knob ("Arp")->setValue (3, juce::sendNotificationSync); check (p.figure (3) == outIn && p.figure (0) == onward, "ARP turns the figure of the chosen part");
     run (400); save (editor, name + "_parts.png");
@@ -228,10 +319,10 @@ int main (int argc, char** argv)
     // Drawing: takes over what was there, then follows the hand
     p.loadPreset (0); set ("climb", 2); p.setFigure (0, onward); run (60);
     const auto pad = [&] (float step, float rung) { return juce::Point<float> { L::left + L::step * step, screen.rungY (rung) }; };
-    drag (screen, pad (8.5f, 0), pad (11.5f, 3));
+    settle(); drag (screen, pad (8.5f, 0), pad (11.5f, 3));
     check (p.figure (0) == drawn && p.rung (0, 8) == 0 && p.rung (0, 9) == 1 && p.rung (0, 10) == 2 && p.rung (0, 11) == 3, "draw across the ladder: DRAW, rung by rung");
     check (p.rung (0, 0) == 0 && p.rung (0, 1) == 1 && p.rung (0, 2) == 2, "the rest keeps the melody of the figure before"); run (100); save (editor, name + "_draw.png");
-    click (screen, chip (L::undoChip)); check (p.figure (0) == onward, "UNDO");
+    settle(); click (screen, turn (0)); check (p.figure (0) == onward && p.rung (0, 11) != 3, "UNDO takes the whole drawing back at once");
 
     // Press and hold: stutter
     { while (transport.ppq < std::ceil (transport.ppq / 4) * 4 - 0.022) run (1); run (100); const auto at = pad (8, 2); screen.mouseDown (mouse (screen, at, at, false)); run (40); run.notes.clear(); run (150); std::set<int> two (run.notes.begin(), run.notes.end()); const auto n = run.notes.size();
@@ -257,8 +348,8 @@ int main (int argc, char** argv)
     check (p.herdLine() == std::vector<int> { 0, 1, 2 }, "the herd stands from low to high");
     drag (screen, cow (0), cow (2)); check (p.herdLine() == std::vector<int> { 1, 2, 0 }, "drag a cow to another rung");
     run (60); click (screen, cow (0)); check (p.isAsleep (1), "click: she sleeps"); run (60); save (editor, name + "_asleep.png");
-    click (screen, cow (0)); check (! p.isAsleep (1), "click: awake again");
-    click (screen, chip (L::undoChip)); check (p.isAsleep (1), "UNDO works for cows, too"); p.toggleSleep (1);
+    settle(); click (screen, cow (0)); check (! p.isAsleep (1), "click: awake again");
+    click (screen, turn (0)); check (p.isAsleep (1), "UNDO works for cows, too"); p.toggleSleep (1);
     click (screen, { 30, 316 }); check (! screen.showsCows() && p.cows == 0, "COWS off"); run (30); save (editor, name + "_plain.png");
     { MooseqEditor second (p); check (! second.panel.screen.showsCows(), "the project remembers it"); }
     click (screen, { 30, 316 }); check (screen.showsCows() && p.cows == 1, "COWS on");
@@ -273,7 +364,7 @@ int main (int argc, char** argv)
     const int picked = presets::firstOf (3) + 12;
     check (p.presetIndex() == picked, "a preset from the list"); click (screen, { 850, 17 });
     click (screen, { 38, 17 }); check (p.presetIndex() == picked + 1, "arrow right"); click (screen, { 14, 17 }); check (p.presetIndex() == picked, "arrow left");
-    { bool offered = true; for (int k = 0; k < presets::total; ++k) offered = offered && std::count (figures.begin(), figures.end(), presets::make (k).order) == 1; for (uint32_t k = 0; k < 500; ++k) for (auto f : presets::random (k).figs) offered = offered && std::count (figures.begin(), figures.end(), (int) f) == 1; check (offered, "presets and RANDOM only use the twelve figures"); }
+    { bool offered = true; for (int k = 0; k < presets::total; ++k) offered = offered && std::count (figures.begin(), figures.end(), presets::make (k).order) == 1; for (uint32_t k = 0; k < 500; ++k) for (auto f : presets::cook ((int) k % presets::numStyles, k, 2, 2).figs) offered = offered && std::count (figures.begin(), figures.end(), (int) f) == 1; check (offered, "presets and RANDOM only use the twelve figures"); }
 
     // --- KEEP: from here on every bar is the same
     p.loadPreset (presets::find ("WOBBLY FEAST")); set ("rate", 13); set ("skip", 0); set ("wild", 80);
@@ -352,8 +443,11 @@ int main (int argc, char** argv)
         const auto shift = [&] (juce::Point<float> at) { auto e = mouse (map, at, at, false); map.mouseDown ({ e.source, at, juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier, 0, 0, 0, 0, 0, &map, &map, e.eventTime, at, e.eventTime, 1, false }); };
         shift ({ 524, 619 });
         check (modulator (4).target == targetLength && std::abs (modulator (4).extra[targetGate] - 0.4f) < 0.001f && editor.mappedModulator() == 4, "with SHIFT: one more target, MAP stays on");
-        click (map, { 524, 619 });
-        check (modulator (4).target == targetGate && juce::exactlyEqual (modulator (4).extra[targetGate], 0.0f), "an extra target that becomes the main one counts once");
+        map.mouseMove (mouse (map, { 524, 619 }, { 524, 619 }, false)); save (editor, name + "_mapped.png"); click (map, { 524, 619 });
+        check (juce::exactlyEqual (modulator (4).extra[targetGate], 0.0f) && modulator (4).target == targetLength && editor.mappedModulator() == 4, "a click on something white lets it go, MAP stays on");
+        click (map, { 292, 619 }); check (! p.readMods().hasAmount (4) && editor.mappedModulator() == 4, "the main target, too");
+        shift ({ 524, 619 }); shift ({ 604, 619 }); click (map, map.clearKey().getCentre().toFloat()); check (! p.readMods().hasAmount (4) && editor.mappedModulator() == 4, "CLEAR in the line: this modulator is empty"); editor.startMapping (-1);
+        p.assign (4, targetGate, false); p.assign (5, targetSwing, false); click (shake, D::clearKey (4).getCentre()); check (! p.readMods().hasAmount (4) && p.readMods().hasAmount (5), "the X next to MAP empties only its own modulator");
         editor.startMapping (1); map.keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); const bool esc = editor.mappedModulator() < 0;
         editor.startMapping (1); click (map, { 600, 897 }); check (esc && editor.mappedModulator() < 0, "Esc or a click elsewhere ends it");
         click (shake, row (1, 57, 80)); click (shake, row (1, 57, 80)); check (editor.mappedModulator() < 0, "a second click on MAP, too");

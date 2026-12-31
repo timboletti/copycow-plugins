@@ -12,7 +12,10 @@ Einrichten wie in [ANLEITUNG.txt](ANLEITUNG.txt), dann:
 | 6 | Chili auf eine Kuh ziehen | sie rattert zwei Takte |
 | 7 | Kühe umstellen, eine schlafen schicken | Reihenfolge ändert sich, Lücke |
 | 8 | WILD hoch, dann KEEP | die Runde wiederholt sich genau |
-| 9 | RANDOM, dann UNDO | alles wie vorher |
+| 9 | RANDOM, dann UNDO und REDO | alles wie vorher, dann wieder der Wurf |
+| 9f | RANDOM, dann STYLE drehen | derselbe Wurf, anders gekocht |
+| 9g | Regler anklicken, Pfeiltasten, dann Leertaste | Regler bewegt sich, Leertaste startet Live |
+| 9h | Maus auf die Plakette, BARN FIND | der eingebaute Klang leiert |
 | 9a | LENGTH 5, dann RESTART BAR und LOOP | jeder Takt gleich, dann jeder anders |
 | 9c | BARS 2, 1/2, vier verschiedene Figuren | jeder halbe Takt spielt seine Figur |
 | 9d | Über die Leiter malen, dann gedrückt halten | eigene Melodie, dann Stottern, danach wieder im Takt |
