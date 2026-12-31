@@ -122,8 +122,17 @@
    ]
   },
   "buck-it": {
-   "version": "1.7.0",
+   "version": "1.8.0",
    "changes": [
+    {
+     "version": "1.8.0",
+     "new": [
+      "Save your own presets. Click the preset name, then SAVE. They live in the new group USER at the top of the list, with the name of who made them",
+      "FOLDER opens the folder with your presets. Every preset is a small .moo file you can send to a friend",
+      "Got a .moo file? Drop it anywhere on BUCK-IT. It plays right away and stays under USER",
+      "DELETE throws one of your own presets away. It asks first, and UNDO brings it back"
+     ]
+    },
     {
      "version": "1.7.0",
      "new": [
@@ -214,7 +223,7 @@
       "KEYS lets your notes set the pitch, overlapping notes glide",
       "DRAG WAV puts the finished kick into your project",
       "No latency, 16 times oversampling with HQ",
-      "Many presets, most of them clean and tight",
+      "Many presets, most of them clean and tight, many traced or bred from real kicks",
       "RANDOM has its own wheel: pick what it may come up with, from CLEAN to ODD, or SIMILAR for a variation of what you have",
       "No sense of humour? The COW switch sends her out of the display"
      ]
