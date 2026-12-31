@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 (2026-12-31)
+### Changed
+- 4 dB quieter, so it sits better next to your other instruments. The sound itself is the same, only the output is turned down, DRAG WAV too. In projects you already have, turn the track up by 4 dB if you want the old volume
+
 ## 1.0.2 (2026-12-30)
 ### New
 - Click a knob and it lights up, then set it with the up and down arrow keys. Hold Shift for finer steps

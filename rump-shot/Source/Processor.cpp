@@ -84,6 +84,8 @@ void RumpProcessor::stretch (Engine& e, copycow::HoodSound& h, LowCut& low, cons
         const int n = jmin (64, total - i); h.begin (mode, noise, n); for (int k = 0; k < 3; ++k) e.bendTo (k, mode ? h.cents (k) : 0.0f); e.run (l + i, r + i, n); h.finish (l + i, r + i, n); low.run (l + i, r + i, n, h.active());
         if (h.active()) for (int k = i; k < i + n; ++k) { l[k] = jlimit (-1.0f, 1.0f, l[k]); r[k] = jlimit (-1.0f, 1.0f, r[k]); }
     }
+    // Ganz am Ausgang, hinter allem: 4 dB leiser. Der Klang aendert sich dadurch nicht
+    FloatVectorOperations::multiply (l, kOutGain, total); FloatVectorOperations::multiply (r, kOutGain, total);
 }
 AudioBuffer<float> RumpProcessor::render (Settings s, double sr, double seconds, int only, const copycow::HoodState* board) const
 {
@@ -94,7 +96,7 @@ AudioBuffer<float> RumpProcessor::render (Settings s, double sr, double seconds,
 File RumpProcessor::writeWav() const
 {
     auto s = settings(); s.hq = true; auto b = render (s, rate, 6, -1, &hood); int n = b.getNumSamples();
-    while (n > 64 && jmax (std::abs (b.getSample (0, n - 1)), std::abs (b.getSample (1, n - 1))) < 1.0e-4f) --n; if (n < 65) return {}; b.applyGainRamp (n - jmin (n, (int) (rate * .005)), jmin (n, (int) (rate * .005)), 1, 0);
+    while (n > 64 && jmax (std::abs (b.getSample (0, n - 1)), std::abs (b.getSample (1, n - 1))) < 1.0e-4f * kOutGain) --n; if (n < 65) return {}; b.applyGainRamp (n - jmin (n, (int) (rate * .005)), jmin (n, (int) (rate * .005)), 1, 0);
     // Im Musikordner, damit Projekte die Datei auch morgen noch finden
     const auto f = File::getSpecialLocation (File::userMusicDirectory).getChildFile ("COPYCOW/RUMP-SHOT").getNonexistentChildFile (File::createLegalFileName (presetName), ".wav", false); if (f.getParentDirectory().createDirectory().failed()) return {};
     auto os = f.createOutputStream(); if (os == nullptr) return {}; WavAudioFormat w; std::unique_ptr<AudioFormatWriter> wr (w.createWriterFor (os.get(), rate, 2, 24, {}, 0)); if (wr == nullptr) return {}; os.release(); return wr->writeFromAudioSampleBuffer (b, 0, n) ? f : File();

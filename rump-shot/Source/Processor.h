@@ -17,6 +17,7 @@ inline const char* const kTypeNames[4][9] = {     // Clap SYNTH, Rim, Snare, Cla
     { "808", "909", "707", "LINN", "DUST", "CRACK", "ZAP", "HISS", "CHIP" }, { "808", "909", "707", "CROSS", "SHOT", "CLAVE", "WOOD", "STICKS", "PAIL" },
     { "808", "909", "707", "LINN", "TIGHT", "DUST", "TRAP", "BRUSH", "MARCH" }, { "PALMS", "CUPPED", "FLAT", "FINGERS", "SNAP", "THIGH", "GLOVES", "CROWD", "HOOF" } };
 
+constexpr float kOutGain = 0.63095734f;   // -4 dB
 class RumpProcessor : public juce::AudioProcessor
 {
 public:

@@ -1,8 +1,8 @@
-COPYCOW RUMP-SHOT 1.0.2
+COPYCOW RUMP-SHOT 1.0.3
 Kiss my backbeat
 
 INSTALLIEREN
-"CC RUMP-SHOT 1.0.2 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC RUMP-SHOT 1.0.3 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, RUMP-SHOT steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,

@@ -16,6 +16,7 @@ Clap, Snare und Rimshot in einem Instrument (VST3 und AU, macOS), eine Note spie
 - CPU, gemessen in der Cloud bei 8 Schlaegen je Sekunde und 48 kHz: ohne HQ 7.9 auf 6.1 %, mit HQ 15.1 auf 11.5 % eines Kerns (1.0.1). Gleicher Klang, Abzug unter -100 dB. Sparen geht schon mit dem Schalter HQ, SKIM, WHOLE und CREAM bringen hier nichts dazu
 - CROWD: erste Hand auf der Note und in der Mitte, die anderen zufaellig danach. Das Prinzip stammt aus dem Max-for-Live-Device Palmas von Bill Bowen, eigener Code und eigener Klang, keine Aufnahmen daraus
 - `trim`: Presets und RANDOM messen sich nach dem Laden selbst (`even`) und kommen aehnlich laut heraus
+- Ausgang: `kOutGain` (-4 dB, Tim, 31.12.2026) steht am Ende von `stretch`, hinter allem. Lauter oder leiser nur dort, sonst aendert sich der Klang
 - `design/presets.js` schreibt `Source/Presets.h`. Projekte finden ihr Preset ueber den Namen, deshalb nichts umbenennen
 - `Source/Cows.h`: die drei Kuehe. `Ink` bildet die Canvas-Befehle des Mockups nach
 - `Source/CowUi.*`: Geruest aus HAY-HAT. UNDO: alle Parameter, neue Regler sind von selbst dabei
