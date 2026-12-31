@@ -1,8 +1,8 @@
-COPYCOW RUMP-SHOT 1.0.3
+COPYCOW RUMP-SHOT 1.1.0
 Kiss my backbeat
 
 INSTALLIEREN
-"CC RUMP-SHOT 1.0.3 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC RUMP-SHOT 1.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei:
 Software-Instrument-Spur anlegen, RUMP-SHOT steht dort unter AU-Instrumente, COPYCOW.
 Blockiert macOS den Installer: Systemeinstellungen, Datenschutz & Sicherheit,
@@ -70,6 +70,15 @@ HQ         sauberere Hoehen, braucht etwas mehr Rechenzeit. Beim Export immer an
 DRAG WAV   in eine Spur ziehen: der Schlag als Stereo-Datei. Liegt in Musik/COPYCOW/RUMP-SHOT
 COWS       schickt die Kuehe raus, dafuer werden die Wellen gross
 Presets    < und > blaettern, Klick auf den Namen oeffnet alle 90
+           In der offenen Liste gehen auch die Pfeiltasten, mit Shift springen sie eine ganze Gruppe weiter, Enter oder Esc schliesst sie
+
+EIGENE PRESETS
+Name anklicken, dann SAVE: Name eintippen, fertig. Es liegt unter USER ganz oben.
+Eine .moo bekommen: aufs Plugin ziehen. Sie spielt sofort und liegt unter USER.
+FOLDER oeffnet den Ordner mit deinen Presets, das gewaehlte ist markiert. Jedes ist eine Datei wie
+FAT UDDER - RUMP-SHOT.moo, die kannst du verschicken. Was du dort hineinlegst, taucht unter USER auf.
+DELETE wirft ein eigenes Preset weg. Es fragt vorher, und UNDO bringt es zurueck.
+LEVEL, HQ und WHAT stehen nicht im Preset, die bleiben, wie du sie eingestellt hast.
 
 Presets und RANDOM lassen LEVEL und HQ in Ruhe.
 Beim Wechseln und Drehen spielt der Schlag kurz an. Laeuft dein Song, bleibt es still.

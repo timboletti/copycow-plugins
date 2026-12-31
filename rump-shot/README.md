@@ -23,3 +23,6 @@ Clap, Snare und Rimshot in einem Instrument (VST3 und AU, macOS), eine Note spie
 - `design/layout_geraet.json` und `render_geraet.py`: das Gehaeuse
 - Tiefschnitt hinter der Platine (`LowCut`): 80 Hz, laeuft nur, wenn die Platine etwas tut
 - Windows: `near`, `far` und `small` sind dort als Namen vergeben, nicht benutzen
+- Look (Tim, 31.12.2026): `python3 werkzeug/umfaerben.py rump-shot weide 83e76535 rump-shot/Assets`, umgefaerbt aus den silbernen Bildern von 1.0.3. Akzente `tone` und `hot` in `CowUi.h`: Clap gelb, Snare rosa, Rim orange, Gemeinsames rot, Reglerstriche unten creme. Gelb ist mit Absicht dunkler, sonst sticht es heraus
+- Eigene Presets: `userpresets.h` unveraendert aus TRI-MOO, liegt ueber allen drei Displays (Liste und Formular Mitte, Knoepfe rechts). `trim` steht mit in der Datei
+- Pegel, gemessen 31.12.2026 bei Anschlag 100: Presets hoechstens -4.1 dB, RANDOM (300 Wuerfe, auch von den lautesten Presets aus) hoechstens -4.1 dB

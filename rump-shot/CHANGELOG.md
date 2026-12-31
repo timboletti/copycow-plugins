@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-31)
+### New
+- A new look. Light brushed plates in pasture green, black displays, no screws. The clap is yellow, the snare is pink, the rim is orange, on the knobs, in the display and on the cows. Wood is stained green and the cowhide is dark green
+- Save your own presets. Click the preset name, then SAVE. They live in the new group USER at the top of the list, with the name of who made them
+- FOLDER opens the folder with your presets. Every preset is a small .moo file you can send to a friend
+- Got a .moo file? Drop it anywhere on RUMP-SHOT. It plays right away and stays under USER
+- DELETE throws one of your own presets away. It asks first, and UNDO brings it back
+- Browse the open preset list with the arrow keys. Hold Shift to jump a whole group. Return or Escape closes the list
+
 ## 1.0.3 (2026-12-31)
 ### Changed
 - 4 dB quieter, so it sits better next to your other instruments. The sound itself is the same, only the output is turned down, DRAG WAV too. In projects you already have, turn the track up by 4 dB if you want the old volume

@@ -10,7 +10,9 @@ namespace cowui
 {
 using namespace juce;
 constexpr int W = 1280;
-const Colour ink (0xff14110f), black (0xff111111), cream (0xfff6ecd0), mint (0xff7dffe6), teal (0xff2df5d0), pink (0xffff3d8b), rose (0xffff6ba6), yellow (0xffffe45c), violet (0xff7a5cff), dark (0xff08061a), pale (0xffb3a6ea), plum (0xff33205f), purple (0xff5b2f9c), night (0xff1b1546);
+// Weidegruen (Tim, 31.12.2026): dunkelgruene Platten, helle Schrift. Clap gelb, Snare rosa, Rim orange, alles Gemeinsame rot. Der Rest ist Weiss oder kuehles Grau
+const Colour hot (0xffff4636), tone[3] { Colour (0xffe2be24), Colour (0xffff8a2c), Colour (0xffff7ab8) };   // 0 Clap, 1 Rim, 2 Snare
+const Colour black (0xff111111), cream (0xfff4efe2), sand (0xffc3c8b6), white (0xfff2f5f2), grey (0xff96a19a), dark (0xff060908), edge (0xff4e5a53), slate (0xff323c37), deep (0xff101613), unlit (0xff18201c);
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
 
 inline Typeface::Ptr timFace()   { static auto t = Typeface::createSystemTypefaceFor (BinaryData::Tim_ttf, BinaryData::Tim_ttfSize); return t; }
@@ -53,7 +55,7 @@ struct Press : Component, SettableTooltipClient
 struct Screen : Component { virtual void message (const String& a, const String& b, int field = -1) = 0; virtual void tick() = 0; };
 
 //==============================================================================
-class CowEditor : public AudioProcessorEditor, protected Timer
+class CowEditor : public AudioProcessorEditor, public copycow::PresetDrop, protected Timer
 {
 public:
     struct Pictures { Image metal, wood, fur, lit; };
@@ -78,7 +80,7 @@ public:
     void finish();                                 // nach allen Reglern aufrufen
     void attachLamp (copycow::UpdateLamp&, const String& folder);   // zuletzt im Konstruktor
     void attachHood (copycow::Hood&);
-    void light (Graphics&, Rectangle<float>, float amount, bool round, float spread);
+    void light (Graphics&, Rectangle<float>, float amount, bool round, float spread, Colour = hot);
     void tag (Graphics&, const String&, float x, float y);   // schwarzes Schild auf einer Platte
     void say (const String& a, const String& b) { screen->message (a, b); }
     void setLook (int); void stepSize (int); void applySize(); void redraw(); void redraw (Rectangle<int>);
@@ -88,9 +90,9 @@ public:
     std::unique_ptr<Device> device; std::unique_ptr<Screen> screen; Press* badge = nullptr;
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
-        static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }
+        static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xfff2f5f2)); TextLayout l; l.createLayout (a, w); return l; }
         Rectangle<int> getTooltipBounds (const String& t, Point<int> p, Rectangle<int> area) override { const auto l = layout (t, 320); const int w = (int) std::ceil (l.getWidth()) + 18, h = (int) std::ceil (l.getHeight()) + 12; return Rectangle<int> (p.x > area.getCentreX() ? p.x - w - 12 : p.x + 18, p.y > area.getCentreY() ? p.y - h - 6 : p.y + 18, w, h).constrainedWithin (area); }
-        void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff08061a)); g.setColour (Colour (0xff7ffbe0)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
+        void drawTooltip (Graphics& g, const String& t, int w, int h) override { g.fillAll (Colour (0xff060908)); g.setColour (Colour (0xfff2f5f2)); g.drawRect (0, 0, w, h, 1); layout (t, (float) w - 16).draw (g, { 9, 5, (float) w - 16, (float) h - 8 }); }
     } tipLook;
     TooltipWindow tooltips { this, 700 }; copycow::ArrowKeys arrows;
 protected:

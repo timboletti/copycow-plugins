@@ -6,7 +6,7 @@ using namespace rump;
 namespace
 {
 constexpr float pi = MathConstants<float>::pi;
-const Colour colours[3] = { Colour (0xffff9ec4), Colour (0xffc6ff6b), Colour (0xff7dffe6) }, dim (0xff8f84c4), frame (0xff5a4f94), deep (0xff140f36), unlit (0xff1c1447);
+const auto& colours = tone; const Colour dim = grey, frame = edge;
 const float PX[3] = { 24, 852, 438 }, DX[3] = { 40, 868, 454 }; constexpr float DY = 134, FW = 372, FH = 236, RX = 16, RQ = 310, HX = 432, HY = 34;   // Platten, Displays, Welle, Kopffenster
 const int order[3] = { 0, 2, 1 };   // von links nach rechts
 const char* const about[4][9] = {
@@ -42,14 +42,15 @@ struct RumpEditor::Stage : Screen, SettableTooltipClient
     static R cell (int h, int i) { return { DX[h] + 8 + (float) (i % 3) * 120, DY + 8 + (float) (i / 3) * 62, 114, 56 }; }
     static R clapCell (int i) { return { DX[0] + 6 + (float) (i / 9) * 182, DY + 29 + (float) (i % 9) * 22.6f, 178, 21.4f }; } static R clapDone() { return { DX[0] + FW - 62, DY + 5, 56, 20 }; }   // links SYNTH, rechts HUMAN
     static R done (int h) { return { DX[h] + FW - 118, DY + 202, 110, 26 }; }
-    static R bankRow (int i) { return { DX[0] + 6, DY + 5 + (float) i * 25, FW - 12, 24 }; } static R presetRow (int i) { return { DX[2] + 6, DY + 5 + (float) i * 22.6f, FW - 12, 21.6f }; }
+    static R bankRow (int i) { return { DX[0] + 6, DY + 5 + (float) (i + 1) * 22.6f, FW - 12, 21.6f }; }   // -1 ist USER, ganz oben
+    static R presetRow (int i) { return { DX[2] + 6, DY + 5 + (float) i * 22.6f, FW - 12, 21.6f }; }
     int fieldAt (P p) const { for (int h = 0; h < 3; ++h) if (field (h).contains (p)) return h; return -1; }
     bool hitTest (int x, int y) override { const P p ((float) x, (float) y); return head().contains (p) || fieldAt (p) >= 0; }
     void message (const String& a, const String& b, int f = -1) override { auto& m = says[f + 1]; m.a = a; m.b = b; m.until = Time::getMillisecondCounter() + 1700; }
 
     void tick() override
     {
-        const double ms = Time::getMillisecondCounterHiRes(), dt = jlimit (0.0, .1, (ms - lastMs) / 1000); lastMs = ms; time += (float) dt; s = proc.settings();
+        showUser(); const double ms = Time::getMillisecondCounterHiRes(), dt = jlimit (0.0, .1, (ms - lastMs) / 1000); lastMs = ms; time += (float) dt; s = proc.settings();
         for (int h = 0; h < 3; ++h) { age[h] += (float) dt; if (const int n = proc.hits[h].load(); n != seen[h]) { seen[h] = n; vel[h] = .4f + .6f * proc.force[h].load(); age[h] = 0; if (s.late[h] < .01) side[h] = ! side[h]; else flip[h] = true; } const float k = age[h] - (float) (s.late[h] * kLate); if (flip[h] && k >= 0) { flip[h] = false; side[h] = ! side[h]; } }
         for (int i = 0; i < 2; ++i) { const float l = proc.peak[i].exchange (0); lv[i] += (l - lv[i]) * (l > lv[i] ? .8f : .14f); } for (int i = 0; i < 6; ++i) vl[i] = jmax (vl[i] * std::exp ((float) -dt * 9), proc.voicePeak[i].exchange (0));
         const float want = proc.cow ? 1.0f : 0.0f; inside += jlimit ((float) -dt * 5, (float) dt * 5, want - inside); String sig; for (int h = 0; h < 3; ++h) for (double v : { (double) s.type[h], s.tune[h], s.decay[h], s.body[h], s.edge[h], s.level[h], s.late[h], (double) s.on[h] }) sig << String (v, 3) << ","; for (double v : { s.spread, s.hicut, s.snap, s.drive, s.comp, s.room, s.size, s.wide, s.trim, s.out }) sig << String (v, 3) << ",";
@@ -58,7 +59,7 @@ struct RumpEditor::Stage : Screen, SettableTooltipClient
     }
     String tipAt (P p) const
     {
-        if (dragChip().contains (p)) return "Drag the hit into your project as a stereo 24 bit WAV"; if (hqChip().contains (p)) return "4 times oversampling for the cleanest highs, 2 times when off to save CPU. Bouncing and WAV files always get HQ"; if (cowChip().contains (p)) return "Cows on or off. Off shows the three waves in big. The sound stays the same"; if (undoAt (p) >= 0) return undoAt (p) ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (head().contains (p)) return p.x < HX + 410 && p.y < HY + 26 ? "The arrows step through the presets, the name opens all " + String (proc.numPresets()) : String();
+        if (dragChip().contains (p)) return "Drag the hit into your project as a stereo 24 bit WAV"; if (hqChip().contains (p)) return "4 times oversampling for the cleanest highs, 2 times when off to save CPU. Bouncing and WAV files always get HQ"; if (cowChip().contains (p)) return "Cows on or off. Off shows the three waves in big. The sound stays the same"; if (undoAt (p) >= 0) return undoAt (p) ? "Redo: brings back what you just took back." : "Undo: takes back the last change you made, a preset or RANDOM too."; if (head().contains (p)) return p.x < HX + 410 && p.y < HY + 26 ? "The arrows step through the presets, the name opens all " + String (proc.numPresets()) + " and your own" : String();
         const int h = fieldAt (p); if (h < 0 || browser || menu >= 0) return {}; const String n = String (kSoundName[h]).toLowerCase(), key = MidiMessage::getMidiNoteName (kSoundKey[h], true, true, 3); if (typeChip (h).contains (p)) return "Pick the type of " + n;
         if (h == 0 && engineChip (0).contains (p)) return "Synth engine: tight electronic claps, like the classic drum machines"; if (h == 0 && engineChip (1).contains (p)) return "Human engine: every hand is its own person, with its own size, force and timing"; if (P (DX[h] + 330, DY + 20).getDistanceFrom (p) < 44 && p.y < DY + 36) return key + " plays only the " + n + ". C1 is the clap, D1 the snare, E1 the rim. All other keys play all three";
         if (overWave (p)) return "Drag sideways to let the " + n + " come a few milliseconds later, up and down for its level. Click to hear it alone"; return "Click to hear the " + n + " alone. On the keyboard it is " + key;
@@ -67,8 +68,8 @@ struct RumpEditor::Stage : Screen, SettableTooltipClient
     // UNDO und REDO: offener Bogen im eigenen Kaestchen, blass heisst, es gibt gerade nichts
     static void turnBack (Graphics& g, R r, bool forward, bool hover, bool can)
     {
-        g.setColour (can ? (hover ? colours[2] : Colour (0xff3b2f78)) : Colour (0xff241c55)); g.fillRoundedRectangle (r, 4); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
-        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f); g.setColour (can ? (hover ? dark : colours[2]) : Colour (0xff7568b8)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
+        g.setColour (can ? (hover ? grey : slate) : Colour (0xff1f2823)); g.fillRoundedRectangle (r, 4); const auto t = AffineTransform::scale (forward ? 1.0f : -1.0f, 1.0f).translated (r.getCentre());
+        Path a, tip; a.startNewSubPath (-8, 7.5f); a.cubicTo (-10, -1.5f, -3, -4.5f, 4, -3.5f); tip.addTriangle (11.5f, -2.5f, 2.5f, -9.5f, 2.0f, 4.5f); g.setColour (can ? (hover ? dark : white) : grey.withAlpha (.45f)); g.strokePath (a, PathStrokeType (3.2f), t); g.fillPath (tip, t);
     }
     bool overWave (P p) const { return p.y > (proc.cow ? 312.0f : 176.0f) && p.y < (proc.cow ? 366.0f : 326.0f); }
     // Dieselbe Rechnung wie im Ton: jeder Sound allein, ohne Raum
@@ -89,26 +90,26 @@ struct RumpEditor::Stage : Screen, SettableTooltipClient
     }
     void paintHead (Graphics& g)
     {
-        text (g, "<", HX + 10, HY + 20, dim, 24); text (g, ">", HX + 32, HY + 20, dim, 24); if (fresh (0)) { text (g, says[0].a, HX + 54, HY + 20, dim, 24); text (g, says[0].b, HX + 54 + (says[0].a.isEmpty() ? 0 : 10 + widthOf (pixel (24), says[0].a)), HY + 20, colours[1], 24); } else text (g, proc.presetName + (proc.dirty ? "*" : ""), HX + 54, HY + 20, cream, 24);
-        if (over >= 0) text (g, over ? "REDO" : "UNDO", HX + 400, HY + 20, colours[2], 22, 2); for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? proc.canRedo() : proc.canUndo());
-        for (int i = 0; i < 2; ++i) { const float db = Decibels::gainToDecibels (lv[i], -100.0f), y = HY + 28 + (float) i * 11; text (g, i ? "R" : "L", HX + 10, y + 8, dim, 14); for (int j = 0; j < 28; ++j) { g.setColour (db > ((float) j - 28) * 1.6f ? (j > 25 ? pink : j > 20 ? colours[0] : colours[1]) : unlit); g.fillRect (HX + 22 + (float) j * 7.4f, y, 5.8f, 8.0f); } }
-        ring (g, dragChip(), frame, 1.6f, 5); text (g, "DRAG WAV", dragChip().getCentreX(), HY + 44, cream, 18, 1); if (s.hq) { g.setColour (colours[1]); g.fillRoundedRectangle (hqChip(), 5); } else ring (g, hqChip(), frame, 1.6f, 5); text (g, "HQ", hqChip().getCentreX(), HY + 44, s.hq ? dark : dim, 18, 1);
-        text (g, "COWS", HX + 392, HY + 44, cream, 20); const R k (HX + 450, HY + 31, 40, 16); g.setColour (proc.cow ? colours[0] : plum); g.fillRoundedRectangle (k, 8); g.setColour (proc.cow ? dark : dim); g.fillEllipse (R (12, 12).withCentre ({ k.getX() + 8 + 24 * inside, k.getCentreY() }));
+        text (g, "<", HX + 10, HY + 20, dim, 24); text (g, ">", HX + 32, HY + 20, dim, 24); if (fresh (0)) { text (g, says[0].a, HX + 54, HY + 20, dim, 24); text (g, says[0].b, HX + 54 + (says[0].a.isEmpty() ? 0 : 10 + widthOf (pixel (24), says[0].a)), HY + 20, white, 24); } else text (g, proc.presetName + (proc.dirty ? "*" : ""), HX + 54, HY + 20, cream, 24);
+        if (over >= 0) text (g, over ? "REDO" : "UNDO", HX + 400, HY + 20, white, 22, 2); for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? proc.canRedo() : proc.canUndo());
+        for (int i = 0; i < 2; ++i) { const float db = Decibels::gainToDecibels (lv[i], -100.0f), y = HY + 28 + (float) i * 11; text (g, i ? "R" : "L", HX + 10, y + 8, dim, 14); for (int j = 0; j < 28; ++j) { g.setColour (db > ((float) j - 28) * 1.6f ? (j > 20 ? hot : white) : unlit); g.fillRect (HX + 22 + (float) j * 7.4f, y, 5.8f, 8.0f); } }
+        ring (g, dragChip(), frame, 1.6f, 5); text (g, "DRAG WAV", dragChip().getCentreX(), HY + 44, cream, 18, 1); if (s.hq) { g.setColour (hot); g.fillRoundedRectangle (hqChip(), 5); } else ring (g, hqChip(), frame, 1.6f, 5); text (g, "HQ", hqChip().getCentreX(), HY + 44, s.hq ? dark : dim, 18, 1);
+        text (g, "COWS", HX + 392, HY + 44, cream, 20); const R k (HX + 450, HY + 31, 40, 16); g.setColour (proc.cow ? hot : slate); g.fillRoundedRectangle (k, 8); g.setColour (proc.cow ? dark : dim); g.fillEllipse (R (12, 12).withCentre ({ k.getX() + 8 + 24 * inside, k.getCentreY() }));
     }
     void paintField (Graphics& g, int h)   // Ursprung oben links im Display
     {
         const bool on = s.on[h], cow = proc.cow != 0; const Colour col = colours[h]; const float y = cow ? 201 : 118, zoom = cow ? 60 : 170, mx = cow ? 24 : 70, late = (float) (s.late[h] * kLate), x0 = RX + late / span * RQ, a = age[h] - late;
         if (cow) { cows::Now n; n.T = time; n.on = on || a < 1; n.vel = vel[h]; n.side = side[h]; n.age = a >= 0 ? a : 9; n.next = a < 0 ? -a : 9; cows::act (g, h, s, n, col); }
-        static const float steps[] = { .01f, .02f, .05f, .1f, .2f }; float st = .2f; for (float q : steps) if (span / q <= 6) { st = q; break; } for (float t = 0; t < span; t += st) { const float x = RX + t / span * RQ; g.setColour (t > 0 ? Colour (0xff241c55) : frame); g.fillRect (x - .8f, y - mx - 2, 1.6f, mx * 2 + 4); if (! cow && x < RX + RQ - 20) text (g, t > 0 ? String (roundToInt (t * 1000)) : "0 MS", x, 216, dim, 18, t > 0 ? 1 : 0); }
-        g.setColour (on ? Colour (0xff3b2f78) : Colour (0xff241c55)); g.fillRect (RX, y - 1, RQ, 2.0f);
+        static const float steps[] = { .01f, .02f, .05f, .1f, .2f }; float st = .2f; for (float q : steps) if (span / q <= 6) { st = q; break; } for (float t = 0; t < span; t += st) { const float x = RX + t / span * RQ; g.setColour (t > 0 ? Colour (0xff1f2823) : frame); g.fillRect (x - .8f, y - mx - 2, 1.6f, mx * 2 + 4); if (! cow && x < RX + RQ - 20) text (g, t > 0 ? String (roundToInt (t * 1000)) : "0 MS", x, 216, dim, 18, t > 0 ? 1 : 0); }
+        g.setColour (on ? slate : Colour (0xff1f2823)); g.fillRect (RX, y - 1, RQ, 2.0f);
         Path p; p.startNewSubPath (RX, y); for (int x = 0; x < (int) RQ; ++x) p.lineTo (RX + (float) x, y - jmin (mx, high[h][x] * zoom)); for (int x = (int) RQ - 1; x >= 0; --x) p.lineTo (RX + (float) x, y - jmax (-mx, low[h][x] * zoom)); p.closeSubPath(); g.setColour (on ? col.withAlpha (.5f) : frame.withAlpha (.22f)); g.fillPath (p);
         if (a >= 0 && age[h] < span) { Graphics::ScopedSaveState save (g); g.reduceClipRegion (Rectangle<float> (RX, y - mx - 4, age[h] / span * RQ, mx * 2 + 8).toNearestInt()); g.setColour (col); g.fillPath (p); }
-        g.setColour (dark); g.fillEllipse (R (14, 14).withCentre ({ x0, y })); g.setColour (on ? cream : Colour (0xff6f62b0)); g.drawEllipse (R (14, 14).withCentre ({ x0, y }), 3.5f);
+        g.setColour (dark); g.fillEllipse (R (14, 14).withCentre ({ x0, y })); g.setColour (on ? cream : edge); g.drawEllipse (R (14, 14).withCentre ({ x0, y }), 3.5f);
         // Stereo-Pegel dieses Sounds, hinter LEVEL gemessen
-        g.setColour (dark); g.fillRect (334, 36, 38, 200); for (int i = 0; i < 2; ++i) { const float db = Decibels::gainToDecibels (vl[h * 2 + i], -100.0f); for (int j = 0; j < 25; ++j) { g.setColour (db > -46 + (float) j * 1.9f ? (j > 22 ? pink : col) : unlit); g.fillRect (341 + (float) i * 12, 219 - (float) j * 7.3f, 9.0f, 5.0f); } }
+        g.setColour (dark); g.fillRect (334, 36, 38, 200); for (int i = 0; i < 2; ++i) { const float db = Decibels::gainToDecibels (vl[h * 2 + i], -100.0f); for (int j = 0; j < 25; ++j) { g.setColour (db > -46 + (float) j * 1.9f ? (j > 22 ? white : col) : unlit); g.fillRect (341 + (float) i * 12, 219 - (float) j * 7.3f, 9.0f, 5.0f); } }
         // Typ links, Taste und Name rechts, dazwischen kurz der Wert, den man gerade dreht
         const R t (10, 8, 104, 26); g.setColour (deep); g.fillRoundedRectangle (t, 4); ring (g, t, on ? col : frame, 1.8f, 4); text (g, proc.typeName (h, s.type[h] % 9), 20, 28, on ? cream : dim, 25); { Path k; k.addTriangle (94, 17, 106, 17, 100, 25); g.setColour (on ? col : dim); g.fillPath (k); }
-        if (h == 0) for (int i = 0; i < 2; ++i) { const R r (10 + (float) i * 53, 39, 51, 21); const bool me = (s.type[0] >= kSynth) == (i == 1); g.setColour (me && on ? col : deep); g.fillRoundedRectangle (r, 4); if (! me) ring (g, r, Colour (0xff3b2f78), 1.4f, 4); text (g, i ? "HUMAN" : "SYNTH", r.getCentreX() + .5f, 55, me && on ? dark : dim, 19, 1); }
+        if (h == 0) for (int i = 0; i < 2; ++i) { const R r (10 + (float) i * 53, 39, 51, 21); const bool me = (s.type[0] >= kSynth) == (i == 1); g.setColour (me && on ? col : deep); g.fillRoundedRectangle (r, 4); if (! me) ring (g, r, slate, 1.4f, 4); text (g, i ? "HUMAN" : "SYNTH", r.getCentreX() + .5f, 55, me && on ? dark : dim, 19, 1); }
         text (g, kSoundName[h], 362, 28, on ? col : dim, 25, 2); text (g, MidiMessage::getMidiNoteName (kSoundKey[h], true, true, 3), 354 - widthOf (pixel (25), kSoundName[h]), 28, dim, 20, 2); if (fresh (h + 1)) text (g, says[h + 1].a + (says[h + 1].a.isEmpty() ? "" : " ") + says[h + 1].b, 206, 28, cream, 21, 1);
     }
     void paintMenu (Graphics& g, int h)
@@ -117,27 +118,46 @@ struct RumpEditor::Stage : Screen, SettableTooltipClient
         if (h == 0)
         {
             for (int k = 0; k < 2; ++k) text (g, k ? "HUMAN" : "SYNTH", DX[0] + 14 + (float) k * 182, DY + 22, c, 22); g.setColour (c); g.fillRoundedRectangle (clapDone(), 4); text (g, "DONE", clapDone().getCentreX(), DY + 21, dark, 18, 1);
-            for (int i = 0; i < 18; ++i) { const auto r = clapCell (i); const bool on = i == s.type[0]; g.setColour (on ? c : Colour (0xff1d1645)); g.fillRoundedRectangle (r, 4); text (g, kTypeNames[i < 9 ? 0 : 3][i % 9], r.getX() + 8, r.getY() + 17, on ? dark : cream, 22); text (g, about[i < 9 ? 0 : 3][i % 9], r.getRight() - 7, r.getY() + 16, on ? dark : Colour (0xffb9aef0), 15, 2); } return;
+            for (int i = 0; i < 18; ++i) { const auto r = clapCell (i); const bool on = i == s.type[0]; g.setColour (on ? c : deep); g.fillRoundedRectangle (r, 4); text (g, kTypeNames[i < 9 ? 0 : 3][i % 9], r.getX() + 8, r.getY() + 17, on ? dark : cream, 22); text (g, about[i < 9 ? 0 : 3][i % 9], r.getRight() - 7, r.getY() + 16, on ? dark : grey, 15, 2); } return;
         }
-        ring (g, field (h), c, 2, 5); for (int i = 0; i < 9; ++i) { const auto r = cell (h, i); const bool on = i == s.type[h] % 9; g.setColour (on ? c : Colour (0xff1d1645)); g.fillRoundedRectangle (r, 5); text (g, proc.typeName (h, i), r.getCentreX(), r.getY() + 25, on ? dark : cream, 25, 1); text (g, about[h == 0 && s.type[0] >= kSynth ? 3 : h][i], r.getCentreX(), r.getY() + 44, on ? dark : Colour (0xffb9aef0), 16, 1); }
+        ring (g, field (h), c, 2, 5); for (int i = 0; i < 9; ++i) { const auto r = cell (h, i); const bool on = i == s.type[h] % 9; g.setColour (on ? c : deep); g.fillRoundedRectangle (r, 5); text (g, proc.typeName (h, i), r.getCentreX(), r.getY() + 25, on ? dark : cream, 25, 1); text (g, about[h == 0 && s.type[0] >= kSynth ? 3 : h][i], r.getCentreX(), r.getY() + 44, on ? dark : grey, 16, 1); }
         text (g, String (h ? kSoundName[h] : s.type[0] >= kSynth ? "HUMAN" : "SYNTH") + " TYPE", DX[h] + 12, DY + 221, c, 21); g.setColour (c); g.fillRoundedRectangle (done (h), 5); text (g, "DONE", done (h).getCentreX(), DY + 221, dark, 21, 1);
     }
     // Preset-Liste ueber alle drei Displays: links die Gruppen, in der Mitte die Presets, rechts, was drinsteckt
     void paintBrowser (Graphics& g, int h)
     {
-        if (h == 0) for (int i = 0; i < proc.numBanks(); ++i) { const auto r = bankRow (i); if (i == bank) { g.setColour (purple); g.fillRoundedRectangle (r, 4); } text (g, proc.bankName (i), r.getX() + 8, r.getY() + 18, i == bank ? Colours::white : colours[0], 23); text (g, String (proc.bankSize (i)), r.getRight() - 8, r.getY() + 18, dim, 20, 2); }
-        else if (h == 2) for (int i = 0; i < proc.bankSize (bank); ++i) { const auto r = presetRow (i); const int k = proc.bankStart (bank) + i; const bool on = k == proc.presetIndex; if (on) { g.setColour (colours[2]); g.fillRoundedRectangle (r, 4); } text (g, proc.presetTitle (k), r.getX() + 8, r.getY() + 17, on ? dark : colours[2], 22); }
-        else { text (g, proc.presetName, DX[1] + 12, DY + 28, cream, 25); text (g, String (proc.presetIndex + 1) + "/" + String (proc.numPresets()), DX[1] + 12, DY + 50, dim, 20); for (int i = 0; i < 3; ++i) { const int k = order[i]; const float y = DY + 92 + (float) i * 30; text (g, kSoundName[k], DX[1] + 12, y, s.on[k] ? colours[k] : frame, 24); text (g, s.on[k] ? proc.typeName (k, s.type[k] % 9) : "ASLEEP", DX[1] + 96, y, s.on[k] ? cream : frame, 24); } g.setColour (colours[1]); g.fillRoundedRectangle (done (1), 5); text (g, "DONE", done (1).getCentreX(), DY + 221, dark, 21, 1); }
+        const bool own = proc.user.active;
+        if (h == 0) for (int i = -1; i < proc.numBanks(); ++i) { const auto r = bankRow (i); if (i == bank) { g.setColour (slate); g.fillRoundedRectangle (r, 4); } text (g, i < 0 ? String ("USER") : proc.bankName (i), r.getX() + 8, r.getY() + 17, i == bank ? Colours::white : i < 0 ? cream : grey, 22); text (g, String (groupSize (i)), r.getRight() - 8, r.getY() + 17, dim, 20, 2); }
+        else if (h == 2) { if (bank >= 0) for (int i = 0; i < proc.bankSize (bank); ++i) { const auto r = presetRow (i); const int k = proc.bankStart (bank) + i; const bool on = ! own && k == proc.presetIndex; if (on) { g.setColour (hot); g.fillRoundedRectangle (r, 4); } text (g, proc.presetTitle (k), r.getX() + 8, r.getY() + 17, on ? dark : white, 22); } }   // die eigenen zeichnet userpresets.h
+        else
+        {
+            text (g, proc.presetName + (proc.dirty ? "*" : ""), DX[1] + 12, DY + 26, cream, 25); text (g, ! own ? String (proc.presetIndex + 1) + "/" + String (proc.numPresets()) : proc.user.by.isEmpty() ? String ("YOURS") : "BY " + proc.user.by, DX[1] + 12, DY + 46, dim, 20);
+            for (int i = 0; i < 3; ++i) { const int k = order[i]; const float y = DY + 80 + (float) i * 27; text (g, kSoundName[k], DX[1] + 12, y, s.on[k] ? colours[k] : frame, 24); text (g, s.on[k] ? proc.typeName (k, s.type[k] % 9) : "ASLEEP", DX[1] + 96, y, s.on[k] ? cream : frame, 24); }
+            text (g, "ARROW KEYS BROWSE", DX[1] + 12, DY + 220, dim.withAlpha (.7f), 18); g.setColour (hot); g.fillRoundedRectangle (done (1), 5); text (g, "DONE", done (1).getCentreX(), DY + 221, dark, 21, 1);
+        }
     }
 
     //==========================================================================
     void load (int i) { proc.loadPreset (i); proc.audition(); bank = proc.bankOf (proc.presetIndex); for (auto& m : says) m.until = 0; }
-    void mouseDown (const MouseEvent& e) override
+    int groupSize (int b) const { return b < 0 ? (int) proc.user.entries().size() : proc.bankSize (b); }
+    int chosenIn (int b) const { if (b < 0) return proc.user.current(); return ! proc.user.active && proc.bankOf (proc.presetIndex) == b ? proc.presetIndex - proc.bankStart (b) : -1; }
+    void listAt() { bank = proc.user.active ? -1 : proc.bankOf (proc.presetIndex); }
+    void step (int d) { proc.stepPreset (d); listAt(); for (auto& m : says) m.until = 0; }
+    void showUser() { if (ed.userUi) ed.userUi->show (browser, bank < 0); }
+    // Pfeiltasten in der offenen Liste. Eine Spalte: jeder Pfeil ein Preset weiter, am Rand in die naechste Gruppe, mit Shift gleich die ganze Gruppe. USER wird uebersprungen, solange es leer ist
+    void go (int d, bool wholeGroup)
+    {
+        proc.user.refresh(); auto beside = [this] (int q) { int b = bank; do { b += q; if (b >= proc.numBanks()) b = -1; else if (b < -1) b = proc.numBanks() - 1; } while (groupSize (b) == 0); return b; };
+        const int n = groupSize (bank), i = chosenIn (bank); int b = bank, to; if (wholeGroup || n == 0) { b = beside (d); to = 0; } else if (i < 0) to = d > 0 ? 0 : n - 1; else { to = i + d; if (to < 0) { b = beside (-1); to = groupSize (b) - 1; } else if (to >= n) { b = beside (1); to = 0; } }
+        if (b < 0) { if (proc.user.loadEntry (to)) { proc.freshUser = false; proc.audition(); } if (ed.userUi) ed.userUi->show (true, false); } else load (proc.bankStart (b) + to); bank = b; showUser(); proc.settle();   // beim Betreten schlaegt der Baustein die richtige Seite auf
+    }
+    void mouseDown (const MouseEvent& e) override { pressed (e); showUser(); if (browser) ed.takeKeys(); }
+    void pressed (const MouseEvent& e)
     {
         const auto p = e.position; grab = -1; moved = 0;
-        if (head().contains (p)) { if (dragChip().contains (p)) { grab = 9; message ("DRAG WAV", "TO A TRACK"); } else if (hqChip().contains (p)) ed.toggle ("hq", "HQ", "4X", "2X"); else if (cowChip().contains (p)) ed.showCow (! proc.cow); else if (undoAt (p) >= 0) ed.undo (undoAt (p) == 1); else if (p.y < HY + 27) { if (p.x < HX + 27) load (proc.presetIndex - 1); else if (p.x < HX + 50) load (proc.presetIndex + 1); else { browser = ! browser; menu = -1; bank = proc.bankOf (proc.presetIndex); } } return; }
+        if (head().contains (p)) { if (dragChip().contains (p)) { grab = 9; message ("DRAG WAV", "TO A TRACK"); } else if (hqChip().contains (p)) ed.toggle ("hq", "HQ", "4X", "2X"); else if (cowChip().contains (p)) ed.showCow (! proc.cow); else if (undoAt (p) >= 0) ed.undo (undoAt (p) == 1); else if (p.y < HY + 27) { if (p.x < HX + 27) step (-1); else if (p.x < HX + 50) step (1); else { browser = ! browser; menu = -1; listAt(); } } return; }
         const int h = fieldAt (p); if (h < 0) return;
-        if (browser) { if (h == 0) { for (int i = 0; i < proc.numBanks(); ++i) if (bankRow (i).contains (p)) bank = i; } else if (h == 2) { for (int i = 0; i < proc.bankSize (bank); ++i) if (presetRow (i).contains (p)) load (proc.bankStart (bank) + i); } else if (done (1).expanded (4).contains (p)) browser = false; return; }
+        if (browser) { if (h == 0) { for (int i = -1; i < proc.numBanks(); ++i) if (bankRow (i).contains (p)) bank = i; } else if (h == 2 && bank >= 0) { for (int i = 0; i < proc.bankSize (bank); ++i) if (presetRow (i).contains (p)) load (proc.bankStart (bank) + i); } else if (h == 1 && done (1).expanded (4).contains (p)) browser = false; return; }
         if (menu == 0 && h == 0) { if (clapDone().expanded (4).contains (p)) menu = -1; else for (int i = 0; i < 18; ++i) if (clapCell (i).contains (p)) ed.setClap (i); return; }
         if (menu == h) { if (done (h).expanded (4).contains (p)) menu = -1; else for (int i = 0; i < 9; ++i) if (cell (h, i).contains (p)) ed.setType (h, i); return; } menu = -1;
         if (typeChip (h).contains (p)) { menu = h; return; } if (h == 0) for (int i = 0; i < 2; ++i) if (engineChip (i).contains (p)) { ed.setEngine (i); return; } if (! overWave (p)) { proc.hit (h); return; }
@@ -162,6 +182,12 @@ RumpEditor::RumpEditor (RumpProcessor& p) : CowEditor (p, 844, "RUMP-SHOT", "KIS
 {
     if (proc.cow < 0) { ApplicationProperties a; a.setStorageParameters (prefs()); proc.cow = a.getUserSettings()->getIntValue ("cow", 1) ? 1 : 0; }
     auto x = std::make_unique<Stage> (*this); stage = x.get(); setScreen (std::move (x), { 0, 0, W, 380 });
+    {   // Eigene Presets: Namen und Formular im mittleren Display, SAVE, FOLDER und DELETE im rechten
+        userUi = std::make_unique<copycow::UserPresetsUi> (proc.user, pixelFace()); auto& u = *userUi; place (u, { 40, 134, 1200, 236 }); u.list = { DX[2] - 40 + 6, 5, FW - 12, 226 }; u.columns = 1; u.barRight = DX[1] - 40 + 12 + 256; u.barY = 164; u.dropArea = { DX[2] - 40, 0, FW, FH }; u.noteArea = { DX[1] - 40, 0, FW, FH };
+        u.dark = dark; u.night = Colour (0xff1c2520); u.plum = Colour (0xff1a221e); u.purple = slate; u.violet = edge; u.mint = white; u.pink = u.rose = hot; u.yellow = Colours::white; u.pale = grey; u.coloured(); u.resized(); dropTo = &u;
+        u.isDirty = [this] { return proc.dirty; }; u.openUser = [this] { stage->browser = true; stage->menu = -1; stage->bank = -1; stage->showUser(); };
+        u.changed = [this] { proc.settle(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); if (std::exchange (proc.freshUser, false)) proc.audition(); stage->repaint(); if (stage->browser && ! userUi->formOpen()) takeKeys(); };
+    }
     auto put = [this] (const String& id, const char* label, float kx, float ky, float r, float font, const String& tip, int field = -1) { addKnob ({ [label] { return String (label); }, [id] { return id; }, kx, ky, r, ky + (r > 25 ? 43.0f : 41.0f), font, field >= 0 || id != "dice" ? label : "RANDOM WHAT", tip }); specs.back().field = field; };
     for (int h : order)
     {
@@ -183,13 +209,22 @@ RumpEditor::RumpEditor (RumpProcessor& p) : CowEditor (p, 844, "RUMP-SHOT", "KIS
     finish(); attachLamp (updates, "rump-shot"); attachHood (hood); updates.useHood (hood); addMouseListener (this, true); proc.rest();
 }
 RumpEditor::~RumpEditor() { removeMouseListener (this); }
+void RumpEditor::takeKeys() { listKeys = true; if (isShowing() && ! userUi->formOpen() && ! hasKeyboardFocus (false)) grabKeyboardFocus(); }
+bool RumpEditor::keyPressed (const KeyPress& k)
+{
+    if (stage == nullptr || ! stage->browser || userUi->formOpen() || arrows.selected() != nullptr) return false;   // ein gewaehlter Regler geht vor
+    const auto m = k.getModifiers(); if (m.isCommandDown() || m.isCtrlDown() || m.isAltDown()) return false; auto is = [&k] (int code) { return k.isKeyCode (code); };
+    const int d = is (KeyPress::rightKey) || is (KeyPress::downKey) ? 1 : is (KeyPress::leftKey) || is (KeyPress::upKey) ? -1 : 0; const bool shut = is (KeyPress::escapeKey) || is (KeyPress::returnKey);
+    if (d == 0 && ! shut) return false; if (userUi->asking()) { if (is (KeyPress::escapeKey)) userUi->press (copycow::UserPresetsUi::keep); return true; }   // DELETE fragt gerade
+    if (shut) { stage->browser = false; stage->showUser(); } else stage->go (d, m.isShiftDown()); return true;
+}
 void RumpEditor::setType (int h, int i) { proc.setParam (RumpProcessor::id (h, "Type"), (float) i); proc.setParam (RumpProcessor::id (h, "On"), 1); proc.dirty = true; stage->message ({}, proc.typeName (h, i), h); proc.audition (h); }
 void RumpEditor::setEngine (int human) { if (human == (proc.on ("clapEngine") ? 1 : 0)) return; proc.setParam ("clapEngine", (float) human); proc.setParam ("clapOn", 1); proc.dirty = true; stage->message ({}, human ? "HUMAN" : "SYNTH", 0); proc.audition (0); }
 void RumpEditor::setClap (int i) { proc.setParam ("clapEngine", i < 9 ? 0.0f : 1.0f); setType (0, i % 9); }
 void RumpEditor::mute (int h) { const auto id = RumpProcessor::id (h, "On"); const bool now = ! proc.on (id); proc.setParam (id, now ? 1.0f : 0.0f); proc.dirty = true; stage->message ({}, now ? "AWAKE" : "ASLEEP", h); if (now) proc.audition (h); }
 void RumpEditor::showCow (bool on) { proc.cow = on ? 1 : 0; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("cow", proc.cow); a.saveIfNeeded(); say ("COWS", on ? "ARE BACK" : "ARE OUT"); }
 void RumpEditor::toggle (const String& id, const String& name, const String& on, const String& off) { const bool now = ! proc.on (id); proc.setParam (id, now ? 1.0f : 0.0f); say (name, now ? on : off); }
-void RumpEditor::undo (bool redo) { if (wheelAt != 0) proc.settle(); wheelAt = 0; const bool ok = proc.undo (redo); say (redo ? "REDO" : "UNDO", ok ? "DONE" : "NOTHING LEFT"); }
+void RumpEditor::undo (bool redo) { if (wheelAt != 0) proc.settle(); wheelAt = 0; const bool ok = proc.undo (redo); if (stage->browser) stage->listAt(); say (redo ? "REDO" : "UNDO", ok ? "DONE" : "NOTHING LEFT"); }
 String RumpEditor::knobText (int i) const { return tell (specs[(size_t) i].id()); }
 // Nach dem Loslassen eine Kostprobe, bei WHAT und LEVEL nicht
 void RumpEditor::released (int i) { const auto id = specs[(size_t) i].id(); if (id == "dice" || id == "level") return; const int f = specs[(size_t) i].field; proc.audition (specs[(size_t) i].steps > 0 ? f : -1); }
@@ -202,15 +237,16 @@ void RumpEditor::paintPanel (Graphics& g)
     auto at = [] (float x, float y, float r) { return Rectangle<float> (2 * r, 2 * r).withCentre ({ x, y }); };
     for (int h = 0; h < 3; ++h)
     {
-        handText (g, kSoundName[h], PX[h] + 14, 417, 28, 0, black, .8f); handText (g, "TYPE", PX[h] + 76, 562, 18, 1, ink); handText (g, "ON", PX[h] + 356, 593, 18, 1, ink); const bool on = proc.on (RumpProcessor::id (h, "On")); if (on) light (g, at (PX[h] + 356, 552, 29), 1, true, 12);
-        for (int i = 0; i < 9; ++i) { const auto d = dot (h, i); const bool me = i == proc.pick (RumpProcessor::id (h, "Type")); if (me && on) { ColourGradient q (Colour (0xb3ff2814), d, Colour (0x00ff2814), d.translated (11, 0), true); g.setGradientFill (q); g.fillEllipse (at (d.x, d.y, 11)); } g.setColour (me ? Colour (on ? 0xffff2a14 : 0xff7d2a22) : Colour (0xff3a383c)); g.fillEllipse (at (d.x, d.y, 3.5f)); }
+        handText (g, kSoundName[h], PX[h] + 14, 417, 26, 0, colours[h], .6f); handText (g, "TYPE", PX[h] + 76, 562, 18, 1, cream); handText (g, "ON", PX[h] + 356, 593, 18, 1, cream); const bool on = proc.on (RumpProcessor::id (h, "On")); if (on) light (g, at (PX[h] + 356, 552, 29), 1, true, 12, colours[h]);
+        for (int i = 0; i < 9; ++i) { const auto d = dot (h, i); const bool me = i == proc.pick (RumpProcessor::id (h, "Type")); if (me && on) { ColourGradient q (colours[h].withAlpha (.6f), d, colours[h].withAlpha (0.0f), d.translated (11, 0), true); g.setGradientFill (q); g.fillEllipse (at (d.x, d.y, 11)); } g.setColour (me ? (on ? colours[h] : colours[h].withMultipliedBrightness (.4f)) : Colour (0xff0b100d)); g.fillEllipse (at (d.x, d.y, 3.5f)); }
     }
     if (proc.on ("gate")) light (g, { 490, 652, 76, 100 }, 1, false, 0);
-    struct Sign { const char* t; float x; }; for (auto& t : { Sign { "PUNCH", 38 }, { "ROOM", 322 }, { "LUCK", 688 }, { "OUTPUT", 988 } }) handText (g, t.t, t.x, 654, 24, 0, black, .8f); for (auto& t : { Sign { "GATE", 528 }, { "RANDOM", 890 }, { "HIT", 1172 } }) handText (g, t.t, t.x, t.x > 1100 ? 754.0f : 749.0f, 21, 1, ink);
+    struct Sign { const char* t; float x; }; for (auto& t : { Sign { "PUNCH", 38 }, { "ROOM", 322 }, { "LUCK", 688 }, { "OUTPUT", 988 } }) tag (g, t.t, t.x, 654); for (auto& t : { Sign { "GATE", 528 }, { "RANDOM", 890 }, { "HIT", 1172 } }) handText (g, t.t, t.x, t.x > 1100 ? 754.0f : 749.0f, 21, 1, cream);
     if (flash > 0) light (g, at (890, 706, 31), 1, true, 12); light (g, at (1172, 706, 38), glow, true, 14);
 }
 void RumpEditor::tickPanel()
 {
+    if (listKeys && ! stage->browser) { listKeys = false; if (arrows.selected() == nullptr && hasKeyboardFocus (false)) { giveAwayKeyboardFocus(); unfocusAllComponents(); } }   // Liste zu: Tasten wieder an die DAW
     if (const int n = proc.struck.load(); n != struckSeen) { struckSeen = n; glow = 1; } else glow = held ? 1 : jmax (0.0f, glow - .17f); if (std::abs (glow - glowSeen) > .01f) { glowSeen = glow; redraw ({ 1110, 645, 124, 124 }); }
     if (busy && ! ModifierKeys::currentModifiers.isAnyMouseButtonDown() && ! ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown()) { busy = false; proc.settle(); } if (wheelAt != 0 && Time::getMillisecondCounter() - wheelAt > 600) { wheelAt = 0; proc.settle(); if (lastKeyed >= 0) released (lastKeyed); lastKeyed = -1; } if (! busy && wheelAt == 0) proc.rest();
 }

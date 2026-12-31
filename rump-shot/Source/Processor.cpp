@@ -31,6 +31,7 @@ RumpProcessor::RumpProcessor() : AudioProcessor (BusesProperties().withOutput ("
     for (int h = 0; h < 3; ++h) row[h] = { raw (id (h, "Type")), raw (id (h, "Tune")), raw (id (h, "Decay")), raw (id (h, bodyId (h))), raw (id (h, edgeId (h))), raw (id (h, "Level")), raw (id (h, "Late")), raw (id (h, "Vary")), raw (id (h, "On")) };
     human = raw ("clapEngine"); spread = raw ("clapSpread"); cut = raw ("snareCut"); snapKnob = raw ("snap"); drive = raw ("drive"); comp = raw ("comp"); room = raw ("room"); size = raw ("size"); gate = raw ("gate"); wide = raw ("wide"); out = raw ("level"); trim = raw ("trim"); hq = raw ("hq");
     setLatencySamples (kLatency); loadPreset (0);
+    user.attach (*this, "RUMP-SHOT", { "level", "hq", "dice" }, [this] (const String& n) { presetName = n; dirty = false; }, {}, [this] (const XmlElement&) { freshUser = true; });
 }
 Settings RumpProcessor::settings() const
 {
@@ -122,7 +123,7 @@ void RumpProcessor::loadPreset (int i)
 {
     const int n = numPresets(); presetIndex = (i % n + n) % n; const auto& q = kPresets[presetIndex]; const PresetSound* s[3] = { &q.clap, &q.rim, &q.snare };
     for (int h = 0; h < 3; ++h) { const auto& p = *s[h]; setParam (id (h, "On"), (float) p.on); setParam (id (h, "Type"), (float) (p.type % 9)); setParam (id (h, "Tune"), p.tune); setParam (id (h, "Decay"), p.decay); setParam (id (h, bodyId (h)), p.body); setParam (id (h, edgeId (h)), p.edge); setParam (id (h, "Level"), p.level); setParam (id (h, "Late"), p.late); setParam (id (h, "Vary"), p.vary); }
-    setParam ("clapEngine", q.clap.type >= kSynth ? 1.0f : 0.0f); static const char* const fx[8] = { "snap", "drive", "comp", "room", "size", "wide", "clapSpread", "snareCut" }; for (int k = 0; k < 8; ++k) setParam (fx[k], q.fx[k]); setParam ("gate", q.gate ? 1.0f : 0.0f); even(); presetName = q.name; dirty = false;
+    setParam ("clapEngine", q.clap.type >= kSynth ? 1.0f : 0.0f); static const char* const fx[8] = { "snap", "drive", "comp", "room", "size", "wide", "clapSpread", "snareCut" }; for (int k = 0; k < 8; ++k) setParam (fx[k], q.fx[k]); setParam ("gate", q.gate ? 1.0f : 0.0f); even(); presetName = q.name; dirty = false; user.leave();
 }
 void RumpProcessor::randomise()
 {
@@ -142,18 +143,18 @@ void RumpProcessor::randomise()
     }
     set ("snap", in (T ? .3f : .1f, .65f)); set ("drive", D ? in (.45f, .95f) : w == Clean ? in (0, .1f) : in (0, .35f)); set ("comp", in (.1f, B || D ? .7f : .4f)); set ("room", T ? in (0, .12f) : B ? in (.4f, .8f) : chance (.25f) ? 0 : in (.08f, .45f)); set ("size", T ? in (.05f, .25f) : B ? in (.4f, .85f) : in (.15f, .6f));
     set ("wide", in (0, B ? .8f : .5f)); set ("snareCut", chance (.6f) ? 1 : in (.45f, .9f)); set ("clapSpread", T ? in (0, .4f) : in (.1f, 1)); set ("clapEngine", chance (.5f) ? 1.0f : 0.0f); set ("gate", chance (B ? .4f : .1f) ? 1.0f : 0.0f); even();
-    presetName = String (a[random.nextInt (numElementsInArray (a))]) + " " + b[random.nextInt (numElementsInArray (b))]; dirty = false;
+    presetName = String (a[random.nextInt (numElementsInArray (a))]) + " " + b[random.nextInt (numElementsInArray (b))]; dirty = false; user.leave();
 }
 
 //==============================================================================
 // UNDO laeuft ganz auf dem Nachrichten-Thread, nur forget kommt auch von woanders. LEVEL, HQ und WHAT gehoeren dazu, Groesse und Look nicht
-RumpProcessor::Snap RumpProcessor::snap() const { Snap s; for (auto* p : getParameters()) s.v.push_back (p->getValue()); s.name = presetName; s.index = presetIndex; s.dirty = dirty; return s; }
+RumpProcessor::Snap RumpProcessor::snap() const { Snap s; for (auto* p : getParameters()) s.v.push_back (p->getValue()); s.name = presetName; s.index = presetIndex; s.dirty = dirty; s.own = user.take(); return s; }
 void RumpProcessor::rest() { if (forget.exchange (false)) { past.clear(); future.clear(); } resting = snap(); }
 void RumpProcessor::settle() { if (forget.load()) { rest(); return; } auto now = snap(); if (now == resting) return; past.push_back (resting); if (past.size() > 100) past.erase (past.begin()); future.clear(); resting = std::move (now); }
 bool RumpProcessor::undo (bool redo)
 {
     if (forget.load()) rest(); auto& from = redo ? future : past; auto& to = redo ? past : future; if (from.empty()) return false; to.push_back (snap()); const Snap s = from.back(); from.pop_back(); const auto& all = getParameters();
-    for (int i = 0; i < all.size() && i < (int) s.v.size(); ++i) if (! approximatelyEqual (all[i]->getValue(), s.v[(size_t) i])) { all[i]->beginChangeGesture(); all[i]->setValueNotifyingHost (s.v[(size_t) i]); all[i]->endChangeGesture(); } presetName = s.name; presetIndex = s.index; dirty = s.dirty; resting = snap(); return true;
+    for (int i = 0; i < all.size() && i < (int) s.v.size(); ++i) if (! approximatelyEqual (all[i]->getValue(), s.v[(size_t) i])) { all[i]->beginChangeGesture(); all[i]->setValueNotifyingHost (s.v[(size_t) i]); all[i]->endChangeGesture(); } presetName = s.name; presetIndex = s.index; dirty = s.dirty; user.give (s.own); resting = snap(); return true;
 }
 
 //==============================================================================
@@ -165,13 +166,13 @@ static void convert (ValueTree& s)
 }
 void RumpProcessor::getStateInformation (MemoryBlock& data)
 {
-    auto s = apvts.copyState(); hood.save (s); s.setProperty ("fassung", 101, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); if (cow >= 0) s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
+    auto s = apvts.copyState(); hood.save (s); user.save (s); s.setProperty ("fassung", 101, nullptr); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); if (cow >= 0) s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
 }
 void RumpProcessor::setStateInformation (const void* data, int bytes)
 {
     auto xml = getXmlFromBinary (data, bytes); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return; auto s = ValueTree::fromXml (*xml); if (! s.hasProperty ("fassung")) convert (s); hood.load (s); apvts.replaceState (s);
     presetName = s.getProperty ("presetName", "HIT").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern koennen sich aendern
-    dirty = s.getProperty ("dirty", false); if (s.hasProperty ("cow")) cow = jlimit (0, 1, (int) s.getProperty ("cow")); look = jlimit (0, 3, (int) s.getProperty ("look", 1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90)); forget = true;
+    dirty = s.getProperty ("dirty", false); if (s.hasProperty ("cow")) cow = jlimit (0, 1, (int) s.getProperty ("cow")); look = jlimit (0, 3, (int) s.getProperty ("look", 1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90)); user.load (s); forget = true;
 }
 AudioProcessorEditor* RumpProcessor::createEditor() { return new RumpEditor (*this); }
 AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new RumpProcessor(); }

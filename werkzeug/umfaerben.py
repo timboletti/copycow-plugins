@@ -3,6 +3,7 @@
 Holt die alten silbernen Bilder aus dem genannten Git-Stand (metall, holz, fell, an, nase, nase2) und schreibt die neuen nach ZIEL.
 design/layout_geraet.json sagt, wo Platten, Regler, Lampen, Schrauben und Lederstuecke sitzen. Farben stehen in V:
 plate Platten, body Lack, acc Akzent (Lampen, Taster, Naht, Fellflecken), wood Holz, fur Fell, knob leichter Farbstich der Regler.
+plates und buttons: eigene Toene fuer die ersten Platten und Taster, der Reihe nach (RUMP-SHOT: Clap, Snare, Rim).
 Die Schrauben verschwinden, die Plakette bleibt silbern. Bilder in doppelter Groesse des Layouts. Braucht numpy und Pillow."""
 import io,json,subprocess,sys
 import numpy as np
@@ -10,6 +11,7 @@ from PIL import Image,ImageDraw,ImageFilter
 PLUG,FARBE,STAND,ZIEL=sys.argv[1].rstrip('/'),sys.argv[2],sys.argv[3],sys.argv[4]
 V={'nacht':dict(plate=(42,49,72),body=(25,31,49),acc=(255,196,61),wood=(46,52,70),fur=(38,45,66),knob=(.90,.95,1.13)),
    'graphit':dict(plate=(66,66,72),body=(34,34,38),acc=(255,90,48),wood=(62,59,59),fur=(40,40,44),knob=(1,1,1.02)),
+   'weide':dict(plate=(47,66,56),body=(13,40,29),acc=(255,52,40),wood=(31,70,48),fur=(10,34,24),knob=(.98,1.01,1),plates=[(74,102,88)]*3+[(64,89,77)]*4,ruhig=1,rand=4,buttons=[(228,190,34),(255,118,180),(255,140,44)],fleck=(16,56,39),naht=(190,196,178),schraube=34),
    'aubergine':dict(plate=(62,44,72),body=(38,25,47),acc=(255,174,96),wood=(60,46,66),fur=(50,36,58),knob=(1.03,.94,1.10))}
 v=V[FARBE]; C=json.load(open(PLUG+'/design/layout_geraet.json')); W,H=2*C['w'],2*C['h']; A=lambda k:np.array(v[k],np.float32)
 def alt(n):
@@ -21,22 +23,50 @@ lum=lambda a:(a@np.array([.299,.587,.114],np.float32))[...,None]; sat=lambda a:a
 def schrauben(im):   # jede Zeile bekommt, was ein Stueck weiter innen auf derselben Hoehe liegt
     src=im.copy()
     for x,y,_ in C.get('screws',[]):
-        p=next(p for p in C['plates'] if p[0]<=x<=p[0]+p[2] and p[1]<=y<=p[1]+p[3]); s=1 if x<p[0]+p[2]/2 else -1; X,Y,r=int(2*x),int(2*y),42; x0,x1=max(X-r,2*p[0]+5),min(X+r,2*(p[0]+p[2])-5); y0,y1=max(Y-r,2*p[1]+5),min(Y+r,2*(p[1]+p[3])-5)
+        p=next(p for p in C['plates'] if p[0]<=x<=p[0]+p[2] and p[1]<=y<=p[1]+p[3]); s=1 if x<p[0]+p[2]/2 else -1; X,Y,r=int(2*x),int(2*y),v.get('schraube',42); x0,x1=max(X-r,2*p[0]+5),min(X+r,2*(p[0]+p[2])-5); y0,y1=max(Y-r,2*p[1]+5),min(Y+r,2*(p[1]+p[3])-5)
         d=s*r; e=X+d; row=src[y0:y1,min(e,e+s*36):max(e,e+s*36)].mean(1,keepdims=True); z=src[y0:y1,x0+2*d:x1+2*d]; fill=row+np.clip(z-z.mean(1,keepdims=True),-9,9)
-        yy,xx=np.mgrid[y0:y1,x0:x1]; a=np.clip((r-np.hypot(xx-X,yy-Y))/10,0,1)[...,None]; im[y0:y1,x0:x1]=src[y0:y1,x0:x1]*(1-a)+fill*a
+        if 'ruhig' in v:   # nahtlos: der Unterschied am Rand laeuft wie eine gespannte Haut nach innen aus
+            yy,xx=np.mgrid[y0:y1,x0:x1]; innen=(np.hypot(xx-X,yy-Y)<31)[...,None]; d=np.where(innen,0,src[y0:y1,x0:x1]-fill).astype(np.float32)
+            for _ in range(2500): p=np.pad(d,((1,1),(1,1),(0,0)),'edge'); d=np.where(innen,(p[2:,1:-1]+p[:-2,1:-1]+p[1:-1,2:]+p[1:-1,:-2])/4,d)   # an der Plattenkante offen
+            im[y0:y1,x0:x1]=np.where(innen,fill+d,src[y0:y1,x0:x1]); continue
+        yy,xx=np.mgrid[y0:y1,x0:x1]; a=np.clip((r-np.hypot(xx-X,yy-Y))/v.get('rand',10),0,1)[...,None]; im[y0:y1,x0:x1]=src[y0:y1,x0:x1]*(1-a)+fill*a
     return im
-platte=lambda a:np.clip(A('plate')*np.power(lum(a)/172,1.75),0,255)
-def rot(a,hell=1.35): w=np.clip(sat(a)/70,0,1); m=np.clip(a.max(-1,keepdims=True)/255*hell,0,1); return a*(1-w)+(A('acc')*m*.92+a.min(-1,keepdims=True)*.35)*w
+platte=lambda a,t=None:np.clip((A('plate') if t is None else t)*np.power(np.clip(lum(a),0,255)/172,1.75),0,255)
+def rot(a,hell=1.35,t=None):
+    t=A('acc') if t is None else t; w=np.clip(sat(a)/70,0,1); m=np.clip(a.max(-1,keepdims=True)/255*hell,0,1); return a*(1-w)+(t*m*.92+a.min(-1,keepdims=True)*.35)*w
 def lack(a): L=lum(a); chip=np.clip((L-105)/40,0,1)*np.clip(1-(sat(a)-14)/22,0,1); return A('body')*np.power(np.clip(L/46,0,4),.8)*(1-chip)+a*.72*chip
 def holz(a): L=lum(a); return A('wood')*np.power(np.clip(L/118,0,2.2),2.1)
 def fell(a):
-    fl=np.clip((sat(a)-42)/46,0,1); L=lum(a); hell=A('fur')*np.power(np.clip(L/205,0,1.3),2.2); fleck=A('acc')*.68*np.power(np.clip(L/70,0,1.5),1.1); o=hell*(1-fl)+fleck*fl
-    pm=M(lambda d:[q(d,x,y,w,h,1,14) for x,y,w,h in C.get('patches',[])]); naht=np.clip((L-172)/28,0,1)*np.clip((95-sat(a))/40,0,1); leder=np.array([30,29,31],np.float32)*np.power(np.clip(L/150,0,1.6),1.6); return o*(1-pm)+(leder*(1-naht)+A('acc')*.9*naht)*pm
+    fl=np.clip((sat(a)-42)/46,0,1); L=lum(a); hell=A('fur')*np.power(np.clip(L/205,0,1.3),2.2); fleck=(A('fleck') if 'fleck' in v else A('acc')*.68)*np.power(np.clip(L/70,0,1.5),1.1); o=hell*(1-fl)+fleck*fl
+    pm=M(lambda d:[q(d,x,y,w,h,1,14) for x,y,w,h in C.get('patches',[])]); naht=np.clip((L-172)/28,0,1)*np.clip((95-sat(a))/40,0,1); leder=np.array([30,29,31],np.float32)*np.power(np.clip(L/150,0,1.6),1.6); return o*(1-pm)+(leder*(1-naht)+A('naht' if 'naht' in v else 'acc')*.9*naht)*pm
 plates=M(lambda d:[q(d,*p,0,10) for p in C['plates']]); kn=M(lambda d:[c(d,x,y,r+.5) for x,y,r in C['knobs']]); bt=M(lambda d:[c(d,x,y,r+4) for x,y,r in C['buttons']]); led=M(lambda d:[c(d,x,y,r+1.5) for x,y,r in C['leds']])
-bd=M(lambda d:q(d,*C['badge'],0,14)); keep=M(lambda d:[c(d,x,y,r+.8) for x,y,r,_ in C['minis']]); sc=M(lambda d:[q(d,*s,17,26) for s in [C['screen']]+C.get('screens',[])])
+bd=M(lambda d:q(d,*C['badge'],0,14)); keep=M(lambda d:[c(d,x,y,r+.8) for x,y,r,_ in C['minis']]); sc=M(lambda d:[q(d,*s,17,26) for s in ([C['screen']] if 'screen' in C else [])+C.get('screens',[])])
+def toene(liste,formen,grund):   # Bild, das an jeder Stelle den passenden Ton hat
+    o=np.empty((H,W,3),np.float32); o[:]=A(grund)
+    for t,(x,y,w,h) in zip(v.get(liste,[]),formen): o[int(2*y):int(2*(y+h)),int(2*x):int(2*(x+w))]=t
+    return o
+plT=toene('plates',C['plates'],'plate'); btT=toene('buttons',[(x-r-6,y-r-6,2*r+12,2*r+12) for x,y,r in C['buttons']],'acc')
+btD=np.ones((H,W,1),np.float32)   # Taster mit eigenem Ton sind aus deutlich dunkler
+for x,y,r in C['buttons'][:len(v.get('buttons',[]))]: btD[int(2*(y-r-6)):int(2*(y+r+6)),int(2*(x-r-6)):int(2*(x+r+6))]=.42
+kipp=lambda an:M(lambda d:[(c(d,x,y,30.5),q(d,x-8,y if an else y-42,16,42,0,14)) for x,y in C.get('toggles',[])],2)
+fen=M(lambda d:[q(d,*s,6,12) for s in C.get('fenster',[])])
+def weich(a,z=16,n=8):   # grosser Weichzeichner fuer Kommazahlen: verkleinern, glaetten, vergroessern
+    k=np.exp(-(np.arange(-n,n+1)/2.8)**2/2); k/=k.sum(); m=np.asarray(Image.fromarray(a.astype(np.float32)).resize((a.shape[1]//z,a.shape[0]//z),Image.BOX))
+    for ax in (0,1): m=np.apply_along_axis(lambda r:np.convolve(np.pad(r,n,'edge'),k,'valid'),ax,m)
+    return np.asarray(Image.fromarray(m.astype(np.float32)).resize((a.shape[1],a.shape[0]),Image.BICUBIC))
+schr=M(lambda d:[c(d,x,y,17) for x,y,_ in C.get('screws',[])],2)
+mal={}   # je Platte der Ausgleich aus dem ersten Bild, damit auch das Licht-Bild (an, nur in Teilen gefuellt) genau passt
+def ruhe(L):   # ruhig: grosse Flecken im Metall ausgleichen, der Buerstenstrich bleibt. Dazu ueberall derselbe weiche Schein von oben. Nur fuer Platten mit eigenem Ton
+    o=L.copy(); frei=1-np.maximum(np.maximum(kn,bt),schr)[...,0]
+    for x,y,w,h in C['plates'][:len(v.get('plates',[]))]:
+        S=np.s_[int(2*y):int(2*(y+h)),int(2*x):int(2*(x+w))]; l,f=L[S][...,0],frei[S]; b=weich
+        g=np.clip(b(l*f)/np.maximum(b(f),.02),40,255); yy,xx=np.mgrid[0:l.shape[0],0:l.shape[1]]; yy=yy/l.shape[0]; xx=xx/l.shape[1]
+        ziel=176-40*yy+20*np.exp(-((xx+.35*yy-.42)/.24)**2); k=v['ruhig']; o[S]=(l*mal.setdefault((x,y),np.power(ziel/g,k)))[...,None]
+    return o
 def geraet(im,grund,an=False):
-    im=schrauben(im); o=grund(im); o=o*(1-plates)+platte(im)*plates; o=o*(1-sc)+(lum(im)*.8+A('body')*.16)*sc
-    o=o*(1-kn)+np.clip(im*A('knob')*.92,0,255)*kn; o=o*(1-bt)+rot(im)*bt; o=o*(1-led)+rot(im)*(1 if an else .62)*led; o=o*(1-bd)+(lum(im)*.7+im*.3)*.93*bd; return o*(1-keep)+rot(im*.93)*keep
+    eben=schrauben(ruhe(lum(im)))*np.ones(3,np.float32) if 'ruhig' in v else None   # erst das Licht ausgleichen, dann die Schrauben fuellen, so bleibt keine Naht
+    im=schrauben(im); o=grund(im); o=o*(1-plates)+platte(im if eben is None else eben,plT)*plates; kp=kipp(an); o=o*(1-kp)+lum(im)*.82*kp; both=np.maximum(sc,fen); o=o*(1-both)+(lum(im)*.8+A('body')*.16)*both
+    o=o*(1-kn)+np.clip(im*A('knob')*.92,0,255)*kn; o=o*(1-bt)+rot(im,1.35,btT if an else btT*btD)*bt; o=o*(1-led)+rot(im)*(1 if an else .62)*led; o=o*(1-bd)+(lum(im)*.7+im*.3)*.93*bd; return o*(1-keep)+rot(im*.93)*keep
 for n,g in (('metall',lack),('holz',holz),('fell',fell),('an',lack)):
     if (a:=alt(n)) is not None: neu(n,geraet(a,g,n=='an'))
 # Raeder mit Nase: 7 x 7 Bilder, aussen herum Platte. Halbe Kantenlaenge und Radius des Rads

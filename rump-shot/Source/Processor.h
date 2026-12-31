@@ -6,6 +6,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Engine.h"
 #include "hoodsound.h"
+#include "userpresets.h"
 
 enum Dice { Any, Clean, Tight, Big, Dirty, Odd, Similar, kDice };
 inline const char* const kDiceNames[kDice] = { "ANY", "CLEAN", "TIGHT", "BIG", "DIRTY", "ODD", "SIMILAR" };
@@ -41,6 +42,7 @@ public:
     int bankStart (int b) const { int n = 0; for (int i = 0; i < b; ++i) n += bankSize (i); return n; }
     int numPresets() const { return bankStart (numBanks()); }
     int bankOf (int i) const { int b = 0; while (b + 1 < numBanks() && i >= bankStart (b + 1)) ++b; return b; }
+    void stepPreset (int d) { user.step (d, presetIndex, numPresets(), [this] (int i) { loadPreset (i); }); freshUser = false; audition(); }   // < und >, laeuft auch durch die eigenen
     void loadPreset (int); void randomise();              // was herauskommt, bestimmt WHAT
     void even();                                          // stellt trim so, dass alles aehnlich laut ist
 
@@ -51,7 +53,7 @@ public:
     juce::String typeName (int h, int type) const { return kTypeNames[h == 0 && on ("clapEngine") ? 3 : h][type]; }
 
     // UNDO: ganze Schnappschuesse. Das Fenster merkt sich dauernd den Stand (rest) und vergleicht nach jeder Bedienung (settle)
-    struct Snap { std::vector<float> v; juce::String name; int index = 0; bool dirty = false; bool operator== (const Snap& o) const { return v == o.v && name == o.name; } };
+    struct Snap { std::vector<float> v; juce::String name; int index = 0; bool dirty = false; juce::var own; bool operator== (const Snap& o) const { return v == o.v && name == o.name && own == o.own; } };
     Snap snap() const; void rest(); void settle(); bool undo (bool redo = false); bool canUndo() const { return ! past.empty(); } bool canRedo() const { return ! future.empty(); }
 
     void getStateInformation (juce::MemoryBlock&) override;
@@ -71,6 +73,8 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     int presetIndex = 0, look = 0, sizePercent = 90, cow = -1;   // cow: 1 zu sehen, 0 draussen, -1 noch nicht gewaehlt
     juce::String presetName; bool dirty = false;
+    copycow::UserPresets user;   // eigene Presets, Gruppe USER
+    bool freshUser = false;      // gerade ein eigenes geladen: einmal vorspielen
     copycow::HoodState hood;   // Schalter und NOISE unter der Plakette. Kein Parameter, nicht im UNDO
     std::atomic<float> peak[2] {}, voicePeak[6] {}, force[3] {}; std::atomic<int> hits[3] {}, struck { 0 };   // fuers Display
 private:

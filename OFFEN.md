@@ -185,12 +185,11 @@ Gemessen am 31.12.2026 (Linux, alle Presets), das ist je Plugin zu tun:
 |---|---|---|---|
 | nose-ring | Akkord -1,1 | +4,1 | Als Synth 6 dB leiser, als Effekt nichts. Danach messen und einzeln absenken, was noch ueber -3 dB liegt |
 | moochla | Akkord -1,2 | -0,5 | 5 dB leiser, hinter der Saettigung |
-| rump-shot | -1,6 | -0,2 | 4 dB leiser |
 | cowa-bongo | Beat -5,5 | -3,5 | Erledigt mit 1.3.1, auch RANDOM. Mit den neuen Presets in 1.4.0 nachgemessen |
 
-tri-moo ist erledigt (2.3.4, jetzt hoechstens -3,2 in SPLIT). hay-hat ist erledigt (1.4.1, hoechstens -4,2, mit RANDOM -4,1). milky-way ist erledigt (1.7.1, Presets hoechstens -3,1, RANDOM misst sich mit `chordPeak` selbst). lactic-acid passt schon (Line -5,9, lautestes -2,8).
+tri-moo ist erledigt (2.3.4, jetzt hoechstens -3,2 in SPLIT). rump-shot ist erledigt (1.0.3, hoechstens -4,1, auch mit RANDOM). hay-hat ist erledigt (1.4.1, hoechstens -4,2, mit RANDOM -4,1). milky-way ist erledigt (1.7.1, Presets hoechstens -3,1, RANDOM misst sich mit `chordPeak` selbst). lactic-acid passt schon (Line -5,9, lautestes -2,8).
 
-Offen: nose-ring, moochla, rump-shot
+Offen: nose-ring, moochla
 
 ## Eigene Presets speichern und teilen: SAVE, FOLDER, USER
 
@@ -239,9 +238,11 @@ Test: speichern, die Datei aus dem Ordner in einem zweiten Exemplar laden, Regle
 electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork und nose-ring haben schon ein eigenes SAVE: vorhandene Presets behalten, FOLDER,
 `.moo` und das Hineinziehen ergaenzen. nose-ring ist ohne JUCE gebaut und kann nur das Dateiformat uebernehmen, nicht den Baustein.
 
+Ab Fassung 7 passt der Baustein auch in schmale Displays: `list` unter 540 Pixeln rueckt alles enger, `dropArea` und `noteArea` sagen, in welchem Display DROP IT und Meldungen stehen. Vorlage: `rump-shot/Source/Editor.cpp`.
+
 cowa-bongo hat noch Fassung 4: beim naechsten Update `userpresets.h` neu kopieren, dann diese Zeile loeschen.
 
-Offen: nose-ring, moochla, rump-shot, hay-hat, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
+Offen: nose-ring, moochla, hay-hat, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
 
 ## Pfeiltasten in der Preset-Liste
 
@@ -258,7 +259,7 @@ Ist eine Gruppe nur angeklickt, nimmt der erste Pfeil deren erstes Preset. Bei m
 - Kleiner Hinweis im Kopf der Liste, wenn Platz ist: ARROW KEYS BROWSE.
 - Test: Block "Pfeiltasten in der offenen Liste" in `buck-it/Tests/Tests.cpp`.
 
-Offen: nose-ring, moochla, rump-shot, hay-hat, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire, tri-moo, cowa-bongo
+Offen: nose-ring, moochla, hay-hat, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire, tri-moo, cowa-bongo
 
 ## Pitchbend, Modwheel und Sustain-Pedal
 

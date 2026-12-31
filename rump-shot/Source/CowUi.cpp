@@ -17,7 +17,7 @@ struct CowEditor::Knob : Component, SettableTooltipClient, copycow::ArrowTarget
             g.setImageResamplingQuality (Graphics::highResamplingQuality); g.setOpacity (1); g.drawImage (spec().strip, b.getX(), b.getY(), b.getWidth(), b.getHeight(), f % 7 * z, f / 7 * z, z, z);
             if (arrowOn) { const float hf = spec().half, a = degreesToRadians (-90.0f + 180.0f * (float) f / 48), t = 0.072f * hf; copycow::ArrowKeys::glowRing (g, mid, 1.02f * hf); Path l; l.addRectangle (-t * 0.5f, -0.69f * hf, t, 0.662f * hf); l.applyTransform (AffineTransform::rotation (a).translated (mid)); copycow::ArrowKeys::glow (g, l, t); } return;
         }
-        Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); p.applyTransform (AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * v)).translated (mid)); if (arrowOn) { copycow::ArrowKeys::glowRing (g, mid, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (cream); g.fillPath (p); }
+        Path p; p.addRoundedRectangle (-w * 0.5f, -0.64f * r, w, 0.35f * r, w * 0.5f); p.applyTransform (AffineTransform::rotation (degreesToRadians (-135.0f + 270.0f * v)).translated (mid)); if (arrowOn) { copycow::ArrowKeys::glowRing (g, mid, r); copycow::ArrowKeys::glow (g, p, w); } else { g.setColour (spec().field < 0 ? cream : tone[spec().field]); g.fillPath (p); }
     }
     void mouseDown (const MouseEvent&) override { held = &param(); start = raw = held->getValue(); lastY = 0; held->beginChangeGesture(); moved = false; tell(); }
     void mouseDrag (const MouseEvent& e) override
@@ -51,11 +51,11 @@ struct CowEditor::Device : Component
     }
     void paint (Graphics& g) override
     {
-        g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = look == 3 ? black : Colours::white; const float fy = (float) ed.H - 29;
+        g.fillAll (Colour (0xff1d1e20)); g.setImageResamplingQuality (Graphics::highResamplingQuality); const int look = ed.proc.look; const Colour name = Colours::white; const float fy = (float) ed.H - 29;
         g.drawImage (look == 3 ? ed.pics.fur : look == 2 ? ed.pics.wood : ed.pics.metal, getLocalBounds().toFloat());
-        if (auto& t = title[look == 3 ? 1 : 0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 1038, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
+        if (auto& t = title[0]) t->draw (g, 1.0f); if (minis) minis->draw (g, 1.0f); handText (g, ed.motto, 40, 84, 27, 0, name); if (logo) logo->drawWithin (g, { 1038, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
         handText (g, "SIZE", 88, fy, 22, 2, name, 0.5f); handText (g, "LOOKS", 623, fy, 22, 2, name, 0.5f); handText (g, "ALL OTHER KEYS PLAY ALL THREE", 1240, fy, 22, 2, name, 0.5f); g.setOpacity (1.0f);
-        ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x + s.shift, s.labelY, s.font, 1, ink, s.font < 20 ? 0.45f : 0.6f);
+        ed.paintPanel (g); for (auto& s : ed.specs) handText (g, s.label(), s.x + s.shift, s.labelY, s.font, 1, cream, s.font < 20 ? 0.45f : 0.6f);
     }
     CowEditor& ed; std::unique_ptr<Drawable> title[2], minis, logo; OwnedArray<Knob> knobs; OwnedArray<Press> presses;
 };
@@ -83,9 +83,9 @@ void CowEditor::finish()
     const char* looks[] = { "Metal", "Wood", "Cowhide" }; for (int i = 0; i < 3; ++i) addPress ({ 627 + 32 * i, fy - 17, 32, 34 }, looks[i], [this, i] { setLook (i + 1); });
     applySize(); startTimerHz (40);
 }
-void CowEditor::light (Graphics& g, Rectangle<float> r, float amount, bool round, float spread)
+void CowEditor::light (Graphics& g, Rectangle<float> r, float amount, bool round, float spread, Colour red)
 {
-    if (amount < 0.02f) return; Graphics::ScopedSaveState save (g); const Colour red (255, 40, 20);
+    if (amount < 0.02f) return; Graphics::ScopedSaveState save (g);
     if (spread > 0) { const auto c = r.getCentre(); ColourGradient q (red.withAlpha (0.45f * amount), c, red.withAlpha (0.0f), c.translated (r.getWidth() * 0.5f + spread, 0), true); q.addColour (0.55, red.withAlpha (0.4f * amount)); g.setGradientFill (q); g.fillEllipse (r.expanded (spread)); }
     Path clip; if (round) clip.addEllipse (r); else clip.addRectangle (r); g.reduceClipRegion (clip); g.setOpacity (jmin (1.0f, amount)); g.drawImage (pics.lit, Rectangle<float> (0, 0, (float) W, (float) H));
 }
@@ -93,14 +93,7 @@ void CowEditor::resized() { if (device) device->setTransform (AffineTransform::s
 void CowEditor::applySize() { setSize (roundToInt (W * proc.sizePercent / 100.0), roundToInt (H * proc.sizePercent / 100.0)); resized(); }
 void CowEditor::stepSize (int dir) { int i = 0; while (i < numElementsInArray (sizes) - 1 && sizes[i] < proc.sizePercent) ++i; proc.sizePercent = sizes[jlimit (0, numElementsInArray (sizes) - 1, i + dir)]; applySize(); say ("SIZE", String (proc.sizePercent) + "%"); }
 void CowEditor::setLook (int l) { proc.look = l; ApplicationProperties a; a.setStorageParameters (prefs()); a.getUserSettings()->setValue ("look", l); a.saveIfNeeded(); device->repaint(); }
-void CowEditor::tag (Graphics& g, const String& t, float x, float y)
-{
-    const auto f = tim (18); GlyphArrangement a; float at = 0; for (int i = 0; i < t.length(); ++i) { const String c = t.substring (i, i + 1); a.addLineOfText (f, c, at, 0); at += widthOf (f, c) + 1.5f; }
-    Path p; a.createPath (p); const auto b = p.getBounds(); const Rectangle<float> r (x, y, b.getWidth() + 22, 23);
-    g.setColour (Colours::black.withAlpha (0.2f)); g.fillRoundedRectangle (r.translated (1, 2).expanded (1), 3); g.setColour (Colours::black.withAlpha (0.3f)); g.fillRoundedRectangle (r.translated (1, 1.5f), 2);
-    g.setGradientFill (ColourGradient (Colour (0xff2a272d), 0, r.getY(), Colour (0xff131116), 0, r.getBottom(), false)); g.fillRoundedRectangle (r, 2); g.setColour (Colours::white.withAlpha (0.18f)); g.fillRect (r.getX() + 1, r.getY(), r.getWidth() - 2, 1.0f);
-    p.applyTransform (AffineTransform::translation (r.getCentreX() - b.getCentreX(), r.getCentreY() - b.getCentreY())); g.setColour (cream); g.fillPath (p); g.strokePath (p, PathStrokeType (0.5f));
-}
+void CowEditor::tag (Graphics& g, const String& t, float x, float y) { handText (g, t, x, y, 20, 0, sand, 0.4f); }   // Name der Platte, ohne Schild
 void CowEditor::timerCallback()
 {
     if (flash > 0) --flash; const int now = lights() * 2 + (flash > 0 ? 1 : 0); if (now != state) { state = now; device->repaint(); }
