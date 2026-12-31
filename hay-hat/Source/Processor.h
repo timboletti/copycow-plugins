@@ -84,7 +84,8 @@ private:
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
 
     std::array<std::atomic<float>*, kKnobs> knob {}; std::atomic<float>*choke, *hold, *seq;
-    hay::Engine engine; copycow::HoodSound hoodSound; float hoodGain = 1;
+    hay::Engine engine; copycow::HoodSound hoodSound; float hoodGain = 1; static constexpr float kRoom = .631f;   // 4 dB Luft nach oben
+   
     // Tiefschnitt hinter der Platine, 1000 Hz mit sanften 12 dB je Oktave, so wie bei den Hats selbst. Steiler klingen NOISE und BARN FIND duenn. Saettigung und NOISE machen sonst Bass, der in einer Hat nichts zu suchen hat
     struct LowCut { double s[2][2] = {}, g = 0; float mix = 0, fade = 0; void prepare (double sr) { *this = {}; g = std::tan (3.141592653589793 * 1000 / sr); fade = (float) (1 / (.03 * sr)); } void run (float* l, float* r, int n, bool on); } lowCut; mutable juce::SpinLock lock; hay::Pattern beat, mine; hay::Groove now;
     std::array<Tap, 32> taps {}; juce::AbstractFifo tapFifo { 32 };

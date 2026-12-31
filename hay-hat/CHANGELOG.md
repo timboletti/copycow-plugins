@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 (2026-12-31)
+### Changed
+- 4 dB quieter at the very end, so all COPYCOW instruments come out about equally loud and leave some headroom. The sound itself is the same
+
 ## 1.4.0 (2026-12-30)
 ### New
 - Click a knob, then use the arrow keys up and down. Hold Shift for fine steps. The knob you picked glows red

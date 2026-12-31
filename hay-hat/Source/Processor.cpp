@@ -102,6 +102,7 @@ void HayProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
         // BARN FIND nimmt die Hoehen weg, und Hats bestehen fast nur daraus: 4.5 dB zurueck. Sonst genau 1
         const float to = hood.mode.load (std::memory_order_relaxed) == 2 ? 1.68f : 1.0f; if (hoodGain != to || to != 1.0f) { float next = hoodGain + (to - hoodGain) * jmin (1.0f, (float) (n / (.05 * rate))); if (std::abs (to - next) < .0005f) next = to; for (int j = 0; j < n; ++j) { const float g = hoodGain + (next - hoodGain) * (float) (j + 1) / (float) n; l[i + j] *= g; if (r) r[i + j] *= g; } hoodGain = next; }
         lowCut.run (l + i, r ? r + i : nullptr, n, hoodSound.active()); }   // Platine unter der Plakette
+    audio.applyGain (kRoom);   // ganz am Ende, hinter allem, was den Klang macht
     midi.clear(); for (int c = 2; c < channels; ++c) audio.clear (c, 0, total); expected = pos + total * per; if (want == 2) inner = expected;
     if (alive) for (int c = 0; c < 2; ++c) { const float m = audio.getMagnitude (jmin (c, channels - 1), 0, total); if (m > peak[(size_t) c].load()) peak[(size_t) c] = m; }
 }
