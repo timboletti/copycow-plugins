@@ -122,8 +122,14 @@
    ]
   },
   "buck-it": {
-   "version": "1.6.0",
+   "version": "1.7.0",
    "changes": [
+    {
+     "version": "1.7.0",
+     "new": [
+      "SHORTBRED, WELLBRED and LONGBRED: many new presets bred from the traced kicks, sorted from short to long. Clean and punchy, and no two are alike"
+     ]
+    },
     {
      "version": "1.6.0",
      "new": [
