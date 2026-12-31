@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0 (2026-12-31)
+### New
+- VELO, next to KEYS in the display. On is how it always was: soft notes are quieter and cleaner. Off, every note hits at full strength
+
 ## 1.5.0 (2026-12-31)
 ### New
 - TRACED: 20 presets that follow the measured pitch and volume of real kicks. All knobs still bend them

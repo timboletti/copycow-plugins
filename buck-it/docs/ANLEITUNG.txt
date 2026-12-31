@@ -1,8 +1,8 @@
-COPYCOW BUCK-IT 1.5.0
+COPYCOW BUCK-IT 1.6.0
 Low end to die for
 
 INSTALLIEREN
-"CC BUCK-IT 1.5.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC BUCK-IT 1.6.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, BUCK-IT steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -60,6 +60,8 @@ IM DISPLAY
 Klick auf die Kuh oder die Welle spielt die Kick.
 COW         schickt die Kuh raus, die Welle bekommt den Platz
 Mitte       linker Punkt: SNAP und SWEEP. Rechter Punkt: DECAY und TUNE
+VELO        an: leise Noten klingen leiser und sauberer. Aus: jeder Schlag kommt mit voller Kraft.
+            Presets und RANDOM lassen den Taster in Ruhe
 KEYS        an: die Noten bestimmen die Tonhoehe, ueberlappende Noten gleiten. Gut fuer 808-Baesse
 DRAG WAV    in ein Projekt ziehen: die Kick als WAV mit 24 Bit.
             Die Dateien liegen in Musik/COPYCOW/BUCK-IT

@@ -134,6 +134,14 @@ int main (int argc, char** argv)
         p.loadPreset (0); CHECK (p.value ("mix") > .999f, "Presets stellen DRY/WET auf WET"); P ("mix", .3f); MemoryBlock b; p.getStateInformation (b); auto xml = AudioProcessor::getXmlFromBinary (b.getData(), (int) b.getSize()); for (auto id : { "mix", "curve" }) if (auto* q = xml->getChildByAttribute ("id", id)) xml->removeChildElement (q, true); MemoryBlock old; AudioProcessor::copyXmlToBinary (*xml, old); p.loadPreset (30); p.setStateInformation (old.getData(), (int) old.getSize()); CHECK (p.value ("mix") > .999f && p.value ("curve") < .5f, "Alte Projekte: DRY/WET ganz WET, keine Kurve");
         p.setStateInformation (b.getData(), (int) b.getSize()); CHECK (std::abs (p.value ("mix") - .3f) < 1.0e-4f, "DRY/WET kommt aus dem Projekt zurueck"); p.loadPreset (0);
     }
+    // VELO
+    {
+        const auto soft = [] (int k) { return MidiMessage::noteOn (1, k, (uint8) 30); }; for (int keys : { 0, 1 }) { p.loadPreset (0); P ("vary", 0); P ("keys", (float) keys); P ("velo", 1); const auto s1 = run (p, sr, .5, { { 100, soft (36) } }), h1 = run (p, sr, .5, { { 100, on (36) } }); P ("velo", 0); const auto s0 = run (p, sr, .5, { { 100, soft (36) } }), h0 = run (p, sr, .5, { { 100, on (36) } });
+        CHECK (top (s1) < .7f * top (h1) && diff (s0, h1) == 0 && diff (h0, h1) == 0, "VELO " << (keys ? "mit" : "ohne") << " KEYS: an wird leise leiser, aus kommt alles mit voller Kraft"); }
+        p.loadPreset (5); const bool a = ! p.veloOn(); p.randomise(); CHECK (a && ! p.veloOn(), "Presets und RANDOM lassen VELO in Ruhe"); MemoryBlock b; p.getStateInformation (b); P ("velo", 1); p.setStateInformation (b.getData(), (int) b.getSize()); const bool back = ! p.veloOn();
+        auto xml = AudioProcessor::getXmlFromBinary (b.getData(), (int) b.getSize()); if (auto* q = xml->getChildByAttribute ("id", "velo")) xml->removeChildElement (q, true); MemoryBlock old; AudioProcessor::copyXmlToBinary (*xml, old); p.setStateInformation (old.getData(), (int) old.getSize()); CHECK (back && p.veloOn(), "VELO kommt aus dem Projekt zurueck, alte Projekte haben es an"); P ("keys", 0); p.loadPreset (0);
+        std::unique_ptr<AudioProcessorEditor> e (p.createEditor()); click (static_cast<BuckEditor&> (*e).screen.get(), { 330, 232 }, { 330, 232 }); CHECK (! p.veloOn(), "Klick auf VELO im Display"); P ("velo", 1);
+    }
     // Pfeiltasten, UNDO und REDO, QUALITY, Platine am Geraet
     {
         auto wait = [] { MessageManager::getInstance()->runDispatchLoopUntil (450); }; p.look = 1; p.cow = 1; p.loadPreset (0); wait(); p.history.reset(); CHECK (! p.history.canUndo() && ! p.history.canRedo(), "Am Anfang gibt es nichts zurueckzunehmen");

@@ -25,6 +25,7 @@ public:
     buck::Settings settings() const;
     double tuneNote() const { return buck::kLowest + buck::kTuneRange * (double) knob[buck::Tune]->load(); }   // C1 = 24
     double shownNote() const { const int n = playing.load(); return keysOn() && n >= 0 ? (double) n : tuneNote(); }
+    bool veloOn() const { return velo->load() > 0.5f; }   // aus: jeder Schlag mit voller Kraft
     bool keysOn() const { return keys->load() > 0.5f; }
     void hit() { ++wanted; }                                  // Trommeln aus der Oberflaeche
     void audition() { if (juce::Time::getMillisecondCounter() - lastMidi.load() > 1500) hit(); }   // Kostprobe, wenn gerade nichts spielt
@@ -72,7 +73,7 @@ private:
     void note (const juce::MidiMessage&);
     void play (double n, float velocity);
     float in (float a, float b) { return a + random.nextFloat() * (b - a); }
-    std::array<std::atomic<float>*, buck::kKnobs> knob; std::atomic<float>*circuit, *low, *mid, *midHz, *high, *eq, *hq, *keys, *level, *mix, *curve, *on;
+    std::array<std::atomic<float>*, buck::kKnobs> knob; std::atomic<float>*circuit, *low, *mid, *midHz, *high, *eq, *hq, *keys, *level, *mix, *curve, *velo, *on;
     buck::Engine engine; copycow::HoodSound hoodSound; LowCut lowCut; MakeUp makeUp; std::array<int, 16> held {}; int numHeld = 0, done = 0; std::atomic<int> wanted { 0 }, playing { -1 }; std::atomic<juce::uint32> lastMidi { 0 };
     juce::Random random;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BuckProcessor)

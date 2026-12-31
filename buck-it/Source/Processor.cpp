@@ -15,6 +15,7 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "eqOn", 1 }, "EQ On", true)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "keys", 1 }, "Keys", false)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "hq", 1 }, "HQ", true)); StringArray d; for (auto* n : kDiceNames) d.add (n); l.add (std::make_unique<AudioParameterChoice> (ParameterID { "dice", 1 }, "Random Kind", d, (int) Clean, AudioParameterChoiceAttributes().withAutomatable (false)));
     l.add (std::make_unique<F> (ParameterID { "level", 1 }, "Level", NormalisableRange<float> (0, 1), .75f, percent)); l.add (std::make_unique<AudioParameterBool> (ParameterID { "on", 1 }, "On", true));
     l.add (std::make_unique<F> (ParameterID { "mix", 1 }, "Dry/Wet", NormalisableRange<float> (0, 1), 1.0f, percent));
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { "velo", 1 }, "Velocity", true));
     l.add (std::make_unique<AudioParameterInt> (ParameterID { "curve", 1 }, "Curve", 0, 127, 0, AudioParameterIntAttributes().withAutomatable (false)));   // welche gemessene Kurve, 0 = keine. Kommt mit dem Preset
     return l;
 }
@@ -22,7 +23,7 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
 BuckProcessor::BuckProcessor() : AudioProcessor (BusesProperties().withOutput ("Output", AudioChannelSet::stereo(), true)), apvts (*this, nullptr, "BUCKIT", makeLayout())
 {
     auto raw = [this] (const char* id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
-    for (int k = 0; k < kKnobs; ++k) knob[(size_t) k] = raw (knobId (k)); circuit = raw ("circuit"); low = raw ("eqLow"); mid = raw ("eqMid"); midHz = raw ("eqMidHz"); high = raw ("eqHigh"); eq = raw ("eqOn"); hq = raw ("hq"); keys = raw ("keys"); level = raw ("level"); on = raw ("on"); mix = raw ("mix"); curve = raw ("curve");
+    for (int k = 0; k < kKnobs; ++k) knob[(size_t) k] = raw (knobId (k)); circuit = raw ("circuit"); low = raw ("eqLow"); mid = raw ("eqMid"); midHz = raw ("eqMidHz"); high = raw ("eqHigh"); eq = raw ("eqOn"); hq = raw ("hq"); keys = raw ("keys"); level = raw ("level"); on = raw ("on"); mix = raw ("mix"); curve = raw ("curve"); velo = raw ("velo");
     loadPreset (0);
     history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }); },
                     [this] (const var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 5) { presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
@@ -44,8 +45,9 @@ void BuckProcessor::note (const MidiMessage& m)
     if (m.isNoteOn())
     {
         const int n = m.getNoteNumber(); lastMidi = Time::getMillisecondCounter(); if (numHeld < (int) held.size()) held[(size_t) numHeld++] = n;
-        if (! keysOn()) { play (tuneNote(), m.getFloatVelocity()); return; }
-        int k = n; while (k > 72) k -= 12; while (k < 12) k += 12; playing = k; if (numHeld > 1 && on->load() > 0.5f) { engine.slide (k); if (! engine.busy()) ++hits; } else play (k, m.getFloatVelocity());
+        const float hard = veloOn() ? m.getFloatVelocity() : 1.0f;
+        if (! keysOn()) { play (tuneNote(), hard); return; }
+        int k = n; while (k > 72) k -= 12; while (k < 12) k += 12; playing = k; if (numHeld > 1 && on->load() > 0.5f) { engine.slide (k); if (! engine.busy()) ++hits; } else play (k, hard);
     }
     else if (m.isNoteOff()) { int j = 0; for (int i = 0; i < numHeld; ++i) if (held[(size_t) i] != m.getNoteNumber()) held[(size_t) j++] = held[(size_t) i]; numHeld = j; }
     else if (m.isAllNotesOff() || m.isAllSoundOff()) numHeld = 0;
