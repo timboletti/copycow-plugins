@@ -1,6 +1,7 @@
 #include "Processor.h"
 #include "Editor.h"
 #include "Trim.h"
+#include <thread>
 using namespace juce;
 using namespace milky;
 
@@ -24,10 +25,10 @@ MilkProcessor::MilkProcessor() : CowProcessor (makeLayout(), "MILKYWAY", own(), 
 {
     for (int k = 0; k < kParams; ++k) { raw[(size_t) k] = apvts.getRawParameterValue (pid (k)); jassert (raw[(size_t) k]); }
     mode = apvts.getRawParameterValue ("mode"); hold = apvts.getRawParameterValue ("hold"); say = apvts.getRawParameterValue ("say"); on = apvts.getRawParameterValue ("on"); autoGain = apvts.getRawParameterValue ("auto"); master = apvts.getRawParameterValue ("master"); loadPreset (0);
-    history.attach (*this, { "say" }, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }); }, [this] (const var& v) { auto* a = v.getArray(); if (a == nullptr || a->size() != 5) return; presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; });
+    history.attach (*this, { "say" }, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load(), quietSound.load(), quietMods.load() }); }, [this] (const var& v) { auto* a = v.getArray(); if (a == nullptr || a->size() != 7) return; presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; quietSound = (float) (*a)[5]; quietMods = (float) (*a)[6]; });
 }
 
-void MilkProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitch); envelope = 0; blocks = 0; current.fill (0); core.prepare (sr); hoodSound.prepare (sr); lowCut.prepare (sr); heard = core.started(); setLatencySamples (MilkCore::latency (sr)); }
+void MilkProcessor::prepareToPlay (double sr, int) { rate = sr; engineMod.prepare (numOwn, pitch); envelope = 0; blocks = 0; current.fill (0); core.prepare (sr); hoodSound.prepare (sr); lowCut.prepare (sr); quietNow = core.quiet = quiet(); heard = core.started(); setLatencySamples (MilkCore::latency (sr)); }
 
 // Einmal je Block von 16 Samples bei 32 kHz, unabhaengig von der Blockgroesse des Hosts
 Controls MilkProcessor::next()
@@ -55,7 +56,10 @@ void MilkProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             if (e.isNoteOn()) core.noteOn (e.getNoteNumber(), e.getFloatVelocity()); else if (e.isNoteOff()) core.noteOff (e.getNoteNumber()); else if (e.isAllSoundOff()) core.allNotesOff (true); else if (e.isAllNotesOff()) core.allNotesOff (false);
             else if (e.isPitchWheel()) core.bend ((float) (e.getPitchWheelValue() - 8192) / 4096.0f); else if (e.isController() && e.getControllerNumber() == 1) core.wheel ((float) e.getControllerValue() / 127.0f); else if (e.isSustainPedalOn()) core.pedal (true); else if (e.isSustainPedalOff()) core.pedal (false);
         }
-        int n = jmin (64, total - at); if (ev != midi.cend()) n = jmin (n, (*ev).samplePosition - at); hoodSound.begin (base.on ? hood.mode.load (std::memory_order_relaxed) : 0, base.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n); for (int v = 0; v < kVoices; ++v) core.lean[v] = hoodSound.active() ? 0.01f * hoodSound.cents (v) : 0.0f; core.render (l, r, n, *this); hoodSound.finish (l, r, n); lowCut.run (l, r, n, hoodSound.active()); float top = 0; for (int i = 0; i < n; ++i) top = jmax (top, std::abs (l[i]), std::abs (r[i])); envelope = jmax (top, envelope * std::pow (fall, (float) n / 64));
+        int n = jmin (64, total - at); if (ev != midi.cend()) n = jmin (n, (*ev).samplePosition - at); hoodSound.begin (base.on ? hood.mode.load (std::memory_order_relaxed) : 0, base.on ? hood.noise.load (std::memory_order_relaxed) : 0.0f, n); for (int v = 0; v < kVoices; ++v) core.lean[v] = hoodSound.active() ? 0.01f * hoodSound.cents (v) : 0.0f; core.render (l, r, n, *this); hoodSound.finish (l, r, n); lowCut.run (l, r, n, hoodSound.active());
+        // Ganz am Ausgang, hinter Saettigung, Platine und Tiefschnitt: nur leiser, der Klang bleibt gleich
+        { const float to = quiet(), was = quietNow; quietNow = core.quiet = std::abs (to - was) < 1.0e-4f ? to : was + (to - was) * 0.08f; if (was < 1 || quietNow < 1) for (int i = 0; i < n; ++i) { const float q = was + (quietNow - was) * (float) (i + 1) / (float) n; l[i] *= q; r[i] *= q; } }
+        float top = 0; for (int i = 0; i < n; ++i) top = jmax (top, std::abs (l[i]), std::abs (r[i])); envelope = jmax (top, envelope * std::pow (fall, (float) n / 64));
         if (stereo) { audio.copyFrom (0, at, l, n); audio.copyFrom (1, at, r, n); } else for (int i = 0; i < n; ++i) audio.setSample (0, at + i, 0.5f * (l[i] + r[i])); at += n;
     }
     midi.clear();
@@ -132,9 +136,11 @@ void MilkProcessor::applyPreset (int i)
 {
     const int q = kept[i].grid; const auto& s = banks[q / 60].s[q % 6]; const auto& m = moods[q % 60 / 6]; setParam ("mode", (float) s.mode);
     for (int k = 0; k < 15; ++k) setParam (pid (k), jlimit (0.0f, 1.0f, s.v[k] + m.d[k])); setParam ("level", (float) kept[i].level / 100.0f); setParam ("tune", 0);
+    quietSound = Decibels::decibelsToGain (-kept[i].down); quietMods = 1.0f;
     // Einige Stimmungen und zwei schraege Klaenge bringen ihren Zustand mit
     const int mood = q % 60 / 6; const String name = s.name; setParam ("drunk", mood == 5 ? .5f : name == "MAD VET" ? .4f : 0); setParam ("stoned", mood == 4 ? .45f : name == "MILKTANK" ? .35f : 0); setParam ("spaced", mood == 7 ? .5f : name == "SPACE COW" ? .6f : 0);
 }
+static constexpr float loudest = 0.66f;   // -3,6 dB, etwas Luft bis -3
 void MilkProcessor::randomise()
 {
     static const StringArray a { "LAZY", "COSMIC", "FOGGY", "WEIGHTLESS", "LUNAR", "CREAMY", "DISTANT", "HOLLOW", "VELVET", "STARRY", "WANDERING", "OUTER" }, n { "PASTURE", "NEBULA", "BUTTERMILK", "HERD", "COMET", "BARN", "CLOVER", "ECLIPSE", "YOGURT", "MOONCALF", "ORBIT", "UDDER" };
@@ -142,6 +148,25 @@ void MilkProcessor::randomise()
     v[Bow] = chance (0.8f) ? in (.3f, .85f) : 0; v[Blow] = chance (0.75f) ? in (.15f, .75f) : 0; v[Strike] = chance (0.5f) ? in (.15f, .8f) : 0; if (v[Bow] + v[Blow] < 0.3f) v[Bow] = 0.6f; v[Texture] = in (0, 1); v[Attack] = in (.1f, .6f); v[Release] = in (.35f, .75f);
     v[Shape] = m == Body ? (chance (0.55f) ? in (.22f, .36f) : in (.05f, .9f)) : in (0, .95f); v[Light] = in (.25f, .7f); v[Damp] = in (.08f, .45f); v[Spot] = in (.1f, .7f); v[Moo] = chance (0.45f) ? in (.2f, 1) : 0; v[Stray] = in (.1f, .75f); v[Herd] = in (.2f, .95f); v[Bull] = chance (0.6f) ? in (.1f, .7f) : 0; v[Space] = in (.35f, .9f);
     for (int k = 0; k < 15; ++k) setParam (pid (k), v[k]); for (auto* id : { "drunk", "stoned", "spaced" }) setParam (id, chance (0.3f) ? in (.2f, .7f) : 0); setParam ("level", .75f); presetName = a[random.nextInt (a.size())] + " " + n[random.nextInt (n.size())]; dirty = false;
+    quietMods = 1.0f; quietSound = jmin (1.0f, loudest / chordPeak());
+}
+// Neue Modulationen koennen lauter werden als der Klang darunter. CLEAR nimmt das wieder zurueck
+void MilkProcessor::modsChanged (bool rolled) { quietMods = rolled ? jmin (1.0f, loudest / (chordPeak() * quietSound.load())) : 1.0f; }
+
+// Die Teiltoene treffen sich bei jedem Anschlag anders, das macht bis zu 6 dB aus. Darum mehrere Anschlaege zugleich, der lauteste zaehlt
+float MilkProcessor::chordPeak (int tries)
+{
+    std::vector<std::unique_ptr<MilkProcessor>> copies; std::vector<std::thread> work; std::vector<float> top ((size_t) tries, 1.0e-3f);
+    for (int i = 0; i < tries; ++i)
+    {
+        copies.push_back (std::make_unique<MilkProcessor>()); auto& t = *copies.back(); for (auto* q : getParameters()) if (auto* w = dynamic_cast<AudioProcessorParameterWithID*> (q)) t.apvts.getParameter (w->paramID)->setValueNotifyingHost (q->getValue());
+        for (auto* id : { "hold", "say", "glide", "tune" }) t.setParam (id, 0); t.setParam ("master", .75f); t.setParam ("on", 1); t.quietSound = 1.0f; t.quietMods = 1.0f; t.prepareToPlay (48000, 512);
+    }
+    for (int i = 0; i < tries; ++i) work.emplace_back ([&t = *copies[(size_t) i], &most = top[(size_t) i], start = 24 + 17 * i]
+    {
+        AudioBuffer<float> b (2, 512); for (int k = 0; k < start + 281; ++k) { MidiBuffer m; for (int note : { 48, 55, 60, 64 }) { if (k == start) m.addEvent (MidiMessage::noteOn (1, note, (uint8) 100), 0); if (k == start + 210) m.addEvent (MidiMessage::noteOff (1, note), 0); } b.clear(); t.processBlock (b, m); most = jmax (most, b.getMagnitude (0, 512)); }
+    });
+    for (auto& w : work) w.join(); return *std::max_element (top.begin(), top.end());
 }
 
 AudioProcessorEditor* MilkProcessor::createEditor() { return new MilkEditor (*this); }

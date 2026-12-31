@@ -29,3 +29,10 @@ Gemessen mit `CowTests cpu` im Container (Prozent eines Kerns, Bild auf Retina-G
 - Nach einer Sekunde unter -120 dB schlaeft der Klang bis zur naechsten Note
 - Abzug alt gegen neu ueber alle 90 Presets (`CowTests roh <datei>`): 74 bitgleich, die 16 mit DARK unter -73 dB
 - SKIM, WHOLE, CREAM: nicht noetig, der Klang war nicht das Teure
+
+## Gleicher Pegel, 31.12.2026 fuer 1.7.1
+
+- `Trim.h`: dritte Zahl `down` = dB leiser fuer die 16 lauten Presets. Angewendet ganz am Ende von `processBlock`, hinter Platine und Tiefschnitt. LEVEL bleibt
+- RANDOM, auch in der Schublade: `chordPeak` spielt den Akkord aus der Regel in sechs unhoerbaren Kopien, jede faengt woanders an, der lauteste Anschlag zaehlt. Ziel -3,6 dB
+- Derselbe Klang schwankt von Anschlag zu Anschlag um 1 bis 3 dB. AUTO GAIN gehoert zur Messung dazu, ohne ihn kommt etwas anderes heraus
+- Nachmessen: `CowTests laut`

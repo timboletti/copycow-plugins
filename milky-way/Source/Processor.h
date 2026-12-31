@@ -40,6 +40,9 @@ public:
     int bankOf (int) const override;
     void applyPreset (int) override;
     void randomise() override;
+    void modsChanged (bool rolled) override;
+    float chordPeak (int tries = 6);                                  // Spitze eines vollen Akkords bei Anschlag 100, unhoerbar in einer Kopie gespielt, ohne Absenkung
+    float quiet() const { return quietSound.load() * quietMods.load(); }   // Absenkung ganz am Ausgang, kein Regler: Klang und Modulationen getrennt
     bool calmTarget (int t) const override { return t == milky::Tune || t == milky::Damp || t == milky::Space; }
     bool skipTarget (int t) const override { return t == milky::Level || t == milky::Attack || t == milky::Release; }
     juce::AudioProcessorEditor* createEditor() override;
@@ -53,6 +56,7 @@ public:
 private:
     milky::Controls next() override;
     std::array<std::atomic<float>*, milky::kParams> raw {}; std::atomic<float>*mode = nullptr, *hold = nullptr, *say = nullptr, *on = nullptr, *autoGain = nullptr, *master = nullptr;
-    void saveExtra (juce::ValueTree& s) const override { hood.save (s); } void loadExtra (const juce::ValueTree& s) override { hood.load (s); history.reset(); }
+    void saveExtra (juce::ValueTree& s) const override { hood.save (s); s.setProperty ("quietSound", quietSound.load(), nullptr); s.setProperty ("quietMods", quietMods.load(), nullptr); } void loadExtra (const juce::ValueTree& s) override { hood.load (s); quietSound = juce::jlimit (0.05f, 1.0f, (float) s.getProperty ("quietSound", 1.0f)); quietMods = juce::jlimit (0.05f, 1.0f, (float) s.getProperty ("quietMods", 1.0f)); history.reset(); }
+    std::atomic<float> quietSound { 1 }, quietMods { 1 }; float quietNow = 1;
     copycow::HoodSound hoodSound; LowCut lowCut; milky::Controls base; milkshake::Settings shake; double songPpq = 0, songBpm = 120, songStep = 0; bool playing = false; int blocks = 0, heard = 0;
 };

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1 (2026-12-31)
+
+### Changed
+
+- Sixteen loud presets are up to 3 dB quieter now, only at the very output, so the sound and all knobs stay the same: PLAIN and HEAVY HAYWIRE, PLAIN and DARK SITAR, PLAIN FROST, HEAVY BOTTLES, PLAIN and DARK MOOTANT, HUNGRY HAIL, PLAIN, DARK and LOST CALVES, PLAIN and SLEEPY ROOF, HUNGRY UFO and PLAIN HARP
+- RANDOM checks how loud the new sound is and turns it down at the output if needed, in MILK-SHAKE too. No more rolls that jump at you
+- Songs you already have keep their levels
+
 ## 1.7.0 (2026-12-31)
 
 ### New

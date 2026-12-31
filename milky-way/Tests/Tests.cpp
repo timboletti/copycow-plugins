@@ -33,6 +33,13 @@ static void plain (MilkProcessor& p, int mode) { p.clearMods(); p.setParam ("mod
 int main (int argc, char** argv)
 {
     std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; MilkProcessor p; Host h; const double sr = 48000; auto at = [] (const char* name) { static MilkProcessor q; const int i = q.findPreset (name); jassert (q.presetTitle (i) == name); return i; }; const char* names[] = { "BODY", "STRING", "CHORD", "OMEN" };
+    if (argc > 1 && String (argv[1]) == "laut")   // Regel "Gleicher Pegel": Spitze eines Akkords mit Anschlag 100 fuer alle Presets und 80 Wuerfe
+    {
+        const auto chord = [&] { return toDb (run (p, h, 48000, 3, score (48000, { { 48, 0, 2.25, .7874f }, { 55, 0, 2.25, .7874f }, { 60, 0, 2.25, .7874f }, { 64, 0, 2.25, .7874f } }), 512).getMagnitude (0, 3 * 48000)); };
+        const auto t0 = Time::getMillisecondCounterHiRes(); p.chordPeak(); std::cout << "messzeit " << Time::getMillisecondCounterHiRes() - t0 << " ms\n";
+        for (int i = 0; i < numKept; ++i) { p.loadPreset (i); std::cout << "preset " << kept[i].grid << " " << toDb (p.chordPeak (6)) << " " << chord() << " " << p.presetName << "\n"; } p.random.setSeed (31);
+        for (int i = 0; i < 80; ++i) { p.randomise(); std::cout << "random " << toDb (p.quiet()) << " " << chord() << "\n"; } for (int i = 0; i < 80; ++i) { p.loadPreset (p.random.nextInt (numKept)); p.randomiseMods(); std::cout << "schublade " << toDb (p.quiet()) << " " << chord() << " " << p.presetName << "\n"; } return 0;
+    }
     if (argc > 1 && String (argv[1]) == "pegel")   // Lautheit und Spitze je Preset, zum Vergleich zweier Fassungen
     {
         for (int i = 0; i < p.numPresets(); ++i) { p.loadPreset (i); const auto y = run (p, h, 44100, 3.6, score (44100, { { 45, 0, 3.4 }, { 52, 0, 3.4 }, { 60, 0, 3.4 }, { 64, 0, 3.4 } }), 512); std::cout << "x " << toDb (rms (y, 0.1, 3.4, 44100)) << " " << y.getMagnitude (0, y.getNumSamples()) << " " << p.presetName.replaceCharacter (' ', '_') << "\n"; } return 0;
@@ -179,6 +186,10 @@ int main (int argc, char** argv)
           LowCut cut; cut.prepare (sr); double in = 0, out = 0; for (int i = 0; i < 96000; ++i) { float a = (float) std::sin (6.2831853 * 32.7 * i / sr), b = a; if (i > 48000) in += a * a; cut.run (&a, &b, 1, true); if (i > 48000) out += a * a; } CHECK (10 * std::log10 (out / in) > -1, "Tiefschnitt laesst das tiefste C stehen (" << 10 * std::log10 (out / in) << " dB)");
           p.hood.mode = 2; p.hood.noise = .4f; MemoryBlock b; p.getStateInformation (b); p.loadPreset (3); p.randomise(); CHECK (p.hood.mode == 2 && p.hood.noise > .39f, "Presets und RANDOM lassen die Platine in Ruhe"); p.hood.mode = 0; p.hood.noise = 0; p.setStateInformation (b.getData(), (int) b.getSize()); CHECK (p.hood.mode == 2 && std::abs (p.hood.noise - .4f) < 1.0e-4f, "Platine kommt aus dem Projekt zurueck");
           auto xml = AudioProcessor::getXmlFromBinary (b.getData(), (int) b.getSize()); xml->removeAttribute ("hoodMode"); xml->removeAttribute ("hoodNoise"); MemoryBlock old; AudioProcessor::copyXmlToBinary (*xml, old); p.setStateInformation (old.getData(), (int) old.getSize()); CHECK (p.hood.mode == 0 && p.hood.noise == 0, "alte Projekte bleiben CLEAN"); }
+        // Gleicher Pegel: laute Presets und RANDOM nur am Ausgang leiser
+        { const auto chord = score (sr, { { 48, 0, 2.25, .7874f }, { 55, 0, 2.25, .7874f }, { 60, 0, 2.25, .7874f }, { 64, 0, 2.25, .7874f } }); int at = 0; while (kept[at].down <= 0) ++at; p.loadPreset (at); const float down = p.quiet(), level = p.value ("level"); const auto y = run (p, h, sr, 3, chord); CHECK (toDb (y.getMagnitude (0, y.getNumSamples())) < -2.5 && down < 1 && std::abs (level - kept[at].level / 100.0f) < 1.0e-4f, p.presetName << " bleibt unter -3 dB, LEVEL zeigt dasselbe");
+          MemoryBlock b; p.getStateInformation (b); p.loadPreset (0); CHECK (p.quiet() == 1, "leise Presets bleiben, wie sie sind"); p.setStateInformation (b.getData(), (int) b.getSize()); CHECK (std::abs (p.quiet() - down) < 1.0e-5f, "Absenkung kommt aus dem Projekt zurueck");
+          double top = -99; p.random.setSeed (8); for (int i = 0; i < 8; ++i) { if (i % 2) p.randomiseMods(); else p.randomise(); const auto z = run (p, h, sr, 3, chord); top = jmax (top, toDb (z.getMagnitude (0, z.getNumSamples()))); } CHECK (top < -1.5, "RANDOM bleibt leise genug (" << top << " dB)"); p.loadPreset (0); }
         // Schlafen: nach langer Stille kommt der naechste Ton genauso
         { p.loadPreset (0); p.setParam ("space", 0); const auto a = run (p, h, sr, 16, score (sr, { { 57, .1, .5 }, { 57, 14, 15 } })); CHECK (a.getMagnitude ((int) (13 * sr), (int) (.9 * sr)) == 0, "schlaeft bei Stille"); const double x = toDb (rms (a, 14.3, .6, sr)), y = toDb (rms (a, .4, .1, sr)); CHECK (x > -40 && clean (a), "und wacht auf (" << x << ", " << y << " dB)"); }
         // Rueckgaengig, Wiederholen, CLEAR je Modulator
