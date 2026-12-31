@@ -122,8 +122,14 @@
    ]
   },
   "buck-it": {
-   "version": "1.8.0",
+   "version": "1.9.0",
    "changes": [
+    {
+     "version": "1.9.0",
+     "new": [
+      "Browse the open preset list with the arrow keys. Left and right go one preset, up and down go one row, and at the edge you land in the next group. Hold Shift to jump a whole group. Return or Escape closes the list"
+     ]
+    },
     {
      "version": "1.8.0",
      "new": [
