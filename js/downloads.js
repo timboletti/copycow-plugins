@@ -18,6 +18,7 @@ window.COPYCOW_DOWNLOADS = {
   'lactic-acid': { version: '1.10.0', datei: 'https://drive.google.com/uc?export=download&id=1g7ViK3WAawsFeLytl6VO9DDT1aGm0DOP', win: '1.10.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.LACTIC-ACID.1.10.0.Windows.Installer.exe', winbeta: 1 },
   'ochs': { version: '1.2.0', datei: 'https://drive.google.com/uc?export=download&id=1aTfabA1DAVOfo_ElvmAJIpwjjODdL5Ll' },
   'milk-bar': { version: '1.0.0', datei: 'https://drive.google.com/uc?export=download&id=1xcYN0ckvtb7av8FJaeYr0l1L0w2fwpuE' },
+  'cow-boy': { version: '1.8.0', datei: 'download/CC-COW-BOY.zip' },
   'pitch-fork': { version: '1.15.0', datei: 'https://drive.google.com/uc?export=download&id=13cZxbUEjmR3JWYSl-Ooh8KvhJE76ihhd', win: '1.15.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.PITCH-FORK.1.15.0.Windows.Installer.exe', winbeta: 1 },
   'filter-farm': { version: '1.14.0', datei: 'https://drive.google.com/uc?export=download&id=15F0wlImYOj6CPhRg1xrbxSD6fzsrRSB4', win: '1.14.0', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.FILTER-FARM.1.14.0.Windows.Installer.exe', winbeta: 1 },
   'cow-lapse': { version: '1.3.1', datei: 'https://drive.google.com/uc?export=download&id=1kwV5otU_TH2abNY3dKpT1NzRAUM5Tist', win: '1.3.1', windatei: 'https://github.com/timboletti/copycow-plugins/releases/download/windows-test/CC.COW-LAPSE.1.3.1.Windows.Installer.exe', winbeta: 1 },
