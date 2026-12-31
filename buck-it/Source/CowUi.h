@@ -6,6 +6,7 @@
 #include "arrowkeys.h"
 #include "hood.h"
 #include "updatelamp.h"
+#include "userpresets.h"
 
 namespace cowui
 {
@@ -81,17 +82,19 @@ struct Screen : Component
     }
     void turns (Graphics& g, int over) { for (int i = 0; i < 2; ++i) turnBack (g, turnBox (i), i == 1, over == i, i ? base.history.canRedo() : base.history.canUndo()); }
     void turn (int k) { const auto what = k ? base.history.redo() : base.history.undo(); message (k ? "REDO" : "UNDO", what.isEmpty() ? String ("NOTHING LEFT") : what); if (getParentComponent()) getParentComponent()->repaint(); }
-    static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112, listW = SW - 124; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
+    static constexpr int cols = 4; static constexpr float rowH = 20, listX = 112, listW = SW - 124; int rows() const { return (h - 46) / (int) rowH; } int pages() const { return bank < 0 ? 1 : (base.bankSize (bank) + rows() * cols - 1) / (rows() * cols); }
+    float groupH() const { return (float) (h - 46) / (float) (base.numBanks() + 1); }   // USER steht ganz oben
     void paintBrowser (Graphics& g)
     {
-        text (g, base.presetName, 14, 28, yellow, 24); text (g, String (base.presetIndex + 1) + "/" + String (base.numPresets()), 330, 28, rose, 20); text (g, "CLOSE", SW - 18, 28, mint, 22, 2);
-        if (pages() > 1) { text (g, "<", 640, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 712, 28, pale, 20, 1); text (g, ">", 774, 28, mint, 24); }
-        const float bh = (float) (h - 46) / (float) base.numBanks();
-        for (int i = 0; i < base.numBanks(); ++i) { const float y = 38 + (float) i * bh; if (i == bank) { g.setColour (purple); g.fillRect (10.0f, y, listX - 20, bh - 1); } text (g, base.bankName (i), 16, y + bh * 0.5f + 5.5f, i == bank ? Colours::white : rose, jmin (19.0f, bh)); }
+        const String n = base.presetName + (base.dirty ? " *" : ""); const bool own = base.user.active; text (g, n, 14, 28, yellow, 24); if (! own) text (g, String (base.presetIndex + 1) + "/" + String (base.numPresets()), 330, 28, rose, 20); else if (base.user.by.isNotEmpty()) text (g, "BY " + base.user.by, 28 + widthOf (pixel (24), n), 28, pale, 20); text (g, "CLOSE", SW - 18, 28, mint, 22, 2);
+        if (pages() > 1) { text (g, "<", 514, 28, mint, 24); text (g, "PAGE " + String (page + 1) + "/" + String (pages()), 574, 28, pale, 20, 1); text (g, ">", 624, 28, mint, 24); }
+        const float bh = groupH();
+        for (int i = -1; i < base.numBanks(); ++i) { const float y = 38 + (float) (i + 1) * bh; if (i == bank) { g.setColour (purple); g.fillRect (10.0f, y, listX - 20, bh - 1); } text (g, i < 0 ? String ("USER") : base.bankName (i), 16, y + bh * 0.5f + 5.5f, i == bank ? Colours::white : i < 0 ? yellow : rose, jmin (19.0f, bh)); }
+        if (bank < 0) return;   // die eigenen zeichnet userpresets.h
         const float w = listW / cols;
         for (int k = 0; k < rows() * cols; ++k)
         {
-            const int q = page * rows() * cols + k; if (q >= base.bankSize (bank)) break; const int i = base.bankStart (bank) + q; const float x = listX + (float) (k % cols) * w, y = 38 + (float) (k / cols) * rowH; const bool on = i == base.presetIndex;
+            const int q = page * rows() * cols + k; if (q >= base.bankSize (bank)) break; const int i = base.bankStart (bank) + q; const float x = listX + (float) (k % cols) * w, y = 38 + (float) (k / cols) * rowH; const bool on = ! own && i == base.presetIndex;
             if (on) { g.setColour (pink); g.fillRect (x, y, w - 4, rowH - 2); } text (g, base.presetTitle (i), x + 5, y + 14.5f, on ? dark : mint, 19);
         }
     }
@@ -100,20 +103,20 @@ struct Screen : Component
         const auto p = e.position;
         if (! browser)
         {
-            if (p.y < 34 && p.x < nameEnd + 10) { if (p.x < 33) load (base.presetIndex - 1); else if (p.x < 62) load (base.presetIndex + 1); else { browser = true; bank = base.bankOf (base.presetIndex); page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); return; }
+            if (p.y < 34 && p.x < nameEnd + 10) { if (p.x < 33) base.stepPreset (-1); else if (p.x < 62) base.stepPreset (1); else { browser = true; page = 0; bank = base.user.active ? -1 : base.bankOf (base.presetIndex); if (bank >= 0) page = (base.presetIndex - base.bankStart (bank)) / (rows() * cols); } repaint(); if (browsing) browsing(); return; }
             clickMain (e); return;
         }
-        if (p.y < 36) { if (p.x > SW - 90) browser = false; else if (pages() < 2) {} else if (p.x > 625 && p.x < 665) page = (page + pages() - 1) % pages(); else if (p.x > 755) page = (page + 1) % pages(); repaint(); return; }
-        if (p.x < listX - 6) { bank = jlimit (0, base.numBanks() - 1, (int) ((p.y - 38) / ((float) (h - 46) / (float) base.numBanks()))); page = 0; }
-        else { const int c = (int) ((p.x - listX) / (listW / cols)), r = (int) ((p.y - 38) / rowH), q = page * rows() * cols + r * cols + c; if (c >= 0 && c < cols && r < rows() && q < base.bankSize (bank)) load (base.bankStart (bank) + q); }
-        repaint();
+        if (p.y < 36) { if (p.x > SW - 90) browser = false; else if (pages() < 2) {} else if (p.x > 500 && p.x < 540) page = (page + pages() - 1) % pages(); else if (p.x > 610 && p.x < 645) page = (page + 1) % pages(); repaint(); if (browsing) browsing(); return; }
+        if (p.x < listX - 6) { bank = jlimit (-1, base.numBanks() - 1, (int) ((p.y - 38) / groupH()) - 1); page = 0; }
+        else if (bank >= 0) { const int c = (int) ((p.x - listX) / (listW / cols)), r = (int) ((p.y - 38) / rowH), q = page * rows() * cols + r * cols + c; if (c >= 0 && c < cols && r < rows() && q < base.bankSize (bank)) load (base.bankStart (bank) + q); }
+        repaint(); if (browsing) browsing();
     }
-    void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (browser && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; page = (page + (d.deltaY < 0 ? 1 : pages() - 1)) % pages(); repaint(); } }
-    BuckProcessor& base; int h; bool browser = false; int bank = 0, page = 0; float nameEnd = 200; uint32 msgUntil = 0, wheelAt = 0; String msgA, msgB;
+    void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& d) override { const auto now = Time::getMillisecondCounter(); if (browser && bank >= 0 && std::abs (d.deltaY) > 0.02f && now - wheelAt > 250) { wheelAt = now; page = (page + (d.deltaY < 0 ? 1 : pages() - 1)) % pages(); repaint(); } }
+    BuckProcessor& base; int h; bool browser = false; int bank = 0, page = 0; std::function<void()> browsing; float nameEnd = 200; uint32 msgUntil = 0, wheelAt = 0; String msgA, msgB;
 };
 
 //==============================================================================
-class CowEditor : public AudioProcessorEditor, protected Timer
+class CowEditor : public AudioProcessorEditor, public copycow::PresetDrop, protected Timer
 {
 public:
     struct Pictures { Image metal, wood, fur, lit; };
@@ -141,7 +144,7 @@ public:
 
     struct Knob; struct Device;
     BuckProcessor& proc; const int H; const String title, motto; Pictures pics; std::vector<KnobSpec> specs; int state = -1, flash = 0;
-    std::unique_ptr<Device> device; std::unique_ptr<Screen> screen; int screenY = 130; Press* badge = nullptr;
+    std::unique_ptr<Device> device; std::unique_ptr<Screen> screen; std::unique_ptr<copycow::UserPresetsUi> userUi; int screenY = 130; Press* badge = nullptr;
     struct TipLook : LookAndFeel_V4   // Hinweise in Displayfarben, bleiben im Fenster
     {
         static TextLayout layout (const String& t, float w) { AttributedString a; a.append (t, pixel (18), Colour (0xff7ffbe0)); TextLayout l; l.createLayout (a, w); return l; }

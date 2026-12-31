@@ -7,6 +7,7 @@
 #include "Engine.h"
 #include "history.h"
 #include "hoodsound.h"
+#include "userpresets.h"
 
 enum Dice { Any, Clean, Tight, Deep, Drum, Dirty, Odd, Similar, kDice };
 inline const char* const kDiceNames[kDice] = { "ANY", "CLEAN", "TIGHT", "DEEP", "DRUM", "DIRTY", "ODD", "SIMILAR" };
@@ -36,6 +37,7 @@ public:
     int bankStart (int b) const { int n = 0; for (int i = 0; i < b; ++i) n += bankSize (i); return n; }
     int numPresets() const { return bankStart (numBanks()); }
     int bankOf (int i) const { int b = 0; while (b + 1 < numBanks() && i >= bankStart (b + 1)) ++b; return b; }
+    void stepPreset (int d) { user.step (d, presetIndex, numPresets(), [this] (int i) { loadPreset (i); }); audition(); }   // < und >, laeuft auch durch die eigenen
     void loadPreset (int); void randomise();                  // was herauskommt, bestimmt das Rad bei RANDOM
 
     void setParam (const juce::String& id, float value);
@@ -62,6 +64,8 @@ public:
     std::array<std::atomic<float>, 4096> scope {}; std::atomic<int> scopeAt { 0 };
     std::atomic<double> rate { 48000 };
     copycow::HoodState hood;      // Schalter und NOISE unter der Plakette, kein Parameter
+    copycow::UserPresets user;    // eigene Presets, Gruppe USER
+    bool freshUser = false;       // gerade ein eigenes geladen: einmal vorspielen
     copycow::History history;     // UNDO und REDO
 private:
     // Tiefschnitt hinter der Platine: 16 Hz mit sanften 12 dB je Oktave, die tiefste Kick (33 Hz) verliert 0.2 dB. Laeuft nur, wenn die Platine etwas tut

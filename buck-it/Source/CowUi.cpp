@@ -78,7 +78,12 @@ CowEditor::CowEditor (BuckProcessor& p, int height, String n, String m, Pictures
 }
 CowEditor::~CowEditor() { stopTimer(); tooltips.setLookAndFeel (nullptr); }
 void CowEditor::attachLamp (copycow::UpdateLamp& u, const String& folder) { u.attach (*device, *badge, screen->getBounds().reduced (3), pixelFace(), folder, title, JucePlugin_VersionString); }
-void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); screenY = y; }
+void CowEditor::setScreen (std::unique_ptr<Screen> s, int y) { screen = std::move (s); device->addAndMakeVisible (*screen); screen->setBounds (40, y, SW, screen->h); screenY = y;
+    userUi = std::make_unique<copycow::UserPresetsUi> (proc.user, pixelFace()); auto& u = *userUi; device->addAndMakeVisible (u); u.setBounds (screen->getBounds()); u.list = { Screen::listX, 38, Screen::listW, (float) screen->h - 46 }; u.barRight = SW - 90; u.barY = 7; u.columns = 3; u.resized(); dropTo = &u;
+    u.isDirty = [this] { return proc.dirty; }; u.openUser = [this] { screen->browser = true; screen->bank = -1; screen->browsing(); };
+    u.changed = [this] { proc.history.poke(); proc.updateHostDisplay (AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); if (std::exchange (proc.freshUser, false)) proc.audition(); screen->repaint(); };
+    screen->browsing = [this] { userUi->show (screen->browser, screen->bank < 0); };
+}
 void CowEditor::place (Component& c, Rectangle<int> r) { device->addAndMakeVisible (c); c.setBounds (r); }
 void CowEditor::addKnob (KnobSpec s) { specs.push_back (std::move (s)); }
 Press* CowEditor::addPress (Rectangle<int> r, const String& n, std::function<void()> f, const String& tip) { auto* b = device->presses.add (new Press (n, std::move (f))); b->setTooltip (tip.isEmpty() ? n : tip); b->setBounds (r); device->addAndMakeVisible (b); return b; }
@@ -114,6 +119,6 @@ void CowEditor::timerCallback()
 {
     if (flash > 0) --flash; const int now = lights() * 2 + (flash > 0 ? 1 : 0); if (now != state) { state = now; device->repaint(); screen->setAlpha (proc.value ("on") > 0.5f ? 1.0f : 0.35f); }
     for (auto* k : device->knobs) { const float v = k->param().getValue(); if (! approximatelyEqual (k->last, v)) { k->last = v; k->repaint(); } k->glide(); }
-    tickPanel(); if (screen->tick()) screen->repaint();
+    tickPanel(); if (screen->tick()) screen->repaint(); screen->browsing();
 }
 } // namespace cowui

@@ -24,9 +24,11 @@ BuckProcessor::BuckProcessor() : AudioProcessor (BusesProperties().withOutput ("
 {
     auto raw = [this] (const char* id) { auto* p = apvts.getRawParameterValue (id); jassert (p != nullptr); return p; };
     for (int k = 0; k < kKnobs; ++k) knob[(size_t) k] = raw (knobId (k)); circuit = raw ("circuit"); low = raw ("eqLow"); mid = raw ("eqMid"); midHz = raw ("eqMidHz"); high = raw ("eqHigh"); eq = raw ("eqOn"); hq = raw ("hq"); keys = raw ("keys"); level = raw ("level"); on = raw ("on"); mix = raw ("mix"); curve = raw ("curve"); velo = raw ("velo");
+    // Was ein Preset nicht anfasst: alles am Ausgang, QUALITY, KEYS, VELO und das Rad bei RANDOM
+    user.attach (*this, "BUCK-IT", { "level", "on", "hq", "keys", "velo", "dice" }, [this] (const String& n) { presetName = n; dirty = false; }, {}, [this] (const XmlElement&) { freshUser = true; });
     loadPreset (0);
-    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load() }); },
-                    [this] (const var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 5) { presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
+    history.attach (*this, {}, [this] { return var (Array<var> { presetName, presetIndex, dirty, hood.mode.load(), hood.noise.load(), user.take() }); },
+                    [this] (const var& v) { if (auto* a = v.getArray(); a != nullptr && a->size() == 6) { user.give ((*a)[5]); presetName = (*a)[0].toString(); presetIndex = (*a)[1]; dirty = (*a)[2]; hood.mode = (int) (*a)[3]; hood.noise = (float) (*a)[4]; } });
 }
 Settings BuckProcessor::settings() const
 {
@@ -116,7 +118,7 @@ void BuckProcessor::setParam (const String& id, float v)
 void BuckProcessor::loadPreset (int i)
 {
     const int n = numPresets(); presetIndex = (i % n + n) % n; const auto& q = kPresets[presetIndex]; for (int k = 0; k < kKnobs; ++k) setParam (knobId (k), (float) q.v[k] / 100); setParam ("circuit", (float) q.circuit); setParam ("tune", (float) (q.note - kLowest) / kTuneRange);
-    setParam ("eqLow", q.low); setParam ("eqMid", q.mid); setParam ("eqMidHz", q.midHz); setParam ("eqHigh", q.high); setParam ("eqOn", 1); setParam ("mix", 1); setParam ("curve", (float) q.curve); presetName = q.name; dirty = false;
+    setParam ("eqLow", q.low); setParam ("eqMid", q.mid); setParam ("eqMidHz", q.midHz); setParam ("eqHigh", q.high); setParam ("eqOn", 1); setParam ("mix", 1); setParam ("curve", (float) q.curve); presetName = q.name; dirty = false; user.leave();
 }
 // Das Rad sagt, was herauskommen darf. Grundton immer zwischen E und H. ANY wuerfelt erst die Art, meistens sauber
 void BuckProcessor::randomise()
@@ -142,19 +144,19 @@ void BuckProcessor::randomise()
     const auto& q = kinds[d]; auto of = [this] (Span x) { return in (x.a, x.b); }; const int c = q.circuits[(size_t) random.nextInt ((int) q.circuits.size())]; setParam ("circuit", (float) c); set (Tune, (float) (q.noteA + random.nextInt (q.noteB - q.noteA + 1) - kLowest) / kTuneRange);
     set (Sweep, of (q.sweep)); set (Decay, of (q.decay)); set (Snap, of (q.snap)); set (Hold, of (q.hold)); set (Click, of (q.click)); set (Attack, of (q.attack)); set (Shape, of (q.shape) * (d != Dirty && d != Odd && c == Metal ? .4f : 1)); set (Drive, of (q.drive)); set (Boom, random.nextFloat() < .5f ? of (q.boom) : 0); set (Comp, of (q.comp)); set (Vary, of (q.vary)); set (Rumble, random.nextFloat() < q.rumble ? in (.3f, .65f) : 0);
     setParam ("eqLow", std::round (of (q.low))); setParam ("eqMid", std::round (of (q.mid))); setParam ("eqMidHz", in (240, 700)); setParam ("eqHigh", std::round (of (q.high))); setParam ("eqOn", 1); setParam ("mix", 1); setParam ("curve", 0); level();
-    presetName = String (a[random.nextInt (numElementsInArray (a))]) + " " + b[random.nextInt (numElementsInArray (b))]; dirty = false;
+    presetName = String (a[random.nextInt (numElementsInArray (a))]) + " " + b[random.nextInt (numElementsInArray (b))]; dirty = false; user.leave();
 }
 
 //==============================================================================
 void BuckProcessor::getStateInformation (MemoryBlock& data)
 {
-    auto s = apvts.copyState(); hood.save (s); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
+    auto s = apvts.copyState(); hood.save (s); user.save (s); s.setProperty ("presetName", presetName, nullptr); s.setProperty ("dirty", dirty, nullptr); s.setProperty ("look", look, nullptr); s.setProperty ("cow", cow, nullptr); s.setProperty ("size", sizePercent, nullptr); if (auto xml = s.createXml()) copyXmlToBinary (*xml, data);
 }
 void BuckProcessor::setStateInformation (const void* data, int size)
 {
     auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return; auto s = ValueTree::fromXml (*xml); apvts.replaceState (s);
     presetName = s.getProperty ("presetName", "KICK").toString(); presetIndex = 0; for (int i = 0; i < numPresets(); ++i) if (presetTitle (i) == presetName) presetIndex = i;   // ueber den Namen, Nummern koennen sich aendern
-    dirty = s.getProperty ("dirty", false); cow = jlimit (-1, 1, (int) s.getProperty ("cow", -1)); look = jlimit (0, 3, (int) s.getProperty ("look", 1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90)); hood.load (s); history.reset();
+    dirty = s.getProperty ("dirty", false); cow = jlimit (-1, 1, (int) s.getProperty ("cow", -1)); look = jlimit (0, 3, (int) s.getProperty ("look", 1)); sizePercent = jlimit (50, 150, (int) s.getProperty ("size", 90)); hood.load (s); user.load (s); history.reset();
 }
 AudioProcessorEditor* BuckProcessor::createEditor() { return new BuckEditor (*this); }
 AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new BuckProcessor(); }

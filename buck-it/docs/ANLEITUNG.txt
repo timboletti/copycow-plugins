@@ -1,8 +1,8 @@
-COPYCOW BUCK-IT 1.7.0
+COPYCOW BUCK-IT 1.8.0
 Low end to die for
 
 INSTALLIEREN
-"CC BUCK-IT 1.7.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC BUCK-IT 1.8.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-
 Instrument-Spur anlegen, BUCK-IT steht dort unter AU-Instrumente, COPYCOW. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
@@ -75,6 +75,14 @@ Presets     < und > stehen fest vor dem Namen und blaettern, Klick auf den Namen
 
 Regler hoch und runter ziehen, mit Shift feiner, Doppelklick stellt zurueck.
 Oder anklicken und mit den Pfeiltasten hoch und runter einstellen, mit Shift feiner. Der gewaehlte Regler leuchtet rot.
+
+EIGENE PRESETS
+Name anklicken, dann SAVE: Name eintippen, fertig. Es liegt unter USER ganz oben.
+Eine .moo bekommen: aufs Plugin ziehen. Sie spielt sofort und liegt unter USER.
+FOLDER oeffnet den Ordner mit deinen Presets, das gewaehlte ist markiert. Jedes ist eine Datei wie
+FAT UDDER - BUCK-IT.moo, die kannst du verschicken. Was du dort hineinlegst, taucht unter USER auf.
+DELETE wirft ein eigenes Preset weg. Es fragt vorher, und UNDO bringt es zurueck.
+LEVEL, ON, QUALITY, KEYS und VELO stehen nicht im Preset, die bleiben, wie du sie eingestellt hast.
 
 UNTER DER PLAKETTE
 Maus auf die COPYCOW-Plakette: Darunter liegt eine kleine Platine mit der Versionsnummer.

@@ -241,7 +241,7 @@ electric-cowbell, filter-farm, mouh-saic, mouhve-over, pump-house, pitch-fork un
 
 cowa-bongo hat noch Fassung 4: beim naechsten Update `userpresets.h` neu kopieren, dann diese Zeile loeschen.
 
-Offen: nose-ring, moochla, rump-shot, hay-hat, buck-it, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
+Offen: nose-ring, moochla, rump-shot, hay-hat, electric-cowbell, milky-way, lactic-acid, dub-bull, deja-moo, herd-again, rumi-nate, moo-bius, fat-cow, mad-cow, moo-wer, cow-rus, cow-lapse, pan-cow, mouh-saic, filter-farm, mouhve-over, pump-house, pitch-fork, graze, mooseq, hay-wire
 
 ## Pitchbend, Modwheel und Sustain-Pedal
 

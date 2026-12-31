@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 (2026-12-31)
+### New
+- Save your own presets. Click the preset name, then SAVE. They live in the new group USER at the top of the list, with the name of who made them
+- FOLDER opens the folder with your presets. Every preset is a small .moo file you can send to a friend
+- Got a .moo file? Drop it anywhere on BUCK-IT. It plays right away and stays under USER
+- DELETE throws one of your own presets away. It asks first, and UNDO brings it back
+
 ## 1.7.0 (2026-12-31)
 ### New
 - SHORTBRED, WELLBRED and LONGBRED: 120 new presets bred from the traced kicks, sorted from short to long. Clean and punchy, and no two are alike
