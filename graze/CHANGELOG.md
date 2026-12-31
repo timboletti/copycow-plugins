@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.0 (2026-12-31)
+### New
+- SWAY: how wobbly the cow walks, straight on or zigzag across the fields
+- LEAP: now and then she leaps to a far field for one beat, and you can see her do it
+- MILK-SHAKE can move both
+### Changed
+- MOOD is now GROOVE and only changes how the beat is played. Where the cow goes is all up to COW WALK
+- RANDOM moved next to FILL and ON
+- Your projects sound as before, DRUNK and SPACED OUT are carried over to SWAY and LEAP. Only if you automated those two in your DAW, that automation no longer moves the cow
+
 ## 3.0.0 (2026-12-30)
 ### New
 - A whole new look. The cow grazes on a piece of land with 64 planted fields, and every genre grows its own plant: cabbage for techno, tulips for house, corn for breaks, and hip-hop gets the grass

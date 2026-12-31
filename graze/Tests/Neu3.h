@@ -58,3 +58,14 @@ static void neu3 (const File& dir)
     { tap (panel, 50, 28 + 2 * 88 + 75); tap (layer, 958, 573); const auto m = p.modSettings(); CHECK (std::abs (milkshake::amount (m.slot[2], 9)) < 0.004f, "Klick auf Zugewiesenes laesst los"); save (*e, "map_los.png"); if (layer->isVisible()) tap (layer, 5, 5); }
     e.reset(); p.modOpen = false;
 }
+
+// COW WALK aendert nur, wo die Kuh ist. GROOVE aendert nur, wie gespielt wird
+static void walkAndGroove()
+{
+    GrazeProcessor p; Host h; p.loadPreset (preset ("STEADY BARN")); p.setParam ("drunk", 1); p.setParam ("range", 0.8f); for (auto* k : { "tipsy", "stoned", "spaced", "sway", "leap" }) p.setParam (k, 0);
+    auto path = [&] { std::vector<float> v; p.setPlayHead (&h); p.prepareToPlay (44100, 512); h.play = true; AudioBuffer<float> a (2, 512); for (int i = 0; i < 1500; ++i) { h.ppq = i * 512 / 44100.0 * h.bpm / 60; MidiBuffer m; p.processBlock (a, m); v.push_back (p.cowX); v.push_back (p.cowY); v.push_back (p.beatX); v.push_back (p.beatY); } h.play = false; MidiBuffer m; p.processBlock (a, m); return v; };
+    int o = 0; auto notes = [&] { return run (p, h, 44100, 512, 0, 64, o); }; const auto way = path(); const auto beat = notes();
+    for (auto* k : { "tipsy", "stoned", "spaced" }) { p.setParam (k, 0.9f); CHECK (path() == way, "GROOVE " << k << ": der Weg der Kuh bleibt gleich"); CHECK (! (notes() == beat), "... der Beat nicht"); p.setParam (k, 0); }
+    for (auto* k : { "sway", "leap" }) { p.setParam (k, 0.9f); CHECK (! (path() == way), "COW WALK " << k << " aendert den Weg"); const auto n = notes(); int off = 0; const double step = 44100 * 60 / h.bpm / 4; std::vector<double> grid; for (auto& q : beat) grid.push_back (std::fmod ((double) q.at, 2 * step)); std::sort (grid.begin(), grid.end()); for (auto& q : n) { const double f = std::fmod ((double) q.at, 2 * step); auto it = std::lower_bound (grid.begin(), grid.end(), f - 45); off += it == grid.end() || *it > f + 45; } CHECK (off < (int) n.size() / 50, "... alles bleibt im Raster (" << off << " von " << (int) n.size() << " daneben)"); p.setParam (k, 0); }
+    p.setParam ("drunk", 0); const auto still = notes(); p.setParam ("sway", 1); CHECK (notes() == still, "SWAY braucht WANDER"); p.setParam ("leap", 1); CHECK (! (notes() == still), "LEAP geht auch ohne");
+}

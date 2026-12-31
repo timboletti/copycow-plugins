@@ -3,7 +3,7 @@
 
 using namespace juce;
 const StringArray GrazeProcessor::knobIds { "kick", "snare", "ltom", "mtom", "htom", "rim", "clap", "hats", "ohat", "crash", "ride",
-                                                   "swing", "steps", "range", "speed", "loop", "tipsy", "stoned", "spaced",
+                                                   "swing", "steps", "range", "speed", "loop", "sway", "leap", "tipsy", "stoned", "spaced",
                                                    "level1", "level2", "level3", "level4", "level5", "level6", "level7", "level8", "level9", "level10", "level11" };
 
 String GrazeProcessor::levelText (float v) { const float d = 20.0f * std::log10 (jmax (1.0e-4f, 2.0f * v)); return v < 0.004f ? String ("OFF") : std::abs (d) < 0.05f ? String ("0 DB") : (d > 0 ? "+" : "") + String (d, 1) + " DB"; }
@@ -58,7 +58,7 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
         layout.add (std::make_unique<AudioParameterChoice> (ParameterID { id + "Target", 1 }, name + "Target", targets, target[s]));
         layout.add (std::make_unique<AudioParameterBool> (ParameterID { id + "Sync", 1 }, name + "Sync", true));
         for (int t = 0; t < graze::kTargets; ++t)
-            layout.add (std::make_unique<AudioParameterFloat> (ParameterID { GrazeProcessor::cellId (s, t), t <= graze::kCowY ? 1 : 6 }, name + "to " + targets[t], NormalisableRange<float> (-1, 1), 0.0f, percent));
+            layout.add (std::make_unique<AudioParameterFloat> (ParameterID { GrazeProcessor::cellId (s, t), t <= graze::kCowY ? 1 : t == graze::kSway || t == graze::kLeap ? 7 : 6 }, name + "to " + targets[t], NormalisableRange<float> (-1, 1), 0.0f, percent));
     }
     for (int s = 0; s < 8; ++s) layout.add (std::make_unique<AudioParameterBool> (ParameterID { "mod" + String (s + 1) + "On", 2 }, "Mod " + String (s + 1) + " On", true));
     for (int i = 0; i < graze::kLanes; ++i)
@@ -68,6 +68,8 @@ static AudioProcessorValueTreeState::ParameterLayout makeLayout()
     for (int s = 0; s < 8; ++s) layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "mod" + String (s + 1) + "Range", 6 }, "Mod " + String (s + 1) + " Range", StringArray { "100%", "200%", "300%", "400%" }, 0));
     const char* moods[] = { "tipsy", "Drunk", "stoned", "Stoned", "spaced", "Spaced Out" };
     for (int i = 0; i < 3; ++i) layout.add (std::make_unique<AudioParameterFloat> (ParameterID { moods[2 * i], 5 }, moods[2 * i + 1], NormalisableRange<float> (0, 1), 0.0f, percent));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "sway", 7 }, "Sway", NormalisableRange<float> (0, 1), 0.0f, percent));
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "leap", 7 }, "Leap", NormalisableRange<float> (0, 1), 0.0f, percent));
     return layout;
 }
 
@@ -77,7 +79,7 @@ GrazeProcessor::GrazeProcessor()
 {
     auto raw = [this] (const String& id) { return apvts.getRawParameterValue (id); };
     x = raw ("x"); y = raw ("y"); chaos = raw ("chaos"); swing = raw ("swing"); roam = raw ("roam"); steps = raw ("steps"); human = raw ("human"); outMode = raw ("out");
-    drunk = raw ("drunk"); euclid = raw ("euclid"); fill = raw ("fill"); on = raw ("on"); range = raw ("range"); speed = raw ("speed"); loop = raw ("loop"); tipsy = raw ("tipsy"); stoned = raw ("stoned"); spaced = raw ("spaced"); early.fill (std::numeric_limits<int64>::min());
+    drunk = raw ("drunk"); euclid = raw ("euclid"); fill = raw ("fill"); on = raw ("on"); range = raw ("range"); speed = raw ("speed"); loop = raw ("loop"); tipsy = raw ("tipsy"); stoned = raw ("stoned"); spaced = raw ("spaced"); sway = raw ("sway"); leap = raw ("leap"); early.fill (std::numeric_limits<int64>::min());
     for (int i = 0; i < graze::kLanes; ++i)
     {
         const String n (i + 1); const auto k = (size_t) i;
@@ -112,7 +114,7 @@ graze::Settings GrazeProcessor::currentSettings() const
     for (size_t i = 0; i < graze::kLanes; ++i) { s.level[i] = levels[i]->load(); s.density[i] = dens[i]->load(); s.lane[i] = laneOn[i]->load() > 0.5f; s.shift[i] = jlimit (-8, 8, roundToInt (shifts[i]->load())); }
     for (size_t i = 0; i < 4; ++i) s.corner[i] = jlimit (0, graze::kGenres - 1, roundToInt (corners[i]->load()));
     s.chaos = chaos->load(); s.swing = swing->load(); s.roam = roam->load(); s.range = range->load(); s.speed = speed->load(); s.loop = jlimit (0, 5, roundToInt (loop->load()));
-    s.steps = jlimit (5, 16, roundToInt (steps->load())); s.human = human->load(); s.tipsy = tipsy->load(); s.stoned = stoned->load(); s.spaced = spaced->load();
+    s.steps = jlimit (5, 16, roundToInt (steps->load())); s.human = human->load(); s.tipsy = tipsy->load(); s.stoned = stoned->load(); s.spaced = spaced->load(); s.sway = sway->load(); s.leap = leap->load();
     s.x = x->load(); s.y = y->load();
     s.drunk = drunk->load() > 0.5f; s.euclid = euclid->load() > 0.5f; s.fill = fill->load() > 0.5f; s.on = on->load() > 0.5f;
     for (int l = 0; l < graze::kLanes; ++l) for (int t = 0; t < 16; ++t) s.lock[l][t] = locks[(size_t) (l * 16 + t)].load();
@@ -124,7 +126,7 @@ String GrazeProcessor::cellId (int slot, int target)
     static const char* n[] = { "Kick", "Snare", "LowTom", "MidTom", "HighTom", "Rim", "Clap", "Hats", "OpenHat", "Crash", "Ride", "Chaos", "Swing", "CowX", "CowY", "Drunk", "Stoned", "SpacedOut", "Steps", "Range", "Speed" };
     static_assert (sizeof (n) / sizeof (n[0]) == graze::kLevels);
     const String id = "mod" + String (slot + 1) + "To"; const int mod = target - graze::kOwnTargets;
-    return mod >= 0 ? id + "Mod" + String (mod % 8 + 1) + (mod < 8 ? "Rate" : "Depth") : target >= graze::kLevels ? id + "Level" + String (target - graze::kLevels + 1) : id + n[target];
+    return mod >= 0 ? id + "Mod" + String (mod % 8 + 1) + (mod < 8 ? "Rate" : "Depth") : target == graze::kSway ? id + "Sway" : target == graze::kLeap ? id + "Leap" : target >= graze::kLevels ? id + "Level" + String (target - graze::kLevels + 1) : id + n[target];
 }
 
 milkshake::Settings GrazeProcessor::modSettings (bool forAudio) const
@@ -166,7 +168,7 @@ void GrazeProcessor::randomiseMods()
     for (int s = 0; s < 8; ++s)
     {
         const String id = "mod" + String (s + 1); const int t = pool[(size_t) s]; float d = 0.2f + 0.55f * random.nextFloat();
-        if (t == 0 || t >= graze::kLevels) d *= 0.6f;                      // Kick soll tragen, Pegel nur sanft
+        if (t == 0 || (t >= graze::kLevels && t < graze::kSway)) d *= 0.6f;                      // Kick soll tragen, Pegel nur sanft
         if (random.nextFloat() < 0.35f) d = -d; if (s >= active) d = 0;
         const bool sync = random.nextFloat() < 0.75f;
         setParam (id + "Shape", (float) random.nextInt (milkshake::kNumShapes)); setParam (id + "Sync", sync ? 1.0f : 0.0f);
@@ -232,7 +234,7 @@ void GrazeProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
         if (wasPlaying) allNotesOff (midi, 0);
         for (idleSeconds += numSamples / sampleRate; idleSeconds > 0; idleSeconds -= 60.0 / bpm / graze::kTicksPerQuarter) modulator.run (0, false, bpm, mods);
         s = now();
-        cowX = s.x; cowY = s.y; beatX = s.x; beatY = s.y; expectedPpq = -1.0e9;
+        cowX = s.x; cowY = s.y; beatX = s.x; beatY = s.y; away = false; expectedPpq = -1.0e9;
     }
     else if (numSamples > 0)
     {
@@ -257,7 +259,7 @@ void GrazeProcessor::processBlock (AudioBuffer<float>& audio, MidiBuffer& midi)
             if (graze::wrap (tick, 4) != 0) continue;
             const auto g = (int64) std::floor ((double) tick / 4.0);
             const double base = (double) g * 0.25;
-            stepper.step (s, graze::cowAt (s, phaseAt (base)), g); const auto pos = stepper.held; beatX = pos.x; beatY = pos.y;
+            stepper.step (s, graze::cowAt (s, phaseAt (base)), g); const auto pos = stepper.held; beatX = pos.x; beatY = pos.y; away = stepper.away;
             for (int l = 0; l < graze::kLanes; ++l)
             {
                 const auto h = graze::hitAt (s, stepper.pad, pos, l, g);
@@ -339,7 +341,7 @@ void GrazeProcessor::loadPreset (int index)
     const auto& q = graze::kPresets[presetIndex];
     for (int i = 0; i < 4; ++i) setParam ("corner" + String (i + 1), (float) q.corner[i]);
     for (int i = 0; i < graze::kLanes; ++i) { const String n (i + 1); setParam (knobIds[i], q.density[i]); setParam ("shift" + n, 0); setParam ("kit" + n, q.kit909 ? 1.0f : 0.0f); }
-    setParam ("swing", q.swing); setParam ("tipsy", q.tipsy); setParam ("stoned", q.stoned); setParam ("spaced", q.spaced); for (auto* old : { "chaos", "roam", "human" }) setParam (old, 0); setParam ("steps", q.steps); setParam ("x", q.x); setParam ("y", q.y);
+    setParam ("swing", q.swing); setParam ("tipsy", q.tipsy); setParam ("stoned", q.stoned); setParam ("spaced", q.spaced); setParam ("sway", q.tipsy); setParam ("leap", q.spaced); for (auto* old : { "chaos", "roam", "human" }) setParam (old, 0); setParam ("steps", q.steps); setParam ("x", q.x); setParam ("y", q.y);
     setParam ("range", 0.4f); setParam ("speed", 0.6f); setParam ("loop", 0); setParam ("drunk", q.wander ? 1.0f : 0.0f); setParam ("euclid", q.euclid ? 1.0f : 0.0f);
     for (auto& l : locks) l = 0;
     clearMods(); for (int i = 1; i < 9; ++i) setParam ("mod" + String (i) + "On", 1);
@@ -358,6 +360,7 @@ void GrazeProcessor::randomise()
     for (int i = 0; i < 4; ++i) setParam ("corner" + String (i + 1), (float) g[i]);
     setParam ("swing", in (0, 0.7f)); setParam ("range", in (0.15f, 0.7f)); setParam ("speed", in (0.35f, 0.85f)); for (auto* old : { "chaos", "roam", "human" }) setParam (old, 0);
     const char* moods[] = { "tipsy", "stoned", "spaced" }; const int mood = random.nextInt (5); for (int i = 0; i < 3; ++i) setParam (moods[i], i == mood ? in (0.15f, 0.55f) : 0.0f);   // oft nuechtern, sonst eine Laune
+    setParam ("sway", random.nextInt (3) == 0 ? in (0.15f, 0.7f) : 0.0f); setParam ("leap", random.nextInt (4) == 0 ? in (0.2f, 0.7f) : 0.0f);
     for (auto& l : locks) l = 0;
     for (int i = 0; i < graze::kLanes; ++i) setParam ("shift" + String (i + 1), 0);
     presetName = first[random.nextInt (first.size())] + " " + second[random.nextInt (second.size())]; dirty = false;
@@ -414,7 +417,7 @@ void GrazeProcessor::getStateInformation (MemoryBlock& data)
 {
     auto state = apvts.copyState();
     String l; for (auto& c : locks) l << (int) c.load();
-    state.setProperty ("locks", l, nullptr); state.setProperty ("v", 3, nullptr); state.setProperty ("modOpen", modOpen, nullptr); state.setProperty ("preset", presetIndex, nullptr); state.setProperty ("presetName", presetName, nullptr);
+    state.setProperty ("locks", l, nullptr); state.setProperty ("v", 4, nullptr); state.setProperty ("modOpen", modOpen, nullptr); state.setProperty ("preset", presetIndex, nullptr); state.setProperty ("presetName", presetName, nullptr);
     state.setProperty ("dirty", dirty, nullptr); state.setProperty ("look", look, nullptr); state.setProperty ("size", sizePercent, nullptr); if (cows >= 0) state.setProperty ("cows", cows, nullptr); else state.removeProperty ("cows", nullptr); hood.save (state);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, data);
 }
@@ -439,12 +442,31 @@ static void upgradeMods (ValueTree& state)
         const String id = "mod" + String (s + 1); const int next = (s + 1) % 8; auto rate = node (id + "Rate"), sync = node (id + "Sync"), target = node (id + "Target");
         if (rate.isValid() && (! sync.isValid() || (float) sync["value"] > 0.5f)) rate.setProperty ("value", milkshake::rateFromV1 ((float) rate["value"]), nullptr);
         if (auto depth = node (id + "Depth"); target.isValid() && roundToInt ((float) target["value"]) == graze::kChaos && (! depth.isValid() || std::abs ((float) depth["value"]) < 0.004f)) target.setProperty ("value", (float) graze::kStoned, nullptr);   // unbenutzt: CHAOS nicht mehr zeigen
-        if (target.isValid()) if (const int t = roundToInt ((float) target["value"]); t == 15 || t == 16) target.setProperty ("value", (float) (graze::kOwnTargets + next + (t == 16 ? 8 : 0)), nullptr);
+        if (target.isValid()) if (const int t = roundToInt ((float) target["value"]); t == 15 || t == 16) target.setProperty ("value", (float) (graze::kOwnTargets - 2 + next + (t == 16 ? 8 : 0)), nullptr);
         for (int k = 0; k < 2; ++k)
             if (auto old = node (id + (k ? "ToNextDepth" : "ToNextRate")); old.isValid())
             {
                 ValueTree fresh (old.getType()); fresh.setProperty ("id", GrazeProcessor::cellId (s, graze::kOwnTargets + next + 8 * k), nullptr); fresh.setProperty ("value", old["value"], nullptr); state.removeChild (old, nullptr); state.appendChild (fresh, nullptr);
             }
+    }
+}
+
+// Bis 3.0 haben DRUNK und SPACED OUT auch den Weg der Kuh bewegt. Jetzt machen das SWAY und LEAP: gleiche Werte, gleiche Modulatoren
+static void splitWalk (ValueTree& state)
+{
+    auto node = [&] (const String& id) { return state.getChildWithProperty ("id", id); };
+    auto value = [&] (const String& id, float otherwise) { auto c = node (id); return c.isValid() ? (float) c["value"] : otherwise; };
+    auto put = [&] (const String& id, float v) { auto c = node (id); if (! c.isValid()) { c = ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); state.appendChild (c, nullptr); } c.setProperty ("value", v, nullptr); };
+    put ("sway", value ("tipsy", 0)); put ("leap", value ("spaced", 0));
+    for (int s = 0; s < 8; ++s)
+    {
+        const String id = "mod" + String (s + 1); auto target = node (id + "Target"); const int t = target.isValid() ? roundToInt ((float) target["value"]) : -1; const float depth = value (id + "Depth", 0);
+        for (int k = 0; k < 2; ++k)
+        {
+            const int from = k ? graze::kSpaced : graze::kTipsy; const float moved = value (GrazeProcessor::cellId (s, from), 0) + (t == from ? depth : 0.0f);
+            if (std::abs (moved) > 0) put (GrazeProcessor::cellId (s, k ? graze::kLeap : graze::kSway), jlimit (-1.0f, 1.0f, moved));
+        }
+        if (t >= graze::kSway) target.setProperty ("value", t + 2, nullptr);   // RATE und DEPTH der Modulatoren sind zwei Plaetze weiter
     }
 }
 
@@ -456,6 +478,7 @@ void GrazeProcessor::setStateInformation (const void* data, int size)
     const bool old = (int) state.getProperty ("v", 1) < 2;
     if (old) upgrade (state);   // Projekt aus GRAZE 1.x
     else if ((int) state.getProperty ("v", 1) < 3) upgradeMods (state);
+    if ((int) state.getProperty ("v", 1) < 4) splitWalk (state);
     apvts.replaceState (state);
     const auto l = old ? String() : state["locks"].toString();
     for (int i = 0; i < graze::kLanes * 16; ++i) locks[(size_t) i] = (int8_t) (i < l.length() ? jlimit (0, 2, (int) (l[i] - '0')) : 0);

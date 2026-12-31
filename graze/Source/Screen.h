@@ -80,7 +80,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
                 const bool act = run && t == cur, in = t < n, rests = l == graze::kCrash && run && graze::crashRests (s, t, loop); const float al = (in ? 1.0f : 0.18f) * (live ? 1.0f : 0.3f), lit = act && live && ! rests ? ed.glow[l] : 0.0f;
                 auto tall = [&] (float v) { return (10.5f + v) * loud * grow[l]; }; g.setOpacity (1.0f);
                 auto stand = [&] (float v, float alpha) { if (lit > 0.03f) { g.beginTransparencyLayer (alpha); field::drum (g, l, x, y, tall (v), wave * (1 + 1.4f * lit), lit); g.endTransparencyLayer(); } else { g.setOpacity (alpha); shed.draw (g, graze::kGenres + l, x, y, tall (v), wave); } };
-                if (const auto m = moody && in ? graze::hitAt (s, playing, beat, l, round + t) : graze::Hit(); m.gone || m.echo)   // MOOD: verwelkt = vergessen, blass = Echo
+                if (const auto m = moody && in ? graze::hitAt (s, playing, beat, l, round + t) : graze::Hit(); m.gone || m.echo)   // GROOVE: verwelkt = vergessen, blass = Echo
                 {
                     if (m.echo) stand (m.velocity * 9.0f, 0.45f * al); else { const field::Pen p { g }; const Colour dry = Colour (0xff8c7b6a).withAlpha (0.65f * al); p.blade (x, y, 13, 0.95f, 2.2f, dry); p.blade (x, y, 9, -0.9f, 2, dry); }
                 }
@@ -132,7 +132,7 @@ struct GrazeEditor::Screen : Component, TooltipClient
         bakeSoil (s); g.setImageResamplingQuality (Graphics::highResamplingQuality); if (rings) g.beginTransparencyLayer (0.28f);
         g.setOpacity (1.0f); g.drawImage (soil, Rectangle<float> (0, 0, 512, (float) height)); if (! rings) { g.setColour (tone (s, ci, cj).brighter (0.18f)); g.fillPath (field::plot ((float) ci, (float) cj, 1, 1, 0.035f, 0.056f)); g.setColour (field::milk); g.strokePath (field::plot ((float) ci, (float) cj, 1, 1), PathStrokeType (1.6f, PathStrokeType::curved)); }
         if (live.drunk && ! rings) paintWalk (g, live, run);
-        const uint32 key = keyOf (s); const auto spot = at (cow); const float depth = jlimit (0.8f, 7.95f, cow.y * 8 + 0.4f); bool herd = ! cows; const int turns = cows ? 2 : 0; for (int k = 0; k < turns; ++k) strips[(nextStrip + k) % 8].key = 0; nextStrip = (nextStrip + turns) % 8;
+        const uint32 key = keyOf (s); const auto hop = leaping (cow, beat, now, run); const auto spot = at (hop); const float depth = jlimit (0.8f, 7.95f, hop.y * 8 + 0.4f); bool herd = ! cows; const int turns = cows ? 2 : 0; for (int k = 0; k < turns; ++k) strips[(nextStrip + k) % 8].key = 0; nextStrip = (nextStrip + turns) % 8;
         for (int j = 0; j < 8; ++j)
         {
             const int skip = j == cj && ! rings ? ci : -1; if (! strips[j].image.isValid() || strips[j].skip != skip || strips[j].key != key) { bakeStrip (s, j, skip, now); strips[j].key = key; }
@@ -169,12 +169,18 @@ struct GrazeEditor::Screen : Component, TooltipClient
     }
 
     // Laeuft, wenn sie sich bewegt, sonst steht sie und kaut. Bei jeder Kick geht das Maul auf
+    // LEAP: im hohen Bogen auf das ferne Feld und zurueck
+    graze::Pos leaping (graze::Pos cow, graze::Pos beat, uint32 now, bool run)
+    {
+        const bool away = run && proc.away.load(); const float dt = leapAt == 0 ? 0.0f : jlimit (0.0f, 0.1f, (float) (now - leapAt) / 1000.0f); leapAt = now; if (away) far = beat;
+        leapt = jlimit (0.0f, 1.0f, leapt + (away ? 1.0f : -1.0f) * dt / 0.14f); const float e = leapt * leapt * (3 - 2 * leapt); return { cow.x + (far.x - cow.x) * e, cow.y + (far.y - cow.y) * e };
+    }
     void paintCow (Graphics& g, const graze::Settings& s, Point<float> spot, float depth, uint32 now, bool run)
     {
         auto& w = walker; const float dt = w.last == 0 ? 0.0f : jlimit (0.0f, 0.1f, (float) (now - w.last) / 1000.0f); w.last = now; if (w.x < 0) { w.x = spot.x; w.y = spot.y; }
         const float dx = spot.x - w.x, dy = spot.y - w.y, speed = dt > 0 ? std::sqrt (dx * dx + dy * dy) / dt : 0.0f; w.x = spot.x; w.y = spot.y; const bool moving = speed > 1.5f;
         w.walk += ((moving ? jlimit (0.4f, 1.0f, speed / 40.0f) : 0.0f) - w.walk) * jmin (1.0f, dt / 0.15f); if (std::abs (dx) > 0.12f) w.face = dx > 0 ? 1.0f : -1.0f; w.step += dt * jlimit (4.0f, 14.0f, 4 + speed * 0.12f) * (moving ? 1.0f : 0.0f);
-        const float wobble = jmax (s.tipsy, s.drunk ? s.roam : 0.0f), lean = run ? std::sin (clock * 2.3f) * 0.16f * wobble : 0.0f; field::CowState o; o.time = clock; o.step = w.step; o.walk = w.walk; o.stoned = s.stoned; o.sing = run ? jmin (1.0f, ed.glow[0]) : 0.0f; o.flip = w.face < 0;
+        spot.y -= 46 * std::sin (leapt * MathConstants<float>::pi); const float wobble = jmax (s.tipsy, s.drunk ? jmax (s.roam, s.sway) : 0.0f), lean = run ? std::sin (clock * 2.3f) * 0.16f * wobble : 0.0f; field::CowState o; o.time = clock; o.step = w.step; o.walk = w.walk; o.stoned = s.stoned; o.sing = run ? jmin (1.0f, ed.glow[0]) : 0.0f; o.flip = w.face < 0;
         { Graphics::ScopedSaveState save (g); g.addTransform (AffineTransform::rotation (lean, spot.x, spot.y)); field::cow (g, spot.x, spot.y, 0.54f * field::near (depth), o); }
         if (s.spaced > 0.03f) for (int k = 0; k < 6; ++k)   // Sterne kreisen um sie
         {
@@ -341,5 +347,5 @@ struct GrazeEditor::Screen : Component, TooltipClient
 
     GrazeEditor& ed; GrazeProcessor& proc; graze::Pad playing; std::array<graze::Pad, 64> pads; field::Shed shed; Image soil; Strip strips[8]; int nextStrip = 0; float clock = 0; int baked[4] = { -1, -1, -1, -1 }; std::vector<Component*> faders;
     struct { float x = -1, y = 0, face = 1, walk = 0, step = 0; uint32 last = 0; } walker;   // Kuh im Display
-    uint32 eaten[8][8] {}; uint32 msgUntil = 0; String msgA, msgB; int bank = 1, menu = -1; bool browser = false, draggingCow = false, dragMidi = false, shifting = false, hoverName = false; int hoverLane = -1, pressLane = -1, pressStep = 0, shiftStart = 0;
+    graze::Pos far; float leapt = 0; uint32 leapAt = 0; uint32 eaten[8][8] {}; uint32 msgUntil = 0; String msgA, msgB; int bank = 1, menu = -1; bool browser = false, draggingCow = false, dragMidi = false, shifting = false, hoverName = false; int hoverLane = -1, pressLane = -1, pressStep = 0, shiftStart = 0;
 };

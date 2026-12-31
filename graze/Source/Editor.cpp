@@ -8,14 +8,14 @@ namespace
 {
 constexpr int W = 1120, H = 890;
 struct KnobSpec { const char* label; float x, y, r; };
-const KnobSpec specs[19] = { { "KICK", 150, 573, 27 }, { "SNARE", 230, 573, 27 }, { "LO TOM", 332, 573, 27 }, { "MID TOM", 412, 573, 27 }, { "HI TOM", 492, 573, 27 }, { "RIM", 594, 573, 27 }, { "CLAP", 674, 573, 27 }, { "CL HAT", 776, 573, 27 }, { "OP HAT", 856, 573, 27 }, { "CRASH", 958, 573, 27 }, { "RIDE", 1038, 573, 27 },
-                             { "SWING", 64, 735, 25 }, { "STEPS", 130, 735, 25 }, { "RANGE", 366, 735, 27 }, { "SPEED", 432, 735, 27 }, { "LOOP", 498, 735, 27 },
-                             { "DRUNK", 596, 735, 33 }, { "STONED", 688, 735, 33 }, { "SPACED OUT", 780, 735, 33 } };
-constexpr int kSwing = 11, kSteps = 12, kLoop = 15, kKnobs = 19;   // Reihenfolge wie knobIds, danach kommen dort die elf LEVEL
+const KnobSpec specs[21] = { { "KICK", 150, 573, 27 }, { "SNARE", 230, 573, 27 }, { "LO TOM", 332, 573, 27 }, { "MID TOM", 412, 573, 27 }, { "HI TOM", 492, 573, 27 }, { "RIM", 594, 573, 27 }, { "CLAP", 674, 573, 27 }, { "CL HAT", 776, 573, 27 }, { "OP HAT", 856, 573, 27 }, { "CRASH", 958, 573, 27 }, { "RIDE", 1038, 573, 27 },
+                             { "SWING", 62, 735, 25 }, { "STEPS", 122, 735, 25 }, { "RANGE", 346, 735, 25 }, { "SPEED", 405, 735, 25 }, { "LOOP", 464, 735, 25 }, { "SWAY", 533, 735, 25 }, { "LEAP", 592, 735, 25 },
+                             { "DRUNK", 680, 735, 29 }, { "STONED", 758, 735, 29 }, { "SPACED OUT", 836, 735, 29 } };
+constexpr int kSwing = 11, kSteps = 12, kLoop = 15, kKnobs = 21;   // Reihenfolge wie knobIds, danach kommen dort die elf LEVEL
 // Ziel in MILK-SHAKE, das zu diesem Regler gehoert. -1 = keins (LOOP ist eine Auswahl)
 int targetOf (int knob)
 {
-    static constexpr int mid[] = { graze::kSwing, graze::kStepsMod, graze::kRangeMod, graze::kSpeedMod, -1, graze::kTipsy, graze::kStoned, graze::kSpaced };
+    static constexpr int mid[] = { graze::kSwing, graze::kStepsMod, graze::kRangeMod, graze::kSpeedMod, -1, graze::kSway, graze::kLeap, graze::kTipsy, graze::kStoned, graze::kSpaced };
     return knob < graze::kLanes ? knob : mid[knob - graze::kLanes];
 }
 const int sizes[] = { 50, 60, 70, 80, 90, 100, 115, 130, 150 };
@@ -82,9 +82,11 @@ String knobTip (int i)
         case 13: return "How far the cow walks, inside the dashed circle. Only works with WANDER on.";
         case 14: return "How fast the cow walks and the beat changes. Only works with WANDER on.";
         case 15: return "Her walk repeats after 1 to 16 bars. Far left it never repeats. Only works with WANDER on.";
-        case 16: return "The beat staggers: hits come early or late, and some stumble twice. 0 is sober.";
-        case 17: return "The beat drags and forgets hits, others in every round. The first kick always stays. 0 is off.";
-        case 18: return "Quiet echoes fall into the gaps, and now and then the beat jumps to a far field. 0 is off.";
+        case 16: return "How wobbly the cow walks. Straight on, or zigzag across the fields. Only works with WANDER on.";
+        case 17: return "Now and then the cow leaps to a far field for one beat, then back. Works without WANDER too. 0 is off.";
+        case 18: return "How drunk the beat is played: hits come early or late, and some stumble twice. The pattern stays. 0 is sober.";
+        case 19: return "The beat drags and forgets hits, others in every round. The first kick always stays. 0 is off.";
+        case 20: return "Quiet echoes fall into the gaps. 0 is off.";
         default: return {};
     }
 }
@@ -208,12 +210,12 @@ struct GrazeEditor::Device : Component
         for (int l = 0; l < graze::kLanes; ++l) { auto* f = faders.add (new Fader (e, l)); addAndMakeVisible (f); screen.faders.push_back (f); f->setBounds (40 + 612, 122 + roundToInt (Screen::baseY (l)) - 13, 44, 18); }
         auto& p = e.proc;
         auto toggle = [&p, this] (const char* id, const char* name) { return [&p, this, id, name] { const bool on = p.apvts.getRawParameterValue (id)->load() > 0.5f; p.setParam (id, on ? 0.0f : 1.0f); if (String (id) != "on") p.dirty = true; screen.message (name, on ? "OFF" : "ON"); }; };
-        add ({ 262, 701, 68, 68 }, "Wander", "Lets the cow walk by herself, so the beat keeps changing.", toggle ("drunk", "WANDER"));
-        add ({ 160, 688, 72, 88 }, "Euclid", "Down: every sound spreads its hits evenly over the bar. Up: patterns from the fields.", [this, &p] { screen.menu = -1; const bool on = p.currentSettings().euclid; p.setParam ("euclid", on ? 0.0f : 1.0f); p.dirty = true; screen.message ("EUCLID", on ? "OFF" : "ON"); });
+        add ({ 240, 701, 68, 68 }, "Wander", "Lets the cow walk by herself, so the beat keeps changing.", toggle ("drunk", "WANDER"));
+        add ({ 148, 688, 72, 88 }, "Euclid", "Down: every sound spreads its hits evenly over the bar. Up: patterns from the fields.", [this, &p] { screen.menu = -1; const bool on = p.currentSettings().euclid; p.setParam ("euclid", on ? 0.0f : 1.0f); p.dirty = true; screen.message ("EUCLID", on ? "OFF" : "ON"); });
         for (int i = 0; i < graze::kLanes; ++i) add ({ (int) specs[i].x - 13, 517, 26, 26 }, String (graze::kLaneNames[i]) + " on/off", "Click: " + String (graze::kLaneNames[i]) + " on or off. The light flashes with every hit.", [this, i] { screen.toggleLane (i); });
-        add ({ 867, 704, 62, 62 }, "Random", "Rolls new genres, a new field and new knob settings. Levels stay.", [this, &p] { p.randomise(); rnd = 6; screen.openBrowser (false); screen.menu = -1; screen.repaint(); });
-        add ({ 971, 706, 58, 58 }, "Fill", "Hold it: many more hits for as long as you press.", [&p] { p.setParam ("fill", 1); }, [&p] { p.setParam ("fill", 0); });
-        add ({ 1033, 706, 58, 58 }, "On", "Off stops all drums and all MIDI notes.", toggle ("on", "GRAZE"));
+        add ({ 903, 704, 62, 62 }, "Random", "Rolls new genres, a new field and new knob settings. Levels stay.", [this, &p] { p.randomise(); rnd = 6; screen.openBrowser (false); screen.menu = -1; screen.repaint(); });
+        add ({ 973, 706, 58, 58 }, "Fill", "Hold it: many more hits for as long as you press.", [&p] { p.setParam ("fill", 1); }, [&p] { p.setParam ("fill", 0); });
+        add ({ 1031, 706, 58, 58 }, "On", "Off stops all drums and all MIDI notes.", toggle ("on", "GRAZE"));
         add ({ 30, 843, 60, 34 }, "90 %", "Back to normal size.", [this] { ed.proc.sizePercent = 90; ed.applySize(); screen.message ("SIZE", "90%"); });
         add ({ 92, 843, 32, 34 }, "Smaller", "Smaller window.", [this] { ed.stepSize (-1); }); add ({ 124, 843, 32, 34 }, "Bigger", "Bigger window.", [this] { ed.stepSize (1); });
         add ({ 850, 26, 230, 66 }, "COPYCOW", {}, {}); badge = presses.getLast();
@@ -252,18 +254,18 @@ struct GrazeEditor::Device : Component
         if (logo) logo->drawWithin (g, { 878, 36, 174, 46 }, RectanglePlacement::centred, 1.0f);
         auto on = [this] (const char* id) { return ed.proc.apvts.getRawParameterValue (id)->load() > 0.5f; };
         // Hebel vor der Schrift zeichnen, sonst verdeckt er sie
-        if (on ("euclid")) light (g, { 160, 688, 72, 88 }, 1, false, 0);
-        for (int i = 0; i < kKnobs; ++i) { const auto& k = specs[i]; handText (g, k.label, i == 13 ? 367.0f : k.x, i < graze::kLanes ? 621.0f : 786.0f, i < graze::kLanes ? 18.0f : 19.0f, 1, ink, 0.5f); }
-        handText (g, "EUCLID", 196, 786, 19, 1, ink, 0.5f); handText (g, "WANDER", 290, 786, 19, 1, ink, 0.5f); handText (g, "RANDOM", 898, 786, 19, 1, ink, 0.5f); handText (g, "FILL", 1000, 786, 19, 1, ink, 0.5f); handText (g, "ON", 1062, 786, 19, 1, ink, 0.5f);
+        if (on ("euclid")) light (g, { 148, 688, 72, 88 }, 1, false, 0);
+        for (int i = 0; i < kKnobs; ++i) { const auto& k = specs[i]; handText (g, k.label, k.x + (i == kKnobs - 1 ? 2.0f : i == kKnobs - 2 ? -3.0f : 0.0f), i < graze::kLanes ? 621.0f : 786.0f, i < graze::kLanes ? 18.0f : i >= kKnobs - 3 ? 16.5f : 18.0f, 1, ink, 0.5f); }
+        handText (g, "EUCLID", 184, 786, 18, 1, ink, 0.5f); handText (g, "WANDER", 274, 786, 18, 1, ink, 0.5f); handText (g, "RANDOM", 934, 786, 18, 1, ink, 0.5f); handText (g, "FILL", 1002, 786, 18, 1, ink, 0.5f); handText (g, "ON", 1060, 786, 18, 1, ink, 0.5f);
         handText (g, "HITS", 58, 573, 18, 0, ink, 0.5f);
-        tag (g, "DRUMS", 34, 515); tag (g, "BEAT", 34, 659); tag (g, "COW WALK", 262, 659); tag (g, "MOOD", 558, 659); tag (g, "LUCK", 854, 659); tag (g, "PLAY", 970, 659);
+        tag (g, "DRUMS", 34, 515); tag (g, "BEAT", 34, 659); tag (g, "COW WALK", 244, 659); tag (g, "GROOVE", 650, 659); tag (g, "PLAY", 906, 659);
         handText (g, "SIZE", 88, 860, 22, 2, black, 0.5f); handText (g, "LOOKS", 543, 860, 22, 2, black, 0.5f); handText (g, "MOD", 1028, 860, 22, 2, black, 0.5f);
         {   // Hebel liegt quer: links zu, rechts auf, wie die Schublade. Beide Bilder im Uhrzeigersinn gedreht, damit das Licht von oben bleibt
             const auto& i = ed.proc.modOpen ? leverUp : leverDown; const float k = 56.0f / (float) i.getWidth(); g.setOpacity (1.0f); g.drawImageTransformed (i, AffineTransform::translation (-0.5f * (float) i.getWidth(), -0.5f * (float) i.getHeight()).scaled (k).rotated (MathConstants<float>::halfPi).translated (1060, 860));
         }
 
-        light (g, { 870, 707, 56, 56 }, rnd > 0 ? 1.0f : 0.0f, true, 9); light (g, { 975, 710, 50, 50 }, on ("fill") ? 1.0f : 0.0f, true, 9); light (g, { 1037, 710, 50, 50 }, on ("on") ? 1.0f : 0.0f, true, 9);
-        if (on ("drunk")) light (g, { 266, 705, 60, 60 }, ed.pulse, true, 16);   // WANDER pulsiert, solange die Kuh laeuft
+        light (g, { 906, 707, 56, 56 }, rnd > 0 ? 1.0f : 0.0f, true, 9); light (g, { 977, 710, 50, 50 }, on ("fill") ? 1.0f : 0.0f, true, 9); light (g, { 1035, 710, 50, 50 }, on ("on") ? 1.0f : 0.0f, true, 9);
+        if (on ("drunk")) light (g, { 244, 705, 60, 60 }, ed.pulse, true, 16);   // WANDER pulsiert, solange die Kuh laeuft
         const auto now = ed.proc.currentSettings();
         for (int l = 0; l < graze::kLanes; ++l) if (now.lane[l]) light (g, { specs[l].x - 9, 521, 18, 18 }, 0.3f + 0.7f * ed.glow[l], true, 9);   // an = glimmt, Schlag = hell
     }
@@ -281,7 +283,7 @@ struct GrazeEditor::MapLayer : Component
     Path zone (int t) const
     {
         Path p; for (int k = 0; k < kKnobs; ++k) if (targetOf (k) == t) { const auto& s = specs[k]; const float r = s.r + 3; p.addEllipse (s.x - r, s.y - r, 2 * r, 2 * r); return p; }
-        if (t >= graze::kLevels && t < graze::kOwnTargets) p.addRoundedRectangle (ed.device->faders[t - graze::kLevels]->getBounds().toFloat().reduced (0, 0.5f), 5);
+        if (t >= graze::kLevels && t < graze::kSway) p.addRoundedRectangle (ed.device->faders[t - graze::kLevels]->getBounds().toFloat().reduced (0, 0.5f), 5);
         else if (t == graze::kCowX || t == graze::kCowY) { const auto a = field::at (0, t == graze::kCowY ? 0.1f : 4.1f), b = field::at (8, t == graze::kCowY ? 0.1f : 4.1f), c = field::at (8, t == graze::kCowY ? 3.9f : 7.9f), d = field::at (0, t == graze::kCowY ? 3.9f : 7.9f); p.addQuadrilateral (a.x + 40, a.y + 122, b.x + 40, b.y + 122, c.x + 40, c.y + 122, d.x + 40, d.y + 122); }
         return p;
     }
@@ -289,11 +291,11 @@ struct GrazeEditor::MapLayer : Component
     void paint (Graphics& g) override
     {
         if (ed.mapping < 0) return; const auto m = ed.proc.modSettings(); const auto& slot = m.slot[ed.mapping];
-        Path shade; shade.setUsingNonZeroWinding (false); shade.addRectangle (0, 0, W, H); for (int t = 0; t < graze::kLevels; ++t) if (t != graze::kCowX && t != graze::kCowY) shade.addPath (zone (t)); shade.addRectangle (40, 122, Screen::width, Screen::height);
+        Path shade; shade.setUsingNonZeroWinding (false); shade.addRectangle (0, 0, W, H); for (int t = 0; t < graze::kOwnTargets; ++t) if ((t < graze::kLevels || t >= graze::kSway) && t != graze::kCowX && t != graze::kCowY) shade.addPath (zone (t)); shade.addRectangle (40, 122, Screen::width, Screen::height);
         g.setColour (Colours::black.withAlpha (0.5f)); g.fillPath (shade);
         for (int t = 0; t < graze::kOwnTargets; ++t)   // weiss: bewegt er schon. Tuerkis und duenner: koennte er
         {
-            const auto p = zone (t); if (p.isEmpty()) continue; const bool mine = std::abs (milkshake::amount (slot, t)) > 0.004f, small = t >= graze::kLevels; const Colour c = mine ? Colours::white : Colour (0xff2df5d0); const float k = small ? 0.5f : 1.0f;
+            const auto p = zone (t); if (p.isEmpty()) continue; const bool mine = std::abs (milkshake::amount (slot, t)) > 0.004f, small = t >= graze::kLevels && t < graze::kSway; const Colour c = mine ? Colours::white : Colour (0xff2df5d0); const float k = small ? 0.5f : 1.0f;
             if (mine || t == over) { g.setColour (c.withAlpha (mine ? 0.3f : 0.2f)); g.fillPath (p); } g.setColour (c.withAlpha (mine ? 0.5f : 0.2f)); g.strokePath (p, PathStrokeType ((mine ? 11.0f : 6.0f) * k)); g.setColour (c.withAlpha (mine || t == over ? 1.0f : 0.75f)); g.strokePath (p, PathStrokeType ((mine ? 4.5f : t == over ? 4.0f : 2.0f) * k));
             if (t == graze::kCowX || t == graze::kCowY) { const auto b = p.getBounds(); g.setColour (dark.withAlpha (0.85f)); g.fillRoundedRectangle (b.getCentreX() - 38, b.getCentreY() - 13, 76.0f, 25.0f, 4); text (g, graze::kTargetNames[t], b.getCentreX(), b.getCentreY() + 6, c, 22, 1); }
         }
@@ -400,7 +402,7 @@ void GrazeEditor::timerCallback()
     }
     {
         const bool walking = proc.apvts.getRawParameterValue ("drunk")->load() > 0.5f, moving = walking && proc.playing.load();
-        const float p = moving ? 0.8f + 0.2f * std::sin ((float) Time::getMillisecondCounter() / 160.0f) : 0.85f; if (walking && std::abs (p - pulse) > 0.01f) { pulse = p; device->repaint (241, 680, 110, 110); }
+        const float p = moving ? 0.8f + 0.2f * std::sin ((float) Time::getMillisecondCounter() / 160.0f) : 0.85f; if (walking && std::abs (p - pulse) > 0.01f) { pulse = p; device->repaint (219, 680, 110, 110); }
     }
     auto bit = [this] (const char* id) { return proc.apvts.getRawParameterValue (id)->load() > 0.5f ? 1 : 0; };
     if (device->rnd > 0) --device->rnd;

@@ -20,7 +20,8 @@ inline int wrap (int64_t v, int n) { return (int) (((v % n) + n) % n); }
 struct Settings
 {
     float density[kLanes] {}, chaos = 0, swing = 0, roam = 0, human = 0, range = 0.4f, speed = 0.6f;   // chaos, roam, human: nur noch fuer Projekte bis 2.3
-    float tipsy = 0, stoned = 0, spaced = 0;   // MOOD: die Regler DRUNK, STONED, SPACED OUT
+    float tipsy = 0, stoned = 0, spaced = 0;   // GROOVE: die Regler DRUNK, STONED, SPACED OUT. Nur wie gespielt wird
+    float sway = 0, leap = 0;               // COW WALK: wie sehr sie torkelt, wie oft sie auf ein fernes Feld springt
     int loop = 0, steps = 16;
     int corner[4] = { 0, 7, 1, 6 };     // Genre oben links, oben rechts, unten links, unten rechts
     float x = 0, y = 1;                 // Ausgangspunkt der Kuh
@@ -88,7 +89,7 @@ struct Pad
 inline double limit (int row, double density) { return 8.6 - row / 7.0 * 4.2 - (density - 0.5) * 11.0; }   // je tiefer die Kuh steht, desto mehr waechst
 
 //==============================================================================
-// WANDER: RANGE = wie weit, SPEED = wie schnell, DRUNK und SPACED OUT siehe MOOD, LOOP = nach so vielen Takten wieder zu Hause
+// WANDER: RANGE = wie weit, SPEED = wie schnell, SWAY = wie torkelig, LOOP = nach so vielen Takten wieder zu Hause
 constexpr int kLoopBars[6] = { 0, 1, 2, 4, 8, 16 };
 inline double wanderRate (const Settings& s) { return 0.02 * std::pow (40.0, (double) s.speed); }   // Phase je Viertel
 
@@ -102,7 +103,7 @@ inline double loopPpq (const Settings& s, double ppq)
 inline Pos cowAt (const Settings& s, double phase)
 {
     if (! s.drunk) return { s.x, s.y };
-    const double r = s.range * 0.6, wobble = 0.9 * std::max (s.roam, s.tipsy);
+    const double r = s.range * 0.6, wobble = 0.9 * std::max (s.roam, s.sway);
     // startet immer genau am Ausgangspunkt
     const double fx = std::sin (phase * 0.7) + 0.4 * std::sin (phase * 1.7) + wobble * (0.6 * std::sin (phase * 5.3) + 0.4 * std::sin (phase * 11.9));
     const double fy = std::sin (phase * 0.9) + 0.4 * std::sin (phase * 1.3) + wobble * (0.6 * std::sin (phase * 4.7) + 0.4 * std::sin (phase * 13.1));
@@ -190,12 +191,12 @@ inline double offGrid (const Hit& h, double bpm) { return std::max (-0.24, h.del
 // Die Kuh laeuft fliessend, der Beat wechselt erst auf dem naechsten Schlag
 struct Stepper
 {
-    Pos held; Pad pad; bool fresh = true;
+    Pos held; Pad pad; bool fresh = true, away = false;   // away: gerade auf ein fernes Feld gesprungen
     void restart() { fresh = true; }
-    // SPACED OUT: ab und zu fuer einen Schlag auf ein weit entferntes Feld, nie auf der Eins
+    // LEAP: ab und zu fuer einen Schlag auf ein weit entferntes Feld, nie auf der Eins
     void jump (const Settings& s, int64_t g)
     {
-        const auto q = (int64_t) std::floor ((double) g / 4.0); if (s.spaced <= 0 || s.euclid || wrap (q, 4) == 0 || rnd (q, 5, 77) >= s.spaced * 0.28f) return;
+        const auto q = (int64_t) std::floor ((double) g / 4.0); away = false; if (s.leap <= 0 || s.euclid || wrap (q, 4) == 0 || rnd (q, 5, 77) >= s.leap * 0.28f) return; away = true;
         held = { ((float) ((Pad::padIndex (held.x) + 3 + (int) (rnd (q, 6, 78) * 3)) % kPads) + 0.5f) / kPads, ((float) ((Pad::padIndex (held.y) + 2 + (int) (rnd (q, 7, 79) * 4)) % kPads) + 0.5f) / kPads };
     }
     void step (const Settings& s, Pos now, int64_t g) { if (fresh || wrap (stepOf (s, g, s.steps), 4) == 0) { held = now; jump (s, g); } fresh = false; pad.make (s, held); }

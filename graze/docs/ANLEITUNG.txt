@@ -1,4 +1,4 @@
-COPYCOW GRAZE 3.0.0
+COPYCOW GRAZE 3.1.0
 Let the beat wander
 
 GRAZE erfindet Drum-Patterns. Eine Kuh laeuft ueber ein Land mit 64 bepflanzten Feldern, und
@@ -7,7 +7,7 @@ Der Beat kommt als MIDI heraus und auf Wunsch auch ueber eingebaute 808- und 909
 
 
 INSTALLIEREN
-"CC GRAZE 3.0.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
+"CC GRAZE 3.1.0 Installer.pkg" oeffnen, danach in Ableton unter Einstellungen,
 Plug-Ins neu scannen lassen. Blockiert macOS den Installer: Systemeinstellungen,
 Datenschutz & Sicherheit, ganz unten "Trotzdem oeffnen".
 Fuer Logic Pro und GarageBand ist die Audio Unit dabei: Software-Instrument-Spur anlegen,
@@ -79,23 +79,28 @@ SPEED
 LOOP
   OFF, 1, 2, 4, 8 oder 16 Takte. Nach dieser Zeit ist sie wieder zu Hause, und die
   Wanderung beginnt von vorn.
+SWAY
+  Wie sehr sie torkelt: geradeaus oder im Zickzack ueber die Felder. Braucht WANDER.
+LEAP
+  Ab und zu springt sie fuer einen Schlag auf ein weit entferntes Feld und wieder zurueck.
+  Geht auch ohne WANDER, aber nicht mit EUCLID.
+COW WALK bestimmt, welche Felder dran sind. Wie sie gespielt werden, macht GROOVE.
 
 
-PLATTE MOOD: DIE LAUNE
-Drei Regler, auf 0 aus, frei mischbar. Oben im Display steht, was gerade an ist.
+PLATTE GROOVE: WIE ES GESPIELT WIRD
+Drei Regler, auf 0 aus, frei mischbar. Der Weg der Kuh bleibt davon unberuehrt. Oben im Display steht, was gerade an ist.
 DRUNK
   Der Beat torkelt: Schlaege kommen bis zu 45 Millisekunden zu frueh oder zu spaet, manche
-  stolpern doppelt. Die Kuh schwankt, mit WANDER auch ihr Weg.
+  stolpern doppelt.
 STONED
   Der Beat schleppt und vergisst Schlaege, in jeder Runde andere. Die Kick auf der Eins und
   feste Schritte bleiben immer. Vergessene Schlaege sind im Pattern welk.
 SPACED OUT
   Leise Echos fallen drei und sechs Schritte spaeter in die Luecken, im Pattern blasse Pflanzen.
-  Ab und zu springt der Beat fuer einen Schlag auf ein weit entferntes Feld.
 Dieselbe Stelle im Song klingt trotz allem immer gleich.
 
 
-PLATTE LUCK
+PLATTE PLAY: RANDOM
 RANDOM
   Wuerfelt die vier Genres, den Ort der Kuh und die Regler neu und vergibt einen Namen.
   STEPS, EUCLID, WANDER und LEVEL bleiben, wie sie sind.
@@ -152,7 +157,7 @@ Rechtsklick auf eine Spur
 SOUND / MIDI / TR-8S
   SOUND: eingebaute Klaenge und MIDI. MIDI: nur MIDI. TR-8S: nur MIDI, siehe oben.
 DRAG MIDI
-  In einen Clip-Slot ziehen: 4 Takte als MIDI-Clip, mit Wanderung und MOOD.
+  In einen Clip-Slot ziehen: 4 Takte als MIDI-Clip, mit Wanderung und GROOVE.
 
 
 KLEINES DISPLAY RECHTS: DER PEGEL
@@ -174,7 +179,7 @@ Das erste Wort sagt, wie es klingt:
   Ride, WOODEN Toms und Rim, LAZY viel Swing, LIMPING krumme Takte, TIPSY Kuh laeuft
   betrunken, STUFFED randvoll.
 Das zweite Wort ist das Land mit ihren vier Genres.
-Ein Preset setzt Genres, 808/909, SHIFT, feste Schritte und MOOD. Spuren an/aus,
+Ein Preset setzt Genres, 808/909, SHIFT, feste Schritte, SWAY, LEAP und GROOVE. Spuren an/aus,
 LEVEL, Noten und SOUND bleiben.
 
 
@@ -233,6 +238,12 @@ DIE UPDATE-LAMPE
   Die Lampe daneben ist dunkel, solange alles aktuell ist, und leuchtet rot, wenn es eine
   neuere Version gibt. Klick darauf zeigt im Display, was neu ist. GRAZE schaut hoechstens einmal am Tag nach und laedt
   nichts selbst. Rechtsklick auf die Plakette schaltet das ab.
+
+
+PROJEKTE BIS 3.0
+Klingen und spielen genau wie vorher. DRUNK und SPACED OUT haben dort auch den Weg der Kuh
+bewegt, das steht jetzt von selbst auf SWAY und LEAP, auch in MILK-SHAKE. Nur eine
+Automation von DRUNK oder SPACED OUT in der DAW bewegt jetzt nur noch den Groove.
 
 
 PROJEKTE BIS 2.4

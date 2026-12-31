@@ -38,6 +38,20 @@ static std::vector<Note> run (GrazeProcessor& p, Host& h, double sr, int block, 
 
 int main (int argc, char** argv)
 {
+    if (argc > 2 && String (argv[1]) == "--gold")   // Vergleich fuer die naechste Version: Projekte und ihre Noten
+    {
+        ScopedJuceInitialiser_GUI gui; String text; struct Fall { const char* preset; float tipsy, stoned, spaced; bool wander, euclid; int loop, mod; };
+        const Fall f[] = { { "STEADY BARN", 0.6f, 0, 0, true, false, 0, 0 }, { "STEADY GALLOP", 0, 0, 0.8f, true, false, 0, 0 }, { "STEADY SILO", 0.4f, 0.3f, 0.5f, false, false, 0, 0 }, { "STEADY BARN", 0.2f, 0, 0.2f, true, false, 3, 1 }, { "STEADY GALLOP", 0, 0, 0, true, false, 0, 2 }, { "STEADY SILO", 0.5f, 0, 0.6f, true, true, 0, 3 }, { "STEADY BARN", 0, 0, 0, true, false, 0, 4 } };
+        for (auto& q : f)
+        {
+            GrazeProcessor p; int index = 0; for (int i = 0; i < graze::kNumPresets; ++i) if (String (graze::kPresets[i].name) == q.preset) index = i; p.loadPreset (index); auto P = [&] (const char* id, float v) { p.setParam (id, v); }; P ("tipsy", q.tipsy); P ("stoned", q.stoned); P ("spaced", q.spaced); P ("drunk", q.wander); P ("euclid", q.euclid); P ("loop", (float) q.loop); P ("range", 0.6f);
+            if (q.mod & 1) { P ("mod1Shape", 0); P ("mod1Target", graze::kTipsy); P ("mod1Depth", 0.7f); P ("mod1Range", 1); P ("mod2Shape", 6); P ("mod2Target", graze::kSpaced); P ("mod2Depth", 0.5f); }
+            if (q.mod & 2) { P ("mod3Shape", 2); P ("mod3Target", 7); P ("mod3Depth", 0.4f); p.setParam (GrazeProcessor::cellId (2, graze::kTipsy), 0.6f); p.setParam (GrazeProcessor::cellId (2, graze::kSpaced), -0.5f); P ("mod4Shape", 1); P ("mod4Target", graze::kOwnTargets + 2); P ("mod4Depth", 0.5f); P ("mod5Shape", 3); P ("mod5Target", graze::kOwnTargets + 8 + 2); P ("mod5Depth", 0.4f); }
+            if (q.mod & 4) { P ("roam", 0.7f); P ("chaos", 0.3f); P ("mod6Shape", 0); P ("mod6Target", graze::kLevels + 2); P ("mod6Depth", 0.8f); }
+            MemoryBlock b; p.getStateInformation (b); Host c; int o = 0; text << b.toBase64Encoding() << "\n"; for (auto& n : run (p, c, 44100, 512, 0, 32, o)) text << n.at << "," << n.note << "," << n.vel << ";"; text << "\n";
+        }
+        File::getCurrentWorkingDirectory().getChildFile (String (argv[2])).replaceWithText (text); return 0;
+    }
     std::cout << std::unitbuf; ScopedJuceInitialiser_GUI gui; GrazeProcessor p; Host h; int open = 0;
 
     // Bilder fuer docs/screenshots: GrazeTests --bilder <Ordner>
@@ -127,7 +141,7 @@ int main (int argc, char** argv)
         CHECK (near (still, off), "RANGE 0 klingt wie WANDER aus");
         for (int l : { 1, 3, 5 }) { p.setParam ("loop", (float) l); const double beats = graze::kLoopBars[l] * 4.0; auto two = run (p, h, 48000, 480, 0, beats * 2, open); const auto half = (int64) std::llround (beats * 60 / h.bpm * 48000); std::vector<Note> a1, a2; for (auto n : two) { if (n.at < half) a1.push_back (n); else { n.at -= half; a2.push_back (n); } }
           CHECK (near (a1, a2) && ! a1.empty(), "LOOP " << graze::kLoopBars[l] << ": Beat wiederholt sich genau"); }
-        p.setParam ("loop", 0); int differ = 0; const auto base = run (p, h, 44100, 512, 0, 64, open); for (auto* k : { "range", "speed", "tipsy" }) { const float old = p.apvts.getRawParameterValue (k)->load(); p.setParam (k, 0.4f); differ += ! near (base, run (p, h, 44100, 512, 0, 64, open)); p.setParam (k, old); } CHECK (differ == 3, "RANGE, SPEED und DRUNK wirken alle");
+        p.setParam ("loop", 0); int differ = 0; const auto base = run (p, h, 44100, 512, 0, 64, open); for (auto* k : { "range", "speed", "sway" }) { const float old = p.apvts.getRawParameterValue (k)->load(); p.setParam (k, 0.4f); differ += ! near (base, run (p, h, 44100, 512, 0, 64, open)); p.setParam (k, old); } CHECK (differ == 3, "RANGE, SPEED und DRUNK wirken alle");
     }
     // SHIFT
     {
@@ -157,13 +171,13 @@ int main (int argc, char** argv)
             for (size_t i = 0; i < x.size(); ++i) if (x[i].note != y[i].note || std::llabs (x[i].at - y[i].at) > 1 || std::abs (x[i].vel - y[i].vel) > 1) { if (off++ < 3) std::cout << "  Note " << x[i].note << " bei " << (double) x[i].at / 44100 * 2 << " / " << (double) y[i].at / 44100 * 2 << " Staerke " << x[i].vel << " / " << y[i].vel << "\n"; } return off == 0;
         };
         {   // jedes Ziel wirkt, keine Form laesst etwas haengen
-            for (int l = 0; l < graze::kLanes; ++l) { p.setParam ("lane" + String (l + 1), 1); p.setParam (GrazeProcessor::knobIds[l], l > 1 && l < 6 ? 0.85f : 0.6f); } p.setParam ("crash", 0.9f); P ("drunk", 1); P ("range", 0.6f); P ("tipsy", 0.4f); P ("stoned", 0.4f); P ("spaced", 0.4f); const auto base = run (p, h, 44100, 512, 0, 64, open); int bad = 0; String idle;
+            for (int l = 0; l < graze::kLanes; ++l) { p.setParam ("lane" + String (l + 1), 1); p.setParam (GrazeProcessor::knobIds[l], l > 1 && l < 6 ? 0.85f : 0.6f); } p.setParam ("crash", 0.9f); P ("drunk", 1); P ("range", 0.6f); P ("tipsy", 0.4f); P ("stoned", 0.4f); P ("spaced", 0.4f); P ("sway", 0.4f); P ("leap", 0.4f); const auto base = run (p, h, 44100, 512, 0, 64, open); int bad = 0; String idle;
             for (int t = 0; t < graze::kOwnTargets; ++t) { int changed = 0; for (int sh = 0; sh < milkshake::kNumShapes; ++sh) { p.clearMods(); P ("mod1Shape", (float) sh); P ("mod1Rate", milkshake::rateForBeats (1.5)); P ("mod1Target", (float) t); P ("mod1Depth", 0.9f); changed += ! near (base, run (p, h, 44100, 512, 0, 64, open)); bad += open; } if (changed < 3) idle << graze::kTargetNames[t] << " " << changed << ", "; }
             CHECK (bad == 0 && idle.isEmpty(), "Alle " << graze::kOwnTargets << " Ziele wirken, haengend " << bad << " " << idle);
             p.clearMods(); P ("mod3Shape", 0); P ("mod3Target", graze::kTipsy); P ("mod3Depth", 0.6f); const auto one = run (p, h, 44100, 512, 0, 64, open); P ("mod7Shape", 4); P ("mod7Target", graze::kOwnTargets + 2); P ("mod7Depth", 0.8f); const auto two = run (p, h, 44100, 512, 0, 64, open); P ("mod7Target", graze::kOwnTargets + 8 + 2); const auto three = run (p, h, 44100, 512, 0, 64, open); CHECK (! near (one, two) && ! near (one, three) && ! near (two, three), "MOD7 bewegt RATE und DEPTH von MOD3");
             p.clearMods(); for (int i = 0; i < 6; ++i) { const String id = "mod" + String (i + 1); const int t[] = { graze::kStepsMod, graze::kSpeedMod, graze::kRangeMod, graze::kSpaced, graze::kLevels + 1, graze::kOwnTargets }; p.setParam (id + "Shape", (float) (i % 4)); p.setParam (id + "Target", (float) t[i]); p.setParam (id + "Depth", -0.6f); p.setParam (id + "Range", (float) (i % 3)); }
             CHECK (byNote (run (p, h, 44100, 64, 0, 64, open), run (p, h, 44100, 1111, 0, 64, open)) && open == 0, "STEPS, SPEED, RANGE, LEVEL moduliert: gleich bei jeder Puffergroesse");
-            p.clearMods(); P ("drunk", 0); P ("tipsy", 0); P ("stoned", 0); P ("spaced", 0);
+            p.clearMods(); P ("drunk", 0); P ("tipsy", 0); P ("stoned", 0); P ("spaced", 0); P ("sway", 0); P ("leap", 0);
         }
         p.clearMods(); P ("mod1Shape", 0); P ("mod1Target", graze::kCowX); P ("mod1Depth", 0.8f); P ("mod2Shape", 6); P ("mod2Target", graze::kCowY); P ("mod2Depth", 0.7f); P ("mod3Shape", 9); P ("mod3Target", 7); P ("mod3Depth", 0.6f); p.setParam (GrazeProcessor::cellId (0, graze::kOwnTargets), 0.5f); P ("drunk", 1);
         CHECK (near (run (p, h, 44100, 64, 0, 64, open), run (p, h, 44100, 777, 0, 64, open)), "Mit Modulation gleich bei jeder Puffergroesse");
@@ -265,11 +279,11 @@ int main (int argc, char** argv)
             { int legacy = 0; for (auto& q : p.modSettings().slot) legacy += q.target == graze::kChaos; CHECK (legacy == 0, "Kein Modulator zeigt auf das alte CHAOS"); }
             const auto src = Desktop::getInstance().getMainMouseSource(); auto click = [&] (Component* c, float x, float y) { const Point<float> pt (x, y); c->mouseDown (MouseEvent (src, pt, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), pt, Time(), 1, false)); };
             save ("mod_metall.png"); CHECK (live->getWidth() == 1550, "Schublade rechts, Fenster " << live->getWidth()); click (panel, 210, 15); save ("mod_grid.png"); click (panel, 20, 10); click (panel, 100, 28 + 75); save ("mod_ziele.png"); click (panel, 210, 20); click (panel, 210, 28 + 52); save ("mod_zeiten.png"); click (panel, 210, 20);
-            click (panel, 55, 28 + 6 * 88 + 75); save ("mod_map.png"); click (layer, 688, 735); { const auto q7 = p.modSettings().slot[6]; CHECK (q7.target == graze::kStoned && std::abs (q7.depth) > 0.3f && ! layer->isVisible(), "MAP: Klick auf STONED weist zu"); }
+            click (panel, 55, 28 + 6 * 88 + 75); save ("mod_map.png"); click (layer, 758, 735); { const auto q7 = p.modSettings().slot[6]; CHECK (q7.target == graze::kStoned && std::abs (q7.depth) > 0.3f && ! layer->isVisible(), "MAP: Klick auf STONED weist zu"); }
             click (panel, 55, 28 + 7 * 88 + 75); click (layer, 674, 241); CHECK (p.modSettings().slot[7].target == graze::kLevels + 2, "MAP: Klick auf LEVEL von LO TOM weist zu"); click (panel, 55, 28 + 7 * 88 + 75); click (layer, 296, 390); CHECK (p.modSettings().slot[7].target == graze::kCowX, "MAP: Klick auf die Weide weist zu");
             for (int l : { 2, 3 }) { p.look = l; live.reset(); live.reset (p.createEditor()); save (l == 2 ? "mod_holz.png" : "mod_fell.png"); } live.reset(); p.modOpen = false; p.clearMods();
         }
-        p.look = 1; p.loadPreset (preset ("STEADY GALLOP")); p.setParam ("tipsy", 0.5f); p.setParam ("stoned", 0.7f); p.setParam ("spaced", 0.8f); prime (5); shot ("mood.png"); p.loadPreset (preset ("STEADY BARN"));
+        p.look = 1; p.loadPreset (preset ("STEADY GALLOP")); p.setParam ("tipsy", 0.5f); p.setParam ("stoned", 0.7f); p.setParam ("spaced", 0.8f); p.setParam ("sway", 0.6f); p.setParam ("leap", 1); prime (5); shot ("mood.png"); p.loadPreset (preset ("STEADY BARN"));
         p.look = 1; shot ("liste.png", [&] (AudioProcessorEditor& e) { auto* c = e.getChildComponent (0)->getChildComponent (0); const auto src = Desktop::getInstance().getMainMouseSource(); const Point<float> pt (200, 20); c->mouseDown (MouseEvent (src, pt, ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, c, c, Time(), pt, Time(), 1, false)); });
     }
     {
@@ -290,7 +304,7 @@ int main (int argc, char** argv)
     {
         // MOOD: auf 0 aendert nichts, STONED vergisst nur, SPACED OUT fuegt nur Leises dazu, DRUNK bleibt beim Raster
         GrazeProcessor a; Host k; int o = 0, hang = 0; a.loadPreset (preset ("STEADY BARN")); a.setParam ("swing", 0); const double step = 60.0 / k.bpm / 4 * 48000; auto play = [&] (double from = 0, double beats = 64) { auto r = run (a, k, 48000, 256, from, beats, o); hang += o; return r; };
-        auto mood = [&] (float d, float s, float x) { a.setParam ("tipsy", d); a.setParam ("stoned", s); a.setParam ("spaced", x); }; auto late = [&] (const Note& n) { return (double) n.at - std::round ((double) n.at / step) * step; };
+        auto mood = [&] (float d, float s, float x) { a.setParam ("tipsy", d); a.setParam ("stoned", s); a.setParam ("spaced", x); a.setParam ("sway", 0); a.setParam ("leap", 0); }; auto late = [&] (const Note& n) { return (double) n.at - std::round ((double) n.at / step) * step; };
         const auto dry = play(); double off = 0; for (auto& n : dry) off = jmax (off, std::abs (late (n))); CHECK (off <= 1.0 && ! dry.empty(), "MOOD auf 0: alles genau im Raster");
         mood (0, 1, 0); const auto st = play(); int ones = 0, early = 0; double worst = 0; for (auto& n : st) { const double d = late (n) / 48; worst = jmax (worst, d); early += d < -0.1; if (n.note == 36 && std::llabs (n.at - std::llround (std::round (n.at / (step * 16)) * step * 16)) < 1000) ++ones; }
         CHECK (st.size() < dry.size() * 0.75 && st.size() > dry.size() * 0.4 && ones == 16 && early == 0 && worst < 47, "STONED vergisst " << (int) (dry.size() - st.size()) << " von " << (int) dry.size() << ", schleppt bis " << worst << " ms, Eins immer da (" << ones << ")");
@@ -303,9 +317,16 @@ int main (int argc, char** argv)
         struct Looping : Host { Optional<PositionInfo> getPosition() const override { auto p = *Host::getPosition(); p.setIsLooping (true); p.setLoopPoints (LoopPoints { 8, 12 }); return p; } } lp; a.setParam ("drunk", 0); mood (1, 0, 0); a.setPlayHead (&lp); a.prepareToPlay (48000, 240); AudioBuffer<float> b (2, 240); int count[6] {}; double q = 8; int round = 0; for (int i = 0; i < 6 * 400; ++i) { lp.ppq = q; MidiBuffer m; a.processBlock (b, m); for (auto e : m) count[round] += e.getMessage().isNoteOn(); q += 240 / 48000.0 * 2; if (q >= 12 - 1e-9) { q -= 4; ++round; if (round > 5) break; } }
         bool even = true; for (int i = 2; i < 5; ++i) even = even && std::abs (count[i] - count[1]) <= 1; CHECK (even && count[1] > 10, "DRUNK im Loop: jede Runde gleich (" << count[1] << ", " << count[2] << ", " << count[3] << ", " << count[4] << ")");
         // Projekt aus 2.3
-        const File gold = File (TEST_DIR).getChildFile ("alt_2.3.txt"); StringArray g; g.addLines (gold.loadFileAsString()); int good = 0, cases = 0; for (int i = 0; i + 1 < g.size(); i += 2) { if (g[i].isEmpty()) break; MemoryBlock m; m.fromBase64Encoding (g[i]); GrazeProcessor old; old.setStateInformation (m.getData(), (int) m.getSize()); Host c; String got; for (auto& n : run (old, c, 44100, 512, 0, 32, o)) got << n.at << "," << n.note << "," << n.vel << ";"; ++cases; good += got == g[i + 1]; if (got != g[i + 1]) std::cout << "  Fall " << cases << " weicht ab\n"; } CHECK (cases == 7 && good == cases, "Projekte aus 2.3 spielen Note fuer Note wie vorher (" << good << " von " << cases << ")");
+        for (auto* from : { "2.3", "3.0" })
+        {
+            const File gold = File (TEST_DIR).getChildFile (String ("alt_") + from + ".txt"); StringArray g; g.addLines (gold.loadFileAsString()); int good = 0, cases = 0;
+            for (int i = 0; i + 1 < g.size(); i += 2) { if (g[i].isEmpty()) break; MemoryBlock m; m.fromBase64Encoding (g[i]); GrazeProcessor old; old.setStateInformation (m.getData(), (int) m.getSize()); MemoryBlock again; old.getStateInformation (again); GrazeProcessor twice; twice.setStateInformation (again.getData(), (int) again.getSize());
+                for (auto* q : { &old, &twice }) { Host c; String got; for (auto& n : run (*q, c, 44100, 512, 0, 32, o)) got << n.at << "," << n.note << "," << n.vel << ";"; ++cases; good += got == g[i + 1]; if (got != g[i + 1]) std::cout << "  Fall " << i / 2 + 1 << (q == &twice ? " neu gespeichert" : "") << " weicht ab\n"; } }
+            CHECK (cases == 14 && good == cases, "Projekte aus " << from << " spielen Note fuer Note wie vorher, auch neu gespeichert (" << good << " von " << cases << ")");
+        }
         std::vector<float> peaks; for (int i = 0; i < graze::kNumPresets; i += 7) { a.loadPreset (i); float pk = 0; run (a, k, 44100, 512, 0, 8, o, &pk); peaks.push_back (pk); } std::sort (peaks.begin(), peaks.end()); std::cout << "      Spitzen der Presets: " << peaks.front() << " .. " << peaks[peaks.size() / 2] << " .. " << peaks.back() << "\n";
     }
+    walkAndGroove();
     neu3 (argc > 1 ? File::getCurrentWorkingDirectory().getChildFile (String (argv[1])) : File());
     std::cout << (failures ? "FEHLGESCHLAGEN\n" : "ALLES OK\n"); return failures;
 }
