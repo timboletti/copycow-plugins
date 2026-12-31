@@ -169,7 +169,13 @@ Anschlag 100 und LEVEL oder MASTER auf Standard. Das sind Richtwerte, 1 dB daneb
 - Als fester Faktor im Code, nicht ueber den Regler: LEVEL und MASTER zeigen weiter dieselben Werte. Die Pegelanzeige misst dahinter.
 - Alles ist Beta, alte Projekte muessen nicht geschuetzt werden. Im Changelog steht trotzdem, dass es leiser geworden ist.
 - Effekte bleiben so laut, wie der Ton hineingeht. MIDI-Plugins betrifft es nicht.
-- Keine Klangtests noetig, nur einmal nachmessen. Messprogramm: `werkzeug/pegel/mess.h`.
+- **RANDOM haelt sich an dieselben Grenzen** (Tim, 31.12.2026), auch RANDOM in der Schublade MILK-SHAKE. Reicht der feste Faktor am Ausgang nicht,
+  misst sich ein Wurf nach dem Wuerfeln kurz selbst, unhoerbar, und wird nur wenn noetig leiser. Vorlagen: `level` in `buck-it/Source/Processor.cpp`,
+  `even` in `rump-shot/Source/Processor.cpp`. LEVEL und MASTER stellt RANDOM nicht um. Gemessen mit je 80 Wuerfen:
+  - reicht mit dem Faktor aus der Tabelle: buck-it, rump-shot, hay-hat, cowa-bongo, moochla. Schon gut: electric-cowbell, lactic-acid
+  - braucht die Selbstmessung: milky-way (18 von 80 Akkorden ueber -3 dB), tri-moo (5 von 80, einer an 0 dB)
+  - nose-ring: noch nicht gemessen, bitte mit pruefen. RANDOM setzt dort den Ausgleich `trim` auf 0
+- Keine Klangtests noetig, nur einmal nachmessen, Presets und etwa 80 Wuerfe. Messprogramm: `werkzeug/pegel/mess.h`.
 
 Gemessen am 31.12.2026 (Linux, alle Presets), das ist je Plugin zu tun:
 
