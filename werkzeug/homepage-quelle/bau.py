@@ -136,7 +136,12 @@ def jamseite():
 <div class="platte intro"><p>Each row is a chain. The sequencer plays the instrument, the effects bend it. Pick your boxes, press PLAY, and everything stays in time.</p><p>These are the small online demos. The real plugins can do a lot more.</p><p id="j-name" hidden></p>
 <div class="herden"><span>Start with a herd:</span>{herden}</div><div class="tonart"><label for="j-ton">Everybody plays in</label><select id="j-ton"><option value="0">A minor</option><option value="1">B flat minor</option><option value="2">B minor</option><option value="3">C minor</option><option value="4">C sharp minor</option><option value="5">D minor</option><option value="6">E flat minor</option><option value="-5">E minor</option><option value="-4">F minor</option><option value="-3">F sharp minor</option><option value="-2">G minor</option><option value="-1">G sharp minor</option><option value="x">Free, anything goes</option></select></div></div>
 <div id="stall"></div>
-<div class="platte pult" role="group" aria-label="Jam controls"><button type="button" class="jplay hand" id="j-play"><i aria-hidden="true"></i><b id="j-wort">PLAY</b></button>
+<section class="platte" id="j-ablauf"><h2 class="hand">TURN IT INTO A SONG</h2><p>One field is four bars. Click to let a row play or rest, click a number to jump there.</p>
+<div class="akn"><button type="button" class="jk hand" id="j-song" aria-pressed="false">PLAY AS SONG</button><button type="button" class="jk hand" id="j-vor">WRITE ONE FOR ME</button><button type="button" class="jk hand kl" id="j-kurz" aria-label="Shorter">-</button><output id="j-dauer"></output><button type="button" class="jk hand kl" id="j-lang" aria-label="Longer">+</button></div>
+<div class="rw"><div id="j-raster" role="group" aria-label="Song"></div></div>
+<div class="akn" style="margin:16px 0 8px"><button type="button" class="jk hand" id="j-mp3">SAVE AS MP3</button><a class="jk hand" id="j-mlink" hidden>DOWNLOAD AGAIN</a><button type="button" class="jk hand" id="j-msend" hidden>SEND THE MP3</button></div>
+<p id="j-mstand" role="status"></p><p class="klein">The song plays once while it is recorded, all on your own computer. MP3 by <a href="https://lame.sourceforge.io/">LAME</a>.</p></section>
+<div class="platte pult" role="group" aria-label="Jam controls"><div id="j-mini" role="group" aria-label="Overview"></div><button type="button" class="jplay hand" id="j-play"><i aria-hidden="true"></i><b id="j-wort">PLAY</b></button>
 <label class="jtempo hand"><span>TEMPO</span><input type="range" id="j-tempo" min="60" max="180" value="122"><output id="j-bpm" for="j-tempo">122 BPM</output></label>
 <div class="jpf"><button type="button" id="j-undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 6 5 13l7 7M5 13h14a7 7 0 0 1 0 14h-5"/></svg></button><button type="button" id="j-redo" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m20 6 7 7-7 7M27 13H13a7 7 0 0 0 0 14h5"/></svg></button></div>
 <button type="button" class="jk hand" id="j-rein">ADD A ROW</button><button type="button" class="jk hand" id="j-zufall">RANDOM ALL</button><button type="button" class="jk hand" id="j-link">SHARE</button></div>
@@ -174,7 +179,7 @@ window.COPYCOW_SPENDE = 'https://ko-fi.com/timboletti';   // Ko-fi-Link, leer = 
 
 window.COPYCOW_DOWNLOADS = {
 '''+',\n'.join(f"  '{g['id']}': {{ version: '{VER[g['id']]}', datei: '{DL.get(g['id'],('',''))[1]}' }}" for g in G)+'\n};\n')
-for f in ('geraet.js','seite.js','jam.js'): shutil.copy(f,Z+'/js/'+f)
+for f in ('geraet.js','seite.js','jam.js','mp3.js','lame.min.js'): shutil.copy(f,Z+'/js/'+f)
 shutil.copy('copycow.css',Z+'/css/copycow.css')
 # Schriften eingebettet, damit sie auch per Doppelklick in jedem Browser laden
 def woff(f,uni=None):

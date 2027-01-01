@@ -28,7 +28,7 @@
         var c = A.ctx = new K(), n = c.sampleRate, i, d;
         A.aus = c.createGain(); A.aus.gain.value = .55;
         var k = c.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5;
-        A.aus.connect(k); k.connect(c.destination);
+        A.aus.connect(k); k.connect(c.destination); A.ende = k;
         A.echo = c.createDelay(1); A.echo.delayTime.value = .36; var fb = c.createGain(); fb.gain.value = .38; var tp = c.createBiquadFilter(); tp.frequency.value = 2400;
         var en = c.createGain(); en.gain.value = .32; A.echo.connect(tp); tp.connect(fb); fb.connect(A.echo); tp.connect(en); en.connect(A.aus);
         A.noise = c.createBuffer(1, n, n); d = A.noise.getChannelData(0); for (i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -390,7 +390,7 @@
         if (st[i] && !g.seq) this.tritt(t, 1, 1);
         if (n % 4 === 2) A.rausch(t, .1, .05, 'highpass', 8200, g.z); if (n % 8 === 4) A.rausch(t, .1, .1, 'bandpass', 1900, g.z, .6);
       },
-      tritt: function (t, h, v) { if (!this.w) return; var c = A.ctx, o = c.createOscillator(), e = c.createGain(), d = de(), f = f0() * h; o.frequency.setValueAtTime(f * sw(), t); o.frequency.setTargetAtTime(f, t, .035); e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(.95 * v, t + .002); e.gain.setTargetAtTime(0, t + .01, d / 3); o.connect(e); e.connect(this.w); o.start(t); o.stop(t + d * 2 + .1); A.rausch(t, .1 * v, .012, 'highpass', 2500, g.z); },
+      tritt: function (t, h, v) { if (!this.w) return; var c = A.ctx, o = c.createOscillator(), e = c.createGain(), d = de(), f = f0() * h; o.frequency.setValueAtTime(f * sw(), t); o.frequency.setTargetAtTime(f, t, .035); e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(.95 * v, t + .002); e.gain.setTargetAtTime(0, t + .01, d / 3); o.connect(e); e.connect(this.w); o.start(t); o.stop(t + d * 2 + .1); A.rausch(t, (.02 + .14 * g.ev(1)) * v, .012, 'highpass', 2500, g.z); },
       schlag: function (t, l, v) { if (l) return false; sp = Date.now(); this.tritt(t, 1, v); return true; }, note: function (t, m, d, v) { sp = Date.now(); this.tritt(t, Math.pow(2, mod(m - 45, 12) / 12), v); },
       bild: function (x, p, W, H) {
         var s = [], i, le = Math.exp(-seit(sp) * 5), hu = 40 * (1 - Math.min(1, seit(sp) * 5)) * 0 + 34 * Math.min(1, Math.max(0, seit(sp) - .12) * 4) * (seit(sp) < .5 ? 1 : .55);
