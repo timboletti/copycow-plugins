@@ -63,10 +63,14 @@
       ['f', 'z'].forEach(function (o) { var g = r[o]; if (!g || g.kop === g.soll) return; var lief = g.on; if (lief) g.schalte(false); g.kop = g.soll; if (lief) g.schalte(true); });
     });
   }
-  function laut(g, v) { g.laut = v; [g.raus, g.ec].forEach(function (k) { if (k) k.gain.setTargetAtTime(v * v * 1.6, jetzt(), .02); }); }
+  /* Bei Instrumenten und Sequencern Lautstärke, bei Effekten dry/wet: links nur das Signal davor, rechts nur der Effekt */
+  function fx(g) { return g.ort === 'f' || g.ort === 'z'; }
+  var HOLT = { 'mad-cow': 1.9, 'nose-ring': 1.7, 'pitch-fork': 1.35, 'cow-lapse': 1.35, 'mouh-saic': 1.35, 'filter-farm': 1.2, 'rumi-nate': 1.2, 'dub-bull': .8, 'herd-again': .8 };   /* gleicht aus, was ein Effekt leiser oder lauter macht */
+  function laut(g, v) { g.laut = v; if (!A.ctx) return; if (fx(g)) { if (g.raus) g.raus.gain.setTargetAtTime(v * (HOLT[g.id] || 1), jetzt(), .02); trocken(g); return; } [g.raus, g.ec].forEach(function (k) { if (k) k.gain.setTargetAtTime(v * v * 1.6, jetzt(), .02); }); }
+  function trocken(g) { if (g.byp) g.byp.gain.setTargetAtTime(g.on && g.kop ? 1 - g.laut : 1, jetzt(), .02); }
   function pegeln() {
     if (!A.ctx) return; var n = reihen.filter(function (r) { return ORTE.some(function (o) { return r[o]; }); }).length; A.aus.gain.setTargetAtTime(.62 / Math.sqrt(Math.max(1, n)), jetzt(), .1);
-    reihen.forEach(function (r) { ['f', 'z'].forEach(function (o) { var g = r[o]; if (g && g.byp) g.byp.gain.setTargetAtTime(g.on && g.kop ? 0 : 1, jetzt(), .02); }); });
+    reihen.forEach(function (r) { ['f', 'z'].forEach(function (o) { var g = r[o]; if (g) trocken(g); }); });
   }
   function tempo(b) {
     var neu = 15 / b, alt = 15 / J.bpm, j; J.bpm = b; if (A.ctx) { j = jetzt(); J.t0 = j - (j - J.t0) / alt * neu; reihen.forEach(function (r) { if (r.echo) r.echo.delayTime.setTargetAtTime(3 * neu, j, .05); }); }
@@ -86,11 +90,11 @@
   function rein(r, o, id, w) {
     if (PLATZ[o].liste.indexOf(id) < 0 || !C.geraete[id] || C.geraete[id].ohne) return null; if (r[o]) raus(r, o);
     var d = C.geraete[id], box = el('div', 'box'), platz = el('div', 'stand', '', box), g = new C.Geraet(platz, id, document.documentElement.dataset.look), f = el('div', 'platte boxfuss', '', box);
-    box.style.setProperty('--lack', d.lack); g.box = box; g.laut = .8; g.ort = o; g.reihe = r; g.kop = false;
+    box.style.setProperty('--lack', d.lack); g.box = box; g.laut = o === 'f' || o === 'z' ? 1 : .8; g.ort = o; g.reihe = r; g.kop = false;
     if (w) { w.v.forEach(function (v, i) { if (i < g.v.length && isFinite(v)) g.setz(i, v / 100); }); if (w.tog && !g.m.direkt) { g.tog = true; g.zeig(); } if (isFinite(w.l)) g.laut = Math.max(0, Math.min(1, w.l / 100)); if (w.s && g.m.sparsam) { g.m.sparsam(); g.sparsam = true; } }
     var neu = g.m.neu; g.m.neu = function () { g.sparsam = false; neu.call(g.m); };
     var a = el('a', 'boxname', d.name, f); a.href = id + '.html'; a.title = d.art + '. Manual and download';
-    if (DREHT.indexOf(id) < 0) { var l = el('label', 'boxlaut', '', f), q = el('input', '', '', l); q.type = 'range'; q.min = 0; q.max = 100; q.value = Math.round(g.laut * 100); q.title = 'Volume'; q.setAttribute('aria-label', d.name + ' volume'); q.addEventListener('input', function () { laut(g, q.value / 100); merke(); }); } else el('span', 'boxlaut', 'turns the knobs', f);
+    if (DREHT.indexOf(id) < 0) { var l = el('label', 'boxlaut', '', f), q = el('input', '', '', l); q.type = 'range'; q.min = 0; q.max = 100; q.value = Math.round(g.laut * 100); q.title = fx(g) ? 'Dry / wet' : 'Volume'; q.setAttribute('aria-label', d.name + (fx(g) ? ' dry wet' : ' volume')); if (fx(g)) { l.classList.add('nass'); el('small', '', 'dry', l); el('small', '', 'wet', l); } else el('small', '', 'volume', l); q.addEventListener('input', function () { laut(g, q.value / 100); merke(); }); } else el('span', 'boxlaut', 'turns the knobs', f);
     var x = el('button', 'boxweg', '', f); x.type = 'button'; x.setAttribute('aria-label', 'Take ' + d.name + ' out'); x.title = 'Take it out'; x.addEventListener('click', function () { raus(r, o); if (o === 'f' && r.z) rueckt(r); stand(); });
     r[o] = g; r['b' + o].before(box); return g;
   }
@@ -117,18 +121,18 @@
   /* ---------- Fertige Herden ----------
      Je Reihe Sequencer, Instrument, Effekt, zweiter Effekt. Eine Box ist id:Regler:Schalter:Lautstärke:sparsam.
      Der Anfang ist mit Absicht leer und leise, den Rest stellt man selbst dazu. */
-  var KICK = 'buck-it:45.45.32.12:0:76', HATS = 'hay-hat:14.12.45.14:0:84:1', CLAP = 'rump-shot:85.0.0.22:0:90:1', RAUM = 'rumi-nate:35.22.25.30:0:80';
+  var KICK = 'buck-it:45.45.32.12:0:76', HATS = 'hay-hat:14.12.45.14:0:84:1', CLAP = 'rump-shot:85.0.0.22:0:90:1', RAUM = 'rumi-nate:35.22.25.30:0:100';
   var SYNTHS = ['moochla:42.24.34.8:0:50:1', 'lactic-acid:26.42.34.30:0:52:1'];
   var HERDEN = {
     start: function () { return [122, ['', KICK], ['', HATS, RAUM], ['', CLAP], ['', wahl(SYNTHS)]]; },
-    techno: function () { return [128, ['', KICK, 'fat-cow:22.50.62.45:0:78'], ['', HATS, RAUM], ['', CLAP], ['', SYNTHS[1], 'herd-again:45.65.25.50:0:76']]; },
+    techno: function () { return [128, ['', KICK, 'fat-cow:22.50.62.45:0:60'], ['', HATS, RAUM], ['', CLAP], ['', SYNTHS[1], 'herd-again:45.65.25.50:0:100']]; },
     house: function () { return [122, ['', KICK], ['', HATS], ['', CLAP, RAUM], ['mooseq:50.35.55.20:0:80', 'tri-moo:55.50.30.42:0:66']]; },
-    dub: function () { return [112, ['', KICK], ['', HATS], ['', 'nose-ring:15.40.55.50:0:58', 'dub-bull:50.45.52.20:0:72']]; },
-    ambient: function () { return [84, ['', 'milky-way:35.30.60.30:0:66', 'rumi-nate:50.60.40.45:0:78'], ['hay-wire:30.60.25.10:0:80', 'nose-ring:12.35.40.45:0:56', 'deja-moo:55.35.40.30:0:74']]; },
+    dub: function () { return [112, ['', KICK], ['', HATS], ['', 'nose-ring:15.40.55.50:0:58', 'dub-bull:50.45.52.20:0:100']]; },
+    ambient: function () { return [84, ['', 'milky-way:35.30.60.30:0:66', 'rumi-nate:50.60.40.45:0:100'], ['hay-wire:30.60.25.10:0:80', 'nose-ring:12.35.40.45:0:56', 'deja-moo:55.35.40.30:0:100']]; },
     /* Immer dasselbe Gerippe, nur Synth, Effekt und Reglerstellungen wechseln */
     zufall: function () {
-      return [Math.round(108 + Math.random() * 22), ['', KICK, wahl(['', '', 'fat-cow:22.50.62.45:0:78'])], ['', HATS, wahl(['', RAUM, 'herd-again:30.45.20.50:0:74'])], ['', wahl([CLAP, CLAP, 'cowa-bongo:50.35.38.15:0:52'])],
-        [wahl(['', '', 'mooseq:50.35.50.20:0:80', 'hay-wire:50.35.25.10:0:80']), wahl(SYNTHS.concat(['tri-moo:55.45.30.40:0:60', 'nose-ring:15.40.55.50:0:58'])), wahl(['', 'dub-bull:50.45.45.20:0:72', 'deja-moo:45.30.35.30:0:74', RAUM, 'cow-rus:45.25.70.50:0:80'])]];
+      return [Math.round(108 + Math.random() * 22), ['', KICK, wahl(['', '', 'fat-cow:22.50.62.45:0:60'])], ['', HATS, wahl(['', RAUM, 'herd-again:30.45.20.50:0:100'])], ['', wahl([CLAP, CLAP, 'cowa-bongo:50.35.38.15:0:52'])],
+        [wahl(['', '', 'mooseq:50.35.50.20:0:80', 'hay-wire:50.35.25.10:0:80']), wahl(SYNTHS.concat(['tri-moo:55.45.30.40:0:60', 'nose-ring:15.40.55.50:0:58'])), wahl(['', 'dub-bull:50.45.45.20:0:100', 'deja-moo:45.30.35.30:0:100', RAUM, 'cow-rus:45.25.70.50:0:100'])]];
     }
   };
   function box(q) { var p = q.split(':'); return { id: p[0], w: p[1] && { v: p[1].split('.').map(Number), tog: p[2] === '1', l: parseInt(p[3], 10), s: p[4] === '1' } }; }
