@@ -25,7 +25,7 @@
       var j = jetzt(); if (!laeuft()) J.t0 = j + .12; verdrahte(); if (g.ort === 's') { g.kommt = true; flaggen(); g.kommt = false; } else flaggen();
       var s = Math.max(0, Math.ceil((j + .05 - J.t0) / g.sek / 4) * 4); g.t0 = J.t0; g.letzt = s - 1; setTimeout(stand, 0); return J.t0 + s * g.sek;
     },
-    /* Ein Sequencer gibt seine Note ab. true heißt: das Instrument spielt sie, der Sequencer selbst bleibt still */
+    /* Ein Sequencer gibt seine Note an das Instrument ab. Selbst klingt er im Stall nie, auch nicht ohne Instrument */
     spiele: function (g, art, t, a, dauer, v) {
       var i = g.ort === 's' && g.reihe && g.reihe.i, ok, wer; if (!i) return false; wer = A.wer; A.wer = i;
       if (art === 'note') { ok = !!i.m.note; if (ok && i.on) i.m.note(t, a, dauer, v); }
@@ -37,10 +37,10 @@
   };
   function flaggen() {
     reihen.forEach(function (r) {
-      var q = r.s, an = q && (q.on || q.kommt), dreht = q && DREHT.indexOf(q.id) >= 0;
+      var q = r.s, an = q && (q.on || q.kommt), dreht = q && DREHT.indexOf(q.id) >= 0;   /* kop heißt: kein eigener Ton. Den macht nur das Instrument */
       if (r.i) { r.i.seq = !!(an && !dreht); r.i.zieht = an && dreht ? function (i) { return (q.m.spur(i) - .5) * .9; } : null; }
-      if (q) q.kop = !!(dreht && r.i);
-      ['f', 'z'].forEach(function (o) { if (r[o]) r[o].soll = !!(r.i || (q && !dreht) || (o === 'z' && r.f)); });
+      if (q) q.kop = true;
+      ['f', 'z'].forEach(function (o) { if (r[o]) r[o].soll = true; });
     });
   }
 
@@ -94,8 +94,8 @@
     if (w) { w.v.forEach(function (v, i) { if (i < g.v.length && isFinite(v)) g.setz(i, v / 100); }); if (w.tog && !g.m.direkt) { g.tog = true; g.zeig(); } if (isFinite(w.l)) g.laut = Math.max(0, Math.min(1, w.l / 100)); if (w.s && g.m.sparsam) { g.m.sparsam(); g.sparsam = true; } }
     var neu = g.m.neu; g.m.neu = function () { g.sparsam = false; neu.call(g.m); };
     var a = el('a', 'boxname', d.name, f); a.href = id + '.html'; a.title = d.art + '. Manual and download';
-    if (DREHT.indexOf(id) < 0) { var l = el('label', 'boxlaut', '', f), q = el('input', '', '', l); q.type = 'range'; q.min = 0; q.max = 100; q.value = Math.round(g.laut * 100); q.title = fx(g) ? 'Dry / wet' : 'Volume'; q.setAttribute('aria-label', d.name + (fx(g) ? ' dry wet' : ' volume')); if (fx(g)) { l.classList.add('nass'); el('small', '', 'dry', l); el('small', '', 'wet', l); } else el('small', '', 'volume', l); q.addEventListener('input', function () { laut(g, q.value / 100); merke(); }); } else el('span', 'boxlaut', 'turns the knobs', f);
-    var x = el('button', 'boxweg', '', f); x.type = 'button'; x.setAttribute('aria-label', 'Take ' + d.name + ' out'); x.title = 'Take it out'; x.addEventListener('click', function () { raus(r, o); if (o === 'f' && r.z) rueckt(r); stand(); });
+    if (o !== 's') { var l = el('label', 'boxlaut', '', f), q = el('input', '', '', l); q.type = 'range'; q.min = 0; q.max = 100; q.value = Math.round(g.laut * 100); q.title = fx(g) ? 'Dry / wet' : 'Volume'; q.setAttribute('aria-label', d.name + (fx(g) ? ' dry wet' : ' volume')); if (fx(g)) { l.classList.add('nass'); el('small', '', 'dry', l); el('small', '', 'wet', l); } else el('small', '', 'volume', l); q.addEventListener('input', function () { laut(g, q.value / 100); merke(); }); } else el('span', 'boxlaut', DREHT.indexOf(id) < 0 ? 'plays the notes' : 'turns the knobs', f);
+    var x = el('button', 'boxweg', '', f); x.type = 'button'; x.setAttribute('aria-label', 'Take ' + d.name + ' out'); x.title = 'Take it out'; x.addEventListener('click', function () { var wo = g.ort; raus(r, wo); if (wo === 'f' && r.z) rueckt(r); stand(); });
     r[o] = g; r['b' + o].before(box); return g;
   }
   /* Fliegt der erste Effekt raus, rückt der zweite nach */
@@ -105,7 +105,7 @@
   function alle(an) { if (an) alleB().forEach(function (g) { g.schalte(true); }); else alleB().forEach(function (g) { g.schalte(false); }); stand(); }
   function stand() {
     verdrahte(); var an = laeuft(), n = alleB().length; play.classList.toggle('an', an); play.setAttribute('aria-label', an ? 'Stop all' : 'Play all'); pwort.textContent = an ? 'STOP' : 'PLAY'; play.disabled = zufall.disabled = !n;
-    reihen.forEach(function (r) { ORTE.forEach(function (o) { r['b' + o].hidden = !!r[o] || (o === 'z' && !r.f); }); r.x.hidden = reihen.length < 2 && !ORTE.some(function (o) { return r[o]; }); });
+    reihen.forEach(function (r) { ORTE.forEach(function (o) { r['b' + o].hidden = !!r[o] || (o === 'z' && !r.f); }); r.bi.querySelector('small').textContent = !r.i && (r.s || r.f) ? 'No sound without it' : PLATZ.i.satz; r.x.hidden = reihen.length < 2 && !ORTE.some(function (o) { return r[o]; }); });
     mehr.disabled = reihen.length >= MAXR; pegeln(); merke();
   }
 
