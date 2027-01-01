@@ -152,7 +152,7 @@
   /* ---------- Fertige Herden ----------
      Je Reihe Sequencer, Instrument, Effekt, zweiter Effekt. Eine Box ist id:Regler:Schalter:Lautstärke:sparsam.
      Der Anfang ist mit Absicht leer und leise, den Rest stellt man selbst dazu. */
-  var KICK = 'buck-it:45.26.32.5:0:64', SANFT = 'buck-it:42.16.36.2:0:56', MITTEL = 'buck-it:46.30.32.8:0:66', HATS = 'hay-hat:14.12.45.14:0:84:1', CLAP = 'rump-shot:85.0.0.22:0:90:1', RAUM = 'rumi-nate:35.22.25.30:0:100';
+  var KICK = 'buck-it:45.26.32.5:0:64', SANFT = 'buck-it:42.16.36.2:0:56', MITTEL = 'buck-it:46.30.32.8:0:66', HATS = 'hay-hat:9.9.40.14:0:63:1', CLAP = 'rump-shot:85.0.0.22:0:90:1', RAUM = 'rumi-nate:35.22.25.30:0:100';
   var SYNTHS = ['moochla:42.24.34.8:0:50:1', 'lactic-acid:26.42.34.30:0:52:1'];
   var HERDEN = {
     start: function () { return [122, ['', KICK], ['', HATS, RAUM], ['', CLAP], ['', wahl(SYNTHS)]]; },
