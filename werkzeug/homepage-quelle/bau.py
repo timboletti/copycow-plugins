@@ -59,7 +59,7 @@ def kopf(titel,besch,seite):
 <main id="inhalt">'''
 FUSS='''<section class="heu" data-heu hidden><div class="platte schraub"><a class="laden" data-spende href="#" rel="noopener" target="_blank"><span class="taster" aria-hidden="true"></span><span class="lt"><b>Buy the cow some hay</b><small>Donations welcome, on Ko-fi</small></span></a><p>The plugins are free and stay free. If one of them ended up in your track, the cow accepts hay.</p></div></section></main>
 <footer class="fuss platte"><img src="img/logo_dunkel.svg" alt="COPYCOW" width="190" height="50">
-<p>All plugins are free. This site sets no cookies and loads nothing from other servers. The look you pick is only remembered in your own browser.</p>
+<p>All plugins are free. This site sets no cookies and loads nothing from other servers. The look you pick and the jams you save are only remembered in your own browser.</p>
 <nav aria-label="Legal"><a href="imprint.html">Imprint</a><a href="privacy.html">Privacy</a></nav></footer>
 <script src="js/daten.js"></script><script src="js/downloads.js"></script><script src="js/geraet.js"></script><script src="js/seite.js"></script>
 </body>
@@ -133,18 +133,23 @@ def jamseite():
     k=kopf('Barn jam: play several COPYCOW boxes at once','Put your favourite COPYCOW boxes in one barn and play them together in your browser. All in time, no download.','')
     herden=''.join(f'<button type="button" class="jk hand" data-herde="{i}">{n}</button>' for i,n in (('techno','TECHNO'),('house','HOUSE'),('dub','DUB'),('ambient','AMBIENT'),('zufall','SURPRISE ME')))
     return k+f'''<section class="jam"><div class="leder schild">{H('BARN JAM','h1')}<p class="hand">EVERYBODY MOOS ON THE ONE</p></div>
-<div class="platte intro"><p>Each row is a chain. The sequencer plays the instrument, the effects bend it. Pick your boxes, press PLAY, and everything stays in time.</p><p>These are the small online demos. The real plugins can do a lot more.</p>
-<div class="herden"><span>Start with a herd:</span>{herden}</div></div>
+<div class="platte intro"><p>Each row is a chain. The sequencer plays the instrument, the effects bend it. Pick your boxes, press PLAY, and everything stays in time.</p><p>These are the small online demos. The real plugins can do a lot more.</p><p id="j-name" hidden></p>
+<div class="herden"><span>Start with a herd:</span>{herden}</div><div class="tonart"><label for="j-ton">Everybody plays in</label><select id="j-ton"><option value="0">A minor</option><option value="1">B flat minor</option><option value="2">B minor</option><option value="3">C minor</option><option value="4">C sharp minor</option><option value="5">D minor</option><option value="6">E flat minor</option><option value="-5">E minor</option><option value="-4">F minor</option><option value="-3">F sharp minor</option><option value="-2">G minor</option><option value="-1">G sharp minor</option><option value="x">Free, anything goes</option></select></div></div>
 <div id="stall"></div>
 <div class="platte pult" role="group" aria-label="Jam controls"><button type="button" class="jplay hand" id="j-play"><i aria-hidden="true"></i><b id="j-wort">PLAY</b></button>
 <label class="jtempo hand"><span>TEMPO</span><input type="range" id="j-tempo" min="60" max="180" value="122"><output id="j-bpm" for="j-tempo">122 BPM</output></label>
-<button type="button" class="jk hand" id="j-rein">ADD A ROW</button><button type="button" class="jk hand" id="j-zufall">RANDOM ALL</button><button type="button" class="jk hand" id="j-link" title="The link remembers boxes, knobs, volumes and tempo">COPY LINK</button></div>
-<dialog class="platte" id="j-wahl" aria-label="Choose boxes"><div class="wkopf hand"><span id="j-titel">WHO JOINS THE JAM?</span><button type="button" class="jk hand" id="j-fertig">CLOSE</button></div><div id="j-gruppen"></div></dialog></section>'''+FUSS.replace('<script src="js/seite.js">','<script src="js/jam.js"></script><script src="js/seite.js">')
+<div class="jpf"><button type="button" id="j-undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 6 5 13l7 7M5 13h14a7 7 0 0 1 0 14h-5"/></svg></button><button type="button" id="j-redo" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m20 6 7 7-7 7M27 13H13a7 7 0 0 0 0 14h5"/></svg></button></div>
+<button type="button" class="jk hand" id="j-rein">ADD A ROW</button><button type="button" class="jk hand" id="j-zufall">RANDOM ALL</button><button type="button" class="jk hand" id="j-link">SHARE</button></div>
+<dialog class="platte" id="j-wahl" aria-label="Choose boxes"><div class="wkopf hand"><span id="j-titel">WHO JOINS THE JAM?</span><button type="button" class="jk hand" id="j-fertig">CLOSE</button></div><div id="j-gruppen"></div></dialog>
+<dialog class="platte" id="j-teil" aria-label="Save and share"><div class="wkopf hand"><span>SAVE AND SHARE</span><button type="button" class="jk hand" id="j-tzu">CLOSE</button></div><div class="teil"><label for="j-nfeld">Name of your jam</label><input type="text" id="j-nfeld" maxlength="40" autocomplete="off">
+<div class="tknopf"><button type="button" class="jk hand" id="j-sende">SEND TO FRIENDS</button><button type="button" class="jk hand" id="j-kopier">COPY LINK</button><button type="button" class="jk hand" id="j-merk">SAVE HERE</button></div>
+<p id="j-meldung" role="status"></p><p>The whole jam is inside the link. Your friends open it, press PLAY and can turn every knob. Your own version stays as it is.</p>
+<h2 class="hand" id="j-lkopf" hidden>SAVED IN THIS BROWSER</h2><ul id="j-liste"></ul></div></dialog></section>'''+FUSS.replace('<script src="js/seite.js">','<script src="js/jam.js"></script><script src="js/seite.js">')
 w('index.html',startseite()); w('jam.html',jamseite())
 for i,g in enumerate(G): w(g['id']+'.html',geraeteseite(i))
 ICH='<p>Tim Reichelt<br>Büssemstr. 2<br>45136 Essen<br>Germany</p><p>Email: <a href="mailto:tim@rei-chelt.de">tim@rei-chelt.de</a></p>'
 w('imprint.html',recht('IMPRINT',ICH+'<p>COPYCOW is a small label from Essen. The plugins are free and come without any warranty.</p>'))
-w('privacy.html',recht('PRIVACY',"""<p>No cookies, no tracking, no ads. The look you pick is saved in your own browser and nowhere else.</p>
+w('privacy.html',recht('PRIVACY',"""<p>No cookies, no tracking, no ads. The look you pick and the jams you save stay in your own browser and nowhere else. A shared jam is stored in the link itself, we never see it.</p>
 <h3 class="hand">WHO GETS WHAT</h3>
 <p><b>GitHub</b> (USA) hosts this site and sees your IP address when you visit. Without it, no page would load (Art. 6 (1) f GDPR). <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener" target="_blank">GitHub privacy</a></p>
 <p><b>The plugins</b> with an update light look on this site once a day for a new version, when you open their window. GitHub sees your IP address then, too. The plugins send nothing about you or your music. To switch it off, right-click the COPYCOW badge.</p>
