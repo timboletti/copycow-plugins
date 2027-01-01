@@ -325,3 +325,5 @@ dt{font-weight:600}dd{margin:0}
 #j-name{font-weight:600}#j-name[hidden],.teil [hidden]{display:none}
 @media(max-width:720px){.jpf{gap:4px}.jpf button{width:40px;height:44px}.teil{padding:16px}}
 .tonart{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}.tonart select{min-height:46px;padding:6px 14px;border:0;border-radius:6px;background:#14110f;color:#f6ecd0;font:600 18px Text,sans-serif;cursor:pointer}
+@media(min-width:721px) and (max-width:1240px){.pult{gap:10px 12px;padding-right:12px}.pult .jtempo span{display:none}.pult .jtempo output{min-width:4.4em}.pult .jplay{min-width:136px}.pult .jk{padding-inline:12px;font-size:19px}}
+@media(min-width:721px) and (max-width:900px){.pult{flex-wrap:wrap}.pult .jtempo{flex-basis:300px}.pult .jk{flex:1}}
