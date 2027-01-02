@@ -61,7 +61,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--c)}
 .leaflet-control-attribution{font-size:10px}
 .leaflet-top{top:calc(64px + env(safe-area-inset-top))}
 @media(prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
-@media(min-width:900px){body{flex-direction:row-reverse}#panel{width:400px;max-height:none;border-top:0;border-left:8px solid var(--c);padding-top:20px}#top{left:10px;right:auto;width:420px}}
+@media(min-width:900px){body{flex-direction:row-reverse}#panel{width:400px;max-height:none;border-top:0;border-left:8px solid var(--c);padding-top:20px}#top{left:418px;right:auto;width:420px}.leaflet-top{top:0}}
 </style>
 </head>
 <body class="bike">
@@ -312,18 +312,20 @@ function branches(n,from){
    let sc=(Ln*e.f*(e.seen?2.2:1)+outlook(end,e,LOOK-e.len,5,new Set([e])))/LOOK;
    const hm=drift?.home?.D[end];if(hm<Infinity&&drift.left!=null){const need=hm/1.25+e.len;if(need>drift.left)sc+=1.5*Math.min(2,(need-drift.left)/(drift.left+300))*2}
    if(hm===Infinity)sc+=2;
+   if(e.seen)sc+=1.2;const ang=turn(inB,bear(q[0],q[k]));if(from&&Math.abs(ang)>140)sc+=1;
    if(drift?.pull=='green')sc+=GREEN.test(e.t.highway)?-.35:/residential|tertiary|secondary|primary|service/.test(e.t.highway)?.45:0;
    if(drift?.aim){const A=drift.aim,use=A.D&&A.D[n]<Infinity&&A.D[end]<Infinity,g=use?(A.D[n]-A.D[end])/1.4:dist(G.P[n],A.p)-dist(G.P[end],A.p);sc-=1.1*Math.max(-1,Math.min(1,g/Math.max(e.len,40)));if(CITY.test(e.t.highway))sc-=.3}
-   const pn=G.pois.find(p=>q.some(x=>dist(x,p.p)<70));if(pn?.l=='Aussicht')sc-=.25;
-   out.push({s,ang:turn(inB,bear(q[0],q[k])),sc,end,poi:pn})}}
- return out.sort((a,b)=>a.sc-b.sc);
+   const pn=G.pois.find(p=>p.l!='Toilette'&&q.some(x=>dist(x,p.p)<70));if(pn?.l=='Aussicht')sc-=.25;
+   out.push({s,ang,sc,end,poi:pn})}}
+ // fast gleiche Richtung zählt nicht als eigene Wahl
+ const keep=[];for(const b of out.sort((a,b)=>a.sc-b.sc))if(keep.every(k=>Math.abs(turn(k.ang,b.ang))>=35))keep.push(b);return keep;
 }
 function ahead(){ // von der aktuellen Kante bis zur nächsten echten Entscheidung
- const d=drift;let n=d.node,from=d.from,run=d.rest||0,steps=from&&d.rest?[from]:[],seen=new Set;
+ const d=drift,MIN=mode=='bike'?180:70;let n=d.node,from=d.from,run=d.rest||0,steps=from&&d.rest?[from]:[],seen=new Set;
  for(let i=0;i<40;i++){
   const b=branches(n,from);if(!b.length)return{n,run,steps,b:from?[{s:{e:from.e,fw:!from.fw},ang:180,sc:9,end:from.fw?from.e.a:from.e.b}]:[]};
   const ok=b.filter(x=>x.sc<=Math.max(b[0].sc*1.55,1.5));
-  if(ok.length>1||!from||seen.has(n)||run>3000)return{n,run,steps,b:(ok.length>1?ok:b).slice(0,4),from};
+  if((ok.length>1&&(run>=MIN||!d.from))||!from||seen.has(n)||run>3000)return{n,run,steps,b:(ok.length>1?ok:b).slice(0,4),from};
   seen.add(n);from=b[0].s;steps.push(from);run+=from.e.len;n=b[0].end}
  return{n,run,steps,b:branches(n,from).slice(0,4),from};
 }
@@ -405,7 +407,7 @@ function say(t){if(!voice||t==spoken)return;spoken=t;try{speechSynthesis.cancel(
 
 /* ---------- Ansichten ---------- */
 const title=e=>e.on[0]||e.t.name||kind(e.t);
-const sub=b=>[b.s.e.on.length||b.s.e.t.name?kind(b.s.e.t):'',b.s.e.on.length>1?'auch '+b.s.e.on[1]:'',b.poi?b.poi.l:'',b.s.e.seen?'schon gegangen':'',b.s.e.t.sac_scale=='mountain_hiking'?'Bergweg, Trittsicherheit nötig':''].filter(Boolean).join(' · ');
+const sub=b=>[b.s.e.on.length||b.s.e.t.name?kind(b.s.e.t):'',b.s.e.on.length>1?'auch '+b.s.e.on[1]:'',b.poi&&/Aussicht|Biergarten|Trinkwasser/.test(b.poi.l)?b.poi.l:'',b.s.e.seen?'schon gegangen':'',b.s.e.t.sac_scale=='mountain_hiking'?'Bergweg, Trittsicherheit nötig':''].filter(Boolean).join(' · ');
 const B=(id,t,p)=>`<button data-a="${id}"${p?' class="p"':''}>${t}</button>`;
 function fail(t){busy=false;note=t;if(view=='busy')view=pos?'home':'start';render()}
 function render(){
